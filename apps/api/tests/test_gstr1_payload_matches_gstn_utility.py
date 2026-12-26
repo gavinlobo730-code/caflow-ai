@@ -233,11 +233,10 @@ def test_an_intra_state_note_is_left_out_rather_than_mislabelled():
     """It has no row in 9B: an intra-state B2C supply is never reported
     invoice-wise, so its note has nothing to point at and is absorbed into the
     Table 7 summary. Dropping it is correct; inventing a code was not."""
-    from domain.gst.gstr1_builder import _cdnur_unreportable
     note = _note(is_interstate=False)
     assert _cdnur([note]) == []
-    # And it is countable, so the omission is visible rather than silent.
-    assert [i.id for i in _cdnur_unreportable([note])] == ["n1"]
+    # And it is in Table 7, which is "net of credit and debit notes" (POST-A-898).
+    assert [r["txval"] for r in _payload([note])["b2cs"]] == [-1000.0]
 
 
 def test_the_fixture_would_have_produced_a_b2cs_row_before():

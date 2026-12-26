@@ -32,6 +32,8 @@ const TABLE_TITLES: Record<string, string> = {
   "7": "Table 7 — input tax credit reversed and ineligible",
   "8": "Table 8 — other input tax credit information",
   "9": "Table 9 — tax paid as declared in the year's returns",
+  "10": "Tables 10 to 13 — this year's transactions declared in the next year's returns",
+  "14": "Table 14 — differential tax on Tables 10 and 11",
   "19": "Table 19 — late fee payable and paid",
 };
 

@@ -16,9 +16,12 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
-from core.ist_clock import ist_today
+from core.ist_clock import ist_date_of, ist_today
 from domain.gst import gstr9_builder as g9
-from services import gst_2b_reconciliation_service, gst_registration_scope, gstr9c_service
+from domain.gst import gstr9_outward, return_period
+from domain.gst.registrations import QUARTERLY, Registration
+from services import (client_gst_registration_service, gst_2b_reconciliation_service, gst_exception_service, gst_registration_scope,
+                      gstr9c_service)
 from services.gst_return_service import gstr9_fy_periods
 
 _logger = logging.getLogger("caflow.gstr9")
@@ -32,7 +35,7 @@ _logger = logging.getLogger("caflow.gstr9")
 def _gstr1_rows(db, firm_id: str, client_id: str, gstin: str) -> list[dict]:
     return fetch_all(
         lambda: db.table("gstr1_returns").select(
-            "id, period, status, return_type, gstin, payload_json, "
+            "id, period, status, return_type, gstin, payload_json, arn, submitted_at, "
             "total_taxable_paise, total_igst_paise, total_cgst_paise, "
             "total_sgst_paise, total_cess_paise")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("gstin", gstin),
@@ -88,6 +91,100 @@ def _reversals(db, firm_id: str, client_id: str,
     ]
 
 
+def _note_links(db, firm_id: str, client_id: str, financial_year: str) -> gstr9_outward.NoteLinks:
+    """The credit and debit notes whose own invoice is of an earlier year than the note, and those that name none (POST-A-897).
+
+    A GSTR-1 does not say which invoice a note corrects, and the year of the SUPPLY decides whether a note is in this year's Tables 4 and 5, in another
+    year's Tables 10 and 11, or in neither. Asked of the database as that question, so what comes back is the few notes that cross a year end and never a
+    year of notes. Each of the two reads names its table, for the reason given above."""
+    start = int(financial_year[:4])
+    supply_year: dict[gstr9_outward.NoteKey, str] = {}
+    unlinked: set[gstr9_outward.NoteKey] = set()
+    #: (the days the note is dated in, the day its invoice has to be before)
+    for first, last, before in ((f"{start}-04-01", f"{start + 1}-03-31", f"{start}-04-01"),
+                                (f"{start + 1}-04-01", f"{start + 1}-11-30", f"{start + 1}-04-01")):
+        credit = fetch_all(
+            lambda first=first, last=last, before=before: db.table("credit_notes").select(
+                "id, credit_note_no, credit_note_date, client_sales_invoices!inner(invoice_date)")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued")
+            .gte("credit_note_date", first).lte("credit_note_date", last).lt("client_sales_invoices.invoice_date", before),
+            key="id", label="gstr9.credit_notes_of_an_earlier_supply")
+        debit = fetch_all(
+            lambda first=first, last=last, before=before: db.table("sales_debit_notes").select(
+                "id, debit_note_no, debit_note_date, client_sales_invoices!inner(invoice_date)")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued")
+            .gte("debit_note_date", first).lte("debit_note_date", last).lt("client_sales_invoices.invoice_date", before),
+            key="id", label="gstr9.sales_debit_notes_of_an_earlier_supply")
+        credit_unlinked = fetch_all(
+            lambda first=first, last=last: db.table("credit_notes").select("id, credit_note_no, credit_note_date")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued").is_("sales_invoice_id", "null")
+            .gte("credit_note_date", first).lte("credit_note_date", last),
+            key="id", label="gstr9.credit_notes_with_no_invoice")
+        debit_unlinked = fetch_all(
+            lambda first=first, last=last: db.table("sales_debit_notes").select("id, debit_note_no, debit_note_date")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued").is_("sales_invoice_id", "null")
+            .gte("debit_note_date", first).lte("debit_note_date", last),
+            key="id", label="gstr9.sales_debit_notes_with_no_invoice")
+        for is_credit, rows in ((True, credit), (False, debit)):
+            for r in rows:
+                year = gstr9_outward.fy_of(ist_date_of((r.get("client_sales_invoices") or {}).get("invoice_date")))
+                if year:
+                    supply_year[_note_key(is_credit, r)] = year
+        unlinked |= {_note_key(True, r) for r in credit_unlinked} | {_note_key(False, r) for r in debit_unlinked}
+    return gstr9_outward.NoteLinks(supply_year=supply_year, unlinked=frozenset(unlinked))
+
+
+def _note_key(is_credit: bool, row: dict) -> gstr9_outward.NoteKey:
+    word = "credit" if is_credit else "debit"
+    return gstr9_outward.note_key(is_credit, row.get(f"{word}_note_no"), row.get(f"{word}_note_date"))
+
+
+def _registration(db, firm_id: str, client_id: str, gstin: str) -> Optional[Registration]:
+    return next((r for r in client_gst_registration_service.held(db, firm_id, client_id) if r.gstin == gstin), None)
+
+
+def _not_due(registration: Optional[Registration], period: str, held: set[str]) -> Optional[str]:
+    """Why no return of its own is owed for a month, or None where one is.
+
+    A quarterly filer files one GSTR-1 and one GSTR-3B for the quarter, kept here under its FIRST month (`return_period.resolve`), so the second and third
+    months are in it. Until 26-12-2026 they were called outstanding, and a quarterly filer's annual return could never be complete. A month that HAS a
+    return of its own was filed monthly, before the registration moved to quarters."""
+    if registration is None:
+        return None
+    month = f"{period[2:]}-{period[:2]}"
+    began, ended = str(registration.effective_from or "")[:7], str(registration.effective_to or "")[:7]
+    if began and month < began:
+        return "before the registration began"
+    if ended and month > ended:
+        return "after the registration ended"
+    if registration.filing_frequency == QUARTERLY and period not in held:
+        key = return_period.resolve(period, QUARTERLY).key
+        if key != period:
+            return f"in the quarter's return ({key})"
+    return None
+
+
+def _later_returns(db, firm_id: str, client_id: str, financial_year: str, rows: dict[str, dict],
+                   registration: Optional[Registration]) -> list[g9.LaterReturn]:
+    """The next year's GSTR-1s that Tables 10 and 11 read, with the day each was filed where that is in doubt.
+
+    A return recorded here by 30 November was filed by it. Only one recorded later has to be asked about, so the usual year reads no filing at all."""
+    limit = g9._limit(financial_year)
+    out = []
+    for period in gstr9_outward.part_v_periods(financial_year):
+        row = rows.get(period) or {}
+        if _not_due(registration, period, set(rows)):
+            continue
+        recorded = ist_date_of(row.get("submitted_at")) if row.get("status") == "submitted" else None
+        filed_on = None
+        in_doubt = recorded is not None and recorded > limit
+        if in_doubt:
+            filed_on = ist_date_of(gst_exception_service.filed_on(db, firm_id, client_id, period, row.get("arn")))
+        out.append(g9.LaterReturn(period=period, status=row.get("status"), payload=row.get("payload_json") or None, filed_on=filed_on,
+                                  day_not_known=in_doubt and filed_on is None))
+    return out
+
+
 def _year_of_2b(db, firm_id: str, client_id: str, *, gstin: str, financial_year: str, periods: list[str]) -> Optional[g9.YearOf2B]:
     """Table 8A's twelve headers, never a year of documents (POST-A-063). None where the portal does not use GSTR-2B for the year.
 
@@ -131,19 +228,22 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
         raise HTTPException(status_code=422, detail=str(e)) from e
 
     in_fy = set(periods)
-    g1 = {str(r.get("period")): r for r in _gstr1_rows(db, firm_id, client_id, gstin)
-          if str(r.get("period")) in in_fy
-          and (r.get("return_type") or "gstr1") == "gstr1"}
+    # Every GSTR-1 of the registration: the year's own twelve, and the next year's months that Tables 10 and 11 read.
+    all_g1 = {str(r.get("period")): r for r in _gstr1_rows(db, firm_id, client_id, gstin)
+              if (r.get("return_type") or "gstr1") == "gstr1"}
+    g1 = {p: r for p, r in all_g1.items() if p in in_fy}
     g3 = {str(r.get("period")): r for r in _gstr3b_rows(db, firm_id, client_id, gstin)
           if str(r.get("period")) in in_fy}
 
+    registration = _registration(db, firm_id, client_id, gstin)
     months = [
         g9.MonthlyReturn(
             period=p,
             gstr1_status=(g1.get(p) or {}).get("status"),
             gstr3b_status=(g3.get(p) or {}).get("status"),
             gstr1_payload=(g1.get(p) or {}).get("payload_json") or None,
-            gstr3b_row=g3.get(p))
+            gstr3b_row=g3.get(p),
+            not_due=_not_due(registration, p, set(g1) | set(g3)))
         for p in periods
     ]
 
@@ -151,10 +251,14 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
         financial_year=financial_year, gstin=gstin, months=months,
         reversals=_reversals(db, firm_id, client_id, periods),
         two_b=_year_of_2b(db, firm_id, client_id, gstin=gstin, financial_year=financial_year, periods=periods),
-        inputs=inputs, late_fee=_fee_on_the_day(db, firm_id, client_id, gstin, financial_year)).as_dict()
+        inputs=inputs, late_fee=_fee_on_the_day(db, firm_id, client_id, gstin, financial_year),
+        later=_later_returns(db, firm_id, client_id, financial_year, all_g1, registration),
+        note_links=_note_links(db, firm_id, client_id, financial_year),
+        quarterly=registration is not None and registration.filing_frequency == QUARTERLY).as_dict()
     out["not_built"] = dict(g9.NOT_BUILT)
     out["source"] = ("consolidated from this client's own filed GSTR-1 and "
-                     "GSTR-3B for the year, and the ITC reversal register")
+                     "GSTR-3B for the year, the next year's GSTR-1s up to "
+                     "October for Tables 10 and 11, and the ITC reversal register")
     return out
 
 
@@ -168,7 +272,8 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
 # working reads them back from there when none are sent, so a figure typed once is not lost on the next visit.
 FIGURE_KEYS = ("itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy", "itc_of_preceding_fy",
                "igst_imports_availed_next_fy", "rcm_unregistered_inputs", "rcm_unregistered_capital_goods", "rcm_unregistered_input_services",
-               "rcm_registered_inputs", "rcm_registered_capital_goods", "rcm_registered_input_services", "late_fee_paid")
+               "rcm_registered_inputs", "rcm_registered_capital_goods", "rcm_registered_input_services", "late_fee_paid",
+               "itc_reversed_next_fy", "itc_of_year_availed_next_fy", "differential_tax_paid")
 HEAD_KEYS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
 
 
@@ -224,6 +329,11 @@ def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Op
     if new_form:
         rows.append({"key": "igst_imports_availed_next_fy", "code": "8H1",
                      "label": "IGST on this year's imports of goods availed in the next year"})
+    # Part V (POST-A-853): what the next year's returns carry of this year's credit, and what was paid of the tax on Tables 10 and 11.
+    rows += [{"key": "itc_reversed_next_fy", "code": "12", "label": "This year's credit reversed in the next year's returns filed by 30 November"},
+             {"key": "itc_of_year_availed_next_fy", "code": "13",
+              "label": "This year's credit availed in the next year's returns filed by 30 November"},
+             {"key": "differential_tax_paid", "code": "14", "label": "Tax paid on Tables 10 and 11"}]
     # Section 47(2) charges the fee under the CGST Act and under the State's, so there is no integrated-tax or cess box to fill.
     rows.append({"key": "late_fee_paid", "code": "19", "label": "Late fee paid with this return", "heads": ["cgst_paise", "sgst_paise"]})
     return rows

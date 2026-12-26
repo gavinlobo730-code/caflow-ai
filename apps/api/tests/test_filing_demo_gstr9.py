@@ -527,6 +527,10 @@ def test_each_tile_shows_the_saved_drafts_own_total_or_says_it_holds_none():
     assert tiles["4"] == {"paise": 145} and tiles["5"] == {"paise": 900} and tiles["9"] == {"paise": 145}
     assert tiles["6"] == {"text": "Not in this saved draft"}                 # an absent row is not a nil
     assert tiles["17"] == {"text": "2 HSN rows"} and tiles["15"] == {"text": "Not filled here"}
+    assert tiles["10, 11, 12 and 13"] == tiles["14"] == {"text": "Not in this saved draft"}
+    rec["payload_json"]["tables"] |= {"10": [row("10", txval_paise=400_00), row("11", txval_paise=210_00)], "14": [row("14 (payable)", igst_paise=34_20)]}
+    tiles = {r[0]["text"]: r[1] for r in gstr9._screens(rec)[1]["rows"]}
+    assert tiles["14"] == {"paise": 34_20} and tiles["10, 11, 12 and 13"] == {"text": "₹400.00 added and ₹210.00 reduced"}
     empty = {r[0]["text"]: r[1] for r in gstr9._screens({})[1]["rows"]}
     assert empty["4"] == {"text": "Not in this saved draft"} and empty["17"] == {"text": "Not in this saved draft"}
 

@@ -88,6 +88,9 @@ class InvoiceForGSTR1:
     shipping_bill_no: str | None = None
     shipping_bill_date: str | None = None    # YYYY-MM-DD; DD-MM-YYYY at the boundary
     port_code: str | None = None
+    # A note to an unregistered person only: whether the invoice it adjusts is one GSTR-1 declares invoice by invoice in Table 5 (inter-State and
+    # above the limit of its own date). None where the note names no invoice, so nobody can say.
+    adjusts_a_table_5_invoice: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -150,12 +153,9 @@ class GSTR1Payload:
     # DOCUMENTS THIS PAYLOAD DOES NOT CARRY, and why.
     #
     # A GSTR-1 that silently omits a document is worse than one that refuses to
-    # build: the CA files a return short and finds out from the recipient. Two
-    # omissions were already happening without a word —
+    # build: the CA files a return short and finds out from the recipient. One
+    # omission was already happening without a word —
     #
-    #   * a note to an unregistered person that Table 9B has no row for
-    #     (_cdnur_unreportable existed, said in its own docstring that it
-    #     "reports how many were dropped", and was CALLED BY NOTHING);
     #   * an SEZ supply or deemed export with no recipient GSTIN, which cannot
     #     go in the b2b section because ctin is what the recipient's return
     #     matches on.
@@ -163,6 +163,22 @@ class GSTR1Payload:
     # Each entry is {"kind", "reference_no", "reason"}. Empty is the normal
     # case and means the payload is complete.
     gaps: list[dict] = field(default_factory=list)
+
+
+def _notes_that_name_no_invoice(notes: Sequence[InvoiceForGSTR1]) -> list[dict]:
+    """The consumer notes whose sale cannot be told to be of Table 5 or of Table 7, each named."""
+    gaps: list[dict] = []
+    for inv in notes:
+        if _cdnur_type(inv) == CDNUR_B2CL and inv.adjusts_a_table_5_invoice is None:
+            gaps.append({
+                "kind": "CDNUR",
+                "reference_no": inv.reference_no,
+                "reason": (
+                    "This note to a consumer in another State names no invoice, so it cannot be told whether the sale was large enough for Table 5. "
+                    "It is declared in Table 9B, as a note on a Table 5 invoice. If the invoice was within the limit, the note belongs in Table 7 "
+                    "instead: link the note to its invoice and build the return again."),
+            })
+    return gaps
 
 
 def build_gstr1(
@@ -205,7 +221,9 @@ def build_gstr1(
     # inv_typ — see classifier.B2B_SECTION_CATEGORIES and _INV_TYP below.
     b2b_invoices = [i for i in invoices
                     if i.gst_invoice_category in B2B_SECTION_CATEGORIES]
-    b2cs_invoices = [i for i in invoices if i.gst_invoice_category == GSTInvoiceCategory.B2CS]
+    # Table 7 is "Net of debit notes and credit notes", so the notes 9B does not take are in it (`_build_b2cs`).
+    b2cs_invoices = [i for i in invoices if i.gst_invoice_category == GSTInvoiceCategory.B2CS
+                     or (i.gst_invoice_category == GSTInvoiceCategory.CDNA and _cdnur_type(i) is None)]
     b2cl_invoices = [i for i in invoices if i.gst_invoice_category == GSTInvoiceCategory.B2CL]
     cdnr_invoices = [i for i in invoices if i.gst_invoice_category == GSTInvoiceCategory.CDNR]
     cdnur_invoices = [i for i in invoices if i.gst_invoice_category == GSTInvoiceCategory.CDNA]
@@ -315,16 +333,7 @@ def build_gstr1(
                 "there is nothing to match and the refund does not arrive. "
                 "Record the shipping bill number, its date and the port code."),
         })
-    for inv in _cdnur_unreportable(cdnur_invoices):
-        gaps.append({
-            "kind": "CDNUR",
-            "reference_no": inv.reference_no,
-            "reason": (
-                "Table 9B has no row for an intra-state note to an "
-                "unregistered person. Its effect belongs in the Table 7 "
-                "summary — reduce the B2CS figure for that rate and place of "
-                "supply."),
-        })
+    gaps.extend(_notes_that_name_no_invoice(cdnur_invoices))
 
     all_sales = [i for i in invoices if i.transaction_type == "sales_invoice"]
     taxable_total = sum(i.taxable_amount_paise for i in all_sales)
@@ -468,7 +477,13 @@ def _build_b2cs(invoices: list[InvoiceForGSTR1]) -> list[dict]:
     """Build B2CS table grouped by rate, place of supply, AND supply type (INTER/INTRA).
 
     GSTN format: [{sply_ty, typ, rt, pos, txval, iamt, camt, samt, csamt}]
-    B2CS = unregistered buyer, intra-state OR inter-state ≤₹2.5L.
+    B2CS = unregistered buyer, intra-state OR inter-state up to the limit of the invoice's date.
+
+    NET OF NOTES (POST-A-898, 26-12-2026). The form's heading for Table 7 is "Taxable supplies (Net of debit notes and credit notes) to
+    unregistered persons other than the supplies covered in Table 5", and its instruction 7 (Notification 26/2022-Central Tax) says "Values
+    shall be net of credit and debit notes". A credit note takes its lines off the row of its rate and place of supply and a debit note adds
+    them. A row may come out negative: "Negative value can be mentioned in this table, if required" (the form's earlier instruction 12(ii)),
+    and the offline tool takes one. Until then a note 9B has no row for was left out and the CA was told to reduce the figure by hand.
 
     GSTN spec requires separate rows when sply_ty differs, even at identical rate+POS.
     Key includes is_interstate so INTER and INTRA are never merged.
@@ -501,15 +516,16 @@ def _build_b2cs(invoices: list[InvoiceForGSTR1]) -> list[dict]:
                 (_infer_rate(inv), inv.taxable_amount_paise, inv.igst_paise,
                  inv.cgst_paise, inv.sgst_paise, inv.cess_paise)
             ]
+        sign = -1 if inv.transaction_type == "credit_note" else 1
         for rate, txval, iamt, camt, samt, csamt in contributions:
             key = (rate, pos, inter)
             if key not in by_key:
                 by_key[key] = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-            by_key[key]["txval"] += txval
-            by_key[key]["iamt"] += iamt
-            by_key[key]["camt"] += camt
-            by_key[key]["samt"] += samt
-            by_key[key]["csamt"] += csamt
+            by_key[key]["txval"] += sign * txval
+            by_key[key]["iamt"] += sign * iamt
+            by_key[key]["camt"] += sign * camt
+            by_key[key]["samt"] += sign * samt
+            by_key[key]["csamt"] += sign * csamt
 
     return [
         {
@@ -680,10 +696,11 @@ def _build_cdnr(invoices: list[InvoiceForGSTR1]) -> list[dict]:
 # every intra-state note.
 #
 # That is not an arbitrary omission. Table 9B reports notes against invoices
-# reported invoice-wise; an intra-state B2C supply is never reported
-# invoice-wise, so its credit note has nothing to point at and is instead
-# absorbed into the Table 7 (B2CS) summary for the period. A note declared as
-# "B2CS" in 9B is a value the portal rejects.
+# reported invoice-wise; an intra-state B2C supply, or an inter-State one within
+# the limit, is never reported invoice-wise, so its credit note has nothing to
+# point at and is instead absorbed into the Table 7 (B2CS) summary for the
+# period (`_build_b2cs`). A note declared as "B2CS" in 9B is a value the portal
+# rejects.
 CDNUR_B2CL = "B2CL"
 CDNUR_EXPORT_WITH_PAYMENT = "EXPWP"
 CDNUR_EXPORT_WITHOUT_PAYMENT = "EXPWOP"
@@ -692,18 +709,16 @@ CDNUR_EXPORT_WITHOUT_PAYMENT = "EXPWOP"
 def _cdnur_type(inv: InvoiceForGSTR1) -> str | None:
     """Which Table 9B row this note belongs on, or None if it belongs nowhere.
 
-    None means "not reportable in 9B" — an intra-state note to an unregistered
-    person, whose effect belongs in the Table 7 summary. Returning None rather
-    than inventing a code is the whole point: the caller drops the row and
-    _cdnur_unreportable() reports how many were dropped, so a silent omission
-    becomes a visible number.
+    None means "not reportable in 9B": a note to an unregistered person on a supply
+    Table 7 holds, which `_build_b2cs` nets there (POST-A-898). An inter-State note whose
+    invoice nobody can name stays here, and the return says so.
     """
     if inv.supply_type == "zero_rated" or inv.place_of_supply == "96":
         # Export note. With payment of IGST if the note carries IGST at all —
         # a without-payment (LUT/bond) supply has none, by construction.
         return (CDNUR_EXPORT_WITH_PAYMENT if inv.igst_paise
                 else CDNUR_EXPORT_WITHOUT_PAYMENT)
-    if inv.is_interstate:
+    if inv.is_interstate and inv.adjusts_a_table_5_invoice is not False:
         return CDNUR_B2CL
     return None
 
@@ -726,11 +741,6 @@ def _build_cdnur(invoices: list[InvoiceForGSTR1]) -> list[dict]:
         for inv in invoices
         if _cdnur_type(inv) is not None
     ]
-
-
-def _cdnur_unreportable(invoices: list[InvoiceForGSTR1]) -> list[InvoiceForGSTR1]:
-    """Notes to unregistered persons that Table 9B has no row for."""
-    return [inv for inv in invoices if _cdnur_type(inv) is None]
 
 
 # ── Table 6A: Exports ─────────────────────────────────────────────────────────

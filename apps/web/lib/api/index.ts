@@ -3490,13 +3490,17 @@ export type Gstr9cWorking = {
   table5: {
     audited_turnover_paise: number | null;
     adjustments_total_paise: number | null;
+    /** 5P: the figure entered, or the one the rows give where none is (POST-A-853). */
     turnover_after_adjustments_paise: number | null;
+    /** 5P as the recorded rows give it, by the form's signs. */
+    worked_paise?: number | null;
     declared_turnover_paise: number;
     unreconciled_paise: number | null;
     reasons: string[];
   };
   table7: {
     taxable_turnover_after_adjustments_paise: number | null;
+    worked_paise?: number | null;
     declared_taxable_turnover_paise: number;
     unreconciled_paise: number | null;
     reasons: string[];

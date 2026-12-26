@@ -118,14 +118,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   filer's own State. GSTR-4's Table 5 is the one derived figure (four quarterly
   CMP-08s summed; a quarter that fails is named, never read as nil). GSTR-9C
   derives only a table's own total and plain subtractions, reads the declared
-  side from the GSTR-9 already built, and never derives Table 5P or 7E (a
-  signed sum whose signs the VBA does not carry; the stored FORM GSTR-9C prints
-  them, read 24-12-2026, and working the two out by them is not built), Table
-  14's expense heads or a multi-GSTIN apportionment. **Since 24-12-2026
+  side from the GSTR-9 already built, works out Tables 5P and 7E by the signs
+  the stored FORM GSTR-9C prints (since 26-12-2026, POST-A-853; a figure the CA
+  typed for either stands and a difference is said, and a row left blank is
+  named), and never derives Table 14's expense heads or a multi-GSTIN apportionment. **Since 24-12-2026
   (POST-A-732) the declared side and the directions are the form's own**: 5Q
   is GSTR-9's 5N, which is 4N + 5M - 4G; 7F is 4N less 4G; 5R is Q - P and 7G
   is F - E; Tables 10 and 11 of GSTR-9, which both instructions also name,
-  are not built and the statement says so; its two bindings to GSTR-9 (12E to Table 7J,
+  joined them on 26-12-2026; its two bindings to GSTR-9 (12E to Table 7J,
   9Q to Table 9's tax payable; they were 6O and 9d until 30-11-2026) are the form's own instructions, in the stored copy, and `THRESHOLD_TABLE` is display data that never
   places a client in a band. **Not built**: GSTR-6 and GSTR-7 (GSTR-8
   Tables 4/4.1 are built, in the next entry), GSTR-4 Table 7 and the outward
@@ -481,7 +481,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   of them is furnished (GSTN's GSTR-9 FAQs); the portal auto-populates from them. The GSTR-9 tab loaded a
   saved draft and **nothing created one** — every figure was already in the
   product and nothing totalled them. `domain/gst/gstr9_builder.py` is the
-  authority for Tables 4, 5, 6, 7, 8, 9 and 17; `services/gstr9_service.py`
+  authority for Tables 4 to 14, 17 and 19 (its document rows and Tables 10 and 11
+  are `gstr9_outward.py`, the entry after this one); `services/gstr9_service.py`
   fetches; `GET /api/gst-workspace/gstr9/compute` serves; the screen decides
   nothing, saves nothing and files nothing.
   **IT READS `payload_json`, NOT `gstr3b_returns`' OWN PER-HEAD PAISE COLUMNS.**
@@ -539,7 +540,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   outside the registration's own life is not missing. **A month FILED
   but whose payload this product never held** is named too: its tax is in the
   3B row and its Table 4 breakdown is not.
-  **Tables 10–14, 15, 16, 18 and 19 are NOT built and each says why** —
+  **Tables 15, 16 and 18 are NOT built and each says why** (10 to 14 and 19 were not either when this was written) —
   §47(2)'s ANNUAL-return fee is not held in `domain/gst/late_filing.py` — a
   different figure from the monthly ladder that module now carries — so Table
   19 must not invent one. Its guard used to assert `LATE_FEE_RATES == {}`,
@@ -564,6 +565,32 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   split with a month missing foots to nothing. A month with no return kept at all is not one of them; it has its own gap. The filing walk-through shows
   the portal's downloads, its twelve tiles in the manual's order with the saved draft's own totals (words where the draft holds none), and the offline utility's steps as
   its macros take them; tests hold all three to the stored manual and macros.
+- **A SUPPLY SITS ON GSTR-9'S OWN ROW, AN AMENDMENT COUNTS BY WHAT IT CHANGED, AND THE NEXT YEAR'S RETURNS FILL TABLES 10 AND 11**
+  (POST-A-853 and POST-A-897, 26-12-2026; no migration). `domain/gst/gstr9_outward.py` is the one place, pure, with the form's words in its header (74/2018,
+  79/2020, 12/2024, 13/2025 and 05/2026-Central Tax, all stored). **What was wrong, found by reading the rows one by one:** an amendment made during the
+  year (GSTR-1 Tables 9A, 9C and 10) was on no row and was not mentioned, so 4N and 5N were short or long by it in silence; a supply on which the CUSTOMER
+  pays the tax was in 4B and belongs in 5C; a note on a supply to a consumer was in 4I or 4J and 4A is "net of credit notes or debit notes"; a note on an
+  export or SEZ supply without payment, or on reverse charge, was in 4I and belongs in 5H; and an earlier year's document declared late was in this
+  year's Table 4, against instruction 2A. No client of this product had filed one.
+  **AN AMENDMENT IS ITS DIFFERENCE**, head by head, from the entry as it last stood: what rose on 4K (5J, 10), what fell on 4L (5K, 11). It re-declares the whole
+  entry and the original is already on its own row, so the full figure would count the supply twice. One whose original is not held is NAMED and not
+  counted. How the portal itself fills those rows is in no stored text; the difference is what makes 5N "the sum of all the supplies (with
+  additional supplies and amendments)".
+  **WHOSE YEAR**: an invoice's is its own date's; a note's is its INVOICE's, which a GSTR-1 no longer says. `gstr9_service._note_links` asks the database
+  only for the notes whose invoice is of an earlier year, and for those that name none, so it never reads a year of notes. **Table 5 has a value column
+  and no tax**, as GSTN's utility writes it.
+  **TABLES 10 AND 11** read the next year's April to October GSTR-1s filed up to 30 November (September before FY 2021-22). A month not filed yet is
+  said on the row; one recorded here after that day is asked when it was filed. Tables 12, 13 and what was paid of Table 14 are the CA's figures.
+  **4G1 and 5C1** (FY 2023-24 on) stay named: marking a supply made through an operator is POST-B-094, parked by the owner.
+  **A QUARTERLY FILER'S YEAR IS FOUR RETURNS.** Its quarter is kept under the first month, and the other two were called outstanding, so its annual
+  return could never be complete or saved; nor could a year in which the registration began or ended. `MonthlyReturn.not_due` says which months owe none.
+  `tests/test_gstr9_puts_each_supply_on_the_forms_own_row.py`.
+  **AND GSTR-1 TABLE 7 IS NET OF NOTES** (POST-A-898, the same day). The form heads it "Net of debit notes and credit notes" and its instruction says a
+  negative value can be mentioned. An intra-State consumer's note was left out of the file and the CA told to reduce the figure by hand; an inter-State
+  one on an invoice within the limit went to 9B as a note on a large one. A note follows its INVOICE: 9B only where that invoice is inter-State and above
+  the limit of its own date (`gst_return_service._adjusts_a_table_5_invoice`), Table 7 otherwise; one that names no invoice stays in 9B and is said. A
+  month filed before this whose stored file is higher shows as changed in Table 7, which is what was declared.
+  `tests/test_a_consumers_note_is_netted_in_gstr1_table_7.py`.
 - **A RETURN PERIOD IS NOT ALWAYS A MONTH, AND THE QUARTER'S KEY WAS ALREADY
   CHOSEN** (GST-11). Rule 61A with the proviso to §39(1) — Notifications 82,
   84 and 85/2020-Central Tax — lets a registered person whose preceding-year

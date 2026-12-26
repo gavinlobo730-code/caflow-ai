@@ -37,6 +37,7 @@ from core.brand import PRODUCT_NAME
 from domain.compliance import dates_in_force
 from services.compliance_engine import november_30_cutoff
 from services.filing_demo import common
+from domain.money_sentence import rupee_text
 from services.gst_return_service import (
     gstr9_fy_periods,
     gstr9_summary_from_returns,
@@ -52,8 +53,8 @@ _TILES = (
     ("7", "ITC reversed and ineligible ITC", "7I"),
     ("8", "Other ITC related information", "8B"),
     ("9", "Tax paid as declared in returns filed", "9a"),
-    ("10, 11, 12 and 13", "Transactions declared in the next year's returns", None),
-    ("14", "Differential tax paid on tables 10 and 11", None),
+    ("10, 11, 12 and 13", "Transactions declared in the next year's returns", "next year"),
+    ("14", "Differential tax paid on tables 10 and 11", "14 (payable)"),
     ("15", "Demands and refunds", None),
     ("16", "Supplies from composition taxpayers, deemed supply and goods sent on approval", None),
     ("17", "HSN wise summary of outward supplies", "hsn"),
@@ -73,7 +74,13 @@ def _tile_figure(payload: dict, row_code) -> dict:
         if rows is None:
             return {"text": "Not in this saved draft"}
         return {"text": f"{len(rows)} HSN {'row' if len(rows) == 1 else 'rows'}"}
-    row = next((r for r in tables.get(row_code[0]) or [] if r.get("code") == row_code), None)
+    if row_code == "next year":
+        ten, eleven = (next((r for r in tables.get("10") or [] if r.get("code") == c), None) for c in ("10", "11"))
+        if ten is None or eleven is None:
+            return {"text": "Not in this saved draft"}
+        return {"text": f"{rupee_text(int(ten.get('txval_paise') or 0))} added and {rupee_text(int(eleven.get('txval_paise') or 0))} reduced"
+                        + (", and not complete" if ten.get("note") else "")}
+    row = next((r for r in tables.get("14" if row_code.startswith("14") else row_code[0]) or [] if r.get("code") == row_code), None)
     if row is None:
         return {"text": "Not in this saved draft"}
     if row_code in _BY_VALUE:
@@ -84,7 +91,7 @@ def _tile_figure(payload: dict, row_code) -> dict:
 def _screens(rec: dict) -> list[dict]:
     """What the portal shows between the nil question and Compute Liabilities, and the offline utility's route to the same place (POST-A-630)."""
     payload = rec.get("payload_json") or {}
-    total = {"4N": "tax", "6O": "tax", "7I": "tax", "8B": "tax", "5N": "total turnover, Table 4's included", "9a": "tax payable"}
+    total = {"4N": "tax", "6O": "tax", "7I": "tax", "8B": "tax", "5N": "total turnover, Table 4's included", "9a": "tax payable", "14 (payable)": "tax"}
     tiles = common.table_stage(
         "The dashboard, tile by tile",
         "Each tile opens a page: enter or change its figures, SAVE, and go back to the GSTR-9 dashboard (GSTN's GSTR-9 manual, part C). The portal "

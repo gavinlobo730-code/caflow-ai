@@ -425,8 +425,8 @@ def attribute(*, filed: Gstr1Outward, books_3b: Gstr3bOutward,
 
     Three figures, each in the four tax heads and the value, signed; the last is
     NOT assumed to be zero, because the two builders classify a few documents
-    differently (an intra-state note to an unregistered person has no row in
-    GSTR-1 Table 9B and the 3B nets it; see `payload_gaps`) and an attribution
+    differently (an SEZ supply with no recipient GSTIN is in no GSTR-1 table and
+    the 3B declares it; see `payload_gaps`) and an attribution
     that forced the remainder into one of the other two would be a guess.
     """
     total = _delta(books_3b.taxable_and_zero_rated, filed.taxable_and_zero_rated)

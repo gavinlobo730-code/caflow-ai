@@ -13,6 +13,10 @@ WHERE EACH FIGURE COMES FROM, AND WHY
     paise column (migration 036 with 234 and 339). Twelve rows for a year —
     proportional to the ANSWER, never to transaction volume (CLAUDE.md).
 
+    WHICH ROW A DOCUMENT BELONGS ON, what an amendment counts for, whose year a
+    document is and Tables 10 and 11 are `domain/gst/gstr9_outward.py`'s
+    (POST-A-853, 26-12-2026).
+
     What GSTR-3B cannot split is Table 4's breakdown: B2C, B2B and deemed
     exports all ride inside Table 3.1(a), and exports on payment of tax and SEZ
     supplies inside 3.1(b) with those made without payment. Those
@@ -79,73 +83,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-import re
-from decimal import Decimal
-from typing import Any, Iterable, Optional
+from typing import Mapping, Optional
+from domain.gst import gstr9_outward as outward
 from domain.gst.gstr1_builder import table_12_rows
-from domain.gst.gstr1_items import item_detail
+from domain.gst.gstr9_outward import _NUMERIC, INV_TYP_ROW, add as _add, blank as _blank, paise_of  # noqa: F401 - the last two and INV_TYP_ROW are read here too
 from domain.gst.late_filing import LateFee
 from domain.gst.money import paise_to_rupees_whole
 from domain.money_sentence import rupee_text
-
-#: What a GSTN money field looks like. Everything in a stored payload is
-#: JSON, so a figure is a number or the string form of one.
-_NUMERIC = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
-
-# ── Reading a GSTN payload's rupees back to paise, exactly ───────────────────
-
-
-def paise_of(value: Any) -> int:
-    """A 2-decimal rupee figure out of a stored GSTN payload, as integer paise.
-
-    Through `Decimal(str(v))`, never `int(v * 100)`. `str()` of a float is the
-    shortest representation that round-trips, so a figure the GSTR-1 builder
-    wrote with `paise_to_rupees_2dp` converts back exactly; the multiplication
-    does not, and twelve months of that error is a return that does not foot.
-    """
-    if value is None or isinstance(value, bool):
-        # A bool is an int in Python, and `True` would become one rupee.
-        return 0
-    text = str(value).strip()
-    # VALIDATED, not caught. A bare `except` here would be a silent swallow on
-    # a figure that belongs on a statutory return — and the shape of a GSTN
-    # money field is known, so there is nothing to guess: anything that is not
-    # a number is not one, and the caller's own gaps already say which months
-    # this product could not read.
-    if not _NUMERIC.match(text):
-        return 0
-    return int((Decimal(text) * 100).to_integral_value())
-
-
-def _items_total(items: Iterable[dict]) -> dict[str, int]:
-    """Sum one document's `itms` array into the five heads."""
-    out = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-    for it in items or []:
-        det = item_detail(it)
-        for k in out:
-            out[k] += paise_of(det.get(k))
-    return out
-
-
-def _add(into: dict[str, int], other: dict[str, int]) -> None:
-    for k, v in other.items():
-        into[k] = into.get(k, 0) + v
-
-
-def _blank() -> dict[str, int]:
-    return {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-
-
-#: The `inv_typ` values the GSTR-1 builder writes, and which GSTR-9 Table 4 row
-#: each belongs on. Read off `gstr1_builder._INV_TYP` by a test, so a value
-#: added there without a home here fails rather than falling into 4B.
-INV_TYP_ROW = {
-    "R": "4B",     # ordinary registered supply
-    "SEWP": "4D",  # SEZ with payment of tax
-    "SEWOP": "5B",  # SEZ without payment — Table 5, no tax payable
-    "DE": "4E",    # deemed export
-}
-
 
 @dataclass
 class MonthlyReturn:
@@ -157,6 +101,9 @@ class MonthlyReturn:
     gstr1_payload: Optional[dict] = None
     #: The month's GSTR-3B row, whose money columns are integer paise.
     gstr3b_row: Optional[dict] = None
+    #: Why no return of its own is owed for the month, or None where one is: the second and third months of a quarterly filer's quarter, which its one
+    #: return covers (kept under the quarter's first month), and a month the registration was not in force.
+    not_due: Optional[str] = None
 
     @property
     def gstr1_filed(self) -> bool:
@@ -165,6 +112,22 @@ class MonthlyReturn:
     @property
     def gstr3b_filed(self) -> bool:
         return self.gstr3b_status == "submitted"
+
+
+@dataclass
+class LaterReturn:
+    """One GSTR-1 of the NEXT financial year, for Tables 10 and 11 (POST-A-853)."""
+    period: str                      # MMYYYY
+    status: Optional[str] = None
+    payload: Optional[dict] = None
+    #: The day it was filed, as the CA stated it, or None where nobody did.
+    filed_on: Optional[date] = None
+    #: Recorded here after 30 November with no filing date stated, so whether it was filed in time is not known.
+    day_not_known: bool = False
+
+    @property
+    def filed(self) -> bool:
+        return self.status == "submitted"
 
 
 @dataclass
@@ -203,6 +166,11 @@ class AnnualInputs:
     rcm_registered_inputs: Optional[dict[str, int]] = None
     rcm_registered_capital_goods: Optional[dict[str, int]] = None
     rcm_registered_input_services: Optional[dict[str, int]] = None
+    #: Part V (POST-A-853) — this year's credit reversed (Table 12) and availed (Table 13) in the next year's returns filed by 30 November, and what was
+    #: paid of the differential tax on Tables 10 and 11 (Table 14).
+    itc_reversed_next_fy: Optional[dict[str, int]] = None
+    itc_of_year_availed_next_fy: Optional[dict[str, int]] = None
+    differential_tax_paid: Optional[dict[str, int]] = None
     #: Table 19 (POST-B-110) — the section 47(2) fee paid with this return, central and State tax, as the CA's payment says.
     late_fee_paid: Optional[dict[str, int]] = None
 
@@ -237,6 +205,12 @@ class Row:
         if self.note:
             d["note"] = self.note
         return d
+
+
+def _row(code: str, label: str, figures: Mapping[str, int], note: Optional[str] = None) -> Row:
+    """A row whose value and four heads are the five figures of one total."""
+    return Row(code, label, txval=figures.get("txval", 0), iamt=figures.get("iamt", 0), camt=figures.get("camt", 0),
+               samt=figures.get("samt", 0), csamt=figures.get("csamt", 0), note=note)
 
 
 @dataclass
@@ -312,92 +286,52 @@ def _itc_avl(payload: Optional[dict], ty: str) -> dict[str, int]:
 
 # ── Part II: the outward side ───────────────────────────────────────────────
 
-def _table_4_and_5(months: list[MonthlyReturn], gaps: list[str]
+#: Why 4G1 and 5C1 are empty (POST-B-094 is the item that would mark such a supply).
+_OPERATOR_NOTE = ("Supplies through an e-commerce operator who pays the tax on them (CGST Act s.9(5)) are not marked in this product, so this row is not "
+                  "worked out. Enter it on the portal if there were any, and take it off the rows above that hold those supplies.")
+
+
+def _named(items: list[str], at_most: int = 8) -> str:
+    """The documents a sentence is about, without a list of hundreds."""
+    said = [i or "one with no number" for i in items]
+    return ", ".join(said[:at_most]) + (f" and {len(said) - at_most} more" if len(said) > at_most else "")
+
+
+def _signed(parts: list[tuple[int, Row]]) -> dict[str, int]:
+    out = _blank()
+    for sign, r in parts:
+        _add(out, {"txval": r.txval, "iamt": r.iamt, "camt": r.camt, "samt": r.samt, "csamt": r.csamt}, sign)
+    return out
+
+
+def _table_4_and_5(financial_year: str, months: list[MonthlyReturn], declared: outward.Outward, gaps: list[str]
                    ) -> tuple[list[Row], list[Row]]:
     """Tables 4 and 5 — supplies on which tax IS and IS NOT payable.
 
-    The BREAKDOWN comes from the GSTR-1 payloads (B2C, B2B and deemed export are
-    one line in GSTR-3B, Table 3.1(a), and exports and SEZ another, 3.1(b)); the reverse-
-    charge and nil/exempt/non-GST figures come from the 3B rows, where they are
-    already integer paise and already the figure that was declared.
+    The document rows are `gstr9_outward`'s, read from the GSTR-1 payloads (B2C, B2B and deemed export are one line in GSTR-3B, Table 3.1(a), and exports
+    and SEZ another, 3.1(b)); the reverse-charge INWARD supplies and the nil, exempt and non-GST ones come from the 3B rows, where they are already the
+    figure that was declared.
     """
-    buckets: dict[str, dict[str, int]] = {}
-
-    def bucket(code: str) -> dict[str, int]:
-        return buckets.setdefault(code, _blank())
-
+    advances, inward, exempt, non_gst = _blank(), _blank(), _blank(), _blank()
     unread: list[str] = []
     for m in months:
         payload = m.gstr1_payload or {}
         if m.gstr1_filed and not payload:
             unread.append(m.period)
 
-        # 4A — supplies to unregistered persons. b2cs is rate-grouped, b2cl is
-        # per invoice; both are Table 4A of the annual return.
-        for grp in payload.get("b2cs") or []:
-            _add(bucket("4A"), {
-                "txval": paise_of(grp.get("txval")),
-                "iamt": paise_of(grp.get("iamt")),
-                "camt": paise_of(grp.get("camt")),
-                "samt": paise_of(grp.get("samt")),
-                "csamt": paise_of(grp.get("csamt")),
-            })
-        for grp in payload.get("b2cl") or []:
-            for inv in grp.get("inv") or []:
-                _add(bucket("4A"), _items_total(inv.get("itms")))
-
-        # 4B / 4D / 4E / 5B — all inside the b2b section, told apart by inv_typ.
-        for grp in payload.get("b2b") or []:
-            for inv in grp.get("inv") or []:
-                row = INV_TYP_ROW.get(str(inv.get("inv_typ") or "R"), "4B")
-                _add(bucket(row), _items_total(inv.get("itms")))
-
-        # 4C / 5A — exports, split by whether the tax was paid (IGST Act
-        # s.16(3): with payment and claim the tax back, or under LUT/bond and
-        # claim the unutilised credit).
-        for grp in payload.get("exp") or []:
-            code = "4C" if str(grp.get("exp_typ") or "").upper() == "WPAY" else "5A"
-            for inv in grp.get("inv") or []:
-                _add(bucket(code), _items_total(inv.get("itms")))
-
-        # 4I / 4J — credit and debit notes, CGST Act s.34. Registered and
-        # unregistered together: the annual return splits by DIRECTION, not by
-        # whether the recipient was registered.
-        for grp in payload.get("cdnr") or []:
-            for nt in grp.get("nt") or []:
-                _add(bucket("4I" if str(nt.get("ntty")) == "C" else "4J"),
-                     _items_total(nt.get("itms")))
-        for nt in payload.get("cdnur") or []:
-            _add(bucket("4I" if str(nt.get("ntty")) == "C" else "4J"),
-                 _items_total(nt.get("itms")))
-
-        # 4F — advances taxed on receipt with no invoice yet issued. GSTR-1
-        # Table 11A is where they are declared (s.13(2): for SERVICES the time
-        # of supply is the earlier of invoice or payment, and Notification
-        # 66/2017-Central Tax removed the charge for goods), less 11B where a
-        # later invoice consumed one.
-        for at in payload.get("at") or []:
-            for it in at.get("itms") or []:
-                _add(bucket("4F"), {
-                    "txval": paise_of(it.get("ad_amt") or at.get("ad_amt")),
-                    "iamt": paise_of(it.get("iamt")),
-                    "camt": paise_of(it.get("camt")),
-                    "samt": paise_of(it.get("samt")),
-                    "csamt": paise_of(it.get("csamt"))})
-        for tx in payload.get("txpd") or []:
-            for it in tx.get("itms") or []:
-                _add(bucket("4F"), {
-                    "txval": -paise_of(it.get("ad_amt") or tx.get("ad_amt")),
-                    "iamt": -paise_of(it.get("iamt")),
-                    "camt": -paise_of(it.get("camt")),
-                    "samt": -paise_of(it.get("samt")),
-                    "csamt": -paise_of(it.get("csamt"))})
+        # 4F — advances taxed on receipt with no invoice yet issued. GSTR-1 Table 11A is where they are declared (s.13(2): for SERVICES the time of supply
+        # is the earlier of invoice or payment, and Notification 66/2017-Central Tax removed the charge for goods), less 11B where a later invoice
+        # consumed one.
+        for section, sign in (("at", 1), ("txpd", -1)):
+            for at in payload.get(section) or []:
+                for it in at.get("itms") or []:
+                    _add(advances, {**outward.figures_of(it), "txval": paise_of(it.get("ad_amt") or at.get("ad_amt"))}, sign)
 
         # From the month's stored GSTR-3B payload, in paise.
         b3 = (m.gstr3b_row or {}).get("payload_json") or {}
-        _add(bucket("4G"), _sup(b3, "isup_rev"))
-        _add(bucket("5D"), {**_blank(), "txval": _sup(b3, "osup_nil_exmp")["txval"]})
-        _add(bucket("5F"), {**_blank(), "txval": _sup(b3, "osup_nongst")["txval"]})
+        _add(inward, _sup(b3, "isup_rev"))
+        _add(exempt, {"txval": _sup(b3, "osup_nil_exmp")["txval"]})
+        _add(non_gst, {"txval": _sup(b3, "osup_nongst")["txval"]})
 
     if unread:
         gaps.append(
@@ -407,65 +341,177 @@ def _table_4_and_5(months: list[MonthlyReturn], gaps: list[str]
             f"Table 4 breakdown between B2C, B2B, exports, SEZ and deemed "
             f"exports is NOT: those rows are short by whatever those months "
             f"declared.")
+    _name_what_was_left_out(declared, gaps)
 
-    labels_4 = [
-        ("4A", "Supplies to unregistered persons (B2C)"),
-        ("4B", "Supplies to registered persons (B2B)"),
-        ("4C", "Zero-rated supply (export) on payment of tax"),
-        ("4D", "Supply to SEZ on payment of tax"),
-        ("4E", "Deemed exports"),
-        ("4F", "Advances on which tax has been paid but invoice not issued"),
-        ("4G", "Inward supplies on which tax is payable on reverse charge"),
-        ("4I", "Credit notes issued in respect of 4A to 4G"),
-        ("4J", "Debit notes issued in respect of 4A to 4G"),
+    def of(code: str, label: str, note: Optional[str] = None) -> Row:
+        return _row(code, label, declared.rows.get(code, _blank()), note=note)
+
+    with_operator = financial_year >= outward.OPERATOR_ROWS_FROM_FY
+    supplies = [
+        of("4A", "Supplies to unregistered persons (B2C), net of their credit and debit notes and amendments"),
+        of("4B", "Supplies to registered persons (B2B), other than on reverse charge"),
+        of("4C", "Zero-rated supply (export) on payment of tax"),
+        of("4D", "Supply to SEZ on payment of tax"),
+        of("4E", "Deemed exports"),
+        _row("4F", "Advances on which tax has been paid but invoice not issued", advances),
+        _row("4G", "Inward supplies on which tax is payable on reverse charge", inward),
+        *([Row("4G1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (operator to report)", note=_OPERATOR_NOTE)]
+          if with_operator else []),
     ]
-    labels_5 = [
-        ("5A", "Zero-rated supply (export) without payment of tax"),
-        ("5B", "Supply to SEZ without payment of tax"),
-        ("5D", "Exempted and nil rated"),
-        ("5F", "Non-GST supply"),
+    adjustments = [
+        (-1, of("4I", "Credit notes issued in respect of 4B to 4E")),
+        (1, of("4J", "Debit notes issued in respect of 4B to 4E")),
+        (1, of("4K", "Supplies and tax declared through amendments (what each amendment added)")),
+        (-1, of("4L", "Supplies and tax reduced through amendments (what each amendment took off)")),
     ]
-    table_4 = [Row(code, label, **buckets.get(code, _blank()))
-               for code, label in labels_4]
-    table_5 = [Row(code, label, **buckets.get(code, _blank()))
-               for code, label in labels_5]
+    gross, net = _signed([(1, r) for r in supplies]), _signed(adjustments)
+    taxed = dict(gross)
+    _add(taxed, net)
+    table_4 = [*supplies, _row("4H", f"Sub-total (A to {'G1' if with_operator else 'G'} above)", gross), *(r for _sign, r in adjustments),
+               _row("4M", "Sub-total (I to L above)", net),
+               _row("4N", "Supplies and advances on which tax is to be paid (H + M above)", taxed)]
 
-    # 4H / 4N and 5G / 5M — the sub-totals. 4I and 4J are the note ADJUSTMENTS,
-    # so 4N is 4H less credit notes plus debit notes.
-    gross = _blank()
-    for r in table_4:
-        if r.code in ("4I", "4J"):
-            continue
-        _add(gross, {"txval": r.txval, "iamt": r.iamt, "camt": r.camt,
-                     "samt": r.samt, "csamt": r.csamt})
-    cn = next(r for r in table_4 if r.code == "4I")
-    dn = next(r for r in table_4 if r.code == "4J")
-    table_4.insert(len(table_4) - 2, Row("4H", "Sub-total (A to G above)", **gross))
-    table_4.append(Row(
-        "4N", "Supplies and advances on which tax is to be paid (H + M above)",
-        txval=gross["txval"] - cn.txval + dn.txval,
-        iamt=gross["iamt"] - cn.iamt + dn.iamt,
-        camt=gross["camt"] - cn.camt + dn.camt,
-        samt=gross["samt"] - cn.samt + dn.samt,
-        csamt=gross["csamt"] - cn.csamt + dn.csamt))
-
-    total_5 = _blank()
-    for r in table_5:
-        _add(total_5, {"txval": r.txval, "iamt": r.iamt, "camt": r.camt,
-                       "samt": r.samt, "csamt": r.csamt})
-    table_5.append(Row("5M", "Turnover on which tax is not to be paid", **total_5))
+    supplies = [
+        of("5A", "Zero-rated supply (export) without payment of tax"),
+        of("5B", "Supply to SEZ without payment of tax"),
+        of("5C", "Supplies on which the recipient pays the tax on reverse charge"),
+        *([Row("5C1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (supplier to report)", note=_OPERATOR_NOTE)]
+          if with_operator else []),
+        _row("5D", "Exempted and nil rated", exempt),
+        _row("5F", "Non-GST supply", non_gst),
+    ]
+    adjustments = [
+        (-1, of("5H", "Credit notes issued in respect of 5A to 5F")),
+        (1, of("5I", "Debit notes issued in respect of 5A to 5F")),
+        (1, of("5J", "Supplies declared through amendments (what each amendment added)")),
+        (-1, of("5K", "Supplies reduced through amendments (what each amendment took off)")),
+    ]
+    gross, net = _signed([(1, r) for r in supplies]), _signed(adjustments)
+    untaxed = dict(gross)
+    _add(untaxed, net)
+    operator = " - 4G1" if with_operator else ""
     # 5N is "(4N + 5M - 4G above)" on the form (the label Notification 12/2024-Central Tax quotes and GSTN's GSTR-9 offline
     # utility prints; read 24-12-2026, POST-A-732). Until then this added 5M to 4H, which left the reverse-charge INWARD supplies
     # of 4G in the client's turnover and ignored the credit and debit notes of 4I and 4J. GSTR-9C's 5Q reads this row.
-    inward_rcm = next(r for r in table_4 if r.code == "4G")
-    table_5.append(Row(
-        "5N", "Total turnover (including advances) (4N + 5M - 4G above)",
-        txval=(gross["txval"] - cn.txval + dn.txval) + total_5["txval"] - inward_rcm.txval,
-        iamt=0, camt=0, samt=0, csamt=0,
-        note=("Taxable value only — 5N is a turnover figure, not a tax one. From FY 2023-24 the form also takes off 4G1, "
-              "the supplies on which an e-commerce operator pays the tax under section 9(5) (Notification 12/2024-Central "
-              "Tax); that row is not modelled here.")))
+    table_5 = [*supplies, _row("5G", "Sub-total (A to F above)", gross), *(r for _sign, r in adjustments),
+               _row("5L", "Sub-total (H to K above)", net),
+               _row("5M", "Turnover on which tax is not to be paid (G + L above)", untaxed),
+               Row("5N", f"Total turnover (including advances) (4N + 5M - 4G{operator} above)", txval=taxed["txval"] + untaxed["txval"] - inward["txval"],
+                   note="Taxable value only: 5N is a turnover figure, not a tax one.")]
     return table_4, table_5
+
+
+def _name_what_was_left_out(declared: outward.Outward, gaps: list[str]) -> None:
+    """What Tables 4 and 5 do not hold, or hold on a reading, each with the documents it is about."""
+    if declared.earlier_year:
+        gaps.append(
+            f"This year's GSTR-1s also declared {len(declared.earlier_year)} entry or entries for an earlier year's supplies: {_named(declared.earlier_year)}. "
+            "The form keeps an earlier year's values out of Tables 4 to 7 (instruction 2A, Notification 79/2020-Central Tax), so they are not in Tables 4 "
+            "and 5. They belong to the earlier year's own annual return, in its Tables 10 and 11, if they were declared by that year's 30 November. This "
+            "year's GSTR-3Bs carry their tax, so Table 9 differs from Table 4 by it.")
+    if declared.unmatched:
+        gaps.append(
+            f"{len(declared.unmatched)} amendment(s) this year correct an entry this product does not hold: {_named(declared.unmatched)}. An amendment counts "
+            "by what it changed, which cannot be worked out without the entry it replaced, so 4A, 4K, 4L, 5J and 5K leave them out. Add the difference "
+            "yourself.")
+    if declared.unlinked:
+        gaps.append(
+            f"{len(declared.unlinked)} credit or debit note(s) do not name the invoice they correct: {_named(declared.unlinked)}. They are counted as this "
+            "year's. If the supply was made in an earlier year, take them off.")
+    if declared.kind_not_said:
+        gaps.append(
+            f"{len(declared.kind_not_said)} note(s) to registered customers carry no tax, and the return they were kept in does not say what kind of supply "
+            f"they were on: {_named(declared.kind_not_said)}. They are in 4I and 4J. A note on a supply to an SEZ without payment of tax belongs in 5H or 5I.")
+
+
+# ── Part V: the next year's returns ─────────────────────────────────────────
+
+def _limit(financial_year: str) -> date:
+    """30 November after the year (CGST Act s.37(3) and s.39(9)), the day up to which the next year's returns are read."""
+    return date(int(str(financial_year)[:4]) + 1, 11, 30)
+
+
+def _after_the_limit(financial_year: str, r: LaterReturn) -> bool:
+    return r.filed_on is not None and r.filed_on > _limit(financial_year)
+
+
+def _tables_10_to_13(financial_year: str, declared: outward.Outward, later: Optional[list[LaterReturn]], inputs: AnnualInputs, gaps: list[str],
+                     quarterly: bool) -> list[Row]:
+    """Tables 10 to 13: this year's transactions declared in the next year's returns."""
+    following = int(str(financial_year)[:4]) + 1
+    last = "October" if financial_year >= outward.PART_V_TO_OCTOBER_FROM_FY else "September"
+    window = f"the April to {last} {following} GSTR-1s filed up to 30 November {following}"
+    note: Optional[str] = None
+    if later is None:
+        note = f"Not worked out: it reads {window}, which were not looked at."
+        gaps.append(f"Tables 10 and 11 (this year's supplies declared or reduced in the next year's returns) read {window}, which were not looked at.")
+    else:
+        missing = [r.period for r in later if not r.filed]
+        late = [r.period for r in later if r.filed and _after_the_limit(financial_year, r)]
+        unread = [r.period for r in later if r.filed and not r.payload and r.period not in late]
+        said = []
+        if missing:
+            said.append(f"not filed yet, or not recorded here: {', '.join(missing)}")
+        if unread:
+            said.append(f"filed, and not held in this product: {', '.join(unread)}")
+        if said:
+            note = f"Short by whatever these declare: {'; '.join(said)}."
+            gaps.append(f"Tables 10 and 11 (this year's supplies declared or reduced in the next year's returns) read {window}. {note}")
+        if late:
+            gaps.append(f"The GSTR-1 of {', '.join(late)} was filed after 30 November {following}, so Tables 10 and 11 leave it out (Part V reads the returns "
+                        "filed up to that day).")
+        unsure = [r.period for r in later if r.filed and r.day_not_known]
+        if unsure:
+            gaps.append(f"The GSTR-1 of {', '.join(unsure)} was recorded here after 30 November {following} with no filing date, and Tables 10 and 11 count "
+                        "it. If it was filed after that day, take what it declared for this year off them.")
+        if quarterly:
+            gaps.append(f"This registration files quarterly. What it sent for {last} {following} through the invoice furnishing facility counts in Tables 10 "
+                        "and 11 too, and this product keeps no record of it: add anything it carried for this year.")
+    if financial_year < outward.PART_V_TO_OCTOBER_FROM_FY:
+        gaps.append("For this year Part V stops at the day the annual return was filed if that was earlier. Leave out anything the next year's returns "
+                    "declared after that day.")
+    if declared.unmatched_later:
+        gaps.append(f"{len(declared.unmatched_later)} amendment(s) in the next year's returns correct an entry of this year that this product does not hold: "
+                    f"{_named(declared.unmatched_later)}. Tables 10 and 11 leave them out, as their difference cannot be worked out.")
+    if declared.unlinked_later:
+        gaps.append(f"{len(declared.unlinked_later)} credit or debit note(s) in the next year's returns do not name the invoice they correct: "
+                    f"{_named(declared.unlinked_later)}. Any that is on a supply of this year belongs in Tables 10 and 11.")
+    for code, value in declared.later_without_tax.items():
+        if value:
+            gaps.append(f"Table {code} includes {rupee_text(value)} of supplies this client pays no tax on (exports and SEZ supplies without payment, or reverse "
+                        "charge). The form has one row for both kinds.")
+
+    def stated(code: str, label: str, figure: Optional[dict[str, int]]) -> Row:
+        if figure is not None:
+            return _row(code, label, _heads(figure))
+        return Row(code, label, note=("Not stated. The next year's GSTR-3Bs do not say which year their credit belongs to." + (
+            " The form leaves this row optional for this year." if financial_year < FORM_13_2025_FROM_FY else "")))
+
+    return [
+        _row("10", "Supplies and tax declared through amendments in the next year (net of debit notes)", declared.rows.get("10", _blank()), note=note),
+        _row("11", "Supplies and tax reduced through amendments in the next year (net of credit notes)", declared.rows.get("11", _blank()), note=note),
+        stated("12", "This year's input tax credit reversed in the next year", inputs.itc_reversed_next_fy),
+        stated("13", "This year's input tax credit availed in the next year", inputs.itc_of_year_availed_next_fy),
+    ]
+
+
+def _table_14(table_10: list[Row], inputs: AnnualInputs, gaps: list[str], new_form: bool) -> list[Row]:
+    """Table 14: the differential tax on Tables 10 and 11, payable and paid, with the Difference column from FY 2024-25 (13/2025-Central Tax)."""
+    ten, eleven = table_10[0], table_10[1]
+    payable = _signed([(1, ten), (-1, eleven)])
+    payable["txval"] = 0
+    rows = [_row("14 (payable)", "Differential tax payable on Tables 10 and 11 (10 less 11)", payable,
+                note="Tables 10 and 11 are not complete, so this is not either." if ten.note else None)]
+    if inputs.differential_tax_paid is not None:
+        paid = _heads(inputs.differential_tax_paid)
+        rows.append(_row("14 (paid)", "Differential tax paid", paid))
+        if new_form:
+            rows.append(_row("14 (difference)", "Difference", {k: payable[k] - paid[k] for k in payable}))
+    elif any(payable.values()):
+        rows.append(Row("14 (paid)", "Differential tax paid", note="Not stated."))
+        gaps.append("Tables 10 and 11 carry tax, and what was paid of it in the next year's returns (Table 14) is not stated. Its interest, if any was paid, "
+                    "goes on the portal's own row.")
+    return rows
 
 
 # ── Part III: the credit side ───────────────────────────────────────────────
@@ -546,23 +592,23 @@ def _six_a_split(rows: list[Row], total: dict[str, int], inputs: AnnualInputs,
 def _new_form_6h_to_6m(rows: list[Row], reclaim: dict[str, int], own_year: Optional[dict[str, int]]) -> None:
     """6H, 6I, 6J and 6M on Notification 13/2025-Central Tax's form."""
     # 13/2025 omits "(other than B above)" from 6H's label, and the utility prints the new one.
-    rows.append(Row(
-        "6H", "Amount of ITC reclaimed under the provisions of the Act", **reclaim,
+    rows.append(_row(
+        "6H", "Amount of ITC reclaimed under the provisions of the Act", reclaim,
         note=("From FY 2024-25 a reclaim is declared here only, and 6B holds the credit availed for the first time "
               "(Notification 13/2025-Central Tax).")))
     sub_total = _blank()
     for code in ("6B", "6C+6D", "6E", "6F", "6H"):
         r = next(x for x in rows if x.code == code)
         _add(sub_total, {"txval": 0, "iamt": r.iamt, "camt": r.camt, "samt": r.samt, "csamt": r.csamt})
-    rows.append(Row("6I", "Sub-total (B to H above)", **sub_total,
+    rows.append(_row("6I", "Sub-total (B to H above)", sub_total,
                     note="6G (ISD) is not modelled, so it adds nothing here."))
     # The form's 6J is "Difference (I-A2 above)" (13/2025; the utility prints "Difference (I – A2 above)"). This was 6A2 less I
     # until 24-12-2026 (POST-A-732), the same size with the opposite sign.
     if own_year is None:
         rows.append(Row("6J", "Difference (I less 6A2 above)", note="Follows 6A2, which is not stated."))
     else:
-        rows.append(Row("6J", "Difference (I less 6A2 above)",
-                        **{k: sub_total[k] - own_year[k] for k in sub_total},
+        rows.append(_row("6J", "Difference (I less 6A2 above)",
+                        {k: sub_total[k] - own_year[k] for k in sub_total},
                         note="Ideally nil (Notification 13/2025-Central Tax, instruction to 6J)."))
     rows.append(Row("6M", "ITC availed through ITC-01, ITC-02 and ITC-02A (other than GSTR-3B and TRAN forms)", note=(
         "Not modelled: no ITC-01, ITC-02 or ITC-02A is recorded in this product, so the row is left blank rather than "
@@ -682,7 +728,7 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
     reclaim = _reclaimed(months)
     other = _first_time_credit(other, reclaim, gaps)
 
-    rows = [Row("6A", "Total ITC availed as per GSTR-3B (auto)", **total)]
+    rows = [_row("6A", "Total ITC availed as per GSTR-3B (auto)", total)]
     own_year = _six_a_split(rows, total, inputs, gaps) if new_form else total
 
     # 6B's TOTAL is derived — it is Table 4(A)(5) "All other ITC", which is
@@ -690,9 +736,9 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
     # NOT derived is the three-way split, so the total is shown as a row of its
     # own and the three carry the CA's figures or a note. That is the honest
     # shape: the amount is known, only its apportionment is not.
-    rows.append(Row(
+    rows.append(_row(
         "6B", "Inward supplies other than imports and reverse charge (total)",
-        **other, note=("Credit availed for the first time: GSTR-3B Table 4(A)(5) less the reclaim it discloses in "
+        other, note=("Credit availed for the first time: GSTR-3B Table 4(A)(5) less the reclaim it discloses in "
                        "4(D)(1), which is declared in 6H alone (Notification 13/2025-Central Tax).") if new_form else (
                        "GSTR-3B Table 4(A)(5) less the reclaim it discloses in 4(D)(1), which is declared in 6H: the "
                        "form's 6H is \"other than B above\", so a reclaim is in one of the two rows only (GSTN's "
@@ -714,7 +760,7 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
         else:
             cell = _heads(supplied)
             _add(stated, cell)
-            rows.append(Row(code, label, **cell))
+            rows.append(_row(code, label, cell))
     missing_split = any(x is None for x in (
         inputs.itc_inputs, inputs.itc_capital_goods, inputs.itc_input_services))
     if missing_split:
@@ -733,8 +779,8 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
 
     rows += _reverse_charge_rows(months, domestic_rcm, inputs, gaps)
 
-    rows.append(Row("6E", "Import of goods (including supplies from SEZ)", **impg))
-    rows.append(Row("6F", "Import of services (excluding inward supplies from SEZ)", **imps))
+    rows.append(_row("6E", "Import of goods (including supplies from SEZ)", impg))
+    rows.append(_row("6F", "Import of services (excluding inward supplies from SEZ)", imps))
     rows.append(Row(
         "6G", "Input Tax Credit received from ISD", note=(
             "Not modelled: this product has no Input Service Distributor "
@@ -755,13 +801,13 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
     else:
         # Before FY 2024-25: GSTR-3B Table 4(D)(1) is a DISCLOSURE rather than an addition (the credit comes back through
         # 4(A)(5)), so it is already inside 6A. It is declared here and left out of 6B, so 8B (6B + 6H) counts it once.
-        rows.append(Row(
-            "6H", "Amount of ITC reclaimed (other than B above)", **reclaim,
+        rows.append(_row(
+            "6H", "Amount of ITC reclaimed (other than B above)", reclaim,
             note=("Already inside 6A: GSTR-3B Table 4(D)(1) is a disclosure of "
                   "where reclaimed credit came from, and the credit itself comes "
                   "back through 4(A)(5). It is left out of 6B above.")))
 
-    rows.append(Row("6O", "Total ITC availed", **total))
+    rows.append(_row("6O", "Total ITC availed", total))
     return rows
 
 
@@ -810,12 +856,12 @@ def _table_7(reversals: list[Reversal], gaps: list[str],
         if not grounds:
             note = ("Rule 39 is an ISD reversal, and no Input Service "
                     "Distributor invoice is modelled in this product.")
-        rows.append(Row(code, label, **cell, note=note))
+        rows.append(_row(code, label, cell, note=note))
         _add(total, cell)
     for code, label in (("7F", "As per TRAN-I"), ("7G", "As per TRAN-II")):
         rows.append(Row(code, label, note=(
             "Transitional credit reversal from 2017. Not modelled.")))
-    rows.append(Row("7I", "Total ITC reversed", **total))
+    rows.append(_row("7I", "Total ITC reversed", total))
     rows.append(Row(
         "7J", "Net ITC available for utilisation (6O − 7I)",
         txval=0,
@@ -878,7 +924,7 @@ def _table_8a(year: Optional[YearOf2B], financial_year: str, gaps: list[str]) ->
     if year.documents_left_out:
         notes.append(f"{year.documents_left_out} amended or e-commerce operator document(s) are not in it: the file gives an amended document whole "
                      "and not the difference it made.")
-    return Row("8A", label, **_heads(net), note=" ".join(notes))
+    return _row("8A", label, _heads(net), note=" ".join(notes))
 
 
 def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
@@ -900,7 +946,7 @@ def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
         r = row(code)
         _add(b_total, {"txval": 0, "iamt": r.iamt, "camt": r.camt,
                        "samt": r.samt, "csamt": r.csamt})
-    rows.append(Row("8B", "ITC as per 6(B) above" if new_form else "ITC as per sum of 6(B) and 6(H)", **b_total))
+    rows.append(_row("8B", "ITC as per 6(B) above" if new_form else "ITC as per sum of 6(B) and 6(H)", b_total))
 
     if held:
         a = rows[0]
@@ -923,9 +969,9 @@ def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
             "next financial year up to the specified period — is a fact about "
             "returns this year's consolidation cannot see.")
     else:
-        rows.append(Row(
+        rows.append(_row(
             "8C", "ITC on inward supplies of this year availed in the next year",
-            **_heads(inputs.itc_availed_next_fy)))
+            _heads(inputs.itc_availed_next_fy)))
     if new_form:
         # 8G to 8I on Notification 13/2025-Central Tax's form: IGST paid on imports of goods, the part availed in the year
         # (6E's IGST) and the part availed in the next year, and what is left.
@@ -1085,16 +1131,22 @@ def build_gstr9(*, financial_year: str, gstin: str,
                 reversals: Optional[list[Reversal]] = None,
                 two_b: Optional[YearOf2B] = None,
                 inputs: Optional[AnnualInputs] = None,
-                late_fee: Optional[FeeOnADay] = None) -> GSTR9:
-    """The annual return's Tables 4, 5, 6, 7, 8, 9, 17 and 19.
+                late_fee: Optional[FeeOnADay] = None,
+                later: Optional[list[LaterReturn]] = None,
+                note_links: Optional[outward.NoteLinks] = None,
+                quarterly: bool = False) -> GSTR9:
+    """The annual return's Tables 4 to 14, 17 and 19.
+
+    `later` is the next year's GSTR-1s that Tables 10 and 11 read (None means nobody looked), and `note_links` what the books know of the invoice each
+    credit or debit note corrects (`gstr9_outward.NoteLinks`).
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     inputs = inputs or AnnualInputs()
     gaps: list[str] = []
 
-    unfiled_1 = [m.period for m in months if not m.gstr1_filed]
-    unfiled_3b = [m.period for m in months if not m.gstr3b_filed]
+    unfiled_1 = [m.period for m in months if not m.gstr1_filed and not m.not_due]
+    unfiled_3b = [m.period for m in months if not m.gstr3b_filed and not m.not_due]
     if unfiled_1 or unfiled_3b:
         gaps.append(
             "This year's monthly returns are not all filed, so what follows is "
@@ -1105,7 +1157,11 @@ def build_gstr9(*, financial_year: str, gstin: str,
               "(GSTN's GSTR-9 FAQs).")
 
     new_form = _from_13_2025(financial_year)
-    table_4, table_5 = _table_4_and_5(months, gaps)
+    counted = [r for r in later or [] if r.filed and not _after_the_limit(financial_year, r)]
+    declared = outward.classify(financial_year, [(m.period, m.gstr1_payload) for m in months],
+                                [(r.period, r.payload) for r in counted], note_links)
+    table_4, table_5 = _table_4_and_5(financial_year, months, declared, gaps)
+    table_10 = _tables_10_to_13(financial_year, declared, later, inputs, gaps, quarterly)
     table_6 = _table_6(months, inputs, gaps, new_form)
     total_6 = next(r for r in table_6 if r.code == "6O")
     table_7 = _table_7(list(reversals or []), gaps,
@@ -1141,11 +1197,12 @@ def build_gstr9(*, financial_year: str, gstin: str,
         financial_year=financial_year,
         gstin=gstin,
         tables={"4": table_4, "5": table_5, "6": table_6, "7": table_7,
-                "8": table_8, "9": table_9, "19": _table_19(late_fee, inputs.late_fee_paid, gaps)},
+                "8": table_8, "9": table_9, "10": table_10, "14": _table_14(table_10, inputs, gaps, new_form),
+                "19": _table_19(late_fee, inputs.late_fee_paid, gaps)},
         hsn=_table_17(months),
         months=[{"period": m.period, "gstr1_status": m.gstr1_status,
                  "gstr3b_status": m.gstr3b_status,
-                 "gstr1_payload_held": bool(m.gstr1_payload)} for m in months],
+                 "gstr1_payload_held": bool(m.gstr1_payload), **({"not_due": m.not_due} if m.not_due else {})} for m in months],
         gaps=gaps,
         is_complete=not unfiled_1 and not unfiled_3b,
     )
@@ -1155,11 +1212,6 @@ def build_gstr9(*, financial_year: str, gstin: str,
 #: reason. Served beside the return so a screen shows what is left to do on the
 #: portal rather than implying the working is the whole return.
 NOT_BUILT = {
-    "10-14": ("Transactions of THIS financial year declared in the NEXT year's "
-              "returns (Part V: from FY 2024-25, the April to October returns "
-              "filed up to 30 November, Notification 13/2025-Central Tax, whose "
-              "Table 14 also gains a Difference column). Amendments are tracked "
-              "per period here, not across a year boundary."),
     "15": "Demands and refunds. Neither is recorded in this product.",
     "16": ("Supplies received from composition taxpayers, deemed supply under "
            "section 143 and goods sent on approval. None is modelled."),

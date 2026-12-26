@@ -39,21 +39,17 @@ WHAT IS DERIVED, AND WHY EACH ONE IS SAFE
       from summing 5B-5O with an unconfirmed sign per line (5P, 7E — see
       below).
 
-WHAT IS DELIBERATELY NEVER DERIVED, AND REFUSED RATHER THAN GUESSED
     - Table 5P ("turnover after adjustments") and Table 7E (its taxable-
-      turnover twin): each is 5A/7A plus a SIGNED sum of up to a dozen
-      reconciling lines, and which of 5B-5O add and which subtract is not
-      textual content of the VBA (it reads a cell value). `turnover_after_
-      adjustments_paise` / `taxable_turnover_after_adjustments_paise` were
-      made CA-typed columns for that reason, and 5R/7G are computed ONLY
-      once the CA has supplied that one summary figure themselves.
-      THE SIGNS ARE READ NOW (24-12-2026, POST-A-732): FORM GSTR-9C as CBIC
-      serves it, stored on 19-12-2026, prints one against every row of
+      turnover twin), since 26-12-2026 (POST-A-853). FORM GSTR-9C as CBIC
+      serves it, stored on 19-12-2026, prints a sign against every row of
       Table 5 (`TABLE5_SIGNS`) and gives 7E as "(A-B-C-D)", "(A-B-C-D-D1)"
-      from Notification 13/2025-Central Tax. The two figures are still the
-      CA's entries here; working them out by the form's signs is a build of
-      its own, and the sentence that explains an unrecorded 5P or 7E now
-      gives the form's arithmetic and no longer says the signs are unread.
+      from Notification 13/2025-Central Tax, so both are plain sums once 5A
+      is recorded. A row left blank adds nothing and is NAMED: the form lets
+      5B to 5N be left unfilled and any adjustment go in 5O instead ("shall
+      have an option to not fill this table"). A figure the CA typed for 5P
+      or 7E still stands, and a difference from the working is said.
+
+WHAT IS DELIBERATELY NEVER DERIVED, AND REFUSED RATHER THAN GUESSED
     - Table 14's per-expense-head figures: this product's chart of accounts
       classifies for Schedule III captions, not Table 14's expense heads
       (the form prints fifteen, Purchases to Capital goods, and "any other
@@ -85,9 +81,9 @@ THE TWO BINDINGS TO THE DECLARED SIDE, AND HOW FAR EACH IS READ
       declared here. It should also contain any differential tax paid on
       Table 10 or 11" (same consolidation, read 30-11-2026). It read `9d`
       ("Paid in cash") until then, which left out tax paid through credit and
-      made every 9P-to-9Q comparison show a false difference. Tables 10 and 11
-      of GSTR-9 are not built here, so their differential tax is not added,
-      and the statement says so.
+      made every 9P-to-9Q comparison show a false difference. The differential
+      tax paid is GSTR-9's Table 14, the CA's own figure, and is added where
+      it was stated (POST-A-853).
     Neither binding changes the underlying GSTR-9 figures; both are pinned
     exactly by tests so a future correction is a one-line diff. Both
     instructions are in the FORM GSTR-9C stored on 19-12-2026, where they
@@ -123,6 +119,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
+
+from domain.money_sentence import rupee_text
 
 if TYPE_CHECKING:
     from domain.gst.late_filing import LateFee
@@ -163,25 +161,27 @@ ITC_CLAIM_COMPARISON_ROW = "6O"       # "Total ITC availed"
 DECLARED_TAX_PAID_BINDING_ROW = "9a"  # "Tax payable" — the form's instruction for 9Q
 
 GAP_5P_NOT_RECORDED = (
-    "Turnover after adjustments (5P) is not recorded, so the un-reconciled "
-    "turnover (5R) cannot be computed. 5P is entered here and not worked out. "
-    "On FORM GSTR-9C it is 5A plus 5B, 5C, 5D, 5F and 5J, less 5E, 5G, 5H, 5I, "
+    "Turnover after adjustments (5P) cannot be worked out until the turnover in "
+    "the audited accounts (5A) is recorded, so the un-reconciled turnover (5R) "
+    "cannot be computed. On FORM GSTR-9C it is 5A plus 5B, 5C, 5D, 5F and 5J, less 5E, 5G, 5H, 5I, "
     "5K and 5L, with 5M, 5N and 5O taken by the sign entered.")
 GAP_7E_NOT_RECORDED = (
-    "Taxable turnover after adjustments (7E) is not recorded, so the "
-    "un-reconciled taxable turnover (7G) cannot be computed. 7E is entered "
-    "here and not worked out. On FORM GSTR-9C it is 7A less 7B, 7C and 7D, and "
+    "Taxable turnover after adjustments (7E) cannot be worked out until 5P has "
+    "a figure, so the un-reconciled taxable turnover (7G) cannot be computed. "
+    "On FORM GSTR-9C it is 7A less 7B, 7C and 7D, and "
     "from FY 2024-25 less 7D1 too (Notification 13/2025-Central Tax).")
 #: FORM GSTR-9C's instructions, read 24-12-2026 (POST-A-732): 5Q "may be derived from Sr. No. 5N, 10 and 11 of Annual
 #: Return (GSTR 9)" and 7F is "Taxable turnover as declared in Table (4N – 4G) + (10-11) of the Annual Return (GSTR9)",
 #: "(4N – 4G- 4G1)" from Notification 13/2025-Central Tax. Until then 7F read 4N alone, which left the client's own
 #: reverse-charge inward supplies in its taxable turnover.
+#: Tables 10 and 11 joined both on 26-12-2026 (POST-A-853).
 GAP_DECLARED_TURNOVER_BINDING = (
-    "The turnover declared in the Annual Return is read from GSTR-9 as the form's instructions say: 5Q from Table 5N, and "
-    "7F as Table 4N less 4G. Both instructions also bring in GSTR-9 Tables 10 and 11 (this year's supplies declared or "
-    "reduced in the next year's returns), which are not built in this product, so allow for them yourself if any were "
-    "declared. From FY 2024-25 the form also takes 4G1 off 7F (Notification 13/2025-Central Tax); that row is not "
-    "modelled here.")
+    "The turnover declared in the Annual Return is read from GSTR-9 as the form's instructions say: 5Q is Table 5N, and 7F is Table 4N less 4G, each with "
+    "Table 10 added and Table 11 taken off (this year's supplies declared or reduced in the next year's returns).")
+GAP_NEXT_YEAR_NOT_COMPLETE = "GSTR-9 Tables 10 and 11 are not complete, so 5Q and 7F are not either. "
+GAP_4G1_NOT_MODELLED = (
+    "From FY 2024-25 the form also takes GSTR-9's 4G1 off 7F (Notification 13/2025-Central Tax). That row, the supplies an e-commerce operator pays the "
+    "tax on, is not worked out here.")
 
 #: The sign FORM GSTR-9C prints against each adjustment row of Table 5 (the stored copy of the form, read 24-12-2026):
 #: +1 is "(+)", -1 is "(-)". 5M, 5N and 5O are "(+/-)" on the form and are taken with the sign the CA enters. 5G, turnover
@@ -227,9 +227,8 @@ GAP_ITC_CLAIM_BINDING = (
 GAP_DECLARED_PAID_BINDING = (
     f"The amount payable as declared in the Annual Return (9Q) is read from "
     f"GSTR-9 Table 9 row {DECLARED_TAX_PAID_BINDING_ROW} (\"Tax payable\"), as "
-    f"the form's instruction for 9Q says. The instruction also adds any "
-    f"differential tax paid in GSTR-9 Tables 10 and 11; those tables are not "
-    f"built in this product, so add that tax yourself if any was paid.")
+    f"the form's instruction for 9Q says, with the differential tax paid on "
+    f"Tables 10 and 11 added where it is stated in Table 14.")
 
 
 @dataclass(frozen=True)
@@ -304,19 +303,22 @@ class Reconciliation:
 @dataclass(frozen=True)
 class Table5:
     audited_turnover_paise: Optional[int]      # 5A
-    #: Whichever of 5B-5O the CA has recorded so far, each with the sign the form prints (`TABLE5_SIGNS`), informational
-    #: only — None once nothing at all is recorded. Not used to derive 5P, which is the CA's entry.
+    #: Whichever of 5B-5O the CA has recorded so far, each with the sign the form prints (`TABLE5_SIGNS`), or None where nothing at all is recorded.
     adjustments_total_paise: Optional[int]
-    turnover_after_adjustments_paise: Optional[int]  # 5P, CA-typed
-    declared_turnover_paise: int                # 5Q, from GSTR-9's own 5N
+    turnover_after_adjustments_paise: Optional[int]  # 5P: the CA's own figure where one is typed, else the working's
+    declared_turnover_paise: int                # 5Q, from GSTR-9's 5N with Tables 10 and 11
     unreconciled_paise: Optional[int]           # 5R = 5Q - 5P as the form prints it, only if 5P is known
+    #: 5P as 5A and the recorded rows give it, by the form's signs. None until 5A is recorded.
+    worked_paise: Optional[int] = None
 
 
 @dataclass(frozen=True)
 class Table7:
-    taxable_turnover_after_adjustments_paise: Optional[int]  # 7E, CA-typed
-    declared_taxable_turnover_paise: int         # 7F, GSTR-9's own 4N less 4G
+    taxable_turnover_after_adjustments_paise: Optional[int]  # 7E: the CA's own figure where one is typed, else the working's
+    declared_taxable_turnover_paise: int         # 7F, GSTR-9's 4N less 4G, with Tables 10 and 11
     unreconciled_paise: Optional[int]            # 7G = 7F - 7E as the form prints it
+    #: 7E as 7A (5P) and the recorded rows give it. None until 5P has a figure.
+    worked_paise: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -497,6 +499,25 @@ def _row(tables: dict, table_no: str, code: str) -> dict:
     return {}
 
 
+#: Table 7's rows, taken off 7A. 7D1 is Notification 13/2025-Central Tax's, from FY 2024-25.
+TABLE7_ROWS: tuple[tuple[str, str], ...] = (("exempt_nil_nongst_turnover_paise", "7B"), ("zero_rated_no_tax_turnover_paise", "7C"),
+                                            ("reverse_charge_turnover_paise", "7D"))
+_SEVEN_D1 = ("ecommerce_9_5_turnover_paise", "7D1")
+
+
+def _settled(row: str, typed: Optional[int], worked: Optional[int], blank_rows: list[str], gaps: list[str]) -> Optional[int]:
+    """The figure a total row carries: the CA's where one is typed, else the working's, saying what the working rests on."""
+    if typed is not None:
+        if worked is not None and worked != typed:
+            gaps.append(f"{row} is entered as {rupee_text(typed)}, and the rows above it come to {rupee_text(worked)} by the form's signs. The entered figure "
+                        f"is used. Clear it to use the working.")
+        return typed
+    if worked is not None and blank_rows:
+        gaps.append(f"{row} is worked out from the rows entered. {', '.join(blank_rows)} {'is' if len(blank_rows) == 1 else 'are'} blank and add nothing"
+                    + (": the form lets 5B to 5N be left out and any adjustment go in 5O." if row == "5P" else "."))
+    return worked
+
+
 def compute_gstr9c(*, financial_year: str, gstin: str,
                    reconciliation: Reconciliation,
                    rate_wise_lines: list[RateWiseLine],
@@ -524,6 +545,11 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     if is_ecommerce_year:
         gaps.append(GAP_ECOMMERCE_ROW)
     gaps.append(GAP_DECLARED_TURNOVER_BINDING)
+    incomplete = _row(gstr9_tables, "10", "10").get("note")
+    if incomplete:
+        gaps.append(GAP_NEXT_YEAR_NOT_COMPLETE + incomplete)
+    if is_ecommerce_year:
+        gaps.append(GAP_4G1_NOT_MODELLED)
     gaps.append(GAP_ITC_CLAIM_BINDING)
     gaps.append(GAP_DECLARED_PAID_BINDING)
     gaps.append(GAP_TABLE_14_NOT_BUILT)
@@ -533,32 +559,42 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     # ── Table 5 ──────────────────────────────────────────────────────────
     recorded = [(sign, getattr(r, name)) for name, _row_code, sign in TABLE5_SIGNS if getattr(r, name) is not None]
     adjustments_total = sum(sign * amount for sign, amount in recorded) if recorded else None
-    declared_turnover = int(_row(gstr9_tables, "5", "5N").get("txval_paise") or 0)
+    next_year = (int(_row(gstr9_tables, "10", "10").get("txval_paise") or 0)
+                 - int(_row(gstr9_tables, "10", "11").get("txval_paise") or 0))
+    declared_turnover = int(_row(gstr9_tables, "5", "5N").get("txval_paise") or 0) + next_year
+    five_p_worked = (None if r.turnover_per_audited_fs_paise is None
+                     else r.turnover_per_audited_fs_paise + (adjustments_total or 0))
+    five_p = _settled("5P", r.turnover_after_adjustments_paise, five_p_worked,
+                      [code for name, code, _sign in TABLE5_SIGNS if getattr(r, name) is None], gaps)
     # The form prints 5R as "Un-Reconciled turnover (Q - P)": the return less the books. It was P - Q here until 24-12-2026.
-    table5_unrec = (None if r.turnover_after_adjustments_paise is None
-                   else declared_turnover - r.turnover_after_adjustments_paise)
-    if r.turnover_after_adjustments_paise is None:
+    table5_unrec = None if five_p is None else declared_turnover - five_p
+    if five_p is None:
         gaps.append(GAP_5P_NOT_RECORDED)
     table5 = Table5(
         audited_turnover_paise=r.turnover_per_audited_fs_paise,
         adjustments_total_paise=adjustments_total,
-        turnover_after_adjustments_paise=r.turnover_after_adjustments_paise,
+        turnover_after_adjustments_paise=five_p,
         declared_turnover_paise=declared_turnover,
         unreconciled_paise=table5_unrec,
+        worked_paise=five_p_worked,
     )
 
     # ── Table 7 ──────────────────────────────────────────────────────────
     declared_taxable_turnover = (int(_row(gstr9_tables, "4", "4N").get("txval_paise") or 0)
-                                 - int(_row(gstr9_tables, "4", "4G").get("txval_paise") or 0))
+                                 - int(_row(gstr9_tables, "4", "4G").get("txval_paise") or 0) + next_year)
+    # 7A is "Annual turnover after adjustments (from 5P above)".
+    off = [*TABLE7_ROWS, *([_SEVEN_D1] if is_ecommerce_year else [])]
+    seven_e_worked = None if five_p is None else five_p - sum(getattr(r, name) or 0 for name, _code in off)
+    seven_e = _settled("7E", r.taxable_turnover_after_adjustments_paise, seven_e_worked, [code for name, code in off if getattr(r, name) is None], gaps)
     # The form prints 7G as "Unreconciled taxable turnover (F-E)". It was E - F here until 24-12-2026.
-    table7_unrec = (None if r.taxable_turnover_after_adjustments_paise is None
-                    else declared_taxable_turnover - r.taxable_turnover_after_adjustments_paise)
-    if r.taxable_turnover_after_adjustments_paise is None:
+    table7_unrec = None if seven_e is None else declared_taxable_turnover - seven_e
+    if seven_e is None:
         gaps.append(GAP_7E_NOT_RECORDED)
     table7 = Table7(
-        taxable_turnover_after_adjustments_paise=r.taxable_turnover_after_adjustments_paise,
+        taxable_turnover_after_adjustments_paise=seven_e,
         declared_taxable_turnover_paise=declared_taxable_turnover,
         unreconciled_paise=table7_unrec,
+        worked_paise=seven_e_worked,
     )
 
     # ── Table 9 ──────────────────────────────────────────────────────────
@@ -566,8 +602,9 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     table9_total = _rate_wise_total(table9_lines)
     declared_9 = {row.get("code"): int(row.get("txval_paise") or 0)
                  for row in (gstr9_tables.get("9") or [])}
-    declared_paid = int(_row(gstr9_tables, "9", DECLARED_TAX_PAID_BINDING_ROW)
-                        .get("txval_paise") or 0)
+    differential = _row(gstr9_tables, "14", "14 (paid)")
+    declared_paid = (int(_row(gstr9_tables, "9", DECLARED_TAX_PAID_BINDING_ROW).get("txval_paise") or 0)
+                     + sum(int(differential.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")))
     table9 = Table9(lines=table9_lines, total_payable_paise=table9_total,
                     declared=declared_9, declared_tax_paid_paise=declared_paid)
 
