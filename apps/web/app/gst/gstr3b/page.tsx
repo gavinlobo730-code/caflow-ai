@@ -1003,7 +1003,9 @@ export default function GSTR3BPage() {
                 <div>
                   <p className="text-sm font-semibold text-ps-ink">Total payable in cash</p>
                   <p className="text-3xs text-ps-label mt-0.5">
-                    This is the challan figure — the set-off result plus the tax above that no credit can pay.
+                    {(w.net_payable.operator_cash_paise ?? 0) > 0
+                      ? "This is the challan figure — the set-off result plus the reverse-charge tax and the tax payable as the operator."
+                      : "This is the challan figure — the set-off result plus the reverse-charge tax."}
                   </p>
                 </div>
                 <p className="text-xl font-bold font-mono text-brand">{r(w.net_payable.challan_total_paise)}</p>
