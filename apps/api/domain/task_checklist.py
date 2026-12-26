@@ -27,6 +27,8 @@ CHECKLIST_EVENTS = (ADDED, TICKED, REMOVED)
 #: The longest checklist item and comment the server takes, in characters.
 MAX_ITEM_CHARS = 300
 MAX_COMMENT_CHARS = 4000
+#: The most lines a task template's own checklist holds (migration 922's CHECK).
+MAX_TEMPLATE_LINES = 50
 
 
 def _ordered(events: Iterable[dict]) -> list[dict]:
@@ -69,6 +71,21 @@ def comments(events: Iterable[dict]) -> list[dict]:
         v = e.get("new_value") or {}
         out.append({"id": e.get("id"), "body": str(v.get("body") or ""), "mentions": list(v.get("mentions") or []),
                     "author_id": e.get("actor_id"), "author_name": e.get("actor_name"), "created_at": e.get("created_at")})
+    return out
+
+
+def template_lines(lines: Iterable[str]) -> list[str]:
+    """The checklist a task template keeps, each line judged as a line typed on a task is. An empty line is dropped, because a box left empty between two
+    steps is not a step; a line said twice is refused, because the second could never be told from the first. Raises ValueError in words."""
+    out = [str(line).strip() for line in lines if str(line).strip()]
+    if len(out) > MAX_TEMPLATE_LINES:
+        raise ValueError(f"A template's checklist can hold at most {MAX_TEMPLATE_LINES} steps.")
+    for i, line in enumerate(out, 1):
+        problem = item_problem(line)
+        if problem:
+            raise ValueError(f"Step {i}: {problem}")
+        if line.lower() in (earlier.lower() for earlier in out[:i - 1]):
+            raise ValueError(f'The step "{line}" is there twice.')
     return out
 
 

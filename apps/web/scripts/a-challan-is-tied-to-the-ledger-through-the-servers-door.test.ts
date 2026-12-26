@@ -61,7 +61,7 @@ test("the data layer calls the three doors with the right methods and throws the
 });
 
 test("the Challans tab shows the Ledger column to everybody and offers the tie only to tds.compute", () => {
-  assert.ok(/"Minor head", "Ledger"\]/.test(PAGE), "the Ledger column heading is missing");
+  assert.ok(/"Minor head", "Ledger", "Papers"\]/.test(PAGE), "the Ledger column heading is missing");
   assert.ok(/const canTie = can\("tds", "compute"\)/.test(PAGE), "the permission is not asked");
   assert.ok(/canTie=\{canTie\}/.test(PAGE), "the dialog is not told whether the person may tie");
   assert.ok(/canTie && \(/.test(MODAL), "the dialog offers its writing buttons without the permission");

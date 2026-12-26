@@ -37,6 +37,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { StateLookup } from "@/components/lookups/StateLookup";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
+import { PapersButton } from "@/components/documents/RecordPapers";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -384,6 +385,7 @@ export default function Receipts({
             <button onClick={() => setVouchersFor(r)} className="text-2xs text-link hover:text-link-hover hover:underline">
               Vouchers
             </button>
+            <PapersButton kind="receipt" recordId={r.id} label={r.receipt_no} />
             {mayReverse && !r.is_reversed && mayBeReturned(r.payment_mode) && (
               <button onClick={() => setReturnedFor(r)} className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
                 Cheque returned

@@ -21,6 +21,7 @@ import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@
 import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
+import { PapersButton } from "@/components/documents/RecordPapers";
 import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -482,6 +483,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
                 <th className="px-3 py-2 border-b">Amount</th>
                 <th className="px-3 py-2 border-b">Quarter</th>
                 <th className="px-3 py-2 border-b">Minor head</th>
+                <th className="px-3 py-2 border-b">Papers</th>
               </tr>
             </thead>
             <tbody>
@@ -494,15 +496,16 @@ function ChallansTab({ clientId }: { clientId: string }) {
                   <td className="px-3 py-2">{rupees((r.total_paise as number) ?? 0)}</td>
                   <td className="px-3 py-2">{r.quarter as string}</td>
                   <td className="px-3 py-2 text-xs text-ps-label">{minorHeadLabel(r.minor_head)}</td>
+                  <td className="px-3 py-2"><PapersButton kind="tds-challan" recordId={r.id as string} label={(r.challan_no as string) || (r.bsr_code as string) || ""} /></td>
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center"><div>
+                <tr><td colSpan={8} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
                 </div></td></tr>
               ) : rows.length === 0 && (
-                <tr><td colSpan={7}>
+                <tr><td colSpan={8}>
                   <EmptyState
                     className="py-8"
                     title="No challans yet"

@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Plus, FileText, Upload, Pencil, Trash2, MoreHorizontal, RotateCcw, Ban, BookOpen } from "lucide-react";
+import { Plus, FileText, Upload, Pencil, Trash2, MoreHorizontal, RotateCcw, Ban, BookOpen, Paperclip } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -26,6 +26,7 @@ import { CustomerFormModal } from "@/components/customers/CustomerFormModal";
 import { apiCall, apiGet, getAuthToken, fmt, type Customer, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { RowMenu } from "@/components/ui/row-menu";
+import { RecordPapersDialog } from "@/components/documents/RecordPapers";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -69,6 +70,8 @@ export default function Customers({
   const [deactivating, setDeactivating] = useState(false);
   // Row actions overflow menu (anchored to the viewport to avoid table clipping).
   const [menu, setMenu] = useState<({ id: string } & RowMenuPlace) | null>(null);
+  /** The customer whose papers are open (POST-A-736). */
+  const [papersOf, setPapersOf] = useState<{ id: string; name: string } | null>(null);
   // Permanent-delete flow: target + the dependency report that gates it.
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [deleteDeps, setDeleteDeps] = useState<CustomerDependencies | null>(null);
@@ -558,6 +561,7 @@ export default function Customers({
         </Modal>
       )}
 
+      {papersOf && <RecordPapersDialog kind="customer" recordId={papersOf.id} label={papersOf.name} onClose={() => setPapersOf(null)} />}
       {/* Row actions overflow menu (viewport-anchored to dodge table clipping) */}
       {menu && (() => {
         const c = customers.find((x) => x.id === menu.id);
@@ -581,6 +585,10 @@ export default function Customers({
                 className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-ps-body">
                 <BookOpen size={13} /> View Ledger
               </Link>
+              <button onClick={() => { setMenu(null); setPapersOf({ id: c.id, name: c.name }); }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-ps-body">
+                <Paperclip size={13} /> Papers
+              </button>
               {mayEditParty && <div className="my-1 border-t border-ps-border" />}
               {c.is_active && mayEditParty ? (
                 <button onClick={() => { setMenu(null); setDeactivateTarget(c); }}

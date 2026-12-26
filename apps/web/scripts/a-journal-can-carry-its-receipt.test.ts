@@ -70,7 +70,9 @@ test("an attachment can be taken off again", () => {
 test("a locked OR POSTED entry shows its documents and offers no controls", () => {
   // Every control that adds or removes one is gated in the shared control, and the editor says when.
   const gates = control.match(/\{!readOnly && /g) ?? [];
-  assert.equal(gates.length, 3, "the remove button, the add row and the picker must each be gated");
+  assert.equal(gates.length, 2, "the add row and the picker must each be gated");
+  assert.match(control, /const mayTakeOff = !readOnly && /, "the remove button is gated by the same answer, and by an issued note's own rule");
+  assert.match(control, /\{mayTakeOff && \(\s*<button type="button" aria-label=\{`Remove /);
   // And the gate must be the STRICTER one. `readOnly` alone is a locked period
   // or a filed return; a POSTED entry is otherwise editable and still cannot
   // take a document, because prevent_posted_journal_modification lets its

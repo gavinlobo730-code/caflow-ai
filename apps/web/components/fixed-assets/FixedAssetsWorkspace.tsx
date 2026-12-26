@@ -39,6 +39,7 @@ import { PAYMENT_MODES, isCashMode } from "@/lib/payments/modes";
 import { Callout, GapList } from "@/components/ui/callout";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { AssetRowActions } from "@/components/fixed-assets/AssetRowActions";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
@@ -532,22 +533,7 @@ export function RegisterTab({ clientId, openDoc }:
                         first, is decided by the SERVER — the refusal is shown
                         verbatim because it names the way out. */}
                     <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
-                      {mayWriteBooks && (
-                        <>
-                          <button
-                            onClick={() => setCorrecting(a)}
-                            className="text-2xs text-link hover:underline"
-                          >
-                            Correct
-                          </button>
-                          <button
-                            onClick={() => setDeleting(a)}
-                            className="text-2xs text-state-problem hover:underline ml-3"
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
+                      <AssetRowActions asset={a} onCorrect={setCorrecting} onDelete={setDeleting} />
                     </td>
                   </tr>
                   {expanded === a.id && (

@@ -63,6 +63,10 @@ REVIEWED: dict[tuple[str, str], str] = {
         "the six UPDATE statements are held in lambdas at module level, one literal chain per table so the firm-scope reader can read each; "
         "the only caller is `update_header`, which hands them the client `header_writer` returns (the privileged one wherever there is one) "
         "and the document, firm and client it was asked to name, and refuses a call that names none of the three.",
+    ("services/kept_documents_service.py", "<module>"):
+        "one UPDATE per kind of record is held in a lambda at module level, a literal chain per table so the column and firm-scope readers can read each; "
+        "every one of them starts at `privileged_for(db)` itself and names the record, the firm and the client (a task may have none), and the only caller, "
+        "`_save`, is reached after the route's permission and `_record` have asked for that record.",
     ("services/phase2_journal_service.py", "_create_journal"):
         "the two inserts are the branch for a database double that has no `rpc()`; the real client always has one, so production posts "
         "through the privileged ledger door (`ledger_rpc`, POST-A-317) a few lines above and never reaches them.",

@@ -47,6 +47,8 @@ type FormState = {
   estimated_hours: string;
   tags: string;
   default_assignee_role: string;
+  /** One step a line, in the order they are done. */
+  checklist: string;
 };
 
 const EMPTY_FORM: FormState = {
@@ -56,7 +58,10 @@ const EMPTY_FORM: FormState = {
   estimated_hours: "",
   tags: "",
   default_assignee_role: "",
+  checklist: "",
 };
+
+const stepsOf = (text: string) => text.split("\n").map((s) => s.trim()).filter(Boolean);
 
 export default function TaskTemplatesPage() {
   const mayWriteTasks = usePermissions().can("task", "write");
@@ -114,6 +119,7 @@ export default function TaskTemplatesPage() {
       estimated_hours: t.estimated_hours ? String(t.estimated_hours) : "",
       tags: (t.tags ?? []).join(", "),
       default_assignee_role: t.default_assignee_role ?? "",
+      checklist: (t.checklist ?? []).join("\n"),
     });
     setShowForm(true);
   };
@@ -133,6 +139,7 @@ export default function TaskTemplatesPage() {
           estimated_hours: editedChoice(hours, onFile?.estimated_hours ?? null),
           tags,
           default_assignee_role: editedText(form.default_assignee_role, onFile?.default_assignee_role),
+          checklist: stepsOf(form.checklist),
         });
       } else {
         await createTaskTemplate({
@@ -142,6 +149,7 @@ export default function TaskTemplatesPage() {
           estimated_hours: hours ?? undefined,
           tags,
           default_assignee_role: form.default_assignee_role || undefined,
+          checklist: stepsOf(form.checklist),
         });
       }
       setShowForm(false);
@@ -189,16 +197,22 @@ export default function TaskTemplatesPage() {
     setInstantiating(true);
     setInstError(null);
     try {
-      const task = await instantiateTemplate(instantiateId, {
+      const made = await instantiateTemplate(instantiateId, {
         client_id: instClientId,
         due_date: instDueDate || undefined,
         assigned_to: instAssignTo || undefined,
       });
-      setInstSuccess(`Task "${task.title}" created`);
-      setTimeout(() => {
-        setInstantiateId(null);
-        setInstSuccess(null);
-      }, 1800);
+      const steps = made.checklist_steps ?? 0, written = made.checklist_written ?? 0;
+      setInstSuccess(`Task "${made.task.title}" created` + (steps === 0 ? ""
+        : written === steps ? `, with ${steps} checklist step${steps === 1 ? "" : "s"}`
+        : `, but only ${written} of its ${steps} checklist steps could be written. Add the rest on the task.`));
+      // A checklist that was not written whole stays on screen until the person closes it.
+      if (written === steps) {
+        setTimeout(() => {
+          setInstantiateId(null);
+          setInstSuccess(null);
+        }, 1800);
+      }
     } catch (e: unknown) {
       setInstError(e instanceof Error ? e.message : "Failed to create task");
     } finally {
@@ -290,6 +304,11 @@ export default function TaskTemplatesPage() {
                       <Clock size={11} /> {t.estimated_hours}h est.
                     </span>
                   )}
+                  {(t.checklist?.length ?? 0) > 0 && (
+                    <span className="flex items-center gap-1 text-2xs text-ps-label">
+                      <CheckSquare size={11} aria-hidden /> {t.checklist?.length} step{t.checklist?.length === 1 ? "" : "s"}
+                    </span>
+                  )}
                   {t.default_assignee_role && (
                     <span className="flex items-center gap-1 text-2xs text-ps-label">
                       <User size={11} /> {t.default_assignee_role}
@@ -371,6 +390,17 @@ export default function TaskTemplatesPage() {
                   className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder="e.g. gst, monthly, filing"
                 />
+              </div>
+              <div>
+                <label htmlFor="template-checklist" className="block text-xs font-medium text-ps-body mb-1">Checklist, one step a line</label>
+                <textarea id="template-checklist"
+                  value={form.checklist}
+                  onChange={e => setForm(f => ({ ...f, checklist: e.target.value }))}
+                  rows={4}
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  placeholder={"Collect the bank statement\nReconcile it\nSend the draft to the client"}
+                />
+                <p className="mt-1 text-2xs text-ps-hint">Each task made from this template begins with these steps. Tasks already made do not change.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Default Assignee Role</label>

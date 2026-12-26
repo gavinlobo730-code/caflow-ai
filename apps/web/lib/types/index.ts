@@ -630,6 +630,8 @@ export interface TaskTemplate {
   estimated_hours?: number;
   tags: string[];
   default_assignee_role?: string;
+  /** The steps each task made from it begins with (POST-A-199). */
+  checklist?: string[];
   created_at: string;
   updated_at: string;
 }

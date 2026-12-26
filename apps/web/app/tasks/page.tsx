@@ -4,6 +4,7 @@ import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { ChecklistSection, CommentsSection } from "@/components/tasks/TaskChecklistAndComments";
+import { RecordPapers } from "@/components/documents/RecordPapers";
 import { TaskBoard } from "@/components/tasks/TaskBoard";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
@@ -423,6 +424,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
 
               <DependenciesSection taskId={task.id} allTasks={allTasks} />
               <ChecklistSection taskId={task.id} />
+              <RecordPapers kind="task" recordId={task.id} />
               <CommentsSection taskId={task.id} teamMembers={teamMembers} />
             </>
           )}

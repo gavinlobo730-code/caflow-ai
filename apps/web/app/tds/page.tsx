@@ -80,6 +80,7 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useToast } from "@/components/ui/use-toast";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { RetractChallanModal } from "@/components/tds/RetractChallanModal";
+import { PapersButton } from "@/components/documents/RecordPapers";
 import { ChallansToPay } from "@/components/tds/ChallansToPay";
 import { MatchChallanToLedgerModal } from "@/components/tds/MatchChallanToLedgerModal";
 import { PaymentCodeNote, PaymentKindSelect } from "@/components/tds/PaymentKindSelect";
@@ -1642,7 +1643,7 @@ export default function TDSPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-ps-border bg-ps-bg">
-                    {["BSR Code", "Payment Date", "Challan No.", "Amount", "Period", "FY", "Section", "Minor head", "Ledger"].map(h => (
+                    {["BSR Code", "Payment Date", "Challan No.", "Amount", "Period", "FY", "Section", "Minor head", "Ledger", "Papers"].map(h => (
                       <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
                     ))}
                     {canRetract && <th className="text-left text-xs font-medium text-ps-label px-4 py-3"><span className="sr-only">Actions</span></th>}
@@ -1674,6 +1675,9 @@ export default function TDSPage() {
                           className="text-xs text-brand underline">
                           {c.journal_entry_id ? "View" : "Match"}
                         </button>
+                      </td>
+                      <td className="px-4 py-3">
+                        <PapersButton kind="tds-challan" recordId={c.id} label={c.challan_no || c.bsr_code || ""} className="text-xs text-brand underline" />
                       </td>
                       {canRetract && (
                         <td className="px-4 py-3 text-right">
