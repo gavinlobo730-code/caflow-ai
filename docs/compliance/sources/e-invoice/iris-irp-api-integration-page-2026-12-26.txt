@@ -1,0 +1,50 @@
+E-invoice portal 6 (IRIS), einvoice6.gst.gov.in/content/api-integration/, printed to PDF by the owner on 26-12-2026 (IST). Text layer, as printed.
+
+                                                                         E-Invoice Registration Portal - IRP 6
+                                                                          Powered by IRIS RegTech Solutions Ltd. for Goods and Services Tax Network
+
+  Taxpayers           API Developers          Release Notes        Help             Search               Resources                Contact Us               Sa
+                                                                                                                                                        
+
+API Integration
+Taxpayers who wish to directly integrate APIs, without going through ASP or GSP or any solution provider, can go for direct API
+integration.
+
+                                                                      You would need to
+                                                                             Register all your GSTINs. For this a login for Taxpayer user to be
+                                                                             created
+
+                                                                             Sign up as API Integrator and get the details needed for APIs.
+                                                                             Detailed documentation for solution providers is available here.
+
+                                                                      Important to note, Taxpayer user and API integrator are distinct
+                                                                      users. Hence, use separate email while signing up for the
+                                                                      respective user type.
+
+                                                       Best Suited
+                              Taxpayers who have internal IT teams, have large volumes of transactions and
+                                 need real-time e-invoice generation can opt for direct API integration.
+
+                                    Quick Links for Reference
+
+                Sign up as                                      Sign up as                                            API
+                Taxpayer                                         API user                                        Documentation
+
+                                  IRIS IRP is one of GSTN’s Authorised Private Invoice
+                                  Registration Portals
+
+                                  Important links                     IRIS IRP Policies                         About IRIS                            Other Produc
+
+GSTN                         Terms and Conditions               IRIS IRP                  IRIS iFile
+CBIC                         Value-Added Service Terms          IRIS RegTech              IRIS Carbon
+                             and Conditions
+GST Notifications                                                                         IRIS iDeal
+National Portal
+                             Privacy Policy                     Need Help?                IRIS MSME
+GSTN Authorization of IRIS                                      Write to:
+IRP                                                             support@irisirp.com
+IRIS IRP Sandbox                                                Feedback
+
+                                © 2026 IRIS RegTech Solutions Ltd. All rights reserved.
+                                            Site Last Updated on 18-11-2026
+

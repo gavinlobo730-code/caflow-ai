@@ -27,6 +27,7 @@ from typing import NamedTuple, Optional, Sequence
 
 from fastapi import HTTPException
 
+from core.brand import PRODUCT_NAME
 from core.ist_clock import ist_today, ist_fy_label, fy_bounds
 from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
@@ -637,7 +638,7 @@ PT_WEST_BENGAL_NOTE = (
 
 #: Said when whether a client is in ESI could not be read, so no Form 8B date could be decided.
 ESI_COVER_NOT_READ = ("Whether this client is in ESI could not be read, so no Form 8B date was added. Generate the calendar again; if this "
-                      "stays, tell PracticeSync.")
+                      f"stays, tell {PRODUCT_NAME}.")
 
 
 def in_esi_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Optional[bool]:

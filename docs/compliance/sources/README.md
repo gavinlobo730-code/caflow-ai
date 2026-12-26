@@ -960,9 +960,13 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `e-invoice/irp-tool-master-codes-2026-02-01.txt`: that tool's port, country, currency, unit and state codes.
 - `income-tax/cii-notification-63-2019.txt`, `income-tax/circular-7-2007-refund-of-s195-tds.txt`, `income-tax/tds-cpc-notification-9-2019-form-16-part-b.txt`: the 2019-20 index; when TDS paid on a non-resident comes back to the deductor; Form 16 Part B from TRACES.
 - `income-tax/circular-2-2011-refund-of-tds-on-residents.txt`: a refund of excess TDS on residents, for periods up to 31-03-2010 only.
+- `income-tax/cii-notification-32-2020.txt`, `income-tax/cii-notification-26-2018.txt`: the index for 2020-21 (301) and 2018-19 (280); with these every year in the table is read.
+- `labour-codes/esi-wage-ceiling-so-6339e-2026-11-20.txt`: the Rs 21,000 and Rs 25,000 ESI limits, set under the Code from 21-11-2026.
+- `labour-codes/esi-exempted-employee-so-6338e-2026-11-20.txt`: who bears no ESI share of their own from 21-11-2026: a wage within rule 52 of the 1950 Rules.
+- `e-invoice/iris-irp-api-integration-page-2026-12-26.txt`: the sixth e-invoice portal's page on connecting a taxpayer's own system.
 
 ### `mca-instruction-kits/` — the Ministry of Corporate Affairs' own guides
-Downloaded by the owner from mca.gov.in on 26-12-2026 (IST): LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
+Downloaded by the owner from mca.gov.in on 26-12-2026 (IST): LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022), AOC-4 (August 2025) and MGT-7 (August 2025).
 
 ### `mca-xbrl/` — the Ministry of Corporate Affairs' XBRL page
 Downloaded by the owner from mca.gov.in on 26-12-2026 (IST).

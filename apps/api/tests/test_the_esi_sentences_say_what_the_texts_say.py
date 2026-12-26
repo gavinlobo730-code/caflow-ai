@@ -78,7 +78,7 @@ def test_no_payroll_screen_works_the_date_out_itself(page):
     assert "by May 11" not in src and "no regulation or ESIC notice held here says" not in src
 
 
-# ── the exemption of a very low wage, until 08-05-2026 ───────────────────────────────────────────────────────────────────────────────
+# ── the exemption of a very low wage, until 08-05-2026 and again from 21-11-2026 ───────────────────────────────────────────────────────────────────────────────
 
 def _slip(basic_paise: int, fy: str, month: int, *, days_present: int | None = None, **over):
     emp = {"id": "e1", "name": "Asha", "basic_paise": basic_paise, "hra_percent": 0, "da_percent": 0, "esi_applicable": True, **over}
@@ -93,17 +93,37 @@ def test_before_may_2026_a_wage_averaging_176_a_day_bears_no_share_of_the_employ
     assert above["esi_employee_paise"] == 35_00
 
 
-def test_from_may_2026_the_new_rules_hold_no_exemption_and_the_share_is_charged():
-    assert _slip(4_576_00, "2026-27", 5)["esi_employee_paise"] == 35_00
+@pytest.mark.parametrize("month", [5, 10])
+def test_from_may_to_october_2026_the_new_rules_hold_no_exemption_and_the_share_is_charged(month):
+    assert _slip(4_576_00, "2026-27", month)["esi_employee_paise"] == 35_00
     rules = _flat("social-security-central-rules-gsr-344e-2026-05-08.txt")
     assert "State Insurance (Central) Rules, 1950" in rules and "in supersession of" in rules
     assert "exemption from payment of employee" not in rules
+
+
+@pytest.mark.parametrize("fy, month", [("2026-27", 11), ("2026-27", 12), ("2026-27", 3)])
+def test_from_november_2026_the_exempted_employee_is_notified_again_and_bears_no_share(fy, month):
+    """POST-A-907: S.O. 6338(E), in force 21-11-2026, under s.2(31) of the Code."""
+    at, above = _slip(4_576_00, fy, month), _slip(4_576_01, fy, month)
+    assert at["esi_employee_paise"] == 0 and at["esi_employer_paise"] == 149_00, "the employer's 3.25% is still owed"
+    assert above["esi_employee_paise"] == 35_00
+    said = _flat("esi-exempted-employee-so-6338e-2026-11-20.txt")
+    assert "S.O. 6338(E)" in said and "whose wages shall be the same as specified in rule 52" in said
+    assert "come into force on the 21st day of November, 2026" in said and statutory.ESI_EXEMPTION_RESUMED == date(2026, 11, 21)
+    assert "not liable to pay employee's contribution" in _flat("code-on-social-security-2020.txt")
+
+
+def test_the_two_limits_are_the_ones_notified_under_the_code():
+    said, esi = _flat("esi-wage-ceiling-so-6339e-2026-11-20.txt"), statutory.RATES_BY_FY["2026-27"].esi
+    assert "specifies Rupees twenty-one thousand per month as the wage ceiling" in said and "shall be twenty-five thousand rupees per month" in said
+    assert (esi.wage_ceiling_paise, esi.disability_wage_ceiling_paise) == (21_000_00, 25_000_00)
 
 
 def test_days_lost_do_not_bring_a_better_paid_employee_under_it():
     """Rule 2(1-B): "the amount of wage which would have been payable to him for the complete wage period had he worked on all the working
     days"."""
     assert _slip(12_000_00, "2026-27", 4, days_present=8)["esi_employee_paise"] > 0
+    assert _slip(12_000_00, "2026-27", 12, days_present=8)["esi_employee_paise"] > 0
 
 
 def test_the_texts_behind_it_say_so():

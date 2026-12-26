@@ -1532,8 +1532,8 @@ def _esi_with_disability_relief(emp: dict, esi: dict, fy: Optional[str], month: 
 
 def _esi_shares_payable(emp: dict, esi: dict, fy: Optional[str], month: Optional[int]) -> dict:
     """The two ESI shares with what the law does not charge taken off: the employer's for a person with disability under rule 19(2), and,
-    for a wage month before 08-05-2026, the employee's own where a FULL month's wage averages Rs 176 a day or less (ESI Act s.42(1) with
-    rule 52 of the 1950 Rules; `statutory.esi_employee_share_exempt`, POST-A-732). Days lost do not bring anybody under it."""
+    for a wage month before 08-05-2026 or from November 2026, the employee's own where a FULL month's wage averages Rs 176 a day or less
+    (`statutory.esi_employee_share_exempt`, POST-A-732, POST-A-907). Days lost do not bring anybody under it."""
     from domain.payroll.statutory import esi_employee_share_exempt
     esi = _esi_with_disability_relief(emp, esi, fy, month)
     end = wage_base.month_end(fy, month)

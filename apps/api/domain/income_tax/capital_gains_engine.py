@@ -178,11 +178,11 @@ CII_BY_FY: dict[str, int] = {
 LATEST_CII_FY = "2026-27"
 
 #: The years whose index was READ off its own notification, all stored under docs/compliance/sources/income-tax/
-#: (POST-A-767): 44/2017 (S.O. 1790(E) of 05-06-2017) for 2001-02 to 2017-18, 63/2019 for 2019-20, 73/2021 for 2021-22, 62/2022 for 2022-23, 39/2023 for 2023-24
-#: (21/2023 had inserted the same figure in April as "provisional"), 44/2024, 70/2025 and 85/2026. The notifications for
-#: the two years below are not held; those entries were checked only against secondary publishers, and an answer whose
-#: indexation rests on one of them says so (POST-A-732).
-CII_NOT_READ = frozenset({"2018-19", "2020-21"})
+#: (POST-A-767): 44/2017 (S.O. 1790(E) of 05-06-2017) for 2001-02 to 2017-18, 26/2018 for 2018-19, 63/2019 for 2019-20, 32/2020 for 2020-21,
+#: 73/2021 for 2021-22, 62/2022 for 2022-23, 39/2023 for 2023-24 (21/2023 had inserted the same figure in April as "provisional"), 44/2024,
+#: 70/2025 and 85/2026. Every year held is read since 26-12-2026. A year entered before its own notification is read goes in the set below,
+#: and an answer whose indexation rests on it says so (POST-A-732).
+CII_NOT_READ: frozenset[str] = frozenset()
 CII_READ_FROM_NOTIFICATION = frozenset(CII_BY_FY) - CII_NOT_READ
 
 #: The newest year the TABLE holds, which is a different fact from the newest
@@ -887,7 +887,7 @@ def compute_capital_gains(
         result = replace(result, index_source_note=(
             f"The Cost Inflation Index for {' and '.join(unread)} is in this "
             f"build's table but has not been read off its CBDT notification. "
-            f"Every year's has been except {', '.join(sorted(CII_NOT_READ))}. "
+            f"Every other year's has been. "
             "Check the index against the notification before relying on the "
             "indexed figures."))
     missing = [fy for fy in (purchase_fy, sale_fy) if not cii_is_notified(fy)]

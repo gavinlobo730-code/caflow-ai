@@ -234,7 +234,7 @@ _FY_2025_26 = PayrollRates(
     esi=ESIRates(
         wage_ceiling_paise=21_000_00,
         # ESIC's Coverage page, reviewed 04-04-2025 (stored): "Rs.21,000/- per month (Rs.25,000/- per month in the case of Persons with
-        # Disability)", both from 01-01-2017.
+        # Disability)", both from 01-01-2017. S.O. 6339(E) of 20-11-2026 (stored) sets the same two under s.2(89) of the Code from 21-11-2026.
         disability_wage_ceiling_paise=25_000_00,
         employee_rate_bps=75,
         employer_rate_bps=325,
@@ -277,14 +277,20 @@ RATES_BY_FY: dict[str, PayrollRates] = {
 #: Until the Social Security (Central) Rules, 2026 superseded the ESI (Central) Rules, 1950 on 08-05-2026, no employee's contribution was
 #: payable for somebody whose average daily wage was at or below the prescribed figure (ESI Act s.42(1) with rule 52), Rs 176 by ESIC's
 #: Contribution page as reviewed on 04-04-2025; the employer still paid its share. For a monthly-rated employee the average is what a FULL
-#: month would have paid, divided by 26 (rule 2(1-B)). The new Rules hold no such exemption, so a later month charges the share.
+#: month would have paid, divided by 26 (rule 2(1-B)). The new Rules hold no such exemption, so a month after it charged the share.
+#: IT CAME BACK ON 21-11-2026: S.O. 6338(E) of 20-11-2026 (stored) notifies, under s.2(31) of the Code, that the exempted employee, who "is
+#: not liable to pay employee's contribution", is one "whose wages shall be the same as specified in rule 52" of the 1950 Rules (POST-A-907;
+#: Rs 137 in the copy of that rule held, Rs 176 on ESIC's own later page). For May to October 2026 no such notification stood, so the share
+#: is charged; S.O. 6339(E) of the same day calls the 1950 Rules superseded only then for rule 50, and nothing read says it of rule 52.
 ESI_EXEMPT_DAILY_WAGE_PAISE = 176_00
 ESI_EXEMPTION_ENDED = date(2026, 5, 8)
+ESI_EXEMPTION_RESUMED = date(2026, 11, 21)
 
 
 def esi_employee_share_exempt(full_month_wage_paise: int, wage_month_end: date | None) -> bool:
-    """Whether the employee's own ESI share is not payable for this wage month because the wage is too low (s.42(1), rule 52)."""
-    return (wage_month_end is not None and wage_month_end < ESI_EXEMPTION_ENDED
+    """Whether the employee's own ESI share is not payable for this wage month because the wage is too low (ESI Act s.42(1) with rule 52
+    before 08-05-2026; s.2(31) of the Code with S.O. 6338(E) from 21-11-2026)."""
+    return (wage_month_end is not None and (wage_month_end < ESI_EXEMPTION_ENDED or wage_month_end >= ESI_EXEMPTION_RESUMED)
             and 0 < full_month_wage_paise <= 26 * ESI_EXEMPT_DAILY_WAGE_PAISE)
 
 

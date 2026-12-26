@@ -28,14 +28,14 @@ EVERY SENTENCE IS FROM A TEXT READ, OR SAYS IT IS NOT (docs/compliance/sources/c
     * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification. Read 25-12-2026: rule 3 of the
       XBRL Rules 2015 as substituted by G.S.R. 1372(E) of 06-11-2017 (stored 19-12-2026); its proviso is cut off in the copy held.
     * Paying: rule 13 of the Fees Rules, by credit card, internet banking or at an authorised bank's counter, or another mode the
-      Central Government approves. The windows a form's own instruction kit gives for uploading and paying against its reference
-      (POST-A-734 (3)) are portal behaviour, read form by form: no kit for AOC-4 or MGT-7 is held, so none is stated.
+      Central Government approves. The windows for uploading and paying against the reference (POST-A-734 (3)) are portal behaviour: MCA's
+      kits for AOC-4 and MGT-7 (August 2025, stored under mca-instruction-kits/, read 26-12-2026) give them; no kit for MGT-7A is held.
     * After filing: rule 10 of the Fees Rules: the Registrar decides within thirty days; a call for information or a defect gets
       fifteen days to answer or resubmit (10(3)); unanswered, the form is rejected or treated as invalid (10(4)) and is filed afresh
       with fee and additional fee (10(5)); a Straight Through Process form noticed as defective is filed afresh within thirty days of
       the notice (10(6)).
-    * The portal's own screens (the V3 web forms, where a reference appears, payment) rest on no source read (correction (41)), so the
-      steps are the texts' and the portal's names are not given.
+    * The portal's own screens (the V3 web forms) rest on no source read (correction (41)), so the steps are the texts' and the portal's
+      names are not given.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
@@ -65,6 +65,18 @@ _REGISTRAR = ("After filing, the Registrar decides within thirty days. A call fo
               "notice (rule 10(6)).")
 _PAYMENT = ("The fee is paid by credit card, internet banking or at the counter of an authorised bank, or any other mode the Central "
             "Government approves (rule 13 of the Registration Offices and Fees Rules).")
+_KIT = ("MCA's own guide to this form (August 2025): once the portal gives the form's reference (SRN), the signed PDF is uploaded within "
+        "fifteen days, and the fee is paid within seven days of that upload or by two days after the form's due date, whichever is "
+        "earlier; otherwise the reference is cancelled. ")
+_KIT_AFTER = {
+    "AOC-4": ("The form is taken on record at once and cannot be sent in again, so check every figure first. Only a revised financial "
+              "statement, or a filing that reduces the paid-up capital, is examined by the Registrar's office; one it sends back is "
+              "completed within fifteen days."),
+    "MGT-7": ("The form is taken on record at once and cannot be sent in again, so check every particular first. The certificate of the "
+              "company secretary in practice (Form MGT-8) is filled in and signed inside the form and is no longer a separate attachment."),
+}
+_PORTAL_WITH_KIT = ("The portal's own screens are not confirmed by any text read here, so they are not given as steps: follow the form's own "
+                    "instructions. MCA may have changed its guide since August 2025.")
 _PORTAL = ("The portal's own screens, where its reference number appears, and any time the form's own instruction kit allows to "
            "upload or pay against that reference are not confirmed by any text read here (this form's kit is not held), so they are "
            "not given as steps: follow the form's own instructions.")
@@ -107,7 +119,7 @@ def annual_filing_pack(*, form: str, financial_year: str, agm_date: Optional[dat
                    "been held, with a statement of the reasons for not holding it (section 92(4))")
     # The date in force (a recorded extension included), the way the calendar's stored obligation carries it.
     due = dates_in_force.mca_for_agm(agm_date, "AOC-4" if key == "AOC-4" else "MGT-7").isoformat() if agm_date else None
-    notes = []
+    notes = [_KIT + _KIT_AFTER[form]] if form in _KIT_AFTER else []
     if key == "AOC-4":
         by_close = dates_in_force.opc_financial_statements(int(financial_year[:4]) + 1)
         notes.append("A One Person Company holds no annual general meeting. Its financial statements, adopted by its member, are due "
@@ -144,7 +156,7 @@ def annual_filing_pack(*, form: str, financial_year: str, agm_date: Optional[dat
         ],
         "payment": _PAYMENT,
         "registrar": _REGISTRAR,
-        "not_confirmed": _PORTAL,
+        "not_confirmed": _PORTAL_WITH_KIT if form in _KIT_AFTER else _PORTAL,
         "notes": notes,
         "ca_review_required": True,
     }
