@@ -11,18 +11,15 @@
  * portal's answer is brought back with "IRNs from a file" on this screen. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
  */
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
 import { api, type IrpUploadDocument, type IrpUploadFiles } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { triggerDownload } from "@/lib/data/gst";
+import { count, PortalFiles } from "@/components/gst/PortalFiles";
 import { formatDate } from "@/lib/dates/format";
 
 const KIND = { invoice: "Invoice", credit_note: "Credit note", debit_note: "Debit note", self_invoice: "Self-invoice" } as const;
-
-const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: IrpUploadDocument[] }) {
   const { can, resolved } = usePermissions();
@@ -56,7 +53,6 @@ export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: 
     }
   }
 
-  const left = (made?.documents ?? []).filter((d) => !d.ready);
   return (
     <div className="space-y-3 border-t border-ps-border px-5 py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -72,34 +68,12 @@ export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: 
       </div>
       {error && <Callout tone="problem">{error}</Callout>}
       {made && (
-        <div className="space-y-3" role="status">
-          {made.files.map((f) => (
-            <div key={f.name} className="flex flex-wrap items-center gap-2 text-xs text-ps-body">
-              <Button variant="plain" size="none" onClick={() => triggerDownload(f.content, f.name, "application/json")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-ps-border px-3 py-1.5 text-xs text-ps-body hover:bg-ps-bg">
-                <Download size={12} /> Download
-              </Button>
-              <span className="min-w-0 break-all">{f.name} · {count(f.documents, "document", "documents")} under {f.gstin}</span>
-            </div>
-          ))}
-          {left.length > 0 && (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-state-attention">
-                {count(left.length, "document was", "documents were")} left out. Correct what is listed and make the file again.
-              </p>
-              <ul className="space-y-1 text-xs text-ps-body">
-                {left.map((d) => (
-                  <li key={`${d.kind}:${d.id}`}>
-                    <span className="font-medium">{KIND[d.kind] ?? "Document"} {d.number || "with no number"}</span>
-                    {d.date ? ` · ${formatDate(d.date)}` : ""}{d.party ? ` · ${d.party}` : ""}
-                    <ul className="list-disc pl-4 text-ps-label">{d.problems.map((p) => <li key={p}>{p}</li>)}</ul>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {made.files.length > 0 && <p className="text-xs text-ps-hint">{made.not_proven}</p>}
-        </div>
+        <PortalFiles made={made} one="document" many="documents" name={(d) => (
+          <>
+            <span className="font-medium">{KIND[d.kind] ?? "Document"} {d.number || "with no number"}</span>
+            {d.date ? ` · ${formatDate(d.date)}` : ""}{d.party ? ` · ${d.party}` : ""}
+          </>
+        )} />
       )}
     </div>
   );

@@ -13,7 +13,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
 import { todayIstISO } from "@/lib/dates/format";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
-import type { EwayMovement } from "@/lib/einvoice/ewayMovement";
+import { CHALLAN_SUB_TYPES, OTHERS, type EwayMovement } from "@/lib/einvoice/ewayMovement";
 import { treatmentLabel, type GstTreatment } from "@/lib/invoices/compliance";
 
 const TREATMENTS: GstTreatment[] = [
@@ -98,43 +98,45 @@ export function RecordIrnModal({ busy, onClose, onSubmit }: { busy: boolean; onC
   );
 }
 
-/** `what` is the document the goods move on: an invoice, or a Rule 55 delivery challan (POST-A-439). */
-export function PrepareEwayModal({ busy, what, taxablePaise, from: fromStart, hsn: hsnStart, onClose, onSubmit }: {
-  busy: boolean; what: "invoice" | "challan"; taxablePaise: number; from: string; hsn: string; onClose: () => void; onSubmit: (f: EwayMovement) => unknown;
+/** The e-way bill form: a new draft, or one being completed (`title` and `label` say which). `what` is the document the goods move on: an invoice, or a
+ *  Rule 55 delivery challan (POST-A-439). Only the two States are required here. The rest decides how long the bill is valid and whether it can go in the
+ *  portal's upload file, and what is still missing for that is the server's answer when the file is made (POST-B-116). */
+export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Prepare E-Way Bill", label = "Prepare record", error, onClose, onSubmit }: {
+  busy: boolean; what: "invoice" | "challan"; taxablePaise: number; start: EwayMovement; title?: string; label?: string; error?: string | null; onClose: () => void;
+  onSubmit: (f: EwayMovement) => unknown;
 }) {
-  const [from, setFrom] = useState(fromStart);
-  const [to, setTo] = useState("");
-  const [goods, setGoods] = useState("");
-  const [hsn, setHsn] = useState(hsnStart);
-  // Rule 138(10)'s inputs. Distance is optional here on purpose — without it
-  // the server refuses to compute a validity and says so, which is better than
-  // blocking a record the CA can still generate on the portal.
-  const [distance, setDistance] = useState("");
-  const [vehicleType, setVehicleType] = useState("regular");
-  const [transportMode, setTransportMode] = useState("road");
-  const ok = from.trim() && to.trim();
+  const [f, setF] = useState<EwayMovement>(start);
+  const set = (key: keyof EwayMovement) => (e: { target: { value: string } }) => setF((was) => ({ ...was, [key]: e.target.value }));
+  const box = (key: keyof EwayMovement, name: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <Field label={name}><input value={f[key]} onChange={set(key)} className={inputCls} {...extra} /></Field>
+  );
+  const [elsewhere, setElsewhere] = useState(Boolean(start.dispatch_address || start.dispatch_place || start.dispatch_pincode
+    || start.ship_to_address || start.ship_to_place || start.ship_to_pincode));
+  const dates = useDateProblems();
+  const refusal = useDateRefusal(dates.first);
+  const ok = Boolean(f.dispatch_from.trim() && f.ship_to.trim());
+  const byRoad = f.transport_mode === "road" || f.transport_mode === "ship";
   return (
-    <ModalShell title="Prepare E-Way Bill" note={`${what === "invoice" ? "Taxable value" : "Value on the challan"} ${fmt(taxablePaise)}. This creates the record; you generate the EWB on the NIC portal.`} onClose={onClose}>
+    <ModalShell title={title} note={`${what === "invoice" ? "Taxable value" : "Value on the challan"} ${fmt(taxablePaise)}. This keeps a record here; the e-way bill is made on the NIC portal.`} onClose={onClose}>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-        <Field label="Dispatch from (state)"><input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="27" className={inputCls} /></Field>
-        <Field label="Ship to (state)"><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="29" className={inputCls} /></Field>
+        {box("dispatch_from", "Dispatch from (state)", { placeholder: "27" })}
+        {box("ship_to", "Ship to (state)", { placeholder: "29" })}
       </div>
-      <Field label="Goods description"><input value={goods} onChange={(e) => setGoods(e.target.value)} placeholder={`Goods per ${what}`} className={inputCls} /></Field>
-      <Field label="HSN (optional)"><input value={hsn} onChange={(e) => setHsn(e.target.value)} className={inputCls} /></Field>
+      {box("goods_description", "Goods description", { placeholder: `Goods per ${what}` })}
+      {box("hsn_code", "HSN (optional)")}
       <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
         <Field label="Distance (km)">
-          <input value={distance} inputMode="numeric"
-            onChange={(e) => setDistance(e.target.value.replace(/[^0-9]/g, ""))}
-            placeholder="e.g. 480" className={inputCls} />
+          <input value={f.distance_km} inputMode="numeric" placeholder="e.g. 480" className={inputCls}
+            onChange={(e) => setF((was) => ({ ...was, distance_km: e.target.value.replace(/[^0-9]/g, "") }))} />
         </Field>
         <Field label="Vehicle type">
-          <select value={vehicleType} onChange={(e) => setVehicleType(e.target.value)} className={inputCls}>
+          <select value={f.vehicle_type} onChange={set("vehicle_type")} className={inputCls}>
             <option value="regular">Regular</option>
             <option value="over_dimensional">Over Dimensional Cargo</option>
           </select>
         </Field>
         <Field label="Transport mode">
-          <select value={transportMode} onChange={(e) => setTransportMode(e.target.value)} className={inputCls}>
+          <select value={f.transport_mode} onChange={set("transport_mode")} className={inputCls}>
             <option value="road">Road</option>
             <option value="rail">Rail</option>
             <option value="air">Air</option>
@@ -147,7 +149,52 @@ export function PrepareEwayModal({ busy, what, taxablePaise, from: fromStart, hs
         for Over Dimensional Cargo (CGST Rule 138(10)). Leave it blank and the expiry
         has to be read off the portal.
       </p>
-      <Actions onClose={onClose} onSubmit={() => ok && onSubmit({ dispatch_from: from, ship_to: to, goods_description: goods, hsn_code: hsn, distance_km: distance, vehicle_type: vehicleType, transport_mode: transportMode })} busy={busy} disabled={!ok} label="Prepare record" />
+      <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+        {byRoad && box("vehicle_number", "Vehicle number", { placeholder: "MH12AB1234" })}
+        <Field label="Transport date">
+          <DateInput aria-label="Transport date" notAfter={todayIstISO()} value={f.transport_doc_date}
+            onChange={(v) => setF((was) => ({ ...was, transport_doc_date: v }))}
+            onStateChange={dates.watch("transport", "Transport date", { afterMax: true })} className={inputCls} />
+        </Field>
+        {box("transport_doc_no", "Transport document no.", { placeholder: "Lorry, railway or airway receipt" })}
+        {box("transporter_name", "Transporter's name")}
+        {box("transporter_id", "Transporter's ID", { placeholder: "GSTIN or TRANSIN" })}
+      </div>
+      {what === "challan" && (
+        <Field label="Why the goods move, in the portal's list">
+          <select value={f.sub_supply_type} onChange={set("sub_supply_type")} className={inputCls}>
+            <option value="">As the challan&apos;s own reason</option>
+            {CHALLAN_SUB_TYPES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </Field>
+      )}
+      {what === "challan" && f.sub_supply_type === OTHERS && box("sub_supply_desc", "The reason, in words", { maxLength: 100 })}
+      <label className="flex items-center gap-2 text-xs text-ps-body">
+        <input type="checkbox" checked={elsewhere} onChange={(e) => {
+          setElsewhere(e.target.checked);
+          if (!e.target.checked) setF((was) => ({ ...was, dispatch_address: "", dispatch_place: "", dispatch_pincode: "", ship_to_address: "", ship_to_place: "", ship_to_pincode: "" }));
+        }} />
+        The goods leave from, or go to, an address that is not on the {what}
+      </label>
+      {elsewhere && (["dispatch", "ship_to"] as const).map((side) => (
+        <div key={side} className="space-y-2">
+          <p className="text-3xs text-ps-hint">{side === "dispatch"
+            ? "Where they leave from. Leave these blank if it is the client's own address."
+            : `Where they go. Leave these blank if it is the address on the ${what}. For an export, give the port's.`}</p>
+          <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+            {box(`${side}_address`, "Address", { "aria-label": side === "dispatch" ? "Dispatch address" : "Ship to address" })}
+            {box(`${side}_place`, "Town or city", { "aria-label": side === "dispatch" ? "Dispatch town or city" : "Ship to town or city" })}
+            {box(`${side}_pincode`, "Pincode", { "aria-label": side === "dispatch" ? "Dispatch pincode" : "Ship to pincode", inputMode: "numeric", maxLength: 6 })}
+          </div>
+        </div>
+      ))}
+      {(refusal.shown || error) && <p role="alert" className="text-xs text-state-problem">{refusal.shown || error}</p>}
+      <Actions onClose={onClose} onSubmit={() => {
+        if (!ok) return;
+        if (dates.first) { refusal.refuse(); return; }
+        refusal.clear();
+        return onSubmit(f);
+      }} busy={busy} disabled={!ok} label={label} />
     </ModalShell>
   );
 }

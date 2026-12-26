@@ -24,7 +24,7 @@ from core.ist_clock import ist_date_of, ist_day_iso, ist_today, portal_day
 from core.query_day import query_day
 from models.common import api_response
 from services.timeline_service import timeline_service
-from services.audit_service import audited
+from services.audit_service import audited, log_event
 
 router = APIRouter(prefix="/api/eway-bill", tags=["eway_bill"])
 _logger = logging.getLogger("caflow.eway_bill.router")
@@ -42,7 +42,29 @@ def _assert_ewb_scope(current_user: dict, record_id: str) -> dict:
     return rec
 
 
-class CreateEWayBillRequest(BaseModel):
+class Movement(BaseModel):
+    """What the e-way bill portal's bulk upload asks for beside the rest (migration 919). Each is optional here: a record may be kept without it, and the
+    file's maker names what a bill still needs."""
+    transport_doc_no: Optional[str] = Field(None, max_length=15)
+    transport_doc_date: Optional[date] = None
+    # The portal's own codes for a movement out on a challan (`eway_upload_file.CHALLAN_SUB_TYPES`). An invoice's is read from the invoice.
+    sub_supply_type: Optional[Literal[4, 5, 8, 9, 10, 11, 12]] = None
+    sub_supply_desc: Optional[str] = Field(None, max_length=100)
+    dispatch_address: Optional[str] = Field(None, max_length=240)
+    dispatch_place: Optional[str] = Field(None, max_length=50)
+    dispatch_pincode: Optional[str] = Field(None, pattern=r"^[1-9][0-9]{5}$")
+    ship_to_address: Optional[str] = Field(None, max_length=240)
+    ship_to_place: Optional[str] = Field(None, max_length=50)
+    ship_to_pincode: Optional[str] = Field(None, pattern=r"^[1-9][0-9]{5}$")
+
+    @field_validator("transport_doc_no", "sub_supply_desc", "dispatch_address", "dispatch_place", "dispatch_pincode", "ship_to_address", "ship_to_place",
+                     "ship_to_pincode", mode="before")
+    @classmethod
+    def _a_blank_is_nothing(cls, v):
+        return (v.strip() or None) if isinstance(v, str) else v
+
+
+class CreateEWayBillRequest(Movement):
     client_id: str
     invoice_number: str
     dispatch_from: str
@@ -67,6 +89,39 @@ class CreateEWayBillRequest(BaseModel):
     transporter_id: Optional[str] = None
     transporter_name: Optional[str] = None
     provider: str = "manual"
+
+
+class CompleteEWayBillRequest(Movement):
+    """A draft's particulars of the movement, corrected or completed. Only what is sent is written, and a field sent as null is cleared. The document, its
+    number and its value are not here: they are the invoice's or the challan's."""
+    dispatch_from: Optional[str] = Field(None, min_length=1)
+    ship_to: Optional[str] = Field(None, min_length=1)
+    goods_description: Optional[str] = Field(None, min_length=1)
+    hsn_code: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    vehicle_type: Optional[Literal["regular", "over_dimensional"]] = None
+    transport_mode: Optional[Literal["road", "rail", "air", "ship"]] = None
+    distance_km: Optional[int] = Field(None, ge=0)
+    transporter_id: Optional[str] = None
+    transporter_name: Optional[str] = None
+
+
+class BulkFileRequest(BaseModel):
+    client_id: str
+    record_ids: list[str] = Field(..., min_length=1, max_length=500)
+
+
+class VehicleFileRequest(BulkFileRequest):
+    """One vehicle, and the bills whose goods go on in it."""
+    reason: Literal[1, 2, 3, 4]
+    from_place: str = Field(..., min_length=1, max_length=50)
+    from_state: Optional[str] = None
+    transport_mode: Literal["road", "rail", "air", "ship"] = "road"
+    vehicle_number: Optional[str] = None
+    vehicle_type: Optional[Literal["regular", "over_dimensional"]] = None
+    transport_doc_no: Optional[str] = Field(None, max_length=15)
+    transport_doc_date: Optional[date] = None
+    remark: Optional[str] = Field(None, max_length=25)
 
 
 #: What the two dates keep of a longer value, said to the caller in the request's own schema.
@@ -150,6 +205,11 @@ def _challan_the_bill_is_for(req: CreateEWayBillRequest, firm_id: str) -> None:
         raise HTTPException(422, detail="The record takes the value the challan declares. The challan has changed since this was opened: open it again.")
 
 
+def _as_stored(values: dict) -> dict:
+    """A request's values as the row holds them: a day as its ISO text."""
+    return {k: v.isoformat() if isinstance(v, date) else v for k, v in values.items()}
+
+
 @router.post("/records")
 @audited("eway_bill_record", "create")
 def create_eway_bill(
@@ -189,6 +249,7 @@ def create_eway_bill(
             transporter_id=req.transporter_id,
             transporter_name=req.transporter_name,
             provider=req.provider,
+            movement=_as_stored(req.model_dump(include=set(Movement.model_fields))),
         )
         return api_response(True, {**rec, "ca_review_required": True})
     except Exception as e:
@@ -244,6 +305,77 @@ def _computed_validity(rec: dict, ewb_date: Optional[str]) -> dict:
         transport_mode=rec.get("transport_mode"))
     return {"valid_upto": v.valid_upto.date().isoformat(), "days": v.days,
             "slab_km": v.slab_km, "source": v.source, "caveat": v.caveat, "gap": None}
+
+
+def _bulk_db():
+    """The caller's own client, or a refusal in words in mock mode, which has no books to read."""
+    from core.db_provider import request_db_or_none
+    db = request_db_or_none()
+    if db is None:
+        raise HTTPException(503, detail="The portal's file is made from the books in the database, which this copy has none of.")
+    return db
+
+
+@router.post("/upload-file")
+def make_the_portals_generation_file(req: BulkFileRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """The file the e-way bill portal takes for many bills at once, for the draft records asked for (POST-B-116): one per GSTIN of the client, and every
+    record that is not in one with what to complete.
+
+    It gives no number and changes no record: the file is loaded on the portal, the portal gives the numbers, and each is recorded here as it always was.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, req.client_id)
+    from services import eway_upload_service
+    made = eway_upload_service.make(_bulk_db(), current_user["firm_id"], req.client_id, req.record_ids, today=ist_today().isoformat())
+    _file_made(current_user, req.client_id, "eway_generation_file", made)
+    return api_response(True, made)
+
+
+@router.post("/vehicle-file")
+def make_the_portals_vehicle_file(req: VehicleFileRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """The file the portal takes to put several bills on another vehicle (Part B, CGST Rule 138(5)). Nothing is stored: the portal's answer is the record.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, req.client_id)
+    from domain.gst import eway_upload_file as rule
+    from services import eway_upload_service
+    today = ist_today().isoformat()
+    change = rule.VehicleChange(
+        reason=req.reason, from_place=req.from_place, mode=req.transport_mode, vehicle_number=req.vehicle_number, vehicle_type=req.vehicle_type,
+        from_state=req.from_state, document_no=req.transport_doc_no, document_date=req.transport_doc_date.isoformat() if req.transport_doc_date else None,
+        remark=req.remark)
+    wrong = rule.change_problems(change, today)
+    if wrong:
+        raise HTTPException(422, detail=" ".join(wrong))
+    made = eway_upload_service.make_vehicle_file(_bulk_db(), current_user["firm_id"], req.client_id, req.record_ids, change, today=today)
+    _file_made(current_user, req.client_id, "eway_vehicle_file", made)
+    return api_response(True, made)
+
+
+def _file_made(current_user: dict, client_id: str, what: str, made: dict) -> None:
+    if made["ready"]:
+        log_event(current_user["firm_id"], what, client_id, "made", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+                  new_data={"documents": [d["ewb_number"] or d["number"] for d in made["documents"] if d["ready"]], "files": [f["name"] for f in made["files"]]})
+
+
+@router.patch("/records/{record_id}")
+@audited("eway_bill_record", "complete")
+def complete_a_draft(record_id: str, req: CompleteEWayBillRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """What a DRAFT says of the movement, completed or corrected before the portal is asked for the number (POST-B-116)."""
+    _assert_ewb_scope(current_user, record_id)
+    from domain.income_tax.eway_service import complete_draft
+    changes = _as_stored(req.model_dump(exclude_unset=True))
+    for name in ("dispatch_from", "ship_to", "goods_description"):
+        if name in changes and changes[name] is None:
+            raise HTTPException(422, detail="Where the goods leave from, where they go and what they are cannot be left blank.")
+    if not changes:
+        raise HTTPException(422, detail="Nothing was sent to change.")
+    done = complete_draft(current_user["firm_id"], record_id, changes)
+    if done is None:
+        raise HTTPException(409, detail="This e-way bill is no longer a draft. What the portal holds is changed on the portal.")
+    return api_response(True, done)
 
 
 @router.get("/records/{record_id}/validity")

@@ -1,0 +1,713 @@
+The e-way bill portal's Excel tool for making e-way bills in bulk ("E-Waybill JSON Preparation", EWB_Preparation_Tool_05102026.xlsm, downloaded by the owner from
+ewaybillgst.gov.in, Help > Tools > Bulk Generation Tools, on 26-12-2026 IST). Five parts: every message with which the tool refuses a row, the patterns it tests a value with, the
+list of units and the list of States it offers, and the code by which it writes its JSON file (macro text with comments and write calls left out; nothing here is run). The fields and the schema are in
+bulk-generation-format-1.1.1026.txt.
+
+== WHAT IT REFUSES A ROW WITH
+Please enter all the details in the TextBoxes given at Row 2 and then validate.
+Please enter all the mandatory details in the TextBoxes given at Row 2 and then validate.
+Please enter valid GSTIN/Transporter ID in the TextBox
+Please enter valid GSTIN/Transporter ID
+Special Characters are not allowed in the Legal Name !! Check TextBox at Line No. 2
+Special Characters(except # / , - &) are not allowed in Address!! Check TextBox at Line No. 2
+Special Characters(except # / , - &) are not allowed in Place !! Check TextBox at Line No. 2
+Please select valid State!! Check TextBox at Line No. 2
+Please enter valid PinCode !! Check TextBox at Line No. 2
+Please enter valid Supply Type.(Select From the pick list)
+Please enter valid Sub Type.(Select From the pick list) for the Supply Type Inward
+Please enter valid Sub Type.(Select From the pick list) for the Supply Type Outward
+Please enter valid Sub Type.(Select From the pick list)
+Please enter valid Doc Type.(Select From the pick list)
+For Outward transaction, if Sub Type belongs to Supply and if Doc Type is either Tax Invoice or Bill of Supply, then From_GSTIN should match with login GSTIN  and  To_GSTIN can either be Other Party GSTIN or URP is allowed.
+For Outward transaction, if Sub Type is Supply, only Tax Invoice or Bill of Supply is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to Supply and if  Doc Type is either Tax Invoice or Bill of Supply, then From_GSTIN can be Other Party GSTIN or URP and To_GSTIN should match with login GSTIN.
+For Inward transaction, if Sub Type is Supply, only Tax Invoice or Bill of Supply is allowed for Doc Type (Select From the pick list)
+If Sub Type belongs to Export, then To_State should be OTHER COUNTRIES.
+For Outward transaction, if Sub Type belongs to Export and if  Doc Type is either Tax Invoice or Bill of Supply, then From_GSTIN should match with login GSTIN and To_GSTIN should be URP
+For Outward transaction, if Sub Type is Export, only Tax Invoice or Bill of Supply is allowed for Doc Type (Select From the pick list)
+If Sub Type belongs to Import, then From_State should be OTHER COUNTRIES.
+For Inward transaction, if Sub Type belongs Import and if  Doc Type is  Bill of Entry, then From_GSTIN should be URP and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is Import, only  Bill of Entry is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type is Import, only Bill of Entry is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs Job Work and if  Doc Type is Delivery Challan, then From_GSTIN should match with login GSTIN and To_GSTIN can either be other party GSTIN or URP
+For Outward transaction, if Sub Type is Job Work, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs Job work Returns and if  Doc Type is Delivery Challan, then From_GSTIN can either be other party GSTIN or URP and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is Job work Returns, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to SKD/CKD/Lots and if  Doc Type is either Delivery Challan,Tax Invoice or Bill of Supply  then From_GSTIN should match with login GSTIN and To_GSTIN can either be other party GSTIN or URP
+For Outward transaction, if Sub Type is SKD/CKD/Lots, only Delivery Challan, Tax Invoice or Bill of Supply is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to SKD/CKD/Lots and if  Doc Type is  Bill of Entry then From_GSTIN should be URP and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type belongs to SKD/CKD/Lots and if  Doc Type is either  Delivery Challan,Tax Invoice or Bill of Supply then From_GSTIN can either be other party GSTIN or URP and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is SKD/CKD/Lots, only Delivery Challan, Tax Invoice, Bill of Supply or Bill of Entry is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to Recipient Not Known and if  Doc Type is either Delivery Challan, or Others  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Outward transaction, if Sub Type is Recipient Not Known, only Delivery Challan or Others is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to For Own Use and if  Doc Type is Delivery Challan  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Outward transaction, if Sub Type is For Own Use, only Delivery Challan or Others is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to For Own Use and if  Doc Type is Delivery Challan  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is For Own Use, only Delivery Challan  is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to Exhibition or Fairs and if  Doc Type is Delivery Challan  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Outward transaction, if Sub Type is Exhibition or Fairs, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to Exhibition or Fairs and if  Doc Type is Delivery Challan  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is Exhibition or Fairs, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to Lines Sales and if  Doc Type is Delivery Challan  then From_GSTIN and To_GSTIN should match with login GSTIN
+For Outward transaction, if Sub Type is Lines Sales, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to Sales Return and if  Doc Type is  Delivery Challan, then From_GSTIN can either be other party GSTIN or URP and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is Sales Return, only Delivery Challan is allowed for Doc Type (Select From the pick list)
+For Outward transaction, if Sub Type belongs to Others and if  Doc Type is  Delivery Challan or Others, then From_GSTIN should match with login GSTIN and To_GSTIN can either be other party GSTIN or Login GSTIN
+For Outward transaction, if Sub Type is Others, only Delivery Challan or Others is allowed for Doc Type (Select From the pick list)
+For Inward transaction, if Sub Type belongs to Others and if  Doc Type is  Delivery Challan or Others, then From_GSTIN can either be other party GSTIN or Login GSTIN  and To_GSTIN should match with login GSTIN
+For Inward transaction, if Sub Type is Others, only Delivery Challan or Others is allowed for Doc Type (Select From the pick list)
+Please enter valid Doc No.
+Please enter valid Date
+Please enter valid Date in DD/MM/YYYY Format
+Please enter valid Transaction Type.(Select From the pick list)
+Special Characters/Numbers are not allowed in From_OtherPartyName
+Please enter valid From_GSTIN
+Your From_GSTIN should match with GSTIN/Transporter ID in textBox at row2
+Special Characters(except # / , - &) are not allowed in From_Address1
+Special Characters(except # / , - &) are not allowed in From_Address2
+Special Characters(except # / , - &) are not allowed in From_Place
+Please enter valid Dispatch_Pin Code
+Your From_PinCode should match with Pin Code in textBox at row2
+Your From_Gstin state code should match with the Bill From_State code
+Please select valid Bill From_State
+Your Bill From_State should match with State in textBox at row2
+Please select valid Dispatch From_State
+If Dispatch From_State is OTHER TERRITORY then, Dispatch_Pin Code should be 999999
+OTHER COUNTRIES is not allowed for Dispatch From_State
+Special Characters/Numbers are not allowed in To_OtherPartyName
+Please enter valid To_GSTIN
+Your To_GSTIN should match with GSTIN/Transporter ID in TextBox at row2
+Special Characters(except # / , - &) are not allowed in To_Address1
+Special Characters(except # / , - &) are not allowed in To_Address2
+Special Characters(except # / , - &) are not allowed in To_Place
+Please enter valid Ship To_Pin Code
+Your To_PinCode should match with Pin Code in textBox at row2
+Your To_Pin Code should match with Pin Code in textBox at row2
+Your To_Gstin state code should match with the Bill To_State code
+Please select valid Bill To_State.(Select From the pick list)
+Your Bill To_State should match with State in textBox at row2
+Please select valid Ship To_State
+If Ship To_State is OTHER TERRITORY then, Ship To_Pin Code should be 999999
+OTHER COUNTRIES is not allowewd for Ship To_State
+Special Characters(except # / , - &) are not allowed in Product
+Special Characters(except # / , - &) are not allowed in Description
+Please enter valid HSN Code
+Please select valid  Unit.(Select From the pick list)
+Please enter valid Quantity
+Please enter valid Assessable Value
+Please enter valid Assessable value
+Please enter Tax Rate in the form of SGST+CGST+IGST+CESS+Cess Non Advol  example:11+12+0+0+0
+SGST Rate should be less than 100.
+SGST Rate should be less than 100
+CGST Rate should be less than 100.
+CGST Rate should be less than 100
+IGST Rate should be less than 100.
+IGST Rate should be less than 100
+CESS Rate should be less than 999.
+CESS Rate should be less than 999
+CESS Non Advol Rate should be less than 999.
+CESS Non Advol Rate should be less than 999
+Please enter valid CGST Amount
+Please enter valid SGST Amount
+Please enter valid IGST Amount
+Please enter valid CESS Amount
+Please enter valid CESS Non Advol Amount
+Please enter valid Others Amount
+Please enter valid Total Invoice Value
+Please enter valid Trans Mode.(Select From the pick list)
+Only Numbers are allowed and Distance <=4000
+Special Characters(except # / , - &) are not allowed in Trans Name
+Please enter valid Trans ID
+Please enter valid Trans DocNo.
+Please enter valid Date in DD/MM/YYYY format
+Please enter valid Vehicle No.
+Please enter valid Vehicle No. of length Min 5 and Max 20
+If Trans Mode is Road then, Please enter Trans Date
+If Trans Mode is Road then, Please enter Trans Date !! Check  at AK and AP column
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date,if vehicle number is entered
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date, if vehicle number is entered !! Check  at AK and AP column
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date,if trans doc nubmer is entered
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date, if trans doc number is entered !! Check  at AK and AP column
+Please enter either Part-B details or Transporter information
+If Trans Mode is Rail/Air/Metro Rail then, Please enter TransDocNo. and TransDate
+If Trans Mode is Rail/Air/Metro Rail then, Please enter TransDocNo. and TransDate !! Check  at AO and AP column
+If Trans Mode is ship/road cum Ship  then, Please select vehicle type as ODC, Regular is not allowed!! Check  at AR column
+If Trans Mode is ship/road cum Ship then, Please enter TransDocNo. and TransDate  or vehicle number
+If Trans Mode is ship/road cum Ship  then, Please enter TransDocNo. and TransDate or vehicle number!! Check  at AO , AP and AQ column
+Please enter valid Vehicle Type or select from the pick list.
+Please enter valid Vehicle Type or select from the pick list. Check  at AR column
+If Trans Mode is Rail/Air/Metro Rail then, Please enter Vehicle Type as Regular
+If Trans Mode is Rail/Air/Metro Rail then, Please enter Vehicle Type as Regular!! Check  at AK and AR column
+If Transaction Type is Regular, Bill To_State and Ship To_State should be same.
+If Transaction Type is Regular, Bill From_State and Dispatch From_State should be same.
+If Transaction Type is Bill to-Ship to, Bill From_State and Dispatch From_State should be same.
+If Transaction Type is Bill from-Dispatch from, Bill To_State and Ship To_State should be same.
+For Outward transaction, If Sub Type is Export then please select Bill To_State as OTHER COUNTRIES
+For Inward transaction, If Sub Type is Import then please select Bill From_State as OTHER COUNTRIES
+For Outward transaction, If Sub Type is Export then please select To_State as OTHER COUNTRIES
+For Outward transaction, If Sub Type is Import then please select From_State as OTHER COUNTRIES
+Please enter a description for others, if your Sub-supply type is OTHERS
+Please enter Proper description for selecting the others in subsuply type
+Please enter valid GSTIN/Transporter ID in the TextBox !! Check TextBox at Line No. 2
+Special Characters/Numbers are not allowed in Legal Name !! Check TextBox at Line No. 2
+For Outward transaction, if Sub Type belongs to Recipient Not Known and if  Doc Type is either Delivery Challan, or Others  then From_GSTIN should match with To_GSTIN.
+For Outward transaction, if Sub Type belongs to For Own Use and if  Doc Type is Delivery Challan  then From_GSTIN should match with To_GSTIN.
+For Inward transaction, if Sub Type belongs to For Own Use and if  Doc Type is Delivery Challan  then From_GSTIN should match with To_GSTIN.
+For Outward transaction, if Sub Type belongs to Exhibition or Fairs and if  Doc Type is Delivery Challan  then From_GSTIN should match with To_GSTIN.
+For Inward transaction, if Sub Type belongs to Exhibition or Fairs and if  Doc Type is Delivery Challan  then From_GSTIN should match with To_GSTIN.
+For Outward transaction, if Sub Type belongs to Lines Sales and if  Doc Type is Delivery Challan  then From_GSTIN should match with To_GSTIN.
+Please enter valid Date(DD/MM/YYYY)
+Please select valid Bill From_State.(Select From the pick list)
+Please select valid Bill To_State
+HSN should not be a decimal number
+Please enter Tax Rate in the form of SGST+CGST+IGST+CESS+Cess Non Advol  example:1+2+0+0+0
+Please enter Tax Rate in the form of SGST+CGST+IGST+CESS+Cess Non Advol  example:1+2+3+4+0
+Cess Non Advol Rate should be less than 100.
+Cess Non Advol Rate should be less than 100
+Please enter valid Cess Non Advol Amount
+Please enter valid Others charges
+Please enter valid Date(dd/mm/yyyy)and Future dates are not allowed
+Please enter valid Date(dd/mm/yyyy) and Future Dates are not allowed
+Please enter valid Vehicle No. of length Min 5 and Max 15
+Your Trans ID should match with the GSTIN/Transporter ID in the TextBox
+Your Trans ID should match with the GSTIN/Transporter ID in the TextBox !! Check  at  AN column
+
+== THE PATTERNS IT TESTS A VALUE WITH
+"^[0-9]{2}[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}[0-9A-Za-z]{3}"
+"^[u|U]{1}[r|R]{1}[p|P]{1}"
+"^[1-9]{1}[0-9]{5}"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{2}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{1}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{6}"
+"^[a-zA-Z]{3}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{3}[a-zA-Z]{1}[0-9]{4}"
+"^[D|d][F|f][0-9a-zA-Z]*"
+"^[T|t][M|m][0-9a-zA-Z]*"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{3}[0-9]{4}"
+"^[0-9]{2}[a-zA-Z]{4}[0-9]{5}[a-zA-Z]{1}[0-9A-Za-z]{3}"
+"^[B|b][P|p][0-9a-zA-Z]*"
+"^[N|n][P|p][0-9a-zA-Z]*"
+"^[0-9]{4}[a-zA-Z]{3}[0-9]{5}[0-9A-Za-z]{3}"
+"^(3[01]|[12][0-9]|0[1-9])[/|-](1[0-2]|0[1-9])[/|-][0-9]{4}$"
+"^[DF|df]{1}[0-9a-zA-Z]*"
+"^[TM|tm]{1}[0-9a-zA-Z]*"
+"^[BP|bp]{1}[0-9a-zA-Z]*"
+"^[NP|np]{1}[0-9a-zA-Z]*"
+
+== UNITS
+BAGS | BAG
+BALE | BAL
+BUNDLES | BDL
+BUCKLES | BKL
+BILLION OF UNITS | BOU
+BOX | BOX
+BOTTLES | BTL
+BUNCHES | BUN
+CANS | CAN
+CUBIC METERS | CBM
+CUBIC CENTIMETERS | CCM
+CENTI METERS | CMS
+CARTONS | CTN
+DOZENS | DOZ
+DRUMS | DRM
+GREAT GROSS | GGK
+GRAMMES | GMS
+GROSS | GRS
+GROSS YARDS | GYD
+KILOGRAMS | KGS
+KILOLITRE | KLR
+KILOMETRE | KME
+LITRES | LTR
+MILILITRE | MLT
+METERS | MTR
+METRIC TON | MTS
+NUMBERS | NOS
+OTHERS | OTH
+PACKS | PAC
+PIECES | PCS
+PAIRS | PRS
+QUINTAL | QTL
+ROLLS | ROL
+SETS | SET
+SQUARE FEET | SQF
+SQUARE METERS | SQM
+SQUARE YARDS | SQY
+TABLETS | TBS
+TEN GROSS | TGM
+THOUSANDS | THD
+TONNES | TON
+TUBES | TUB
+US GALLONS | UGS
+UNITS | UNT
+YARDS | YDS
+
+== STATES
+ANDAMAN AND NICOBAR | 35
+ANDHRA PRADESH | 37
+ARUNACHAL PRADESH | 12
+ASSAM | 18
+BIHAR | 10
+CHANDIGARH | 4
+CHHATTISGARH | 22
+DADRA AND NAGAR HAVELI | 26
+DELHI | 7
+GOA | 30
+GUJARAT | 24
+HARYANA | 6
+HIMACHAL PRADESH | 2
+JAMMU AND KASHMIR | 1
+JHARKHAND | 20
+KARNATAKA | 29
+KERALA | 32
+LAKSHADWEEP | 31
+LADAKH | 38
+MADHYA PRADESH | 23
+MAHARASHTRA | 27
+MANIPUR | 14
+MEGHALAYA | 17
+MIZORAM | 15
+NAGALAND | 13
+ORISSA | 21
+PONDICHERRY | 34
+PUNJAB | 3
+RAJASTHAN | 8
+SIKKIM | 11
+TAMIL NADU | 33
+TELANGANA | 36
+TRIPURA | 16
+UTTAR PRADESH | 9
+UTTARAKHAND | 5
+WEST BENGAL | 19
+OTHER TERRITORY | 97
+OTHER COUNTRIES | 99
+
+== HOW THE TOOL WRITES THE FILE
+ Set jsonfile = fs.CreateTextFile(ThisWorkbook.Path & "\E-WayBill_JSON.json", True)
+With cnx 'setup the connection
+ .Provider = "Microsoft.ACE.OLEDB.12.0"
+ .ConnectionString = "Data Source='" & ThisWorkbook.FullName & "'; " & "Extended Properties='Excel 8.0;HDR=Yes;IMEX=1'"
+ .Open
+ End With
+ Application.ScreenUpdating = False
+ Application.EnableEvents = False
+ Set cmd.ActiveConnection = cnx
+ cmd.CommandType = adCmdText
+ linedata = "{"
+ linedata = Chr(34) & "version" & Chr(34) & ":" & Chr(34) & "1.1.1026" & Chr(34) & "," '1020
+ linedata = Space(8) & Chr(34) & "billLists" & Chr(34) & ":[{"
+ flag = 0
+cmd.CommandText = "SELECT DISTINCT [Doc No *],[Doc Type *],[Doc Date *],[From_OtherPartyName],[From_GSTIN *],[From_Address1],[From_Place],[Dispatch_Pin Code *],[Bill From_State *],[Trans Mode],[Distance (Km) *],[Trans ID],[Trans DocNo],[Trans Date],[Vehicle No],[Supply Type *],[Sub Type *],[From_Address2],[To_OtherPartyName],[To_GSTIN *],[To_Address1],[To_Place],[Ship To_Pin Code *],[Bill To_State *],[To_Address2],[Dispatch From_State *],[Ship To_State *],[Vehicle Type],[Transaction Type *],[Supply_type_desc] FROM [" & sheetName & "$A3:AS]"
+ rst.Open cmd, , adOpenKeyset
+ comma = rst.RecordCount
+ If Not (rst.EOF And rst.BOF) Then
+ rst.MoveFirst
+ Do Until rst.EOF = True
+ docno2 = rst.Fields(0)
+ doctype2 = rst.Fields(1)
+ docdate2 = rst.Fields(2)
+ othpartynam2 = rst.Fields(3)
+ gstin2 = rst.Fields(4)
+ address2 = rst.Fields(5)
+ place2 = rst.Fields(6)
+ pincode2 = rst.Fields(7)
+ supstate2 = rst.Fields(8)
+ tranmode2 = rst.Fields(9)
+ dislevel2 = rst.Fields(10)
+ tranid2 = rst.Fields(11)
+ trandocno2 = rst.Fields(12)
+ trandate2 = rst.Fields(13)
+ vehino2 = rst.Fields(14)
+ suptype2 = rst.Fields(15)
+ subtype2 = rst.Fields(16)
+ address1 = rst.Fields(17)
+ toOth = rst.Fields(18)
+ togstin = rst.Fields(19)
+ toAdr1 = rst.Fields(20)
+ toPlc = rst.Fields(21)
+ toPin = rst.Fields(22)
+ toSt = rst.Fields(23)
+ toAdr2 = rst.Fields(24)
+ disSt = rst.Fields(25)
+ spSt = rst.Fields(26)
+ vehTyp = rst.Fields(27)
+ tranType = rst.Fields(28)
+ subsuptype = rst.Fields(29)
+ If flag = 0 Then
+ ElseIf flag = 1 Then
+ linedata = "{"
+ Else
+ End If
+ linedata = Space(15) & Chr(34) & "userGstin" & Chr(34) & ":" & Chr(34) & Trim(txtMainGSTIN.Text) & Chr(34) & ","
+ typ = Application.VLookup(Trim(suptype2), Worksheets("Master Codes").Range("look_type"), 2, False)
+ linedata = Space(15) & Chr(34) & "supplyType" & Chr(34) & ":" & Chr(34) & typ & Chr(34) & ","
+ subtyp = Application.VLookup(Trim(subtype2), Worksheets("Master Codes").Range("look_subtyp"), 2, False)
+ linedata = Space(15) & Chr(34) & "subSupplyType" & Chr(34) & ":" & subtyp & ","
+ linedata = Space(15) & Chr(34) & "subSupplyDesc" & Chr(34) & ":" & Chr(34) & subsuptype & Chr(34) & ","
+ dtyp = Application.VLookup(Trim(doctype2), Worksheets("Master Codes").Range("look_dtyp"), 2, False)
+ linedata = Space(15) & Chr(34) & "docType" & Chr(34) & ":" & Chr(34) & dtyp & Chr(34) & ","
+ docno2 = Replace(docno2, DQ, "")
+ linedata = Space(15) & Chr(34) & "docNo" & Chr(34) & ":" & Chr(34) & Trim(docno2) & Chr(34) & ","
+ docdate2 = Replace(docdate2, "-", "/")
+ If Len(Split(docdate2, "/")(0)) = 1 Then
+ d1 = "0" & Split(docdate2, "/")(0)
+ Else
+ d1 = Split(docdate2, "/")(0)
+ End If
+ If Len(Split(docdate2, "/")(1)) = 1 Then
+ m1 = "0" & Split(docdate2, "/")(1)
+ Else
+ m1 = Split(docdate2, "/")(1)
+ End If
+ fmtdt1 = d1 & "/" & m1 & "/" & Year(docdate2)
+ linedata = Space(15) & Chr(34) & "docDate" & Chr(34) & ":" & Chr(34) & fmtdt1 & Chr(34) & ","
+ tranType = Application.VLookup(Trim(tranType), Worksheets("Master Codes").Range("TranType"), 2, False)
+ linedata = Space(15) & Chr(34) & "transType" & Chr(34) & ":" & tranType & ","
+ If LCase(suptype2) = LCase("Inward") Or suptype2 = "I" Then
+ linedata = Space(15) & Chr(34) & "fromGstin" & Chr(34) & ":" & Chr(34) & Trim(gstin2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromTrdName" & Chr(34) & ":" & Chr(34) & Trim(othpartynam2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromAddr1" & Chr(34) & ":" & Chr(34) & Trim(address2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromAddr2" & Chr(34) & ":" & Chr(34) & Trim(address1) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromPlace" & Chr(34) & ":" & Chr(34) & Trim(place2) & Chr(34) & ","
+ pincode2 = Replace(pincode2, DQ, "")
+ linedata = Space(15) & Chr(34) & "fromPincode" & Chr(34) & ":" & Trim(pincode2) & ","
+ supstate2 = IIf(supstate2 = UCase(supstate2), supstate2, UCase(supstate2))
+ stcd = Application.VLookup(Trim(supstate2), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "fromStateCode" & Chr(34) & ":" & stcd & ","
+ If disSt <> "" Then
+ disSt = IIf(disSt = UCase(disSt), disSt, UCase(disSt))
+ stcd = Application.VLookup(Trim(disSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "actualFromStateCode" & Chr(34) & ":" & stcd & ","
+ Else
+ linedata = Space(15) & Chr(34) & "actualFromStateCode" & Chr(34) & ":" & 0 & ","
+ End If
+ linedata = Space(15) & Chr(34) & "toGstin" & Chr(34) & ":" & Chr(34) & Trim(txtMainGSTIN.Text) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toTrdName" & Chr(34) & ":" & Chr(34) & Trim(toOth) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toAddr1" & Chr(34) & ":" & Chr(34) & Trim(toAdr1) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toAddr2" & Chr(34) & ":" & Chr(34) & Trim(toAdr2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toPlace" & Chr(34) & ":" & Chr(34) & Trim(toPlc) & Chr(34) & ","
+ txtPincode.Text = Replace(txtPincode.Text, DQ, "")
+ linedata = Space(15) & Chr(34) & "toPincode" & Chr(34) & ":" & Trim(toPin) & ","
+ txtState.Text = IIf(txtState.Text = UCase(txtState.Text), txtState.Text, UCase(txtState.Text))
+ stcd = Application.VLookup(Trim(txtState.Text), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "toStateCode" & Chr(34) & ":" & stcd & ","
+ If spSt <> "" Then
+ spSt = IIf(spSt = UCase(spSt), spSt, UCase(spSt))
+ stcd = Application.VLookup(Trim(spSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "actualToStateCode" & Chr(34) & ":" & stcd & ","
+ Else
+ linedata = Space(15) & Chr(34) & "actualToStateCode" & Chr(34) & ":" & 0 & ","
+ End If
+ ElseIf LCase(suptype2) = LCase("Outward") Or suptype2 = "O" Then
+ linedata = Space(15) & Chr(34) & "fromGstin" & Chr(34) & ":" & Chr(34) & Trim(txtMainGSTIN.Text) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromTrdName" & Chr(34) & ":" & Chr(34) & Trim(othpartynam2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromAddr1" & Chr(34) & ":" & Chr(34) & Trim(address2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromAddr2" & Chr(34) & ":" & Chr(34) & Trim(address1) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromPlace" & Chr(34) & ":" & Chr(34) & Trim(place2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "fromPincode" & Chr(34) & ":" & Trim(pincode2) & ","
+ If txtState.Text <> "" Then
+ txtState.Text = IIf(txtState.Text = UCase(txtState.Text), txtState.Text, UCase(txtState.Text))
+ stcd = Application.VLookup(Trim(txtState.Text), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "fromStateCode" & Chr(34) & ":" & stcd & ","
+ Else
+ linedata = Space(15) & Chr(34) & "fromStateCode" & Chr(34) & ":" & 0 & ","
+ End If
+ disSt = IIf(disSt = UCase(disSt), disSt, UCase(disSt))
+ stcd = Application.VLookup(Trim(disSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "actualFromStateCode" & Chr(34) & ":" & stcd & ","
+ linedata = Space(15) & Chr(34) & "toGstin" & Chr(34) & ":" & Chr(34) & Trim(togstin) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toTrdName" & Chr(34) & ":" & Chr(34) & Trim(toOth) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toAddr1" & Chr(34) & ":" & Chr(34) & Trim(toAdr1) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toAddr2" & Chr(34) & ":" & Chr(34) & Trim(toAdr2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toPlace" & Chr(34) & ":" & Chr(34) & Trim(toPlc) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "toPincode" & Chr(34) & ":" & Trim(toPin) & ","
+ toSt = IIf(toSt = UCase(toSt), toSt, UCase(toSt))
+ stcd = Application.VLookup(Trim(toSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "toStateCode" & Chr(34) & ":" & stcd & ","
+ spSt = IIf(spSt = UCase(spSt), spSt, UCase(spSt))
+ stcd = Application.VLookup(Trim(spSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(15) & Chr(34) & "actualToStateCode" & Chr(34) & ":" & stcd & ","
+ End If
+ cmd.CommandText = "SELECT Distinct [Total Invoice Value *] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE [Doc No *]='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *])= '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "AND [To_GSTIN *]='" & togstin & "'"
+ chkInvValueCon.Open cmd, , adOpenKeyset
+ chkInvValue = chkInvValueCon.RecordCount
+ chkInvValueCon.Close
+ If chkInvValue = 1 Then
+ Else
+ MsgBox "Error: Please enter same Total Invoice Value for the single Invoice of having Doc Number " & docno2 & " and ensure the same value exist for all the items."
+ Exit Function
+ End If
+ cmd.CommandText = "SELECT Distinct [Others] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE [Doc No *]='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *])= '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "AND [To_GSTIN *]='" & togstin & "'"
+ chkOthValueCon.Open cmd, , adOpenKeyset
+ chkOthValue = chkOthValueCon.RecordCount
+ chkOthValueCon.Close
+ If chkOthValue = 1 Then
+ Else
+ MsgBox "Error: Please enter same Other charges value for the single Invoice of having Doc Number " & docno2 & " and ensure the same value exist for all the items."
+ Exit Function
+ End If
+ cmd.CommandText = "SELECT Distinct [Assessable Value *],[CGST Amount],[SGST Amount],[IGST Amount],[CESS Amount],[HSN *],[Product],[Qty],[Description],[CESS Non Advol Amount],[Others] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE [Doc No *]='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *])= '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "AND [To_GSTIN *]='" & togstin & "'"
+ witoutDupCon.Open cmd, , adOpenKeyset
+ witoutDup = witoutDupCon.RecordCount
+ witoutDupCon.Close
+ cmd.CommandText = "SELECT [Assessable Value *],[CGST Amount],[SGST Amount],[IGST Amount],[CESS Amount],[HSN *],[Product],[Qty],[Description],[CESS Non Advol Amount],[Others] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE [Doc No *]='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *])= '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "AND [To_GSTIN *]='" & togstin & "'"
+ witDupCon.Open cmd, , adOpenKeyset
+ witDup = witDupCon.RecordCount
+ witDupCon.Close
+ If witoutDup <> witDup Then
+ MsgBox "Error: There are Duplicate Products for the Doc No " & docno2 & ". To remove duplicate Products, you have to change either Product Name or Description for the same HSN code !! "
+ Exit Function
+ Else
+ End If
+ cmd.CommandText = "SELECT Distinct [Assessable Value *],[CGST Amount],[SGST Amount],[IGST Amount],[CESS Amount],[HSN *],[Product],[Qty],[Description],[Total Invoice Value *],[CESS Non Advol Amount],[Others] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE CStr([Doc No *])='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *])= '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "AND [To_GSTIN *]='" & togstin & "'"
+ totInv = 0
+ totInvCell = 0
+ totVal = 0
+ sumAss = 0
+ cgst = 0
+ sgst = 0
+ igst = 0
+ cess = 0
+ cesAdvol = 0
+ othVal = 0
+ RoundAssvalue = 0
+ rstass.Open cmd, , adOpenKeyset
+ If Not (rstass.EOF And rstass.BOF) Then
+ rstass.MoveFirst
+ Do Until rstass.EOF = True
+ sumAss = WorksheetFunction.Sum(sumAss, rstass.Fields(0).Value)
+ cgst = WorksheetFunction.Sum(cgst, rstass.Fields(1).Value)
+ sgst = WorksheetFunction.Sum(sgst, rstass.Fields(2).Value)
+ igst = WorksheetFunction.Sum(igst, rstass.Fields(3).Value)
+ cess = WorksheetFunction.Sum(cess, rstass.Fields(4).Value)
+ cesAdvol = WorksheetFunction.Sum(cesAdvol, rstass.Fields(10).Value)
+ othVal = WorksheetFunction.Sum(0, rstass.Fields(11).Value)
+ totInv = WorksheetFunction.Sum(sumAss, cgst, sgst, igst, cess, cesAdvol)
+ totInvCell = rstass.Fields(9).Value
+ rstass.MoveNext
+ Loop
+ End If
+ totInv = totInv + othVal
+ If (CDbl(totInv)) > CDbl(totInvCell) Then
+ If (CDbl(totInv) - CDbl(totInvCell)) <= 2 Then
+ Else
+ MsgBox "Error: Sum of Assessable value, CGST Amount, SGST Amount, IGST Amount, CESS Amount, CESS Non Advol Amount and Others is exceeding the Total Invoice Value, Hence unable to generate JSON file. Please check for the Doc No. " & docno2
+ Exit Function
+ End If
+ Else
+ End If
+ If totInv < totInvCell And (totInvCell - totInv) >= 3 Then
+ Else
+ End If
+ If totInv < 0 Then
+ MsgBox "Error: Sum of Assessable value, CGST Amount, SGST Amount, IGST Amount, CESS Amount, CESS Non Advol Amount and Others should not be less than than zero, Hence unable to generate JSON file. Please check for the Doc No. " & docno2
+ Exit Function
+ ElseIf totInvCell < 0 Then
+ MsgBox "Error: Total Invoice Value should not be less than than zero, Hence unable to generate JSON file. Please check for the Doc No. " & docno2
+ Exit Function
+ Else
+ End If
+ RoundAssvalue = Round(sumAss, 2)
+ linedata = Space(15) & Chr(34) & "totalValue" & Chr(34) & ":" & RoundAssvalue & ","
+ linedata = Space(15) & Chr(34) & "cgstValue" & Chr(34) & ":" & cgst & ","
+ linedata = Space(15) & Chr(34) & "sgstValue" & Chr(34) & ":" & sgst & ","
+ linedata = Space(15) & Chr(34) & "igstValue" & Chr(34) & ":" & igst & ","
+ linedata = Space(15) & Chr(34) & "cessValue" & Chr(34) & ":" & cess & ","
+ linedata = Space(15) & Chr(34) & "TotNonAdvolVal" & Chr(34) & ":" & cesAdvol & ","
+ linedata = Space(15) & Chr(34) & "OthValue" & Chr(34) & ":" & othVal & ","
+ linedata = Space(15) & Chr(34) & "totInvValue" & Chr(34) & ":" & totInvCell & ","
+ rstass.Close
+ cmd.CommandText = "SELECT [Trans Name] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE CStr([Doc No *])='" & CStr(docno2) & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND Cdate([Doc Date *]) = '" & CDate(docdate2) & "'" & " AND [To_GSTIN *]='" & togstin & "'"
+ rstcmn.Open cmd
+ If tranmode2 <> "" Then
+ trmd = Application.VLookup(Trim(tranmode2), Worksheets("Master Codes").Range("look_trmd"), 2, False)
+ linedata = Space(15) & Chr(34) & "transMode" & Chr(34) & ":" & trmd & ","
+ Else
+ linedata = Space(15) & Chr(34) & "transMode" & Chr(34) & ":" & "1" & ","
+ End If
+ If dislevel2 <> "" Then
+ linedata = Space(15) & Chr(34) & "transDistance" & Chr(34) & ":" & Trim(dislevel2) & ","
+ Else
+ linedata = Space(15) & Chr(34) & "transDistance" & Chr(34) & ":" & 0 & ","
+ End If
+ linedata = Space(15) & Chr(34) & "transporterName" & Chr(34) & ":" & Chr(34) & Trim(rstcmn.Fields(0)) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "transporterId" & Chr(34) & ":" & Chr(34) & Trim(tranid2) & Chr(34) & ","
+ linedata = Space(15) & Chr(34) & "transDocNo" & Chr(34) & ":" & Chr(34) & Trim(trandocno2) & Chr(34) & ","
+ If trandate2 <> Null Or trandate2 <> "" Then
+ trandate2 = Replace(trandate2, "-", "/")
+ If Len(Split(trandate2, "/")(0)) = 1 Then
+ d2 = "0" & Split(trandate2, "/")(0)
+ Else
+ d2 = Split(trandate2, "/")(0)
+ End If
+ If Len(Split(trandate2, "/")(1)) = 1 Then
+ m2 = "0" & Split(trandate2, "/")(1)
+ Else
+ m2 = Split(trandate2, "/")(1)
+ End If
+ fmtdt2 = d2 & "/" & m2 & "/" & Year(trandate2)
+ linedata = Space(15) & Chr(34) & "transDocDate" & Chr(34) & ":" & Chr(34) & fmtdt2 & Chr(34) & ","
+ Else
+ linedata = Space(15) & Chr(34) & "transDocDate" & Chr(34) & ":" & Chr(34) & "" & Chr(34) & ","
+ End If
+ If tranmode2 = "Rail" Or tranmode2 = "Air" Or tranmode2 = "Metro Rail" Then
+ linedata = Space(15) & Chr(34) & "vehicleNo" & Chr(34) & ":" & Chr(34) & Chr(34) & ","
+ Else
+ linedata = Space(15) & Chr(34) & "vehicleNo" & Chr(34) & ":" & Chr(34) & Trim(vehino2) & Chr(34) & ","
+ End If
+ If vehTyp <> "" And (tranmode2 = "Road" Or IsNull(tranmode2)) Then
+ vehTyp = Application.VLookup(Trim(vehTyp), Worksheets("Master Codes").Range("vehTyp_list"), 2, False)
+ linedata = Space(15) & Chr(34) & "vehicleType" & Chr(34) & ":" & Chr(34) & vehTyp & Chr(34) & ","
+ ElseIf tranmode2 = "Ship/Road cum Ship" Then
+ linedata = Space(15) & Chr(34) & "vehicleType" & Chr(34) & ":" & Chr(34) & "O" & Chr(34) & ","
+ Else
+ linedata = Space(15) & Chr(34) & "vehicleType" & Chr(34) & ":" & Chr(34) & "R" & Chr(34) & ","
+ End If
+ rstcmn.Close
+ cmd.CommandText = "SELECT Distinct [Assessable Value *],[HSN *],[CGST Amount],[SGST Amount],[IGST Amount],[CESS Amount],[Qty],[Product],[Description],[CESS Non Advol Amount],[Others] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE CStr([Doc No *])='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *]) = '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & " AND [To_GSTIN *]= '" & togstin & "'"
+ totInv1 = 0
+ hsn1 = 0
+ s1 = 0
+ s2 = 0
+ s3 = 0
+ s4 = 0
+ rstMainHsnCon.Open cmd, , adOpenKeyset
+ Count2 = rstMainHsnCon.RecordCount
+ For Count1 = 0 To Count2
+ If Not (rstMainHsnCon.EOF And rstMainHsnCon.BOF) Then
+ rstMainHsnCon.MoveFirst
+ Do Until rstMainHsnCon.EOF = True
+ assval1 = rstMainHsnCon.Fields(0)
+ hsn2 = rstMainHsnCon.Fields(1)
+ s1 = rstMainHsnCon.Fields(2)
+ s2 = rstMainHsnCon.Fields(3)
+ s3 = rstMainHsnCon.Fields(4)
+ s4 = rstMainHsnCon.Fields(5)
+ s5 = rstMainHsnCon.Fields(9)
+ s6 = rstMainHsnCon.Fields(10)
+ totInv2 = WorksheetFunction.Sum(s1, s2, s3, s4, s5, s6, assval1)
+ totInv1 = totInv2
+ totInv1 = IIf(totInv1 > totInv2, hsn1, hsn2)
+ rstMainHsnCon.MoveNext
+ Loop
+ End If
+ Next
+ linedata = Space(15) & Chr(34) & "mainHsnCode" & Chr(34) & ":" & totInv1 & ","
+ rstMainHsnCon.Close
+ linedata = Space(25) & Chr(34) & "itemList" & Chr(34) & ":" & "[{"
+ itemno = 0
+ dualp = 1
+ dual3 = 0
+ cmd.CommandText = "SELECT Distinct [Product],[Description],[HSN *],[Unit],[Qty],[Assessable Value *],[Tax Rate (S+C+I+Cess+Cess Non Advol)], [Doc No *],[Doc Type *],[Doc Date *],[From_OtherPartyName],[From_GSTIN *],[From_Address1],[From_Place],[Dispatch_Pin Code *],[Bill From_State *],[Trans Mode],[Distance (Km) *],[Trans ID],[Trans DocNo],[Trans Date],[Vehicle No],[Supply Type *],[Sub Type *],[From_Address2],[To_otherPartyName],[To_GSTIN *],[To_Address1],[To_Address2],[To_Place],[Ship To_Pin Code *],[Bill To_State *],[Dispatch From_State *],[Ship To_State *],[Vehicle Type] FROM [" & sheetName & "$A3:AS]" & _
+ " WHERE [Doc No *]='" & docno2 & "'" & " AND [From_GSTIN *]='" & gstin2 & "'" & "AND [Supply Type *]='" & suptype2 & "'" & "AND CDate([Doc Date *]) = '" & CDate(docdate2) & "'" & "AND [Sub Type *] = '" & subtype2 & "'" & "and [To_GSTIN *]='" & togstin & "'"
+ rstProd.Open cmd, , adOpenKeyset
+ If Not (rstProd.EOF And rstProd.BOF) Then
+ rstProd.MoveFirst
+ Do Until rstProd.EOF = True
+ dual3 = dual3 + 1
+ prodnm1 = rstProd.Fields(0)
+ proddes1 = rstProd.Fields(1)
+ hsncd1 = rstProd.Fields(2)
+ qnt1 = rstProd.Fields(3)
+ unit1 = rstProd.Fields(4)
+ assval1 = rstProd.Fields(5)
+ rt1 = rstProd.Fields(6)
+ itemno = itemno + 1
+ If dual3 > 1 Then
+ linedata = Space(30) & "{"
+ Else
+ End If
+ If itemno > 250 Then
+ MsgBox " Your item number for the single invoice is > 250, Can not able to generate JSON file.. "
+ rstProd.Close
+ If oFile Is Nothing Then
+ Set oFile = fs.GetFile(FilePath:=sFile)
+ oFile.Attributes = 1
+ Else
+ oFile.Attributes = 1
+ End If
+ rst.Close
+ jsonfile.Close
+ Set oFile = Nothing
+ Set fs = Nothing
+ Exit Function
+Else
+End If
+ linedata = Space(32) & Chr(34) & "itemNo" & Chr(34) & ":" & itemno & ","
+ linedata = Space(32) & Chr(34) & "productName" & Chr(34) & ":" & Chr(34) & Trim(prodnm1) & Chr(34) & ","
+ linedata = Space(32) & Chr(34) & "productDesc" & Chr(34) & ":" & Chr(34) & Trim(proddes1) & Chr(34) & ","
+ linedata = Space(32) & Chr(34) & "hsnCode" & Chr(34) & ":" & Chr(34) & Trim(hsncd1) & Chr(34) & ","
+ If unit1 <> "" Then
+ linedata = Space(32) & Chr(34) & "quantity" & Chr(34) & ":" & Trim(unit1) & ","
+ Else
+ linedata = Space(32) & Chr(34) & "quantity" & Chr(34) & ":" & 0 & ","
+ End If
+ If Trim(qnt1) <> "" Then
+ qntcode = Application.VLookup(Trim(qnt1), Worksheets("Master Codes").Range("units"), 2, False)
+ linedata = Space(32) & Chr(34) & "qtyUnit" & Chr(34) & ":" & Chr(34) & qntcode & Chr(34) & ","
+ Else
+ linedata = Space(32) & Chr(34) & "qtyUnit" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ linedata = Space(32) & Chr(34) & "taxableAmount" & Chr(34) & ":" & assval1 & ","
+ taxrt = rt1
+ If taxrt <> "" Then
+ spl = Split(taxrt, "+")
+ linedata = Space(32) & Chr(34) & "sgstRate" & Chr(34) & ":" & spl(0) & ","
+ linedata = Space(32) & Chr(34) & "cgstRate" & Chr(34) & ":" & spl(1) & ","
+ linedata = Space(32) & Chr(34) & "igstRate" & Chr(34) & ":" & spl(2) & ","
+ linedata = Space(32) & Chr(34) & "cessRate" & Chr(34) & ":" & spl(3) & ","
+ linedata = Space(32) & Chr(34) & "cessNonAdvol" & Chr(34) & ":" & spl(4)
+ Else
+ linedata = Space(32) & Chr(34) & "sgstRate" & Chr(34) & ":" & -1 & ","
+ linedata = Space(32) & Chr(34) & "cgstRate" & Chr(34) & ":" & -1 & ","
+ linedata = Space(32) & Chr(34) & "igstRate" & Chr(34) & ":" & -1 & ","
+ linedata = Space(32) & Chr(34) & "cessRate" & Chr(34) & ":" & -1 & ","
+ linedata = Space(32) & Chr(34) & "cessNonAdvol" & Chr(34) & ":" & -1
+ End If
+ rstProd.MoveNext
+ If rstProd.RecordCount = 1 Then
+ linedata = Space(30) & "}"
+ ElseIf rstProd.RecordCount > 1 Then
+ If dualp = rstProd.RecordCount Then
+ linedata = Space(30) & "}"
+ Else
+ linedata = Space(30) & "},"
+ End If
+ End If
+ flag = 1
+ dualp = dualp + 1
+ Loop
+ linedata = Space(30) & "]"
+dual2 = dual2 + 1
+ If rst.RecordCount > 1 And dual2 <> rst.RecordCount Then
+ linedata = "},"
+ Else
+ linedata = Space(15) & "}"
+ End If
+rstProd.Close
+End If
+rst.MoveNext
+ Loop
+ linedata = Space(10) & "]"
+ linedata = "}"
+End If
+ If oFile Is Nothing Then
+ Set oFile = fs.GetFile(FilePath:=sFile)
+ oFile.Attributes = 1
+ Else
+ oFile.Attributes = 1
+End If
+rst.Close
+jsonfile.Close
+Set oFile = Nothing
+Set fs = Nothing
+MsgBox "JSON created in.... " & ThisWorkbook.Path & "\E-WayBill_JSON"
+Exit Function
+Err_Execute:
+End Function

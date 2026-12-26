@@ -59,6 +59,11 @@ def _writer():
     return db_provider.privileged_for(_supabase())
 
 
+#: What migration 919 added: the transport document, why goods on a challan move, and a place that is neither party's own address.
+MOVEMENT_COLUMNS = ("transport_doc_no", "transport_doc_date", "sub_supply_type", "sub_supply_desc", "dispatch_address", "dispatch_place", "dispatch_pincode",
+                    "ship_to_address", "ship_to_place", "ship_to_pincode")
+
+
 def create_eway_bill(
     firm_id: str,
     client_id: str,
@@ -78,8 +83,11 @@ def create_eway_bill(
     transporter_name: str | None = None,
     provider: str = "manual",
     delivery_challan_id: str | None = None,
+    movement: dict | None = None,
 ) -> dict:
-    """Create E-Way Bill record in draft state, naming a sales invoice or the delivery challan the goods move on (migration 860)."""
+    """Create E-Way Bill record in draft state, naming a sales invoice or the delivery challan the goods move on (migration 860). `movement` is what the
+    portal's bulk upload asks for beside the rest (`MOVEMENT_COLUMNS`, migration 919), and only what was given is written."""
+    said = {k: v for k, v in (movement or {}).items() if k in MOVEMENT_COLUMNS and v is not None}
     if _USE_MOCK:
         row = {
             "id": str(uuid4()),
@@ -107,6 +115,7 @@ def create_eway_bill(
             "ca_review_required": True,
             "created_by": created_by,
             "created_at": datetime.now(timezone.utc).isoformat(),
+            **said,
         }
         _MOCK_RECORDS[row["id"]] = row
         return row
@@ -132,11 +141,26 @@ def create_eway_bill(
         "provider": provider,
         "ca_review_required": True,
         "created_by": created_by,
+        **said,
     }
     if delivery_challan_id:
         row["delivery_challan_id"] = delivery_challan_id
     res = sb.table("eway_bill_records").insert(row).execute()
     return res.data[0] if res.data else row
+
+
+def complete_draft(firm_id: str, record_id: str, changes: dict) -> dict | None:
+    """What a draft says of the movement, corrected or completed. None where it is no longer a draft: a bill the portal has numbered is what the portal
+    holds, and its particulars are changed there. The row's own status decides, so a number recorded in the meantime is not written over."""
+    update = {**changes, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if _USE_MOCK:
+        record = _MOCK_RECORDS.get(record_id)
+        if record is None or record.get("firm_id") != firm_id or record.get("status") != "draft":
+            return None
+        record.update(update)
+        return record
+    res = _writer().table("eway_bill_records").update(update).eq("id", record_id).eq("firm_id", firm_id).eq("status", "draft").execute()
+    return res.data[0] if res.data else None
 
 
 def record_ewb_generated(

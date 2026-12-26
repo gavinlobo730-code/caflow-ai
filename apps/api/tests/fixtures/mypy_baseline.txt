@@ -77,7 +77,6 @@ domain/income_tax/books_schedules.py | union-attr | 1
 domain/income_tax/computation_workspace.py | index | 3
 domain/income_tax/einvoice_service.py | index | 1
 domain/income_tax/einvoice_service.py | var-annotated | 1
-domain/income_tax/eway_service.py | index | 1
 domain/income_tax/form26as_service.py | index | 2
 domain/income_tax/form26as_service.py | var-annotated | 3
 domain/income_tax/house_property.py | operator | 2

@@ -324,7 +324,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/AddEmployeeModal.tsx": ["#employee-joining-date", "#date-of-birth", "#pf-actual-from", "#fixed-term-end", "#esi-disability-relief-from"],
   // Two files the first slices drove by rows but never listed here, so a date box added to either would have gone unseen (found by an independent read of the eighth slice).
   "app/tds/page.tsx": ["#tds-payment-date", "#tds-challan-date"],
-  "components/invoices/ComplianceForms.tsx": ["[Acknowledgement date]", "[EWB date]", "[Valid upto]"],
+  "components/invoices/ComplianceForms.tsx": ["[Acknowledgement date]", "[Transport date]", "[EWB date]", "[Valid upto]"],
   // The fifth slice (4-11-2026): the capital-gains screen's calculator, register dialog and reinvestment claim.
   // The sixth slice (4-11-2026): an employee's drawer.
   "components/payroll/EmployeeDrawer.tsx": ["#drawer-joining-date", "#drawer-last-working-day", "#settlement-payment-date", "#drawer-revision-effective-from", "#drawer-loan-started-on"],
@@ -429,6 +429,8 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/fixed-assets/VerificationTab.tsx": { scenario: "assetVerification.mjs", names: "#count-verified-on" },
   // The acknowledgement date of the IRN of a self-invoice (POST-A-711) or a note (POST-A-067), typed and sent as the ISO day.
   "components/gst/IrnRecordSection.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#irn-ack-date" },
+  // The day of the transport document a vehicle change is made on (POST-B-116), typed and sent as the ISO day.
+  "components/gst/EwayPortalFile.tsx": { scenario: "ewayPortalFiles.mjs", names: "Transport document date" },
   "components/gst/ItcReversalDialog.tsx": { scenario: "creditReversalEntry.mjs", names: "Entry date" },
   "components/inventory/TransferSupplies.tsx": { scenario: "transferInvoice.mjs", names: "Invoice date" },
   "components/sales/AdvanceVoucherPanel.tsx": { scenario: "advanceVouchers.mjs", names: "Date of issue" },

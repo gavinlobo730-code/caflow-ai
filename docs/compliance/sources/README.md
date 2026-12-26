@@ -978,5 +978,7 @@ Downloaded by the owner from mca.gov.in on 26-12-2026 (IST).
 
 ### `e-way-bill/` — NIC's e-way bill portal
 Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
+- `e-way-bill/bulk-generation-tool-2026-10-05.txt` and `vehicle-update-tool-2026-10-05.txt`: what the portal's own two Excel tools refuse a row with, and
+  the code by which each writes its file.
 - `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
   bulk and for changing the vehicle.
