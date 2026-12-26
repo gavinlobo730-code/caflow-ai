@@ -89,8 +89,8 @@ def _check_vendor(db, firm_id: str, client_id: str, vendor_id: Optional[str]) ->
 def _payer_tan(db, firm_id: str, client_id: str) -> tuple[Optional[str], bool]:
     """(the client's own TAN, or None, and whether the read failed). A failed read is not "no TAN recorded"."""
     if db is None:
-        from routers.payroll import _MOCK_IDENTITY
-        return (_MOCK_IDENTITY.get((firm_id, client_id), {}).get("tan") or None), False
+        from services.mock_statutory_identity import MOCK_IDENTITY
+        return (MOCK_IDENTITY.get((firm_id, client_id), {}).get("tan") or None), False
     try:
         rows = (db.table("client_statutory_identity").select("tan").eq("firm_id", firm_id).eq("client_id", client_id)
                 .limit(1).execute().data) or []

@@ -6867,7 +6867,7 @@ def put_payroll_enablement(
 #: ~7,000-test mock suite runs with SUPABASE_URL unset, and an endpoint that
 #: echoed its input back without storing it could not exercise the gap logic
 #: that is the whole point of the table.
-_MOCK_IDENTITY: dict[tuple, dict] = {}
+from services.mock_statutory_identity import MOCK_IDENTITY as _MOCK_IDENTITY  # noqa: E402 - beside the routes that use it
 _MOCK_PT_REGISTRATIONS: dict[tuple, dict] = {}
 
 _IDENTITY_COLUMNS = ("tan", "epf_establishment_code", "esic_employer_code", "lin", "note")
