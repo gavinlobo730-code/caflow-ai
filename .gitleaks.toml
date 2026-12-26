@@ -36,7 +36,20 @@ description = "A Groq API key. AI keys are backend-only (CLAUDE.md); one in a te
 regex = '''\bgsk_[A-Za-z0-9]{40,}\b'''
 keywords = ["gsk_"]
 
-# ── the public anon key ─────────────────────────────────────────────────────────────────────────
+[[rules]]
+id = "supabase-secret-key"
+description = "A Supabase SECRET key of the newer kind. It bypasses row security and lives in Render alone. The default rules see one only where a word like KEY stands before it."
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+# ── the public key the website is built with ────────────────────────────────────────────────────
+[[allowlists]]
+description = "This project's PUBLISHABLE Supabase key (NEXT_PUBLIC_*, shipped to every browser; apps/web/wrangler.toml since 26-12-2026). Pinned to the one value, so no secret key and no other project's key is covered."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^sb_publishable_lu2lg9xDYgnaU0bdEfhO2A_MHJ_GRlI$''']
+
+# ── the public anon key it replaced, which stays in the history ─────────────────────────────────
 [[allowlists]]
 description = "This project's PUBLIC Supabase anon key (NEXT_PUBLIC_*, shipped to every browser; apps/web/wrangler.toml). Pinned to header + issuer + project ref + role=anon, so a service_role token is NOT covered."
 targetRules = ["jwt"]
