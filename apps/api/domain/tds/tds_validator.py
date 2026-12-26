@@ -5,9 +5,9 @@ IT Act Section 206AA — mandatory PAN requirement (20% default rate).
 """
 import re
 
+from domain.pan import is_pan
 from domain.tds.section_rates import no_pan_floor_bps
 
-PAN_REGEX = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 TAN_REGEX = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
 
 
@@ -16,7 +16,7 @@ class TDSValidator:
     def validate_pan(pan: str) -> bool:
         if pan in ("PANNOTAVBL", "PANAPPLIED"):
             return True
-        return bool(PAN_REGEX.match(pan))
+        return is_pan(pan)
 
     @staticmethod
     def validate_tan(tan: str) -> bool:

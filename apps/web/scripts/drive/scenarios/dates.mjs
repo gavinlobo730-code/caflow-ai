@@ -1247,6 +1247,29 @@ async function openRecordItrAcknowledgement(env) {
   await page.getByLabel("Acknowledgement Number", { exact: true }).fill("123456789012345");
 }
 
+/** A client's Income Tax > Filing screen on a return recorded as filed and not yet verified, with "E-verified" chosen, so only the day is left. */
+async function openRecordItrVerification(env) {
+  const { page, stub } = env;
+  const waiting = { state: "waiting", label: "Not verified yet, 25 days left", sentence: "Verify it by 14 Aug 2026 (25 days left).", last_day: "2026-08-14",
+    days_left: 25, counts_as_filed_on: null, how: null, verified_on: null };
+  const ways = [
+    { how: "electronic", label: "E-verified", day_label: "The day it was e-verified" },
+    { how: "itr_v", label: "Signed ITR-V received at CPC", day_label: "The day CPC received the ITR-V" },
+    { how: "digital_signature", label: "Uploaded under a digital signature", day_label: "The day it was filed" }];
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
+  stub.route({ method: "GET", re: /api\/itr\/filings\/itr-f1\/verification$/, reply: () => ok({ verification: waiting, ways }) });
+  stub.route({ method: "POST", re: /api\/itr\/filings\/itr-f1\/verification$/, reply: () => ok({
+    id: "itr-f1", verification: waiting, compliance_obligation: { state: "closed", closed: true, message: "The verification deadline is closed." } }) });
+  stub.setTable("itr_filings", [{
+    id: "itr-f1", client_id: CLIENT_ID, itr_form: "ITR-3", financial_year: "2025-26", assessment_year: "2026-27", status: "filed",
+    acknowledgement_number: "123456789012345", filing_date: "2026-07-15", created_at: "2026-07-01T00:00:00Z", return_type: "original",
+    original_acknowledgement_number: null, original_filing_date: null, computation_snapshot_id: null }]);
+  await page.goto(env.at("/tax/filing/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /ITR-3/ }).first().click();
+  await page.getByLabel("How it was verified", { exact: true }).selectOption("electronic");
+  await page.locator("#itr-verified-on").waitFor();
+}
+
 /** Income Tax > Tax Audit with "Add Audit" open on a client, so only the audit and filing dates are left. */
 export async function openAddTaxAudit(env) {
   const { page, stub } = env;
@@ -2944,6 +2967,11 @@ const EDITORS = [
     id: "itr-filing-acknowledgement", shortForm: "15/01/2026", title: "Income Tax > Filing: the date on the acknowledgement (Record as Filed)", open: openRecordItrAcknowledgement, heldWhileUnreadable: true, cleared: "held",
     fields: [{ box: (p) => p.locator("#itr-ack-filing-date"), label: "Filing date", key: "filing_date", full: "24/07/2026", iso: "2026-07-24" }],
     save: (p) => p.getByRole("button", { name: "Record as Filed", exact: true }), write: /api\/itr\/filings\/itr-f1\/acknowledge$/,
+  },
+  {
+    id: "itr-verification", shortForm: "15/01/2026", title: "Income Tax > Filing: the day a filed return was e-verified", open: openRecordItrVerification, heldWhileUnreadable: true, cleared: "held",
+    fields: [{ box: (p) => p.locator("#itr-verified-on"), label: "The day it was e-verified", key: "verified_on", full: "24/07/2026", iso: "2026-07-24" }],
+    save: (p) => p.getByRole("button", { name: "Record verification", exact: true }), write: /api\/itr\/filings\/itr-f1\/verification$/,
   },
   {
     id: "tax-audit-dates", title: "Income Tax > Tax Audit > Add Audit: the audit date and the filing date", open: openAddTaxAudit, eachField: true,

@@ -82,6 +82,18 @@ def _normalise_tds_answers(model) -> list[str]:
     return errors
 
 
+def _normalise_treaty_condition(model) -> list[str]:
+    """Which of a treaty article's two rates the supplier meets (POST-C-119, migration 918), in the recorded reading's own words. Whether they are one
+    of the two is asked where the bill's tax is worked out, because the reading can change after the supplier is saved."""
+    words = getattr(model, "treaty_rate_condition", None)
+    if words is None:
+        return []
+    model.treaty_rate_condition = " ".join(words.split()) or None
+    if len(model.treaty_rate_condition or "") > 300:
+        return ["What the treaty rate is for is too long: keep it to 300 characters."]
+    return []
+
+
 def _normalise_residency(model) -> list[str]:
     """Validate and canonicalise a vendor's residency fields IN PLACE.
 
@@ -177,6 +189,8 @@ def _normalise_residency(model) -> list[str]:
         errors.append(
             "treaty_rate_bps is a rate in basis points, 0 to 10000 (10% is "
             f"1000). Got {model.treaty_rate_bps}.")
+
+    errors.extend(_normalise_treaty_condition(model))
 
     # A nature that withholds NIL needs its evidence at the point somebody
     # chooses it, not only when a bill is booked — s.195 reaches a sum
@@ -579,6 +593,8 @@ class VendorIn(BaseModel):
     no_pe_declaration_on: Optional[str] = None
     no_pe_declaration_ref: Optional[str] = None
     treaty_rate_bps: Optional[int] = None
+    #: Which of a two-rate treaty article's conditions this payee meets, in the reading's own words (POST-C-119).
+    treaty_rate_condition: Optional[str] = None
 
     @field_validator("name")
     @classmethod
@@ -648,7 +664,7 @@ class VendorUpdateIn(BaseModel):
     # which are evidence (POST-A-388, and the evidence texts are still POST-A-399's).
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({
         "email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "treaty_rate_bps",
-        "country_of_residence", "residential_status", "gst_registration_status", "section_195_nature_of_income", "non_resident_payee_class",
+        "treaty_rate_condition", "country_of_residence", "residential_status", "gst_registration_status", "section_195_nature_of_income", "non_resident_payee_class",
         "interest_threshold_class", "tds_payment_kind",
     })
     name: Optional[str] = None
@@ -708,6 +724,8 @@ class VendorUpdateIn(BaseModel):
     no_pe_declaration_on: Optional[str] = None
     no_pe_declaration_ref: Optional[str] = None
     treaty_rate_bps: Optional[int] = None
+    #: Which of a two-rate treaty article's conditions this payee meets, in the reading's own words (POST-C-119).
+    treaty_rate_condition: Optional[str] = None
     is_active: Optional[bool] = None
 
     @field_validator("no_pe_declaration_on")

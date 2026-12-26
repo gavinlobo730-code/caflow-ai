@@ -526,7 +526,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
             {(([
               { key: "din", placeholder: "DIN (8 digits) *", maxLength: 8, required: true },
               { key: "name", placeholder: "Full Name *", required: true },
-              { key: "pan", placeholder: "PAN (e.g. ABCDE1234F)", maxLength: 10, uppercase: true },
+              { key: "pan", placeholder: "PAN (e.g. ABCPE1234F)", maxLength: 10, uppercase: true },
             ] as { key: string; placeholder: string; maxLength?: number; uppercase?: boolean; required?: boolean }[]).map(({ key, placeholder, maxLength, uppercase, required }) => (
               <input key={key} placeholder={placeholder} maxLength={maxLength}
                 required={required} aria-required={required}

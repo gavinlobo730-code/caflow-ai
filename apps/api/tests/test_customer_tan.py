@@ -64,7 +64,7 @@ def test_a_malformed_tan_is_rejected():
 def test_a_pan_is_not_accepted_as_a_tan():
     """The two formats are 5+4+1 and 4+5+1 — a PAN can never be a valid TAN,
     and accepting one would put an unmatchable value in the field."""
-    pan = "ABCDE1234F"
+    pan = "ABCCE1234F"
     assert _customer(pan=pan).pan == pan
     with pytest.raises(ValidationError):
         _customer(tan=pan)

@@ -1,0 +1,9 @@
+The General Clauses Act, 1897 (10 of 1897): section 9, "Commencement and termination of time", as India Code serves it.
+Read 26-12-2026 (IST) from India Code's repository (indiacode.gov.in), item c10f2f40-4ef5-4fab-a710-ab29dc9760ae (handle 123456789/531320), metadata
+'dc.identifier.section_page_note' and 'dc.identifier.section_footnote'; markup removed, text unchanged.
+
+(1) In any 1[Central Act] or Regulation made after the commencement of this Act, it shall be sufficient, for the purpose of excluding the first in a series of days or any other period of time, to use the word "from", and, for the purpose of including the last in a series of days or any other period of time, to use the word "to".
+(2) This section applies also to all 2[Central Acts] made after the third day of January, 1868, and to all Regulations made on or after the fourteenth day of January, 1887.
+Footnotes:
+1. Subs. by the A.O. 1937, for "Acts of the Governor-General in Council".
+2. Subs., ibid., for "Acts of the Governor-General in Council".

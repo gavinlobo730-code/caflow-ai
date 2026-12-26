@@ -73,6 +73,17 @@ def pan(five_letters: str, four_digits: str, last: str) -> str:
     return f"{five_letters}{four_digits}{last}"
 
 
+def _pan_letters_for(name: str, drawn: str, *, individual: bool = False) -> str:
+    """The five letters of a PAN this name could hold (`domain/pan`, POST-A-078): the fourth says what the holder is and the fifth is the
+    first letter of a surname, or of the name of anybody who is not an individual. The other three are the drawn ones, and the number of
+    draws is unchanged, so nothing after a party in the fixture moves. A trading name with no form in it is a proprietor's, whose surname
+    the fixture does not say, so its fifth letter stays as drawn."""
+    if individual:
+        return f"{drawn[:3]}P{name.split()[-1][0].upper()}"
+    kind = "C" if name.endswith("Limited") else "F" if name.endswith("LLP") else "P"
+    return f"{drawn[:3]}{kind}{name[0].upper() if kind != 'P' else drawn[4]}"
+
+
 def gstin_for(state: str, pan_value: str, entity: str = "1") -> str:
     """A GSTIN whose check digit is COMPUTED.
 
@@ -1067,7 +1078,7 @@ def _parties(rng: random.Random, names: list[str], state: str, count: int,
         unregistered = i == count - 1
         letters = "".join(rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(5))
         digits = f"{rng.randint(1000, 9999)}"
-        p = pan(letters, digits, rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ"))
+        p = pan(_pan_letters_for(name, letters), digits, rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ"))
         out.append(DemoParty(
             name=name,
             gstin=None if unregistered else gstin_for(state, p),
@@ -1137,7 +1148,7 @@ def _employees(rng: random.Random, count: int, doj: str,
             # salary structure takes, and what makes the §192 working readable.
             hra_percent=40.0,
             special_paise=special,
-            pan=pan(letters, f"{rng.randint(1000, 9999)}",
+            pan=pan(_pan_letters_for(name, letters, individual=True), f"{rng.randint(1000, 9999)}",
                     rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ")),
             doj=doj,
             employee_code=f"{code_prefix}{i + 1:03d}",

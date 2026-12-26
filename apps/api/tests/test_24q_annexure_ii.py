@@ -40,7 +40,7 @@ def _slip(**over) -> dict:
 
 
 def _emp(**over) -> dict:
-    base = dict(id="e1", name="Asha Kumar", pan="ABCDE1234F")
+    base = dict(id="e1", name="Asha Kumar", pan="ABCCE1234F")
     base.update(over)
     return base
 
@@ -113,7 +113,7 @@ def test_the_salary_head_never_goes_negative():
 
 def test_totals_across_employees():
     a = _build([_slip(), _slip(employee_id="e2")],
-               [_emp(), _emp(id="e2", name="Second", pan="ZYXWV9876K")])
+               [_emp(), _emp(id="e2", name="Second", pan="ZYXCV9876K")])
     t = a.totals()
     assert t["employees"] == 2
     assert t["tds_paise"] == 10_000_00

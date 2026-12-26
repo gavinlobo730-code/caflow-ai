@@ -45,14 +45,14 @@ discovering it when TRACES rejects the certificate.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from domain.money_sentence import rupee_text
+from domain.pan import is_pan
 from domain.tds.provisions import provision
 from domain.tds.vocabulary import ACT_1961, act_for_fy
 
-PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 
 @dataclass
@@ -87,6 +87,14 @@ class AnnexureIIRow:
     other_employer_salary_paise: int = 0
     other_employer_tds_paise: int = 0
     other_employer_professional_tax_paise: int = 0
+
+    # HOW MUCH OF THE ROW THIS PRODUCT DID NOT PAY (POST-A-082). THIS employer paid it before the product ran its payroll, off the
+    # employee's opening position. It is INSIDE the salary, tax, professional tax and months above, because the statement's own
+    # fields are this employer's for the whole year ("Total Amount of tax deducted at source by the current employer for the whole
+    # year [aggregate ... for all the four quarters]", Protean's Q4 format, field 36), and is kept here so a reader can see it.
+    before_product_months: int = 0
+    before_product_salary_paise: int = 0
+    before_product_tds_paise: int = 0
 
     # 24Q Annexure II carries "Whether opting for taxation u/s 115BAC" as a
     # field of its own, and every deduction above has to be consistent with it.
@@ -222,6 +230,17 @@ def _verified_reliefs(decl, salary_17_1_paise: int) -> tuple:
     return exempt_10, chapter_vi_a
 
 
+def _rent_exemption_gap(label: str, decl, before_months: int) -> list[str]:
+    """The rent exemption is worked on the HRA of the months run here; an opening position is one total and does not say how much of it was HRA."""
+    if not before_months or decl.uses_new_regime or not decl.proofs_verified or decl.rent_paid(verified_only=True) <= 0:
+        return []
+    return [
+        f"{label}: the exemption for rent is worked on the salary and HRA of the months run here. The {before_months} "
+        "month(s) paid before are one total, which does not say how much of it was HRA, so the exemption may be less "
+        "than the year's. Work the year's own figure from the old system's payslips."
+    ]
+
+
 def build_annexure_ii(
     *,
     slips: list[dict],
@@ -234,6 +253,7 @@ def build_annexure_ii(
     perquisites_by_employee: Optional[dict] = None,
     settlements_by_employee: Optional[dict] = None,
     other_employer_by_employee: Optional[dict] = None,
+    opening_by_employee: Optional[dict] = None,
 ) -> AnnexureII:
     """Aggregate a financial year's finalised payslips into Annexure II rows.
 
@@ -271,11 +291,22 @@ def build_annexure_ii(
     salary, the tax that employer deducted and any professional tax it deducted.
     They are carried in their own columns and the section 16 deductions are
     taken once, from the total (see the row).
+
+    `opening_by_employee` maps employee id to what THIS employer paid and
+    deducted in the year before the product ran its payroll (the stored
+    `payroll_opening_positions` row, POST-A-082). It is this employer's own, so
+    it is added into the salary, the tax, the professional tax and the months,
+    and a sentence says how much of each came from it. An employee who has a
+    position and no payslip here (they left before the first run) still has a
+    row: the statement is the year's.
     """
     out = AnnexureII()
     by_emp: dict[str, list[dict]] = {}
     for s in slips:
         by_emp.setdefault(s.get("employee_id"), []).append(s)
+    openings = {str(k): o for k, o in (opening_by_employee or {}).items() if int(o.get("months_paid") or 0) > 0}
+    held = {str(k) for k in by_emp}
+    by_emp.update({emp_id: [] for emp_id in openings if emp_id not in held})
 
     declarations_by_employee = declarations_by_employee or {}
     perquisites_by_employee = perquisites_by_employee or {}
@@ -291,7 +322,7 @@ def build_annexure_ii(
         label = name or emp_id or "unknown employee"
 
         pan = str(emp.get("pan") or "").strip().upper()
-        if not PAN_RE.match(pan):
+        if not is_pan(pan):
             out.problems.append(
                 f"{label}: PAN {pan or 'missing'!r} is not valid. TRACES generates "
                 f"the salary certificate (Form 16, or Form 130 from FY 2026-27) "
@@ -305,6 +336,11 @@ def build_annexure_ii(
         salary = sum(int(s.get(c) or 0) for s in emp_slips for c in _SALARY_COMPONENTS)
         pt = sum(int(s.get("pt_paise") or 0) for s in emp_slips)
         tds = sum(int(s.get("tds_paise") or 0) for s in emp_slips)
+        opening = openings.get(str(emp_id)) or {}
+        before_months, before_salary, before_tds = (int(opening.get(k) or 0) for k in ("months_paid", "gross_paise", "tds_paise"))
+        salary += before_salary
+        pt += int(opening.get("pt_paise") or 0)
+        tds += before_tds
 
         # A leaver's settlement is salary of the year of RECEIPT (§15) and
         # belongs in this annexure like any other month's pay — which, until it
@@ -334,6 +370,7 @@ def build_annexure_ii(
         else:
             uses_new_regime = decl.uses_new_regime
             declared_exempt, chapter_vi_a = _verified_reliefs(decl, salary)
+            out.gaps.extend(_rent_exemption_gap(label, decl, before_months))
             exempt_10 += declared_exempt
             if not decl.proofs_verified:
                 out.gaps.append(
@@ -365,7 +402,10 @@ def build_annexure_ii(
             employee_id=str(emp_id),
             name=name.upper(),
             pan=pan,
-            months_paid=len(emp_slips),
+            months_paid=len(emp_slips) + before_months,
+            before_product_months=before_months,
+            before_product_salary_paise=before_salary,
+            before_product_tds_paise=before_tds,
             salary_17_1_paise=salary,
             profits_in_lieu_17_3_paise=profits_in_lieu,
             uses_new_regime=uses_new_regime,
@@ -382,9 +422,15 @@ def build_annexure_ii(
             other_employer_professional_tax_paise=max(0, int(getattr(reported, "professional_tax_paise", 0) or 0)),
         ))
 
-        if len(emp_slips) < months_expected:
+        if before_months:
             out.gaps.append(
-                f"{label}: {len(emp_slips)} months of payroll, not {months_expected}. "
+                f"{label}: {before_months} month(s) before {str(opening.get('first_month_here') or '')[:7]} are carried from the opening "
+                f"position recorded for them: {rupee_text(before_salary)} of salary and {rupee_text(before_tds)} of tax. The tax must be the "
+                "tax the quarterly statements filed for those months show, because the year's figure here is the total of all four."
+            )
+        if len(emp_slips) + before_months < months_expected:
+            out.gaps.append(
+                f"{label}: {len(emp_slips) + before_months} months of payroll, not {months_expected}. "
                 + ("The salary and tax reported from another employer are carried in their own columns."
                    if reported is not None else
                    "If they joined mid-year, salary from the PREVIOUS employer that the employee furnished "
@@ -413,6 +459,28 @@ def build_annexure_ii(
             "way a salary certificate overstates relief."
         )
 
+    return out
+
+
+def months_not_run_gaps(missing: list[str], openings: dict, employees: dict) -> list[str]:
+    """What to say of the year's months with no finalised payroll here. A month before the first month an opening position names was paid
+    before the product, so it is in the detail for an employee who has a position and missing for one who was employed then and has
+    none: that person is named. Every other month missing is a month nobody ran."""
+    if not missing:
+        return []
+    firsts = [str(o.get("first_month_here"))[:7] for o in openings.values()]
+    before = [m for m in missing if firsts and m < max(firsts)]
+    out = []
+    not_run = [m for m in missing if m not in before]
+    if not_run:
+        out.append("No finalised payroll for " + ", ".join(not_run) + ". Annexure II covers the whole year, so any month missing here is "
+                   "salary the certificate will not show.")
+    if before:
+        without = sorted(str(e.get("name") or i) for i, e in employees.items()
+                         if i not in openings and str(e.get("joining_date") or "")[:7] <= before[-1])
+        out.append(f"{before[0]} to {before[-1]} were before this product ran the payroll, so they are in this detail only for an employee "
+                   "with an opening position." + (f" No position is recorded for {', '.join(without)}, who may have been paid then: record "
+                                                  "one, with nil months where they were not." if without else ""))
     return out
 
 

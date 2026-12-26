@@ -9,6 +9,11 @@
  *   is paid, and the same agreement commonly gives royalty, fees for technical
  *   services, interest and dividends four different rates.
  *
+ * WHAT TWO TEXTS SAY IS OFFERED, NEVER RECORDED FOR YOU (POST-C-119): the Singapore and UAE agreements are stored and read, so for those two
+ *   the form shows the article's own rates and conditions and can fill its boxes from them. The CA still saves it.
+ *
+ * AN ARTICLE WITH TWO RATES takes both, each with what it is for; the supplier's record says which it meets.
+ *
  * THIS SHIPS EMPTY AND IS NEVER SEEDED
  *   India has agreements with over ninety countries, their articles differ, MFN
  *   clauses need their own §90(1) notification (AO v. Nestlé SA, 2023), and a
@@ -25,7 +30,8 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ChevronLeft, Plus, Trash2, Globe2, X } from "lucide-react";
 import { ReadOnlyNotice, useMayChange } from "@/components/settings/ChangePart";
-import { api, type TreatyRateRow } from "@/lib/api/index";
+import { api, type TreatyArticleRead, type TreatyRateRow } from "@/lib/api/index";
+import { TreatyArticleNote, percentText } from "@/components/tds/TreatyArticleNote";
 import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -52,6 +58,7 @@ export default function TreatyRatesPage() {
   const mayChange = useMayChange("tds", "write");
   const [rows, setRows] = useState<TreatyRateRow[]>([]);
   const [natures, setNatures] = useState<string[]>([]);
+  const [articlesRead, setArticlesRead] = useState<TreatyArticleRead[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -61,6 +68,10 @@ export default function TreatyRatesPage() {
   const [nature, setNature] = useState("");
   const [rate, setRate] = useState("");
   const [noArticle, setNoArticle] = useState(false);
+  const [twoRates, setTwoRates] = useState(false);
+  const [condition, setCondition] = useState("");
+  const [secondRate, setSecondRate] = useState("");
+  const [secondCondition, setSecondCondition] = useState("");
   const [articleRef, setArticleRef] = useState("");
   const [notes, setNotes] = useState("");
   // This row's request is in flight. These handlers had no loading state at
@@ -78,6 +89,7 @@ export default function TreatyRatesPage() {
       if (res.success && res.data) {
         setRows(res.data.rates ?? []);
         setNatures(res.data.natures ?? []);
+        setArticlesRead(res.data.articles_read ?? []);
       } else {
         setMsg({ type: "err", text: res.error ?? "Could not load treaty rates." });
       }
@@ -93,6 +105,19 @@ export default function TreatyRatesPage() {
   function reset() {
     setCountry(""); setNature(""); setRate(""); setNoArticle(false);
     setArticleRef(""); setNotes("");
+    setTwoRates(false); setCondition(""); setSecondRate(""); setSecondCondition("");
+  }
+
+  const read = articlesRead.find((a) => a.country_code === country.trim().toUpperCase() && a.nature === nature);
+
+  function fillFrom(a: TreatyArticleRead) {
+    setNoArticle(a.no_article);
+    setRate(a.rate_bps == null ? "" : percentText(a.rate_bps));
+    setArticleRef(a.article);
+    setTwoRates(a.second_rate_bps != null);
+    setCondition(a.rate_condition ?? "");
+    setSecondRate(a.second_rate_bps == null ? "" : percentText(a.second_rate_bps));
+    setSecondCondition(a.second_rate_condition ?? "");
   }
 
   async function save() {
@@ -107,6 +132,12 @@ export default function TreatyRatesPage() {
         return;
       }
     }
+    const second = twoRates && !noArticle;
+    const secondBps = second ? bpsFromPercentInput(secondRate) : null;
+    if (second && secondBps === null) {
+      setMsg({ type: "err", text: "The second rate must be a percentage, e.g. 15 or 12.5. Untick 'two rates' if the article has one." });
+      return;
+    }
     setSaving(true);
     try {
       const res = await api.treatyRates.upsert({
@@ -116,6 +147,9 @@ export default function TreatyRatesPage() {
         no_article: noArticle,
         article_ref: articleRef.trim() || null,
         notes: notes.trim() || null,
+        rate_condition: second ? condition.trim() || null : null,
+        second_rate_bps: secondBps,
+        second_rate_condition: second ? secondCondition.trim() || null : null,
       });
       if (!res.success) throw new Error(res.error ?? "Could not save.");
       setMsg({ type: "ok", text: "Saved." });
@@ -158,7 +192,7 @@ export default function TreatyRatesPage() {
         <PageHeader
           icon={<Globe2 size={18} className="text-brand" />}
           title="DTAA Treaty Rates"
-          subtitle="Your firm&apos;s reading of the agreements it withholds under, one row per country and nature of income. Nothing is shipped or suggested here: each agreement, with any notification that puts it or a change to it into effect (§90(1)), is yours to read, and a wrong rate too low disallows the whole expenditure under §40(a)(i). §90(2) then applies whichever comes to LESS IN TOTAL. Your treaty rate is a ceiling on the whole tax, so it carries no surcharge and no cess; the Act rate does. A treaty rate equal to the Act rate is therefore still the cheaper of the two."
+          subtitle="Your firm&apos;s reading of the agreements it withholds under, one row per country and nature of income. Nothing is recorded for you: each agreement, with any notification that puts it or a change to it into effect (§90(1)), is yours to read, and a wrong rate too low disallows the whole expenditure under §40(a)(i). §90(2) then applies whichever comes to LESS IN TOTAL. Your treaty rate is a ceiling on the whole tax, so it carries no surcharge and no cess; the Act rate does. A treaty rate equal to the Act rate is therefore still the cheaper of the two."
           actions={mayChange ? (
             <button
               onClick={() => { reset(); setShowForm(true); }}
@@ -203,6 +237,39 @@ export default function TreatyRatesPage() {
                   className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
               </div>
             </div>
+            {read && (
+              <TreatyArticleNote article={read}>
+                <button type="button" onClick={() => fillFrom(read)} className="underline font-medium">Fill the boxes from this</button>
+              </TreatyArticleNote>
+            )}
+            {!noArticle && (
+              <label className="flex items-center gap-2 text-xs text-ps-label">
+                <input type="checkbox" checked={twoRates} onChange={(e) => setTwoRates(e.target.checked)} className="rounded" />
+                The article has two rates, each for a different payee or payment
+              </label>
+            )}
+            {twoRates && !noArticle && (
+              <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+                <div className="col-span-3 max-sm:col-span-1">
+                  <label htmlFor="tr-condition" className="block text-xs font-medium text-ps-label mb-1">What the rate above is for</label>
+                  <input id="tr-condition" value={condition} onChange={(e) => setCondition(e.target.value)} maxLength={300}
+                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                </div>
+                <div>
+                  <label htmlFor="tr-second-rate" className="block text-xs font-medium text-ps-label mb-1">Second rate (%)</label>
+                  <input id="tr-second-rate" value={secondRate} onChange={(e) => setSecondRate(e.target.value)}
+                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                </div>
+                <div className="col-span-2 max-sm:col-span-1">
+                  <label htmlFor="tr-second-condition" className="block text-xs font-medium text-ps-label mb-1">What the second rate is for</label>
+                  <input id="tr-second-condition" value={secondCondition} onChange={(e) => setSecondCondition(e.target.value)} maxLength={300}
+                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                </div>
+                <p className="col-span-3 max-sm:col-span-1 text-2xs text-ps-hint">
+                  Each supplier paid under this article then says which of the two it meets, on its own record. A bill is refused until it does.
+                </p>
+              </div>
+            )}
             <label className="flex items-start gap-2 text-xs text-ps-label">
               <input type="checkbox" checked={noArticle} onChange={(e) => setNoArticle(e.target.checked)} className="rounded mt-0.5" />
               <span>
@@ -269,6 +336,12 @@ export default function TreatyRatesPage() {
                       {r.no_article
                         ? <span className="text-xs px-2 py-0.5 rounded-full bg-state-attention-surface text-state-attention">No article</span>
                         : <span className="font-medium text-ps-ink">{((r.rate_bps ?? 0) / 100).toFixed(2)}%</span>}
+                      {r.second_rate_bps != null && (
+                        <span className="block text-2xs text-ps-label">
+                          {r.rate_condition}<br />
+                          <span className="font-medium text-ps-ink">{(r.second_rate_bps / 100).toFixed(2)}%</span> {r.second_rate_condition}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2 text-xs text-ps-label">{r.article_ref ?? "—"}</td>
                     <td className="px-4 py-2 text-xs text-ps-hint">{formatDate(r.verified_on)}</td>

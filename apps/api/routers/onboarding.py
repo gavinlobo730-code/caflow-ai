@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timezone
 from domain.firm import identity as firm_identity
 from domain.gst.gstin import problem_with as gstin_problem
+from domain.pan import pan_problem
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from typing import Optional
@@ -25,7 +26,6 @@ router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
 _logger = logging.getLogger("caflow.onboarding")
 
 # PAN validation (AAAAA9999A) — IT Act format
-_PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 # GSTIN (CGST Act Section 25)
 _GSTIN_RE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 
@@ -63,8 +63,8 @@ def create_firm(
     pan: Optional[str] = None
     if body.pan:
         pan = body.pan.upper()
-        if not _PAN_RE.match(pan):
-            raise HTTPException(status_code=400, detail="Invalid PAN format. Expected: AAAAA9999A")
+        if pan_wrong := pan_problem(pan):
+            raise HTTPException(status_code=400, detail=pan_wrong)
 
     if body.gstin:
         gstin = body.gstin.upper()

@@ -4748,6 +4748,26 @@ export interface TreatyRateRow {
   article_ref: string | null;
   notes: string | null;
   verified_on: string | null;
+  /** An article with two rates: what `rate_bps` is for, the other rate, and what that one is for. All three or none. */
+  rate_condition: string | null;
+  second_rate_bps: number | null;
+  second_rate_condition: string | null;
+}
+
+/** What a stored treaty text says about one nature of income (POST-C-119): for the CA to check and record, never withheld from. */
+export interface TreatyArticleRead {
+  country_code: string;
+  country: string;
+  nature: string;
+  article: string;
+  rate_bps: number | null;
+  rate_condition: string | null;
+  second_rate_bps: number | null;
+  second_rate_condition: string | null;
+  no_article: boolean;
+  note: string;
+  /** The day the stored text was read. */
+  read_on: string;
 }
 
 /**
@@ -5788,11 +5808,12 @@ export const api = {
         `&effective_from=${encodeURIComponent(effectiveFrom)}`, { method: "DELETE" }),
   },
   treatyRates: {
-    list: () => request<ApiResp<{ rates: TreatyRateRow[]; natures: string[] }>>(
+    list: () => request<ApiResp<{ rates: TreatyRateRow[]; natures: string[]; articles_read?: TreatyArticleRead[] }>>(
       "/api/tds/treaty-rates"),
     upsert: (body: {
       country_code: string; nature: string; rate_bps?: number | null;
       no_article?: boolean; article_ref?: string | null; notes?: string | null;
+      rate_condition?: string | null; second_rate_bps?: number | null; second_rate_condition?: string | null;
     }) => request<ApiResp<TreatyRateRow>>("/api/tds/treaty-rates", {
       method: "PUT", body: JSON.stringify(body),
     }),
@@ -8495,6 +8516,14 @@ export const api = {
     if (params.snapshotId) q.set("computation_snapshot_id", params.snapshotId);
     for (const code of params.yes) q.append("form_facts", code);
     return request<ApiResp<ItrFormCheckPayload>>(`/api/itr/form-check?${q.toString()}`);
+  },
+  /* POST-A-908. Whether a filed return is recorded as verified, and the days left. */
+  itrVerification: {
+    get: (filingId: string) => request<ApiResp<ItrVerificationPayload>>(`/api/itr/filings/${filingId}/verification`),
+    record: (filingId: string, body: { how: string; verified_on: string }) =>
+      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification`, { method: "POST", body: JSON.stringify(body) }),
+    takeBack: (filingId: string, body: { reason: string }) =>
+      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification/take-back`, { method: "POST", body: JSON.stringify(body) }),
   },
   /* POST-A-068. The income-tax filing season at firm level: every client's return for a year by stage, and a bulk re-run of the
      saved computations. Read-only list; the run saves DRAFT computations only and moves no return. */
@@ -11803,6 +11832,27 @@ export interface OtherEmployerSalaryList {
   open_reading: string | null;
 }
 
+/** Where a filed income-tax return stands on verification (`GET /api/itr/filings/{id}/verification`); every sentence is the server's. */
+export interface ItrVerification {
+  state: "signed" | "verified" | "verified_late" | "waiting" | "lapsed" | "no_limit_held";
+  label: string;
+  sentence: string;
+  last_day: string | null;
+  days_left: number | null;
+  /** The day the return counts as filed on, once it is verified. */
+  counts_as_filed_on: string | null;
+  how: string | null;
+  verified_on: string | null;
+}
+export interface ItrVerificationPayload {
+  verification: ItrVerification | null;
+  ways: { how: string; label: string; day_label: string }[];
+}
+export interface ItrVerificationChange {
+  verification: ItrVerification | null;
+  compliance_obligation: { state: string; closed: boolean; message: string } | null;
+}
+
 /** One client's row of `GET /api/itr/season`. */
 export interface ItrSeasonRow {
   client_id: string;
@@ -11814,6 +11864,7 @@ export interface ItrSeasonRow {
   filing_status: string | null;
   acknowledgement_number: string | null;
   filing_date: string | null;
+  verification: ItrVerification | null;
   computation_version: number | null;
   computation_status: string | null;
   net_payable_paise: number | null;
@@ -11846,6 +11897,7 @@ export interface ItrSeasonPayload {
   limit: number;
   offset: number;
   rows: ItrSeasonRow[];
+  filed_without_a_verification: number;
   not_tracked: string[];
   max_bulk_clients: number;
 }

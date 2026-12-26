@@ -32,6 +32,7 @@ import { Modal } from "@/components/ui/modal";
 import { gstinProblem } from "@/lib/gst/gstin";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { SupplierTreatyRate } from "@/components/tds/TreatyArticleNote";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -78,6 +79,7 @@ interface VendorRow {
   // POST-A-407: the member whose save put the declaration on file (an internal id; the NAME is read on the server, see `declarant`).
   no_pe_declaration_by?: string | null;
   treaty_rate_bps: number | null;
+  treaty_rate_condition?: string | null;
   // TDS-30 (migration 454). Which s.194A(3)(i) limit this supplier's interest
   // is tested against; null is "nobody said" and takes the lowest. Optional in
   // the type for a row read before the column existed.
@@ -216,6 +218,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   const clearNoPeRefusal = noPeRefusal.clear;
   const [noPeDeclarationRef, setNoPeDeclarationRef] = useState("");
   const [treatyRate, setTreatyRate] = useState("");
+  const [treatyCondition, setTreatyCondition] = useState("");
 
   // Deactivate/Delete parity with the Customers tab (sales/page.tsx) — see
   // its own comments for the full rationale (deactivate is unconditionally
@@ -415,6 +418,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setPanInoperativeFrom(v.pan_inoperative_from ?? "");
     setNoPeDeclarationRef(v.no_pe_declaration_ref ?? "");
     setTreatyRate(v.treaty_rate_bps != null ? String(v.treaty_rate_bps / 100) : "");
+    setTreatyCondition(v.treaty_rate_condition ?? "");
     setMsg(null);
     setShowForm(true);
   }
@@ -541,6 +545,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
           nonResident
             ? edited(treatyRate.trim() ? bpsFromPercentInput(treatyRate) : null, was?.treaty_rate_bps)
             : undefined,
+        treaty_rate_condition: nonResident ? edited(treatyCondition || null, was?.treaty_rate_condition) : undefined,
         // tds_rate_bps is deliberately NOT written any more — see the form.
         // The column stays for now so the reads elsewhere keep type-checking;
         // it is dead data either way, since no backend path reads it.
@@ -580,7 +585,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
       setGstRegistrationStatus("");
       setNatureOfIncome(""); setPayeeClass(""); setTrcOnFile(false); setForm10fOnFile(false);
-      setNoPeDeclaration(false); setTreatyRate("");
+      setNoPeDeclaration(false); setTreatyRate(""); setTreatyCondition("");
       setPanInoperative(false); setPanInoperativeFrom("");
       setNoPeDeclarationOn(""); setNoPeDeclarationRef("");
       load();
@@ -1001,7 +1006,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">PAN</label>
-              <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCDE1234F" maxLength={10} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand font-mono" />
+              <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCPE1234F" maxLength={10} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand font-mono" />
             </div>
             <div className="col-span-2 max-sm:col-span-1">
               <label className="flex items-start gap-1.5 text-xs text-ps-label">
@@ -1255,6 +1260,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
                     business profits of a payee with no permanent establishment in India are not
                     (GE India Technology Centre v. CIT). The no-PE declaration is the evidence.
                   </p>
+                )}
+                {trcOnFile && !treatyRate.trim() && (
+                  <SupplierTreatyRate country={countryOfResidence} nature={natureOfIncome} chosen={treatyCondition} onChoose={setTreatyCondition} />
                 )}
                 {trcOnFile && !treatyRate.trim() && (
                   <p className="text-xs text-state-attention">

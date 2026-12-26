@@ -23,18 +23,15 @@
  * correct.
  *
  * ── WHAT THIS DOES AND DOES NOT CLAIM ───────────────────────────────────────
- * It is the SHAPE, normalised, and nothing more — exactly what the server
- * checks, so the two cannot disagree. In particular:
+ * It is what CAN be a PAN, normalised — exactly what the server's
+ * `domain/pan.pan_problem` checks, so the two cannot disagree. In particular:
  *
- * **THE FOURTH CHARACTER'S HOLDER TYPE IS DELIBERATELY NOT TESTED.** Rule 114
- * makes it a status code (P individual, C company, H HUF, F firm, and so on),
- * so a PAN whose fourth character is outside that set cannot exist and the
- * test would be a real strengthening. It is not made here because the full
- * set could not be confirmed — egress is refused at this environment's proxy —
- * and the error direction is UNSAFE: an incomplete set refuses a genuine PAN
- * and blocks a client record, where the current behaviour merely fails to
- * catch a typo. Settle it against Rule 114 before adding it, on BOTH sides at
- * once, or the two drift again.
+ * **THE FOURTH CHARACTER AND THE FOUR DIGITS ARE TESTED SINCE 26-12-2026**
+ * (POST-A-078). The Department's own FAQs on PAN (stored) list the ten letters
+ * a holder's kind is written with and say the digits run from 0001 to 9999, so
+ * ABCDE1234F and AAAAA0000A are nobody's. Until that text was read the full set
+ * could not be confirmed and neither side tested it. The last letter is a check
+ * letter whose rule is not published, so nothing is said about it.
  *
  * **BLANK IS VALID.** PAN is optional on most of these forms — an unregistered
  * party has none — and `validate_pan` returns None for an empty value for the
@@ -48,6 +45,9 @@
 const PAN_SHAPE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 export const PAN_LENGTH = 10;
+
+/** The fourth letter, which says what the holder is. The server's `domain/pan.HOLDER_KINDS`, pinned to it by a test. */
+export const PAN_HOLDER_LETTERS = "ABCFGHJLPT";
 
 /**
  * What is wrong with this PAN, as a sentence to put beside the field — or
@@ -75,6 +75,11 @@ export function panProblem(pan: string | null | undefined): string | null {
     return "Not a PAN pattern. It is five letters, then four digits, then one "
       + "letter — e.g. AABCU9603R.";
   }
+  if (!PAN_HOLDER_LETTERS.includes(p[3])) {
+    return `${p} cannot be a PAN: its fourth letter says what the holder is, and ${p[3]} is not one of the ten the Department `
+      + "uses (P an individual, C a company, F a firm or an LLP, H an HUF, T a trust, and A, B, G, J and L).";
+  }
+  if (p.slice(5, 9) === "0000") return `${p} cannot be a PAN: its four digits run from 0001 to 9999.`;
   return null;
 }
 

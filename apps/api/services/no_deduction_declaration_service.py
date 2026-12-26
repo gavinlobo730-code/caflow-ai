@@ -6,7 +6,6 @@ rule 211(5)). Each refusal is a sentence a CA can act on.
 """
 from __future__ import annotations
 
-import re
 import uuid
 from datetime import date
 from typing import Optional
@@ -16,11 +15,11 @@ from fastapi import HTTPException
 from core import db_provider
 from core.ist_clock import ist_now, ist_today
 from core.observability import capture_soft_failure
+from domain.pan import is_pan
 from domain.tds import no_deduction_declaration as rules
 
 MOCK: dict[str, dict] = {}
 
-_PAN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 
 def _db():
@@ -55,7 +54,7 @@ def _check_fields(fields: dict) -> None:
     problem = rules.form_problem(fields["form"], fields["financial_year"], fields.get("aged_sixty_or_more"))
     if problem:
         _refuse(problem)
-    if not _PAN.match(fields["declarant_pan"]):
+    if not is_pan(fields["declarant_pan"]):
         _refuse("The declarant's PAN is ten characters, five letters, four digits and a letter (AAAAA9999A). A declaration "
                 "without a valid PAN is not valid (s.206AA(2) of the 1961 Act; s.397(2)(f) of the 2025 Act).")
     if not fields["declarant_name"].strip():

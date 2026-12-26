@@ -1484,6 +1484,7 @@ def resolve_non_resident_tds(vendor: dict, taxable_paise: int, on_date: str,
         no_pe_declaration_on_file=bool(vendor.get("no_pe_declaration_on_file")),
         treaty_rate_bps=(pos.rate_bps if pos.found else None),
         treaty_has_no_article=(pos.found and pos.no_article),
+        treaty_choice_needed=pos.choice_needed,
         # Rule 37BC's six particulars. Name, address, email and phone are
         # ordinary vendor fields; the TRC and the country TIN are the two that
         # a domestic vendor never has, so they are what actually gate it.
@@ -1633,7 +1634,7 @@ VENDOR_FIELDS_THAT_DECIDE_WITHHOLDING = (
     "country_of_residence", "tax_identification_number", "trc_on_file",
     "form_10f_on_file", "no_pe_declaration_on_file",
     "section_195_nature_of_income", "non_resident_payee_class",
-    "treaty_rate_bps", "email", "phone", "address",
+    "treaty_rate_bps", "treaty_rate_condition", "email", "phone", "address",
 )
 
 

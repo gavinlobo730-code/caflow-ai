@@ -30,7 +30,7 @@ def books():
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27ABCDE1234F1Z5"})
     db.seed("vendors", {"id": "V", "firm_id": FIRM, "client_id": "CLI", "name": "Pro",
                         "state_code": "27", "gstin": "27PQRST9012K1Z8",
-                        "pan": "PQRST9012K", "is_active": True, "tds_applicable": True,
+                        "pan": "PQRCT9012K", "is_active": True, "tds_applicable": True,
                         "tds_section": "194J", "tds_rate_bps": 1000})
     seed_standard_coa(db, FIRM, "CLI")
     db.seed("service_catalogue", {"id": "S1", "firm_id": FIRM, "client_id": "CLI",

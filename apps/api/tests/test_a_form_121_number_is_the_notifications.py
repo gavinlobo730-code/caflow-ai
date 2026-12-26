@@ -20,7 +20,7 @@ from services import no_deduction_declaration_service as svc
 _TEXT = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax")
 TAN, FY = "MUMN12345A", "2026-27"
 FIRST = "D000000001202627MUMN12345A"
-BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="ABCDE1234F", form="121", financial_year=FY,
+BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="ABCCE1234F", form="121", financial_year=FY,
             received_on="2026-06-10", manner="paper", identification_number=FIRST, declared_amount_paise=3_00_000_00,
             exemption_regime="new")
 

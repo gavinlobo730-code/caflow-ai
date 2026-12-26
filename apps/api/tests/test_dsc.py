@@ -54,7 +54,7 @@ def _clear():
 def _valid_body(**overrides):
     base = dict(
         holder_name="CA Ramesh Kumar",
-        pan="ABCDE1234F",
+        pan="ABCCE1234F",
         dsc_type="Class 3",
         purpose="Income Tax",
         issued_date="2026-01-01",
@@ -83,12 +83,12 @@ class TestCreateDSC:
         # Real DB column names — never issue_date / issuing_ca.
         assert rec["issued_date"] == "2026-01-01"
         assert rec["issued_by"] == "eMudhra"
-        assert rec["pan"] == "ABCDE1234F"
+        assert rec["pan"] == "ABCCE1234F"
         assert "id" in rec
 
     def test_pan_uppercased(self):
-        result = create_dsc(body=_valid_body(pan="abcde1234f"), current_user=USER_MANAGER_A)
-        assert result["data"]["dsc_record"]["pan"] == "ABCDE1234F"
+        result = create_dsc(body=_valid_body(pan="abcce1234f"), current_user=USER_MANAGER_A)
+        assert result["data"]["dsc_record"]["pan"] == "ABCCE1234F"
 
     def test_create_without_pan_allowed(self):
         result = create_dsc(body=_valid_body(pan=None), current_user=USER_MANAGER_A)
@@ -147,7 +147,7 @@ class TestListDSC:
 
     def test_list_returns_created_records(self):
         create_dsc(body=_valid_body(), current_user=USER_MANAGER_A)
-        create_dsc(body=_valid_body(pan="PQRSX6789L", expiry_date="2027-03-01"),
+        create_dsc(body=_valid_body(pan="PQRCX6789L", expiry_date="2027-03-01"),
                    current_user=USER_MANAGER_A)
         result = list_dsc(current_user=USER_MANAGER_A)
         assert result["data"]["total"] == 2

@@ -33,7 +33,7 @@ def _said(fy: str) -> list[str]:
     old = d.Declaration(employee_id="e", fy=fy, regime=d.REGIME_OLD, status=d.STATUS_SUBMITTED)
     slips = [{"employee_id": "e", "basic_paise": 50_000_00}, {"employee_id": "f", "basic_paise": 50_000_00}]
     detail = annexure2.build_annexure_ii(
-        slips=slips, employees_by_id={k: {"id": k, "name": k, "pan": "ABCDE1234F"} for k in "ef"}, financial_year=fy,
+        slips=slips, employees_by_id={k: {"id": k, "name": k, "pan": "ABCCE1234F"} for k in "ef"}, financial_year=fy,
         standard_deduction_paise=75_000_00, declarations_by_employee={"e": old})
     left = date(int(fy[:4]), 9, 30)
     args = dict(amount_received_paise=5_00_000_00, average_monthly_salary_paise=60_000_00, completed_years_of_service=10, leave_days_encashed=400,

@@ -88,16 +88,15 @@ date (POST-A-466) without deciding it.
 from __future__ import annotations
 
 import calendar
-import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
 from domain.day_text import day_text
+from domain.pan import is_pan
 from domain.tds import deductee_payment_code, vocabulary
 from domain.tds.provisions import provision
 
-PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 #: The 1961-Act salary section. STILL the right key to hold internally — every
 #: rate table and every stored challan is keyed by it, and periods up to
@@ -320,7 +319,7 @@ def build_24q_from_payroll(
             any_tds = True
 
             pan = str(emp.get("pan") or "").strip().upper()
-            if not PAN_RE.match(pan):
+            if not is_pan(pan):
                 out.problems.append(
                     f"{label} ({month}): PAN {pan or 'missing'!r} is not valid. "
                     f"{provision('no_pan', fy_label=financial_year)} requires tax at the higher of the specified rate or 20% "

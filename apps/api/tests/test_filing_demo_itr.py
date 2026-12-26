@@ -115,23 +115,24 @@ def test_signature_methods_route_the_otp_stage_correctly():
 
 
 def test_the_warning_carries_the_30_day_everification_clock():
-    # CBDT Notification 05/2022, stored and read: 30 days from transmission (para 4); later, the date of verification is the
-    # date of furnishing and the consequences of late filing follow (para 6(ii)); the ITR-V by Speed Post only, to CPC
-    # Bengaluru, the dispatch date counting (paras 7 and 8). The notification recites "never submitted" as Circular 3/2009's
-    # rule and replaces it, so the warning must not say it (POST-A-733 (21)).
-    notification = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
-                             / "cbdt-notification-05-2022-systems-e-verification-30-days.txt").read_text(encoding="utf-8").split())
-    assert ("the date of e-verification/ITR-V submission shall be treated as the date of furnishing the return of income "
-            "and all consequences of late filing of return under the Act shall follow") in notification
-    assert "should be sent by speed post only to Centralised Processing Centre" in notification
+    # CBDT Notifications 05/2022 and 02/2024, both stored and read: 30 days from transmission; later, the date of verification is the
+    # date of furnishing and the consequences of late filing follow; an ITR-V by any mode of post, counting on the day CPC RECEIVES it;
+    # never verified, invalid. The warning still said 5/2022's "Speed Post only" and "date of dispatch", which 2/2024 replaced from
+    # 1-4-2024, until POST-A-908.
+    sources = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    notification = " ".join((sources / "cbdt-notification-02-2024-systems-e-verification-time-limit.txt").read_text(encoding="utf-8").split())
+    assert "In such cases the date of e-verification/ITR-V submission shall be treated as the date of furnishing the return" in notification
+    assert "shall be sent either through ordinary or speed post or in any other mode" in notification
+    assert "The date on which the duly verified ITR-V is received at CPC shall be considered" in notification
+    assert "such return shall be treated as invalid" in notification
     out = itr.build(_db(), FIRM, CLIENT, {"filing_id": "F1"})
     warning = next(s for s in out["stages"] if s["kind"] == "warning")
     assert "30" in warning["text"]
-    assert "never" not in warning["text"]
+    assert "never verified, the return is treated as invalid" in warning["text"]
     assert "date the return was furnished" in warning["text"]
     assert "consequences of filing late" in warning["text"]
-    assert "Speed Post" in warning["text"] and "CPC" in warning["text"]
-    assert "dispatch" in warning["text"]
+    assert "CPC" in warning["text"] and "the day it is received counts" in warning["text"]
+    assert "Speed Post" not in warning["text"] and "dispatch" not in warning["text"]
     truth = next(s for s in out["stages"] if s["kind"] == "result")["truth"]
     assert not any("never filed" in t for t in truth)
 

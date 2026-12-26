@@ -82,6 +82,7 @@ from domain.tds.section_195_rates import (
 REFUSED_NO_NATURE = "section_195_nature_not_recorded"
 REFUSED_NO_PE_DECLARATION = "section_195_no_pe_declaration_missing"
 REFUSED_TREATY_RATE_UNKNOWN = "section_195_treaty_rate_not_recorded"
+REFUSED_TREATY_RATE_NOT_CHOSEN = "section_195_treaty_rate_not_chosen"
 REFUSED_UNKNOWN_NATURE = "section_195_nature_not_priced"
 REFUSED_PAYEE_CLASS_UNKNOWN = "section_195_payee_class_not_established"
 
@@ -268,6 +269,21 @@ def _no_pan_citation(nature: str, fy: str) -> str:
     return citation
 
 
+def _treaty_rate_refusal(choice_needed: str, beneficial: str) -> tuple[str, str]:
+    """Why no treaty rate can be used, as (code, sentence): the article has two and nobody said which, or none is recorded."""
+    if choice_needed:
+        return REFUSED_TREATY_RATE_NOT_CHOSEN, choice_needed
+    return REFUSED_TREATY_RATE_UNKNOWN, (
+        f"This vendor holds a Tax Residency Certificate, so {beneficial} "
+        "gives it whichever of the Act and the DTAA is more "
+        "beneficial — but no treaty rate has been recorded. This "
+        "software does not hold treaty rates: read the relevant "
+        "article of the agreement and record the rate on the "
+        "vendor. Falling back to the Act rate here would "
+        "over-deduct on a payment a treaty has already been "
+        "established for.")
+
+
 def resolve_section_195(
     *,
     amount_paise: int,
@@ -283,6 +299,8 @@ def resolve_section_195(
     no_pe_declaration_on_file: bool = False,
     treaty_rate_bps: Optional[int] = None,
     treaty_has_no_article: bool = False,
+    # The article recorded has two rates and the supplier does not say which it meets: the sentence to refuse with (POST-C-119).
+    treaty_choice_needed: str = "",
     rule_37bc_particulars_held: bool = False,
     fy: Optional[str] = None,
     # The day of the credit or payment, where the caller has it: from 4-12-2026 it decides which form a gain asks for.
@@ -358,10 +376,10 @@ def resolve_section_195(
         # taxable in India without a permanent establishment. That is the SAME
         # question chargeability asked above, arriving by a different route, so
         # it needs the same evidence rather than being waved through as a zero
-        # rate. WHICH agreements is the CA's reading and is named on no screen. Two are
-        # stored (docs/compliance/sources/income-tax/treaties, 26-12-2026): Singapore's
-        # Article 12 is on royalties and fees for technical services, at 10%; the
-        # UAE's is on royalties alone, and nothing else in it covers a technical fee.
+        # rate. WHICH agreements is the CA's reading. Two are stored and shown beside
+        # the box (`domain/tds/treaty_articles`, POST-C-119): Singapore's Article 12 is on
+        # royalties and fees for technical services, at 10%; the UAE's is on royalties
+        # alone, and nothing else in it covers a technical fee.
         if treaty_has_no_article:
             if not no_pe_declaration_on_file:
                 return Section195Resolution(
@@ -378,18 +396,9 @@ def resolve_section_195(
                 citation=(f"{_beneficial} — the agreement has no article for this "
                           "nature, so Article 7 business profits apply and "
                           "there is no permanent establishment"), **meta)
-        if treaty_rate_bps is None:
-            return Section195Resolution(
-                applies=False, refusal=REFUSED_TREATY_RATE_UNKNOWN, nature=key, **meta,
-                refusal_detail=(
-                    f"This vendor holds a Tax Residency Certificate, so {_beneficial} "
-                    "gives it whichever of the Act and the DTAA is more "
-                    "beneficial — but no treaty rate has been recorded. This "
-                    "software does not hold treaty rates: read the relevant "
-                    "article of the agreement and record the rate on the "
-                    "vendor. Falling back to the Act rate here would "
-                    "over-deduct on a payment a treaty has already been "
-                    "established for."))
+        if treaty_choice_needed or treaty_rate_bps is None:
+            refusal, detail = _treaty_rate_refusal(treaty_choice_needed, _beneficial)
+            return Section195Resolution(applies=False, refusal=refusal, refusal_detail=detail, nature=key, **meta)
         if not form_10f_on_file:
             # Not a refusal — Rule 21AB requires Form 10F, but the treaty rate
             # is still the operative one and a missing form is a document to

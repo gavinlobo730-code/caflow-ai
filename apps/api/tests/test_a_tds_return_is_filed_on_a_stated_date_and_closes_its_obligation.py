@@ -82,7 +82,7 @@ def _statement(return_type="26Q", quarter="Q2", fy=FY, client=CLIENT):
     """A computed statement with one deductee, which is what the 'Compute from Books' save sends."""
     out = answer(create_return, CreateReturnRequest(
         client_id=client, return_type=return_type, quarter=quarter, financial_year=fy,
-        deductee_details=[{"deductee_pan": "ABCDE1234F", "section": "194C", "tds_paise": 20000}],
+        deductee_details=[{"deductee_pan": "ABCCE1234F", "section": "194C", "tds_paise": 20000}],
         total_deductions_paise=20000, total_deposits_paise=20000, deductee_count=1, validation_errors=[]), PARTNER)
     assert out["success"] is True, out
     return out["data"]

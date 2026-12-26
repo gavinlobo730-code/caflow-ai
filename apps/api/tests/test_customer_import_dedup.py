@@ -22,8 +22,8 @@ CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role
 
 GSTIN_A = "27AAAAA0000A1Z2"   # Maharashtra
 GSTIN_B = "29ABCDE1234F1ZW"   # Karnataka — different registration
-PAN_A = "AAAAA0000A"
-PAN_B = "ZZZZZ9999Z"
+PAN_A = "AAAAA1111A"
+PAN_B = "ZZZCZ9999Z"
 
 
 def _setup(monkeypatch):
@@ -128,7 +128,7 @@ def test_reimport_same_file_does_not_grow_count(monkeypatch):
     batch = [
         dict(name="Alpha Ltd", gstin="27AAAAA0000A1Z2", state_code="27"),
         dict(name="Bravo LLP", gstin="29ABCDE1234F1ZW", state_code="29"),
-        dict(name="Charlie & Co", pan="AAAAA0000A"),
+        dict(name="Charlie & Co", pan="AAAAA1111A"),
     ]
     for row in batch:
         _create(**row)

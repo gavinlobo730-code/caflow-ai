@@ -26,7 +26,7 @@ def _slip(**over) -> dict:
 
 def _build(slips_by_month, *, quarter, financial_year, paid_on=None):
     return build_24q_from_payroll(
-        slips_by_month=slips_by_month, employees_by_id={"e1": {"id": "e1", "name": "Asha Kumar", "pan": "ABCDE1234F"}},
+        slips_by_month=slips_by_month, employees_by_id={"e1": {"id": "e1", "name": "Asha Kumar", "pan": "ABCCE1234F"}},
         challans=[{"challan_no": "1", "bsr_code": "0510308", "payment_date": "2026-01-05", "section": "192", "tds_paise": 1}],
         record_cls=TDSDeducteeRecord, financial_year=financial_year, quarter=quarter, paid_on_by_month=paid_on or {})
 
@@ -78,7 +78,7 @@ def test_a_settlement_is_dated_the_day_it_was_paid():
 
 
 def test_without_a_quarter_every_slip_handed_in_is_taken_as_before():
-    src = build_24q_from_payroll(slips_by_month={"2025-11": [_slip()]}, employees_by_id={"e1": {"id": "e1", "name": "A", "pan": "ABCDE1234F"}},
+    src = build_24q_from_payroll(slips_by_month={"2025-11": [_slip()]}, employees_by_id={"e1": {"id": "e1", "name": "A", "pan": "ABCCE1234F"}},
                                  challans=[], record_cls=TDSDeducteeRecord, financial_year="2025-26")
     assert [r.payment_date for r in src.deductees] == ["2025-11-30"]
 

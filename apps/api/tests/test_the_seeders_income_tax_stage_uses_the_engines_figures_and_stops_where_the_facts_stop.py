@@ -198,7 +198,8 @@ def test_a_snapshot_is_saved_the_way_the_computation_screen_saves_it(monkeypatch
 def test_the_acknowledgement_is_labelled_as_a_seeds_and_carries_the_stated_date(monkeypatch):
     api = FakeApi()
     _run(api, PRIYA, monkeypatch=monkeypatch)
-    (ack,) = api.bodies("/api/itr/filings/id-", method="POST")[-1:]
+    ack, verified = api.bodies("/api/itr/filings/id-", method="POST")[-2:]
+    assert verified == {"how": "electronic", "verified_on": "2026-07-24"}, "an individual's return is e-verified (POST-A-908)"
     assert ack == {"acknowledgement_number": "SEED-ITR-AKQPS1138F-AY2026-27", "filing_date": "2026-07-24"}
     transitions = [b["new_status"] for b in api.bodies("/api/itr/filings/id-") if b and "new_status" in b]
     assert transitions == ["review", "partner_review", "ready_for_filing"], "filed is never a transition"

@@ -9,6 +9,7 @@ TAN:   IT Act §203A — AAAA99999A (4 upper + 5 digit + 1 upper)
 import datetime
 import re
 from typing import Optional
+from domain.pan import pan_problem
 
 # ── Regex patterns ─────────────────────────────────────────────────────────────
 
@@ -18,7 +19,6 @@ from typing import Optional
 # to whoever it names. `validate_gstin` below delegates to
 # `domain/gst/gstin.problem_with`, which computes the check digit, and leaving
 # the pattern here would be an invitation to use it again.
-_PAN_RE   = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]{1}$")
 _TAN_RE   = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]{1}$")
 _CIN_RE   = re.compile(
     r"^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$"
@@ -82,10 +82,7 @@ def validate_pan(value: Optional[str]) -> Optional[str]:
     """Return None if valid, error message string if invalid."""
     if not value:
         return None  # PAN is often optional (unregistered entities)
-    v = value.strip().upper()
-    if not _PAN_RE.match(v):
-        return "PAN format is invalid. Expected: AAAAA9999A (5 uppercase letters + 4 digits + 1 uppercase letter)."
-    return None
+    return pan_problem(value)
 
 
 def validate_tan(value: Optional[str]) -> Optional[str]:

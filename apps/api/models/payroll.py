@@ -12,6 +12,7 @@ from typing import ClassVar, FrozenSet, Literal, Optional
 import re
 
 from core.validators import validate_pan
+from domain.pan import NOT_THE_SHAPE, pan_problem
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from models.fy import FYLabel, OptionalFYLabel
@@ -719,8 +720,8 @@ def _declaration_pan(v):
     if not v:
         return ""
     s = str(v).strip().upper()
-    if not re.match(r"^[A-Z]{5}[0-9]{4}[A-Z]$", s):
-        raise ValueError("PAN must be in the form AAAAA9999A")
+    if problem := pan_problem(s):
+        raise ValueError(problem)
     return s
 
 
@@ -770,9 +771,11 @@ class EmployeeDeclarationIn(BaseModel):
     def _pan_shape(cls, v, info):
         try:
             return _declaration_pan(v)
-        except ValueError:
+        except ValueError as wrong:
             label = "Landlord's PAN" if info.field_name == "landlord_pan" else "Lender's PAN"
-            raise PydanticCustomError("declaration_pan", "{label} must be in the form AAAAA9999A.", {"label": label}) from None
+            if str(wrong) == NOT_THE_SHAPE:
+                raise PydanticCustomError("declaration_pan", "{label} must be in the form AAAAA9999A.", {"label": label}) from None
+            raise PydanticCustomError("declaration_pan", "{label}: {reason}", {"label": label, "reason": str(wrong)}) from None
 
     @field_validator("landlord_name", "lender_name", "landlord_address")
     @classmethod

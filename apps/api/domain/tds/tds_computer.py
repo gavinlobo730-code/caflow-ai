@@ -19,7 +19,6 @@ All amounts in integer paise. Never floating point — IT Act Section 145A.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
 """
-import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -28,6 +27,7 @@ from domain.tds.section_rates import (
     class_thresholds_in_force, fy_rate_gap, no_pan_floor_bps, not_held_reason, quarter_dates, split_for, split_note, tds_rates_for,
 )
 from domain.money_sentence import rupee_text
+from domain.pan import is_pan
 from domain.tds import vocabulary
 
 
@@ -244,10 +244,6 @@ class TDSResolution:
     uncertified_part_is_a_ceiling: bool = False
 
 
-#: A PAN's shape: five letters, four digits, a letter.
-_PAN_SHAPE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
-
-
 def no_pan_provision(fy: Optional[str]) -> str:
     """The provision that sets the rate where no PAN is furnished, in the year's own Act: s.206AA(1) of the 1961 Act, and
     s. 397(2)(b)(i) of the Income-tax Act 2025 from FY 2026-27 (both read; POST-A-732)."""
@@ -283,10 +279,12 @@ def has_pan(pan: Optional[str]) -> bool:
     docs/compliance/sources/income-tax/ita-1961-s206AA.txt). Until 7-12-2026 any
     non-empty value counted, so a malformed one suppressed the floor and the bill
     was under-deducted, which s. 40(a)(ia) answers by disallowing 30% of
-    the expenditure. What this cannot see is the other half of (6), a well-formed PAN
+    the expenditure. A number of the right shape that can be nobody's, AAAAA0000A, is
+    invalid in the same way (POST-A-078, `domain/pan`). What this cannot see is the other half of (6), a well-formed PAN
     that belongs to somebody else: only the department's records can say that."""
     value = (pan or "").strip().upper()
-    return bool(value) and value not in ("PANNOTAVBL", "PANAPPLIED") and bool(_PAN_SHAPE.fullmatch(value))
+    # The two sentinels have a PAN's length and not its shape, so the one rule answers for them too.
+    return is_pan(value)
 
 
 def is_company_pan(pan: Optional[str]) -> bool:

@@ -127,9 +127,9 @@ def test_convert_without_pan_succeeds():
 
 def test_convert_with_valid_pan_succeeds_and_uppercases():
     db = _base_db()
-    res = _convert(db, pan="abcde1234f")
+    res = _convert(db, pan="abcce1234f")
     assert res["success"] is True
-    assert _client_insert(db)["pan"] == "ABCDE1234F"
+    assert _client_insert(db)["pan"] == "ABCCE1234F"
 
 
 def test_convert_with_invalid_pan_returns_422_friendly_and_no_insert():
@@ -165,14 +165,14 @@ def test_convert_with_invalid_gstin_returns_422():
 
 def test_convert_without_gstin_succeeds():
     db = _base_db()
-    res = _convert(db, pan="ABCDE1234F")   # pan present, gstin absent
+    res = _convert(db, pan="ABCCE1234F")   # pan present, gstin absent
     assert res["success"] is True
     assert _client_insert(db)["gstin"] is None
 
 
 def test_pan_and_gstin_together_valid():
     db = _base_db()
-    res = _convert(db, pan="ABCDE1234F", gstin="27AAAAA0000A1Z2")
+    res = _convert(db, pan="ABCCE1234F", gstin="27AAAAA0000A1Z2")
     assert res["success"] is True
 
 
@@ -198,8 +198,8 @@ def test_duplicate_pan_is_allowed():
     # Two clients converted with the same PAN must both succeed — there is no
     # unique constraint on clients.pan (a firm can legitimately hold the record
     # more than once across edge cases); this must not raise.
-    db1 = _base_db(); res1 = _convert(db1, pan="ABCDE1234F")
-    db2 = _base_db(); res2 = _convert(db2, pan="ABCDE1234F")
+    db1 = _base_db(); res1 = _convert(db1, pan="ABCCE1234F")
+    db2 = _base_db(); res2 = _convert(db2, pan="ABCCE1234F")
     assert res1["success"] is True and res2["success"] is True
 
 
@@ -209,7 +209,7 @@ def test_signed_engagement_still_required():
     db = _base_db()
     db.selects["engagements"] = []   # no signed engagement
     with pytest.raises(HTTPException) as exc:
-        _convert(db, pan="ABCDE1234F")
+        _convert(db, pan="ABCCE1234F")
     assert exc.value.status_code == 409
     assert "signed engagement" in exc.value.detail.lower()
     assert "clients" not in db.inserts
@@ -218,7 +218,7 @@ def test_signed_engagement_still_required():
 def test_convert_links_signed_engagement_and_creates_onboarding():
     # The full chain still works end to end with a valid (or absent) PAN.
     db = _base_db()
-    res = _convert(db, pan="ABCDE1234F")
+    res = _convert(db, pan="ABCCE1234F")
     assert res["success"] is True
     assert "fee_engagements" in db.inserts            # fee engagement created
     assert "onboarding_workflows" in db.inserts       # onboarding started
@@ -231,7 +231,7 @@ def test_the_conversion_offers_a_billing_schedule_from_the_signed_letters_fee():
     """The practice bills on the sales engine: the answer carries the new client and the signed letter's fee, for My practice >
     Billing to prefill. It writes no schedule: the cadence and the service are the CA's to choose, and nothing is billed till then."""
     db = _base_db()
-    res = _convert(db, pan="ABCDE1234F")
+    res = _convert(db, pan="ABCCE1234F")
     offer = res["data"]["billing_offer"]
     assert offer["client_id"] == res["data"]["converted_client_id"]
     assert offer["fee_paise"] == _SIGNED_ENGAGEMENT["fee_amount_paise"] > 0
@@ -242,7 +242,7 @@ def test_the_conversion_offers_a_billing_schedule_from_the_signed_letters_fee():
 def test_the_billing_engagement_and_the_offer_name_the_letter_they_came_from():
     """POST-B-332: the letter was named only inside a sentence in the engagement's notes."""
     db = _base_db()
-    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    offer = _convert(db, pan="ABCCE1234F")["data"]["billing_offer"]
     written = db.inserts["fee_engagements"][0]
     assert written["engagement_letter_id"] == offer["engagement_letter_id"] == _SIGNED_ENGAGEMENT["id"]
 
@@ -251,12 +251,12 @@ def test_a_letter_that_could_not_be_linked_to_the_client_is_named_by_neither(mon
     """The database refuses a letter of another client on the billing engagement, and would refuse the whole row with it."""
     monkeypatch.setattr("routers.lifecycle._link_signed_letter", lambda *_a: "not linked")
     db = _base_db()
-    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    offer = _convert(db, pan="ABCCE1234F")["data"]["billing_offer"]
     assert db.inserts["fee_engagements"][0]["engagement_letter_id"] is None and offer["engagement_letter_id"] is None
 
 
 def test_a_letter_with_no_fee_offers_the_client_and_no_figure():
     db = _base_db()
     db.selects["engagements"] = [dict(_SIGNED_ENGAGEMENT, fee_amount_paise=0)]
-    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    offer = _convert(db, pan="ABCCE1234F")["data"]["billing_offer"]
     assert offer["fee_paise"] is None and offer["client_id"]

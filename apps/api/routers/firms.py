@@ -34,6 +34,7 @@ from pydantic import BaseModel, EmailStr
 from core.permissions import rbac
 from domain.firm import identity as firm_identity
 from domain.gst.gstin import problem_with as gstin_problem
+from domain.pan import pan_problem
 from models.common import api_response
 
 router = APIRouter(prefix="/api/firms", tags=["firms"])
@@ -41,7 +42,6 @@ _logger = logging.getLogger("caflow.firms")
 
 #: IT Act shape. A PAN carries no check digit this product can verify, which is
 #: why `models/client.py` stops here too.
-_PAN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 #: `firms_pincode_format`, restated so the refusal is a sentence rather than a
 #: Postgres constraint violation surfacing as a 500.
 _PINCODE = re.compile(r"^[1-9][0-9]{5}$")
@@ -159,9 +159,8 @@ def update_firm_profile(
 
     if body.pan is not None:
         pan = body.pan.strip().upper()
-        if pan and not _PAN.match(pan):
-            raise HTTPException(status_code=400,
-                                detail="Invalid PAN format. Expected: AAAAA9999A")
+        if pan and (pan_wrong := pan_problem(pan)):
+            raise HTTPException(status_code=400, detail=pan_wrong)
         update["pan"] = pan or None
 
     if body.pincode is not None:

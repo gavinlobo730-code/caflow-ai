@@ -219,7 +219,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               <input aria-label="PAN"
                 required value={form.pan}
                 onChange={e => set("pan", e.target.value.toUpperCase())}
-                placeholder="ABCDE1234F"
+                placeholder="ABCPE1234F"
                 maxLength={10}
                 className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
@@ -229,7 +229,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               <input aria-label="GSTIN"
                 value={form.gstin}
                 onChange={e => set("gstin", e.target.value.toUpperCase())}
-                placeholder="27ABCDE1234F1Z0"
+                placeholder="27ABCPE1234F1ZB"
                 maxLength={15}
                 className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />

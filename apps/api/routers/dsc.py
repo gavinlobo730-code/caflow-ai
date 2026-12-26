@@ -6,7 +6,6 @@ DSCs are required for GST filing (CGST Act), MCA / ROC filings (Companies Act
 firm track, renew and (soft-)delete its certificates. All rows are firm-scoped;
 deletes are soft so DSC history is preserved.
 """
-import re
 from datetime import date
 from typing import Optional
 
@@ -19,12 +18,12 @@ from repositories.dsc_repository import dsc_repo
 from services.audit_service import log_event
 from models.iso_date import IsoDate, OptionalIsoDate
 from core.observability import capture_soft_failure
+from domain.pan import pan_problem
 
 router = APIRouter(prefix="/api/dsc", tags=["dsc"])
 
 # PAN format AAAAA9999A — 5 uppercase letters + 4 digits + 1 uppercase letter
 # (Income Tax Act). Validated for DSC holders just as for clients.
-_PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 _DSC_TYPES = {"Class 2", "Class 3"}
 
 
@@ -76,11 +75,8 @@ def _normalize_pan(pan: Optional[str]) -> Optional[str]:
     cleaned = pan.strip().upper()
     if not cleaned:
         return None
-    if not _PAN_RE.match(cleaned):
-        raise HTTPException(
-            status_code=422,
-            detail="Invalid PAN — expected PAN format AAAAA9999A (5 letters, 4 digits, 1 letter).",
-        )
+    if pan_wrong := pan_problem(cleaned):
+        raise HTTPException(status_code=422, detail=pan_wrong)
     return cleaned
 
 

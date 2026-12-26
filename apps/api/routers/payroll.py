@@ -5898,8 +5898,10 @@ _OPENING_CARRIES = ("The months already paid, the gross, the tax withheld, the e
 _OPENING_DOES_NOT_CARRY = (
     "It is not a payroll run: nothing is posted to the ledger, no payslip is made and nothing is remitted from it. It holds no "
     "salary or tax of another employer (Form 12B or Form 122): that is a different fact, recorded under Other employers. It holds no gratuity or leave-"
-    "encashment exemption already used. It is not yet printed in Annexure II, the 24Q source or Form 16, which still show "
-    "only the months run here. A payroll run already released keeps the figures it was computed with.")
+    "encashment exemption already used. The year's salary detail (Annexure II) counts it with the months run here and says how much "
+    "came from it; a quarter's own statement cannot, because a position is one total and not a month's figure, so tax deducted in "
+    "that quarter before the first month here is added from the old system. A payroll run already released keeps the figures it "
+    "was computed with.")
 
 
 def _roster_all(db, firm_id: str, client_id: str) -> dict:
@@ -7845,6 +7847,12 @@ def run_esic(
     })
 
 
+def _quarter_months_paid_before_the_product(positions: list[dict], months: list[str]) -> list[str]:
+    """The months of a quarter that fall before the first month run here for an employee whose opening position says they were paid."""
+    firsts = [str(p.get("first_month_here"))[:7] for p in positions if int(p.get("months_paid") or 0) > 0]
+    return [m for m in months if any(m < first for first in firsts)]
+
+
 def _assemble_24q_source(db, current_user: dict, client_id: str,
                          financial_year: str, quarter: str):
     """Everything a quarter's 24Q needs, assembled ONCE.
@@ -7944,6 +7952,13 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
         quarter=quarter,
         paid_on_by_month=paid_on_by_month,
     )
+    before_here = _quarter_months_paid_before_the_product(
+        _opening_positions(db, current_user["firm_id"], client_id, financial_year), months)
+    if before_here:
+        src.notes.append(
+            f"Salary for {', '.join(before_here)} was paid before this product ran the payroll (opening positions are recorded from a later "
+            "month). A position is one total for those months, so their tax is not on this statement: add each employee's row for them "
+            "from the old system, or the quarter is short.")
     if draft_months:
         src.problems.append(
             "Payroll for " + ", ".join(draft_months) + " is not finalised, so it is "
@@ -8362,9 +8377,14 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
         slips.extend(rows)
         emp_ids |= {r.get("employee_id") for r in rows if r.get("employee_id")}
 
+    # What this employer paid and deducted before the product ran its payroll (POST-A-082): the statement is the whole year's.
+    # Read without a net: a failed read must stop the annexure, never leave those months out of it in silence.
+    openings = {str(o["employee_id"]): o for o in _opening_positions(db, current_user["firm_id"], client_id, financial_year)}
+    emp_ids |= set(openings)
+
     employees = []
     if emp_ids:
-        employees = (db.table("payroll_employees").select("id, name, pan")
+        employees = (db.table("payroll_employees").select("id, name, pan, joining_date")
                      .eq("firm_id", current_user["firm_id"])
                      .in_("id", list(emp_ids)).execute().data) or []
 
@@ -8434,13 +8454,11 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
         # validation keeps the day it was furnished inside the year. Read strictly, so a failed read is not a nil column.
         other_employer_by_employee=other_employer_domain.reported_for(
             _other_employer_records(db, current_user["firm_id"], client_id, financial_year), "9999-12"),
+        opening_by_employee=openings,
     )
-    missing_months = sorted(set(months) - {r["month"] for r in usable})
-    if missing_months:
-        ann.gaps.append(
-            "No finalised payroll for " + ", ".join(missing_months) + ". Annexure II "
-            "covers the whole year, so any month missing here is salary the "
-            "certificate will not show.")
+    ann.gaps.extend(annexure2_domain.months_not_run_gaps(
+        sorted(set(months) - {r["month"] for r in usable}), openings,
+        {str(e["id"]): e for e in employees}))
 
     return ann
 

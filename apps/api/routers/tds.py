@@ -591,6 +591,11 @@ class TreatyRateIn(BaseModel):
                            "India without a permanent establishment.")
     article_ref: Optional[str] = None
     notes: Optional[str] = None
+    rate_condition: Optional[str] = Field(
+        None, description="What rate_bps is for, where the article gives two rates.")
+    second_rate_bps: Optional[int] = Field(
+        None, description="The article's other rate, for a payee that meets second_rate_condition.")
+    second_rate_condition: Optional[str] = None
 
 
 @router.get("/treaty-rates")
@@ -601,20 +606,24 @@ def list_treaty_rates(user: dict = Depends(rbac("tds", "read"))):
     over ninety countries, their articles differ, MFN clauses need their own
     s.90(1) notification (AO v. Nestle SA, 2023), and a wrong rate too low
     disallows the whole expenditure under s.40(a)(i).
+
+    `articles_read` is what the two agreements whose text is stored say, for the
+    CA to check and record (POST-C-119). Nothing is withheld from it.
     """
     from core.supabase_client import get_supabase
+    from domain.tds import treaty_articles
     from domain.tds.section_195_rates import ALL_NATURES
     try:
         db = get_supabase()
         rows = (db.table("dtaa_treaty_rates")
                 .select("id, country_code, nature, rate_bps, no_article, "
-                        "article_ref, notes, verified_on")
+                        "article_ref, notes, verified_on, rate_condition, second_rate_bps, second_rate_condition")
                 .eq("firm_id", user["firm_id"])
                 .order("country_code").order("nature").execute().data) or []
     except Exception:                                           # noqa: BLE001
         rows = []
     return {"success": True,
-            "data": {"rates": rows, "natures": list(ALL_NATURES)},
+            "data": {"rates": rows, "natures": list(ALL_NATURES), "articles_read": treaty_articles.held()},
             "error": None}
 
 
@@ -660,6 +669,13 @@ def upsert_treaty_rate(body: TreatyRateIn,
                 status_code=422,
                 detail="rate_bps is a rate in basis points, 0 to 10000 "
                        f"(10% is 1000). Got {body.rate_bps}.")
+    from domain.tds import treaty_articles
+    problem = treaty_articles.two_rates_problem(
+        rate_bps=body.rate_bps, no_article=body.no_article, rate_condition=body.rate_condition, second_rate_bps=body.second_rate_bps,
+        second_rate_condition=body.second_rate_condition)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    two = body.second_rate_bps is not None
     try:
         db = get_supabase()
         # Payload inline with literal keys so tests/test_backend_columns_
@@ -672,6 +688,9 @@ def upsert_treaty_rate(body: TreatyRateIn,
             "no_article": bool(body.no_article),
             "article_ref": (body.article_ref or None),
             "notes": (body.notes or None),
+            "rate_condition": ((body.rate_condition or "").strip() if two else None),
+            "second_rate_bps": body.second_rate_bps,
+            "second_rate_condition": ((body.second_rate_condition or "").strip() if two else None),
             "verified_by": user.get("id"),
         }, on_conflict="firm_id,country_code,nature").execute().data) or []
     except Exception as e:                                      # noqa: BLE001

@@ -365,6 +365,28 @@ def pin_computation(firm_id: str, filing_id: str, snapshot_id: str) -> dict:
     return res.data[0]
 
 
+def set_verification(firm_id: str, filing_id: str, how: str | None, on: str | None) -> dict:
+    """Store how and when a filed return was verified, or clear both (POST-A-908). The rule is `return_verification`'s and is asked before
+    this; the update names what was read as its condition, so two people recording at once do not write over each other."""
+    from domain.day_text import day_text
+    stamp = datetime.now(timezone.utc).isoformat()
+    if _USE_MOCK:
+        filing = _MOCK_FILINGS.get(filing_id)
+        if not filing or filing.get("firm_id") != firm_id:
+            raise ITRWorkflowError("Filing not found")
+        filing.update({"verified_how": how, "verified_on": on, "updated_at": stamp})
+        return filing
+    sb = _supabase()
+    q = sb.table("itr_filings").update({"verified_how": how, "verified_on": on, "updated_at": stamp}).eq(
+        "id", filing_id).eq("firm_id", firm_id).eq("status", "filed")
+    res = (q.is_("verified_on", "null") if on else q.not_.is_("verified_on", "null")).execute()
+    if not (res.data or []):
+        now = get_filing(firm_id, filing_id) or {}
+        if on and now.get("verified_on"):
+            raise ITRWorkflowError(f"This return was recorded as verified on {day_text(now['verified_on'])} just now. Nothing was changed.")
+    return _the_updated_row(res, "record the verification on" if on else "take back the verification of")
+
+
 def _not_filed_by_a_transition(new_status: str) -> None:
     """Refuse the one step the state machine permits but a transition may not take: becoming `filed`.
 

@@ -31,6 +31,7 @@ from fastapi import HTTPException, Request, Depends
 from core.auth import get_current_user
 from core import db_provider
 from core.observability import capture_soft_failure
+from domain.pan import is_pan
 
 _logger = logging.getLogger("caflow.internal_client")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -153,7 +154,6 @@ async def require_client_access(
 # CA firms are most commonly partnerships/LLPs; used only when the caller does
 # not specify an entity type. The value must be a valid clients.entity_type.
 DEFAULT_INTERNAL_ENTITY_TYPE = "Partnership"
-_PAN_RE = __import__("re").compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 
 def provision(
@@ -184,7 +184,7 @@ def provision(
             return existing  # already provisioned
 
     pan_norm = (pan or "").upper().strip()
-    if not _PAN_RE.match(pan_norm):
+    if not is_pan(pan_norm):
         # clients.pan is NOT NULL + regex-validated; cannot provision without it.
         _logger.warning("Skipping internal-client provisioning for firm %s: no valid PAN", firm_id)
         return None

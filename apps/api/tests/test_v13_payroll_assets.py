@@ -509,7 +509,7 @@ class TestValidators:
 
     def test_valid_pan(self):
         from core.validators import validate_pan
-        assert validate_pan("ABCDE1234F") is None
+        assert validate_pan("ABCCE1234F") is None
 
     def test_invalid_pan(self):
         from core.validators import validate_pan
@@ -550,6 +550,6 @@ class TestValidators:
         from core.validators import collect_errors, validate_gstin, validate_pan
         errors = collect_errors(
             gstin=(validate_gstin, "27AAAAA0000A1Z2"),
-            pan=(validate_pan, "ABCDE1234F"),
+            pan=(validate_pan, "ABCCE1234F"),
         )
         assert errors == []

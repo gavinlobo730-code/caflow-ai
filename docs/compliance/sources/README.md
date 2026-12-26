@@ -745,7 +745,8 @@ Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in): sectio
 (`general-clauses-act-1897-sections-6-8-24.txt`). **What it settles:** section 8(1) reads a reference in any enactment to a provision
 that was repealed and re-enacted "with or without modification" as a reference to the provision re-enacted, "unless a different
 intention appears", so the Income-tax Acts' references to section 4(2) and (3) of the Payment of Gratuity Act, 1972 reach section 53
-of the Code on Social Security, 2020 (POST-C-132).
+of the Code on Social Security, 2020 (POST-C-132). Section 9 (`general-clauses-act-1897-section-9.txt`, read 26-12-2026) leaves the
+first day out of a period "from" a day; the thirty days to verify an income-tax return are counted so (POST-A-908).
 
 ### Added to `income-tax/` on 25-12-2026
 Section 3 of the Finance Act 2016 and of the Finance Act 2017, as far as each amends section 2(42A) (the twenty-four months of an unlisted

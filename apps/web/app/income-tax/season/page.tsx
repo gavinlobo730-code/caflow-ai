@@ -4,7 +4,8 @@
  * Filing season — every client's income-tax return for a year, by stage (POST-A-068).
  *
  * A stage is a reading of the records (no return and no computation, a saved computation, then the return's own status up to filed),
- * never a claim: documents received and e-verification are not recorded anywhere, so they are not stages and the page says so.
+ * never a claim: documents received are not recorded anywhere, so that is not a stage and the page says so. A filed return shows whether
+ * its verification is recorded and the days left, in the server's words (POST-A-908).
  * "Run saved computations again" re-runs the inputs a computation was saved with, at today's rates and records; it saves a DRAFT
  * version where the figures differ, moves no return and files nothing, and answers each client it could not run in words.
  * The button is offered to someone who holds `income_tax` compute, the route's own pair. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
@@ -110,6 +111,11 @@ export default function FilingSeasonPage() {
               </button>
             ))}
           </div>
+          {data.filed_without_a_verification > 0 && (
+            <p className="text-xs text-state-attention">
+              {data.filed_without_a_verification} filed {data.filed_without_a_verification === 1 ? "return has" : "returns have"} no verification recorded.
+            </p>
+          )}
           <ul className="text-2xs text-ps-hint list-disc pl-5">
             {data.not_tracked.map((t) => <li key={t}>{t}</li>)}
           </ul>
@@ -171,7 +177,10 @@ export default function FilingSeasonPage() {
                         </td>
                       )}
                       <td className="px-3 py-2 font-medium text-ps-ink">{r.client_name ?? "—"}</td>
-                      <td className="px-3 py-2 text-xs">{r.stage_label}</td>
+                      <td className="px-3 py-2 text-xs">
+                        {r.stage_label}
+                        {r.verification && <span className="block text-3xs text-ps-label" title={r.verification.sentence}>{r.verification.label}</span>}
+                      </td>
                       <td className="px-3 py-2 text-xs">{r.itr_form ?? "—"}</td>
                       <td className="px-3 py-2 text-xs">
                         {r.computation_version == null ? "None saved" : `Version ${r.computation_version}, ${r.computation_status ?? "draft"}`}

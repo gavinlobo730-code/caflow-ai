@@ -57,6 +57,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.pan import is_pan
 from domain.tds.provisions import both
 
 #: IT Act s.203A. Four letters, five digits, one letter — the same shape
@@ -67,7 +68,6 @@ TAN_RE = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
 
 #: IT Act s.139A. Five letters, four digits, one letter — `clients.pan` has
 #: carried this CHECK since migration 001.
-PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 GAP_TAN_MISSING = "deductor_tan_missing"
 GAP_TAN_MALFORMED = "deductor_tan_malformed"
@@ -100,8 +100,9 @@ GAP_MESSAGES: dict[str, str] = {
         "every TDS statement. Record it on the client before computing the "
         "quarter.",
     GAP_PAN_MALFORMED:
-        "The deductor's PAN is not in the form the portal accepts — five "
-        "letters, four digits, one letter (e.g. AABCT1332L).",
+        "The deductor's PAN is not one the portal accepts — five letters "
+        "(the fourth says what the holder is, C for a company), four digits "
+        "from 0001 to 9999, one letter (e.g. AABCT1332L).",
     GAP_NAME_MISSING:
         "This client has no name recorded, which cannot normally happen. The "
         "deductor's name appears on the statement and on every Form 16A "
@@ -194,7 +195,7 @@ def resolve(
         codes.append(GAP_TAN_MALFORMED)
     if not resolved_pan:
         codes.append(GAP_PAN_MISSING)
-    elif not PAN_RE.match(resolved_pan):
+    elif not is_pan(resolved_pan):
         codes.append(GAP_PAN_MALFORMED)
     if not resolved_name:
         codes.append(GAP_NAME_MISSING)

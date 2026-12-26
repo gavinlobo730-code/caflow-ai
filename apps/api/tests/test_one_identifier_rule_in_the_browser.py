@@ -23,14 +23,11 @@ a PAN that is correct, on the first form the product ever shows them.
 identifier". This guard pins it to `core/validators.validate_pan` on the SAME
 inputs, and holds the sweep.
 
-**THE FOURTH CHARACTER'S HOLDER TYPE IS DELIBERATELY NOT TESTED** on either
-side. Rule 114 makes it a status code, so a PAN whose fourth character is
-outside that set cannot exist and the test would be a real strengthening — but
-the full set could not be confirmed here (egress is refused at this
-environment's proxy) and the error direction is UNSAFE: an incomplete set
-refuses a genuine PAN and blocks a client record, where the present behaviour
-merely fails to catch a typo. A test below asserts NEITHER side tests it, so
-adding it to one alone fails rather than drifting.
+**THE FOURTH LETTER AND THE FOUR DIGITS ARE TESTED ON BOTH SIDES SINCE
+26-12-2026** (POST-A-078), when the Department's own FAQs on PAN were read: ten
+letters say what a holder is, and the digits run from 0001 to 9999. Until then
+neither side tested them, because an incomplete set would refuse a genuine PAN.
+The two sides are held to one set below, so adding a letter to one alone fails.
 """
 from __future__ import annotations
 
@@ -135,7 +132,11 @@ _CASES = [
     "AABC19603R",          # a digit where a letter belongs
     "AABCU9603RX",         # trailing junk
     "AABCU960 R",          # an interior space is NOT trimmed away
-    "ABCDE1234F",
+    "ABCDE1234F",          # D says nothing about a holder, so this is nobody's
+    "ABCPE1234F",          # an individual's
+    "AABCU0000R",          # the digits start at 0001
+    "AABCU0001R",
+    *(f"AAA{letter}U9603R" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
 ]
 
 
@@ -166,21 +167,14 @@ def test_the_browser_rule_and_the_server_rule_agree(value: str):
     )
 
 
-def test_neither_side_tests_the_fourth_character():
-    """Rule 114's holder-type code is refused on BOTH sides, together. Adding it
-    to one alone puts them back in disagreement, which is the whole finding."""
-    server = (API / "core" / "validators.py").read_text(encoding="utf-8")
-    browser = PAN_MODULE.read_text(encoding="utf-8")
-    # The set would have to appear as a character class or a list of the status
-    # letters; the marker either side uses is the section it would cite.
-    assert "[ABCFGHJLPT]" not in server and "[ABCFGHJLPT]" not in browser, (
-        "one side now tests the PAN holder-type code and the other does not — "
-        "settle Rule 114's full set and change both, or neither"
-    )
-    assert "Rule 114" in browser, (
-        "lib/identifiers/pan.ts must keep the recorded reason for not testing "
-        "the holder-type code, or the next reader will add it to one side"
-    )
+def test_both_sides_hold_the_same_ten_holder_letters_and_say_the_same_thing():
+    """One set on both sides, and the same sentence, or a CA is told one thing by the box and another by the server."""
+    from domain.pan import HOLDER_KINDS
+
+    said = re.search(r'PAN_HOLDER_LETTERS = "([A-Z]+)"', PAN_MODULE.read_text(encoding="utf-8"))
+    assert said and set(said[1]) == set(HOLDER_KINDS) and len(said[1]) == 10
+    for value in ("ABCDE1234F", "AABCU0000R"):
+        assert _run_ts(PAN_MODULE, "panProblem", value) == validate_pan(value)
 
 
 # ── TAN and DIN, the other two the browser validates ───────────────────────
