@@ -533,6 +533,36 @@ async function openClientForm(env) {
   await page.getByLabel("GSTIN", { exact: true }).fill("27AAPFU0939F1ZV");
 }
 
+/** A client on the list opened with Edit, on its GSTIN: the form then asks the day a registration ended, which Add Client does not (POST-A-851). */
+async function openClientEditForm(env) {
+  const { page, stub } = env;
+  stub.setTable("clients", [{ ...CLIENT_ROW, gstin: "27AAACA1234A1ZK", pan: "AAACA1234A", gst_registration_date: "2019-07-01" }]);
+  stub.route({ method: "PATCH", re: new RegExp(`api/clients/${CLIENT_ID}$`), reply: (_req, body) => ok({ client: { ...CLIENT_ROW, ...JSON.parse(body) } }) });
+  await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
+  await page.getByTitle("Edit client").first().click();
+  await page.locator("#client-gst-registration-end-date").waitFor();
+}
+
+/** GST > GSTR-1 built for a quarter, the first month's Invoice Furnishing Facility prepared, and "Record ... as furnished" open on its one document (POST-A-850). */
+async function openIffFurnished(env) {
+  const { page, stub } = env;
+  await atGstr1(env);
+  stub.route({ method: "POST", re: /api\/gst-workspace\/gstr1\/build$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr1_from_books,
+    period: JSON.parse(raw).period, period_window: { ...GST_ANSWERS.gstr1_from_books.period_window, frequency: "quarterly", months: ["072026", "082026", "092026"] },
+    gstin: GSTIN_OF_THE_CLIENT, payload: { ...GST_ANSWERS.gstr1_from_books.payload, gstin: GSTIN_OF_THE_CLIENT, fp: JSON.parse(raw).period } }) });
+  stub.route({ method: "GET", re: /gst-workspace\/iff\/compute\?/, reply: () => ok({
+    period: "072026", gstin: GSTIN_OF_THE_CLIENT, available: true, month_in_quarter: 1, due_date: "2026-08-13", payload: {}, document_count: 1,
+    cumulative_value_paise: 11800000, cap_paise: 500000000, cap_exceeded: false, excess_paise: 0, not_carried: [], notes: [], furnished: null,
+    documents: [{ key: "invoice:INV-0001", kind: "Invoice", number: "INV-0001", date: "2026-07-10", ctin: "29AABCU9603R1ZJ", value_paise: 11800000 }] }) });
+  stub.route({ method: "POST", re: /gst-workspace\/iff\/furnished$/, reply: () => ok({ id: "iff-1" }) });
+  await page.getByRole("button", { name: "Build GSTR-1", exact: true }).click();
+  await page.getByRole("button", { name: /^Prepare Jul/ }).click();
+  await page.getByRole("button", { name: /as furnished on the portal$/ }).click();
+  await page.locator("#iff-furnished-on-072026").waitFor();
+  await stub.quiet();
+  stub.forgetWrites();
+}
+
 /** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
 function openLoanOrDeposit(kind) {
   return async (env) => {
@@ -675,6 +705,16 @@ async function openItc04Lot(env) {
   await page.getByRole("button", { name: "Record a lot", exact: true }).click();
   await page.getByText("Quantity returned", { exact: true }).waitFor();
   await page.locator("label:has-text('Quantity returned') input").first().fill("2");
+}
+
+/** The same panel with the lot said to have been sold from the job worker's premises, which asks the client's own invoice and its date (POST-C-043). */
+async function openItc04Sold(env) {
+  const { page } = env;
+  await openItc04Lot(env);
+  await page.locator("label:has-text('What happened to the goods') select").selectOption("supplied_from_the_premises");
+  await page.locator("label:has-text('Quantity sold') input").first().fill("2");
+  await page.locator("label:has-text(\"Client's invoice no.\") input").fill("INV-0009");
+  await page.locator("#itc04-came-back-on").fill("12/09/2026");
 }
 
 /** Sales > Quotes, Orders & Challans > Delivery Challans: one job-work challan sent on 1 June 2026 whose goods are not back, so "Mark a whole challan back at once" lists it with a date box
@@ -1297,6 +1337,8 @@ const refusal = (error) => ({ success: false, data: null, error });
  *  tests/test_the_drives_filing_sentences_are_the_servers.py, so a reworded server sentence fails there and not in a browser nobody runs. */
 const inWords = (iso) => `${iso.slice(8)} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const GSTR_BEFORE_PERIOD_SENTENCE = (filed, end) => `A return cannot have been filed on ${inWords(filed)}, before the period it declares ended on ${inWords(end)}.`;
+/** What the doors add for a GSTR-1: GSTN's two exceptions, and what to record for one of them (POST-A-851). A monthly GSTR-3B has neither. */
+const GSTR1_EARLIER_ONLY_FOR = " The portal allows it earlier only for a casual taxable person and for a registration being cancelled. If this is one, record it first: the registration's type on GST > Registrations, or the day the registration ended.";
 /** The MCA door's answer to a filing date before the financial year it declares has ended (routers/mca_workspace.py); an HTTP 200 with success:false. */
 const MCA_BEFORE_YEAR_SENTENCE = "An AOC-4 for FY 2025-26 cannot have been filed before the year ended on 31 Mar 2026. Check the filing date. Nothing was changed.";
 /** What the MCA door says when its insert fails (routers/mca_workspace.py, create_company and create_filing): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
@@ -1367,7 +1409,7 @@ function gstStatusReply(form, periodEnd = "2026-09-30") {
     const b = JSON.parse(raw);
     if (b.status === "submitted") {
       if (!String(b.filed_date ?? "").trim()) return refusal(GSTR_FILED_SENTENCE(form));
-      if (b.filed_date < periodEnd) return refusal(GSTR_BEFORE_PERIOD_SENTENCE(b.filed_date, periodEnd));
+      if (b.filed_date < periodEnd) return refusal(GSTR_BEFORE_PERIOD_SENTENCE(b.filed_date, periodEnd) + (form === "GSTR-1" ? GSTR1_EARLIER_ONLY_FOR : ""));
       // A return recorded as filed is answered with what became of its compliance obligation, in the server's words (gst-answers.json, POST-A-396).
       return ok({ status: b.status, filed_date: b.filed_date, arn: b.arn ?? null,
         compliance_obligation: GST_ANSWERS[form === "GSTR-1" ? "gstr1_submitted_obligation" : "gstr3b_submitted_obligation"][periodEnd === "2026-08-31" ? "082026" : "092026"] });
@@ -2485,6 +2527,18 @@ const EDITORS = [
     save: (p) => p.getByRole("button", { name: "Add Client", exact: true }).last(), write: /api\/clients$/,
   },
   {
+    id: "client-gst-registration-ended", title: "Edit client: the day the GST registration ended", open: openClientEditForm,
+    fields: [{ box: (p) => p.locator("#client-gst-registration-end-date"), label: "GST registration ended on",
+               key: "gst_registration_end_date", full: "31/08/2026", iso: "2026-08-31" }],
+    save: (p) => p.getByRole("button", { name: "Save Changes", exact: true }), write: new RegExp(`api/clients/${CLIENT_ID}$`),
+  },
+  {
+    id: "iff-furnished-on", shortForm: "15/01/2026", title: "GST > GSTR-1, Invoice Furnishing Facility: the day a month was furnished on the portal", open: openIffFurnished,
+    cleared: "Enter the day it was furnished on the portal.",
+    fields: [{ box: (p) => p.locator("#iff-furnished-on-072026"), label: "Furnished on", key: "furnished_on", full: "12/08/2026", iso: "2026-08-12" }],
+    save: (p) => p.getByRole("button", { name: "Record 1 as furnished", exact: true }), write: /gst-workspace\/iff\/furnished$/,
+  },
+  {
     id: "loan", title: "loan form (Loans & Fixed Deposits)", open: openLoanOrDeposit("loan"),
     fields: [
       { box: (p) => p.getByLabel("Disbursement date"), label: "Disbursement date", key: "disbursement_date", full: "15/07/2026", iso: "2026-07-15" },
@@ -2661,6 +2715,11 @@ const EDITORS = [
       { box: (p) => p.locator("#itc04-came-back-on"), label: "Came back on", key: "returned_on", full: "12/09/2026", iso: "2026-09-12" },
       { box: (p) => p.locator("#itc04-challan-date"), label: "Job worker's challan date", key: "job_worker_challan_date", full: "10/09/2026", iso: "2026-09-10" },
     ],
+    save: (p) => p.getByRole("button", { name: "Record this lot", exact: true }), write: /sales-cycle\/challans\/ch-1\/returns$/,
+  },
+  {
+    id: "itc04-sold", shortForm: "15/01/2026", title: "Sales > Challans > FORM GST ITC-04: the client's invoice for goods sold from the job worker's premises", open: openItc04Sold,
+    fields: [{ box: (p) => p.locator("#itc04-invoice-date"), label: "Client's invoice date", key: "supply_invoice_date", full: "11/09/2026", iso: "2026-09-11" }],
     save: (p) => p.getByRole("button", { name: "Record this lot", exact: true }), write: /sales-cycle\/challans\/ch-1\/returns$/,
   },
   {
@@ -4207,11 +4266,11 @@ export const scenarios = [
   // sentence before anything is sent; a date before the period ended is the server's to refuse and its sentence is shown INSIDE the dialog.
   ...[
     { id: "gstr1", name: "GST > GSTR-1 > Mark as Filed", open: openGstr1MarkFiled, box: "#gstr1-filed-date", save: "Confirm Filed", held: true,
-      write: /gst-workspace\/gstr1\/g1-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") },
+      write: /gst-workspace\/gstr1\/g1-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") + GSTR1_EARLIER_ONLY_FOR },
     { id: "gstr3b", name: "GST > GSTR-3B > Mark as Filed", open: openGstr3bMarkFiled, box: "#gstr3b-filed-date", save: "Confirm Filed", held: true,
       write: /gst-workspace\/gstr3b\/g3-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") },
     { id: "client-gstr1", name: "Client GST > GSTR-1 > Mark as filed", open: openClientGstFiling("gstr1"), box: "#gst-mark-filed-date", save: "Record as filed", held: true,
-      write: /gst-workspace\/gstr1\/g1-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") },
+      write: /gst-workspace\/gstr1\/g1-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") + GSTR1_EARLIER_ONLY_FOR },
     { id: "client-gstr3b", name: "Client GST > GSTR-3B > Mark as filed", open: openClientGstFiling("gstr3b"), box: "#gst-mark-filed-date", save: "Record as filed", held: true,
       write: /gst-workspace\/gstr3b\/g3-1\/status$/, before: GSTR_BEFORE_PERIOD_SENTENCE("2026-09-15", "2026-09-30") },
     { id: "tds-return", name: "TDS > Returns > Mark as Filed", open: openTdsReturnMarkFiled, box: "#tds-filing-date", save: "Confirm Filed", held: false,

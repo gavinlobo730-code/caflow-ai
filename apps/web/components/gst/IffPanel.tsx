@@ -29,9 +29,9 @@
  * the CA's choice, and a screen that trimmed the list would show a set that
  * does not match the sales register.
  *
- * Prepare-only. Nothing is transmitted and nothing is stored: the facility has
- * no row of its own, because `gstr1_returns` is keyed on (client, period,
- * gstin) and a month of a quarter is not a return period.
+ * Prepare-only. Nothing is transmitted. What the CA furnished on the portal is
+ * recorded beside it (`IffFurnishedRecord`, POST-A-850), so the quarter's file
+ * leaves those documents out.
  */
 "use client";
 
@@ -41,6 +41,7 @@ import { api, type IffWorking } from "@/lib/api";
 import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import { objectOrNull } from "@/lib/api/shape";
+import { IffFurnishedRecord } from "@/components/gst/IffFurnishedRecord";
 import { formatDate } from "@/lib/dates/format";
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
@@ -69,9 +70,11 @@ export interface IffPanelProps {
   /** False for a monthly filer, where the facility does not arise. */
   isQuarter: boolean;
   gstin?: string;
+  /** Called after a month is recorded as furnished or taken back: the quarter's file has changed. */
+  onFurnishedChanged?: () => void;
 }
 
-export function IffPanel({ clientId, months: windowMonths, isQuarter, gstin }: IffPanelProps) {
+export function IffPanel({ clientId, months: windowMonths, isQuarter, gstin, onFurnishedChanged }: IffPanelProps) {
   // Only the FIRST TWO. The third month's documents are in the quarterly
   // return itself, and `build_iff` refuses it on the server as well.
   const months = (windowMonths ?? []).slice(0, 2);
@@ -194,6 +197,16 @@ export function IffPanel({ clientId, months: windowMonths, isQuarter, gstin }: I
             }))}
             tone="withheld"
             title="Not carried by this facility"
+          />
+
+          <IffFurnishedRecord
+            key={data.period}
+            clientId={clientId}
+            period={data.period}
+            gstin={gstin}
+            documents={data.documents ?? []}
+            furnished={data.furnished ?? null}
+            onChanged={onFurnishedChanged ?? load}
           />
 
           {notes.length > 0 && (

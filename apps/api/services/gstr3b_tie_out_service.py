@@ -128,9 +128,10 @@ def _build(db, firm_id: str, client_id: str, gstin: str, *, window: Any,
     gaps: list[str] = [tie.NOT_HELD]
     if window.is_quarter:
         gaps.append(
-            "A quarterly (QRMP) registration may also have furnished an IFF "
-            "for the first two months; it is not held, and the portal fills "
-            "Table 3.1 from it too.")
+            "A quarterly registration may have furnished the first two months "
+            "through the Invoice Furnishing Facility, and the portal fills "
+            "Table 3.1 from that and from the GSTR-1 together. The GSTR-1 kept "
+            "here is the whole quarter's, so the comparison counts both.")
     if filed.amendment_sections:
         gaps.append(
             "The filed GSTR-1 also carries amendments ("

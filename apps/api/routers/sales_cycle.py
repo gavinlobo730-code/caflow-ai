@@ -94,6 +94,7 @@ def vocabulary(current_user: dict = Depends(rbac("invoice", "read"))):
         ],
         "not_a_tax_invoice": oc.NOT_A_TAX_INVOICE,
         "no_tax_on_a_non_supply": dc.NO_TAX_ON_A_NON_SUPPLY,
+        "job_work_keeps_the_rate": dc.JOB_WORK_KEEPS_THE_RATE,
         "job_work_exclusion": dc.JOB_WORK_EXCLUSION,
         "rule_55_5_steps": list(dc.RULE_55_5_STEPS),
         "copies": [{"copy": c, "legend": legend} for c, legend in dc.COPIES],
@@ -346,7 +347,8 @@ def record_challan_return(
     payload: ChallanReturnIn,
     current_user: dict = Depends(rbac("invoice", "write")),
 ):
-    """Record goods coming back from a job worker, in whole or in part (GST-30).
+    """Record a lot of goods sent for job work: back from the job worker, back from another one, or supplied from a job worker's premises
+    on the client's own invoice (GST-30, POST-C-043).
 
     Recorded against the challan LINE the goods were sent on. Over-return is
     refused, never clamped, and lost or wasted quantity is recorded but is NEVER

@@ -11,7 +11,7 @@ import { gstinProblem } from "@/lib/gst/gstin";
 import { panProblem } from "@/lib/identifiers/pan";
 // The values `clients.entity_type` may hold: one list, shared with the sign-up's firm profile (lib/clients/entityTypes.ts).
 import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
-import { DateInput } from "@/components/ui/date-input";
+import { MainGstRegistrationFields } from "@/components/MainGstRegistrationFields";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 
 // THE CANONICAL LIST, not a fifth copy. This held 31 of the 36 live codes —
@@ -34,7 +34,8 @@ const EMPTY: CreateClientInput = {
   client_name: "", entity_type: "Proprietorship", pan: "",
   gstin: "", mobile: "", email: "", city: "", state: "Maharashtra",
   state_code: "27", pincode: "", address_line1: "",
-  gst_filing_frequency: "monthly", gst_advance_tax_applicable: false, gst_registration_date: "", notes: "",
+  gst_filing_frequency: "monthly", gst_advance_tax_applicable: false, gst_registration_date: "", gst_registration_end_date: "",
+  gst_registration_type: "regular", composition_category: "", notes: "",
 };
 
 export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
@@ -61,6 +62,9 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
         gst_advance_tax_applicable: Boolean(
           (editClient as { gst_advance_tax_applicable?: boolean | null }).gst_advance_tax_applicable),
         gst_registration_date: editClient.gst_registration_date ?? "",
+        gst_registration_end_date: editClient.gst_registration_end_date ?? "",
+        gst_registration_type: editClient.gst_registration_type ?? undefined,
+        composition_category: editClient.composition_category ?? "",
         notes: editClient.notes ?? "",
       });
     } else {
@@ -114,6 +118,11 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
       ...form,
       gst_registration_date: form.gst_registration_date
         || (editClient?.gst_registration_date ? null : undefined),
+      gst_registration_end_date: form.gst_registration_end_date
+        || (editClient?.gst_registration_end_date ? null : undefined),
+      // A section 10 rate means something on a composition registration only, so any other type takes a recorded one away.
+      composition_category: (form.gst_registration_type === "composition" && form.composition_category)
+        || (editClient?.composition_category ? null : undefined),
     };
 
     setSaving(true);
@@ -228,18 +237,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           </div>
 
           {form.gstin?.trim() ? (
-            <div>
-              <label htmlFor="client-gst-registration-date" className="block text-xs font-medium text-ps-body mb-1">
-                GST registration effective from (optional)
-              </label>
-              <DateInput id="client-gst-registration-date" aria-label="GST registration effective from"
-                value={form.gst_registration_date ?? ""}
-                onChange={(v) => set("gst_registration_date", v)}
-                onStateChange={dates.watch("gst_registration_date", "GST registration effective from")} />
-              <p className="mt-1 text-xs text-ps-label">
-                No GST return is put on the calendar for a month that ended before this day. Left blank, the whole year is.
-              </p>
-            </div>
+            <MainGstRegistrationFields form={form} set={set} watch={dates.watch} editing={Boolean(editClient)} />
           ) : null}
 
           {/* Contact */}

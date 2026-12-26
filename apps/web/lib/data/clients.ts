@@ -40,6 +40,12 @@ export type CreateClientInput = {
   /** The day the primary GST registration took effect (YYYY-MM-DD). The compliance calendar owes no GST return for a month
    *  that ended before it (POST-A-663). "" or absent is not recorded; null on an edit takes a recorded date away. */
   gst_registration_date?: string | null;
+  /** The day it ended, where it was cancelled or surrendered (POST-A-851). Same clearing rule. */
+  gst_registration_end_date?: string | null;
+  /** What the main GSTIN is under CGST s.25 (regular, composition, casual, ...); the server's list is the only one. Absent leaves it as it is. */
+  gst_registration_type?: string;
+  /** Which s.10 rate a composition registration pays; null on an edit takes a recorded one away. */
+  composition_category?: string | null;
   notes?: string;
 };
 

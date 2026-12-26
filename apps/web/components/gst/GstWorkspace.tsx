@@ -14,8 +14,10 @@ import { gstPeriodLabel } from "@/lib/gst/period";
 import { Gstr1Findings } from "@/components/gst/Gstr1Findings";
 import { Gstr1Amendments } from "@/components/gst/Gstr1Amendments";
 import { IffPanel } from "@/components/gst/IffPanel";
+import { IffLeftOut } from "@/components/gst/IffFurnishedRecord";
 import { Gstr3bFindings } from "@/components/gst/Gstr3bFindings";
 import { Gstr3bCreditLedger } from "@/components/gst/Gstr3bCreditLedger";
+import { Gstr3bPortalStatements } from "@/components/gst/Gstr3bPortalStatements";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 import { withRegistration } from "@/lib/gst/registrationChoice";
 import { CashInLedgerBoxes } from "@/components/gst/CashInLedgerBoxes";
@@ -26,7 +28,7 @@ import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateFili
 import type { ValidationError, PayloadGap, Table13Coverage } from "@/lib/data/gst";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
-import type { CreditLedgerBlock } from "@/lib/api";
+import type { CreditLedgerBlock, IffQuarterFile, PortalStatementBlock } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -669,6 +671,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                     same component the firm-level /gst/gstr1 page renders, so a
                     file never carries amendments nobody was told about. */}
                 <Gstr1Amendments block={computeResult.amendments as GSTR1AmendmentsBlock | undefined} />
+                <IffLeftOut file={computeResult.iff_furnished as IffQuarterFile | null | undefined} />
                 {/* THE INVOICE FURNISHING FACILITY (GST-11). This return's own
                     caveats already say the two interim months' customers are
                     waiting on it — `return_period.IFF_AVAILABLE` — and the
@@ -684,6 +687,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                       months={w?.months ?? []}
                       isQuarter={w?.frequency === "quarterly"}
                       gstin={(computeResult.gstin as string) || undefined}
+                      onFurnishedChanged={computeFromBooks}
                     />
                   );
                 })()}
@@ -1324,6 +1328,13 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   period={computeResult.period as string}
                   gstin={computeResult.gstin as string | undefined}
                   ledger={computeResult.credit_ledger as CreditLedgerBlock | undefined}
+                  onChanged={computeFromBooks}
+                />
+                <Gstr3bPortalStatements
+                  clientId={clientId}
+                  period={computeResult.period as string}
+                  gstin={computeResult.gstin as string | undefined}
+                  statements={computeResult.portal_statements as PortalStatementBlock[] | undefined}
                   onChanged={computeFromBooks}
                 />
                 {/* THE THREE PARTS OF THE RETURN'S FACE THAT ARE NOT FIGURES.

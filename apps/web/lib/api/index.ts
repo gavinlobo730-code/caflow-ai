@@ -1824,6 +1824,9 @@ export type GSTR1AmendmentsReport = {
 
 export type GSTR1WithAmendments = {
   payload?: Record<string, unknown>;
+  /** What is uploaded: `payload` less what a quarterly filer furnished early (POST-A-850). */
+  file_payload?: Record<string, unknown>;
+  iff_furnished?: IffQuarterFile | null;
   amendments?: {
     sections: string[];
     counts: Record<string, number>;
@@ -3373,6 +3376,22 @@ export type BillOfEntryAuthorities = {
  *  `available` is false for the THIRD month of a quarter, which has no
  *  facility because its documents are in the quarterly GSTR-1 itself — a
  *  refusal with a sentence, not an error. */
+/** POST-A-850 — one document of a month's facility, named by the key it is recorded by. */
+export interface IffDocument { key: string; kind: string; number: string; date: string; ctin: string; value_paise: number }
+/** A month recorded as furnished through the facility. */
+export interface IffFurnishedMonth {
+  id: string; period: string; furnished_on: string; arn: string | null; note: string | null; document_count: number; value_paise: number;
+  /** Said where the day recorded is after the facility's own last day. */
+  notice: string | null;
+}
+/** What a quarter's GSTR-1 file leaves out because the facility already furnished it (CGST Rule 59(3)). */
+export interface IffQuarterFile {
+  months: IffFurnishedMonth[];
+  left_out: (IffDocument & { furnished_for: string })[];
+  changed_since: { reference_no: string; kind: string; furnished_for: string; reason: string }[];
+  taxable_left_out_paise: number; tax_left_out_paise: number; taxable_in_file_paise: number; tax_in_file_paise: number;
+}
+
 export type IffWorking = {
   period: string;
   gstin?: string;
@@ -3401,6 +3420,8 @@ export type IffWorking = {
    *  single document held out of one, which carries a `reference_no` too. */
   not_carried: { section: string; reason: string; reference_no?: string }[];
   notes: string[];
+  documents?: IffDocument[];
+  furnished?: IffFurnishedMonth | null;
   verified?: boolean;
 };
 
@@ -4966,6 +4987,7 @@ export interface SalesCycleVocabulary {
   goods_kinds: { value: string; label: string }[];
   not_a_tax_invoice: string;
   no_tax_on_a_non_supply: string;
+  job_work_keeps_the_rate?: string;
   job_work_exclusion: string;
   rule_55_5_steps: string[];
   copies: { copy: string; legend: string }[];
@@ -5280,6 +5302,8 @@ export interface Itc04Window {
   due_date: string;
   table_4_rows?: number;
   table_5a_rows?: number;
+  table_5b_rows?: number;
+  table_5c_rows?: number;
 }
 
 export interface Itc04Reading {
@@ -5316,7 +5340,8 @@ export interface Itc04Table4Row {
   sgst_rate: string;
 }
 
-export interface Itc04Table5aRow {
+/** One row of Table 5: 5A, 5B and 5C have the same shape. `job_worker` is the one the row is about, which on 5B is not the one the goods were sent to. */
+export interface Itc04Table5Row {
   /** The lot's own id, which a retraction names; null for a row derived from a whole-challan return (POST-A-418). */
   lot_id?: string | null;
   challan_id: string;
@@ -5326,6 +5351,9 @@ export interface Itc04Table5aRow {
   original_challan_date: string;
   job_worker_challan_no: string | null;
   job_worker_challan_date: string | null;
+  /** The client's own invoice, on a Table 5C row (goods supplied from the job worker's premises). */
+  supply_invoice_no: string | null;
+  supply_invoice_date: string | null;
   nature_of_job_work: string | null;
   returned_on: string;
   description: string | null;
@@ -5347,12 +5375,35 @@ export interface Itc04Balance {
     uqc: string | null;
     sent: string;
     returned: string;
+    supplied: string;
     lost_or_wasted: string;
     outstanding: string;
     taxable_value_at_stake_paise: number;
   }[];
   taxable_value_at_stake_paise: number;
   clock: DeemedSupplyClock;
+}
+
+export interface Itc04Table5 { title: string; rows: Itc04Table5Row[]; count: number; gaps: Itc04Gap[] }
+
+/** Goods on one challan that CGST s.143(3)/(4) treat as supplied on the day they were sent out, with the tax and interest worked by the server. */
+export interface Itc04DeemedSupply {
+  challan_id: string;
+  challan_no: string | null;
+  supplied_on: string;
+  last_day_of_the_period: string;
+  job_worker: Itc04JobWorker;
+  lines: { challan_line_id: string; description: string | null; uqc: string | null; quantity: string;
+           taxable_value_paise: number; gst_rate: string; rate_not_held: boolean }[];
+  taxable_value_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  igst_paise: number;
+  tax_paise: number;
+  interest_paise: number;
+  interest_days: number;
+  interest_note: string;
+  gaps: string[];
 }
 
 export interface Itc04Statement {
@@ -5375,10 +5426,10 @@ export interface Itc04Statement {
   selected_window: Itc04Window | null;
   table_4: { title: string; rows: Itc04Table4Row[]; count: number;
              taxable_value_paise: number; gaps: Itc04Gap[] } | null;
-  table_5a: { title: string; rows: Itc04Table5aRow[]; count: number;
-              gaps: Itc04Gap[] } | null;
-  table_5b: { derived: boolean; reason: string };
-  table_5c: { derived: boolean; reason: string };
+  table_5a: Itc04Table5 | null;
+  table_5b: Itc04Table5 | null;
+  table_5c: Itc04Table5 | null;
+  deemed_supplies: Itc04DeemedSupply[];
   outstanding: Itc04Balance[];
   gaps: string[];
   nothing_is_filed: boolean;
@@ -5397,8 +5448,17 @@ export interface ChallanReturnBody {
   job_worker_challan_no?: string | null;
   job_worker_challan_date?: string | null;
   nature_of_job_work?: string | null;
+  lot_kind?: LotKind;
+  other_worker_name?: string | null;
+  other_worker_gstin?: string | null;
+  other_worker_state_code?: string | null;
+  supply_invoice_no?: string | null;
+  supply_invoice_date?: string | null;
   notes?: string | null;
 }
+
+/** Which part of ITC-04's Table 5 a lot belongs in: 5A, 5B or 5C. */
+export type LotKind = "back_from_the_same_worker" | "back_from_another_worker" | "supplied_from_the_premises";
 
 export interface OrderOpenLine {
   order_line_id: string;
@@ -5660,6 +5720,23 @@ export interface CreditLedgerOpeningWrite {
   gstin?: string;
   igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number;
   note?: string;
+}
+
+/** POST-C-031 — one of the portal's two running statements as a GSTR-3B's period opens, every figure and sentence the server's
+ *  (`domain/gst/portal_statements.py`). `opening` and `closing` are null while the balance is not known: not recorded, never nil. */
+export type PortalStatementName = "credit_reclaim" | "reverse_charge";
+export interface PortalStatementFigures {
+  igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number; total_paise: number;
+}
+export interface PortalStatementBlock {
+  statement: PortalStatementName; name: string; where: string; adds_label: string; uses_label: string;
+  source: "recorded" | "carried" | "not_recorded" | "unreadable"; known: boolean; provisional_periods: string[]; sentence: string;
+  opening: PortalStatementFigures | null; adds: PortalStatementFigures; uses: PortalStatementFigures; closing: PortalStatementFigures | null;
+  short_by: PortalStatementFigures | null; recorded_here: boolean; note: string | null;
+}
+export interface PortalStatementWrite {
+  client_id: string; period: string; gstin?: string; statement: PortalStatementName;
+  igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number; note?: string;
 }
 
 /** The upload pack for one annual MCA form, as `domain/mca/annual_filing_pack` serves it. */
@@ -9612,6 +9689,16 @@ export const api = {
 
   /** gst-06 — the opening balance of the electronic credit ledger, keyed from the
    *  portal. It is an INPUT to the GSTR-3B set-off: nothing is posted or filed. */
+  gstPortalStatements: {
+    record: (body: PortalStatementWrite) =>
+      request<ApiResp<{ gstin: string; statement: PortalStatementName }>>(
+        "/api/gst-workspace/portal-statements/opening", { method: "PUT", body: JSON.stringify(body) }),
+    forget: (clientId: string, period: string, statement: PortalStatementName, gstin?: string) => {
+      const q = new URLSearchParams({ client_id: clientId, period, statement });
+      if (gstin) q.set("gstin", gstin);
+      return request<ApiResp<{ removed: boolean }>>(`/api/gst-workspace/portal-statements/opening?${q}`, { method: "DELETE" });
+    },
+  },
   gstCreditLedger: {
     opening: (clientId: string, period: string, gstin?: string) => {
       const q = new URLSearchParams({ client_id: clientId, period });
@@ -9688,6 +9775,12 @@ export const api = {
       if (gstin) q.set("gstin", gstin);
       return request<ApiResp<IffWorking>>(`/api/gst-workspace/iff/compute?${q}`);
     },
+    recordFurnished: (body: { client_id: string; period: string; gstin?: string; furnished_on: string; arn?: string; documents: string[] }) =>
+      request<ApiResp<{ furnished: IffFurnishedMonth }>>(
+        "/api/gst-workspace/iff/furnished", { method: "POST", body: JSON.stringify(body) }),
+    takeBackFurnished: (recordId: string, reason: string) =>
+      request<ApiResp<{ id: string }>>(
+        `/api/gst-workspace/iff/furnished/${recordId}/take-back`, { method: "POST", body: JSON.stringify({ reason }) }),
   },
 
   /** FORM GST CMP-08 for one quarter — a COMPOSITION registration's flat-rate

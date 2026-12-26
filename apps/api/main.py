@@ -659,6 +659,10 @@ app.include_router(price_lists_router, dependencies=_STAFF)
 # `client_id` is required on every route, so the mount guard sees it.
 from routers.gst_credit_ledger import router as gst_credit_ledger_router
 app.include_router(gst_credit_ledger_router, dependencies=_STAFF)
+from routers.gst_portal_statements import router as gst_portal_statements_router
+app.include_router(gst_portal_statements_router, dependencies=_STAFF)
+from routers.gst_iff import router as gst_iff_router
+app.include_router(gst_iff_router, dependencies=_STAFF)
 
 # PRE-B-002 — a scheduled report the daily run PREPARED is listed, opened, sent when a person presses Send, or put aside. Nothing in it
 # runs by itself; each route that names a run asks whether the caller reaches the run's client.

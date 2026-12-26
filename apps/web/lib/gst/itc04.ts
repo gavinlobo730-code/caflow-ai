@@ -22,7 +22,7 @@
  *   * A LOT IS NOT THE WHOLE CHALLAN. Returning part of a line moves nothing
  *     about the day the goods left; the wording says what is LEFT.
  */
-import type { ChallanReturnBody, DeemedSupplyClock } from "@/lib/api";
+import type { ChallanReturnBody, DeemedSupplyClock, LotKind } from "@/lib/api";
 import { parseQuantity } from "../money/rupeeInput.ts";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -56,7 +56,20 @@ export function clockTone(c: DeemedSupplyClock): "problem" | "attention" | "neut
   return "neutral";
 }
 
+/** What a lot can say about the goods, in the order it is offered. */
+export const LOT_KINDS: { value: LotKind; label: string }[] = [
+  { value: "back_from_the_same_worker", label: "Came back from this job worker" },
+  { value: "back_from_another_worker", label: "Came back from another job worker" },
+  { value: "supplied_from_the_premises", label: "Sold from the job worker's premises" },
+];
+
 export interface LotForm {
+  lot_kind: LotKind;
+  other_worker_name: string;
+  other_worker_gstin: string;
+  other_worker_state_code: string;
+  supply_invoice_no: string;
+  supply_invoice_date: string;
   returned_on: string;
   returned: string;
   wasted: string;
@@ -66,6 +79,8 @@ export interface LotForm {
 }
 
 export const BLANK_LOT: LotForm = {
+  lot_kind: "back_from_the_same_worker", other_worker_name: "", other_worker_gstin: "",
+  other_worker_state_code: "", supply_invoice_no: "", supply_invoice_date: "",
   returned_on: "", returned: "", wasted: "", job_worker_challan_no: "",
   job_worker_challan_date: "", nature_of_job_work: "",
 };
@@ -78,7 +93,8 @@ export type LotResult =
  *  Blank quantities are nil — a lot may be waste alone, or goods alone — but a
  *  quantity that is not a quantity is refused, never coerced. */
 export function lotBody(clientId: string, challanLineId: string, f: LotForm): LotResult {
-  if (!f.returned_on) return { ok: false, error: "Give the date the goods came back." };
+  const sold = f.lot_kind === "supplied_from_the_premises";
+  if (!f.returned_on) return { ok: false, error: sold ? "Give the date the goods were sold." : "Give the date the goods came back." };
   const returned = f.returned.trim() === "" ? 0 : parseQuantity(f.returned);
   const wasted = f.wasted.trim() === "" ? 0 : parseQuantity(f.wasted);
   if (returned === null) {
@@ -91,8 +107,10 @@ export function lotBody(clientId: string, challanLineId: string, f: LotForm): Lo
     return { ok: false, error: "A quantity cannot be negative." };
   }
   if (returned === 0 && wasted === 0) {
-    return { ok: false, error: "Give the quantity that came back, or the quantity lost or wasted." };
+    return { ok: false, error: `Give the quantity that ${sold ? "was sold" : "came back"}, or the quantity lost or wasted.` };
   }
+  // Which particulars each kind needs is the server's to refuse; what a switched-away-from kind left in a box is not sent.
+  const another = f.lot_kind === "back_from_another_worker";
   return {
     ok: true,
     body: {
@@ -101,9 +119,15 @@ export function lotBody(clientId: string, challanLineId: string, f: LotForm): Lo
       returned_on: f.returned_on,
       quantity_returned: returned,
       quantity_lost_or_wasted: wasted,
-      job_worker_challan_no: f.job_worker_challan_no.trim() || null,
-      job_worker_challan_date: f.job_worker_challan_date || null,
+      job_worker_challan_no: sold ? null : f.job_worker_challan_no.trim() || null,
+      job_worker_challan_date: sold ? null : f.job_worker_challan_date || null,
       nature_of_job_work: f.nature_of_job_work.trim() || null,
+      lot_kind: f.lot_kind,
+      other_worker_name: another ? f.other_worker_name.trim() || null : null,
+      other_worker_gstin: another ? f.other_worker_gstin.trim() || null : null,
+      other_worker_state_code: another ? f.other_worker_state_code || null : null,
+      supply_invoice_no: sold ? f.supply_invoice_no.trim() || null : null,
+      supply_invoice_date: sold ? f.supply_invoice_date || null : null,
     },
   };
 }

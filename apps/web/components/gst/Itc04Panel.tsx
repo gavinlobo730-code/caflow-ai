@@ -35,11 +35,13 @@ import {
   api,
   type DeemedSupplyClock,
   type Itc04Balance,
+  type Itc04DeemedSupply,
   type Itc04Gap,
   type Itc04Reading,
   type Itc04Statement,
   type Itc04Table4Row,
-  type Itc04Table5aRow,
+  type Itc04Table5,
+  type Itc04Table5Row,
   type Itc04Window,
 } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
@@ -47,7 +49,8 @@ import { Button } from "@/components/ui/button";
 import { YearPicker } from "@/components/ui/year-picker";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatPaise } from "@/lib/money/format";
-import { BLANK_LOT, clockText, clockTone, lotBody, type LotForm } from "@/lib/gst/itc04";
+import { BLANK_LOT, LOT_KINDS, clockText, clockTone, lotBody, type LotForm } from "@/lib/gst/itc04";
+import { StateLookup } from "@/components/lookups/StateLookup";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
@@ -213,9 +216,14 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
   const period = objectOrNull<Itc04Statement["period"]>(st?.period);
   const sel = objectOrNull<NonNullable<Itc04Statement["selected_window"]>>(st?.selected_window);
   const t4 = objectOrNull<NonNullable<Itc04Statement["table_4"]>>(st?.table_4);
-  const t5 = objectOrNull<NonNullable<Itc04Statement["table_5a"]>>(st?.table_5a);
-  const t5b = objectOrNull<Itc04Statement["table_5b"]>(st?.table_5b);
-  const t5c = objectOrNull<Itc04Statement["table_5c"]>(st?.table_5c);
+  // Table 5's three parts, each drawn the same way: back from the job worker, back from another one, and sold from a job worker's premises.
+  const parts = [
+    { part: "5a", table: objectOrNull<Itc04Table5>(st?.table_5a), none: "No goods came back in this window." },
+    { part: "5b", table: objectOrNull<Itc04Table5>(st?.table_5b), none: "No goods came back from another job worker in this window." },
+    { part: "5c", table: objectOrNull<Itc04Table5>(st?.table_5c), none: "No goods were sold from a job worker's premises in this window." },
+  ];
+  const deemed = arrayOrEmpty<Itc04DeemedSupply>(st?.deemed_supplies);
+  const soldLot = lot.lot_kind === "supplied_from_the_premises";
 
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden">
@@ -284,6 +292,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                       <span className="block font-medium text-ps-ink">{w.label}</span>
                       <span className="block text-ps-label">
                         due {formatDate(w.due_date)} · {w.table_4_rows ?? 0} sent · {w.table_5a_rows ?? 0} returned
+                        {w.table_5b_rows ? ` · ${w.table_5b_rows} from another worker` : ""}{w.table_5c_rows ? ` · ${w.table_5c_rows} sold` : ""}
                       </span>
                     </button>
                   ))}
@@ -292,7 +301,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
             ))}
           </div>
 
-          {sel && t4 && t5 && (
+          {sel && t4 && (
             <div className="px-5 py-3 border-b border-ps-border space-y-4">
               <p className="text-xs text-ps-label">
                 {sel.label} · {sel.start} to {sel.end}
@@ -353,19 +362,21 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                 ))}
               </div>
 
-              <div>
+              {parts.map(({ part, table: t5, none }) => t5 && (
+              <div key={part}>
                 <h4 className="text-sm font-semibold text-ps-ink">{t5.title}</h4>
-                {arrayOrEmpty<Itc04Table5aRow>(t5.rows).length === 0
-                  ? <p className="text-xs text-ps-hint mt-1">No goods came back in this window.</p>
+                {arrayOrEmpty<Itc04Table5Row>(t5.rows).length === 0
+                  ? <p className="text-xs text-ps-hint mt-1">{none}</p>
                   : (
                     <div className="overflow-x-auto mt-1">
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                             <th className="text-left font-medium py-1 pr-3">Original challan</th>
-                            <th className="text-left font-medium py-1 pr-3">Job worker&apos;s challan</th>
+                            {part !== "5a" && <th className="text-left font-medium py-1 pr-3">Job worker</th>}
+                            <th className="text-left font-medium py-1 pr-3">{part === "5c" ? "Client's invoice" : <>Job worker&apos;s challan</>}</th>
                             <th className="text-left font-medium py-1 pr-3">Nature of work</th>
-                            <th className="text-left font-medium py-1 pr-3">Came back</th>
+                            <th className="text-left font-medium py-1 pr-3">{part === "5c" ? "Sold" : "Came back"}</th>
                             <th className="text-left font-medium py-1 pr-3">Description</th>
                             <th className="text-right font-medium py-1 pr-3">Quantity</th>
                             <th className="text-right font-medium py-1 pr-3">Lost / wasted</th>
@@ -373,12 +384,22 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                           </tr>
                         </thead>
                         <tbody>
-                          {arrayOrEmpty<Itc04Table5aRow>(t5.rows).map((r, i) => (
+                          {arrayOrEmpty<Itc04Table5Row>(t5.rows).map((r, i) => (
                             <tr key={`${r.challan_line_id}-${r.returned_on}-${i}`}
                                 className="border-b border-ps-border last:border-0 align-top">
                               <td className="py-1 pr-3 text-ps-body">{r.original_challan_no} · {formatDate(r.original_challan_date)}</td>
+                              {part !== "5a" && (
+                                <td className="py-1 pr-3 text-ps-body">
+                                  {r.job_worker?.name || "—"}
+                                  <span className="block text-ps-hint">
+                                    {r.job_worker?.gstin || (r.job_worker?.state_code ? `State ${r.job_worker.state_code}` : "not identified")}
+                                  </span>
+                                </td>
+                              )}
                               <td className="py-1 pr-3 text-ps-body">
-                                {r.job_worker_challan_no
+                                {part === "5c"
+                                  ? `${r.supply_invoice_no ?? "not recorded"}${r.supply_invoice_date ? ` · ${formatDate(r.supply_invoice_date)}` : ""}`
+                                  : r.job_worker_challan_no
                                   ? `${r.job_worker_challan_no}${r.job_worker_challan_date ? ` · ${formatDate(r.job_worker_challan_date)}` : ""}`
                                   : "not recorded"}
                               </td>
@@ -413,12 +434,12 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                     </div>
                   )}
                 {retractFor && (() => {
-                  const row = arrayOrEmpty<Itc04Table5aRow>(t5.rows).find((x) => x.lot_id === retractFor);
+                  const row = arrayOrEmpty<Itc04Table5Row>(t5.rows).find((x) => x.lot_id === retractFor);
                   if (!row) return null;
                   return (
                     <div className="mt-2 rounded border border-ps-border p-3 text-xs space-y-2" role="group" aria-label="Retract this lot">
                       <p className="text-ps-body">
-                        Retract the lot of {row.quantity} {row.uqc ?? ""} of {row.description} that came back on {formatDate(row.returned_on)} on challan {row.original_challan_no}.
+                        Retract the lot of {row.quantity} {row.uqc ?? ""} of {row.description} that {part === "5c" ? "was sold" : "came back"} on {formatDate(row.returned_on)} on challan {row.original_challan_no}.
                         The lot is kept, with your name, today&apos;s date and the reason, and stops counting here and against the challan. This statement is prepared here and furnished on the GST portal by the principal:
                         if this period&apos;s ITC-04 has already been furnished, the correction has to be made on the portal as well, which the product does not do and does not know about.
                       </p>
@@ -443,17 +464,67 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                   </p>
                 ))}
               </div>
-
-              <p className="text-xs text-ps-hint">{t5b?.reason}</p>
-              <p className="text-xs text-ps-hint">{t5c?.reason}</p>
+              ))}
             </div>
           )}
+
+          {/* s.143(3)/(4) with Rule 45(4): goods that were not back, and not sold, in time. Every figure is the server's. */}
+          {deemed.length > 0 && (
+            <div className="px-5 py-3 border-b border-ps-border">
+              <h4 className="text-sm font-semibold text-ps-ink">Not back in time: tax is due on these</h4>
+              <p className="text-xs text-ps-label">
+                On the challans sent or returned in this year, or still out. The law treats these goods as supplied to the job worker on the day they were sent.
+              </p>
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs mt-2">
+                  <thead>
+                    <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
+                      <th className="text-left font-medium py-1 pr-3">Challan</th>
+                      <th className="text-left font-medium py-1 pr-3">Had to be back by</th>
+                      <th className="text-left font-medium py-1 pr-3">Goods</th>
+                      <th className="text-right font-medium py-1 pr-3">Taxable value</th>
+                      <th className="text-right font-medium py-1 pr-3">CGST</th>
+                      <th className="text-right font-medium py-1 pr-3">SGST</th>
+                      <th className="text-right font-medium py-1 pr-3">IGST</th>
+                      <th className="text-right font-medium py-1">Interest to date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deemed.map((d) => (
+                      <tr key={d.challan_id} className="border-b border-ps-border last:border-0 align-top">
+                        <td className="py-1 pr-3 text-ps-body">{d.challan_no} · {formatDate(d.supplied_on)}</td>
+                        <td className="py-1 pr-3 text-ps-body">{formatDate(d.last_day_of_the_period)}</td>
+                        <td className="py-1 pr-3 text-ps-body">
+                          {arrayOrEmpty<Itc04DeemedSupply["lines"][number]>(d.lines).map((l) => (
+                            <span key={l.challan_line_id} className="block">
+                              {l.quantity} {l.uqc ?? ""} {l.description} · {l.rate_not_held ? "GST rate not held" : `${l.gst_rate}%`}
+                            </span>
+                          ))}
+                        </td>
+                        <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.taxable_value_paise)}</td>
+                        <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.cgst_paise)}</td>
+                        <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.sgst_paise)}</td>
+                        <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.igst_paise)}</td>
+                        <td className="py-1 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.interest_paise)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {deemed.map((d) => (
+                <p key={d.challan_id} className="text-xs text-ps-hint mt-1">
+                  {d.challan_no}: {[...arrayOrEmpty<string>(d.gaps), d.interest_note].join(" ")}
+                </p>
+              ))}
+            </div>
+          )}
+
 
           {/* WHAT IS STILL WITH THE JOB WORKER, and the s.143 date for it. */}
           <div className="px-5 py-3 border-b border-ps-border">
             <h4 className="text-sm font-semibold text-ps-ink">Still with the job worker</h4>
             <p className="text-xs text-ps-label">
-              As at {formatDate(st.as_of)}. A lot coming back reduces what is left; it does not move the
+              As at {formatDate(st.as_of)}. A lot coming back, or sold from the job worker&apos;s premises, reduces what is left; it does not move the
               day the goods were sent out, which is the day s.143(3) deems them supplied.
             </p>
             {owed.length === 0 && !failed && (
@@ -476,6 +547,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                           <th className="text-left font-medium py-1 pr-3">Line</th>
                           <th className="text-right font-medium py-1 pr-3">Sent</th>
                           <th className="text-right font-medium py-1 pr-3">Back</th>
+                          <th className="text-right font-medium py-1 pr-3">Sold</th>
                           <th className="text-right font-medium py-1 pr-3">Lost / wasted</th>
                           <th className="text-right font-medium py-1 pr-3">Outstanding</th>
                           <th className="text-right font-medium py-1 pr-3">Taxable value at stake</th>
@@ -488,6 +560,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                             <td className="py-1 pr-3 text-ps-body">{l.description}</td>
                             <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.sent} {l.uqc ?? ""}</td>
                             <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.returned}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.supplied ?? "—"}</td>
                             <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.lost_or_wasted}</td>
                             <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-ink">{l.outstanding}</td>
                             <td className="py-1 pr-3 text-right font-mono tabular-nums">
@@ -518,15 +591,61 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
 
                   {arrayOrEmpty<BalanceLine>(b.lines).filter((l) => l.challan_line_id === lotFor).map((l) => (
                     <div key={l.challan_line_id} className="mt-3 grid gap-2 sm:grid-cols-3 text-xs">
+                      <label className="space-y-1 sm:col-span-3">
+                        <span className="text-ps-label">What happened to the goods</span>
+                        <select value={lot.lot_kind}
+                                onChange={(e) => setLot({ ...lot, lot_kind: e.target.value as LotForm["lot_kind"] })}
+                                className="block w-full rounded border border-ps-border px-2 py-1 sm:w-auto">
+                          {LOT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                        </select>
+                      </label>
+                      {lot.lot_kind === "back_from_another_worker" && (
+                        <>
+                          <label className="space-y-1">
+                            <span className="text-ps-label">Other job worker&apos;s name</span>
+                            <input value={lot.other_worker_name} maxLength={200}
+                                   onChange={(e) => setLot({ ...lot, other_worker_name: e.target.value })}
+                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-ps-label">Their GSTIN</span>
+                            <input value={lot.other_worker_gstin} maxLength={15}
+                                   onChange={(e) => setLot({ ...lot, other_worker_gstin: e.target.value.toUpperCase() })}
+                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                          </label>
+                          <div className="space-y-1">
+                            <span className="block text-ps-label">Their State, if they have no GSTIN</span>
+                            <StateLookup value={lot.other_worker_state_code} ariaLabel="State of the other job worker" placeholder="— Select —" clearable size="sm"
+                                         onChange={(code) => setLot({ ...lot, other_worker_state_code: code })} />
+                          </div>
+                        </>
+                      )}
+                      {soldLot && (
+                        <>
+                          <label className="space-y-1">
+                            <span className="text-ps-label">Client&apos;s invoice no.</span>
+                            <input value={lot.supply_invoice_no} maxLength={40}
+                                   onChange={(e) => setLot({ ...lot, supply_invoice_no: e.target.value })}
+                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-ps-label">Client&apos;s invoice date</span>
+                            <DateInput id="itc04-invoice-date" financialYear={year} notAfter={todayIstISO()} value={lot.supply_invoice_date}
+                                   onChange={(v) => setLot({ ...lot, supply_invoice_date: v })}
+                                   onStateChange={lotDates.watch("invoice", "Client's invoice date", { afterMax: true })}
+                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                          </label>
+                        </>
+                      )}
                       <label className="space-y-1">
-                        <span className="text-ps-label">Came back on</span>
+                        <span className="text-ps-label">{soldLot ? "Sold on" : "Came back on"}</span>
                         <DateInput id="itc04-came-back-on" financialYear={year} notAfter={todayIstISO()} value={lot.returned_on}
                                onChange={(v) => setLot({ ...lot, returned_on: v })}
-                               onStateChange={lotDates.watch("returned", "Came back on", { afterMax: true })}
+                               onStateChange={lotDates.watch("returned", soldLot ? "Sold on" : "Came back on", { afterMax: true })}
                                className="block w-full rounded border border-ps-border px-2 py-1" />
                       </label>
                       <label className="space-y-1">
-                        <span className="text-ps-label">Quantity returned</span>
+                        <span className="text-ps-label">{soldLot ? "Quantity sold" : "Quantity returned"}</span>
                         <input inputMode="decimal" value={lot.returned}
                                onChange={(e) => setLot({ ...lot, returned: e.target.value })}
                                className="block w-full rounded border border-ps-border px-2 py-1" />
@@ -537,6 +656,8 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                                onChange={(e) => setLot({ ...lot, wasted: e.target.value })}
                                className="block w-full rounded border border-ps-border px-2 py-1" />
                       </label>
+                      {!soldLot && (
+                        <>
                       <label className="space-y-1">
                         <span className="text-ps-label">Job worker&apos;s challan no.</span>
                         <input value={lot.job_worker_challan_no}
@@ -553,6 +674,8 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                                onStateChange={lotDates.watch("challan-date", "Job worker's challan date", { afterMax: true })}
                                className="block w-full rounded border border-ps-border px-2 py-1" />
                       </label>
+                        </>
+                      )}
                       <label className="space-y-1">
                         <span className="text-ps-label">Nature of the job work</span>
                         <input value={lot.nature_of_job_work}

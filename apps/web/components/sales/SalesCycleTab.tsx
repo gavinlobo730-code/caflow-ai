@@ -892,6 +892,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               ?.is_a_supply === false && (
             <p className="mt-3 text-xs text-ps-label">
               {vocab.no_tax_on_a_non_supply}
+              {form.reason === "job_work" && vocab.job_work_keeps_the_rate ? ` ${vocab.job_work_keeps_the_rate}` : ""}
             </p>
           )}
 

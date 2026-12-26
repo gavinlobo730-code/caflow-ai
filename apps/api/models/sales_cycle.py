@@ -7,7 +7,7 @@ the shape ACC-25 and GST-29 both turned out to be.
 from __future__ import annotations
 
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -15,6 +15,7 @@ from core.ist_clock import ist_today
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
 from domain.gst import delivery_challan as dc
 from domain.gst.gstin import problem_with
+from domain.gst.itc_04 import FORM_STATE_CODES
 from domain.gst.invoice_series import format_violation
 from domain.gst.validator import VALID_STATE_CODES
 from domain.quantity import quantity_violation
@@ -510,8 +511,15 @@ class DeliveryChallanUpdateIn(BaseModel):
 
 
 class ChallanReturnIn(BaseModel):
-    """One return of goods sent for job work — CGST Rule 45(3), ITC-04 Table 5A
-    (GST-30, migration 462).
+    """One lot of goods sent for job work — CGST Rule 45(3), ITC-04 Table 5
+    (GST-30, migration 462; its three kinds, POST-C-043, migration 914).
+
+    `lot_kind` says which part of Table 5 it is: back from the job worker it was
+    sent to (5A, what a lot with no word is), back from another job worker (5B,
+    who is then named by GSTIN or State), or supplied from a job worker's
+    premises (5C, on the client's own invoice, whose number and date the form
+    makes mandatory; `quantity_returned` is then the quantity supplied and
+    `returned_on` the day it was).
 
     Recorded against the challan LINE the goods were sent on, because that is
     the grain the form asks for and the one the s.143 balance is kept at.
@@ -535,7 +543,35 @@ class ChallanReturnIn(BaseModel):
     job_worker_challan_no: Optional[str] = None
     job_worker_challan_date: Optional[str] = None
     nature_of_job_work: Optional[str] = None
+    lot_kind: Literal["back_from_the_same_worker", "back_from_another_worker", "supplied_from_the_premises"] = "back_from_the_same_worker"
+    other_worker_name: Optional[str] = Field(None, max_length=200)
+    other_worker_gstin: Optional[str] = None
+    other_worker_state_code: Optional[str] = None
+    supply_invoice_no: Optional[str] = Field(None, max_length=40)
+    supply_invoice_date: Optional[str] = None
     notes: Optional[str] = None
+
+    @field_validator("supply_invoice_date")
+    @classmethod
+    def _invoice_date(cls, v):
+        return None if v in (None, "") else a_real_date(v, "supply_invoice_date")
+
+    @field_validator("other_worker_gstin")
+    @classmethod
+    def _worker_gstin(cls, v):
+        v = (v or "").strip().upper() or None
+        problem = problem_with(v) if v else None
+        if problem:
+            raise ValueError(problem)
+        return v
+
+    @field_validator("other_worker_state_code")
+    @classmethod
+    def _worker_state(cls, v):
+        v = (v or "").strip() or None
+        if v and v not in FORM_STATE_CODES:
+            raise ValueError(f"The GST department's ITC-04 tool offers no State with the code {v}. Pick the job worker's State.")
+        return v
 
     @field_validator("returned_on")
     @classmethod
@@ -559,7 +595,7 @@ class ChallanReturnIn(BaseModel):
             raise ValueError(problem)
         return v
 
-    @field_validator("job_worker_challan_no", "nature_of_job_work", "notes")
+    @field_validator("job_worker_challan_no", "nature_of_job_work", "notes", "other_worker_name", "supply_invoice_no")
     @classmethod
     def _text(cls, v):
         v = (v or "").strip()
@@ -571,6 +607,27 @@ class ChallanReturnIn(BaseModel):
             raise ValueError(
                 "A return that returns nothing and wastes nothing records nothing — "
                 "give the quantity that came back, or the quantity lost or wasted.")
+        return self
+
+    @model_validator(mode="after")
+    def _the_kind_says_what_it_needs(self):
+        """Each kind of lot carries its own particulars and no other's (the table's own checks, migration 914, in words)."""
+        worker = self.other_worker_gstin or self.other_worker_state_code
+        if self.lot_kind == "back_from_another_worker" and not worker:
+            raise ValueError("Name the other job worker by GSTIN, or by State if they are not registered. The form asks for one of them.")
+        if self.lot_kind == "back_from_the_same_worker" and (worker or self.other_worker_name):
+            raise ValueError("Another job worker is named, so say the goods came back from another job worker.")
+        if self.lot_kind == "supplied_from_the_premises":
+            if not (self.supply_invoice_no and self.supply_invoice_date):
+                raise ValueError("Give the number and date of the client's own invoice for the supply. The form makes both mandatory.")
+            if self.job_worker_challan_no or self.job_worker_challan_date:
+                raise ValueError("Goods supplied from the job worker's premises go on the client's own invoice, so leave the job worker's challan out.")
+            if self.other_worker_name and not worker:
+                raise ValueError("Give the GSTIN or the State of the job worker the goods were supplied from.")
+        elif self.supply_invoice_no or self.supply_invoice_date:
+            raise ValueError("An invoice is named, so say the goods were supplied from the job worker's premises.")
+        if self.other_worker_gstin:
+            self.other_worker_state_code = None           # the GSTIN carries the State
         return self
 
 

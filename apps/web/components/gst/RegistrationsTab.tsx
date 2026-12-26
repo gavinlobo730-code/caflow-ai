@@ -249,7 +249,8 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
             under. CGST Act s.25(1) makes registration state-wise and s.25(2)
             allows one per place of business, so each registration prepares and
             files its own GSTR-1 and GSTR-3B. The primary is the GSTIN on the
-            client record; add the rest here.
+            client record, where its type and the days it began and ended are
+            changed too; add the rest here.
           </p>
         </div>
         <button onClick={() => { setForm(BLANK); regRefusal.clear(); setShowForm(true); }} disabled={busy}

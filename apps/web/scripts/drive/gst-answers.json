@@ -435,6 +435,68 @@
    "requested": "092026",
    "start": "2026-09-01"
   },
+  "portal_statements": [
+   {
+    "adds": {
+     "cess_paise": 0,
+     "cgst_paise": 0,
+     "igst_paise": 0,
+     "sgst_paise": 0,
+     "total_paise": 0
+    },
+    "adds_label": "credit reversed in Table 4(B)(2)",
+    "closing": null,
+    "known": false,
+    "name": "Electronic Credit Reversal and Re-claimed Statement",
+    "note": null,
+    "opening": null,
+    "provisional_periods": [],
+    "recorded_here": false,
+    "sentence": "The balance of the Electronic Credit Reversal and Re-claimed Statement is not recorded, so this return is not checked against it. Record what the portal shows for the day before 1 September 2026 (Services, Ledger, Electronic Credit Reversal and Re-claimed Statement). It is not assumed to be nil: a taxpayer declares its first figure to the portal.",
+    "short_by": null,
+    "source": "not_recorded",
+    "statement": "credit_reclaim",
+    "uses": {
+     "cess_paise": 0,
+     "cgst_paise": 0,
+     "igst_paise": 0,
+     "sgst_paise": 0,
+     "total_paise": 0
+    },
+    "uses_label": "credit reclaimed in Table 4(D)(1)",
+    "where": "Services, Ledger, Electronic Credit Reversal and Re-claimed Statement"
+   },
+   {
+    "adds": {
+     "cess_paise": 0,
+     "cgst_paise": 0,
+     "igst_paise": 0,
+     "sgst_paise": 0,
+     "total_paise": 0
+    },
+    "adds_label": "reverse-charge tax in Table 3.1(d)",
+    "closing": null,
+    "known": false,
+    "name": "RCM Liability/ITC Statement",
+    "note": null,
+    "opening": null,
+    "provisional_periods": [],
+    "recorded_here": false,
+    "sentence": "The balance of the RCM Liability/ITC Statement is not recorded, so this return is not checked against it. Record what the portal shows for the day before 1 September 2026 (Services, Ledger, RCM Liability/ITC Statement). It is not assumed to be nil: a taxpayer declares its first figure to the portal.",
+    "short_by": null,
+    "source": "not_recorded",
+    "statement": "reverse_charge",
+    "uses": {
+     "cess_paise": 0,
+     "cgst_paise": 0,
+     "igst_paise": 0,
+     "sgst_paise": 0,
+     "total_paise": 0
+    },
+    "uses_label": "reverse-charge credit in Tables 4(A)(2) and 4(A)(3)",
+    "where": "Services, Ledger, RCM Liability/ITC Statement"
+   }
+  ],
   "rcm_cash_paise": 0,
   "reconciliation": {
    "asset_disposals": {

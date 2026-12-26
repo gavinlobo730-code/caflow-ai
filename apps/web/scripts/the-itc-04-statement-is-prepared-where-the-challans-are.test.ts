@@ -113,8 +113,10 @@ test("the form's caveats and the prepare-only sentence are rendered", () => {
   const src = code(PANEL);
   assert.match(src, /arrayOrEmpty<string>\(st\.gaps\)/);
   assert.match(src, /period\?\.refusal/);
-  assert.match(src, /t5b\?\.reason/);
-  assert.match(src, /t5c\?\.reason/);
+  // POST-C-043: all three parts of Table 5 are drawn, and the tax on goods not back in time.
+  for (const part of ["table_5a", "table_5b", "table_5c"]) assert.match(src, new RegExp(`objectOrNull<Itc04Table5>\\(st\\?\\.${part}\\)`));
+  assert.match(src, /arrayOrEmpty<Itc04DeemedSupply>\(st\?\.deemed_supplies\)/);
+  assert.match(src, /d\.interest_note/);
   assert.match(src, /furnished on the GST portal by the principal/);
 });
 

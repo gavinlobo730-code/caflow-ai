@@ -315,7 +315,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/purchases/DebitNoteEditor.tsx": ["#purchase-dn-date"],
   "components/purchases/PurchaseCreditNoteEditor.tsx": ["#purchase-cn-date"],
   "components/accounting/LoansAndDeposits.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
-  "components/ClientFormModal.tsx": ["#client-gst-registration-date"],
+  "components/MainGstRegistrationFields.tsx": ["#client-gst-registration-date", "#client-gst-registration-end-date"],
+  "components/gst/IffFurnishedRecord.tsx": ["[Furnished on]"],
   "app/practice/profitability/page.tsx": ["#profitability-from", "#profitability-to"],
   "app/clients/[id]/inventory/page.tsx": ["#stock-adjust-date", "#writedown-date", "#stock-as-at", "[Stock ledger from]", "[Stock ledger to]"],
   // The fourth slice (4-11-2026).
@@ -342,7 +343,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/StatutoryHandoff.tsx": ["[Date of the payment or filing]"],
   "components/tax/UnforeseenIncomePanel.tsx": ["[Date the income arose]"],
   "components/tax/HousePropertyWorksheet.tsx": ["[Loan taken on]", "[House completed on]"],
-  "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date"],
+  "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date", "#itc04-invoice-date"],
   "components/team/Appraisals.tsx": ["#appraisal-increment-from"],
   "components/gst/Rule42Panel.tsx": ["#rule42-paid-on"],
   // POST-A-600: GSTR-9C Table 17, the day the 9C was furnished (the late fee runs to it where it came after the GSTR-9).

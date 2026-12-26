@@ -530,8 +530,8 @@ def test_the_two_sentences_are_different_sentences():
     assert (return_period.PAYLOAD_PERIOD_CAVEAT.format(key=APRIL, filed_under=JUNE)
             != return_period.IFF_AVAILABLE)
     assert "Rule 59(2)" in return_period.IFF_AVAILABLE
-    # POST-A-732: Rule 59(3) is said too, because this return's file carries all three months whether or not the facility was used.
-    assert "Rule 59(3)" in return_period.IFF_AVAILABLE and "leave those documents out" in return_period.IFF_AVAILABLE
+    # Rule 59(3) is said too (POST-A-732), and since POST-A-850 a month recorded as furnished is left out of the file.
+    assert "Rule 59(3)" in return_period.IFF_AVAILABLE and "leaves its documents out" in return_period.IFF_AVAILABLE
     rules = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
                       / "cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text(encoding="utf-8").split())
     assert ("(3) The details of outward supplies furnished using the IFF, for the first and second months of a quarter, "
