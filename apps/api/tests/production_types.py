@@ -100,6 +100,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("vendors", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
     ("fixed_assets", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
     ("tds_challans", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
+    ("payroll_employees", "attachments_changed_at"): "migration 925 (POST-A-736): when the papers kept with an employee last changed, which a save is held to",
     ("payroll_employees", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
     ("tasks", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
     ("task_templates", "checklist"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
