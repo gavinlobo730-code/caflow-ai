@@ -1681,6 +1681,8 @@ export type StatutoryRow = {
    *  election (payroll-22) — read off the run's slip, never re-decided. Always
    *  present from the server; optional here for the redeploy window. */
   pf_on_actual_wages?: boolean;
+  /** How much of `pf_employee_paise` is the employee's own voluntary contribution (POST-A-806). */
+  pf_voluntary_paise?: number;
   esi_employee_paise: number;
   esi_employer_paise: number;
   joining_date: string | null;
@@ -1962,6 +1964,8 @@ export type SettlementComponent = {
   label: string; gross_paise: number; exempt_paise: number;
   taxable_paise: number; statute: string;
   tax_head: string; exempt_section: string | null;
+  /** `exempt_section` in the words of the Act of the leaving day. `exempt_section` is a stored key and always the 1961 Act's. */
+  exempt_words?: string;
 };
 
 export type SettlementResult = {
@@ -2008,7 +2012,7 @@ export type RecordedSettlement = {
   recorded_at: string | null;
   recorded_by: string | null;
   components: { kind: "earning" | "deduction"; label: string; gross_paise: number; exempt_paise: number;
-                tax_head: string; exempt_section: string; statute: string }[];
+                tax_head: string; exempt_section: string; statute: string; head_words?: string; exempt_words?: string }[];
 };
 
 export type SalaryRevisionInput = {
@@ -7706,6 +7710,17 @@ export const api = {
       request<ApiResp<{ deleted: number }>>(
         `/api/payroll/other-employer-salary/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`,
         { method: "DELETE" }),
+    /** POST-A-806 — provident fund an employee pays above what the employer matches: recorded from a salary month, stopped, or removed when a mistake. */
+    voluntaryPf: (clientId: string, employeeId: string) =>
+      request<ApiResp<VoluntaryPfList>>(`/api/payroll/voluntary-pf?${new URLSearchParams({ client_id: clientId, employee_id: employeeId })}`),
+    recordVoluntaryPf: (body: VoluntaryPfInput) =>
+      request<ApiResp<VoluntaryPfRow>>("/api/payroll/voluntary-pf", { method: "POST", body: JSON.stringify(body) }),
+    stopVoluntaryPf: (clientId: string, id: string, lastMonth: string) =>
+      request<ApiResp<VoluntaryPfRow>>(
+        `/api/payroll/voluntary-pf/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+    removeVoluntaryPf: (clientId: string, id: string) =>
+      request<ApiResp<{ removed: number }>>(
+        `/api/payroll/voluntary-pf/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     /** POST-B-152 — how often the client files professional tax in one state, and the year that answer is for; null clears both. The
      *  answer puts that year's dates on the compliance calendar, and `calendar` is the server's sentence about what it did. */
     savePtFilingFrequency: (body: { client_id: string; state: string; return_frequency: string | null; return_frequency_fy: string | null }) =>
@@ -8369,7 +8384,7 @@ export const api = {
     // may still need Form 10-IEA, who claimed something the new regime does
     // not allow, and whose proofs are outstanding with Q4 approaching.
     listDeclarations: (clientId: string, fy: string) =>
-      request<ApiResp<{ declarations: DeclarationRow[] }>>(
+      request<ApiResp<{ declarations: DeclarationRow[]; provisions?: Record<string, string> }>>(
         `/api/payroll/declarations?client_id=${encodeURIComponent(clientId)}` +
         `&fy=${encodeURIComponent(fy)}`),
     saveDeclaration: (body: unknown) =>
@@ -11730,6 +11745,32 @@ export interface OtherEmployerSalaryInput {
   professional_tax_paise: number;
   furnished_on: string;
   source_note: string | null;
+}
+
+export interface VoluntaryPfInput {
+  client_id: string;
+  employee_id: string;
+  /** YYYY-MM. */
+  first_month: string;
+  /** Basis points of the wages above the wage ceiling, or a fixed amount a month: one of the two. */
+  rate_bps: number | null;
+  amount_paise: number | null;
+  note?: string | null;
+}
+export interface VoluntaryPfRow {
+  id: string;
+  /** The first day of the first and of the last salary month. No last month: it goes on. */
+  first_month: string;
+  last_month: string | null;
+  rate_bps: number | null;
+  amount_paise: number | null;
+  note: string | null;
+}
+export interface VoluntaryPfList {
+  rows: VoluntaryPfRow[];
+  /** The earliest month one may start in, YYYY-MM. */
+  from_month: string;
+  notes: { what: string; admin: string; file: string; tax: string; stop: string };
 }
 
 export interface OtherEmployerSalaryRow extends Omit<OtherEmployerSalaryInput, "client_id"> {

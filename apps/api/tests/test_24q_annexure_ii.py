@@ -50,7 +50,7 @@ def _build(slips=None, emps=None, months_expected=12):
     emps = emps or [_emp()]
     return build_annexure_ii(
         slips=slips, employees_by_id={e["id"]: e for e in emps},
-        standard_deduction_paise=STD_DEDUCTION, months_expected=months_expected)
+        financial_year="2025-26", standard_deduction_paise=STD_DEDUCTION, months_expected=months_expected)
 
 
 # ── the arithmetic ───────────────────────────────────────────────────────────
@@ -138,7 +138,7 @@ def test_perquisites_and_exemptions_are_named_gaps_not_silent_zeroes():
     reported as a confident nil."""
     a = _build()
     joined = " ".join(a.gaps)
-    assert "§17(2) perquisite" in joined
+    assert "perquisite (§17(2))" in joined
     assert "§10(13A)" in joined and "rent ACTUALLY PAID" in joined
     assert "Chapter VI-A" in joined
 
@@ -151,14 +151,14 @@ def test_a_valued_perquisite_reaches_the_row_and_stops_being_a_gap():
     a = build_annexure_ii(
         slips=[_slip()] * 12,
         employees_by_id={"e1": _emp()},
-        standard_deduction_paise=STD_DEDUCTION,
+        financial_year="2025-26", standard_deduction_paise=STD_DEDUCTION,
         perquisites_by_employee={
             "e1": [{"value_paise": 1_20_000_00, "label": "Motor car"}]},
     )
     r = a.rows[0]
     assert r.perquisites_17_2_paise == 1_20_000_00
     assert r.gross_salary_paise == r.salary_17_1_paise + 1_20_000_00
-    assert not any("§17(2) perquisite" in g for g in a.gaps)
+    assert not any("perquisite (§17(2))" in g for g in a.gaps)
 
 
 def test_gaps_do_not_block_filing():
@@ -180,7 +180,7 @@ def test_a_part_year_employee_is_flagged_for_previous_employer_salary():
 def test_no_gaps_are_claimed_when_there_is_no_salary_at_all():
     """An empty year should not lecture the CA about perquisites nobody had."""
     a = build_annexure_ii(slips=[], employees_by_id={},
-                          standard_deduction_paise=STD_DEDUCTION)
+                          financial_year="2025-26", standard_deduction_paise=STD_DEDUCTION)
     assert a.rows == [] and a.gaps == [] and a.problems == []
 
 
@@ -212,7 +212,7 @@ def _build_with_regime(decl, *, old_std=OLD_STD_DEDUCTION):
     return build_annexure_ii(
         slips=[_slip()] * 12,
         employees_by_id={"e1": _emp()},
-        standard_deduction_paise=STD_DEDUCTION,
+        financial_year="2025-26", standard_deduction_paise=STD_DEDUCTION,
         old_regime_standard_deduction_paise=old_std,
         declarations_by_employee={"e1": decl},
     )
@@ -250,7 +250,7 @@ def test_the_old_regime_figure_is_still_capped_at_the_salary():
     a = build_annexure_ii(
         slips=[_slip(basic_paise=30_000_00, hra_paise=0, pt_paise=0)],
         employees_by_id={"e1": _emp()},
-        standard_deduction_paise=STD_DEDUCTION,
+        financial_year="2025-26", standard_deduction_paise=STD_DEDUCTION,
         old_regime_standard_deduction_paise=OLD_STD_DEDUCTION,
         declarations_by_employee={"e1": _declaration()},
         months_expected=1,
@@ -266,11 +266,11 @@ def test_an_old_regime_row_with_no_old_figure_supplied_says_so():
     exists to prevent."""
     a = _build_with_regime(_declaration(), old_std=None)
     assert a.rows[0].standard_deduction_16_ia_paise == STD_DEDUCTION
-    assert any("old-regime §16(ia)" in g and "Asha Kumar".upper() in g.upper()
+    assert any("no old-regime standard deduction (§16(ia))" in g and "Asha Kumar".upper() in g.upper()
                for g in a.gaps), a.gaps
 
 
 def test_a_new_regime_only_annexure_never_reports_that_gap():
     from domain.payroll import declarations as d
     a = _build_with_regime(_declaration(regime=d.REGIME_NEW), old_std=None)
-    assert not any("old-regime §16(ia)" in g for g in a.gaps)
+    assert not any("no old-regime standard deduction (§16(ia))" in g for g in a.gaps)

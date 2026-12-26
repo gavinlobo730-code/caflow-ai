@@ -61,9 +61,12 @@ from __future__ import annotations
 from domain.tds import vocabulary
 
 import logging
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from typing import Optional
 
+from domain.currency.document_currency import document_currency_from_row
 from domain.tds.residency import (
     GAP_195_RATES_UNVERIFIED, GAP_RESIDENT_RATES_UNVERIFIED,
     GAP_27Q_IDENTIFIERS_MISSING,
@@ -215,6 +218,15 @@ def _filed_statement_gaps(db, *, firm_id: str, client_id: str, when: date, retur
     return [] if known else [GAP_STATEMENT_ALREADY_FILED]
 
 
+def value_the_tax_was_worked_on(db, bill: dict) -> int:
+    """The sum the statement says was paid or credited: the bill's taxable value in rupees, at the rate its TDS was worked at where the bill records one of
+    its own (Rule 26 of the 1962 Rules, rule 207 of the 2026 Rules, POST-A-859)."""
+    rate = bill.get("tds_exchange_rate")
+    if rate in (None, ""):
+        return int(bill.get("taxable_amount_paise") or 0)
+    return replace(document_currency_from_row(db, bill), rate=Decimal(str(rate))).to_base(int(bill.get("txn_taxable") or 0))
+
+
 def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
                   vendor: Optional[dict] = None) -> dict:
     """Make the register agree with one bill. Returns what it did.
@@ -335,7 +347,8 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
         # Restating any one of the three to make the arithmetic close would put
         # a figure in the return that is not what happened. Naming it is the
         # honest option and the one the rest of this module already takes.
-        _expected = int(bill.get("taxable_amount_paise") or 0) * int(bill.get("tds_rate_bps") or 0) // 10000
+        _value_taxed = value_the_tax_was_worked_on(db, bill)
+        _expected = _value_taxed * int(bill.get("tds_rate_bps") or 0) // 10000
         if deducted != _expected:
             gaps.append(GAP_TDS_IS_A_FY_CATCH_UP)
         # A PURCHASE RETURN AFTER THE TAX WAS WITHHELD (PUR-23 ≡ TDS-32).
@@ -376,7 +389,7 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
             "nature_of_payment": (bill.get("tds_nature_of_income") or None),
             "transaction_date": when.isoformat(),
             # Excluding GST — CBDT Circular 23/2017.
-            "payment_amount_paise": int(bill.get("taxable_amount_paise") or 0),
+            "payment_amount_paise": _value_taxed,
             "tds_rate_pct": rate_pct,
             "tds_paise": deducted,
             # Form 27Q reports tax, surcharge and cess in separate columns of

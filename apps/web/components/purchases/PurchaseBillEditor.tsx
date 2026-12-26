@@ -30,6 +30,9 @@ import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { useServerTdsPreview } from "@/lib/purchases/serverTdsPreview";
 import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
+import type { ExtractedInvoice, ExtractionSupplierCheck, ExtractionTotalsCheck, NearDuplicate } from "@/lib/purchases/billChecks";
+import { tdsRatePayload } from "@/lib/purchases/tdsRate";
+import { TdsRateFields } from "@/components/purchases/TdsRateFields";
 import { RentMonthsFields } from "@/components/purchases/RentMonthsFields";
 import { formatMoney } from "@/lib/services/formatting";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
@@ -54,9 +57,7 @@ import {
 } from "@/lib/purchases/billEditor";
 import { afterTab as tabFromGrid, copyOfLine } from "@/lib/purchases/billGridFlow";
 import { isDuplicateLineKey, isMacPlatform, withCopyAfter } from "@/lib/ui/duplicateLineKey";
-import {
-  lineFromExtraction, unreadAfterEdit, type ExtractedLine,
-} from "@/lib/purchases/extractedLine";
+import { lineFromExtraction, unreadAfterEdit } from "@/lib/purchases/extractedLine";
 import {
   parseVendorHistory, distinctHsns, chipsForLine, accountPatch, itcPatch,
   type VendorHistory,
@@ -114,62 +115,6 @@ function todayISO(): string {
   return todayIstISO();
 }
 
-interface ExtractedInvoice {
-  vendor_name?: string;
-  vendor_gstin?: string;
-  invoice_no?: string;
-  invoice_date?: string;
-  /** Every figure here may be null — null is "the document did not say" and 0
-   *  is an answer (AI-01). See lib/purchases/billEditor.ts's ExtractedLine. */
-  line_items?: ExtractedLine[];
-  taxable_amount_paise?: number;
-  cgst_paise?: number;
-  sgst_paise?: number;
-  igst_paise?: number;
-  total_paise?: number;
-}
-
-/** `totals_check` from POST /api/document-intelligence-v1/extract-invoice.
- *  The arithmetic is the server's (domain/extraction_totals.py) — the
- *  tolerance is a rule about CGST s.170's round-off, not a display choice, and
- *  this screen renders the verdict rather than reaching one. */
-interface ExtractionTotalsCheck {
-  /** False when the document's own total could not be read — an unread figure
-   *  is not a disagreement. */
-  checked: boolean;
-  sum_of_parts_paise: number;
-  total_paise: number;
-  difference_paise: number;
-  agrees: boolean;
-  tolerance_paise: number;
-  note: string | null;
-  /** Each failing check's own sentence, with its own amounts (header sum, lines
-   *  against the taxable value, tax at the lines' rates). Absent from a backend one
-   *  deploy behind, which is why the screen falls back to `note`. */
-  failures?: string[];
-}
-
-/** `supplier_check` from the same response (domain/extraction_checks.py): the
- *  supplier GSTIN against its own check digit, and IGST against CGST+SGST for the
- *  States involved. Reports; the screen never decides either. */
-interface ExtractionSupplierCheck {
-  /** `valid` is null where there was no GSTIN to test, and false only where the
-   *  check digit (or the shape) failed. */
-  gstin?: { checked: boolean; present: boolean; valid: boolean | null; problem: string | null };
-  failures?: { check: string; reason: string }[];
-}
-
-/** One bill the server believes this one may be a second copy of.
- *  Shape of domain/purchases/near_duplicate.NearDuplicate. */
-type NearDuplicate = {
-  bill_id: string;
-  bill_no: string;
-  bill_date: string | null;
-  total_paise: number;
-  reason: "same_number_different_spelling" | "same_amount_near_date";
-  detail: string;
-};
-
 /** Server line shape (from GET /api/purchase-bills/{id}). */
 export interface PurchaseBillLineDetail {
   id?: string;
@@ -226,6 +171,9 @@ export interface PurchaseBillDetail {
   /** The months a rent bill is for (POST-A-723, migration 839): both null is the bill's own month. */
   rent_month_from?: string | null;
   rent_month_count?: number | null;
+  /** The rate the TDS of a foreign bill was worked at, and its day (POST-A-859, migration 913): both null is the bill's own rate. */
+  tds_exchange_rate?: string | number | null;
+  tds_exchange_rate_date?: string | null;
   txn_currency?: string | null;
   exchange_rate?: string | null;
   taxable_amount_paise?: number;
@@ -344,6 +292,10 @@ export function PurchaseBillEditor({
   const hadRentMonths = !!existing?.rent_month_from;
   const [rentMonthFrom, setRentMonthFrom] = useState(existing?.rent_month_from ? monthStart(existing.rent_month_from) : "");
   const [rentMonthCount, setRentMonthCount] = useState<number>(existing?.rent_month_count ?? 1);
+  // THE RATE THE TDS OF A FOREIGN BILL IS WORKED AT (POST-A-859), where the supplier is outside India; both blank is the bill's own rate.
+  const recordedTdsRate = existing?.tds_exchange_rate != null ? String(existing.tds_exchange_rate) : "";
+  const [tdsRate, setTdsRate] = useState(recordedTdsRate);
+  const [tdsRateDay, setTdsRateDay] = useState(existing?.tds_exchange_rate_date ?? "");
   // Once a bill is received/partially-paid/paid, the backend only accepts
   // our_reference/notes/due_date/document_url on PATCH (routers/purchase_bills.py
   // _SOFT_BILL_UPDATE_FIELDS) — bill_no/bill_date/lines are frozen; a correction
@@ -513,9 +465,10 @@ export function PurchaseBillEditor({
     registrationChoice: null as string | null,
     rentMonthFrom: existing?.rent_month_from ? monthStart(existing.rent_month_from) : "",
     rentMonthCount: existing?.rent_month_count ?? 1,
+    tdsRate: recordedTdsRate, tdsRateDay: existing?.tds_exchange_rate_date ?? "",
   });
   const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, dueDate, isReverseCharge, lines, currency, exchangeRate,
-    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount };
+    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount, tdsRate, tdsRateDay };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -720,15 +673,21 @@ export function PurchaseBillEditor({
   const rentVerdict = useRef(hadRentMonths);
   const rentSent = rentMonthsPayload({ drawn: rentVerdict.current, from: rentMonthFrom, count: rentMonthCount, billDate,
     hadMonths: hadRentMonths });
+  // Asked the same way: where the server's last settled answer named the law's rate (the supplier is outside India), or the bill records one.
+  const tdsRateVerdict = useRef(!!recordedTdsRate);
+  const tdsRateSent = tdsRatePayload({ drawn: isForeign && tdsRateVerdict.current, rate: tdsRate, day: tdsRateDay, recorded: !!recordedTdsRate });
   const tds = useServerTdsPreview({
     clientId, vendorId, billDate, lines: buildLinePayload(linesRead), isReverseCharge,
     currency: isForeign ? currency : undefined,
     exchangeRate: isForeign ? exchangeRate : undefined,
     excludeBillId: isEdit ? existing?.id : undefined,
     rentMonthFrom: rentSent.rent_month_from, rentMonthCount: rentSent.rent_month_count,
+    tdsExchangeRate: tdsRateSent.tds_exchange_rate ?? undefined, tdsExchangeRateDate: tdsRateSent.tds_exchange_rate_date ?? undefined,
     enabled: !!selectedVendor?.tds_applicable,
   });
   if (!tds.loading && tds.data) rentVerdict.current = tds.data.tds_aggregate_period === "month" || hadRentMonths;
+  if (!tds.loading && tds.data) tdsRateVerdict.current = !!tds.data.tds_exchange_rate_note || !!recordedTdsRate;
+  const tdsRateDrawn = isForeign && tdsRateVerdict.current;
   const rentDrawn = rentVerdict.current;
   const monthlyTds = tds.data?.tds_aggregate_period === "month";
   // Form 15CA / 15CB belong to a remittance under section 195, and the block is drawn when the SERVER says this bill withholds under it. What is not drawn is not sent: a value typed
@@ -1103,7 +1062,7 @@ export function PurchaseBillEditor({
               notes: editedText(notes, softOnFile.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
-              ...rentSent,
+              ...rentSent, ...tdsRateSent,
               ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
               // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
               // Form 15CA is filed at the time of remittance, which is after
@@ -1133,7 +1092,7 @@ export function PurchaseBillEditor({
             is_reverse_charge: isReverseCharge,
             document_url: documentUrl || undefined,
             lines: linePayload,
-            ...rentSent,
+            ...rentSent, ...tdsRateSent,
             ...registrationPayload(registrations.list, chosenRegistration, null),
             currency: isForeign ? currency : undefined,
             exchange_rate: isForeign ? exchangeRate : undefined,
@@ -1275,8 +1234,7 @@ export function PurchaseBillEditor({
                         runs at 1% a month until it is deducted.</>}
                 </p>
               )}
-              {isForeign && <p className="text-3xs text-ps-hint">TDS is worked in ₹ at this bill&apos;s own exchange rate. For income payable to a payee outside India the law wants
-                  State Bank of India&apos;s telegraphic transfer buying rate on the day the tax is required to be deducted (Rule 26 of the 1962 Rules; rule 207 from tax year 2026-27): check the bill&apos;s rate is that rate.</p>}
+              {isForeign && <p className="text-3xs text-ps-hint">{tds.data.tds_exchange_rate_note ?? "TDS is worked in ₹ at this bill's own exchange rate."}</p>}
             </>
           )}
         </div>
@@ -1524,6 +1482,10 @@ export function PurchaseBillEditor({
                     className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
                   {fieldErr(validation.errors.exchangeRate)}
                 </div>
+              )}
+              {tdsRateDrawn && (
+                <TdsRateFields currency={currency} billDate={billDate} rate={tdsRate} day={tdsRateDay} locked={isLocked}
+                  onRate={setTdsRate} onDay={setTdsRateDay} onDayState={dates.watch("tdsRateDay", "Day of the rate for the TDS")} />
               )}
             </div>
           )}

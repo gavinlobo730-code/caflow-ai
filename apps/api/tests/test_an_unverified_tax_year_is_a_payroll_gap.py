@@ -80,7 +80,7 @@ def _draft(db, month: str) -> dict:
 
 
 def _rate_gaps(gaps):
-    return [g for g in gaps if "§192" in g and "nobody has confirmed" in g]
+    return [g for g in gaps if "Income tax withheld under" in g and "nobody has confirmed" in g]
 
 
 # ── the premise ──────────────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ def test_finalising_a_run_for_an_unverified_year_needs_a_reason(db):
     with pytest.raises(HTTPException) as e:
         payroll_mod.finalize_run(run["id"], CALLER)
     assert e.value.status_code == 409
-    assert any(f"FY {fy}" in g and "§192" in g for g in e.value.detail["gaps"])
+    assert any(f"FY {fy}" in g and "s.392 of the Income-tax Act 2025" in g for g in e.value.detail["gaps"])
 
 
 def test_a_written_reason_releases_it_and_the_gap_is_on_the_log(db):
@@ -166,7 +166,7 @@ def test_the_sentence_is_the_registrys_own_under_a_prefix_saying_what_rests_on_i
     fy = UNVERIFIED[0]
     [line] = payroll_mod._withholding_rate_gap(fy)
     assert fy_rate_gap(fy) in line
-    assert "§192" in line and "nobody has confirmed" in line
+    assert "Income tax withheld under" in line and "nobody has confirmed" in line
 
 
 def test_a_verified_year_adds_nothing():

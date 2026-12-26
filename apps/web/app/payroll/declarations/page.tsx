@@ -68,12 +68,12 @@ function recentFinancialYears(count = 4): string[] {
 }
 
 const SECTION_LABELS: Record<string, string> = {
-  "80C": "§80C — PPF, ELSS, LIC, principal, tuition",
-  "80CCD(1B)": "§80CCD(1B) — additional NPS",
-  "80CCD(2)": "§80CCD(2) — employer's NPS",
-  "80D-self": "§80D — self and family",
-  "80D-parents": "§80D — parents",
-  "80TTA": "§80TTA — savings interest",
+  "80C": "PPF, ELSS, LIC, principal, tuition",
+  "80CCD(1B)": "Additional NPS",
+  "80CCD(2)": "Employer's NPS",
+  "80D-self": "Health insurance, self and family",
+  "80D-parents": "Health insurance, parents",
+  "80TTA": "Savings interest",
 };
 
 // ── Page ───────────────────────────────────────────────────────────────────
@@ -99,6 +99,8 @@ export default function DeclarationsPage() {
   }, [arrived, openedChoice]);
   const [fy, setFy] = useState(financialYears[0]);
   const [rows, setRows] = useState<DeclarationRow[]>([]);
+  // What each claim's provision is called in the Act of the year on screen, as the server words it. Empty until it has answered.
+  const [provisions, setProvisions] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   // Distinguishes "this client has no declarations" from "the load failed" —
   // rendering a failure as an empty state tells the CA everyone declined to
@@ -134,6 +136,7 @@ export default function DeclarationsPage() {
         api.payroll.listEmployees(clientId, true),
       ]);
       setRows(decls?.data?.declarations ?? []);
+      setProvisions(decls?.data?.provisions ?? {});
       const byId: Record<string, string> = {};
       for (const e of ((emps as { data?: Employee[] })?.data ?? [])) byId[e.id] = e.name;
       setEmployees(byId);
@@ -155,7 +158,7 @@ export default function DeclarationsPage() {
       <PageHeader
         back={{ href: "/payroll", label: "Payroll" }}
         title="Tax declarations"
-        subtitle="What each employee declared under §192, and what their proofs support."
+        subtitle="What each employee declared for the year's tax on salary, and what their proofs support."
       />
 
       <Card>
@@ -195,7 +198,7 @@ export default function DeclarationsPage() {
           <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
           <p className="text-state-attention">
             <strong>{outstanding}</strong> declaration{outstanding === 1 ? " has" : "s have"} no
-            verified proofs. Declared figures stop reducing tax from January, because §192(1)
+            verified proofs. Declared figures stop reducing tax from January, because the law
             makes the employer answerable for a correct deduction — an unproved claim left in
             place becomes a Q4 shortfall with no salary left to recover it from.
           </p>
@@ -216,13 +219,13 @@ export default function DeclarationsPage() {
       {!loading && !loadFailed && clientId && rows.length === 0 && (
         <Card><CardContent className="py-10 text-center text-sm text-ps-label">
           No declarations for {fy}. Every employee is withheld on the new regime with only
-          the §16(ia) standard deduction — which is the correct default under §115BAC(1A),
+          the standard deduction — which is the correct default{named("", provisions.default_regime)},
           and the wrong answer for anyone who has deductions to claim.
         </CardContent></Card>
       )}
 
       {!loading && rows.map((row) => (
-        <DeclarationCard
+        <DeclarationCard provisions={provisions}
           key={row.id}
           row={row}
           employeeName={employees[row.employee_id] ?? "Unknown employee"}
@@ -231,7 +234,7 @@ export default function DeclarationsPage() {
       ))}
 
       {verifying && (
-        <VerifyModal
+        <VerifyModal provisions={provisions}
           row={verifying}
           clientId={clientId}
           employeeName={employees[verifying.employee_id] ?? "Unknown employee"}
@@ -245,7 +248,13 @@ export default function DeclarationsPage() {
 
 // ── One declaration ────────────────────────────────────────────────────────
 
-function DeclarationCard({ row, employeeName, onVerify }: {
+/** A label with the provision beside it, where the server named one for the year. */
+function named(label: string, provision: string | undefined): string {
+  return provision ? `${label} (${provision})` : label;
+}
+
+function DeclarationCard({ row, provisions, employeeName, onVerify }: {
+  provisions: Record<string, string>;
   row: DeclarationRow; employeeName: string; onVerify: () => void;
 }) {
   const chapterViA = row.items.reduce((n, i) => n + i.amount_declared_paise, 0);
@@ -255,7 +264,7 @@ function DeclarationCard({ row, employeeName, onVerify }: {
         <div>
           <CardTitle className="text-base">{employeeName}</CardTitle>
           <p className="text-xs text-ps-label mt-0.5">
-            {row.regime === "old" ? "Old regime" : "New regime (§115BAC(1A) default)"}
+            {row.regime === "old" ? "Old regime" : named("New regime", provisions.default_regime && `the default, ${provisions.default_regime}`)}
             {" · "}
             {row.proofs_verified
               ? <span className="text-state-ready">proofs verified</span>
@@ -268,19 +277,19 @@ function DeclarationCard({ row, employeeName, onVerify }: {
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-          <Figure label="Rent paid (§10(13A))"
+          <Figure label={named("Rent paid", provisions.rent_allowance)}
                   declared={row.rent_paid_declared_paise}
                   verified={row.rent_paid_verified_paise}
                   verifiedKnown={row.proofs_verified} />
-          <Figure label="Leave travel (§10(5))"
+          <Figure label={named("Leave travel", provisions.leave_travel)}
                   declared={row.lta_declared_paise}
                   verified={row.lta_verified_paise}
                   verifiedKnown={row.proofs_verified} />
-          <Figure label="Home loan interest (§24(b))"
+          <Figure label={named("Home loan interest", provisions.home_loan_interest)}
                   declared={row.home_loan_interest_declared_paise}
                   verified={row.home_loan_interest_verified_paise}
                   verifiedKnown={row.proofs_verified} />
-          <Figure label="Chapter VI-A" declared={chapterViA}
+          <Figure label={named("Other deductions", provisions.declared_deductions)} declared={chapterViA}
                   verified={row.items.reduce((n, i) => n + i.amount_verified_paise, 0)}
                   verifiedKnown={row.proofs_verified} />
         </div>
@@ -290,7 +299,7 @@ function DeclarationCard({ row, employeeName, onVerify }: {
             {row.items.map((i) => (
               <div key={i.id} className="flex items-center justify-between text-sm">
                 <span className="text-ps-label">
-                  {SECTION_LABELS[i.section] ?? i.section}
+                  {named(SECTION_LABELS[i.section] ?? i.section, provisions[i.section])}
                   {i.label ? <span className="text-ps-hint"> · {i.label}</span> : null}
                 </span>
                 <span className="tabular-nums">
@@ -350,7 +359,8 @@ function Figure({ label, declared, verified, verifiedKnown }: {
 
 // ── Verifying ──────────────────────────────────────────────────────────────
 
-function VerifyModal({ row, clientId, employeeName, onClose, onSaved }: {
+function VerifyModal({ row, provisions, clientId, employeeName, onClose, onSaved }: {
+  provisions: Record<string, string>;
   row: DeclarationRow; clientId: string; employeeName: string;
   onClose: () => void; onSaved: () => void;
 }) {
@@ -431,11 +441,11 @@ function VerifyModal({ row, clientId, employeeName, onClose, onSaved }: {
           claimed and never more.
         </p>
 
-        <ProofRow label="Rent paid (§10(13A))"
+        <ProofRow label={named("Rent paid", provisions.rent_allowance)}
                   declared={row.rent_paid_declared_paise} value={rent} onChange={setRent} />
-        <ProofRow label="Leave travel (§10(5))"
+        <ProofRow label={named("Leave travel", provisions.leave_travel)}
                   declared={row.lta_declared_paise} value={lta} onChange={setLta} />
-        <ProofRow label="Home loan interest (§24(b))"
+        <ProofRow label={named("Home loan interest", provisions.home_loan_interest)}
                   declared={row.home_loan_interest_declared_paise}
                   value={interest} onChange={setInterest} />
 
@@ -446,7 +456,7 @@ function VerifyModal({ row, clientId, employeeName, onClose, onSaved }: {
         {row.items.map((i: DeclarationItemRow) => (
           <div key={i.id} className="space-y-1.5">
             <ProofRow
-              label={SECTION_LABELS[i.section] ?? i.section}
+              label={named(SECTION_LABELS[i.section] ?? i.section, provisions[i.section])}
               declared={i.amount_declared_paise}
               value={items[i.section] ?? "0"}
               onChange={(v) => setItems((prev) => ({ ...prev, [i.section]: v }))}

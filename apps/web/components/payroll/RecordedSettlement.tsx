@@ -93,7 +93,7 @@ function SettlementBody({ clientId, s }: { clientId: string; s: RecordedSettleme
                 {earnings.map((c, i) => (
                   <tr key={`e-${i}`} className="border-t border-ps-border">
                     <td className="py-1">{c.label}</td>
-                    <td className="py-1">§{c.tax_head}{c.exempt_section ? `, exempt under ${c.exempt_section}` : ""}</td>
+                    <td className="py-1">{c.head_words ?? `§${c.tax_head}`}{c.exempt_section ? `, exempt under ${c.exempt_words ?? c.exempt_section}` : ""}</td>
                     <td className="py-1 text-right tabular-nums">{formatPaise(c.gross_paise)}</td>
                     <td className="py-1 text-right tabular-nums">{formatPaise(c.exempt_paise)}</td>
                   </tr>

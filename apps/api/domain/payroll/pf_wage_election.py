@@ -30,7 +30,7 @@ WHAT THIS IS, AND THE ONE THING IT DOES NOT KNOW
     "at statutory rate or at any rate in excess of statutory rate"; the employer "shall be under no obligation to match" (19(2)), pays
     additional administrative charges on those wages (19(3)), and either may reduce or stop it "at any time" (19(4)). It needs no joint
     option. Ticking this election for such an employee would charge the employer twelve per cent they do not owe, so the screen names
-    it and it is not modelled (POST-A-806).
+    it: it is recorded on its own, in the employee's details, and `voluntary_pf` is its rule (POST-A-806).
 
     So the product records THE EMPLOYER'S ASSERTION and does nothing cleverer:
     a boolean, an optional date from which it applies, and an optional
@@ -139,8 +139,9 @@ SCREEN_NOTICE = (
     "is for the employer to establish. Pension (EPS) wages, EDLI wages and the "
     "EDLI limit stay at the ceiling. Do not tick this for an employee who "
     "contributes more on their own while the employer does not match it "
-    "(paragraph 19 of the 2026 Scheme): that, and the higher-pension option under the Pension "
-    "Scheme, are not modelled."
+    "(paragraph 19 of the 2026 Scheme): record that under Voluntary PF in the "
+    "employee's details. The higher-pension option under the Pension Scheme is "
+    "not modelled."
 )
 
 #: What the product does not do about this, each a refusal with its reason.
@@ -151,11 +152,6 @@ NOT_MODELLED: tuple[str, ...] = (
     "member an employer contribution of 9.49% on wages above Rs 15,000) is a "
     "different joint option exercised with EPFO, with its own validation. EPS "
     "wages stay at the ceiling for every member, elected or not.",
-    "An employee's own additional contribution on wages above the ceiling, "
-    "which the employer need not match (paragraph 19 of the 2026 scheme): it "
-    "needs no joint option, may be at more than 12%, may be reduced or stopped "
-    "at any time, and the employer owes additional administrative charges on "
-    "those wages.",
     "Contribution on an amount the employer picks between the ceiling and "
     "actual wages. The election here is all or nothing: the whole PF wage.",
     "The form of the joint option, and whether the portal asks for an "

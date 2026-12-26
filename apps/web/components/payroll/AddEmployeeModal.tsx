@@ -496,8 +496,9 @@ export function AddEmployeeModal({
                     is for the employer to establish. Pension (EPS) wages, EDLI wages and the
                     EDLI limit stay at the ceiling. Do not tick this for an employee who
                     contributes more on their own while the employer does not match it
-                    (paragraph 19 of the 2026 Scheme): that, and the higher-pension option under the Pension
-                    Scheme, are not modelled.
+                    (paragraph 19 of the 2026 Scheme): record that under Voluntary PF in the
+                    employee&apos;s details. The higher-pension option under the Pension Scheme is
+                    not modelled.
                   </span>
                 </label>
               </div>

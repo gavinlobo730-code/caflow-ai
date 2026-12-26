@@ -49,6 +49,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from domain.tds.provisions import provision
+from domain.tds.vocabulary import ACT_1961, act_for_fy
+
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 
@@ -223,6 +226,7 @@ def build_annexure_ii(
     *,
     slips: list[dict],
     employees_by_id: dict[str, dict],
+    financial_year: str,
     standard_deduction_paise: int,
     old_regime_standard_deduction_paise: Optional[int] = None,
     months_expected: int = 12,
@@ -233,7 +237,8 @@ def build_annexure_ii(
 ) -> AnnexureII:
     """Aggregate a financial year's finalised payslips into Annexure II rows.
 
-    `slips` are every payroll_slips row for the year, across all twelve runs.
+    `slips` are every payroll_slips row for the year, across all twelve runs. `financial_year` is that year: the notes name each provision
+    in the words of the Act that governs it (domain/tds/provisions.py), and no figure depends on it.
 
     `declarations_by_employee` maps employee id to a
     domain.payroll.declarations.Declaration. Where one exists it supplies the
@@ -276,6 +281,7 @@ def build_annexure_ii(
     perquisites_by_employee = perquisites_by_employee or {}
     settlements_by_employee = settlements_by_employee or {}
     other_employer_by_employee = other_employer_by_employee or {}
+    in_the_years_act = lambda name, short=False: provision(name, fy_label=financial_year, short=short)  # noqa: E731
     any_undeclared = False
     any_unvalued_perquisites = False
 
@@ -334,7 +340,7 @@ def build_annexure_ii(
                     f"{label}: a declaration exists but its proofs were never "
                     f"verified, so nothing from it is carried here. Verify it or "
                     f"file the annexure without it — a certificate resting on an "
-                    f"unproved claim is the employer's exposure under §192(1)."
+                    f"unproved claim is the employer's exposure under {in_the_years_act('salary_estimate')}."
                 )
 
         # §16(ia) at THIS employee's regime — see the docstring. The old-regime
@@ -344,8 +350,8 @@ def build_annexure_ii(
         if not uses_new_regime:
             if old_regime_standard_deduction_paise is None:
                 out.gaps.append(
-                    f"{label}: on the OLD regime, but no old-regime §16(ia) "
-                    f"standard deduction was supplied, so the new regime's "
+                    f"{label}: on the OLD regime, but no old-regime "
+                    f"standard deduction ({in_the_years_act('standard_deduction')}) was supplied, so the new regime's "
                     f"figure is used. The two differ — ₹75,000 against ₹50,000 "
                     f"— and TRACES computes Part B from what is filed here."
                 )
@@ -390,21 +396,21 @@ def build_annexure_ii(
         # valued": perquisites are now computed under Rule 3 and stored
         # (migration 299), so an employee WITH a valuation is no longer a gap.
         out.gaps.append(
-            "Some employees have no §17(2) perquisite valued for the year, so "
+            f"Some employees have no perquisite ({in_the_years_act('perquisites')}) valued for the year, so "
             "nil is reported for them. That is correct for anyone with no "
             "company car, accommodation, concessional loan or other benefit — "
-            "and wrong for anyone who has one and was never valued. §17(3) "
-            "profits in lieu are not modelled at all."
+            "and wrong for anyone who has one and was never valued. Profits in lieu of salary "
+            f"({in_the_years_act('profits_in_lieu', True)}) are not modelled at all."
         )
     if any_undeclared:
         out.gaps.append(
-            "Some employees filed no §192 declaration, so their §10 exemptions and "
-            "Chapter VI-A deductions are nil here. That is the correct figure for "
+            "Some employees filed no declaration of their claims, so their exemptions under "
+            f"{in_the_years_act('salary_exemptions')} and their deductions under {in_the_years_act('declared_deductions', True)} are nil here. That is the correct figure for "
             "someone who claimed nothing — and the wrong one for someone who simply "
-            "was never asked. HRA under §10(13A) needs rent ACTUALLY PAID and LTA "
-            "under §10(5) journeys actually taken; an HRA allowance on a payslip is "
+            f"was never asked. HRA under {in_the_years_act('rent_allowance', True)} needs rent ACTUALLY PAID and LTA "
+            f"under {in_the_years_act('leave_travel', True)} journeys actually taken; an HRA allowance on a payslip is "
             "not an HRA exemption, and treating one as the other is the commonest "
-            "way a Form 16 overstates relief."
+            "way a salary certificate overstates relief."
         )
 
     return out
@@ -440,6 +446,27 @@ ANNEXURE_II_COLUMNS: tuple[tuple[str, str], ...] = (
     ("TDS Deducted", "tds_deducted_paise"),
     ("TDS reported by other employer(s)", "other_employer_tds_paise"),
 )
+
+#: The same columns for a year of the Income-tax Act 2025, where the section numbers differ: s.16 (salary), s.17 (perquisites), s.18 (profits in
+#: lieu), s.19 (the standard deduction, professional tax, and gratuity and leave encashment, which that Act deducts and does not exempt),
+#: Schedule III (rent and leave travel) and Chapter VIII.
+_HEADINGS_2025_ACT: dict[str, str] = {
+    "salary_17_1_paise": "Salary u/s 16",
+    "perquisites_17_2_paise": "Perquisites u/s 17(1)",
+    "profits_in_lieu_17_3_paise": "Profits in lieu u/s 18(1)",
+    "exempt_under_10_paise": "Exempt under Schedule III, with gratuity and leave encashment u/s 19(1)",
+    "standard_deduction_16_ia_paise": "Standard Deduction u/s 19(1)",
+    "allowable_professional_tax_paise": "Professional Tax u/s 19(1)",
+    "chapter_vi_a_paise": "Chapter VIII",
+}
+
+
+def annexure_columns(financial_year: str) -> tuple[tuple[str, str], ...]:
+    """The columns under the headings of the Act that governs the year."""
+    if act_for_fy(financial_year) == ACT_1961:
+        return ANNEXURE_II_COLUMNS
+    return tuple((_HEADINGS_2025_ACT.get(key, heading), key) for heading, key in ANNEXURE_II_COLUMNS)
+
 
 _MONEY_COLUMNS = frozenset(k for _h, k in ANNEXURE_II_COLUMNS if k.endswith("_paise"))
 
@@ -482,9 +509,9 @@ def to_csv(ann: "AnnexureII", *, financial_year: str) -> bytes:
         writer.writerow([f"# MISSING: {gap}"])
     writer.writerow([])
 
-    writer.writerow([h for h, _k in ANNEXURE_II_COLUMNS])
+    writer.writerow([h for h, _k in annexure_columns(financial_year)])
     for row in ann.rows:
-        writer.writerow([_annexure_cell(row, key) for _h, key in ANNEXURE_II_COLUMNS])
+        writer.writerow([_annexure_cell(row, key, financial_year) for _h, key in ANNEXURE_II_COLUMNS])
 
     if ann.rows:
         totals = ann.totals()
@@ -504,12 +531,14 @@ def to_csv(ann: "AnnexureII", *, financial_year: str) -> bytes:
     return buf.getvalue().encode("utf-8-sig")
 
 
-def _annexure_cell(row: "AnnexureIIRow", key: str) -> str:
+def _annexure_cell(row: "AnnexureIIRow", key: str, financial_year: str) -> str:
     if key == "_regime":
         # The annexure carries "Whether opting for taxation u/s 115BAC" as a
         # field of its own, and every §16 figure above has to be consistent
         # with it — see allowable_professional_tax_paise.
-        return "115BAC (new)" if row.uses_new_regime else "Old"
+        if not row.uses_new_regime:
+            return "Old"
+        return "115BAC (new)" if act_for_fy(financial_year) == ACT_1961 else "202 (new)"
     value = getattr(row, key, "")
     if key in _MONEY_COLUMNS:
         return _rupees(value)

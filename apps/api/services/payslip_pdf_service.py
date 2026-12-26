@@ -62,6 +62,10 @@ DEDUCTION_DEFS: tuple[tuple[str, str], ...] = (
 _HIDE_WHEN_ZERO = {"loan_recovery_paise"}
 
 
+def _voluntary_words(paise) -> str:
+    return f"includes {_paise_to_rupee_str(int(paise))} voluntary"
+
+
 def deduction_lines(slip: dict) -> tuple[list[list[str]], int]:
     """([["Deductions", "Amount (Rs.)"], [label, amount], ...], total_paise)."""
     rows = [["Deductions", "Amount (Rs.)"]]
@@ -78,6 +82,9 @@ def deduction_lines(slip: dict) -> tuple[list[list[str]], int]:
             # against their EPF passbook has to explain why this is not 12% of
             # Rs 15,000, and a new row would also move a page break.
             label = f"{label} - on actual wages (employer's election)"
+        if key == "pf_employee_paise" and slip.get("pf_voluntary_paise"):
+            # On the same row for the reason above: the employee's own extra, which the employer does not match (para 19, POST-A-806).
+            label = f"{label} - {_voluntary_words(slip['pf_voluntary_paise'])}"
         rows.append([label, _paise_to_rupee_str(value)])
     return rows, total
 

@@ -39,7 +39,11 @@ TWO THINGS IT DELIBERATELY REFUSES TO GUESS
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
+from typing import Optional
+
 from domain.money_sentence import rupee_text
+from domain.tds.provisions import both, provision
 
 
 # Which line of the salary head a component belongs on. 24Q Annexure II — the
@@ -113,6 +117,28 @@ class Settlement:
         return self.gross_paise - self.deductions_paise
 
 
+#: The stored exemption keys, and the name each has in `provisions`.
+_EXEMPTION_NAMES = {"10(10)": "gratuity_relief", "10(10AA)": "leave_encashment"}
+
+
+def exempt_words(exempt_section: str, left_on) -> str:
+    """A stored exemption key in the words of the Act of the day the employee left: "10(10AA)" as "§10(10AA)", or section 19(1) of the 2025 Act."""
+    name = _EXEMPTION_NAMES.get(str(exempt_section or ""))
+    if name is None:
+        return f"§{exempt_section}" if exempt_section else ""
+    day = date.fromisoformat(str(left_on)[:10]) if left_on else None
+    return both(name) if day is None else provision(name, event_date=day)
+
+
+def head_words(tax_head: str, left_on) -> str:
+    """The stored salary-head key the same way: "17(1)" is salary, "17(3)" profits in lieu of it."""
+    name = {HEAD_17_1: "salary", HEAD_17_3: "profits_in_lieu"}.get(str(tax_head or ""))
+    if name is None:
+        return f"§{tax_head}" if tax_head else ""
+    day = date.fromisoformat(str(left_on)[:10]) if left_on else None
+    return both(name) if day is None else provision(name, event_date=day)
+
+
 def build(
     *,
     salary_to_last_day_paise: int,
@@ -122,6 +148,7 @@ def build(
     notice_pay_recovered_paise: int = 0,
     loans_outstanding_paise: int = 0,
     other_recoveries_paise: int = 0,
+    left_on: Optional[date] = None,
 ) -> Settlement:
     """Compose a settlement from figures the statute-owning modules produced.
 
@@ -129,13 +156,19 @@ def build(
     domain/payroll/gratuity.py, leave_encashment.py and bonus.py. Passing None
     for any of them means it does not arise — a resignation at three years has
     no gratuity, and that is not a gap.
+
+    `left_on` decides only which Act's section numbers the lines name. `tax_head` and `exempt_section` are stored keys in the 1961 Act's
+    words and never change (domain/tds/provisions.py, "what it does not change"); `exempt_words` is what a person reads.
     """
+    def words(name: str) -> str:
+        return both(name) if left_on is None else provision(name, event_date=left_on)
+
     s = Settlement()
 
     s.components.append(SettlementComponent(
         label="Salary to last working day",
         gross_paise=max(0, salary_to_last_day_paise),
-        statute="§17(1)", tax_head=HEAD_17_1))
+        statute=words("salary"), tax_head=HEAD_17_1))
 
     if gratuity is not None:
         # §17(3)(ii) makes a termination payment "profits in lieu of salary".
@@ -164,7 +197,7 @@ def build(
         # statute settles it rather than practice.
         s.components.append(SettlementComponent(
             label="Leave encashment", gross_paise=leave.received_paise,
-            exempt_paise=leave.exempt_paise, statute="IT Act §17(1)(va), §10(10AA)",
+            exempt_paise=leave.exempt_paise, statute=words("leave_as_salary"),
             tax_head=HEAD_17_1, exempt_section="10(10AA)"))
         s.gaps.extend(leave.gaps)
 
@@ -182,7 +215,7 @@ def build(
         s.gaps.append(
             "Notice pay is recovered as a DEDUCTION from the settlement, not as "
             "a reduction of salary. Netting it off salary would understate the "
-            "§17(1) figure that reaches Form 16, and with it the TDS. Whether it "
+            f"salary figure ({words('salary')}) that reaches the salary certificate, and with it the TDS. Whether it "
             "is recoverable at all is a matter of the contract."
         )
 

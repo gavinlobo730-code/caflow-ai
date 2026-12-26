@@ -129,7 +129,7 @@ def test_a_settlement_reaches_the_annexure_that_becomes_form_16():
         slips=[_slip()] * 6,
         employees_by_id={"e1": {"id": "e1", "name": "Asha Kumar",
                                 "pan": "ABCDE1234F"}},
-        standard_deduction_paise=75_000_00,
+        financial_year="2025-26", standard_deduction_paise=75_000_00,
         months_expected=6,
         settlements_by_employee={"e1": settled})
     r = a.rows[0]
@@ -151,7 +151,7 @@ def test_an_employee_with_no_settlement_is_unchanged():
         slips=[_slip()] * 12,
         employees_by_id={"e1": {"id": "e1", "name": "Asha Kumar",
                                 "pan": "ABCDE1234F"}},
-        standard_deduction_paise=75_000_00)
+        financial_year="2025-26", standard_deduction_paise=75_000_00)
     r = plain.rows[0]
     assert r.profits_in_lieu_17_3_paise == 0
     assert r.salary_17_1_paise == 12 * 70_000_00

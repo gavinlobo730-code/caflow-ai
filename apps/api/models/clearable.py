@@ -17,7 +17,7 @@ WHAT THIS DOES
     WHICH FIELDS ARE CLEARABLE IS A DECISION PER ROUTE, and the rule for it is short: a soft, optional, free-text particular that the person
     typed (a note, a reference) is clearable; anything that is the EVIDENCE of the document, a REQUIRED particular, a figure, or a value
     that every document of its kind carries (a due date: a create that names none resolves one, and the collections and ageing readers
-    say so) is not. Those still read null as "not sent", and the screen, not the route, decides what to do about an emptied box over
+    say so) is not, unless its NULL is an answer of its own (the exchange rate of a bill's TDS: none means the bill's own rate, POST-A-859). Those still read null as "not sent", and the screen, not the route, decides what to do about an emptied box over
     them: the evidence DATES are refused at the screen (POST-A-388: the shipping bill date, the Form 15CA date, a no-PE declaration date,
     a bank account's opening-balance date) and so is a due date that is on file; the evidence TEXTS (the bill number, a Form 15CA
     acknowledgement number and UDIN, a shipping bill number and a port code) are refused at the screen the same way

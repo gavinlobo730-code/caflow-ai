@@ -75,7 +75,9 @@ def test_a_recorded_settlement_is_returned_as_it_was_stored(settlements):
     assert s["recorded_by"] == "Asha Rao"
     assert [c["label"] for c in s["components"]] == ["Salary to the last day", "Gratuity", "Notice pay recovered"]
     assert s["components"][1] == {"kind": "earning", "label": "Gratuity", "gross_paise": 20_000_00, "exempt_paise": 20_000_00,
-                                  "tax_head": "17(3)", "exempt_section": "10(10)", "statute": ""}
+                                  "tax_head": "17(3)", "exempt_section": "10(10)", "statute": "",
+                                  # what the screen prints beside the stored keys: the Act of the day the person left (POST-A-899)
+                                  "exempt_words": "s.19(1) of the Income-tax Act 2025", "head_words": "s.18(1) of the Income-tax Act 2025"}
 
 
 def test_a_settlement_that_did_not_post_says_so_and_names_nobody_it_cannot(settlements):

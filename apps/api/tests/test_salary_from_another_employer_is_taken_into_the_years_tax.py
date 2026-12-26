@@ -398,7 +398,7 @@ def _annexure(other=None, regime_old=False):
     if regime_old:
         decl = decl_domain.Declaration(employee_id=EMP, fy="2025-26", regime=decl_domain.REGIME_OLD,
                                        status=decl_domain.STATUS_VERIFIED, proofs_verified=True)
-    return build_annexure_ii(slips=slips, employees_by_id={EMP: {"name": "Asha", "pan": "ABCDE1234F"}},
+    return build_annexure_ii(slips=slips, employees_by_id={EMP: {"name": "Asha", "pan": "ABCDE1234F"}}, financial_year="2025-26",
                              standard_deduction_paise=75_000_00, old_regime_standard_deduction_paise=50_000_00,
                              months_expected=12, declarations_by_employee={EMP: decl} if decl else None,
                              other_employer_by_employee={EMP: other} if other else None)
@@ -461,7 +461,7 @@ def test_a_record_is_saved_listed_changed_and_taken_back_and_each_write_is_logge
     listed = P.get_other_employer_salary(CLIENT, "2026-27", USER)["data"]
     assert [r["employee_name"] for r in listed["rows"]] == ["Asha"]
     assert listed["employees"] == [{"employee_id": EMP, "employee_name": "Asha", "joining_date": "2026-10-01"}]
-    assert "BEFORE the standard deduction" in listed["which_figure"] and "section 80C" in listed["does_not_carry"]
+    assert "BEFORE the standard deduction" in listed["which_figure"] and "on their declaration" in listed["does_not_carry"]
 
     record_id = stored[0]["id"]
     P.change_other_employer_salary(record_id, _in(tds_paise=50_000_00), USER)
