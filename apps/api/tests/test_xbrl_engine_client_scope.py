@@ -12,7 +12,7 @@ is the year_end.py-shaped resolver (can_access_client, ONE fixed "XBRL
 package not found." message covering missing-row, wrong-firm and
 right-firm-but-unassigned alike).
 
-The router delegates entirely to domain/income_tax/xbrl_service.py's own
+The router delegates entirely to services/xbrl_package_service.py's own
 _MOCK_PACKAGES store (the tally_migration.py shape) — mock-mode-only tests
 suffice; there is no separate live-mode branch in the ROUTER to exercise.
 """
@@ -20,7 +20,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.xbrl_engine as xe
-import domain.income_tax.xbrl_service as xbrl_svc
+from services import xbrl_package_service as xbrl_svc
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -66,8 +66,8 @@ def _clear_mock_packages():
 def _package(package_id, client_id, firm_id=FIRM, **extra):
     row = {
         "id": package_id, "firm_id": firm_id, "client_id": client_id,
-        "financial_year": "2024-25", "taxonomy_version": "MCA_2023",
-        "status": "draft", "balance_sheet_json": {}, "pnl_json": {},
+        "financial_year": "2024-25", "taxonomy_version": "CI_2016",
+        "status": "draft", "balance_sheet_json": {"current": {}, "previous": None}, "pnl_json": {"current": {}, "previous": None},
         "notes_json": {}, **extra,
     }
     xbrl_svc._MOCK_PACKAGES[package_id] = row
@@ -121,18 +121,18 @@ def test_listing_packages_for_an_own_client_is_allowed(deny):
 def test_updating_a_hidden_clients_package_is_refused(deny):
     _package("P1", THEIRS)
     with pytest.raises(HTTPException) as exc:
-        xe.update_package_data("P1", xe.UpdatePackageDataRequest(pnl_json={"x": 1}),
+        xe.update_package_data("P1", xe.AnswersRequest(answers={"csr": {"current": 100}}),
                                current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert xbrl_svc._MOCK_PACKAGES["P1"]["pnl_json"] == {}
+    assert xbrl_svc._MOCK_PACKAGES["P1"]["notes_json"] == {}
 
 
 def test_updating_an_own_clients_package_is_allowed(deny):
     _package("P1", MINE)
-    resp = xe.update_package_data("P1", xe.UpdatePackageDataRequest(pnl_json={"x": 1}),
+    resp = xe.update_package_data("P1", xe.AnswersRequest(answers={"csr": {"current": 100}}),
                                   current_user=EXEC_USER)
     assert resp["success"] is True
-    assert resp["data"]["pnl_json"] == {"x": 1}
+    assert xbrl_svc._MOCK_PACKAGES["P1"]["notes_json"]["answers"]["csr"]["current"] == 100
 
 
 def test_validating_a_hidden_clients_package_is_refused(deny):
@@ -151,16 +151,15 @@ def test_validating_an_own_clients_package_is_allowed(deny):
 def test_generating_xml_for_a_hidden_clients_package_is_refused(deny):
     _package("P1", THEIRS, status="validated")
     with pytest.raises(HTTPException) as exc:
-        xe.generate_xml("P1", xe.GenerateXMLRequest(client_name="Acme", cin="U12345MH2020PTC000001"),
-                        current_user=MANAGER_USER)
+        xe.generate_xml("P1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
     assert xbrl_svc._MOCK_PACKAGES["P1"].get("xbrl_xml") is None
 
 
-def test_generating_xml_for_an_own_clients_package_is_allowed(deny):
+def test_generating_xml_for_an_own_clients_package_is_allowed(deny, monkeypatch):
     _package("P1", MINE, status="validated")
-    resp = xe.generate_xml("P1", xe.GenerateXMLRequest(client_name="Acme", cin="U12345MH2020PTC000001"),
-                           current_user=MANAGER_USER)
+    monkeypatch.setattr(xbrl_svc, "make_file", lambda package: {"xbrl_xml": "<xml/>"})
+    resp = xe.generate_xml("P1", current_user=MANAGER_USER)
     assert resp["success"] is True
     assert "xbrl_xml" in resp["data"]
 
@@ -183,21 +182,18 @@ def test_reviewing_an_own_clients_package_is_allowed(deny):
 def test_missing_and_hidden_package_errors_match(deny):
     _package("P1", THEIRS)
     with pytest.raises(HTTPException) as missing:
-        xe.update_package_data("P-does-not-exist", xe.UpdatePackageDataRequest(),
+        xe.update_package_data("P-does-not-exist", xe.AnswersRequest(answers={}),
                                current_user=EXEC_USER)
     with pytest.raises(HTTPException) as hidden:
-        xe.update_package_data("P1", xe.UpdatePackageDataRequest(), current_user=EXEC_USER)
+        xe.update_package_data("P1", xe.AnswersRequest(answers={}), current_user=EXEC_USER)
     assert missing.value.status_code == hidden.value.status_code == 404
     assert missing.value.detail == hidden.value.detail == "XBRL package not found."
 
 
-# ══════════════════════════════════════════════════════════════════════════
-# get_tag_mappings — the one EXEMPT route: no client_id anywhere
-# ══════════════════════════════════════════════════════════════════════════
-
-def test_tag_mappings_is_not_client_scoped(deny):
-    """Over-guarding is a real failure mode too — this endpoint takes no
-    client_id and must not require one."""
-    resp = xe.get_tag_mappings(current_user=EXEC_USER)
-    assert resp["success"] is True
-    assert deny == []
+def test_reading_a_hidden_clients_package_is_refused_and_an_own_ones_is_allowed(deny):
+    _package("P1", THEIRS)
+    _package("P2", MINE)
+    with pytest.raises(HTTPException) as exc:
+        xe.read_package("P1", current_user=EXEC_USER)
+    assert exc.value.status_code == 404
+    assert xe.read_package("P2", current_user=EXEC_USER)["data"]["id"] == "P2"

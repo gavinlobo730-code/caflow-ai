@@ -551,13 +551,13 @@ vendor changelog dated 6 August 2026 reports **no change in the C&I 2016
 (non-Ind-AS) taxonomy** `[S]`. No version beyond V5.0 was found.
 
 **Code seam.** `apps/api/routers/xbrl_engine.py` and
-`apps/api/domain/income_tax/xbrl_service.py` (whose `http://www.mca.gov.in/...`
-strings are XML **namespace URIs**, never dereferenced — do not "fix" them), plus
+`apps/api/domain/income_tax/xbrl_instance.py` (whose `http://www.mca.gov.in/CIN` is an
+identifier **scheme**, never dereferenced), plus
 `apps/api/routers/mca_workspace.py`. The taxonomy is versioned the way the rate
 registries are, in `apps/api/domain/income_tax/xbrl_taxonomy.py` (a registry and a
-`LATEST_VERIFIED_TAXONOMY` marker, built 18-10-2026): `MCA_2023` is the one entry and
-it is **unverified**, and the hand-download step that would promote it (the
-validator, the taxonomies and the schema URL) is still open.
+`LATEST_VERIFIED_TAXONOMY` marker): `CI_2016`, read from MCA's own files on 26-12-2026,
+is the one entry. It stays **unverified** until a file has been through MCA's Validation
+Tool, a Windows program the owner runs (POST-C-910).
 
 ---
 

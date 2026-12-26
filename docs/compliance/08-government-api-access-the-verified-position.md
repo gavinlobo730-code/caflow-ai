@@ -803,10 +803,10 @@ covering AOC-4 XBRL (C&I and Ind AS) and CRA-4 XBRL `[S-gov]`. One vendor
 changelog of 6 August 2026 reports no change in the C&I 2016 taxonomy `[S]`. No
 version beyond V5.0 found.
 
-**Code seams.** `routers/xbrl_engine.py`, `domain/income_tax/xbrl_service.py`
-(whose `http://www.mca.gov.in/...` strings are XML **namespace URIs**, never
-dereferenced — do not "fix" them), `routers/mca_workspace.py`. Version the
-taxonomy URL the way the rate registries are versioned.
+**Code seams.** `routers/xbrl_engine.py`, `domain/income_tax/xbrl_instance.py`
+(whose `http://www.mca.gov.in/CIN` is an identifier **scheme**, never
+dereferenced), `routers/mca_workspace.py`. The taxonomy is versioned in
+`domain/income_tax/xbrl_taxonomy.py`.
 
 ### A.8 EPFO · **NO CONFIRMED PUBLIC API**
 

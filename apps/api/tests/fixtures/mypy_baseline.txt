@@ -94,9 +94,6 @@ domain/income_tax/regime_election.py | operator | 1
 domain/income_tax/relief_reach.py | index | 1
 domain/income_tax/tax_audit.py | arg-type | 2
 domain/income_tax/unforeseen_offer.py | arg-type | 1
-domain/income_tax/xbrl_service.py | assignment | 2
-domain/income_tax/xbrl_service.py | index | 1
-domain/income_tax/xbrl_service.py | var-annotated | 1
 domain/inventory/count_session.py | arg-type | 1
 domain/inventory/nrv_review.py | arg-type | 1
 domain/inventory/nrv_review.py | func-returns-value | 1

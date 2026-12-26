@@ -26,13 +26,10 @@ Task #240 — year-end critical gaps found in a fresh audit pass:
    on this router with no locked-financial-year check, unlike every other
    posting endpoint in the codebase (fixed_assets.py, purchase_bills.py).
 
-4. domain/income_tax/xbrl_service.py's validator never checked the Balance
-   Sheet equation (Total Assets == Total Equity & Liabilities), and its
-   paise->rupee conversion used floor division (silently truncating up to
-   99 paise per line) instead of rounding to the nearest rupee.
+4. The XBRL file's balance and its paise: held by
+   tests/test_an_xbrl_file_is_the_year_end_statements_in_mcas_own_names.py
+   since POST-C-170 replaced the module this was found in.
 """
-import re
-import xml.etree.ElementTree as ET
 
 import pytest
 from fastapi import HTTPException
@@ -406,108 +403,3 @@ def test_post_adjustment_mock_mode_calls_period_validation(monkeypatch):
 
     m.post_adjustment(eng_id, adj_id, PARTNER_F1)
     assert calls == [("F1", "2025-08-01")]
-
-
-# =============================================================================
-# 4. xbrl_service.py — balance-equation validator + rounding
-# =============================================================================
-
-def test_check_balance_equation_flags_mismatch():
-    import domain.income_tax.xbrl_service as xs
-
-    data = {
-        "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 100_000_00,
-        "BalanceSheet.Equity.ShareCapital": 40_000_00,
-        "BalanceSheet.CurrentLiabilities.TradePayables": 30_000_00,
-    }
-    errors = xs._check_balance_equation(data)
-    assert len(errors) == 1
-    assert "does not balance" in errors[0]
-
-
-def test_check_balance_equation_reports_rupees_not_raw_paise():
-    """apex-sales-purchases-02: the mismatch sentence interpolated raw integer
-    paise ("Total Assets (10000000 paise)"), which reaches this validator's
-    caller — and eventually a CA — verbatim. It must read in rupees, grouped
-    the Indian way, and never carry the literal word "paise"."""
-    import domain.income_tax.xbrl_service as xs
-
-    data = {
-        "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 100_000_00,
-        "BalanceSheet.Equity.ShareCapital": 40_000_00,
-        "BalanceSheet.CurrentLiabilities.TradePayables": 30_000_00,
-    }
-    error, = xs._check_balance_equation(data)
-    assert "paise" not in error
-    assert "₹1,00,000.00" in error
-    assert "₹70,000.00" in error
-    assert "₹30,000.00" in error
-
-
-def test_check_balance_equation_passes_when_balanced():
-    import domain.income_tax.xbrl_service as xs
-
-    data = {
-        "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 70_000_00,
-        "BalanceSheet.Equity.ShareCapital": 40_000_00,
-        "BalanceSheet.CurrentLiabilities.TradePayables": 30_000_00,
-    }
-    assert xs._check_balance_equation(data) == []
-
-
-def test_check_balance_equation_ignores_non_balance_sheet_lines():
-    import domain.income_tax.xbrl_service as xs
-
-    data = {
-        "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 50_000_00,
-        "BalanceSheet.Equity.ShareCapital": 50_000_00,
-        "ProfitAndLoss.Revenue.RevenueFromOperations": 999_00_00,  # must not affect the BS check
-    }
-    assert xs._check_balance_equation(data) == []
-
-
-def test_run_validation_surfaces_balance_error_alongside_missing_tags():
-    import domain.income_tax.xbrl_service as xs
-
-    data = {
-        "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 100_000_00,
-        "BalanceSheet.Equity.ShareCapital": 40_000_00,
-    }
-    errors, missing = xs._run_validation(data, "MCA_2023")
-    assert any("does not balance" in e for e in errors)
-    assert missing  # other mandatory tags are still reported missing
-
-
-def test_run_validation_clean_balanced_package_has_no_balance_error():
-    import domain.income_tax.xbrl_service as xs
-
-    data = {sl: 0 for sl, _tag, _label, mandatory in xs.DEFAULT_MAPPINGS if mandatory}
-    errors, missing = xs._run_validation(data, "MCA_2023")
-    assert missing == []
-    assert not any("does not balance" in e for e in errors)
-
-
-def test_generate_xbrl_xml_rounds_paise_to_nearest_rupee_not_floor():
-    import domain.income_tax.xbrl_service as xs
-
-    pkg = xs.create_xbrl_package("F1", "C1", "2025-26", "u1")
-    xs.update_xbrl_data(
-        "F1", pkg["id"],
-        balance_sheet_json={
-            "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 12350,  # Rs 123.50 -> 124 (half-up)
-            "BalanceSheet.CurrentAssets.TradeReceivables": 12349,        # Rs 123.49 -> 123
-        },
-    )
-    xs._MOCK_PACKAGES[pkg["id"]]["status"] = "validated"
-
-    xml_str = xs.generate_xbrl_xml("F1", pkg["id"], "Test Co Pvt Ltd", "U01234MH2020PTC000001")
-
-    cash = re.search(
-        r"<in-bse-fin:CashAndCashEquivalents[^>]*>(-?\d+)</in-bse-fin:CashAndCashEquivalents>", xml_str)
-    receivables = re.search(
-        r"<in-bse-fin:TradeReceivables[^>]*>(-?\d+)</in-bse-fin:TradeReceivables>", xml_str)
-    assert cash and cash.group(1) == "124"          # NOT 123 (old floor-division bug)
-    assert receivables and receivables.group(1) == "123"
-
-    # The generated XML must still be well-formed.
-    ET.fromstring(xml_str)

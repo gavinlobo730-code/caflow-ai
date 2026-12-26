@@ -47,7 +47,6 @@ const BOUNDED: Record<string, { reads: number; why: string }> = {
   "app/clients/[id]/year-end/[engagementId]/dashboard/_page.tsx::users": { reads: 1, why: "row security lets a signed-in session read only its OWN users row, so at most one" },
   "app/clients/[id]/year-end/[engagementId]/notes/_page.tsx::year_end_notes": { reads: 1, why: ONE_ENGAGEMENT },
   "components/year-end/YearEndEngagements.tsx::year_end_engagements": { reads: 1, why: "one client's year-end engagements, one per year" },
-  "app/clients/[id]/year-end/xbrl/page.tsx::xbrl_packages": { reads: 1, why: "one client's XBRL packages, a few per year" },
   "components/invoices/InvoiceEditor.tsx::service_catalogue": { reads: 2, why: BY_IDS },
   "components/purchases/AllocatePaymentModal.tsx::purchase_payment_allocations": { reads: 1, why: "the allocations of ONE payment" },
   "components/purchases/DebitNoteEditor.tsx::service_catalogue": { reads: 1, why: BY_IDS },

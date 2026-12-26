@@ -125,20 +125,18 @@ def notes():
 
 @pytest.fixture
 def xbrl(monkeypatch):
-    import domain.income_tax.xbrl_service as xs
     import routers.xbrl_engine as xr
-    monkeypatch.setattr(xs, "_USE_MOCK", True)
+    from services import xbrl_package_service as xs
     monkeypatch.setattr(xr, "can_access_client", lambda user, cid: True)
     monkeypatch.setitem(xs._MOCK_PACKAGES, "pkg-1",
                         {"id": "pkg-1", "firm_id": FIRM, "client_id": "client-1",
-                         "financial_year": "2025-26", "status": "draft"})
+                         "financial_year": "2025-26", "status": "validated"})
     return xs, xr
 
 
 def test_a_clean_xbrl_package_can_be_validated(xbrl, notes, monkeypatch):
     xs, xr = xbrl
-    monkeypatch.setattr(xs, "validate_xbrl_package", lambda firm_id, pid: {
-        "validation_errors": [], "missing_tags": [], "financial_year": "2025-26"})
+    monkeypatch.setattr(xs, "check", lambda package: {"may_make_file": True})
 
     resp = xr.validate_package("pkg-1", current_user=PARTNER)
 

@@ -550,8 +550,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # another staff member's assigned client's Balance Sheet and P&L data.
     # _assert_package_scope is the year_end.py-shaped resolver (can_access_
     # client, ONE fixed "XBRL package not found." message) in both mock and
-    # live mode. get_tag_mappings is the one EXEMPT route — the statutory
-    # Schedule III -> XBRL tag table, identical for every firm and client.
+    # live mode.
     "/api/xbrl": ("assert_client_access", "can_access_client", "_assert_package_scope"),
     # income_tax.py — ITR/HRA/capital-gains/advance-tax computation. /compute,
     # /hra/compute, /capital-gains/cii-table, /capital-gains/compute and
@@ -1520,11 +1519,6 @@ EXEMPT: dict[str, str] = {
     "/api/approvals/{request_id}/cancel":
         "same table, the cancel transition (requester or Partner only, "
         "enforced by services/approval_service.cancel).",
-    # xbrl_engine.py — the one route with no client at all.
-    "/api/xbrl/tag-mappings":
-        "the statutory Schedule III -> MCA XBRL taxonomy tag table "
-        "(domain/income_tax/xbrl_service.DEFAULT_MAPPINGS) — identical for "
-        "every firm and every client, no stored data read.",
     # income_tax.py — stateless calculators. None of their request models
     # carry a client_id; nothing is persisted or read from a table. (The
     # compute route itself left this list in POST-A-073: it now takes the

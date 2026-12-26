@@ -178,13 +178,9 @@ def test_a_draft_journal_that_is_not_there_is_a_404(absent):
 
 def _domain_cases():
     from domain.gst import portal_service
-    from domain.income_tax import itr_workflow, xbrl_service
+    from domain.income_tax import itr_workflow
 
     return [
-        ("validate_xbrl_package", xbrl_service, "XBRL package not found",
-         lambda: xbrl_service.validate_xbrl_package("firm-1", "pkg-1", None)),
-        ("generate_xbrl_xml", xbrl_service, "XBRL package not found",
-         lambda: xbrl_service.generate_xbrl_xml("firm-1", "pkg-1", "Client", "U00000MH2020PTC000000")),
         ("transition_itr_status", itr_workflow, "Filing not found",
          lambda: itr_workflow.transition_itr_status("firm-1", "filing-1", "in_review", "a1", None)),
         ("run_sync_job", portal_service, "Sync job not found",
