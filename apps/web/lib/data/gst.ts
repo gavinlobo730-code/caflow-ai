@@ -1373,7 +1373,7 @@ export function downloadGSTR3BJSON(payload: Record<string, unknown>, period: str
   triggerDownload(content, filename, "application/json");
 }
 
-function triggerDownload(content: string, filename: string, mimeType: string): void {
+export function triggerDownload(content: string, filename: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

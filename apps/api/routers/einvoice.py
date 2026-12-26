@@ -16,7 +16,7 @@ CGST Act Section 31B, Rule 48(4) — E-Invoice mandate.
 """
 from __future__ import annotations
 import logging
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from domain.day_text import day_text
@@ -441,6 +441,37 @@ def import_irns(req: ImportIrnsRequest, current_user: dict = Depends(rbac("gst",
                       actor_email=current_user.get("email"),
                       new_data={"irn": r["irn"], "ack_number": r["ack_number"], "ack_date": r["ack_date"], "from": "import"})
     return api_response(True, {"rows": rows, "recorded": sum(1 for r in rows if r["recorded"])})
+
+
+class PortalFileDocument(BaseModel):
+    kind: Literal["invoice", "credit_note", "debit_note", "self_invoice"]
+    id: str = Field(..., min_length=1, max_length=64)
+
+
+class PortalFileRequest(BaseModel):
+    client_id: str
+    documents: list[PortalFileDocument] = Field(..., min_length=1, max_length=500)
+
+
+@router.post("/upload-file")
+def make_the_portals_upload_file(req: PortalFileRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """The file the e-invoice portal takes for many documents at once, for the documents asked for (POST-B-115): one per GSTIN of the client, and every
+    document that is not in one with what to correct. A document is written whole and true or left out.
+
+    It makes no IRN, records none and changes no document: the CA uploads the file on the portal, the portal signs, and the answer is brought back by
+    the import above. The audit log keeps that a file was made and which documents were in it.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, req.client_id)
+    from services import irp_upload_service
+    from services.audit_service import log_event
+    firm_id = current_user["firm_id"]
+    made = irp_upload_service.make(_import_db(), firm_id, req.client_id, [(d.kind, d.id) for d in req.documents], today=ist_today().isoformat())
+    if made["ready"]:
+        log_event(firm_id, "einvoice_upload_file", req.client_id, "made", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+                  new_data={"documents": [f"{d['kind']} {d['number']}" for d in made["documents"] if d["ready"]], "files": [f["name"] for f in made["files"]]})
+    return api_response(True, made)
 
 
 @router.get("/missing-irn")

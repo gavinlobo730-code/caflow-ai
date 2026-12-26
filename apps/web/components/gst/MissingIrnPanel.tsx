@@ -16,7 +16,10 @@
  * [S]-graded there and the sentence saying so is rendered here, not omitted.
  *
  * IT IS PREPARE-ONLY. The IRN is obtained on the IRP by a human and RECORDED
- * afterwards; nothing here generates one or reaches a portal.
+ * afterwards; nothing here generates one or reaches a portal. For one client the
+ * documents can be ticked and put in the portal's own upload file
+ * (`IrpUploadFile`), which the CA loads there; a firm-wide list offers no ticks,
+ * because a file belongs to one client.
  *
  * A FAILED READ IS NOT AN EMPTY LIST. This panel's emptiness means "all clear",
  * which makes a silent failure a false clean result — so a failure is said, in
@@ -25,9 +28,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Clock, FileWarning } from "lucide-react";
-import { api, type IrnWorklist } from "@/lib/api";
+import { api, type IrnWorklist, type IrnWorklistRow, type IrpUploadDocument } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import { StatutoryNotes } from "@/components/ui/callout";
+import { IrpUploadFile } from "@/components/gst/IrpUploadFile";
 import { formatPaise } from "@/lib/money/format";
 import { documentTarget } from "@/lib/accounting/sourceDocument";
 import { irnStateText, windowText, windowTone } from "@/lib/gst/irnWorklist";
@@ -40,14 +44,24 @@ const TONE_CLASS = {
   neutral: "text-ps-body",
 } as const;
 
+/** What a row is, for the upload file; null for one that names no document. */
+function uploadDocument(r: IrnWorklistRow): IrpUploadDocument | null {
+  const kind = r.document_kind ?? "invoice";
+  const id = kind === "self_invoice" ? r.rcm_document_id : kind === "invoice" ? r.invoice_id : r.note_id;
+  return id ? { kind, id } : null;
+}
+const tickKey = (d: IrpUploadDocument) => `${d.kind}:${d.id}`;
+
 export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
   const [list, setList] = useState<IrnWorklist | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [ticks, setTicks] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
     setFailed(false);
+    setTicks(new Set());
     try {
       const r = await api.einvoice.missingIrn(clientId ?? null);
       // `objectWithLists`, not `r.data`: `{}` is truthy and `.map` on a missing
@@ -82,6 +96,10 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
   if (rows.length === 0 && notAssessed.length === 0) return null;
   const counts = list.counts ?? {};
   const firm = list.scope === "firm";
+  const documents = clientId ? rows.map(uploadDocument).filter((d): d is IrpUploadDocument => d !== null) : [];
+  const ticked = documents.filter((d) => ticks.has(tickKey(d)));
+  const tick = (keys: string[], on: boolean) =>
+    setTicks((held) => { const next = new Set(held); keys.forEach((k) => (on ? next.add(k) : next.delete(k))); return next; });
 
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden mb-6">
@@ -105,6 +123,13 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
+              {clientId && (
+                <th className="w-px pl-5 py-2">
+                  <input type="checkbox" aria-label="Tick every document for the upload file" disabled={documents.length === 0}
+                    checked={documents.length > 0 && ticked.length === documents.length}
+                    onChange={(e) => tick(documents.map(tickKey), e.target.checked)} />
+                </th>
+              )}
               <th className="text-left font-medium px-5 py-2">Document</th>
               {firm && <th className="text-left font-medium px-5 py-2 max-sm:hidden">Client</th>}
               <th className="text-left font-medium px-5 py-2 max-sm:hidden">Customer or supplier</th>
@@ -122,8 +147,17 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
               const target = selfInvoice || !id ? null : documentTarget(r.client_id, {
                 entry_id: "", source_type: r.document_kind === "credit_note" ? "credit_note" : note ? "sales_debit_note" : "sales_invoice", source_id: id,
               });
+              const upload = uploadDocument(r);
               return (
                 <tr key={r.invoice_id ?? r.rcm_document_id ?? r.note_id ?? r.invoice_no} className="border-b border-ps-border last:border-0 align-top">
+                  {clientId && (
+                    <td className="w-px pl-5 py-2">
+                      {upload && (
+                        <input type="checkbox" aria-label={`Put ${r.invoice_no || "this document"} in the upload file`}
+                          checked={ticks.has(tickKey(upload))} onChange={(e) => tick([tickKey(upload)], e.target.checked)} />
+                      )}
+                    </td>
+                  )}
                   <td className="px-5 py-2">
                     {target
                       ? <Link href={target.href} className="text-brand hover:underline">{r.invoice_no || "—"}</Link>
@@ -178,6 +212,8 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
           over every document found.
         </p>
       )}
+
+      {clientId && documents.length > 0 && <IrpUploadFile clientId={clientId} ticked={ticked} />}
 
       {notAssessed.length > 0 && (
         <div className="px-5 py-3 border-t border-ps-border space-y-1">

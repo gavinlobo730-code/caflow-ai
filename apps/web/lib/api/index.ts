@@ -2702,6 +2702,17 @@ export type IrnImportPreview = {
   columns: { ack_number: number | null; ack_date: number | null } | null;
 };
 
+/** One document asked for in the e-invoice portal's upload file (POST-B-115). */
+export type IrpUploadDocument = { kind: "invoice" | "credit_note" | "debit_note" | "self_invoice"; id: string };
+/** What the server made: every document asked for, ready or left out with the server's reasons, and the files as they are to be saved. */
+export type IrpUploadFiles = {
+  documents: (IrpUploadDocument & { number: string | null; date: string | null; party: string | null; ready: boolean; problems: string[] })[];
+  ready: number;
+  left_out: number;
+  files: { name: string; gstin: string; documents: number; content: string }[];
+  not_proven: string;
+};
+
 export type IrnWorklist = {
   as_of?: string;
   scope: "client" | "firm";
@@ -6916,6 +6927,11 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, invoice_number: note.number, invoice_date: note.date.slice(0, 10),
                                [kind === "credit_note" ? "sales_credit_note_id" : "sales_debit_note_id"]: note.id }),
+      }),
+    /** POST-B-115 — the portal's own bulk upload file for the documents named. Written and handed back; nothing is sent, and no IRN is recorded. */
+    uploadFile: (clientId: string, documents: IrpUploadDocument[]) =>
+      request<ApiResp<IrpUploadFiles>>("/api/einvoice/upload-file", {
+        method: "POST", body: JSON.stringify({ client_id: clientId, documents }),
       }),
     /** Records that the IRN was cancelled on the IRP. */
     cancel: (recordId: string, reason: string) =>

@@ -204,7 +204,8 @@ def test_the_Act_side_is_UNTOUCHED_by_this_module():
 def test_what_is_NOT_held_is_named_and_the_reasons_DIFFER():
     """Four refusals, each its own sentence. A shared "not implemented" would
     say the wrong thing about most of them — the HSN master is a fact this
-    product cannot hold, and the payload expressions are a decision.
+    module does not hold, and the expressions for how a value is written belong
+    to the module that writes the portal's file (POST-B-115).
 
     It was FIVE until migration 411 gave a sales invoice line an `is_service`:
     the goods-only quantity rule is built now, and the IsServc-against-the-HSN
@@ -214,7 +215,7 @@ def test_what_is_NOT_held_is_named_and_the_reasons_DIFFER():
     assert len(set(irp.NOT_HELD.values())) == 4
     assert all(len(v) > 80 for v in irp.NOT_HELD.values())
     joined = " ".join(irp.NOT_HELD.values())
-    assert "master" in joined and "GST-32" in joined
+    assert "master" in joined and "irp_upload_file" in joined
 
 
 def test_the_payload_is_STILL_refused():
