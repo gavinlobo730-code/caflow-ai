@@ -117,6 +117,10 @@ KNOWN: dict[str, set[str]] = {
     # loans.status ('active', 'closed', 'overdue', migration 026), read through the API since POST-B-014 (4-12-2026), when the
     # screen stopped reading `loans` itself and its only remaining direct read is `clients`.
     "components/accounting/LoansAndDeposits.tsx": {"closed", "overdue"},
+    # A client-side optimistic-update literal (`filing_status: "filed"`) set after `markObligationFiled` returns, not a table write: the real column,
+    # compliance_records.status, is written by the server as 'Filed' (migration 108's CHECK). The one table the page still reads itself is
+    # government_notices, which has had a status CHECK since migration 921, and it is not that table's word the page means.
+    "app/clients/[id]/compliance/page.tsx": {"filed"},
     "app/mca/page.tsx": {"Filed", "Not applicable", "Overdue", "Pending"},
     "app/payroll/declarations/page.tsx": {"rejected", "verified"},
     "app/payroll/reports/page.tsx": {"due-soon", "overdue"},
@@ -175,14 +179,6 @@ UNMEASURED: dict[str, set[str]] = {
     # Each editor reads service_catalogue, which has no status column.
     "components/invoices/InvoiceEditor.tsx": {"draft"},
     "components/purchases/PurchaseBillEditor.tsx": {"draft"},
-    # `filed` is a CLIENT-SIDE optimistic-update literal (`filing_status: "filed"`) set after `markObligationFiled`
-    # returns, not a raw table write: the real column, compliance_records.status, is written server-side as 'Filed'
-    # (migration 108's CHECK). The page used to be measurable only because it read `fee_engagements` straight from the
-    # browser to explain an empty ITR/TDS/MCA sub-tab; since POST-B-024 it asks GET /api/compliance/engagement-status
-    # instead (the fee tables are a Partner's to read), and its only direct table is government_notices, which carries
-    # no status CHECK. It left KNOWN by losing its last measurable table, which is the case this list records.
-    # Whether the lowercase convention should be renamed off the `status`-shaped name is real work and separate.
-    "app/clients/[id]/compliance/page.tsx": {"filed"},
     # recurring_invoice_templates.status ('active'|'paused'|'archived') and recurring_invoice_runs.status
     # ('generated'|'skipped'|'failed'), migration 107 — the recurring-bills shape above. The Recurring tab moved out of
     # the client Sales page into this component on 5-12-2026 (POST-A-133); it reads both through /api/recurring-invoices and
