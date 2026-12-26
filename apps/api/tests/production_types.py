@@ -104,7 +104,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("dtaa_treaty_rates", "rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
     ("dtaa_treaty_rates", "second_rate_bps"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
     ("dtaa_treaty_rates", "second_rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
-    ("vendors", "treaty_rate_condition"): "migration 918 (POST-C-119): which of a two-rate treaty article's conditions a supplier meets",
+    ("vendors", "treaty_rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
 }
 
 
