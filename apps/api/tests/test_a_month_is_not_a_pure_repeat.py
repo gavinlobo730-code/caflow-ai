@@ -463,7 +463,7 @@ def test_the_ecr_includes_arrears_in_epf_wages(db_free=None):
                     employees_by_id={"e-1": {"id": "e-1", "name": "Asha",
                                              "uan": "100200300400",
                                              "eps_eligible": True}},
-                    days_in_month=31, wage_ceiling_paise=1_500_000)
+                    days_in_month=31, wage_ceiling_for=lambda _: 1_500_000)
     assert out.members, out.problems
     # ₹10,000 basic + ₹2,000 arrears of basic — not ₹10,000.
     assert out.members[0].epf_wages == 12_000

@@ -126,7 +126,7 @@ def test_a_joining_date_that_cannot_be_read_keeps_twelve_months_and_is_reported(
 def test_a_wage_month_that_cannot_be_read_names_no_ceiling_gap_and_says_so(reports):
     from routers.payroll import _wage_ceiling_gap
 
-    assert _wage_ceiling_gap("garbled") == []
+    assert _wage_ceiling_gap([], {}, "garbled") == []
     assert "payroll.wage_ceiling_gap_month_unreadable" in reports()
 
 

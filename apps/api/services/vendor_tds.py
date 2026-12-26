@@ -840,12 +840,12 @@ def inoperative_pan_relief(on_date) -> str:
     if day < INOPERATIVE_PAN_EFFECT_FROM:
         return ""
     if day <= "2024-03-31":
-        until, source = "by 31 May 2024", "CBDT Circular 6 of 2024"
+        in_time, source = "by 31 May 2024", "CBDT Circular 6 of 2024"
     elif day <= "2025-07-31":
-        until, source = "by 30 September 2025", "CBDT Circular 9 of 2025"
+        in_time, source = "by 30 September 2025", "CBDT Circular 9 of 2025"
     else:
-        until, source = "within two months from the end of the month of the payment or credit", "CBDT Circular 9 of 2025"
-    said = f" The higher rate is not due if the PAN was linked with Aadhaar and made operative {until} ({source})"
+        in_time, source = "within two months from the end of the month of the payment or credit", "CBDT Circular 9 of 2025"
+    said = f" The higher rate is not due if the PAN was linked with Aadhaar and made operative {in_time} ({source})"
     if day >= "2026-04-01":
         said += ("; the 2025 Act keeps a circular of the 1961 Act in force only so far as it is not inconsistent with it "
                  "(s.536(2)(j)), so check that it still applies")

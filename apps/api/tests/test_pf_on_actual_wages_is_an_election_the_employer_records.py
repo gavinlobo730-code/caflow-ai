@@ -72,9 +72,12 @@ CEILING = 15_000_00
 
 
 def _ceiling_for(fy: str, month: int) -> int:
-    """THIS FILE'S OWN ORACLE for the wage ceiling of a wage month, written apart from the registry (POST-A-516): Rs 15,000 up to
-    and including September 2026 (a month the change falls inside keeps the ceiling at its start) and Rs 25,000 from October 2026."""
+    """THIS FILE'S OWN ORACLE for the wage ceiling of a wage month on a wage of Rs 25,000 or more, written apart from the registry
+    (POST-A-516, POST-A-906): Rs 15,000 up to August 2026, 15,000 x 16/30 + 25,000 x 14/30 = Rs 19,666.67 in September 2026, and
+    Rs 25,000 from October 2026."""
     year = int(fy[:4]) + (0 if month >= 4 else 1)
+    if (year, month) == (2026, 9):
+        return 19_666_67
     return 25_000_00 if (year, month) >= (2026, 10) else 15_000_00
 
 
@@ -179,7 +182,7 @@ def test_the_verify_line_on_the_ecr():
     slip = {**_slip(emp), "employee_id": "e1"}
     f = ecr_domain.build_ecr(
         slips=[slip], employees_by_id={"e1": emp}, days_in_month=31,
-        wage_ceiling_paise=CEILING, employee_rate_bps=1200)
+        wage_ceiling_for=lambda _wages: CEILING, employee_rate_bps=1200)
     assert f.problems == []
     m = f.members[0]
     assert (m.epf_wages, m.eps_wages, m.edli_wages) == (40_000, 15_000, 15_000)
@@ -199,7 +202,7 @@ def test_eps_wages_and_edli_wages_stay_at_the_ceiling_for_every_wage():
         slip = {**_slip(emp), "employee_id": "e1"}
         f = ecr_domain.build_ecr(
             slips=[slip], employees_by_id={"e1": emp}, days_in_month=31,
-            wage_ceiling_paise=CEILING, employee_rate_bps=1200)
+            wage_ceiling_for=lambda _wages: CEILING, employee_rate_bps=1200)
         assert f.problems == [], wages
         m = f.members[0]
         assert m.eps_wages <= 15_000 and m.edli_wages <= 15_000, wages
@@ -567,7 +570,7 @@ def test_the_ecr_declares_what_the_slip_applied_not_what_the_row_says_today(db):
 def _ecr(slips, emps, **kw):
     return ecr_domain.build_ecr(
         slips=slips, employees_by_id={e["id"]: e for e in emps},
-        days_in_month=31, wage_ceiling_paise=CEILING, **kw)
+        days_in_month=31, wage_ceiling_for=lambda _wages: CEILING, **kw)
 
 
 @pytest.mark.parametrize("basic", BASICS)
@@ -1070,6 +1073,8 @@ def test_the_set_of_backend_files_that_know_the_election_is_exactly_these():
         # An employee's own extra contribution (para 19, POST-A-806) is refused or taken by whether the joint option is in force.
         "domain/payroll/voluntary_pf.py",
         "routers/payroll_voluntary_pf.py",
+        # Names a member on actual wages in the month the wage ceiling changed inside (POST-A-906): it reads the slip and writes nothing.
+        "domain/payroll/ceiling_change.py",
     }
 
 

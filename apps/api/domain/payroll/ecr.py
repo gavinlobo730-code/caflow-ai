@@ -119,7 +119,7 @@ election produces exactly the line this module produced before.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Callable, Optional
 
 from domain.payroll import pf_wage_election as pf_election
 
@@ -322,7 +322,7 @@ def build_ecr(
     slips: list[dict],
     employees_by_id: dict[str, dict],
     days_in_month: int,
-    wage_ceiling_paise: int,
+    wage_ceiling_for: Callable[[int], int],
     employee_rate_bps: Optional[int] = None,
 ) -> ECRFile:
     """Assemble the return from finalised payslips.
@@ -335,7 +335,6 @@ def build_ecr(
     handled below.
     """
     out = ECRFile()
-    ceiling_rupees = _rupees(wage_ceiling_paise)
 
     for slip in slips:
         emp = employees_by_id.get(slip.get("employee_id")) or {}
@@ -421,6 +420,10 @@ def build_ecr(
         # each have one, and the portal validates both (see the module note).
         on_actual_wages = bool(slip.get("pf_on_actual_wages"))
         wage_rupees = _rupees(pf_wages)
+        # The most of this member's wage the month's ceiling allows (`statutory.PFRates.ceiling_for`): one figure for everybody in an
+        # ordinary month, and the member's own two parts added up in September 2026. The file is in whole rupees, so a part-rupee of
+        # those two parts goes to the nearest one.
+        ceiling_rupees = _rupees(wage_ceiling_for(pf_wages) + 50)
         at_ceiling = min(wage_rupees, ceiling_rupees)
 
         member = ECRMember(
