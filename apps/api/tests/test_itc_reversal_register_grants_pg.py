@@ -123,6 +123,13 @@ NOT_FOR_THE_API = {
     "production_vouchers",
     "production_voucher_components",
     "production_voucher_costs",
+    # Migrations 911, 912 and 915 (POST-C-031, POST-A-850, POST-A-806, POST-C-151): a client's portal statement openings, the months it furnished
+    # early, an employee's voluntary provident fund, and a company's share count. Row-level security on, nothing granted to a signed-in role; the
+    # API reads and writes each on the service-role client after it has asserted the client.
+    "gst_portal_statement_openings",
+    "gst_iff_furnished",
+    "payroll_voluntary_pf",
+    "client_equity_shares",
     # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.
     "production_voucher_outputs",
     # Migration 791 (PRE-B-002): the scheduled reports the daily run prepared, where their files are stored, who each was sent to and

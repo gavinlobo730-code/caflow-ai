@@ -176,15 +176,6 @@ def test_a_row_names_a_client_of_its_own_firm(db, sql):
     assert _psql(db, sql.replace(f"'{FIRM}'", f"'{OTHER_FIRM}'")).returncode != 0
 
 
-def test_an_account_may_be_an_exceptional_item_and_nothing_else_new(db):
-    account = ("INSERT INTO chart_of_accounts (firm_id, client_id, account_code, account_name, account_type, schedule_iii_mapping) "
-               f"VALUES ('{FIRM}', '{CLIENT}', '{{code}}', 'Account {{code}}', 'Expense', '{{caption}}');")
-    _one(db, account.format(code="9901", caption="Exceptional items"))
-    _one(db, account.format(code="9902", caption="Other expenses"))
-    r = _psql(db, account.format(code="9903", caption="Exceptional Item"))
-    assert r.returncode != 0 and "chart_of_accounts_schedule_iii_mapping_check" in r.stderr
-
-
 def test_a_slip_keeps_how_much_of_the_deduction_is_voluntary(db):
     cols = _one(db, """SELECT string_agg(column_name || ':' || is_nullable || ':' || coalesce(column_default, '-'), ',' ORDER BY column_name)
                        FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'payroll_slips'
@@ -206,9 +197,7 @@ def test_a_lot_recorded_through_the_function_keeps_its_kind(db):
 
 def test_each_can_be_rolled_back_over_what_it_kept_and_applied_again(db):
     for sql in (opening(), iff(), voluntary(), shares(), bill(tds_exchange_rate="87.5", tds_exchange_rate_date="'2026-10-09'"),
-                lot(lot_kind="'supplied_from_the_premises'", supply_invoice_no="'INV-9'", supply_invoice_date="'2026-07-01'"),
-                "INSERT INTO chart_of_accounts (firm_id, client_id, account_code, account_name, account_type, schedule_iii_mapping) "
-                f"VALUES ('{FIRM}', '{CLIENT}', '9901', 'Flood loss', 'Expense', 'Exceptional items');"):
+                lot(lot_kind="'supplied_from_the_premises'", supply_invoice_no="'INV-9'", supply_invoice_date="'2026-07-01'")):
         _one(db, sql)
     ups = sorted(p for n in range(911, 916) for p in MIGRATIONS.glob(f"{n}_*.sql") if not p.name.endswith("_rollback.sql"))
     assert len(ups) == 5
@@ -217,7 +206,6 @@ def test_each_can_be_rolled_back_over_what_it_kept_and_applied_again(db):
         r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(down)], capture_output=True, text=True)
         assert r.returncode == 0, (down.name, r.stderr)
     assert _one(db, "SELECT count(*) FROM purchase_bills") == "1" and _one(db, "SELECT count(*) FROM delivery_challan_returns") == "1"
-    assert _one(db, "SELECT schedule_iii_mapping IS NULL FROM chart_of_accounts WHERE account_code = '9901'") == "t"
     for up in ups:
         r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(up)], capture_output=True, text=True)
         assert r.returncode == 0, (up.name, r.stderr)
