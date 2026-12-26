@@ -104,6 +104,8 @@ CLASSIFIED = {
             'cess_paise', 'is_opening',
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
             'attachments',   # migration 876 (POST-B-202): the documents kept with the invoice stay the ones it was issued with
+            # migration 920 (POST-B-094): who pays the tax of a sale through an e-commerce operator, and the other party's GSTIN
+            'ecommerce_supply', 'ecommerce_gstin',
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {
@@ -139,6 +141,7 @@ CLASSIFIED = {
             'goods_returned',   # migration 581 (POST-A-371): whether the goods came back is a particular of the note, frozen once it is issued
             'cess_paise',   # migration 615 (POST-A-058): the note's compensation cess, a particular like its GST
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+            'attachments',   # migration 922 (POST-A-736): the documents kept with the note, as the sales invoice has them
         ],
         "generated": []},
     "debit_notes": {
@@ -179,6 +182,7 @@ CLASSIFIED = {
             'deleted_at',
             'cess_paise',   # migration 615 (POST-A-058)
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+            'attachments',   # migration 922 (POST-A-736): the documents kept with the note, as the sales invoice has them
         ],
         "generated": []},
 }

@@ -752,6 +752,21 @@ neither build and the difference could not see migration 871 drop it (`DROP COLU
 two builds misses a drop of something only production holds**; the hash is what says so. Eight tables left (migration 879) and nine arrived. `ADDED_AFTER_THE_SNAPSHOT`
 holds migration 882's three columns, which are not merged yet.
 
+## Both refreshed 26 December 2026 (23:48 IST), after migration 918
+
+`ADDED_AFTER_THE_SNAPSHOT` held 31 entries and migration 919 adds ten, one over the forty its own guard allows. Assembled the way the refresh of 24 December was, from the
+difference between two builds, one of every migration to 881 and one of every migration to 918 (105 columns added and 5 redefined; 106 guards added and 4 redefined; none taken away). No key the later
+migrations touched stood differently in the captured files, and nothing had to be corrected by hand.
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows (read-only, through the SQL console):
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,652 (368 rls, 1,881 policies, 2,403 constraints) | `1d74467c6d8e475c26017e37296c935b` |
+| schema | 5,840 columns in 372 tables | `934e36bee409e0cef47b0b822bc75f58` |
+
+Both were equal at the first attempt. `ADDED_AFTER_THE_SNAPSHOT` holds migration 919's ten columns, which are not merged yet.
+
 # production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
 
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the
