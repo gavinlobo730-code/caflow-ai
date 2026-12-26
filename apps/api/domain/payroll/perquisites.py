@@ -102,6 +102,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from domain.money_sentence import rupee_text, rupee_whole_text
+from domain.money_text import percent_text
 
 # ── Rule 3(1), as substituted by Notification 65/2023 w.e.f. 01-09-2023 ──────
 # (population threshold in lakh, percentage of salary in basis points)
@@ -124,8 +125,10 @@ ACCOMMODATION_RATES_BEFORE_2023_24: tuple[tuple[int, int], ...] = (
 ACCOMMODATION_NEW_RATES_FROM_FY: str = "2024-25"
 ACCOMMODATION_TRANSITION_FY: str = "2023-24"
 
-# Rule 3(1) — employer-leased accommodation: lower of actual rent and this.
-LEASED_ACCOMMODATION_CAP_BPS: int = 1000     # 10% of salary
+# Rule 3(1) — employer-leased accommodation: lower of actual rent and this. The rule before 01-09-2023 took 15 per cent. of salary for every
+# leased house; it was valued at 10 until POST-C-012 held this module to CBDT's own worked example (Circular 17/2014, Annexure I, Example 5).
+LEASED_ACCOMMODATION_CAP_BPS: int = 1000                 # 10% of salary, from 01-09-2023
+LEASED_ACCOMMODATION_CAP_BEFORE_2023_24_BPS: int = 1500  # 15% of salary, before it
 
 CAR_ENGINE_LITRES_THRESHOLD: float = 1.6
 
@@ -222,13 +225,13 @@ def value_accommodation(
     salary = max(0, salary_for_rule_3_paise) * months // 12
 
     if fy < ACCOMMODATION_NEW_RATES_FROM_FY:
-        # Said, not assumed (25-12-2026): the stored rule 3(1) is the Table substituted from 01-09-2023; the Table before it is not held.
+        # Said, not assumed (25-12-2026; the circular read for this 27-12-2026, POST-C-012): the stored rule 3(1) is the Table substituted
+        # from 01-09-2023, and the one before it is held only as CBDT's circular on salary TDS for FY 2014-15 states it.
         gaps.append(
-            ("The rates used for a year before 01-09-2023 (15%, 10% and 7.5% of salary, by population at the 2001 census) are not "
-             "read from a text held here" if employer_owns else
-             "The 10% of salary used for a leased house is the rate of the rule in force from 01-09-2023, and the rate before it is "
-             "not read from a text held here")
-            + ": the rule 3(1) held is the one substituted from that date. Check the figure against the rule as it stood for the year."
+            ("The rates used for a year before 01-09-2023 (15%, 10% and 7.5% of salary, by population at the 2001 census) are "
+             if employer_owns else "The 15% of salary used for a leased house for a year before 01-09-2023 is ")
+            + "as CBDT's Circular 17/2014 states the rule for FY 2014-15: the rule 3(1) held is the one substituted from that date. Check "
+            "the figure against the rule as it stood for the year."
         )
 
     if fy == ACCOMMODATION_TRANSITION_FY:
@@ -245,12 +248,13 @@ def value_accommodation(
         gross = salary * bps // 10000
         note = f"{bps / 100:g}% of salary for a city of {population_lakh} lakh ({which})."
     else:
-        # Lower of the actual rent and 10% of salary.
-        cap = salary * LEASED_ACCOMMODATION_CAP_BPS // 10000
+        # Lower of the actual rent and the year's percentage of salary.
+        bps = LEASED_ACCOMMODATION_CAP_BPS if fy >= ACCOMMODATION_NEW_RATES_FROM_FY else LEASED_ACCOMMODATION_CAP_BEFORE_2023_24_BPS
+        cap = salary * bps // 10000
         rent = max(0, actual_lease_rent_paise)
         gross = min(rent, cap)
         note = ("Taken on lease: the lower of the rent paid "
-                f"({rupee_text(rent)}) and 10% of salary ({rupee_text(cap)}).")
+                f"({rupee_text(rent)}) and {percent_text(bps)} of salary ({rupee_text(cap)}).")
 
     if fy >= ACCOMMODATION_NEW_RATES_FROM_FY:
         # The third proviso to rule 3(1) and rule 15(2)(d). Said and not worked out: the first year's own value is not held here.

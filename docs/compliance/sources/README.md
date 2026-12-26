@@ -878,6 +878,9 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
 - `circular-172-04-2022-gst.txt` (06-07-2022): the proviso that closes section 17(5)(b), credit allowed for what a law obliges an employer to
   provide, reaches the whole of clause (b); "leasing" in it means motor vehicles, vessels and aircraft only; perquisites under the contract of
   employment bear no GST; the credit ledger pays output tax only, never reverse-charge tax, interest, fee or penalty.
+- `circular-98-17-2019-gst.txt` (23-04-2019), `circular-123-42-2019-gst.txt` (11-11-2019) and `circular-142-12-2020-gst.txt` (09-10-2020), from
+  cbic-gst.gov.in on 27-12-2026 for the worked examples they print: the order in which credit is used under rule 88A, and the limits of rule
+  36(4) that ended on 01-01-2022. What is held to them is in `../published-examples.md`.
 
 ### Fetched by Claude from India Code on 25-12-2026
 From `indiacode.gov.in` (its search answered from here), each the PDF the site holds, extracted with pdftotext; the `SHA256SUMS-2026-12-25.txt`
