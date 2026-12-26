@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Annotated, Literal, Optional
 from uuid import UUID
 from domain.day_text import day_text
+from domain.money_sentence import rupee_whole_text
 from models.common import api_response
 from services.audit_service import audited, log_event
 from core.authz import assert_client_access, can_access_client
@@ -337,6 +338,8 @@ class ComputeITRRequest(BaseModel):
     # Income heads (all paise)
     gross_salary_paise: int = 0
     other_income_paise: int = 0
+    #: The dividend inside other income (POST-A-860). Leave it out where it is not known; nil is an answer.
+    dividend_income_paise: Optional[int] = Field(default=None, ge=0)
     house_property_income_paise: int = 0
     business_income_paise: int = 0
     # Add-backs accepted in the computation workspace (§40A(3), §43B, ...).
@@ -415,6 +418,11 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             detail=(f"Unknown assessee kind {kind!r}. Expected one of "
                     f"{', '.join(ALL_ASSESSEE_KINDS)}."))
 
+    if req.dividend_income_paise is not None and req.dividend_income_paise > max(0, req.other_income_paise):
+        raise HTTPException(status_code=422, detail=(
+            f"The dividend ({rupee_whole_text(req.dividend_income_paise)}) is more than the other income it is part of "
+            f"({rupee_whole_text(req.other_income_paise)}). Enter the dividend in Other Income as well."))
+
     # A loss named by its record id is offered at what the record says THIS year may use (POST-A-073); one without an id is as typed.
     from services import bf_loss_service
     from domain.income_tax.statutory_rates import current_fy
@@ -444,6 +452,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         mat_credit_brought_forward=[c.model_dump() for c in req.mat_credit_brought_forward],
         gross_salary_paise=req.gross_salary_paise,
         other_income_paise=req.other_income_paise,
+        dividend_income_paise=req.dividend_income_paise,
         house_property_income_paise=req.house_property_income_paise,
         business_income_paise=req.business_income_paise,
         disallowances_paise=req.disallowances_paise,
@@ -599,6 +608,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "tax_before_cess_paise": result.tax_before_cess_paise,
             "rebate_87a_paise": result.rebate_87a_paise,
             "surcharge_paise": result.surcharge_paise,
+            "surcharge_basis": result.surcharge_basis,
             "cess_paise": result.cess_paise,
             "total_tax_paise": result.total_tax_paise,
         },

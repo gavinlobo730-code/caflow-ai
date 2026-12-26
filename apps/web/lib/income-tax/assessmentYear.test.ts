@@ -2,11 +2,16 @@
 //   node --experimental-strip-types --test lib/income-tax/assessmentYear.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
+  returnYearEnding,
   assessmentYearChoices,
   assessmentYearForFy,
   financialYearForAy,
   isYearLabel,
+  returnYearText,
+  returnYearTitle,
 } from "./assessmentYear.ts";
 
 test("a year label is not a shape", () => {
@@ -48,4 +53,21 @@ test("before 1 April, the year in progress has not ended", () => {
   // FY 2024-25 = AY 2025-26.
   assert.deepEqual(assessmentYearChoices(3, new Date(2026, 1, 15)),
                    ["2026-27", "2025-26", "2024-25"]);
+});
+
+test("a return's year is worded by its own Act, as the server words it", () => {
+  // The Income-tax Act 2025 has a tax year and no assessment year (s. 3(1)), from FY 2026-27 (POST-A-870).
+  const { vectors } = JSON.parse(readFileSync(
+    join(import.meta.dirname, "../../../../shared/return-year-vectors.json"), "utf8")) as { vectors: [string, string][] };
+  assert.ok(vectors.length >= 5);
+  for (const [stored, words] of vectors) assert.equal(returnYearText(stored), words);
+  assert.equal(returnYearTitle("2027-28"), "Tax year 2026-27");
+  assert.equal(returnYearTitle("2026-27"), "AY 2026-27");
+  assert.equal(returnYearText("—"), "AY —");
+});
+
+test("a year the server names by the year its assessment year ends in is the same year in words", () => {
+  assert.equal(returnYearEnding(2042), returnYearText("2041-42"));
+  assert.equal(returnYearEnding(2042), "tax year 2040-41");
+  assert.equal(returnYearEnding(2026), "AY 2025-26");
 });

@@ -564,5 +564,38 @@ def surcharge_where_gains_are_capped(
     return certain, max(0, certain - least)
 
 
+def surcharge_where_dividend_is_capped(
+    total_income_paise: int,
+    dividend_paise: int,
+    tax_paise: int,
+    dividend_tax_paise: int,
+    brackets: tuple[SurchargeBracket, ...],
+    cap_percent: int | None,
+    capped_rate_percent: int,
+    tax_at_income_fn,
+) -> tuple[int, int]:
+    """(surcharge, how much lower it may be) where the total income includes dividend and no gain taxed at a special rate.
+
+    All of the income is on the slabs here, so the tax at the step is a known figure and the limit just above a step is applied in
+    full (`surcharge_where_gains_are_capped` can only bound it). What the Act leaves open is the surcharge AT the step where the
+    rate below it is itself above the dividend's limit (Rs 5 crore, 25% below it): it does not say how much of the Rs 5 crore is
+    the dividend. The step is charged with none of it, and the second figure is what counting all of it would take off.
+    """
+    rate, threshold = resolve_surcharge_bracket(total_income_paise, brackets, cap_percent, capped_income_paise=dividend_paise)
+    if rate == 0:
+        return 0, 0
+    lower, _ = resolve_surcharge_bracket(threshold, brackets, cap_percent)
+    surcharge = ((tax_paise - dividend_tax_paise) * rate // 100
+                 + dividend_tax_paise * min(rate, capped_rate_percent) // 100)
+    tax_at_step = tax_at_income_fn(threshold)
+    most_payable = (tax_at_step + total_income_paise - threshold
+                    + apply_surcharge_with_marginal_relief(threshold, tax_at_step, brackets, cap_percent, tax_at_income_fn))
+    charged = max(0, min(surcharge, most_payable - tax_paise))
+    dividend_at_step = tax_at_step * min(dividend_paise, threshold) // threshold
+    could_come_off = dividend_at_step * max(0, lower - capped_rate_percent) // 100
+    least = max(0, min(surcharge, most_payable - could_come_off - tax_paise))
+    return charged, charged - least
+
+
 def cess_paise(tax_plus_surcharge_paise: int, rates: FYTaxRates) -> int:
     return max(0, tax_plus_surcharge_paise) * rates.cess_percent // 100

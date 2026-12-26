@@ -139,7 +139,7 @@ def test_the_record_decides_the_head_the_expiry_and_the_expired_flag_not_the_req
     ln = bf["lines"][0]
     assert ln["loss_type"] == "business" and ln["section"] == "§72"
     late = compute("2025-26", losses=[{"id": _id(1), "loss_type": "business", "amount_paise": 5 * L, "expiry_assessment_year": "2040-41"}])
-    assert late["set_off_paise"] == 0 and any("carried forward only to 2025-26" in r for r in late["lines"][0]["reasons"])
+    assert late["set_off_paise"] == 0 and any("carried forward only to AY 2025-26" in r for r in late["lines"][0]["reasons"])
     loss(_id(2), kind="business", original=5 * L, is_expired=True)
     expired = compute("2025-26", losses=[{"id": _id(2), "loss_type": "business", "amount_paise": 5 * L, "is_expired": False}])
     assert expired["set_off_paise"] == 0 and any("marked expired" in r for r in expired["lines"][0]["reasons"])
@@ -290,7 +290,7 @@ def test_an_updated_return_for_the_year_a_loss_arose_in_says_later_returns_may_b
     loss("L1", ay="2026-27", original=10 * L)                        # the loss arose in AY 2026-27, the year of FY 2025-26's return
     out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[])["id"]))
     assert out["attention"] is True
-    assert "seventh proviso to section 139(8A)" in out["message"] and "assessment year 2026-27" in out["message"]
+    assert "seventh proviso to section 139(8A)" in out["message"] and "AY 2026-27" in out["message"]
     plain = svc.write_back_filing(USER, filing("F-ORIG2", kind="original", snapshot_id=snapshot("S4", lines=[])["id"]))
     assert "attention" not in plain and "seventh proviso" not in plain["message"]
 

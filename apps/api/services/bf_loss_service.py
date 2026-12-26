@@ -44,6 +44,7 @@ from core.authz import can_access_client
 from core.ist_clock import assessment_year_for
 from core.permissions import can_user
 from domain.income_tax import computation_workspace as workspace
+from domain.income_tax.act_2025 import return_year
 from domain.income_tax.loss_utilisation import (
     HAND_RECORDED, MANUAL, HeldByReturn, MoreThanTheRecordCanTake, NoSuchEntry, OutsideTheRecordsYears, Superseded, after_filing,
     available_for_year_paise, baseline_paise, entries_of, holds_entry_for, is_earlier_year, later_uses, record_by_hand, take_back,
@@ -89,7 +90,7 @@ def _words(loss_type: Any) -> str:
 
 
 def _name(row: Mapping[str, Any]) -> str:
-    return f"{_words(row.get('loss_type'))} loss of AY {row.get('assessment_year') or 'unknown'}"
+    return f"{_words(row.get('loss_type'))} loss of {return_year(row.get('assessment_year') or 'unknown')}"
 
 
 def _offer_note(row: Mapping[str, Any], offered: int, sent: int, financial_year: str) -> str:
@@ -529,7 +530,7 @@ def _loss_year_note(answer: dict, filing: Mapping[str, Any], records: Mapping[st
     arose = [r for r in records.values() if ay and str(r.get("assessment_year") or "").strip() == ay]
     if not arose:
         return answer
-    note = (f"This updated return is for the year {len(arose)} loss record(s) on file arose in (assessment year {ay}). If it reduces the "
+    note = (f"This updated return is for the year {len(arose)} loss record(s) on file arose in ({return_year(ay)}). If it reduces the "
             "loss, correct the loss record on the Tax Computation screen, and an updated return is due for each later year whose return set "
             "off the part that goes (the seventh proviso to section 139(8A); section 263(6)(e) of the Income-tax Act 2025).")
     return {**answer, "message": f"{answer['message']} {note}".strip(), "attention": True}
@@ -731,14 +732,14 @@ def record_assessment(current_user: Mapping[str, Any], loss_id: str, assessed_am
 def _outside_sentence(fy: str, exc: OutsideTheRecordsYears) -> str:
     """The refusal of a year the record itself puts outside the loss, in the record's own years. It advises nothing: a loss record's years
     cannot be edited (there is no screen or route for it), so the only honest thing to say is which years the record allows."""
-    ay = assessment_year_for(fy) or f"the assessment year of FY {fy}"
+    year = return_year(assessment_year_for(fy)) if assessment_year_for(fy) else f"the year FY {fy} is returned for"
     if exc.too_early and exc.own_year:
-        return (f"FY {fy} (AY {ay}) is the year this loss arose in. A loss is carried forward to the following assessment year (Income-tax "
+        return (f"FY {fy} ({year}) is the year this loss arose in. A loss is carried forward to the following year (Income-tax "
                 "Act 1961 sections 71B, 72, 73 and 74; sections 110 to 113 of the 2025 Act), so the record shows it used from the next year; "
                 "what was set off in its own year is a set-off under section 71, not a use of the loss carried forward.")
     if exc.too_early:
-        return (f"FY {fy} (AY {ay}) is before this loss arose, in AY {exc.first_ay}, so the record cannot show it as using the loss.")
-    return (f"FY {fy} (AY {ay}) is after AY {exc.last_ay}, the last year this record allows the loss to be set off in, so the record cannot "
+        return (f"FY {fy} ({year}) is before this loss arose, in {return_year(exc.first_ay)}, so the record cannot show it as using the loss.")
+    return (f"FY {fy} ({year}) is after {return_year(exc.last_ay)}, the last year this record allows the loss to be set off in, so the record cannot "
             "show it as using the loss.")
 
 

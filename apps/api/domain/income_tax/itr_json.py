@@ -55,6 +55,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional, get_args
 
+from domain.income_tax.act_2025 import return_year
 from domain.income_tax.itr_schema import SCHEMA_FILES
 
 ITRForm = Literal["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"]
@@ -749,8 +750,8 @@ def build_itr_payload(
     ]
     if not verified:
         notes.append(
-            f"No verified schema mapping exists for {form} AY "
-            f"{assessment_year}, so no file can be generated. The department's "
+            f"No verified schema mapping exists for {form}, "
+            f"{return_year(assessment_year)}, so no file can be generated. The department's "
             f"published schema fixes the exact field names and nesting, and "
             f"inventing them produces a file that is either rejected at upload "
             f"or — worse — accepted with values in the wrong fields."
@@ -780,8 +781,8 @@ def generate_itr_json(payload: ITRPayload) -> str:
     mapping = _mapping_for(payload.form, payload.assessment_year)
     if not mapping or not mapping.verified or not mapping.paths:
         raise SchemaNotVerified(
-            f"No verified ITR JSON schema mapping for {payload.form} AY "
-            f"{payload.assessment_year}. Add the form's schema to schemas/ and "
+            f"No verified ITR JSON schema mapping for {payload.form}, "
+            f"{return_year(payload.assessment_year)}. Add the form's schema to schemas/ and "
             f"its paths to FIELD_MAPPINGS; tests/test_itr_schema_paths.py "
             f"verifies every path against the schema itself."
         )

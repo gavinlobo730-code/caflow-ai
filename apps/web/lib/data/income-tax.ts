@@ -76,6 +76,8 @@ export interface ComputeITRRequest {
   fy?: string;
   gross_salary_paise?: number;
   other_income_paise?: number;
+  /** The dividend inside other income. Left out where it is not known: nil is an answer. */
+  dividend_income_paise?: number;
   house_property_income_paise?: number;
   business_income_paise?: number;
   capital_gains_stcg_paise?: number;
@@ -1061,7 +1063,7 @@ export interface AisComputationLines {
  *  into the boxes compared against them. An absent figure is "not typed". */
 export async function getAisComputationLines(
   clientId: string, fy: string,
-  typed: { gross_salary_paise?: number; other_income_paise?: number } = {},
+  typed: { gross_salary_paise?: number; other_income_paise?: number; dividend_income_paise?: number } = {},
 ): Promise<AisComputationLines> {
   const params = new URLSearchParams({ client_id: clientId, financial_year: fy });
   if (typed.gross_salary_paise !== undefined) {
@@ -1069,6 +1071,9 @@ export async function getAisComputationLines(
   }
   if (typed.other_income_paise !== undefined) {
     params.set("typed_other_income_paise", String(typed.other_income_paise));
+  }
+  if (typed.dividend_income_paise !== undefined) {
+    params.set("typed_dividend_income_paise", String(typed.dividend_income_paise));
   }
   const res = await fetchBounded(`${API_BASE}/api/ais/computation-lines?${params}`,
     { headers: await _authHeaders() }, "read");

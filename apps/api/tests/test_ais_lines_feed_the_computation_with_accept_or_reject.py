@@ -145,6 +145,19 @@ def test_each_line_names_the_one_box_it_feeds_and_interest_and_dividend_share_on
     assert other["ais_paise"] == rs(75_000) + rs(12_000)
 
 
+def test_the_dividend_line_also_fills_the_dividends_own_box():
+    """The surcharge on the tax on dividend is limited, so the computation asks how much of other income it is (POST-A-860)."""
+    upload()
+    own = target(ask(), "dividend_income_paise")
+    assert own["ais_paise"] == rs(12_000) and own["accept_paise"] == 0 and own["label"] == "Of which Dividend"
+    decide("dividend", "accepted")
+    res = ask()
+    assert target(res, "dividend_income_paise")["accept_paise"] == rs(12_000)
+    assert target(res, "other_income_paise")["accept_paise"] == rs(12_000)
+    typed = acs.suggestions(firm_id=FIRM, client_id=CLIENT, fy=FY, typed={"dividend_income_paise": rs(10_000)})
+    assert target(typed, "dividend_income_paise")["differs"] is True
+
+
 def test_the_statement_for_the_assessment_year_of_the_financial_year_is_the_one_read():
     """FY 2025-26 is assessed in AY 2026-27 (§2(9) with §3)."""
     upload()

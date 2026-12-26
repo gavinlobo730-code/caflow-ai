@@ -67,6 +67,7 @@ from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
 from domain.income_tax import itr_json
+from domain.income_tax.act_2025 import return_year
 
 from domain.compliance import dates_in_force
 from services.filing_demo import common
@@ -115,7 +116,7 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
         "Most CAs file an ITR by uploading the Department's JSON rather than "
         "typing the return into the browser, so this is the honest state of "
         "that file for "
-        f"{itr_form}, AY {assessment_year or 'this year'}. It is read out of "
+        f"{itr_form}, {return_year(assessment_year) if assessment_year else 'this year'}. It is read out of "
         "domain/income_tax/itr_json.py, which refuses to write a file rather "
         "than write a plausible one — the figures below are correct and "
         "correctly placed, and that is not the same as a return.",
@@ -291,7 +292,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
 
     stages = [
         common.summary_stage(
-            f"{itr_form} · AY {ay}",
+            f"{itr_form} · {return_year(ay)}",
             summary_note,
             figures,
             cta="Proceed",
@@ -389,7 +390,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "Income Tax Department",
             "e-Filing Acknowledgement Number",
             common.specimen_itr_ack(filing_id),
-            f"{itr_form} for AY {ay} — on the real portal an acknowledgement "
+            f"{itr_form} for {return_year(ay)} — on the real portal an acknowledgement "
             "number is issued with the ITR-V, and verification within 30 "
             "days keeps the date of transmission as the date of filing.",
             [
@@ -408,7 +409,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     return common.envelope(
         "itr",
         f"File {itr_form}",
-        f"AY {ay} · FY {fy}",
+        f"{return_year(ay)} · FY {fy}",
         filing_id,
         {
             "how": "Filed on incometax.gov.in and verified per IT Act §140 "

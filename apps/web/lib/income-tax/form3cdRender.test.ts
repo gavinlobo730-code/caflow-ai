@@ -39,16 +39,16 @@ test("a list of gap sentences is one bulleted line each, not a JSON array", () =
 
 test("clause 26's own shape — an object whose gaps field is a list — formats both levels", () => {
   // Exactly what services/form_3cd_service.py._clause_22_and_26 hands back
-  // for clause "26": {msme_sums_disallowed_paise, gaps: [...]}.
+  // for clause "26": part A(a) and A(b), and gaps: [...].
   const clause26Value = {
-    msme_sums_disallowed_paise: 1_18_000,
+    part_A_a_disallowed_in_an_earlier_year_and_paid_in_this_one_paise: 1_18_000,
     gaps: [
       "Acme Tools: MSMED classification not recorded, covering 12 bills this year.",
       "Beta Traders: MSMED classification not recorded, covering 3 bills this year.",
     ],
   };
   const out = renderClauseValue(clause26Value);
-  assert.match(out, /^Msme sums disallowed: ₹1,180\.00$/m,
+  assert.match(out, /^Part A a disallowed in an earlier year and paid in this one: ₹1,180\.00$/m,
     "the scalar field reads as a label in rupees, not a raw JSON key with a paise count");
   assert.match(out, /^Gaps: /m);
   assert.match(out, /• Acme Tools: MSMED classification/);

@@ -8383,6 +8383,14 @@ export const api = {
     listActive: (firmId?: string) =>
       request(`/api/lifecycle/onboarding/checklist/active${firmId ? `?firm_id=${firmId}` : ""}`),
   },
+  /** Which return form a client may use for a year (POST-C-073): the rule's answer for every form, with the questions the record leaves open. `yes` is
+   *  the codes that are true of the client, `restChecked` whether every other was checked and is a no. A read; nothing is kept. */
+  itrFormCheck: (params: { clientId: string; financialYear: string; snapshotId?: string | null; yes: string[]; restChecked: boolean }) => {
+    const q = new URLSearchParams({ client_id: params.clientId, financial_year: params.financialYear, form_facts_checked: String(params.restChecked) });
+    if (params.snapshotId) q.set("computation_snapshot_id", params.snapshotId);
+    for (const code of params.yes) q.append("form_facts", code);
+    return request<ApiResp<ItrFormCheckPayload>>(`/api/itr/form-check?${q.toString()}`);
+  },
   /* POST-A-068. The income-tax filing season at firm level: every client's return for a year by stage, and a bulk re-run of the
      saved computations. Read-only list; the run saves DRAFT computations only and moves no return. */
   itrSeason: {
@@ -11663,6 +11671,23 @@ export interface ItrSeasonRow {
   computation_status: string | null;
   net_payable_paise: number | null;
   is_refund: boolean | null;
+}
+
+/** One return form against one client and year (`GET /api/itr/form-check`). */
+export interface ItrFormAnswer {
+  form: string;
+  status: "fits" | "not_told" | "ruled_out";
+  /** Why it is ruled out, in the server's words. */
+  because: string[];
+  /** Every question the record leaves open for this form, answered on this request or not. */
+  questions: { code: string; ask: string }[];
+}
+export interface ItrFormCheckPayload {
+  /** The rule the conditions of the two short forms were read from; null for a year they are not held for. */
+  rule: string | null;
+  recommended: string | null;
+  note: string | null;
+  forms: ItrFormAnswer[];
 }
 
 export interface ItrSeasonPayload {

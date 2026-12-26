@@ -22,6 +22,7 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { Callout, GapList } from "@/components/ui/callout";
+import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { formatPaiseBare, NO_FIGURE } from "@/lib/money/format";
 
 export interface BooksBox {
@@ -287,7 +288,7 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
       <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ps-ink">
-            Part A from the books — {sheet.form}, AY {sheet.assessment_year}
+            Part A from the books — {sheet.form}, {returnYearText(sheet.assessment_year)}
           </p>
           <p className="text-3xs text-ps-label mt-0.5">
             FY {sheet.financial_year} · the year-end statements, laid out as the return asks for them. Statements: {sheet.framework}.

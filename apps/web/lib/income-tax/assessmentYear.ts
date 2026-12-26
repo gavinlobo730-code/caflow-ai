@@ -38,6 +38,36 @@ export function financialYearForAy(ay: string): string {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
+/** What a box that takes the year a return is for is called: it holds years of both Acts. */
+export const RETURN_YEAR_LABEL = "Assessment or tax year";
+
+/** The first stored label whose income is under the Income-tax Act 2025 (FY 2026-27). */
+const FIRST_LABEL_OF_THE_2025_ACT = "2027-28";
+
+/**
+ * A stored `assessment_year` label in words: "AY 2026-27", and "tax year 2026-27" for the stored "2027-28".
+ *
+ * The Income-tax Act 2025 has a tax year and no assessment year (s. 3(1)), so income of FY 2026-27 onwards is returned for
+ * the tax year. The stored label and every request keep the year after the income. The server's twin is
+ * `domain/income_tax/act_2025.return_year`; `shared/return-year-vectors.json` holds the two to one answer.
+ */
+export function returnYearText(ay: string | null | undefined): string {
+  const label = String(ay ?? "").trim();
+  return isYearLabel(label) && label >= FIRST_LABEL_OF_THE_2025_ACT
+    ? `tax year ${financialYearForAy(label)}` : `AY ${label}`.trim();
+}
+
+/** The same for a year the server names by the calendar year its assessment year ends in: 2042 is AY 2041-42, tax year 2040-41. */
+export function returnYearEnding(endYear: number): string {
+  return returnYearText(`${endYear - 1}-${String(endYear).slice(-2)}`);
+}
+
+/** The same, where it opens a line or stands alone: "Tax year 2026-27". */
+export function returnYearTitle(ay: string | null | undefined): string {
+  const text = returnYearText(ay);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /**
  * The assessment years a CA is plausibly working on, newest first.
  *

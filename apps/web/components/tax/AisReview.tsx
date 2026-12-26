@@ -34,7 +34,7 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type AISLine, type AISStatement } from "@/lib/api";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
-import { assessmentYearChoices, financialYearForAy } from "@/lib/income-tax/assessmentYear";
+import { assessmentYearChoices, financialYearForAy, RETURN_YEAR_LABEL, returnYearText, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { todayIstISO } from "@/lib/dates/format";
 import {
@@ -268,7 +268,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
 
   const exportRows = useMemo(() => (statement?.records ?? []).map((r) => ({
     Client: client?.client_name ?? "",
-    "Assessment Year": assessmentYear,
+    [RETURN_YEAR_LABEL]: returnYearTitle(assessmentYear),
     "Information category": r.information_label ?? "",
     Type: r.transaction_type,
     "Payer / Deductor": r.payer ?? "",
@@ -341,14 +341,14 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
         )}
         <div>
           <label className="block text-xs font-medium text-ps-body mb-1.5">
-            Assessment year
+            {RETURN_YEAR_LABEL}
           </label>
-          <select aria-label="Assessment year"
+          <select aria-label={RETURN_YEAR_LABEL}
             value={assessmentYear}
             onChange={(e) => setAssessmentYear(e.target.value)}
             className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
           >
-            {years.map((y) => <option key={y} value={y}>AY {y}</option>)}
+            {years.map((y) => <option key={y} value={y}>{returnYearTitle(y)}</option>)}
           </select>
           {/* The two labels look identical, so the one being reviewed is
               spelled out rather than left to be inferred. */}
@@ -443,7 +443,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
           )}
           {statement.uploads.length > 1 && (
             <p className="text-xs text-ps-label">
-              {statement.uploads.length} statements have been uploaded for AY {assessmentYear}.
+              {statement.uploads.length} statements have been uploaded for {returnYearText(assessmentYear)}.
               The most recent is shown; a line identical to one already worked on keeps its working.
             </p>
           )}
@@ -710,7 +710,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
         <div className="bg-white rounded-xl border border-ps-border px-5 py-14 text-center space-y-3 shadow-sm">
           <FileText className="w-10 h-10 text-ps-disabled mx-auto" />
           <p className="text-sm font-medium text-ps-label">
-            {clientId ? `No AIS uploaded for AY ${assessmentYear}` : "Pick a client to begin"}
+            {clientId ? `No AIS uploaded for ${returnYearText(assessmentYear)}` : "Pick a client to begin"}
           </p>
           <p className="text-xs text-ps-hint max-w-sm mx-auto">
             {mayCompute

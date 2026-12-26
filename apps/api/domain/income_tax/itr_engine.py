@@ -22,7 +22,7 @@ from core.ist_clock import assessment_year_for
 from domain.income_tax.statutory_rates import (
     FYTaxRates, apply_surcharge_with_marginal_relief,
     cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
-    surcharge_where_gains_are_capped,
+    surcharge_where_dividend_is_capped, surcharge_where_gains_are_capped,
 )
 from domain.income_tax import aop_boi
 from domain.income_tax.aop_boi import is_aop_or_boi
@@ -478,6 +478,8 @@ class ITRComputeRequest:
     # Income heads (all paise)
     gross_salary_paise: int = 0
     other_income_paise: int = 0        # interest, dividend etc
+    # How much of `other_income_paise` is dividend. None is "not said", which the surcharge names; 0 is an answer (POST-A-860).
+    dividend_income_paise: Optional[int] = None
     house_property_income_paise: int = 0   # negative = loss
     business_income_paise: int = 0
     # Add-backs to business income accepted by the CA in the computation
@@ -655,6 +657,8 @@ class ITRComputeResult:
     # Tax computation
     tax_before_cess_paise: int = 0
     surcharge_paise: int = 0
+    #: How the dividend's share of the slab tax was taken, where the dividend changed the surcharge (POST-A-860).
+    surcharge_basis: str = ""
     cess_paise: int = 0
     total_tax_paise: int = 0
     rebate_87a_paise: int = 0
@@ -1242,8 +1246,10 @@ class ITREngine:
         #      ladder, or the flat top rate under §167B, where there is no nil band to fall back on.
         #  (b) The surcharge on the tax on s.111A, 112A and 112 gains is capped at 15%, and those gains do not count towards the
         #      25% and 37% steps.
+        #      Dividend is limited the same way and is on the slabs, so its share of the slab tax is taken in proportion: the slab
+        #      tax times the dividend over the income on the slabs, never more dividend than the head kept after losses.
         surcharge = self._surcharge(req, rates, result, slabs[-1].rate_percent, tax_on, taxable_income, stcg + ltcg + ltcg_other,
-                                    ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains)
+                                    ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains, heads["other_sources"], ordinary_taxable)
         result.surcharge_paise = surcharge
 
         # 8. Health and Education Cess @ 4% on (tax + surcharge)
@@ -1328,25 +1334,36 @@ class ITREngine:
 
     @staticmethod
     def _surcharge(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult", top_rate_percent: int, tax_on,
-                   taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int) -> int:
+                   taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int, other_sources: int, on_the_slabs: int) -> int:
         """The surcharge on the slab path, naming on the result what it could not settle (POST-A-732)."""
+        dividend = min(max(0, req.dividend_income_paise or 0), other_sources, on_the_slabs)
+        dividend_tax = ordinary_tax * dividend // on_the_slabs if dividend > 0 else 0
         new_cap = rates.new_regime_surcharge_cap_percent if req.use_new_regime else None
-        rate, step = resolve_surcharge_bracket(taxable_income, rates.surcharge_brackets, new_cap, capped_income_paise=gains)
+        rate, step = resolve_surcharge_bracket(taxable_income, rates.surcharge_brackets, new_cap, capped_income_paise=gains + dividend)
         capped = rates.capital_gains_surcharge_cap_percent
-        if rate > capped and req.other_income_paise > 0:
-            # Dividend is part of "other income" here and nothing says how much of it there is (POST-A-860).
+        if rate > capped and req.other_income_paise > 0 and req.dividend_income_paise is None:
             result.warnings.append(
                 f"If any of the other income is dividend, the surcharge on the tax on it is limited to {capped}%, and dividend does "
-                "not count towards the ₹2 crore above which the rate is higher. This computation does not ask how much is "
-                "dividend, so the surcharge shown may be too high.")
-        if not gains:
+                "not count towards the ₹2 crore above which the rate is higher. How much of it is dividend has not been entered, "
+                "so the surcharge shown may be too high.")
+        if dividend_tax and resolve_surcharge_bracket(taxable_income, rates.surcharge_brackets, new_cap)[0] > capped:
+            result.surcharge_basis = (
+                f"{rupee_whole_text(dividend_tax)} of the slab tax is on the dividend of {rupee_whole_text(dividend)}, in proportion to "
+                f"the income taxed on the slabs. The surcharge on it stops at {capped}%, and the dividend is left out when the "
+                "income is measured against the ₹2 crore and ₹5 crore steps.")
+        if not gains and not dividend:
             return apply_surcharge_with_marginal_relief(taxable_income, ordinary_tax, rates.surcharge_brackets, new_cap, tax_on)
-        surcharge, may_be_less_by = surcharge_where_gains_are_capped(
-            taxable_income, gains, ordinary_tax, gains_tax, rates.surcharge_brackets, new_cap, capped, top_rate_percent)
+        if not gains:
+            surcharge, may_be_less_by = surcharge_where_dividend_is_capped(
+                taxable_income, dividend, ordinary_tax, dividend_tax, rates.surcharge_brackets, new_cap, capped, tax_on)
+        else:
+            surcharge, may_be_less_by = surcharge_where_gains_are_capped(
+                taxable_income, gains + dividend, ordinary_tax - dividend_tax, gains_tax + dividend_tax, rates.surcharge_brackets,
+                new_cap, capped, top_rate_percent)
         if may_be_less_by:
             result.warnings.append(
                 f"Total income is just above {rupee_whole_text(step)}, where the Finance Act limits the surcharge, and it includes "
-                f"capital gains. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
+                f"{'capital gains' if gains else 'dividend'}. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
                 f"shown may be too high by up to {rupee_whole_text(may_be_less_by)}. Check it before filing.")
         return surcharge
 

@@ -17,6 +17,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { formatWhole } from "@/lib/money/format";
 import { toast } from "@/components/ui/use-toast";
 
@@ -168,7 +169,7 @@ export function LossAssessment({ loss, canEdit, apiFetch, onSaved }: {
         </Button>
       )}
       {open && (
-        <LossAssessmentModal lossName={`${loss.loss_type.replace(/_/g, " ")} loss, AY ${loss.assessment_year}`} held={held} busy={busy}
+        <LossAssessmentModal lossName={`${loss.loss_type.replace(/_/g, " ")} loss, ${returnYearText(loss.assessment_year)}`} held={held} busy={busy}
           error={error} onSave={save} onClose={() => { if (!busy) { setOpen(false); setError(null); } }} />
       )}
     </div>

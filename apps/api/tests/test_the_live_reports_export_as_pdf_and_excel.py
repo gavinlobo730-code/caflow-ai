@@ -1005,7 +1005,7 @@ def test_an_ais_review_file_marks_an_unreviewed_line_in_words_and_leaves_its_boo
     assert first[6] is None and first[7] is None and first[8] == "Not reviewed"
     assert second[6] == 90_000 and second[7] == 10_000 and second[8] == "Differs" and second[3] == "Added by the firm"
     out = ex.export_built(doc, "xlsx", db=FakeDB(), firm_id=FIRM, client_id=CLIENT, generated_on="2026-10-01")
-    assert out.filename == "ais-review-ay-2027-28.xlsx" and _formula_elements(out.content) == []
+    assert out.filename == "ais-review-tax-year-2026-27.xlsx" and _formula_elements(out.content) == []
     with pytest.raises(ExportRefused, match="no AIS statement"):
         B.ais_review_document({"records": []}, "2027-28")
 

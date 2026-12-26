@@ -7,6 +7,7 @@ import {
   getAisComputationLines, decideAisComputationLine,
   type AisComputationLines,
 } from "@/lib/data/income-tax";
+import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { Callout } from "@/components/ui/callout";
 
@@ -37,13 +38,14 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 export function AisComputationLinesPanel({
-  clientId, fy, typedGrossSalary, typedOtherIncome, onApply,
+  clientId, fy, typedGrossSalary, typedOtherIncome, typedDividend, onApply,
 }: {
   clientId: string;
   fy: string;
   /** What is already in the boxes, in paise — undefined where the box is blank. */
   typedGrossSalary: number | undefined;
   typedOtherIncome: number | undefined;
+  typedDividend: number | undefined;
   /** Fill a computation box. Called only for an EMPTY box. */
   onApply: (target: string, paise: number) => void;
 }) {
@@ -64,6 +66,7 @@ export function AisComputationLinesPanel({
       const raw = await getAisComputationLines(clientId, fy, {
         ...(typedGrossSalary !== undefined ? { gross_salary_paise: typedGrossSalary } : {}),
         ...(typedOtherIncome !== undefined ? { other_income_paise: typedOtherIncome } : {}),
+        ...(typedDividend !== undefined ? { dividend_income_paise: typedDividend } : {}),
       });
       const next = objectWithLists<AisComputationLines>(raw, "lines", "targets", "refused", "gaps");
       setData(next);
@@ -77,7 +80,7 @@ export function AisComputationLinesPanel({
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not read the AIS lines.");
     }
-  }, [clientId, fy, typedGrossSalary, typedOtherIncome]);
+  }, [clientId, fy, typedGrossSalary, typedOtherIncome, typedDividend]);
 
   // Debounced: the typed figures change on every keystroke.
   useEffect(() => {
@@ -103,7 +106,7 @@ export function AisComputationLinesPanel({
   return (
     <div className="space-y-3">
       <p className="text-2xs text-ps-label">
-        What the department already holds about this client for AY {data?.assessment_year ?? "—"}.
+        What the department already holds about this client for {returnYearText(data?.assessment_year ?? "—")}.
         An accepted line fills its box when the box is empty; a figure you have typed that differs is
         flagged and kept.
       </p>

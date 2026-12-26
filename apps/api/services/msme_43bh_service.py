@@ -43,6 +43,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.ist_clock import ist_today
 from domain.accounting import opening_documents as _opening
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
@@ -241,8 +242,11 @@ def for_financial_year(db, firm_id: str, client_id: str,
     # Postgres sorted it happily.
     bills.sort(key=lambda b: (b.bill_date or date.min, b.bill_no or ""))
 
-    result = rule.compute(bills, financial_year=financial_year)
+    result = rule.compute(bills, financial_year=financial_year, today=ist_today())
     out = result.to_dict()
+    # Form 3CD clause 22(ii) and (iii), and clause 26(A): what the audit report asks of the same bills (POST-A-867).
+    out["clause_22"] = rule.clause_22_limbs(result)
+    out["earlier_disallowance_unpaid_paise"] = sum(b.still_disallowed_paise for b in result.bills)
     out["source"] = ("derived from purchase_bills, purchase_payment_allocations, "
                      "vendors.msme_status and goods_receipt_notes.received_on")
 
@@ -275,6 +279,8 @@ def for_financial_year(db, firm_id: str, client_id: str,
         out["carried_over_bills"] = carried_over
         out["carried_over_allowed_paise"] = released
         out["allowed_on_payment_paise"] += released
+        out["earlier_disallowance_unpaid_paise"] += sum(r.get("left_paise") or 0 for r in carried_over
+                                                        if out["applicable"] and r["bill_financial_year"] < financial_year)
         out["gaps"] = [*out["gaps"], *gaps]
     out["ca_review_required"] = True
     return out

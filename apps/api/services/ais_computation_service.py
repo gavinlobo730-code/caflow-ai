@@ -54,6 +54,7 @@ from typing import Optional
 from uuid import uuid4
 
 from core.ist_clock import assessment_year_for
+from domain.income_tax.act_2025 import return_year
 from services import ais_service
 from core import db_provider
 from core.db_provider import privileged_for
@@ -70,6 +71,10 @@ SUGGESTABLE: dict[str, tuple[str, str, str]] = {
     "interest": ("Interest", "other_income_paise", "Other Income"),
     "dividend": ("Dividend", "other_income_paise", "Other Income"),
 }
+
+#: A line that also fills a second box, the part of the first box it is: the dividend is asked for on its own because the
+#: surcharge on the tax on it is limited (POST-A-860).
+ALSO_FEEDS: dict[str, tuple[str, str]] = {"dividend": ("dividend_income_paise", "Of which Dividend")}
 
 DECISIONS = ("accepted", "rejected")
 
@@ -151,7 +156,7 @@ def suggestions(*, firm_id: str, client_id: str, fy: str,
     """The computation's AIS lines for this client and year.
 
     `typed` is what the CA has already put in the boxes, by target
-    (`gross_salary_paise`, `other_income_paise`); a target they have not typed
+    (`gross_salary_paise`, `other_income_paise`, `dividend_income_paise`); a target they have not typed
     is absent, which is NOT the same as typed zero.
     """
     typed = typed or {}
@@ -163,7 +168,7 @@ def suggestions(*, firm_id: str, client_id: str, fy: str,
     if upload is None:
         return {**base, "upload": None, "lines": [], "targets": [], "refused": [],
                 "gaps": [
-                    f"No AIS statement is recorded for AY {ay}. Upload the AIS "
+                    f"No AIS statement is recorded for {return_year(ay)}. Upload the AIS "
                     "JSON from the income-tax portal and its lines are offered "
                     "here."],
                 }
@@ -178,8 +183,10 @@ def suggestions(*, firm_id: str, client_id: str, fy: str,
         line["decided_amount_paise"] = int(d["amount_paise"]) if d else None
 
     targets = []
-    for target in dict.fromkeys(l["target"] for l in lines.values()):
-        own = [l for l in lines.values() if l["target"] == target]
+    feeds = [(l["target"], l["target_label"], l) for l in lines.values()]
+    feeds += [(*ALSO_FEEDS[key], l) for key, l in lines.items() if key in ALSO_FEEDS]
+    for target, label in dict.fromkeys((t, name) for t, name, _ in feeds):
+        own = [l for t, _, l in feeds if t == target]
         # What the statement says, over every line NOT rejected on its current
         # figure: a rejected line is one the CA has said does not belong.
         considered = [l for l in own if l["state"] != "rejected"]
@@ -192,7 +199,7 @@ def suggestions(*, firm_id: str, client_id: str, fy: str,
         both = t is not None and ais is not None
         targets.append({
             "target": target,
-            "label": own[0]["target_label"],
+            "label": label,
             "ais_paise": ais,
             # What an EMPTY box may be filled with: accepted lines on their
             # current figure only. A stale acceptance is not applied.
@@ -253,7 +260,7 @@ def decide(*, firm_id: str, client_id: str, fy: str, line_key: str,
     line = _lines_from(statement.get("records") or []).get(line_key)
     if line is None:
         raise DecisionRefused(
-            f"The statement for AY {ay} carries no {SUGGESTABLE[line_key][0]} "
+            f"The statement for {return_year(ay)} carries no {SUGGESTABLE[line_key][0]} "
             "line, so there is nothing to accept or reject.")
     if decision == "undecided":
         _delete_decision(firm_id, client_id, ay, line_key)

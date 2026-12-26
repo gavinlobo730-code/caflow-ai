@@ -37,6 +37,7 @@ from typing import Iterable, Optional
 
 from domain.accounting.voucher_numbers import cited_as
 from domain.day_text import day_text
+from domain.income_tax.act_2025 import return_year
 from domain.money_sentence import rupee_text
 from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.export_document import (
@@ -912,7 +913,7 @@ def ais_review_document(statement: dict, assessment_year: str) -> ReportDocument
     conclusion. A line nobody has reviewed says so in words; its books figure and difference are empty, never noughts."""
     lines = list(statement.get("records") or [])
     if not lines:
-        raise ExportRefused("This assessment year has no AIS statement uploaded, so there is nothing to export.")
+        raise ExportRefused("This year has no AIS statement uploaded, so there is nothing to export.")
     columns = (Column("category", "Information category", TEXT, 1.8), Column("type", "Type", TEXT, 1.2),
                Column("payer", "Payer / deductor", TEXT, 1.8), Column("source", "Source", TEXT, 1.0),
                Column("ais", "AIS amount", MONEY, 1.1), Column("tds", "TDS deducted", MONEY, 1.0),
@@ -933,7 +934,7 @@ def ais_review_document(statement: dict, assessment_year: str) -> ReportDocument
     if summary.get("tax_impact_refused"):
         notes.append(str(summary["tax_impact_refused"]))
     return ReportDocument(
-        report_id=AIS_REVIEW, title="AIS review", subject="", period=f"AY {assessment_year}",
+        report_id=AIS_REVIEW, title="AIS review", subject="", period=return_year(assessment_year),
         tables=(Table(columns=columns, rows=tuple(rows)),), notes=tuple(notes), landscape=True,
-        file_stem=f"ais-review-ay-{assessment_year}", sheet_name="AIS review",
+        file_stem=f"ais-review-{return_year(assessment_year).lower().replace(' ', '-')}", sheet_name="AIS review",
     )

@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from core.ist_clock import assessment_year_for
+from domain.income_tax.act_2025 import return_year
 from domain.income_tax.itr_engine import _assessment_year_for
 from routers import itr_workspace as iw
 
@@ -90,9 +91,8 @@ def test_a_mismatched_pair_is_refused_and_says_which_year_it_should_be(build, ay
     with pytest.raises(ValidationError) as e:
         build(assessment_year=ay)
     said = str(e.value)
-    assert f"AY {ay} is not the assessment year of FY 2025-26" in said
+    assert f"{return_year(ay)} is not the year FY 2025-26 is returned for" in said
     assert "it is AY 2026-27" in said
-    assert "§2(9)" in said
 
 
 def test_the_endpoint_answers_a_mismatched_pair_with_a_422():
@@ -106,5 +106,5 @@ def test_the_endpoint_answers_a_mismatched_pair_with_a_422():
         "client_id": "C-ay", "financial_year": "2025-26",
         "assessment_year": "2027-28", "itr_form": "ITR-6"})
     assert res.status_code == 422
-    assert "is not the assessment year of FY 2025-26" in res.text
+    assert "is not the year FY 2025-26 is returned for" in res.text
     assert len(itr_workflow._MOCK_FILINGS) == before

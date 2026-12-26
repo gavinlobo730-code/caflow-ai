@@ -59,7 +59,7 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
     setLossError(null);
     const paise = paiseFromRupeeInput(lossForm.amount);
     if (paise === null || paise <= 0) { setLossError("Enter the amount."); return; }
-    if (!lossForm.assessment_year) { setLossError("Which assessment year was it computed in?"); return; }
+    if (!lossForm.assessment_year) { setLossError("Which year was it computed in?"); return; }
     if (!lossForm.loss_type) { setLossError("Choose which kind it is."); return; }
     setSaving(true);
     try {
@@ -88,7 +88,7 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
     <div className="rounded-lg border border-ps-border bg-ps-bg p-3 space-y-2">
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <label className="text-2xs text-ps-label">
-          Assessment year it was computed in
+          Year it was computed in
           <YearPicker id="bf-loss-ay" kind="ay" count={10} placeholder="Select…" size="sm" className="mt-1" value={lossForm.assessment_year}
             onChange={v => setLossForm(f => ({ ...f, assessment_year: v }))} />
         </label>
@@ -116,7 +116,7 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
           <p className="text-2xs text-ps-label self-end pb-1.5">Never expires</p>
         ) : (
           <label className="text-2xs text-ps-label">
-            Last assessment year it may be set off in
+            Last year it may be set off in
             <YearPicker id="bf-loss-expiry" kind="ay" count={12} size="sm" className="mt-1" placeholder="Work it out from the section"
               value={lossForm.expiry} onChange={v => setLossForm(f => ({ ...f, expiry: v }))} />
           </label>

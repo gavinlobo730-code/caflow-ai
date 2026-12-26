@@ -153,6 +153,12 @@ def assessee_kind_for_entity_type(
     )
 
 
+def is_trust_or_society(entity_type: Optional[str]) -> bool:
+    """Whether the entity type is one of the two whose tax is not worked out here, as opposed to one that is not recorded or not known. Which
+    return form such a client uses is still answerable (domain/income_tax/form_eligibility)."""
+    return normalise_entity_type(entity_type) in _REFUSED
+
+
 def is_entity(kind: AssesseeKind) -> bool:
     """Whether this assessee is charged at a flat entity rate rather than slabs."""
     return kind in ("firm", "llp", "domestic_company")

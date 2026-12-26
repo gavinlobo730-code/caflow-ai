@@ -42,6 +42,17 @@ WHO IT REACHES — MICRO AND SMALL ONLY
     rather than assumed either way — the same refusal Schedule III's payables
     ageing makes.
 
+WHAT IS DISALLOWED IS WHAT IS STILL UNPAID WHEN THE YEAR ENDS (POST-A-896)
+
+    §43B allows the deduction "only in computing the income ... of that previous
+    year in which such sum is actually paid", so a sum paid late but before
+    31 March is allowed in the same return and nothing comes back. Until
+    26-12-2026 this module added back every late payment, whenever it was made,
+    and never gave back one made inside the year. The 2025 Act says the same of
+    a tax year (s.37(1) and (2)(g)), and the ICAI's Guidance Note on Tax Audit
+    (Revised 2025), paragraph 42.26, reads clause (h) as reaching sums "unpaid on
+    the last date of the previous year" and "paid beyond the time limit".
+
 TWO THINGS THIS MODULE IS HONEST ABOUT RATHER THAN PRECISE ON
 
   * ⚠️ **The clock starts at ACCEPTANCE, and the books hold the BILL DATE.**
@@ -103,9 +114,10 @@ ACCEPTANCE_DATE_NOT_HELD = (
 
 FIRST_PROVISO_DOES_NOT_APPLY = (
     "The first proviso to §43B — paid before the §139(1) return due date — does "
-    "NOT reach clause (h). A sum paid after the MSMED §15 limit is disallowed in "
-    "the year it accrued however early in the next year it is paid, and is "
-    "allowed only in the year of actual payment."
+    "NOT reach clause (h). A sum still unpaid on 31 March and paid after the MSMED "
+    "§15 limit is disallowed in the year it accrued however early in the next year "
+    "it is paid, and is allowed only in the year of actual payment. One paid late "
+    "but before 31 March is allowed in that same year."
 )
 
 
@@ -175,6 +187,13 @@ class BillOutcome:
     disallowed_paise: int
     reason: str
     included: bool
+    #: Paid after the §15 limit and before the bill's own year ended: late, and still allowed in that year.
+    paid_late_in_own_year_paise: int = 0
+    #: Whether the supplier is one §15 protects and the bill is dated, whatever was deducted on it. Form 3CD clause 22(ii) counts these, a
+    #: capitalised bill with them.
+    section_15_applies: bool = False
+    #: The deduction disallowed for the bill's own year and not released by the end of the year asked about. Nil for a bill of that year.
+    still_disallowed_paise: int = 0
 
 
 @dataclass(frozen=True)
@@ -208,6 +227,7 @@ class Section43BHResult:
                     "paid_late_in_fys": list(b.paid_late_in_fys),
                     "unpaid_paise": b.unpaid_paise,
                     "disallowed_paise": b.disallowed_paise,
+                    "paid_late_in_own_year_paise": b.paid_late_in_own_year_paise,
                     "reason": b.reason, "included": b.included,
                 }
                 for b in self.bills
@@ -272,15 +292,75 @@ def carried_over_release(*, disallowed_paise: int, owed_paise: int, bill_date: d
     return {"allowed_before_paise": before, "allowed_this_year_paise": by_end - before, "left_paise": disallowed_paise - by_end}
 
 
-def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
+@dataclass(frozen=True)
+class _Settled:
+    """How one bill was settled, measured against its own §15 limit and its own year."""
+    in_time: int
+    late: int
+    late_fys: tuple[str, ...]
+    #: Of `late`: paid before the year the bill accrued in ended, and by the end of the year being worked.
+    late_in_own_year: int
+    late_by_year_end: int
+    unpaid: int
+
+
+def _settled(b: Bill, own_fy: str, due: date, fy_end: date) -> _Settled:
+    # §199 credits the deductee with tax deducted at source, so the supply is settled to that extent on the bill's own date.
+    in_time = min(max(0, b.tds_paise), b.total_paise)
+    late = late_in_own_year = late_by_year_end = 0
+    late_fys: list[str] = []
+    for p in b.payments:
+        amt = max(0, int(p.amount_paise))
+        if not amt:
+            continue
+        if p.paid_on is not None and p.paid_on <= due:
+            in_time += amt
+            continue
+        late += amt
+        if p.paid_on is None:
+            continue
+        late_fys.append(fy_of(p.paid_on))
+        if late_fys[-1] == own_fy:
+            late_in_own_year += amt
+        if p.paid_on <= fy_end:
+            late_by_year_end += amt
+    in_time = min(in_time, b.total_paise)
+    return _Settled(in_time, late, tuple(late_fys), late_in_own_year, late_by_year_end, max(0, b.total_paise - in_time - late))
+
+
+def _deduction_on(b: Bill, sum_paise: int) -> int:
+    """The part of the bill's deduction that a part of its total carries."""
+    return b.deductible_paise * max(0, sum_paise) // b.total_paise if b.total_paise > 0 else 0
+
+
+def _reason(own_fy: str, due: date, paid: _Settled, not_due_yet: int) -> str:
+    if paid.late + paid.unpaid == 0:
+        return "Paid within the MSMED §15 limit."
+    if not_due_yet:
+        return f"{rupee_text(paid.unpaid)} unpaid, and the MSMED §15 limit runs to {day_text(due)}."
+    if paid.unpaid:
+        return f"{rupee_text(paid.unpaid)} still unpaid past {day_text(due)}."
+    if paid.late == paid.late_in_own_year:
+        return (f"Paid after {day_text(due)} but before the year ended, so it is allowed in FY {own_fy}, the year it was paid in "
+                f"(§43B). Interest under MSMED §16 is still owed.")
+    return (f"Paid after {day_text(due)} — disallowed in the year of accrual and allowed in "
+            f"{', '.join(sorted(set(paid.late_fys))) or 'the year of payment'}.")
+
+
+def compute(bills: Iterable[Bill], *, financial_year: str, today: Optional[date] = None) -> Section43BHResult:
     """What §43B(h) adds back for one previous year, and what it releases.
 
     Two figures, and they are about DIFFERENT years' bills:
 
-      * `disallowed_paise` — bills that ACCRUED in this year and whose sums
-        were not paid within their own §15 limit. Added to taxable income now.
+      * `disallowed_paise` — bills that ACCRUED in this year, were still unpaid
+        when it ended and were not paid within their own §15 limit. Added to
+        taxable income now.
       * `allowed_on_payment_paise` — bills of EARLIER years that were disallowed
         then and were actually paid during this year. Deducted now.
+
+    `today` is the Indian day the working is made on. Before a bill's limit has
+    run out its sum is not yet "beyond the time limit", so it is not added back;
+    None asks as if every limit had run out.
     """
     fy_start, fy_end = _fy_bounds(financial_year)
     out: list[BillOutcome] = []
@@ -364,41 +444,33 @@ def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
         if acceptance_proxied:
             any_proxied = True
 
+        own_fy = fy_of(b.bill_date)
+        paid = _settled(b, own_fy, due, fy_end)
+        in_time, late, late_fys, unpaid = paid.in_time, paid.late, paid.late_fys, paid.unpaid
+        late_in_own_year = paid.late_in_own_year
+
         if b.capitalised:
             out.append(BillOutcome(
                 b.bill_id, b.bill_no, b.vendor_name, b.bill_date.isoformat(),
-                days, source, due.isoformat(), b.total_paise, 0, 0, 0, (), 0, 0,
+                days, source, due.isoformat(), b.total_paise, 0, in_time, late,
+                tuple(sorted(set(late_fys))), unpaid, 0,
                 "Capitalised into a fixed asset — nothing was deducted, so "
                 "there is nothing for §43B(h) to disallow. The MSMED §15 "
-                "obligation to pay still stands.", False))
+                "obligation to pay still stands.", False,
+                paid_late_in_own_year_paise=late_in_own_year, section_15_applies=True))
             continue
-
-        # §199 credits the deductee with tax deducted at source, so the supply
-        # is settled to that extent on the bill's own date.
-        in_time = min(max(0, b.tds_paise), b.total_paise)
-        late = 0
-        late_fys: list = []
-        for p in b.payments:
-            amt = max(0, int(p.amount_paise))
-            if not amt:
-                continue
-            if p.paid_on is not None and p.paid_on <= due:
-                in_time += amt
-            else:
-                late += amt
-                if p.paid_on is not None:
-                    late_fys.append(fy_of(p.paid_on))
-        in_time = min(in_time, b.total_paise)
-        unpaid = max(0, b.total_paise - in_time - late)
 
         # The deduction at risk is the proportion of the SUM that missed the
         # limit, applied to the DEDUCTIBLE part. Proportional because a bill
         # part-paid in time is part-allowed: §43B(h) reaches "any sum payable
         # ... beyond the time limit", which is the part still owing at the
-        # limit, not the whole invoice.
+        # limit, not the whole invoice. What was paid late but before the bill's
+        # own year ended is allowed in that year, so it is not in it; nor is a
+        # sum whose limit has not run out on the day this is made.
+        not_due_yet = unpaid if today is not None and due >= today else 0
         missed = late + unpaid
-        at_risk = (b.deductible_paise * missed // b.total_paise
-                   if b.total_paise > 0 else 0)
+
+        at_risk = _deduction_on(b, missed - late_in_own_year - not_due_yet)
 
         # THE YEAR IS THE BILL'S, NOT THE ACCEPTANCE'S. s.43B(h) disallows a
         # deduction claimed in the previous year the expense ACCRUED in, and
@@ -420,26 +492,21 @@ def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
             paid_now = sum(max(0, int(p.amount_paise)) for p in b.payments
                            if p.paid_on is not None and p.paid_on > due
                            and fy_of(p.paid_on) == financial_year)
-            allowed_back += (b.deductible_paise * paid_now // b.total_paise
-                             if b.total_paise > 0 else 0)
-
-        if missed == 0:
-            reason = "Paid within the MSMED §15 limit."
-        elif unpaid:
-            reason = (f"{rupee_text(unpaid)} still unpaid past {day_text(due)}.")
-        else:
-            reason = (f"Paid after {day_text(due)} — disallowed in the year "
-                      f"of accrual and allowed in "
-                      f"{', '.join(sorted(set(late_fys))) or 'the year of payment'}.")
+            allowed_back += _deduction_on(b, paid_now)
+        # An earlier year's disallowance the end of this year finds still unpaid: Form 3CD clause 26(A)(b).
+        still = _deduction_on(b, missed - paid.late_by_year_end - not_due_yet) if b.bill_date < fy_start else 0
 
         out.append(BillOutcome(
             b.bill_id, b.bill_no, b.vendor_name, b.bill_date.isoformat(),
             days, source, due.isoformat(), b.total_paise, b.deductible_paise,
             in_time, late, tuple(sorted(set(late_fys))), unpaid,
-            this_years_disallowance, reason, True))
+            this_years_disallowance, _reason(own_fy, due, paid, not_due_yet), True,
+            paid_late_in_own_year_paise=late_in_own_year, section_15_applies=True, still_disallowed_paise=still))
 
     if any_proxied:
         caveats.append(ACCEPTANCE_DATE_NOT_HELD)
+    if today is not None and today <= fy_end and disallowed:
+        caveats.append(f"FY {financial_year} has not ended. A sum added back here is allowed after all if it is paid by {day_text(fy_end)}.")
 
     # ONE line per vendor, not one per bill — see the counters' own comment
     # above. Sorted by vendor name so the order is stable across runs (a dict
@@ -465,3 +532,28 @@ def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
         financial_year=financial_year, disallowed_paise=disallowed,
         allowed_on_payment_paise=allowed_back, bills=tuple(out),
         gaps=tuple(gaps), caveats=tuple(caveats))
+
+
+#: What Form 3CD clause 22(ii) counts, in the form's words and as the ICAI's Guidance Note on Tax Audit (Revised 2025), paragraph 42.26(a), reads them.
+CLAUSE_22_TOTAL_IS = (
+    "Every bill of the year from a micro or small enterprise, with its GST, whether or not it was paid, is still outstanding, is claimed as a "
+    "deduction, or had fallen due by 31 March (ICAI Guidance Note on Tax Audit, Revised 2025, paragraph 42.26). A bill of an earlier year that fell "
+    "due in this one is not in it.")
+
+
+def clause_22_limbs(result: Section43BHResult) -> dict:
+    """Form 3CD clause 22(ii) and (iii) for the year, from the bills the §43B(h) working already read (docs/compliance/sources/income-tax/form-3cd.txt).
+
+        (ii)      the total required to be paid to micro and small enterprises in the year under MSMED §15;
+        (iii)(a)  of it, what was paid within §15's time;
+        (iii)(b)  of it, what was not and is inadmissible for the year: §43B(h)'s own figure, which is a DEDUCTION and not a gross sum.
+
+    The two parts do not add up to the total, and what is left is said: late but paid inside the year, not yet due, GST that is credit, capital goods."""
+    start, end = _fy_bounds(result.financial_year)
+    theirs = [b for b in result.bills if b.section_15_applies and b.bill_date and start <= date.fromisoformat(b.bill_date) <= end]
+    total, in_time = sum(b.total_paise for b in theirs), sum(b.paid_in_time_paise for b in theirs)
+    return {
+        "total_required_to_be_paid_paise": total, "paid_within_time_paise": in_time,
+        "not_paid_in_time_and_inadmissible_paise": result.disallowed_paise,
+        "neither_paise": total - in_time - result.disallowed_paise,
+    }
