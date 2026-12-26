@@ -956,12 +956,20 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - Not stored: ESIC's "Employers Booklet" (made in December 2014: 4.75%, Rs 15,000 and 21 days, all since changed).
 - `labour-codes/esi-general-regulations-2026-gazette-690-2026-11-21.txt`: the ESI Regulations in force from 21-11-2026, English text and forms.
 - `labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt`: September 2026's PF return and payment moved to 31 October 2026.
-- `mca-instruction-kits/`: MCA's own guides to LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
-- `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
-  bulk and for changing the vehicle.
-- `mca-xbrl/c-and-i-taxonomy-2016-names.txt`: the names MCA's XBRL taxonomy gives the balance sheet, the profit and loss and the general information (the taxonomy is the ICAI's, so no more of it is kept).
-- `mca-xbrl/c-and-i-business-rules-v1.3.txt`: what MCA's tool checks in an XBRL file of an ordinary company's accounts.
 - `e-invoice/irp-tool-format-e-rcm-self-invoice.txt`: the e-invoice portal's bulk tool for a reverse-charge self-invoice from 1 January 2027: its fields, rules and the file it writes.
 - `e-invoice/irp-tool-master-codes-2026-02-01.txt`: that tool's port, country, currency, unit and state codes.
 - `income-tax/cii-notification-63-2019.txt`, `income-tax/circular-7-2007-refund-of-s195-tds.txt`, `income-tax/tds-cpc-notification-9-2019-form-16-part-b.txt`: the 2019-20 index; when TDS paid on a non-resident comes back to the deductor; Form 16 Part B from TRACES.
 - `income-tax/circular-2-2011-refund-of-tds-on-residents.txt`: a refund of excess TDS on residents, for periods up to 31-03-2010 only.
+
+### `mca-instruction-kits/` — the Ministry of Corporate Affairs' own guides
+Downloaded by the owner from mca.gov.in on 26-12-2026 (IST): LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
+
+### `mca-xbrl/` — the Ministry of Corporate Affairs' XBRL page
+Downloaded by the owner from mca.gov.in on 26-12-2026 (IST).
+- `mca-xbrl/c-and-i-taxonomy-2016-names.txt`: the names MCA's XBRL taxonomy gives the balance sheet, the profit and loss and the general information (the taxonomy is the ICAI's, so no more of it is kept).
+- `mca-xbrl/c-and-i-business-rules-v1.3.txt`: what MCA's tool checks in an XBRL file of an ordinary company's accounts.
+
+### `e-way-bill/` — NIC's e-way bill portal
+Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
+- `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
+  bulk and for changing the vehicle.
