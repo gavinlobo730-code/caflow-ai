@@ -288,6 +288,8 @@ ALSO_COVERED = {
     "statutory_remittances": "payroll (490): PF, ESI and professional tax paid over",
     "epfo_ecr_filings": "payroll (490): the ECR filed for a month",
     "bonus_declarations": "payroll (490): the employer's own bonus determination for a year",
+    # The XBRL screen reads its packages through /api/xbrl/packages, which made it fit for a file (POST-C-170); the API still writes as the caller.
+    "xbrl_packages": "a client's XBRL packages: the year-end XBRL screen asks /api/xbrl/packages since POST-C-170",
     # (compliance_calendar was here until migration 804 dropped it, POST-B-326: the firm-level trackers read the one deadline list.)
 }
 
