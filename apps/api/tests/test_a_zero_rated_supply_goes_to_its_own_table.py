@@ -246,12 +246,10 @@ def test_a_b2b_invoice_with_no_gstin_is_not_reported_here():
 
 # ── The other silence the same mechanism closed ─────────────────────────────
 
-def test_a_note_table_9b_has_no_row_for_is_reported_too():
-    """_cdnur_unreportable's own docstring said it "reports how many were
-    dropped, so a silent omission becomes a visible number". It was called by
-    NOTHING. An intra-state credit note to an unregistered person has no row in
-    Table 9B — its effect belongs in the Table 7 summary — and it simply
-    vanished from the payload with no count anywhere.
+def test_a_note_table_9b_has_no_row_for_is_in_table_7():
+    """An intra-state credit note to an unregistered person has no row in Table 9B. It vanished from the payload, then was
+    named as something to reduce by hand, and is netted in Table 7 since POST-A-898: the form's Table 7 is "Net of debit
+    notes and credit notes".
     """
     note = InvoiceForGSTR1(
         id="CN-1", transaction_type="credit_note", reference_no="CN-1",
@@ -268,11 +266,9 @@ def test_a_note_table_9b_has_no_row_for_is_reported_too():
     # This fixture carries no line detail, so Table 12 files it under 'OTH' and
     # the HSN digit requirement reports it too (GST-17) — correctly, and about
     # a different question. Filtered so this test keeps asserting its own rule.
-    own = _own_gaps(out)
-    assert [g["kind"] for g in own] == ["CDNUR"]
-    assert own[0]["reference_no"] == "CN-1"
-    assert "Table 7" in own[0]["reason"], (
-        "a gap has to say what to do about it, or it is just a count")
+    assert _own_gaps(out) == []
+    assert out.payload["b2cs"] == [{"sply_ty": "INTRA", "rt": 18.0, "typ": "OE", "pos": "27", "txval": -10000.0,
+                                    "camt": -900.0, "samt": -900.0, "csamt": 0.0}]
 
 
 def test_an_inter_state_note_to_an_unregistered_person_is_filable():
@@ -285,7 +281,7 @@ def test_an_inter_state_note_to_an_unregistered_person_is_filable():
         igst_paise=1_800_00, cess_paise=0, is_reverse_charge=False,
         invoice_type="Regular", supply_type="taxable",
         gst_invoice_category=GSTInvoiceCategory.CDNA,
-        original_invoice_ref="INV-1", original_invoice_date="2025-04-02", lines=[])
+        original_invoice_ref="INV-1", original_invoice_date="2025-04-02", lines=[], adjusts_a_table_5_invoice=True)
 
     out = _payload([note])
     assert out.payload["cdnur"]

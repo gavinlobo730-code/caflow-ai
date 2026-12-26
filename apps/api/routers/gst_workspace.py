@@ -2063,10 +2063,10 @@ def compute_gstr9c(
             "financial_year": financial_year, "gstin": gstin,
             "registration_type": None, "reconciliation_id": None, "act_name": None,
             "table5": {"audited_turnover_paise": None, "adjustments_total_paise": None,
-                      "turnover_after_adjustments_paise": None,
+                      "turnover_after_adjustments_paise": None, "worked_paise": None,
                       "declared_turnover_paise": 0, "unreconciled_paise": None,
                       "reasons": []},
-            "table7": {"taxable_turnover_after_adjustments_paise": None,
+            "table7": {"taxable_turnover_after_adjustments_paise": None, "worked_paise": None,
                       "declared_taxable_turnover_paise": 0, "unreconciled_paise": None,
                       "reasons": []},
             "table9": {"lines": [], "total_payable_paise": {}, "declared": {},
@@ -2224,6 +2224,9 @@ class GSTR9FiguresIn(BaseModel):
     rcm_registered_capital_goods: Optional[GSTR9HeadsIn] = None
     rcm_registered_input_services: Optional[GSTR9HeadsIn] = None
     late_fee_paid: Optional[GSTR9HeadsIn] = None
+    itc_reversed_next_fy: Optional[GSTR9HeadsIn] = None
+    itc_of_year_availed_next_fy: Optional[GSTR9HeadsIn] = None
+    differential_tax_paid: Optional[GSTR9HeadsIn] = None
 
     def stored(self) -> dict:
         return {k: v.model_dump() for k, v in self if v is not None}

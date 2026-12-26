@@ -342,13 +342,13 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
           className="px-2 py-1 border border-ps-border rounded w-56" />
       </label>
 
-      <Section title="Table 5 — Reconciliation of Gross Turnover" subtitle="5A-5O are your own figures from the audited accounts; 5P is your own worked total." defaultOpen>
+      <Section title="Table 5 — Reconciliation of Gross Turnover" subtitle="5A-5O are your own figures from the audited accounts; 5P is worked out from them." defaultOpen>
         {TABLE5_FIELDS.map(([key, label]) => (
           <MoneyRow key={key} label={label} value={form[key]}
             onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
         ))}
         <div className="border-t border-ps-border pt-1.5 mt-1.5">
-          <MoneyRow label="5P · Turnover after adjustments (your own total of 5A-5O)"
+          <MoneyRow label="5P · Turnover after adjustments (leave blank to have it worked out)"
             value={form.turnover_after_adjustments_paise}
             onChange={(v) => setForm((f) => ({ ...f, turnover_after_adjustments_paise: v }))} />
         </div>
@@ -360,7 +360,7 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         </label>
       </Section>
 
-      <Section title="Table 7 — Reconciliation of Taxable Turnover" subtitle="7A is 5P carried forward; 7B-7D and 7E are your own figures.">
+      <Section title="Table 7 — Reconciliation of Taxable Turnover" subtitle="7A is 5P carried forward; 7B-7D are your own figures; 7E is worked out from them.">
         <MoneyRow label="7B · Exempted, nil-rated, non-GST, no-supply turnover"
           value={form.exempt_nil_nongst_turnover_paise}
           onChange={(v) => setForm((f) => ({ ...f, exempt_nil_nongst_turnover_paise: v }))} />
@@ -376,7 +376,7 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
             onChange={(v) => setForm((f) => ({ ...f, ecommerce_9_5_turnover_paise: v }))} />
         )}
         <div className="border-t border-ps-border pt-1.5 mt-1.5">
-          <MoneyRow label="7E · Taxable turnover after adjustments (your own total)"
+          <MoneyRow label="7E · Taxable turnover after adjustments (leave blank to have it worked out)"
             value={form.taxable_turnover_after_adjustments_paise}
             onChange={(v) => setForm((f) => ({ ...f, taxable_turnover_after_adjustments_paise: v }))} />
         </div>
@@ -501,9 +501,11 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">5Q · Turnover declared in the Annual Return (GSTR-9 Table 5N)</td><td className="py-1.5 text-right font-mono">{money(statement.table5.declared_turnover_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">5P · Turnover after adjustments</td><td className="py-1.5 text-right font-mono">{money(statement.table5.turnover_after_adjustments_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">5Q · Turnover declared in the Annual Return (GSTR-9 Table 5N, with Tables 10 and 11)</td><td className="py-1.5 text-right font-mono">{money(statement.table5.declared_turnover_paise)}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">5R · Un-reconciled turnover (5Q − 5P)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table5.unreconciled_paise)}</td></tr>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">7F · Taxable turnover declared in the Annual Return (GSTR-9 Table 4N less 4G)</td><td className="py-1.5 text-right font-mono">{money(statement.table7.declared_taxable_turnover_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">7E · Taxable turnover after adjustments</td><td className="py-1.5 text-right font-mono">{money(statement.table7.taxable_turnover_after_adjustments_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">7F · Taxable turnover declared in the Annual Return (GSTR-9 Table 4N less 4G, with Tables 10 and 11)</td><td className="py-1.5 text-right font-mono">{money(statement.table7.declared_taxable_turnover_paise)}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">7G · Un-reconciled taxable turnover (7F − 7E)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table7.unreconciled_paise)}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">Table 9 total payable (rate-wise + tail rows)</td><td className="py-1.5 text-right font-mono">{money((statement.table9.total_payable_paise?.igst_paise ?? 0) + (statement.table9.total_payable_paise?.cgst_paise ?? 0) + (statement.table9.total_payable_paise?.sgst_paise ?? 0) + (statement.table9.total_payable_paise?.cess_paise ?? 0))}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">9Q · amount payable, as declared (GSTR-9 Table 9, tax payable)</td><td className="py-1.5 text-right font-mono">{money(statement.table9.declared_tax_paid_paise)}</td></tr>

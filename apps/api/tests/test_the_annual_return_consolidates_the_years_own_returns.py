@@ -369,9 +369,12 @@ def test_a_return_kept_without_its_payment_table_leaves_table_9_as_totals_and_na
 
 
 def test_part_v_is_this_years_transactions_declared_next_year():
-    words = g9.NOT_BUILT["10-14"]
-    assert "THIS financial year declared in the NEXT" in words and "30 November" in words
-    assert "PREVIOUS financial year" not in words
+    """Built since POST-A-853 (`test_gstr9_puts_each_supply_on_the_forms_own_row` has the arithmetic); with nobody having looked at the next year's returns
+    the two rows say what they would read, and never a bare nil."""
+    out = _build()
+    ten, eleven = _row(out, "10", "10"), _row(out, "10", "11")
+    assert "the April to October 2026 GSTR-1s filed up to 30 November 2026" in ten.note and ten.note == eleven.note
+    assert not any("PREVIOUS financial year" in g for g in out.gaps)
 
 
 def test_a_reclaim_above_4a5_is_said_rather_than_hidden():
@@ -459,7 +462,7 @@ def test_a_FILED_month_whose_payload_this_product_never_held_is_NAMED():
 
 # ── What is deliberately not built ──────────────────────────────────────────
 
-@pytest.mark.parametrize("table", ["10-14", "15", "16", "18"])
+@pytest.mark.parametrize("table", ["15", "16", "18"])
 def test_each_unbuilt_table_says_WHY(table):
     assert g9.NOT_BUILT[table].strip()
 
@@ -555,6 +558,11 @@ class _Q:
         self._rows = [r for r in self._rows if str(r.get(col) or "") <= str(val)]
         return self
 
+    def lt(self, col, val):
+        outer, _, inner = col.partition(".")
+        self._rows = [r for r in self._rows if str(((r.get(outer) or {}).get(inner) if inner else r.get(col)) or "") < str(val)]
+        return self
+
     def in_(self, col, vals):
         wanted = {str(v) for v in vals}
         self._rows = [r for r in self._rows if str(r.get(col) or "") in wanted]
@@ -589,7 +597,8 @@ def _service_db(**over):
     g3 = [{"id": f"g3-{i}", "firm_id": "F1", "client_id": "C1", "period": p,
            "status": "submitted", "gstin": "27AAPFU0939F1ZV", **_g3b()}
           for i, p in enumerate(PERIODS)]
-    store = {"gstr1_returns": g1, "gstr3b_returns": g3,
+    store = {"clients": [{"id": "C1", "firm_id": "F1", "gstin": "27AAPFU0939F1ZV"}],
+             "gstr1_returns": g1, "gstr3b_returns": g3,
              "itc_reversal_register": [], "gstr2b_reconciliations": []}
     store.update(over)
     return _FakeDB(**store)
@@ -829,7 +838,9 @@ def test_5N_is_4N_plus_5M_less_4G_as_the_form_prints_it():
     assert four_g.txval == 40000_00 and _row(out, "4", "4I").txval == 5000_00
     assert five_n.txval == four_n.txval + five_m.txval - four_g.txval
     assert five_n.txval == five_m.txval + _row(out, "4", "4H").txval - 40000_00 - 5000_00, "what 5M + 4H overstated it by"
-    assert "(4N + 5M - 4G above)" in five_n.label and "4G1" in (five_n.note or "")
+    # From FY 2023-24 the form takes 4G1 off too (12/2024-Central Tax); an earlier year's label has no such row.
+    assert "(4N + 5M - 4G - 4G1 above)" in five_n.label
+    assert "(4N + 5M - 4G above)" in _row(_build(financial_year="2022-23", months=months), "5", "5N").label
 
 
 def test_before_2024_25_a_reclaim_is_in_6H_and_not_in_6B_so_8B_counts_it_once():

@@ -107,11 +107,9 @@ def test_table5_adjustments_total_sums_5b_through_5o_when_all_present():
 
 
 def test_table5_adjustments_total_sums_only_the_lines_recorded_so_far():
-    # Informational only — it is never used to derive 5P, which stays refused
-    # (test_table5_unreconciled_is_none_when_5p_is_not_recorded) whatever
-    # partial total this shows.
+    # With no turnover in the audited accounts (5A) there is nothing to add it to, so 5P has no figure whatever this shows.
     stmt = _compute(reconciliation=_recon(unbilled_revenue_begin_paise=1_000))
-    assert stmt.table5.adjustments_total_paise == 1_000
+    assert stmt.table5.adjustments_total_paise == 1_000 and stmt.table5.turnover_after_adjustments_paise is None
 
 
 def test_table5_adjustments_total_takes_each_line_with_the_sign_the_form_prints():
@@ -125,6 +123,26 @@ def test_table5_adjustments_total_is_none_when_nothing_at_all_is_recorded():
     assert stmt.table5.adjustments_total_paise is None
 
 
+def test_5p_is_worked_out_by_the_forms_signs_and_the_blank_rows_are_named():
+    """POST-A-853: 5P was typed although the form prints the sign of every row it adds up."""
+    stmt = _compute(reconciliation=_recon(turnover_per_audited_fs_paise=1_00_000, unbilled_revenue_begin_paise=1_000, credit_notes_issued_post_fy_paise=300,
+                                          unbilled_revenue_end_paise=200, forex_adjustment_paise=-50),
+                    gstr9_tables={"5": [_gstr9_row("5N", txval=1_00_000)]})
+    assert stmt.table5.turnover_after_adjustments_paise == stmt.table5.worked_paise == 1_00_450
+    assert stmt.table5.unreconciled_paise == 1_00_000 - 1_00_450
+    said = next(g for g in stmt.gaps if g.startswith("5P is worked out"))
+    assert "5C, 5D, 5F, 5I, 5J, 5K, 5L, 5M, 5O are blank" in said and "any adjustment go in 5O" in said
+    assert "option to not fill this table" in _stored_form(), "the form lets a row be left out"
+
+
+def test_a_5p_the_ca_typed_stands_and_a_difference_from_the_working_is_said():
+    stmt = _compute(reconciliation=_recon(turnover_per_audited_fs_paise=50_00_000, turnover_after_adjustments_paise=55_00_000))
+    assert stmt.table5.turnover_after_adjustments_paise == 55_00_000 and stmt.table5.worked_paise == 50_00_000
+    assert any("5P is entered as ₹55,000.00" in g and "₹50,000.00" in g for g in stmt.gaps)
+    same = _compute(reconciliation=_recon(turnover_per_audited_fs_paise=50_00_000, turnover_after_adjustments_paise=50_00_000))
+    assert not any(g.startswith("5P is") for g in same.gaps)
+
+
 # ── Table 7 ───────────────────────────────────────────────────────────────
 
 def test_table7_declared_is_gstr9s_own_4n_less_4g():
@@ -133,7 +151,7 @@ def test_table7_declared_is_gstr9s_own_4n_less_4g():
     assert stmt.table7.declared_taxable_turnover_paise == 40_00_000
     stmt = _compute(gstr9_tables={"4": [_gstr9_row("4N", txval=40_00_000), _gstr9_row("4G", txval=3_00_000)]})
     assert stmt.table7.declared_taxable_turnover_paise == 37_00_000
-    assert g9c.GAP_DECLARED_TURNOVER_BINDING in stmt.gaps and "Tables 10 and 11" in g9c.GAP_DECLARED_TURNOVER_BINDING
+    assert g9c.GAP_DECLARED_TURNOVER_BINDING in stmt.gaps and "Table 10 added and Table 11 taken off" in g9c.GAP_DECLARED_TURNOVER_BINDING
 
 
 def test_table7_unreconciled_is_none_without_7e():
@@ -281,6 +299,30 @@ def test_multi_gstin_names_the_apportionment_gap_only_when_asked():
 def test_ecommerce_row_gap_names_itself_only_for_the_later_years():
     assert g9c.GAP_ECOMMERCE_ROW not in _compute(is_ecommerce_year=False).gaps
     assert g9c.GAP_ECOMMERCE_ROW in _compute(is_ecommerce_year=True).gaps
+
+
+def test_7e_is_7a_less_the_rows_and_7d1_only_from_2024_25():
+    recon = _recon(turnover_per_audited_fs_paise=1_00_000, exempt_nil_nongst_turnover_paise=10_000, zero_rated_no_tax_turnover_paise=5_000,
+                   reverse_charge_turnover_paise=1_000, ecommerce_9_5_turnover_paise=400)
+    assert _compute(reconciliation=recon, is_ecommerce_year=True).table7.taxable_turnover_after_adjustments_paise == 83_600
+    before = _compute(financial_year="2023-24", reconciliation=recon)
+    assert before.table7.taxable_turnover_after_adjustments_paise == 84_000, "the row is not on that year's form"
+    # 7A is 5P, so a 5P the CA typed carries through.
+    typed = _compute(reconciliation=_recon(turnover_after_adjustments_paise=70_000, exempt_nil_nongst_turnover_paise=10_000))
+    assert typed.table7.taxable_turnover_after_adjustments_paise == 60_000
+    assert any(g == "7E is worked out from the rows entered. 7C, 7D are blank and add nothing." for g in typed.gaps)
+
+
+def test_5q_7f_and_9q_carry_the_next_years_tables():
+    """"may be derived from Sr. No. 5N, 10 and 11", "(4N – 4G) + (10-11)", and 9Q's "any differential tax paid on Table 10 or 11"."""
+    tables = {"4": [_gstr9_row("4N", txval=900), _gstr9_row("4G", txval=100)], "5": [_gstr9_row("5N", txval=1000)],
+              "10": [_gstr9_row("10", txval=70), _gstr9_row("11", txval=20)], "14": [_gstr9_row("14 (paid)", igst=9)],
+              "9": [_gstr9_row("9a", txval=500)]}
+    stmt = _compute(gstr9_tables=tables)
+    assert stmt.table5.declared_turnover_paise == 1050 and stmt.table7.declared_taxable_turnover_paise == 850
+    assert stmt.table9.declared_tax_paid_paise == 509
+    tables["10"][0]["note"] = "Short by whatever these declare: not filed yet, or not recorded here: 102026."
+    assert any(g.startswith(g9c.GAP_NEXT_YEAR_NOT_COMPLETE) and "102026" in g for g in _compute(gstr9_tables=tables).gaps)
 
 
 def test_the_two_bindings_are_always_named():

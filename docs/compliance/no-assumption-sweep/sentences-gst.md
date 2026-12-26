@@ -263,12 +263,12 @@ only where a sentence changed with them.
     person). The stored FORM GSTR-9C prints a sign against every row: B, C, D, F and J "(+)", E, G, H, I, K and L
     "(-)", M, N and O "(+/-)", and 7E as "(A-B-C-D)", "(A-B-C-D-D1)" from Notification 13/2025-Central Tax. Both
     sentences now give the form's arithmetic and say the figure is entered here and not worked out. Working the two out
-    by those signs is a build of its own and goes to the ledger at the end.
+    by those signs is a build of its own and goes to the ledger at the end (built 26-12-2026, POST-A-853).
 47. **GSTR-9C rows 5R and 7G (two labels).** "(5P − 5Q)" and "(7E − 7F)". The form: "Un-Reconciled turnover (Q - P)" and
     "Unreconciled taxable turnover (F-E)". Labels and figures now run the form's way.
 48. **GSTR-9C row 7F.** "from GSTR-9". The row read Table 4N alone; the form's instruction is "(4N – 4G) + (10-11)". The
     label now names 4N less 4G, and a new sentence says Tables 10 and 11 are not built (it covers 5Q too, whose
-    instruction names 5N, 10 and 11).
+    instruction names 5N, 10 and 11). Built 26-12-2026 (POST-A-853): both rows carry them now.
 49. **GSTR-9C Table 14.** "GSTR-9C's 26 expense-head categories". The stored form prints rows 14A to 14Q: fifteen named
     heads and "any other expense", called "only an indicative list". The number is gone.
 50. **The annual return's late fee, which year sets the band.** "Which year's aggregate turnover sets the fee band

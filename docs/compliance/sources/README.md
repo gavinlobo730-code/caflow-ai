@@ -865,6 +865,8 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
 - `65-2017-central-tax.txt` (15-11-2017) and `06-2019-central-tax.txt` (29-1-2019, in force 1-2-2019), from India Code on 26-12-2026: a person
   supplying services through an operator who collects tax under section 52 (not a section 9(5) service) need not register while the year's
   turnover is within Rs 20 lakh, or Rs 10 lakh for the special category States as section 22 reads them.
+- `79-2020-central-tax.txt` (15-10-2020), from India Code on 26-12-2026: inserts instruction 2A into FORM GSTR-9 (Tables 4 to 7 take the values
+  of the financial year only, and an earlier year's is not to be reported) and substitutes FORM GSTR-2A.
 - `17-2024-central-tax.txt` (27-09-2024): the GST sections of the Finance (No. 2) Act 2024 (stored) in force: sections 118, 142, 148 and 150 from
   the day the notification was published, and 114 to 117, 119 to 141, 143 to 147, 149 and 151 to 157 from 1-11-2024. So from 1-11-2024 clause
   (i) of section 17(5) blocks "section 74 in respect of any period up to Financial Year 2023-24" and no longer names sections 129 and 130

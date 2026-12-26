@@ -49,7 +49,7 @@ from domain.gst import gstr1_builder
 from domain.gst.gstr1_builder import CancelledDocument, InvoiceForGSTR1, build_gstr1
 import domain.gst.return_period as return_period
 import domain.gst.iff as iff
-from domain.gst.classifier import classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
+from domain.gst.classifier import b2cl_threshold_paise, classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
 from domain.gst import cess_in_force, gstn_offline_rules, gstr3b_utility_rules, other_charges
 from domain.gst.inward_untaxed import Table5
@@ -448,7 +448,8 @@ def _classification_by_parent_invoice(db, firm_id: str, note_rows: list[dict]) -
     # read a nil `csamt` on table 9B as an assertion that nothing was owed.
     rows = fetch_all(lambda: db.table("client_sales_invoices")
                          .select("id, supply_type, invoice_type, is_reverse_charge, "
-                                 "cess_paise, supply_state_code")
+                                 "cess_paise, supply_state_code, invoice_date, is_interstate, "
+                                 "taxable_amount_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise")
                          .eq("firm_id", firm_id).in_("id", list(parent_ids)))
     return {r["id"]: r for r in (rows or []) if r.get("id")}
 
@@ -478,6 +479,21 @@ def _note_cess_not_carried(note_rows: list[dict], parents: dict[str, dict]) -> l
             "changes the value or the quantity the cess was charged on, the cess "
             "it adjusts is not in this return: adjust the cess on the portal.")
     return out
+
+
+def _document_value_paise(row: dict) -> int:
+    """A document's VALUE, tax and round-off included: what CGST Rule 59(4) and the form's Table 5 measure against the limit."""
+    return sum(int(row.get(k) or 0) for k in ("taxable_amount_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise", "round_off_paise"))
+
+
+def _adjusts_a_table_5_invoice(row: dict, parents: dict[str, dict]) -> Optional[bool]:
+    """Whether a note's invoice is one GSTR-1 lists in Table 5 when its customer is unregistered: inter-State and above the limit of ITS OWN date.
+
+    Such a note goes to Table 9B. Any other note to a consumer is netted in Table 7 (`gstr1_builder._build_b2cs`). None: it names no invoice."""
+    parent = parents.get(row.get("sales_invoice_id") or "")
+    if not parent:
+        return None
+    return bool(parent.get("is_interstate")) and _document_value_paise(parent) > b2cl_threshold_paise(str(parent.get("invoice_date") or "")[:10])
 
 
 #: The invoice types GSTR-1 declares in Table 6B, a supply to a Special Economic Zone developer or unit.
@@ -2989,12 +3005,7 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
             place_of_supply=pos,
             # Rule 59(4) tests the invoice VALUE, and the limit it is tested
             # against depends on the invoice date.
-            invoice_value_paise=(int(r.get("taxable_amount_paise") or 0)
-                                 + int(r.get("cgst_paise") or 0)
-                                 + int(r.get("sgst_paise") or 0)
-                                 + int(r.get("igst_paise") or 0)
-                                 + int(r.get("cess_paise") or 0)
-                                 + int(r.get("round_off_paise") or 0)),
+            invoice_value_paise=_document_value_paise(r),
             transaction_date=r.get(_DATE_FIELD[doc_type]) or "",
             # IGST Act s.16(3): a zero-rated supply either bears IGST (limb b,
             # refunded afterwards) or does not (limb a, under an LUT or bond).
@@ -3043,6 +3054,7 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
             shipping_bill_date=(str(r.get("shipping_bill_date"))[:10]
                                 if r.get("shipping_bill_date") else None),
             port_code=(r.get("port_code") or None),
+            adjusts_a_table_5_invoice=(None if doc_type == "sales_invoice" else _adjusts_a_table_5_invoice(r, note_parents)),
         )
 
     invoices = ([_to_gstr1(r, "sales_invoice") for r in invoices_raw]
