@@ -297,6 +297,9 @@ NOT_FOR_THE_API = {
     # Migration 874 (POST-B-139): what a supplier was credited earlier in the year than the client's books came here. Read and written by
     # `services/vendor_tds_carried_in_service` (and read by `vendor_tds`) with the service-role client only; 874 grants nobody else anything.
     "vendor_tds_carried_in",
+    # Migration 924 (POST-B-325): a member's week of time sent for approval, and an invoice of time that asks for less than the time was worth. Read and
+    # written by `services/timesheet_service` and `services/time_billing_service` with the service-role client only; 924 grants nobody else anything.
+    "timesheet_weeks", "time_write_downs",
     # Migration 878 (POST-B-086): a monthly AI limit for one person or one feature. Read by the budget gate and written by
     # `services/ai_usage_service` with the service-role client only; 878 grants nobody else anything.
     "ai_usage_limits",

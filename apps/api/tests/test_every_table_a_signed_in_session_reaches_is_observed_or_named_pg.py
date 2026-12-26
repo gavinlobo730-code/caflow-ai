@@ -49,8 +49,8 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
-CEILING = 180  # raised by one for `it_notices`: no screen reads it since POST-B-123, so the matrix no longer observes it; migration 923 drops it and lowers both
-WRITABLE_CEILING = 21  # 902 to 906 and 910 take the signed-in write away from thirty-nine tables (POST-A-008, 879); they stay listed as `read`
+CEILING = 179  # 879 drops client_health_scores, ledger_balances, reminders and sales_invoices (POST-B-304)
+WRITABLE_CEILING = 20  # 902 to 906 and 910 take the signed-in write away from thirty-nine tables (POST-A-008, 879); they stay listed as `read`
 
 _REACHABLE = """
 SELECT c.relname,

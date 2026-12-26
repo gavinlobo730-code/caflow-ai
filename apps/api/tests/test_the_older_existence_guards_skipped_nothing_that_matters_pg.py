@@ -48,7 +48,8 @@ _ADMIN = os.environ.get("HARNESS_PG")
 NO_CLIENT_COLUMN = {"attendance", "leave_balances"}
 NEVER_EXISTED_074 = {"compliance_tasks"}
 # Dropped, empty, by migration 879 (POST-B-304). `document_extractions` had no client column.
-DROPPED_SINCE_074 = {"document_extractions", "documents", "ledger_balances", "sales_invoices"}
+# `it_notices` went with migration 923 (POST-A-917), its rows moved into `government_notices`, which has 074's policy.
+DROPPED_SINCE_074 = {"document_extractions", "documents", "it_notices", "ledger_balances", "sales_invoices"}
 CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE = {"bank_accounts", "salary_structures"}
 # 154: names no migration builds a table for, or one a later migration dropped (818: notes_to_accounts, year_end_checklists and
 # year_end_reviews, POST-B-315).
