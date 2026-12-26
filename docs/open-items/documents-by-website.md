@@ -102,7 +102,7 @@ This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The current XBRL tool and taxonomies (`www.mca.gov.in/content/mca/global/en/xbrl.html`) | POST-C-170 |
+|  | From the C&I taxonomy ZIP: `IN-GAAP/in-gaap-2016-03-31.xsd` and the entry-point `.xsd` at the top; and the C&I Business Rules V1.3 (`www.mca.gov.in/content/mca/global/en/xbrl.html`) | POST-C-170 |
 |  | MCA's instruction kit for MGT-7 (the link at the top right of the form) | POST-A-743 (35) |
 
 ## CBIC: cbic.gov.in (1)
@@ -149,7 +149,7 @@ This one answers me, so I will try these myself first; you only step in if I can
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The e-invoice JSON format for version 1.2 (from 1 January 2027), and the file or sample the bulk-generation tool takes | POST-B-115 |
+|  | From einvoice1.gst.gov.in, Help, Tools, Bulk Generation Tools: "E-Invoice Attributes, JSON Schema & Sample JSON File", and the JSON Preparation tools Format A and Format E (the reverse-charge kinds of 1 January 2027) | POST-B-115 |
 |  | The IRP's port-code list | POST-C-068 |
 |  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |

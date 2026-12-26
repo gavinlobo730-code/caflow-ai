@@ -959,3 +959,4 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `mca-instruction-kits/`: MCA's own guides to LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
 - `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
   bulk and for changing the vehicle.
+- `mca-xbrl/c-and-i-taxonomy-2016-names.txt`: the names MCA's XBRL taxonomy for ordinary companies has, and where each sits.
