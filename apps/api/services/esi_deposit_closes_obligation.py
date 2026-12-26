@@ -2,8 +2,8 @@
 
 WHAT WAS WRONG
     A client with a payroll engagement carries an `ESI_DEPOSIT` obligation for every wage month on the compliance calendar
-    (`compliance_obligation_service._payroll_obligations`, due the 15th of the following month, ESI (General) Regulations 1950
-    reg. 31 through `compliance_engine.esi_deposit_due_date`). The remittance register (`statutory_remittances`,
+    (`compliance_obligation_service._payroll_obligations`, due the 15th of the following month through
+    `compliance_engine.esi_deposit_due_date`). The remittance register (`statutory_remittances`,
     `POST /api/payroll/clients/{id}/remittances`) is where a deposit is recorded, and recording one never touched the calendar:
     a month's ESI paid and recorded read Overdue on Deadlines, the Compliance tab and the dashboard. It is the split the GST and
     ITR workspaces, the TDS statements and challans, the MCA filings and the advance-tax register had.

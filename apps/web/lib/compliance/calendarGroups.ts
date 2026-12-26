@@ -25,15 +25,15 @@ import { isOverdue } from "./overdue.ts";
 
 export type CalendarCategory = "GST" | "IncomeTax" | "TDS" | "MCA" | "Payroll" | "Other";
 
-/** What a PAYROLL engagement owes: EPF, ESI, the salary TDS, and professional tax with
- *  its return, each keyed by its state (`PT_KA_DEPOSIT`, `PT_KA_RETURN`). A
+/** What a PAYROLL engagement owes: EPF, ESI with its Form 8B, the salary TDS, and professional
+ *  tax with its return, each keyed by its state (`PT_KA_DEPOSIT`, `PT_KA_RETURN`). A
  *  deposit of non-salary TDS ends the same way and is not one of them: it is owed by a
  *  TDS engagement for the §194 series (`TDS_NON_SALARY_DEPOSIT`, TDS-12), and calling it
  *  payroll put it under "Payroll deposits" on the calendar and in the Deadlines
  *  screen's Payroll filter. The one place that says which deposits are payroll. */
 export function isPayrollDeposit(complianceType: string): boolean {
   const t = (complianceType ?? "").toUpperCase();
-  return t.startsWith("PT_") || (t.endsWith("_DEPOSIT") && t !== "TDS_NON_SALARY_DEPOSIT");
+  return t.startsWith("PT_") || t === "ESI_FORM_8B" || (t.endsWith("_DEPOSIT") && t !== "TDS_NON_SALARY_DEPOSIT");
 }
 
 /** Which type a calendar chip names, read off the stored obligation type. */

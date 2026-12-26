@@ -72,7 +72,9 @@ _GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR
 # own salary deposit, and ADVANCE_TAX (§208's four instalments) — because
 # those are lawfully, and routinely, paid *during* the period they belong to
 # rather than after it closes. Folding them in here would refuse an ordinary
-# 15 June advance-tax payment.
+# 15 June advance-tax payment. ESI_FORM_8B is a return and is left out for the
+# same reason: it is furnished "at such intervals as he may choose but at least
+# once in every month" (reg. 38(3), POST-A-905), so within the month.
 #
 # The TDS quarterly statements keep their STABLE 1961-Act obligation_type
 # (TDS24Q/TDS26Q/TDS27Q/TDS27EQ) across the 01-04-2026 vocabulary fork —
@@ -633,6 +635,42 @@ PT_WEST_BENGAL_NOTE = (
     "every quarter; the page does not mention that. Check on the portal which return it asks of this client.")
 
 
+#: Said when whether a client is in ESI could not be read, so no Form 8B date could be decided.
+ESI_COVER_NOT_READ = ("Whether this client is in ESI could not be read, so no Form 8B date was added. Generate the calendar again; if this "
+                      "stays, tell PracticeSync.")
+
+
+def in_esi_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Optional[bool]:
+    """Whether a payroll engagement's client is an employer in ESI on what is recorded: it has an ESIC employer code, or an active employee
+    marked for ESI. Read once per engagement, on the server's own client naming the firm and the client. None when it could not be read."""
+    s = (service_type or "").lower()
+    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+        return False
+    try:
+        from core import db_provider
+        db = db_provider.service_db()
+        code = (db.table("client_statutory_identity").select("esic_employer_code").eq("firm_id", firm_id).eq("client_id", client_id)
+                .limit(1).execute().data) or []
+        if code and (code[0].get("esic_employer_code") or "").strip():
+            return True
+        return bool(db.table("payroll_employees").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("is_active", True)
+                    .eq("esi_applicable", True).limit(1).execute().data)
+    except Exception as exc:  # noqa: BLE001 - an unreadable record must not stop the other dates; it is reported and said
+        capture_soft_failure(exc, operation="compliance.in_esi", firm_id=firm_id, client_id=client_id)
+        return None
+
+
+def _esi_form_8b_obligations(financial_year: str, in_esi: Optional[bool]) -> tuple[list[dict], list[str]]:
+    """(a row for each month of the year that owes ESIC a return in Form 8B, the sentence where whether the client is in ESI is not known).
+    Only for an employer in ESI, unlike the monthly deposits, which every payroll engagement gets: a nil return is owed every month, so a
+    row for a client outside ESI would never be anything but noise (POST-A-905)."""
+    if in_esi is None:
+        return [], [ESI_COVER_NOT_READ]
+    rows = ce.esi_form_8b_returns(fy_end_year(financial_year)) if in_esi else []
+    return [_spec(ce.ESI_FORM_8B_TYPE, "Payroll", f"{r['label']} {month_name[r['period_start'].month]} {r['period_start'].year}",
+                  r["period_start"], r["period_end"], r["due_date"]) for r in rows], []
+
+
 def _names_of_states(codes: list[str]) -> str:
     from domain.payroll.professional_tax import LEVYING_STATES
     names = [LEVYING_STATES.get(c, c) for c in codes]
@@ -962,8 +1000,10 @@ def _payroll_obligations(financial_year: str, salary_paid_on: Optional[dict] = N
             12% a year under §7Q and up to 100% under §14B this used to give
             belong to the repealed 1952 Act and are not held as current.
       ESI   15th of the following month — ESI (General) Regulations 1950,
-            reg. 31. It was the 21st until the 2017 amendment, so a date copied
-            from older material is a week late.
+            reg. 31, and from November 2026 regs. 16 and 19 of those of 2026,
+            the month's return and its payment. It was the 21st until the 2017
+            amendment, so a date copied from older material is a week late.
+            Form 8B has its own row (`_esi_form_8b_obligations`).
       TDS   7th of the following month — IT Act §192 with Rule 30(2) — EXCEPT
             March, which is 30 April. §201(1A)(ii) charges 1.5% a month from
             the date of DEDUCTION rather than the due date, so three weeks late
@@ -1853,8 +1893,10 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
                                                    if names_annual_mca_filings(engagement.get("service_type")) else (False, False)))
     pt_specs, pt_gaps = _professional_tax_obligations(
         financial_year, professional_tax_states_for(engagement.get("service_type", ""), client_id, firm_id))
-    specs = owed_since(specs + pt_specs, client_began_on(client_id, firm_id))
-    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
+    esi_specs, esi_gaps = _esi_form_8b_obligations(
+        financial_year, in_esi_for(engagement.get("service_type", ""), client_id, firm_id))
+    specs = owed_since(specs + pt_specs + esi_specs, client_began_on(client_id, firm_id))
+    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | set(esi_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
     final_return = final_gst_return_note(financial_year, registered_until) if gst_leg else None
     return specs, pt_specs, said | ({final_return} if final_return else set())
 
@@ -2059,7 +2101,8 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     (`TDS24Q`, the same row `_tds_obligations` gives a TDS engagement, with the same date from `compliance_engine`). The
     statement is here because the practice has no TDS engagement to bring it and it is owed by whoever deducts under
     section 192; a practice that deducted nothing in a quarter records the row as not required, as a client would.
-    And its professional tax dates, by the rule a client's follow (`_professional_tax_obligations`).
+    And its professional tax dates and its Form 8B returns to ESIC, by the rules a client's follow (`_professional_tax_obligations`,
+    `_esi_form_8b_obligations`).
     NOT GENERATED: 26Q and the non-salary deposit (the practice's own payments to contractors are its books' matter and no
     fact held here says it makes any), GST, income tax and ROC dates of the practice (no fact held here says what it is
     registered for).
@@ -2072,7 +2115,8 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     specs = _payroll_obligations(financial_year, _salary_paid_on_for("payroll", practice, firm_id, financial_year)) + [
         s for s in _tds_obligations(financial_year) if s["obligation_type"] == "TDS24Q"]
     pt_specs, pt_gaps = _professional_tax_obligations(financial_year, professional_tax_states_for("payroll", practice, firm_id))
-    specs += pt_specs
+    esi_specs, esi_gaps = _esi_form_8b_obligations(financial_year, in_esi_for("payroll", practice, firm_id))
+    specs += pt_specs + esi_specs
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=practice)
     stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
     for r in stale_pt:
@@ -2096,7 +2140,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left))
+    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left) | set(esi_gaps))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, practice) if generated else None)

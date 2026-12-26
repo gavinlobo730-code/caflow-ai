@@ -120,7 +120,7 @@ function dueDateStatus(due: Date, today: Date): DueStatus {
  * The statutory due dates for one financial year.
  *
  * THE DATES THE ENGINE OWNS NOW COME FROM IT (PAY-19). The monthly deposits
- * (EPF para 38(1), ESI reg. 31, TDS Rule 30(2)) and the four quarterly TDS
+ * (EPF, ESI, TDS Rule 30(2)) and the four quarterly TDS
  * return dates (Rule 31A(2)) are served by
  * GET /api/compliance/payroll-deposit-due-dates/fy, from
  * services/compliance_engine.py — the single source CLAUDE.md names for every
@@ -141,8 +141,8 @@ function dueDateStatus(due: Date, today: Date): DueStatus {
  *     (the 7th; 30 April for March) — the two that attract interest.
  *     §201(1A)(ii) runs 1.5% a month from the date of DEDUCTION.
  *
- * The HALF-YEARLY ESI RETURN comes from the engine too since 26-12-2026 (POST-A-732): it was built here as 11 November and 11 May, and
- * regulation 26 gives 42 days, which from 31 March is 12 May. The server sends the sentence on whether ESIC still takes it.
+ * The ESI RETURNS come from the engine too since 26-12-2026 (POST-A-732, POST-A-905): the half-year's, by the regulations of its own time,
+ * and Form 8B for each month that owes one. The server sends the sentence shown on each.
  */
 function buildStatutoryCalendar(
   fy: string,
@@ -152,12 +152,12 @@ function buildStatutoryCalendar(
   const start = fyStartYear(fy);
   const rows: StatutoryDueRow[] = [];
 
-  // ESI — half-yearly. The first the server sends is for the half-year that ended with the last financial year.
+  // ESI returns, soonest first. The first is for the half-year that ended with the last financial year.
   for (const r of served?.esi_returns ?? []) {
     const due = fromLocalISO(r.due_date);
     if (!due) continue;
     rows.push({
-      id: `esi-return-${r.period_end}`,
+      id: `esi-return-${r.kind}-${r.period_end}`,
       label: `${r.label}: ${formatDate(r.period_start)} to ${formatDate(r.period_end)}`,
       description: r.note,
       dueDate: formatDate(r.due_date),

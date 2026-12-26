@@ -39,12 +39,13 @@ def _flat(name: str) -> str:
 
 # ── the half-yearly return ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def test_the_return_is_due_forty_two_days_after_each_contribution_period():
-    rows = ce.esi_returns_of_contributions(2027)
+def test_the_return_is_due_forty_two_days_after_each_contribution_period_of_the_1950_text():
+    """The periods to 30-09-2026. A later one is the 2026 Regulations' (`test_the_esi_dates_are_the_regulations_of_their_own_month`)."""
+    rows = ce.esi_returns_of_contributions(2026)
     assert [(r["period_start"], r["period_end"], r["due_date"]) for r in rows] == [
-        (date(2025, 10, 1), date(2026, 3, 31), date(2026, 5, 12)),
-        (date(2026, 4, 1), date(2026, 9, 30), date(2026, 11, 11)),
-        (date(2026, 10, 1), date(2027, 3, 31), date(2027, 5, 12))]
+        (date(2024, 10, 1), date(2025, 3, 31), date(2025, 5, 12)),
+        (date(2025, 4, 1), date(2025, 9, 30), date(2025, 11, 11)),
+        (date(2025, 10, 1), date(2026, 3, 31), date(2026, 5, 12))]
 
 
 def test_the_regulation_says_so():
@@ -62,11 +63,11 @@ def test_both_calendars_are_served_it_with_the_sentence_on_what_is_not_settled()
     app.include_router(rc.router)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "f1", "role": "Partner", "auth_user_id": "a1"}
     c = TestClient(app)
-    april = c.get("/api/compliance/payroll-deposit-due-dates", params={"year": 2026, "month": 4}).json()["data"]["esi_returns"]
-    year = c.get("/api/compliance/payroll-deposit-due-dates/fy", params={"financial_year": "2026-27"}).json()["data"]["esi_returns"]
-    assert april == year and [r["due_date"] for r in april] == ["2026-05-12", "2026-11-11", "2027-05-12"]
+    april = c.get("/api/compliance/payroll-deposit-due-dates", params={"year": 2025, "month": 4}).json()["data"]["esi_returns"]
+    year = c.get("/api/compliance/payroll-deposit-due-dates/fy", params={"financial_year": "2025-26"}).json()["data"]["esi_returns"]
+    assert april == year and [r["due_date"] for r in april] == ["2025-05-12", "2025-11-11", "2026-05-12"]
     assert all(r["note"] == ce.ESI_RETURN_STANDING and "reg. 26" in r["statute"] for r in april)
-    assert "within 42 days" in ce.ESI_RETURN_STANDING and "No text held here says whether ESIC still takes it" in ce.ESI_RETURN_STANDING
+    assert "within 42 days" in ce.ESI_RETURN_STANDING and "No text held here says whether ESIC still took it" in ce.ESI_RETURN_STANDING
 
 
 @pytest.mark.parametrize("page", ["app/payroll/page.tsx", "app/payroll/reports/page.tsx"])

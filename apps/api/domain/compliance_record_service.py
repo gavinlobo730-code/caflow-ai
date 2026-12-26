@@ -33,14 +33,14 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 
 
 #: The obligations that can be reopened after they were recorded as filed (POST-A-267, item 3): the statutory DEPOSITS, and the
-#: professional tax returns, which leave no filing record either (POST-B-152). A deposit
+#: professional tax returns and ESI's Form 8B, which leave no filing record either (POST-B-152, POST-A-905). A deposit
 #: closes no period and has no filing record behind it (a payment register entry at most, and that entry stays where it is), so
 #: taking the calendar line back contradicts nothing. Every other obligation that can reach Filed has a record behind it (a GST
 #: return's `filings` row is what locks the period, an ITR's acknowledgement, a TDS statement, an MCA filing), and reopening only
 #: the calendar line would leave the two disagreeing, so those are refused in words.
 REOPENABLE_OBLIGATION_TYPES = frozenset({
     "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
-    "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN",
+    "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "ESI_FORM_8B",
 })
 
 #: A reopened obligation goes back to the step before Filed, from which the ordinary mark-filed move records it again.
@@ -96,6 +96,7 @@ REOPEN_AFTERMATH: dict[str, str] = {
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",
     "EPF_DEPOSIT": "Nothing closes it again by itself: record it as filed when it is.",
+    "ESI_FORM_8B": "Nothing closes it again by itself: record it as filed when it is.",
     "TDS_SALARY_DEPOSIT": "The salary challans that closed it are remembered on the month, so while only those same challans name "
                           "it, recording another salary challan for the month does not close it again; a different one that pays "
                           "it on time does, or you can mark it filed from Compliance with the date it really went. If a challan "

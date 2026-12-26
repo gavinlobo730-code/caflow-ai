@@ -9,7 +9,7 @@ download as another row; rows that say "I will try" are on a site that answered 
 first and hand them to you only if I cannot.
 
 **What it comes to (25-12-2026 IST, counted from the rows below; one added and seventeen fetched 26-12-2026):** 32 rows to fetch from websites, in them a few I try myself first, two Account
-Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
+Aggregator lines and one customs row that waits, and some that repeat another download; 16 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
 container and holds many central notifications beside the Acts (found 25-12-2026): search it before a row is handed to the owner.
@@ -19,7 +19,7 @@ once, with no limit of five uploads.
 
 | Website | Items | First |
 |---|---:|---:|
-| Your own files (not a website) | 17 | 2 |
+| Your own files (not a website) | 16 | 2 |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
 | EPFO: epfo.gov.in | 6 | 1 |
 | ESIC: esic.gov.in | 4 | 1 |
@@ -33,9 +33,9 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **54** | **6** |
+| **All** | **53** | **6** |
 
-## Your own files (not a website) (17)
+## Your own files (not a website) (16)
 
 From a client's books or a login you hold. Nothing here can be found on a public site. **No real client's data goes in before the portal integrations are tested (your rule of 7-12-2026)**, so for each of these use your own firm's books, a demo company (Tally ships one), or a copy with the names, PANs and account numbers blanked out.
 
@@ -57,7 +57,6 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | One GSTR-2B Excel file downloaded from the GST portal, blanked | POST-C-056 |
 |  | One prefilled return file (JSON) from the e-filing portal, blanked | POST-C-079 |
 |  | Real statement files from more banks | POST-C-164 |
-|  | S.O. 5109(E) of 17-09-2026 (the Rs 25,000 PF wage ceiling) again: you sent it on 19-11-2026 and it was read, but it was never stored | POST-A-743 (34) |
 
 ## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (8)
 
@@ -83,7 +82,7 @@ The same circulars page you used today, plus the revamped ECR page.
 | **First** | How arrears of wages are filed on the revamped portal: a screenshot of its "File Arrear Return" page or its Help page, from an employer login, or an EPFO note dated after September 2025. (The User Manual v3.0 was sent and read in full on 19-11-2026 and has no arrears section, so it is not needed again) | POST-A-522 |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Each portal's own steps for filing (EPFO, ESIC, MCA), to extend the hand-off screen beyond payroll: the user manuals | POST-B-253 |
-|  | Three documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge), CBDT's FAQ on Form 121, and CBDT Circular 2/2011 | POST-A-731 |
+|  | Two documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
 |  | EPFO's Pension Manual | POST-A-743 (33) |
 |  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
 
