@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added and eleven fetched 26-12-2026):** 38 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below; one added and twelve fetched 26-12-2026):** 37 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -27,13 +27,13 @@ once, with no limit of five uploads.
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 5 |  |
 | The e-filing portal: incometax.gov.in | 2 |  |
-| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 6 |  |
+| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 5 |  |
 | The GST portal: gst.gov.in | 1 |  |
 | Court judgments and GST Council papers | 0 |  |
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **60** | **6** |
+| **All** | **59** | **6** |
 
 ## Your own files (not a website) (17)
 
@@ -145,12 +145,11 @@ This one answers me, so I will try these myself first; you only step in if I can
 |  | Same ERI page as the line above | POST-C-177 |
 |  | Form 67 (foreign tax credit) and its instructions. I will try first | POST-C-103 |
 
-## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (6)
+## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (5)
 
 | | What to fetch | Item |
 |---|---|---|
 |  | The e-invoice JSON format for version 1.2 (from 1 January 2027), and the file or sample the bulk-generation tool takes | POST-B-115 |
-|  | The e-way bill portal's bulk-generation file format or sample, and the one for updating the vehicle (Part B) | POST-B-116 |
 |  | The IRP's port-code list | POST-C-068 |
 |  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |

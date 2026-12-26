@@ -957,3 +957,5 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `labour-codes/esi-general-regulations-2026-gazette-690-2026-11-21.txt`: the ESI Regulations in force from 21-11-2026, English text and forms.
 - `labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt`: September 2026's PF return and payment moved to 31 October 2026.
 - `mca-instruction-kits/`: MCA's own guides to LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
+- `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
+  bulk and for changing the vehicle.
