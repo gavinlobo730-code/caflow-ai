@@ -1,8 +1,8 @@
 """Migration 495 — the practice's fee tables are read only by someone who holds billing access.
 
 THE BUG THIS PINS (ledger POST-B-024)
-    core/permissions reserves the practice's own fee economics to `billing:read` (a Partner's, or a grant on the Team
-    screen). `fee_engagements` and `fee_invoices` carried a firm rule and an assignment scope and no read tier, so an
+    core/permissions reserves the practice's own fee economics to `billing:read` (a Partner's by the role; until migration
+    910 a grant on the Team screen counted too). `fee_engagements` and `fee_invoices` carried a firm rule and an assignment scope and no read tier, so an
     assigned Manager, Executive or Reviewer read the fees of every client assigned to them with their own sign-in;
     `fee_receipts` has no client_id and only a firm-wide select rule, so EVERY member of the firm read every client's
     fee receipts. The access matrix reported both as deviation classes for weeks.
@@ -11,9 +11,8 @@ WHAT IS ASSERTED, AS A REAL AUTHENTICATED SESSION
     * a Partner reads all three tables, every client;
     * a Manager, an Executive and a Reviewer read NOTHING from any of them (zero rows, not an error: row security's
       usual silence, which is why the screens that read these tables were put behind FeeAccessGate first);
-    * the per-person grid counts both ways: a Manager the grid GRANTS `billing:read` reads, but only the clients assigned
-      to them (the assignment scope that already exists), and a receipt follows its invoice; a Partner the grid DENIES
-      reads nothing;
+    * a Manager the grid GRANTS `billing:read` reads nothing since migration 910 (no tick opens the practice's own
+      billing), and a Partner the grid DENIES reads nothing;
     * another firm's Partner reads nothing of this firm's;
     * the writes are as they were (a Partner-only tier): a Manager still cannot insert a fee invoice;
     * the migration is idempotent;
@@ -136,28 +135,16 @@ def test_a_partner_reads_every_clients_fees(db, table):
     assert _count(db, "partner", table) == 2
 
 
-@pytest.mark.parametrize("who", ["manager", "executive", "reviewer", "partner_denied", "other_partner"])
+@pytest.mark.parametrize("who", ["manager", "manager_granted", "executive", "reviewer", "partner_denied", "other_partner"])
 @pytest.mark.parametrize("table", TABLES)
 def test_nobody_else_reads_the_practices_fees(db, who, table):
     assert _count(db, who, table) == 0, f"{who} read {table}"
 
 
-@pytest.mark.parametrize("table", TABLES)
-def test_a_manager_the_grid_gives_billing_reads_only_the_clients_assigned_to_them(db, table):
-    assert _count(db, "manager_granted", table) == 1, "the assignment scope still confines a granted Manager to client A"
-    assert _ok(db, f"SELECT count(*) FROM {table} t;") == "2", "the seed holds two of each"
-
-
-def test_a_receipt_follows_its_invoice_for_a_granted_manager(db):
-    r = _as(db, "manager_granted", "SELECT invoice_id FROM fee_receipts;")
-    assert r.returncode == 0, r.stderr
-    assert r.stdout.strip().splitlines()[-1] == INV_A
-
-
 def test_the_writes_are_as_they_were(db):
     r = _as(db, "manager_granted",
             f"INSERT INTO fee_invoices (firm_id, client_id, invoice_no) VALUES ('{FIRM}', '{CLIENT_A}', 'INV-X');")
-    assert r.returncode != 0, "a granted reader is not a writer: the write tier is still the Partner's"
+    assert r.returncode != 0, "the write tier is still the Partner's"
 
 
 # ── the migration itself ─────────────────────────────────────────────────────────────────────────

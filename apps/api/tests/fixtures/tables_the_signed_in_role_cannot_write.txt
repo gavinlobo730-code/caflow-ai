@@ -314,3 +314,5 @@ recurring_invoice_template_lines
 recurring_journal_runs
 recurring_purchase_bill_runs
 recurring_purchase_bill_template_lines
+# 910 closes billing_schedules (POST-A-879): what each client of the practice is billed. Written by the API's privileged client since the change before it; reads are unchanged.
+billing_schedules
