@@ -9,7 +9,8 @@ import {
 
 const GOOD: InvoiceDraftFields = {
   customerId: "c-1", typedNumber: "", invoiceDate: "2026-12-23", dueDate: "2027-01-22", referenceNo: "PO 44", creditDays: "30", termCustom: false,
-  supplyStateCode: "27", isInterstate: false, supplyType: "taxable", invoiceType: "Regular", isReverseCharge: false, shippingBillNo: "",
+  supplyStateCode: "27", isInterstate: false, supplyType: "taxable", invoiceType: "Regular", isReverseCharge: false,
+  ecommerceSupply: "operator_pays_tax", ecommerceGstin: "27AABCU9603R1ZN", shippingBillNo: "",
   shippingBillDate: "", portCode: "", roundOffEnabled: true, docDiscount: "2", docDiscountMode: "percent", notes: "", currency: "", exchangeRate: "",
   registrationChoice: "", kept: [{ name: "PO 44", document_id: "d-1" }, { name: "Work order", url: "https://drive.example/w" }],
   lines: [
@@ -25,6 +26,14 @@ const roundTrip = (d: unknown) => JSON.parse(JSON.stringify(d));
 
 test("a well-formed draft is rebuilt field for field, amounts as typed", () => {
   assert.deepEqual(validateInvoiceDraft(roundTrip(GOOD)), GOOD);
+});
+
+test("a draft kept before the platform box existed is offered back as a direct sale", () => {
+  const older = roundTrip(GOOD);
+  delete older.ecommerceSupply;
+  delete older.ecommerceGstin;
+  assert.deepEqual(validateInvoiceDraft(older), { ...GOOD, ecommerceSupply: "", ecommerceGstin: "" });
+  assert.equal(validateInvoiceDraft({ ...roundTrip(GOOD), ecommerceSupply: "somebody" }), null);
 });
 
 test("nothing derived is carried back", () => {

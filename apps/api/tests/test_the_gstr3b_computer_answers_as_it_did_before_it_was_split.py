@@ -140,8 +140,13 @@ def _plain(value):
 #: `rcm_taxable_value` (POST-A-803): tests/test_gstr3b_payload_matches_gstn_utility.py. That change also moved the file to the shape of GSTN's
 #: own utility: the value on 3.1(d), the nil heads on 3.1(c) and (e), `ltfee_details` for the late fee, and no Table 3.2 from November 2025. All the
 #: pins were taken again on 26-12-2026, after checking that every case, with those four put back as they were, gave its earlier pin.
+#: `operator_*`, `through_operator_value` (POST-B-094): tests/test_a_supply_through_an_ecommerce_operator_is_on_its_own_rows.py. That change also
+#: writes Table 3.1.1(ii) as GSTN's utility does, its value and no tax key, where four nil heads stood; the pins were taken again on 27-12-2026,
+#: after checking that all 300 cases, with that block put back, gave their earlier pin.
 ADDED_SINCE = ("credit_applied", "rcm_taxable_value", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
-               "impg_ineligible_igst", "impg_ineligible_cess")
+               "impg_ineligible_igst", "impg_ineligible_cess",
+               "operator_value", "operator_igst", "operator_cgst", "operator_sgst", "operator_cess", "through_operator_value",
+               "operator_cash_igst", "operator_cash_cgst", "operator_cash_sgst", "operator_cash_cess", "operator_cash_paise")
 
 
 def answer(case: dict) -> dict:

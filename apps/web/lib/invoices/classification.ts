@@ -61,11 +61,47 @@ export const INVOICE_TYPES: ReadonlyArray<ClassificationOption<InvoiceType>> = [
   { value: "Deemed_export",       label: "Deemed export",           note: "Notified deemed export (CGST §147). Not zero-rated: GSTR-1 Table 6C, and Table 3.1(a) of GSTR-3B." },
 ];
 
+/**
+ * WHOSE TAX IT IS WHEN THE SALE GOES THROUGH AN E-COMMERCE OPERATOR (migration 920; POST-B-094). Three answers and the ordinary one, which is
+ * blank. The three values are the server's (`domain/gst/ecommerce_operator`), and which GSTR-1 table each goes to is the server's too.
+ */
+export type EcommerceSupply = "" | "operator_collects_tcs" | "operator_pays_tax" | "client_is_operator";
+
+export const ECOMMERCE_SUPPLIES: ReadonlyArray<ClassificationOption<EcommerceSupply>> = [
+  { value: "",                      label: "No",                                   note: "Sold directly, not through a platform." },
+  { value: "operator_collects_tcs", label: "Yes, and the platform deducts TCS",    note: "This client pays the tax and the platform collects tax at source — CGST §52. GSTR-1 Table 14(a)." },
+  { value: "operator_pays_tax",     label: "Yes, and the platform pays the GST",   note: "Restaurant food, cabs, some hotel stays and home services — CGST §9(5). GSTR-1 Table 14(b); this client charges no tax." },
+  { value: "client_is_operator",    label: "This client is the platform",          note: "A supplier sold through this client, who pays the tax — CGST §9(5). GSTR-1 Table 15." },
+];
+
+function isEcommerceSupply(v: unknown): v is EcommerceSupply {
+  return ECOMMERCE_SUPPLIES.some((o) => o.value === v);
+}
+
 /** Editor state, before it becomes a payload. */
 export interface ClassificationState {
   supplyType: SupplyType;
   invoiceType: InvoiceType;
   isReverseCharge: boolean;
+}
+
+export interface EcommerceState {
+  ecommerceSupply: EcommerceSupply;
+  /** The other side's GSTIN: the platform's, or the supplier's where this client is the platform. */
+  ecommerceGstin: string;
+}
+
+/** Read off a loaded invoice or a copy, falling back to "no" on a word this screen does not know (see `classificationFrom`). */
+export function ecommerceFrom(row: { ecommerce_supply?: string | null; ecommerce_gstin?: string | null } | null | undefined): EcommerceState {
+  const ecommerceSupply = isEcommerceSupply(row?.ecommerce_supply) ? row.ecommerce_supply : "";
+  return { ecommerceSupply, ecommerceGstin: ecommerceSupply ? row?.ecommerce_gstin ?? "" : "" };
+}
+
+/** What the create and draft-edit endpoints receive. Both are always sent, so an answer taken back is cleared; "no" is sent as null. */
+export function toEcommercePayload(s: EcommerceState): { ecommerce_supply: string | null; ecommerce_gstin: string | null } {
+  return s.ecommerceSupply
+    ? { ecommerce_supply: s.ecommerceSupply, ecommerce_gstin: s.ecommerceGstin.trim().toUpperCase() || null }
+    : { ecommerce_supply: null, ecommerce_gstin: null };
 }
 
 /** What the create / draft-update endpoints receive. */
@@ -128,14 +164,21 @@ const OUTSIDE_INDIA = "96";
  * domestic taxable sale, where there is nothing that could disagree. The rule and the sentence are the server's.
  */
 export function classificationQuestion(state: ClassificationState, placeOfSupply: string,
-                                       tax: { cgst_paise: number; sgst_paise: number; cess_paise: number }): string | null {
-  if (state.supplyType === DEFAULT_SUPPLY_TYPE && state.invoiceType === DEFAULT_INVOICE_TYPE && placeOfSupply !== OUTSIDE_INDIA) return null;
+                                       tax: { cgst_paise: number; sgst_paise: number; cess_paise: number; igst_paise?: number },
+                                       through?: EcommerceState & { invoiceDate: string }): string | null {
+  const viaPlatform = !!through?.ecommerceSupply;
+  if (!viaPlatform && state.supplyType === DEFAULT_SUPPLY_TYPE && state.invoiceType === DEFAULT_INVOICE_TYPE
+      && placeOfSupply !== OUTSIDE_INDIA) return null;
   return new URLSearchParams({
     supply_type: state.supplyType,
     invoice_type: state.invoiceType,
     place_of_supply: placeOfSupply,
     has_central_or_state_tax: String(tax.cgst_paise > 0 || tax.sgst_paise > 0),
     has_cess: String(tax.cess_paise > 0),
+    ...(viaPlatform ? {
+      ecommerce_supply: through.ecommerceSupply, invoice_date: through.invoiceDate,
+      has_tax: String([tax.cgst_paise, tax.sgst_paise, tax.igst_paise ?? 0, tax.cess_paise].some((p) => p > 0)),
+    } : {}),
   }).toString();
 }
 
@@ -192,6 +235,14 @@ export function parseReverseCharge(raw: string | undefined): boolean | null {
   if (FALSE_TOKENS.has(token)) return false;
   return null;
 }
+
+/** An import cell → who pays the tax on a sale through a platform, or null when it names nothing valid. A blank cell is the caller's "no". */
+export function parseEcommerceSupply(raw: string | undefined): EcommerceSupply | null {
+  const token = normaliseToken(raw ?? "");
+  if (!token) return null;
+  return ECOMMERCE_SUPPLIES.find((o) => o.value && o.value === token)?.value ?? null;
+}
+export const ECOMMERCE_SUPPLY_VALUES = ECOMMERCE_SUPPLIES.map((o) => o.value).filter(Boolean).join(", ");
 
 /** The accepted spellings, for import hints and error messages. */
 export const SUPPLY_TYPE_VALUES = SUPPLY_TYPES.map((o) => o.value).join(", ");

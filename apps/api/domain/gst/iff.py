@@ -87,6 +87,7 @@ from typing import Optional, Sequence
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from domain.gst import gstr1_operator_tables
 from domain.gst.classifier import GSTInvoiceCategory, B2B_SECTION_CATEGORIES
 from domain.gst.gstr1_builder import (
     InvoiceForGSTR1, _build_b2b, _build_cdnr, _paise_to_rupees,
@@ -120,6 +121,12 @@ AMENDMENT_SECTIONS_IN_IFF = ("b2ba", "cdnra")
 #: sales register knows the absence is the rule's and not a defect. Keyed on
 #: the GSTN section name.
 SECTIONS_NOT_IN_IFF = {
+    "supeco": "Table 14 is the period's total for each e-commerce operator, and is not "
+              "among the facility's tables (the portal's IFF FAQ, Q10). It is declared "
+              "in the quarterly GSTR-1.",
+    "ecom": "Table 15 is what this client supplied as the e-commerce operator who pays "
+            "the tax (section 9(5)). It is not among the facility's tables (the "
+            "portal's IFF FAQ, Q10) and is declared in the quarterly GSTR-1.",
     "b2cs": "Rule 59(2) reaches supplies to a REGISTERED person. A supply to "
             "an unregistered person claims no input tax credit, so there is "
             "nothing for early furnishing to release; it is declared in the "
@@ -262,6 +269,8 @@ def build_iff(
     # The SAME grouping the quarterly return uses. Restating either predicate
     # would be a second answer to "is this a supply to a registered person",
     # and the two would disagree the first time a category was added.
+    # Less a supply on which an e-commerce operator pays the tax, which is in Table 14 or 15 and never in 4 or 9B (POST-B-094).
+    invoices = gstr1_operator_tables.of_the_other_tables(invoices)
     b2b_invoices = [i for i in invoices
                     if i.gst_invoice_category in B2B_SECTION_CATEGORIES]
     cdnr_invoices = [i for i in invoices

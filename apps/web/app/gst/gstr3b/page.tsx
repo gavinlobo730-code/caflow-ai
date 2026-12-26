@@ -67,6 +67,7 @@ import { Modal } from "@/components/ui/modal";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { OperatorSupplies3b } from "@/components/gst/OperatorSupplies";
 import { PRODUCT_NAME } from "@/lib/brand";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -606,6 +607,8 @@ export default function GSTR3BPage() {
             </table>
           </section>
 
+          <OperatorSupplies3b supplies={w.operator_3_1_1} />
+
           {/* Table 3.2 — OF the supplies already in 3.1(a). Computed by
               gstr3b_computer since the set-off work and served to nobody until
               GST-22, so the portal cross-check a CA is asked about at filing
@@ -987,11 +990,20 @@ export default function GSTR3BPage() {
                 </div>
                 <p className="text-lg font-semibold font-mono text-ps-ink">{r(w.net_payable.rcm_cash_paise)}</p>
               </div>
+              {(w.net_payable.operator_cash_paise ?? 0) > 0 && (
+                <div className="flex items-baseline justify-between px-5 py-3">
+                  <div>
+                    <p className="text-sm text-ps-body">As the e-commerce operator, payable in cash</p>
+                    <p className="text-3xs text-ps-label mt-0.5">Table 3.1.1(i). CGST Act s.9(5); no credit pays it (Circular 167/23/2021-GST).</p>
+                  </div>
+                  <p className="text-lg font-semibold font-mono text-ps-ink">{r(w.net_payable.operator_cash_paise ?? 0)}</p>
+                </div>
+              )}
               <div className="flex items-baseline justify-between px-5 py-4 bg-brand-surface">
                 <div>
                   <p className="text-sm font-semibold text-ps-ink">Total payable in cash</p>
                   <p className="text-3xs text-ps-label mt-0.5">
-                    This is the challan figure — the set-off result plus the reverse-charge tax.
+                    This is the challan figure — the set-off result plus the tax above that no credit can pay.
                   </p>
                 </div>
                 <p className="text-xl font-bold font-mono text-brand">{r(w.net_payable.challan_total_paise)}</p>

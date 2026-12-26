@@ -12,6 +12,8 @@ WHERE THE ROWS COME FROM
       5A, 5B      exports and SEZ supplies without payment of tax.
       5C          "supplies made to registered persons on which tax is payable by the recipient on reverse charge basis".
       5H and 5I   notes on 5A to 5F; 5J and 5K, amendments of them.
+      4G1         "supplies on which e-commerce operator is required to pay tax as per section 9(5)", reported by the operator: GSTR-1 Table 15.
+      5C1         the same supplies reported by the supplier: Table 14(b), a value and no tax (12/2024-Central Tax, for both).
       10 and 11   the year's supplies declared, or reduced, in the NEXT year's April to October GSTR-1s filed up to 30 November.
 
     And paragraph 2A (79/2020-Central Tax): "against serial numbers 4, 5, 6 and 7, the taxpayers shall report the values pertaining to the financial year
@@ -40,6 +42,7 @@ from decimal import Decimal
 import re
 from typing import Any, Iterable, Iterator, Mapping, Optional
 
+from domain.gst import gstr1_operator_tables as operator_tables
 from domain.gst.gstr1_items import item_detail
 
 HEADS = ("txval", "iamt", "camt", "samt", "csamt")
@@ -341,6 +344,7 @@ class _Year:
         self._keep_consumers(period, payload)
         for group in (payload or {}).get("b2cs") or []:
             add(self.out.of("4A"), figures_of(group))
+        self._operators(payload)
         for d in documents(payload):
             self._keep(d)
             year = self._year_of(d)
@@ -370,6 +374,18 @@ class _Year:
             else:
                 add(self.out.of("4A"), change)
 
+    def _operators(self, payload: Optional[Mapping[str, Any]]) -> None:
+        """GSTR-1 Tables 15 and 14(b). A document of Table 15 has a date and belongs to its year; the other rows are the month's totals."""
+        for _supplier, row, doc in operator_tables.table_15_rows(payload):
+            year = fy_of(_date(doc.get("idt"))) if doc else None
+            if doc and year is not None and year < self.fy:
+                if str(doc.get("inum") or "") not in self.out.earlier_year:
+                    self.out.earlier_year.append(str(doc.get("inum") or ""))
+                continue
+            add(self.out.of("4G1"), figures_of(row))
+        for row in ((payload or {}).get("supeco") or {}).get("paytx") or []:
+            self.out.of("5C1")["txval"] += paise_of(row.get("suppval"))
+
     def _place(self, d: Declared) -> None:
         if d.kind == "invoice" or d.row == "4A":
             add(self.out.of(d.row), d.effect)
@@ -397,6 +413,9 @@ class _Year:
                 self._later(d.effect, d.row)
             elif self._is_unlinked(d):
                 self.out.unlinked_later.append(d.number)
+        for _supplier, row, doc in operator_tables.table_15_rows(payload):
+            if doc and fy_of(_date(doc.get("idt"))) == self.fy:
+                self._later(figures_of(row), "4G1")
         for a in amendments(payload):
             old = self._original(a)
             if self._year_amended(a) == self.fy:

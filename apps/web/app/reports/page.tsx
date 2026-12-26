@@ -66,6 +66,8 @@ interface GSTSummaryData {
      *  "output tax" and s.2(82) defines that as EXCLUDING "tax payable by him
      *  on reverse charge basis". Always cash, always on top. */
     rcm_cash: number;
+    /** Tax the client pays as an e-commerce operator (Table 3.1.1(i)), in cash like the reverse charge. Absent from an older server. */
+    operator_cash?: number;
     /** What the client actually pays — the set-off result plus rcm_cash. */
     cash_payable: number;
   };
@@ -162,6 +164,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
   // The SET-OFF result. Not what is paid — see rcmCash below.
   const totalNetLiability = data.gstr3b.net_cgst + data.gstr3b.net_sgst + data.gstr3b.net_igst;
   const rcmCash = data.gstr3b.rcm_cash ?? 0;
+  const operatorCash = data.gstr3b.operator_cash ?? 0;
 
   return (
     <div className="report-content space-y-6">
@@ -269,18 +272,22 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                   s.2(82). Shown only when there is any, because a nil row on
                   every other client's report is noise, but omitting it where
                   there IS one understates the challan. */}
-              {rcmCash > 0 && (
+              {(rcmCash > 0 || operatorCash > 0) && (
                 <>
-                  <tr className="text-ps-label">
+                  {rcmCash > 0 && <tr className="text-ps-label">
                     <td className="px-4 py-2.5" colSpan={3}>
                       Reverse charge, payable in cash (Table 3.1(d) — the credit ledger cannot pay this)
                     </td>
                     <td className="px-4 py-2.5 text-right font-medium">{formatPaise(rcmCash)}</td>
-                  </tr>
+                  </tr>}
+                  {operatorCash > 0 && <tr className="text-ps-label">
+                    <td className="px-4 py-2.5" colSpan={3}>As the e-commerce operator, payable in cash (Table 3.1.1(i))</td>
+                    <td className="px-4 py-2.5 text-right font-medium">{formatPaise(operatorCash)}</td>
+                  </tr>}
                   <tr className="bg-state-problem-surface font-semibold text-state-problem">
                     <td className="px-4 py-2.5" colSpan={3}>Total payable in cash</td>
                     <td className="px-4 py-2.5 text-right">
-                      {formatPaise(Math.max(0, totalNetLiability) + rcmCash)}
+                      {formatPaise(Math.max(0, totalNetLiability) + rcmCash + operatorCash)}
                     </td>
                   </tr>
                 </>

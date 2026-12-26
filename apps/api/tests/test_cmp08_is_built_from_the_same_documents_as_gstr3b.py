@@ -55,7 +55,7 @@ def books(monkeypatch):
     monkeypatch.setattr(grs, "_issued_sales_debit_notes", lambda *a: [])
     monkeypatch.setattr(grs, "_customers_for_3b", lambda *a: {})
     monkeypatch.setattr(grs, "_classification_by_parent_invoice",
-                        lambda db, firm, notes: {})
+                        lambda *_a: {})
     monkeypatch.setattr(grs, "_posted_bills", lambda *a: rows["bills"])
     return rows
 
@@ -190,10 +190,12 @@ def test_the_exempt_part_of_row_1_travels_from_the_books(books, monkeypatch):
 def test_the_rows_split_goods_from_services_and_say_what_is_not_read():
     from domain.gst import composition as cmp
     r = cmp.outward_rows([(False, 6_000_00), (True, 3_000_00), (True, -1_000_00), (None, 500_00)])
-    assert (r.goods_paise, r.services_paise, r.unclassified_paise) == (6_000_00, 2_000_00, 500_00)
-    assert r.gaps[0] == cmp.ECO_ROW_NOT_READ and "section 9(5)" in r.gaps[0]
+    assert (r.goods_paise, r.services_paise, r.unclassified_paise, r.through_operator_paise) == (6_000_00, 2_000_00, 500_00, 0)
+    assert r.gaps[0] == cmp.ECO_ROW_NIL and "section 9(5)" in r.gaps[0]
     assert "₹500.00" in r.gaps[1]
-    assert cmp.outward_rows([(False, 1)]).gaps == (cmp.ECO_ROW_NOT_READ,)
+    assert cmp.outward_rows([(False, 1)]).gaps == (cmp.ECO_ROW_NIL,)
+    marked = cmp.outward_rows([(True, 3_000_00), (cmp.THROUGH_AN_OPERATOR, 900_00), (cmp.THROUGH_AN_OPERATOR, -100_00)])
+    assert (marked.services_paise, marked.through_operator_paise, marked.gaps) == (3_000_00, 800_00, ())
 
 
 def test_a_quarter_from_november_2026_files_three_rows_from_the_lines(books, monkeypatch):
@@ -208,7 +210,7 @@ def test_a_quarter_from_november_2026_files_three_rows_from_the_lines(books, mon
     out = grs.cmp08_statement(None, FIRM, CLIENT, "112026")
     rows = out["outward_rows"]
     assert (rows["goods_paise"], rows["services_paise"], rows["unclassified_paise"]) == (5_000_00, 3_000_00, 700_00)
-    assert rows["services_through_an_operator_paise"] is None and "section 9(5)" in rows["notes"][0]
+    assert rows["services_through_an_operator_paise"] == 0 and "section 9(5)" in rows["notes"][0]
     assert out["outward_supplies"]["taxable_value_paise"] == 8_700_00      # row 1's tax base is the whole, as before
 
 

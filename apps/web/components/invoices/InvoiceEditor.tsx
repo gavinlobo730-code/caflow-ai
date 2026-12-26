@@ -39,6 +39,7 @@ import { chargeLabel, followTheirLines, withTheLineEachGoesWith } from "@/lib/in
 import { ChargeGoesWith, ChargeKindSelect, ChargesNote } from "@/components/invoices/ChargeCells";
 import { KeptDocuments } from "@/components/documents/KeptDocuments";
 import { RecordedRateHint } from "@/components/invoices/RecordedRateHint";
+import { PlatformSale } from "@/components/invoices/PlatformSale";
 import { documentsToSend, type KeptDocument } from "@/lib/documents/keptDocuments";
 import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 import { api } from "@/lib/api";
@@ -48,8 +49,8 @@ import {
 import { addDaysISO, diffDaysISO } from "@/lib/sales/dateMath";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import {
-  INVOICE_TYPES, SUPPLY_TYPES, classificationFrom, classificationQuestion, isNonStandard,
-  toClassificationPayload, type InvoiceType, type SupplyType,
+  INVOICE_TYPES, SUPPLY_TYPES, classificationFrom, classificationQuestion, ecommerceFrom, isNonStandard,
+  toClassificationPayload, toEcommercePayload, type InvoiceType, type SupplyType,
 } from "@/lib/invoices/classification";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { invoiceBreadcrumbs } from "@/lib/invoices/workspaceNav";
@@ -282,6 +283,10 @@ export function InvoiceEditor({
   const [supplyType, setSupplyType] = useState<SupplyType>(initialClassification.supplyType);
   const [invoiceType, setInvoiceType] = useState<InvoiceType>(initialClassification.invoiceType);
   const [isReverseCharge, setIsReverseCharge] = useState(initialClassification.isReverseCharge);
+  // A sale through an e-commerce platform (POST-B-094): who pays its tax, and the other side's GSTIN. Frozen at issue with the rest.
+  const initialEcommerce = ecommerceFrom(existing ?? duplicateSeed);
+  const [ecommerceSupply, setEcommerceSupply] = useState(initialEcommerce.ecommerceSupply);
+  const [ecommerceGstin, setEcommerceGstin] = useState(initialEcommerce.ecommerceGstin);
   // THE SHIPPING BILL an export is refunded against (migration 349) — GSTR-1
   // Table 6A's sbnum / sbdt / sbpcode, which the builder used to emit as three
   // empty strings because there was nowhere to record them.
@@ -540,13 +545,14 @@ export function InvoiceEditor({
     supplyType: initialClassification.supplyType,
     invoiceType: initialClassification.invoiceType,
     isReverseCharge: initialClassification.isReverseCharge,
+    ...initialEcommerce,
     shippingBillNo: existing?.shipping_bill_no ?? "",
     shippingBillDate: existing?.shipping_bill_date ?? "",
     portCode: existing?.port_code ?? "",
     lines: initialLines, currency, exchangeRate, kept, docDiscount, docDiscountMode,
     registrationChoice: null as string | null,
   });
-  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, kept, docDiscount, docDiscountMode, registrationChoice };
+  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, kept, docDiscount, docDiscountMode, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot) || linkNotAdded;
   const { confirmLeave } = useUnsavedChanges(dirty && saving === null, undefined, confirmDialog);
 
@@ -555,7 +561,8 @@ export function InvoiceEditor({
   // saved, and never with `dirty` above: a copied invoice opens with lines already on it.
   const draftFields: InvoiceDraftFields = {
     customerId, typedNumber: isEdit || numberTouched.current ? invoiceNo : "", invoiceDate, dueDate, referenceNo, creditDays, termCustom,
-    supplyStateCode, isInterstate, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, roundOffEnabled,
+    supplyStateCode, isInterstate, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin,
+    shippingBillNo, shippingBillDate, portCode, roundOffEnabled,
     docDiscount, docDiscountMode, notes, currency, exchangeRate, registrationChoice: registrationChoice ?? "", kept, lines: draftLinesOf(lines),
   };
   const [pristineDraft, setPristineDraft] = useState<InvoiceDraftFields>(draftFields);
@@ -582,7 +589,7 @@ export function InvoiceEditor({
     if (f.typedNumber) { numberTouched.current = true; setInvoiceNo(f.typedNumber); }
     setInvoiceDate(f.invoiceDate); setDueDate(f.dueDate); setReferenceNo(f.referenceNo); setCreditDays(f.creditDays); setTermCustom(f.termCustom);
     setSupplyStateCode(f.supplyStateCode); setIsInterstate(f.isInterstate); setSupplyType(f.supplyType); setInvoiceType(f.invoiceType);
-    setIsReverseCharge(f.isReverseCharge); setShippingBillNo(f.shippingBillNo); setShippingBillDate(f.shippingBillDate); setPortCode(f.portCode);
+    setIsReverseCharge(f.isReverseCharge); setEcommerceSupply(f.ecommerceSupply); setEcommerceGstin(f.ecommerceGstin); setShippingBillNo(f.shippingBillNo); setShippingBillDate(f.shippingBillDate); setPortCode(f.portCode);
     setRoundOffEnabled(f.roundOffEnabled); setDocDiscount(f.docDiscount); setDocDiscountMode(f.docDiscountMode); setNotes(f.notes);
     setCurrency(f.currency); setExchangeRate(f.exchangeRate); setRegistrationChoice(f.registrationChoice || null); setKept(f.kept);
     const restored: EditorLine[] = f.lines.length ? editorLinesOf(f.lines, nextKey) : [{ ...EMPTY_LINE, _k: nextKey() }];
@@ -1008,6 +1015,7 @@ export function InvoiceEditor({
           // changing which GSTR-1 table an issued invoice belongs to needs a
           // credit note (CGST §34), not a silent edit.
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
+          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }),
           ...shippingBillSent,
           lines: linePayload,
           attachments: documentsToSend(kept),
@@ -1033,6 +1041,7 @@ export function InvoiceEditor({
           notes: notes.trim() || undefined,
           round_off_enabled: roundOffEnabled,
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
+          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }),
           ...shippingBillSent,
           lines: linePayload,
           attachments: documentsToSend(kept),
@@ -1479,6 +1488,9 @@ export function InvoiceEditor({
             </div>
           </div>
 
+          <PlatformSale supply={ecommerceSupply} gstin={ecommerceGstin} locked={isLocked}
+            onSupply={(v) => { setEcommerceSupply(v); if (!v) setEcommerceGstin(""); }} onGstin={setEcommerceGstin} />
+
           {/* THE SHIPPING BILL — GSTR-1 Table 6A (migration 349).
               Shown for a supply that leaves India: a zero-rated supply, or one
               whose place of supply is 96 (outside India). NOT for an SEZ supply
@@ -1540,7 +1552,7 @@ export function InvoiceEditor({
               it cannot be changed afterwards without a credit note.
             </p>
           )}
-          {!isLocked && <ClassificationNotice question={classificationQuestion({ supplyType, invoiceType, isReverseCharge }, supplyStateCode, totals)} />}
+          {!isLocked && <ClassificationNotice question={classificationQuestion({ supplyType, invoiceType, isReverseCharge }, supplyStateCode, totals, { ecommerceSupply, ecommerceGstin, invoiceDate })} />}
 
           {/* Multi-currency (create-only) */}
           {!mode.currencyIsFrozen && mcActive && (

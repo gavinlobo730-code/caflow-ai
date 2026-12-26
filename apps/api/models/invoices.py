@@ -240,6 +240,15 @@ class InvoiceLineIn(BaseModel):
 ChargeKind = Literal["freight", "packing", "insurance", "other"]
 
 
+#: `domain/gst/ecommerce_operator.KINDS`, as a type: a value outside it is a 422 at the door (a test holds the two together).
+EcommerceSupply = Literal["operator_collects_tcs", "operator_pays_tax", "client_is_operator"]
+
+
+def _blank_is_none(v):
+    """An emptied box is no answer."""
+    return v.strip() or None if isinstance(v, str) else v
+
+
 def ledger_id_or_none(v: Optional[str], what: str) -> Optional[str]:
     """An id of a ledger account as the database spells it, None for a blank, and a sentence for anything else."""
     if v is None or not str(v).strip():
@@ -455,8 +464,22 @@ class SalesInvoiceIn(_ASalesInvoicesLinesAndDocuments):
     shipping_bill_no: Optional[str] = None
     shipping_bill_date: Optional[str] = None   # YYYY-MM-DD
     port_code: Optional[str] = None
+    # A SUPPLY THROUGH AN E-COMMERCE OPERATOR (POST-B-094, migration 920): who pays its tax, and the operator's GSTIN, or the supplier's where
+    # this client is the operator. None is a sale through nobody. `domain/gst/ecommerce_operator` says what each may carry.
+    ecommerce_supply: Optional[EcommerceSupply] = None
+    ecommerce_gstin: Optional[str] = None
     # WHICH OF THE CLIENT'S GST REGISTRATIONS ISSUES IT (POST-B-091, migration 793). None is the client's main registration.
     registration_gstin: Optional[str] = None
+
+    @field_validator("ecommerce_supply", "ecommerce_gstin", mode="before")
+    @classmethod
+    def _an_empty_operator_box_is_none(cls, v):
+        return _blank_is_none(v)
+
+    @field_validator("ecommerce_gstin")
+    @classmethod
+    def _operator_gstin_in_capitals(cls, v: Optional[str]) -> Optional[str]:
+        return v.upper() if v else None
 
     @field_validator("registration_gstin")
     @classmethod
@@ -546,8 +569,8 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"reference_no", "notes"})
     #: What a DRAFT may take away and an issued invoice may not (POST-A-399, the sixth slice): its place of supply. A draft may be without
     #: one (the server refuses to ISSUE without one and resolves one from the customer when none is stored); once issued it is Rule 46(n)
-    #: content, frozen, and a null still reads "not sent".
-    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code"})
+    #: content, frozen, and a null still reads "not sent". And whether it was sold through an e-commerce operator, which a draft may take back.
+    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code", "ecommerce_supply", "ecommerce_gstin"})
     customer_id: Optional[str] = None
     # Editable only while the invoice is a draft (enforced by the router,
     # which already blocks any update once issued) — same manual, CA-owned
@@ -591,6 +614,19 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     # A draft's registration (POST-B-091). Rule 46 content, so an issued invoice refuses it; to go back to the main registration,
     # send the main GSTIN (a null reads "not sent").
     registration_gstin: Optional[str] = None
+    # See SalesInvoiceIn. Draft only: which return row the sale is in is not a thing to change on an issued invoice.
+    ecommerce_supply: Optional[EcommerceSupply] = None
+    ecommerce_gstin: Optional[str] = None
+
+    @field_validator("ecommerce_supply", "ecommerce_gstin", mode="before")
+    @classmethod
+    def _an_empty_operator_box_is_none(cls, v):
+        return _blank_is_none(v)
+
+    @field_validator("ecommerce_gstin")
+    @classmethod
+    def _operator_gstin_in_capitals(cls, v: Optional[str]) -> Optional[str]:
+        return v.upper() if v else None
 
     @field_validator("registration_gstin")
     @classmethod

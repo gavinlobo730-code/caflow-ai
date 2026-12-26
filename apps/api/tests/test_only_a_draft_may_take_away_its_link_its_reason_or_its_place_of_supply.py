@@ -40,6 +40,7 @@ import routers.sales_invoices as si
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.invoices import InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests.production_types import ADDED_AFTER_THE_SNAPSHOT
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -218,14 +219,19 @@ DRAFT_MODELS = [
     (sdn.SalesDebitNoteUpdateIn, "sales_debit_notes", {"sales_invoice_id", "reason"}),
     (dn.DebitNoteUpdateIn, "debit_notes", {"purchase_bill_id", "reason"}),
     (pcn.PurchaseCreditNoteUpdateIn, "purchase_credit_notes", {"purchase_bill_id", "reason"}),
-    (SalesInvoiceUpdateIn, "client_sales_invoices", {"supply_state_code"}),
+    (SalesInvoiceUpdateIn, "client_sales_invoices", {
+        "supply_state_code",
+        # Whether the sale went through an e-commerce operator, and the number beside it: a draft marked by mistake is un-marked (POST-B-094).
+        "ecommerce_supply", "ecommerce_gstin"}),
 ]
 
 
 def _columns(table):
     t = json.loads((API / "tests" / "fixtures" / "production_schema_2026-09-03.json").read_text(encoding="utf-8"))[table]
     cols = t.get("columns", t)
-    return cols if isinstance(cols, dict) else {c.get("name") or c.get("column_name"): c for c in cols}
+    # ...and what a migration has added since the snapshot was taken. Migration 920's own test holds that its two take NULL.
+    since = {column: {"nullable": True} for (name, column) in ADDED_AFTER_THE_SNAPSHOT if name == table}
+    return {**since, **(cols if isinstance(cols, dict) else {c.get("name") or c.get("column_name"): c for c in cols})}
 
 
 @pytest.mark.parametrize("model,table,names", DRAFT_MODELS, ids=[t for _, t, _ in DRAFT_MODELS])

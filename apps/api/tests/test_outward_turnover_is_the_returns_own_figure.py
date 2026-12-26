@@ -57,7 +57,7 @@ def books(monkeypatch):
     monkeypatch.setattr(grs, "_issued_sales_debit_notes", lambda *a: rows["sdn"])
     monkeypatch.setattr(grs, "_customers_for_3b", lambda *a: {})
     monkeypatch.setattr(grs, "_classification_by_parent_invoice",
-                        lambda db, firm, notes: rows["parents"])
+                        lambda *_a: rows["parents"])
     rows["parents"] = {}
     return rows
 
@@ -102,7 +102,7 @@ def test_F_is_every_bucket_and_E_is_the_two(books):
     assert t["exempt_paise"] == 12_000
     assert t["breakdown"] == {"taxable_paise": 1_000, "zero_rated_paise": 2_000,
                               "nil_exempt_paise": 4_000, "non_gst_paise": 8_000,
-                              "reverse_charge_paise": 0}
+                              "reverse_charge_paise": 0, "through_an_operator_paise": 0}
 
 
 def test_a_credit_note_reduces_the_turnover_it_adjusts(books):
@@ -143,7 +143,7 @@ def test_a_period_with_no_supplies_answers_zero_rather_than_raising(books):
     assert t == {"period": PERIOD, "exempt_paise": 0, "total_paise": 0,
                  "breakdown": {"taxable_paise": 0, "zero_rated_paise": 0,
                                "nil_exempt_paise": 0, "non_gst_paise": 0,
-                               "reverse_charge_paise": 0},
+                               "reverse_charge_paise": 0, "through_an_operator_paise": 0},
                  "caveats": [],
                  # WHICH WINDOW E AND F WERE MEASURED OVER (GST-11). The Rule
                  # 43 caller still asks for a MONTH and deliberately passes no

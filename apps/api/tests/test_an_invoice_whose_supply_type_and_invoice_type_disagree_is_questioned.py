@@ -68,7 +68,8 @@ def test_the_saved_invoice_and_the_editor_say_the_same_sentence(monkeypatch):
     monkeypatch.setattr(si, "_assert_invoice_scope", lambda *a, **k: None)
     saved = si.get_invoice("INV-SEZ", current_user=CALLER)["data"]["classification_notice"]
     asked = si.classification_notice(supply_type="taxable", invoice_type="SEZ_with_payment", place_of_supply="27",
-                                     has_central_or_state_tax=False, has_cess=False, current_user=CALLER)["data"]["notice"]
+                                     has_central_or_state_tax=False, has_cess=False, ecommerce_supply=None, invoice_date=None, has_tax=False,
+                                     current_user=CALLER)["data"]["notice"]
     assert saved == asked and "Zero-rated" in saved
     assert si.get_invoice("INV-OK", current_user=CALLER)["data"]["classification_notice"] is None
 

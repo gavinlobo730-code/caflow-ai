@@ -172,16 +172,13 @@ GAP_7E_NOT_RECORDED = (
     "from FY 2024-25 less 7D1 too (Notification 13/2025-Central Tax).")
 #: FORM GSTR-9C's instructions, read 24-12-2026 (POST-A-732): 5Q "may be derived from Sr. No. 5N, 10 and 11 of Annual
 #: Return (GSTR 9)" and 7F is "Taxable turnover as declared in Table (4N – 4G) + (10-11) of the Annual Return (GSTR9)",
-#: "(4N – 4G- 4G1)" from Notification 13/2025-Central Tax. Until then 7F read 4N alone, which left the client's own
+#: "(4N – 4G- 4G1)" from Notification 13/2025-Central Tax, which FY 2024-25 is the first year of. Until then 7F read 4N alone, which left the client's own
 #: reverse-charge inward supplies in its taxable turnover.
 #: Tables 10 and 11 joined both on 26-12-2026 (POST-A-853).
 GAP_DECLARED_TURNOVER_BINDING = (
-    "The turnover declared in the Annual Return is read from GSTR-9 as the form's instructions say: 5Q is Table 5N, and 7F is Table 4N less 4G, each with "
-    "Table 10 added and Table 11 taken off (this year's supplies declared or reduced in the next year's returns).")
+    "The turnover declared in the Annual Return is read from GSTR-9 as the form's instructions say: 5Q is Table 5N, and 7F is Table 4N less 4G (and, from "
+    "FY 2024-25, less 4G1), each with Table 10 added and Table 11 taken off (this year's supplies declared or reduced in the next year's returns).")
 GAP_NEXT_YEAR_NOT_COMPLETE = "GSTR-9 Tables 10 and 11 are not complete, so 5Q and 7F are not either. "
-GAP_4G1_NOT_MODELLED = (
-    "From FY 2024-25 the form also takes GSTR-9's 4G1 off 7F (Notification 13/2025-Central Tax). That row, the supplies an e-commerce operator pays the "
-    "tax on, is not worked out here.")
 
 #: The sign FORM GSTR-9C prints against each adjustment row of Table 5 (the stored copy of the form, read 24-12-2026):
 #: +1 is "(+)", -1 is "(-)". 5M, 5N and 5O are "(+/-)" on the form and are taken with the sign the CA enters. 5G, turnover
@@ -203,10 +200,10 @@ TABLE5_SIGNS: tuple[tuple[str, str, int], ...] = (
 )
 GAP_ECOMMERCE_ROW = (
     "This financial year's schema (FY 2024-25 onward) adds an e-commerce "
-    "operator row to Tables 7, 9 and 11 (CGST s.9(5)) that this product "
-    "cannot compute: nothing here marks a supply as made through an "
-    "e-commerce operator, the same gap already named for GSTR-3B Table "
-    "3.1.1. Record it directly on the portal's own form.")
+    "operator row to Tables 7, 9 and 11 (CGST s.9(5)). 7D1 is yours to enter: "
+    "GSTR-9's 5C1 is what this year's GSTR-1s declared for it. The rows of "
+    "Tables 9 and 11 are not built here, so record them directly on the "
+    "portal's own form.")
 GAP_TABLE_14_NOT_BUILT = (
     "Table 14's per-expense-head ITC reconciliation has no auto-fill: this "
     "product's chart of accounts classifies for Schedule III captions, not "
@@ -548,8 +545,6 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     incomplete = _row(gstr9_tables, "10", "10").get("note")
     if incomplete:
         gaps.append(GAP_NEXT_YEAR_NOT_COMPLETE + incomplete)
-    if is_ecommerce_year:
-        gaps.append(GAP_4G1_NOT_MODELLED)
     gaps.append(GAP_ITC_CLAIM_BINDING)
     gaps.append(GAP_DECLARED_PAID_BINDING)
     gaps.append(GAP_TABLE_14_NOT_BUILT)
@@ -580,8 +575,9 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     )
 
     # ── Table 7 ──────────────────────────────────────────────────────────
+    less = ("4G", "4G1") if is_ecommerce_year else ("4G",)
     declared_taxable_turnover = (int(_row(gstr9_tables, "4", "4N").get("txval_paise") or 0)
-                                 - int(_row(gstr9_tables, "4", "4G").get("txval_paise") or 0) + next_year)
+                                 - sum(int(_row(gstr9_tables, "4", code).get("txval_paise") or 0) for code in less) + next_year)
     # 7A is "Annual turnover after adjustments (from 5P above)".
     off = [*TABLE7_ROWS, *([_SEVEN_D1] if is_ecommerce_year else [])]
     seven_e_worked = None if five_p is None else five_p - sum(getattr(r, name) or 0 for name, _code in off)

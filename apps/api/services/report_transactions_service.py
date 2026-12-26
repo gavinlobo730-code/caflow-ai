@@ -455,6 +455,8 @@ def gst_summary(db, firm_id: str, client_id: str, month: str) -> dict[str, Any]:
             # result understates what the client owes by the whole of Table
             # 3.1(d).
             "rcm_cash": int(r.get("rcm_cash_paise") or 0),
+            # What the client pays AS an e-commerce operator (Table 3.1.1(i)), in cash too: Circular 167/23/2021-GST, Q.7.
+            "operator_cash": int(r.get("operator_cash_paise") or 0),
             "cash_payable": int(r.get("cash_payable_paise") or 0),
         },
         # Proof the figures above tie to the ledger, which the old arithmetic

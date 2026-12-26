@@ -36,7 +36,7 @@ from services import document_registration
 from services import income_ledger
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
-from domain.gst import supply_classification
+from domain.gst import ecommerce_operator, supply_classification
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
@@ -741,6 +741,17 @@ def _supplier_registration(db, firm_id: str, client_id: str, data: dict, client_
     return registration, registration.state_code or place_of_supply.supplier_state_code(client_rec) or ""
 
 
+def _refuse_a_contradiction(row: dict) -> None:
+    """422 where an invoice, as it will be stored, says one thing of itself and carries another: its supply type or reverse charge against its tax
+    (SALES-16), and an e-commerce operator who pays the tax against the same (POST-B-094)."""
+    said = supply_classification.tax_conflict(
+        supply_type=row.get("supply_type"), is_reverse_charge=row.get("is_reverse_charge"), cgst_paise=int(row.get("cgst_paise") or 0),
+        sgst_paise=int(row.get("sgst_paise") or 0), igst_paise=int(row.get("igst_paise") or 0),
+    ) or ecommerce_operator.problem_with_the_row(row)
+    if said:
+        raise HTTPException(status_code=422, detail=said)
+
+
 def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
     """Shared invoice-creation logic used by both create_invoice and the bulk
     import endpoint below — extracted verbatim (no behavior change for a
@@ -1168,14 +1179,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # supply or an rchrg=Y row telling the portal the CUSTOMER owes it. See
     # domain/gst/supply_classification for the two statutes and why zero-rated
     # is deliberately not among them.
-    _conflict = supply_classification.tax_conflict(
-        supply_type=data.get("supply_type"),
-        is_reverse_charge=data.get("is_reverse_charge"),
-        cgst_paise=total_cgst_paise, sgst_paise=total_sgst_paise,
-        igst_paise=total_igst_paise,
-    )
-    if _conflict:
-        raise HTTPException(status_code=422, detail=_conflict)
+    _refuse_a_contradiction({**data, "cgst_paise": total_cgst_paise, "sgst_paise": total_sgst_paise, "igst_paise": total_igst_paise})
 
     if _USE_MOCK:
         invoice_id = str(uuid.uuid4())
@@ -1196,6 +1200,8 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "supply_type":           data.get("supply_type") or "taxable",
             "invoice_type":          data.get("invoice_type") or "Regular",
             "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
+            "ecommerce_supply":      data.get("ecommerce_supply"),
+            "ecommerce_gstin":       data.get("ecommerce_gstin"),
         # Table 6A's shipping bill (migration 349). Written for every invoice,
         # not only an export: reclassifying a domestic sale to an export later
         # must not have to remember to bring these with it, and NULL is the
@@ -1279,6 +1285,9 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         "supply_type":           data.get("supply_type") or "taxable",
         "invoice_type":          data.get("invoice_type") or "Regular",
         "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
+        # Whether an e-commerce operator stands between the client and the customer, and who pays the tax (migration 920).
+        "ecommerce_supply":      data.get("ecommerce_supply"),
+        "ecommerce_gstin":       data.get("ecommerce_gstin"),
         # Table 6A's shipping bill (migration 349). Written for every invoice,
         # not only an export: reclassifying a domestic sale to an export later
         # must not have to remember to bring these with it, and NULL is the
@@ -1762,14 +1771,20 @@ def classification_notice(
     place_of_supply: Optional[str] = Query(None),
     has_central_or_state_tax: bool = Query(False),
     has_cess: bool = Query(False),
+    ecommerce_supply: Optional[str] = Query(None),
+    invoice_date: Optional[str] = Query(None),
+    has_tax: bool = Query(False),
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """What to look at where the boxes that decide an invoice's GSTR-1 table say different things, or null (POST-A-854). The sentence is
     `domain/gst/supply_classification`'s, asked as the invoice is typed so it is read before the invoice is issued and frozen. It reads
-    no row and refuses nothing."""
-    return api_response(True, {"notice": supply_classification.classification_notice(
-        supply_type=supply_type, invoice_type=invoice_type, place_of_supply=place_of_supply,
-        has_central_or_state_tax=has_central_or_state_tax, has_cess=has_cess)})
+    no row and refuses nothing but a day that is not one. `operator_notice` is the same for an invoice through an e-commerce operator (`domain/gst/ecommerce_operator`)."""
+    return api_response(True, {
+        "notice": supply_classification.classification_notice(
+            supply_type=supply_type, invoice_type=invoice_type, place_of_supply=place_of_supply,
+            has_central_or_state_tax=has_central_or_state_tax, has_cess=has_cess),
+        "operator_notice": ecommerce_operator.notice(
+            kind=ecommerce_supply, invoice_date=query_day(invoice_date, "invoice_date"), tax_paise=int(has_tax))})
 
 
 @router.get("/{invoice_id}")
@@ -1789,6 +1804,7 @@ def get_invoice(
             inv["gst_treatment"] = _gst_treatment(inv)
             inv["cess_notice"] = cess_in_force.for_document(inv.get("invoice_date"), inv["lines"])
             inv["classification_notice"] = supply_classification.classification_notice_for(inv)
+            inv["operator_notice"] = ecommerce_operator.notice_for(inv)
             # No `db` in mock mode, so no recorded turnover: the answer is the
             # strict reading with the gap naming it, which is honest about a
             # fixture rather than asserting a figure nobody holds.
@@ -1821,6 +1837,7 @@ def get_invoice(
         invoice["gst_treatment"] = _gst_treatment(invoice)
         invoice["cess_notice"] = cess_in_force.for_document(invoice.get("invoice_date"), invoice["lines"])
         invoice["classification_notice"] = supply_classification.classification_notice_for(invoice)
+        invoice["operator_notice"] = ecommerce_operator.notice_for(invoice)
         invoice["irn_assessment"] = _irn_assessment(
             invoice, invoice["gst_treatment"], db, current_user.get("firm_id"))
         # Resolve a human "Created By" for the detail view (UX only). Prefer the
@@ -2254,19 +2271,10 @@ def update_invoice(
         # referring to it here raises NameError on every other edit, which the
         # handler's broad `except` would then report as a generic failure.
         _cur = (db.table("client_sales_invoices")
-                .select("supply_type, is_reverse_charge, cgst_paise, sgst_paise, igst_paise")
+                .select("supply_type, invoice_type, is_reverse_charge, cgst_paise, sgst_paise, igst_paise, ecommerce_supply, ecommerce_gstin")
                 .eq("id", invoice_id).eq("firm_id", current_user.get("firm_id"))
                 .limit(1).execute().data or [{}])[0]
-        _eff = {**_cur, **data}
-        _conflict = supply_classification.tax_conflict(
-            supply_type=_eff.get("supply_type"),
-            is_reverse_charge=_eff.get("is_reverse_charge"),
-            cgst_paise=int(_eff.get("cgst_paise") or 0),
-            sgst_paise=int(_eff.get("sgst_paise") or 0),
-            igst_paise=int(_eff.get("igst_paise") or 0),
-        )
-        if _conflict:
-            raise HTTPException(status_code=422, detail=_conflict)
+        _refuse_a_contradiction({**_cur, **data})
 
         upd_resp = (privileged_for(db).table("client_sales_invoices").update(data)
                     .eq("id", invoice_id).eq("firm_id", current_user.get("firm_id")).eq("client_id", _client_id).execute())

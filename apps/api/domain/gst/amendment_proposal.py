@@ -50,6 +50,7 @@ from __future__ import annotations
 
 from domain.gst.amendments import SECTION_TABLE, amendment_section_for, build_b2cs_amendment, build_document_amendment
 from domain.gst.exception_report import FIXED_IN_AN_AMENDMENT
+from domain.money_sentence import rupee_text
 
 _HEADS = ("taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise")
 
@@ -153,6 +154,12 @@ def propose(exception_report: dict, *, original_period: str) -> dict:
         needs_decision.append(_question(finding, finding.get("section") or "", (
             "This document was declared in the filed return and is no longer in the books. Amend the entry to nil, or leave it and raise a credit "
             "note? The two produce different liabilities, and which is right depends on why it was cancelled.")))
+
+    for row in report.get("operator_tables") or []:
+        needs_decision.append(_question({"doc_no": f"Table {row['table']} · {row['party']}"}, "", (
+            f"This was filed at {rupee_text(int(row['filed_paise']))} and the books now come to {rupee_text(int(row['books_paise']))}. Supplies through "
+            f"an e-commerce operator are corrected in Table {'15A' if row['table'] == '15' else '14A'}, which is not prepared here: enter it on the "
+            "portal.")))
 
     return {
         "original_period": original_period,

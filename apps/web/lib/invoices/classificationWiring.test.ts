@@ -220,3 +220,14 @@ test("changing a classification counts as an unsaved change", () => {
   assert.match(source, /currentSnapshot = \{[^}]*supplyType[^}]*invoiceType[^}]*isReverseCharge/s);
   assert.match(source, /initialSnapshot = useRef\(\{[\s\S]*?supplyType:[\s\S]*?\}\)/);
 });
+
+// ── a sale through an e-commerce platform (POST-B-094) ───────────────────────
+
+test("the platform box is rendered, read back, sent on create and on a draft edit, withheld once issued, and counted as a change", () => {
+  assert.match(source, /<PlatformSale supply=\{ecommerceSupply\} gstin=\{ecommerceGstin\} locked=\{isLocked\}/);
+  assert.match(source, /ecommerceFrom\(existing \?\? duplicateSeed\)/);
+  assert.match(createBody(), /\.\.\.toEcommercePayload\(/);
+  assert.match(draftUpdateBody(), /\.\.\.toEcommercePayload\(/);
+  assert.doesNotMatch(issuedUpdateBody(), /ecommerce/i);
+  assert.match(source, /currentSnapshot = \{[^}]*ecommerceSupply, ecommerceGstin/s);
+});

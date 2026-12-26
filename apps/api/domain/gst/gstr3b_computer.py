@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional, Sequence
 
-from domain.gst import rule_36_4
+from domain.gst import ecommerce_operator, rule_36_4
 from domain.gst.inward_untaxed import Table5
 from domain.gst.credit_ledger import CreditBalance
 
@@ -42,6 +42,9 @@ class SalesTransaction:
     # registered | unregistered | composition | uin. Only the last three are
     # reported in 3.2 — a supply to an ordinary registered person is not.
     recipient_type: str = "registered"
+    # Who pays the tax where the supply is made through an e-commerce operator (`ecommerce_operator`): Table 3.1.1 (POST-B-094). None is an
+    # ordinary supply, and so is one of a period whose form had no such table.
+    ecommerce_supply: "str | None" = None
 
 
 @dataclass(frozen=True)
@@ -350,6 +353,16 @@ class GSTR3BResult:
     # definition, so nothing was underpaid — what was wrong is the disclosure,
     # and the mismatch is the kind a portal comparison surfaces months later.
     outward_non_gst: int = 0         # non-GST outward supply value
+
+    # Table 3.1.1, "supplies notified under sub-section (5) of section 9", which are in no row of 3.1 (Notification 14/2022-Central Tax,
+    # instructions (4) and (5)). Row (i) is what THIS client supplies as the e-commerce operator, with the tax it pays on it; row (ii) is what
+    # this client supplied through an operator who pays the tax, a value and nothing else (POST-B-094).
+    operator_value: int = 0
+    operator_igst: int = 0
+    operator_cgst: int = 0
+    operator_sgst: int = 0
+    operator_cess: int = 0
+    through_operator_value: int = 0
 
     # Of the 3.1(a) figures above, the part that came from GSTR-1 Table 11
     # rather than from an invoice — 11A received less 11B adjusted, per head.
@@ -726,20 +739,45 @@ class GSTR3BResult:
         """Table 3.1(d) tax — payable in cash, no set-off available."""
         return self.rcm_igst + self.rcm_cgst + self.rcm_sgst + self.rcm_cess
 
+    # THE OPERATOR'S TAX OF 3.1.1(i) IS PAID IN CASH TOO, and for another reason: Circular 167/23/2021-GST Q.6 and Q.7 ("ECO shall pay the entire
+    # GST liability in cash (No ITC could be utilised ...)") and Circular 240/34/2024-GST para 6, for every service of section 9(5). GSTN's
+    # GSTR-3B FAQs say the same of Table 6. So it is beside the set-off, as the reverse-charge tax is, and never in it. A head the period's notes
+    # turned negative pays nothing here.
+
+    @property
+    def operator_cash_igst(self) -> int:
+        return max(self.operator_igst, 0)
+
+    @property
+    def operator_cash_cgst(self) -> int:
+        return max(self.operator_cgst, 0)
+
+    @property
+    def operator_cash_sgst(self) -> int:
+        return max(self.operator_sgst, 0)
+
+    @property
+    def operator_cash_cess(self) -> int:
+        return max(self.operator_cess, 0)
+
+    @property
+    def operator_cash_paise(self) -> int:
+        return self.operator_cash_igst + self.operator_cash_cgst + self.operator_cash_sgst + self.operator_cash_cess
+
     @property
     def cash_payable_igst(self) -> int:
         """Everything this return pays in cash under the integrated head: what
-        the set-off could not cover, plus the reverse-charge tax it could never
-        have covered."""
-        return self.net_igst + self.rcm_igst
+        the set-off could not cover, plus the reverse-charge tax and the
+        operator's tax it could never have covered."""
+        return self.net_igst + self.rcm_igst + self.operator_cash_igst
 
     @property
     def cash_payable_cgst(self) -> int:
-        return self.net_cgst + self.rcm_cgst
+        return self.net_cgst + self.rcm_cgst + self.operator_cash_cgst
 
     @property
     def cash_payable_sgst(self) -> int:
-        return self.net_sgst + self.rcm_sgst
+        return self.net_sgst + self.rcm_sgst + self.operator_cash_sgst
 
     @property
     def cash_payable_cess(self) -> int:
@@ -747,7 +785,7 @@ class GSTR3BResult:
         s.2(82) never lets credit discharge — same reasoning as the three
         heads above, and the cess head has the extra bar of the s.11(2)
         proviso on top of it."""
-        return self.net_cess + self.rcm_cess
+        return self.net_cess + self.rcm_cess + self.operator_cash_cess
 
     @property
     def cash_payable_paise(self) -> int:
@@ -843,19 +881,14 @@ class GSTR3BResult:
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         """
         r = paise_to_rupees_whole
-        # Table 3.1.1 — supplies notified under CGST Act §9(5), where an
-        # electronic commerce operator is liable for the tax instead of the
-        # supplier. The GSTN utility gates this block on the return period and
-        # writes it for every period from July 2022; before that the row did
-        # not exist on the form. Zero here: nothing marks a supply as made
-        # through an ECO, and neither side of §9(5) is modelled. THE CA IS TOLD
-        # THAT — services/gst_return_service._undeclarable_rows carries this
-        # sentence beside the payload, because a GSTN payload has nowhere to
-        # hold one and a nil on a filed return otherwise reads as an answer.
-        eco_zero = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
+        # Table 3.1.1: supplies notified under CGST Act §9(5) (POST-B-094). The GSTN utility gates this block on the return period and writes it
+        # for every period from July 2022; before that the row did not exist on the form. Row (ii) carries its value alone, because the
+        # operator pays the tax and the utility writes no other key there.
         eco_dtls = (
-            {"eco_dtls": {"eco_sup": dict(eco_zero),          # ECO pays the tax
-                          "eco_reg_sup": dict(eco_zero)}}     # supplier through an ECO
+            {"eco_dtls": {
+                "eco_sup": {"txval": r(self.operator_value), "iamt": r(self.operator_igst), "camt": r(self.operator_cgst),
+                            "samt": r(self.operator_sgst), "csamt": r(self.operator_cess)},
+                "eco_reg_sup": {"txval": r(self.through_operator_value)}}}
             if _period_at_or_after(period, 7, 2022) else {}
         )
         # TABLE 3.2 LEAVES THE FILE FROM THE NOVEMBER 2025 PERIOD. The portal fills it from GSTR-1, GSTR-1A and the IFF and it cannot be edited
@@ -1114,6 +1147,20 @@ def _period_at_or_after(period: str, month: int, year: int) -> bool:
     return (int(p[2:]), int(p[:2])) >= (year, month)
 
 
+def _in_table_3_2(result: GSTR3BResult, s: SalesTransaction, sign: int) -> None:
+    """Table 3.2, "of the supplies shown in 3.1(a) and 3.1.1(i)": a BREAKDOWN of what the caller has just added, never an addition to it, under the
+    same sign, so a credit note reduces the 3.2 line it relates to as well."""
+    bucket = {
+        "unregistered": result.inter_sup_unreg,
+        "composition": result.inter_sup_comp,
+        "uin": result.inter_sup_uin,
+    }.get(s.recipient_type)
+    if s.is_interstate and bucket is not None and s.place_of_supply:
+        row = bucket.setdefault(s.place_of_supply, {"txval": 0, "iamt": 0})
+        row["txval"] += sign * s.taxable_amount_paise
+        row["iamt"] += sign * s.igst_paise
+
+
 def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -> None:
     """Table 3.1: what the period supplied, net of its credit notes, and Table 3.2's inter-state rows."""
     # ── Table 3.1: Outward supplies ──────────────────────────────────────────
@@ -1125,7 +1172,17 @@ def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -
     # it is the period's own 11A less 11B, already netted.
     for s in sales:
         sign = -1 if s.transaction_type == "credit_note" else 1
-        if s.supply_type in ("nil_rated", "exempt"):
+        if s.ecommerce_supply == ecommerce_operator.PAYS_TAX:
+            result.through_operator_value += sign * s.taxable_amount_paise
+        elif s.ecommerce_supply == ecommerce_operator.CLIENT_IS_OPERATOR and s.supply_type == "taxable":
+            # A supply to a Special Economic Zone through the operator is 3.1(b) (GSTN's GSTR-3B FAQs), so it falls through to it.
+            result.operator_value += sign * s.taxable_amount_paise
+            result.operator_igst += sign * s.igst_paise
+            result.operator_cgst += sign * s.cgst_paise
+            result.operator_sgst += sign * s.sgst_paise
+            result.operator_cess += sign * s.cess_paise
+            _in_table_3_2(result, s, sign)
+        elif s.supply_type in ("nil_rated", "exempt"):
             result.outward_nil_exempt += sign * s.taxable_amount_paise
         elif s.supply_type == "non_gst":
             # 3.1(e), NOT 3.1(c). Outside the levy rather than relieved of it —
@@ -1149,20 +1206,7 @@ def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -
                 result.outward_taxable_sgst += sign * s.sgst_paise
                 result.outward_taxable_cess += sign * s.cess_paise
 
-                # Table 3.2 — "of the supplies shown in 3.1(a)". It is a
-                # BREAKDOWN of what was just added above, never an addition to
-                # it, so it is accumulated here and under the same sign: a
-                # credit note reduces the 3.2 line it relates to as well.
-                bucket = {
-                    "unregistered": result.inter_sup_unreg,
-                    "composition": result.inter_sup_comp,
-                    "uin": result.inter_sup_uin,
-                }.get(s.recipient_type)
-                if s.is_interstate and bucket is not None and s.place_of_supply:
-                    row = bucket.setdefault(s.place_of_supply,
-                                            {"txval": 0, "iamt": 0})
-                    row["txval"] += sign * s.taxable_amount_paise
-                    row["iamt"] += sign * s.igst_paise
+                _in_table_3_2(result, s, sign)
             else:
                 # The recipient pays the tax: the VALUE is an outward taxable supply of 3.1(a) and no tax is the supplier's
                 # (see `outward_reverse_charge_value`). Not in Table 3.2, which GSTN's FAQ fills from other GSTR-1 tables.

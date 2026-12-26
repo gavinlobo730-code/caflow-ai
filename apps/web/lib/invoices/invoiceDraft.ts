@@ -12,7 +12,7 @@
 import { readField } from "../drafts/unsentDraft.ts";
 import { keptDocumentOf, type KeptDocument } from "../documents/keptDocuments.ts";
 import { CHARGE_KINDS, type ChargeKind } from "./charges.ts";
-import { INVOICE_TYPES, SUPPLY_TYPES, type InvoiceType, type SupplyType } from "./classification.ts";
+import { ECOMMERCE_SUPPLIES, INVOICE_TYPES, SUPPLY_TYPES, type EcommerceSupply, type InvoiceType, type SupplyType } from "./classification.ts";
 import type { InvoiceLine } from "./gst.ts";
 
 type KeyedLine = InvoiceLine & { _k: number };
@@ -49,6 +49,8 @@ export interface InvoiceDraftFields {
   supplyType: SupplyType;
   invoiceType: InvoiceType;
   isReverseCharge: boolean;
+  ecommerceSupply: EcommerceSupply;
+  ecommerceGstin: string;
   shippingBillNo: string;
   shippingBillDate: string;
   portCode: string;
@@ -151,7 +153,7 @@ export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
     supplyStateCode: readField.string(r.supplyStateCode, 2), shippingBillNo: readField.string(r.shippingBillNo, 100),
     portCode: readField.string(r.portCode, 20), docDiscount: readField.string(r.docDiscount, 40), notes: readField.string(r.notes, 4_000),
     currency: readField.string(r.currency, 8), exchangeRate: readField.string(r.exchangeRate, 40),
-    registrationChoice: readField.string(r.registrationChoice, 20),
+    registrationChoice: readField.string(r.registrationChoice, 20), ecommerceGstin: readField.string(r.ecommerceGstin ?? "", 15),
   };
   const ticks = {
     termCustom: readField.boolean(r.termCustom), isInterstate: readField.boolean(r.isInterstate),
@@ -159,17 +161,19 @@ export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
   };
   const supplyType = oneOf(r.supplyType, SUPPLY_TYPES);
   const invoiceType = oneOf(r.invoiceType, INVOICE_TYPES);
+  // A draft kept before the box existed has neither, and that is "no".
+  const ecommerceSupply = oneOf(r.ecommerceSupply ?? "", ECOMMERCE_SUPPLIES);
   const docDiscountMode = r.docDiscountMode === "percent" || r.docDiscountMode === "amount" ? r.docDiscountMode : undefined;
   const rawKept = readField.list(r.kept, MAX_KEPT);
   const rawLines = readField.list(r.lines, MAX_DRAFT_INVOICE_LINES);
-  if (Object.values(text).includes(undefined) || Object.values(ticks).includes(undefined) || !supplyType || !invoiceType ||
+  if (Object.values(text).includes(undefined) || Object.values(ticks).includes(undefined) || !supplyType || !invoiceType || ecommerceSupply === undefined ||
       !docDiscountMode || !rawKept || !rawLines) return null;
   const kept = rawKept.map(keptDocumentOf);
   const lines = rawLines.map((l) => lineOf(l, rawLines.length));
   if (kept.includes(null) || lines.includes(null)) return null;
   return {
     ...(text as { [K in keyof typeof text]: string }), ...(ticks as { [K in keyof typeof ticks]: boolean }),
-    supplyType, invoiceType, docDiscountMode, kept: kept as KeptDocument[], lines: lines as InvoiceDraftLine[],
+    supplyType, invoiceType, ecommerceSupply, docDiscountMode, kept: kept as KeptDocument[], lines: lines as InvoiceDraftLine[],
   };
 }
 

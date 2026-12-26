@@ -159,6 +159,10 @@ def _sections_build_gstr1_can_emit() -> set:
                     and target.value.id == "payload"
                     and isinstance(target.slice, ast.Constant)):
                 out.add(target.slice.value)
+    # Tables 14 and 15 are laid out by a module of their own and joined to the payload in one step (POST-B-094): their names are its keys.
+    operator = ast.parse((pathlib.Path(__file__).resolve().parents[1] / "domain/gst/gstr1_operator_tables.py").read_text())
+    sections = next(n for n in ast.walk(operator) if isinstance(n, ast.FunctionDef) and n.name == "sections")
+    out |= {k.value for n in ast.walk(sections) if isinstance(n, ast.Dict) for k in n.keys if isinstance(k, ast.Constant)}
     # The envelope, not a section.
     return out - {"gstin", "fp", "gt", "cur_gt"}
 

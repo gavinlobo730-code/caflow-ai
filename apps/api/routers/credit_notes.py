@@ -27,6 +27,7 @@ from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
 from services import income_ledger
+from services import operator_supply_service
 from services import draft_document_lines
 from core.permissions import rbac
 from core.db_provider import privileged_for
@@ -754,8 +755,7 @@ def issue_credit_note(
             raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
 
         from core.supabase_client import get_supabase
-        db = get_supabase()
-        firm_id = current_user.get("firm_id")
+        db, firm_id = get_supabase(), current_user.get("firm_id")
         # Tenant isolation (OOS-5): firm-scope the guard read and the write so a
         # foreign-firm credit-note id cannot be read or mutated under service-role.
         resp = db.table("credit_notes").select("*").eq("id", cn_id).eq("firm_id", firm_id).is_("deleted_at", None).limit(1).execute()
@@ -778,6 +778,7 @@ def issue_credit_note(
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.CREDIT_NOTE, cn)
+        operator_supply_service.refuse_tax_the_operator_pays(db, cn)
         client_id, cn_total, inv_id = cn.get("client_id", ""), int(cn.get("total_paise") or 0), cn.get("sales_invoice_id")
 
         # ── (C1) Apply the credit note to the linked invoice's SUB-LEDGER before

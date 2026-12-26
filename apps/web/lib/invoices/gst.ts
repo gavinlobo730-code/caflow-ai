@@ -287,6 +287,9 @@ export interface InvoiceDetail {
   supply_type?: string | null;
   invoice_type?: string | null;
   is_reverse_charge?: boolean | null;
+  /** Whose tax it is when sold through an e-commerce operator (migration 920; POST-B-094), and the other side's GSTIN. Null: sold directly. */
+  ecommerce_supply?: string | null;
+  ecommerce_gstin?: string | null;
   // The shipping bill an export is refunded against (migration 349) — GSTR-1
   // Table 6A's sbnum / sbdt / sbpcode. Null on everything that is not an
   // export, which is most invoices, and null on an export whose shipping bill
@@ -341,6 +344,8 @@ export interface InvoiceDetail {
   cess_notice?: string | null;
   /** Set where the supply type, invoice type and place of supply disagree. */
   classification_notice?: string | null;
+  /** What to know of an invoice through an e-commerce operator who pays its tax (POST-B-094): where it is declared, and the services covered. */
+  operator_notice?: string | null;
   /** The supply's treatment, DERIVED server-side from supply_type +
    *  invoice_type + the IGST charged (apps/api/domain/gst/treatment.py), in the
    *  vocabulary the compliance screens use. One answer, from the fields GSTR-1

@@ -1,3 +1,5 @@
 d1e7945a9cebbb6f56fcdd9086ee35422d4da5cbfd2c5a4714184d8776d448d9      388487  circular-98-17-2019-gst.txt  (from Circular-98-17-2019-GST.pdf, https://cbic-gst.gov.in/pdf/Circular-98-17-2019-GST.pdf)
 26a73ce8a57ce7d8b224b678ae87f93c48dfe2f2a6a87a944a00e53002be1048      108860  circular-123-42-2019-gst.txt  (from circular-cgst-123_New.pdf, https://cbic-gst.gov.in/pdf/circular-cgst-123_New.pdf)
 83849368273a0795b50bf8b946e061279f36046caa6cb7fb79bc1bf53074fb7a      194948  circular-142-12-2020-gst.txt  (from Circular-142-GST-Cumulative.pdf, https://cbic-gst.gov.in/pdf/Circular-142-GST-Cumulative.pdf)
+e4eeea4cabebe02f4a693c55f59ce110bcb102e9aafa4edf919340e16b497a75      609497  circular-167-23-2021-gst.txt  (transcribed from pages of 33t_of_2021.pdf, India Code item a9a70550-326a-454f-8366-09395362e238)
+8b5ffa46f0b6271573f712e90ea18e856487a54371cf7e0e905eb194370a4882      884318  circular-240-34-2024-gst.txt  (transcribed from pages of 03t_of_2025.pdf, India Code item 6a75657d-22c7-4b37-920f-6fcb42e188fc)

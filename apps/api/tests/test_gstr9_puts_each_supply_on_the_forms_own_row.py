@@ -211,7 +211,7 @@ def test_the_sub_totals_and_the_turnover_foot():
 
 def test_4g1_and_5c1_are_named_and_a_year_before_them_has_no_such_row():
     out = _build(THIS)
-    assert "section 9(5)" in _row(out, "4", "4G1").label and "not marked in this product" in _row(out, "5", "5C1").note
+    assert "section 9(5)" in _row(out, "4", "4G1").label and "no GSTR-1 of the year carries" in _row(out, "5", "5C1").note
     before = g9.build_gstr9(financial_year="2022-23", gstin="g", months=[])
     assert not [r for t in ("4", "5") for r in before.tables[t] if r.code in ("4G1", "5C1")]
 

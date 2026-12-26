@@ -1167,7 +1167,6 @@ Settled 22-12-2026 (IST) from the stored form, the portal's manual and Rule 55: 
 | POST-B-142 | Decide whether to model s.194R, s.194O and s.194S |
 | POST-B-144 | Decide whether to produce Forms 26QB, 26QC and 26QD |
 | POST-B-093 | Build Rule 42 (inputs and input services) ITC reversal working |
-| POST-B-094 | Mark supplies made through an e-commerce operator for GSTR-3B 3.1.1 |
 
 ## 6. Two questions the new goal raises
 

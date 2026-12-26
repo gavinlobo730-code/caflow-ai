@@ -2,16 +2,17 @@
 GSTR-3B: a row that is nil because nothing here can derive it SAYS SO.
 
 THE TWO NILS
-    On a filed return, 0.00 means "this client had none". Three rows of this
-    product's GSTR-3B mean something else — "this product cannot see it" — and
+    On a filed return, 0.00 means "this client had none". One row of this
+    product's GSTR-3B means something else — "this product cannot see it" — and
     on the form the two are indistinguishable:
 
-      3.1.1(i)  and  3.1.1(ii)   §9(5) e-commerce supplies. Nothing marks a
-                                 supply as made through an operator, so a
-                                 restaurant's aggregator sales are counted in
-                                 3.1(a) like any other outward supply.
       4(A)(4)                    credit received from an Input Service
                                  Distributor.
+
+    3.1.1(i) AND 3.1.1(ii) LEFT THIS LIST (POST-B-094): an invoice says it was
+    supplied through an e-commerce operator and who pays its tax, and
+    tests/test_a_supply_through_an_ecommerce_operator_is_on_its_own_rows.py holds
+    both rows on a return built from the books.
 
     ROWS 5 AND 4(D)(2) LEFT THIS LIST (POST-A-059, POST-A-064): a purchase bill's
     0% line says why it bears no GST, and the GSTR-2B says which credit is not
@@ -46,7 +47,7 @@ API = pathlib.Path(__file__).resolve().parents[1]
 
 from services.gst_return_service import _table_4a_gaps, _undeclarable_rows  # noqa: E402
 
-EXPECTED_ROWS = ["4(A)(4)", "3.1.1(i)", "3.1.1(ii)"]
+EXPECTED_ROWS = ["4(A)(4)"]
 
 
 def test_every_underivable_row_is_named():
@@ -73,9 +74,7 @@ def test_each_gap_says_something(gap):
 
 
 def test_no_two_rows_share_a_reason():
-    """3.1.1(i) and 3.1.1(ii) are the same GAP seen from two sides and the CA
-    has different work to do about each — (ii) is the one that asks whether
-    3.1(a) already carries the figure. A shared sentence would lose that."""
+    """Two rows a CA has different work to do about never share a sentence."""
     reasons = [g["reason"] for g in _undeclarable_rows()]
     assert len(set(reasons)) == len(reasons)
 
@@ -92,13 +91,12 @@ def test_no_figure_is_asserted():
             f"{gap['row']}'s reason states an amount")
 
 
-def test_the_computer_still_declares_every_one_of_them_nil():
-    """The point is the SENTENCE, not a new figure. If a later change starts
-    deriving one of these rows, this test fails and the row should leave the
-    list rather than carry a gap that is no longer true."""
+def test_a_row_that_is_derived_now_is_not_named_as_one_nobody_can_derive():
+    """Table 3.1.1 was a structural nil until POST-B-094. The computer writes it from the return's own operator figures, so naming it here would
+    tell a CA to distrust a figure that is right."""
     src = (API / "domain/gst/gstr3b_computer.py").read_text()
-    assert 'eco_zero = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}' in src, (
-        "3.1.1 is no longer a structural nil — remove its rows from _undeclarable_rows")
+    assert "eco_zero" not in src and "r(self.operator_value)" in src and "r(self.through_operator_value)" in src
+    assert not any(g["row"].startswith("3.1.1") for g in _undeclarable_rows())
 
 
 def test_the_two_rows_that_are_derived_now_are_silent_when_nothing_is_missing():

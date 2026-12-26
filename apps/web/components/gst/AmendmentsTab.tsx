@@ -40,10 +40,11 @@ import { Callout } from "@/components/ui/callout";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 import { withRegistration } from "@/lib/gst/registrationChoice";
 import { formatPaise } from "@/lib/money/format";
-import { objectWithLists } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import { returnDateLabel } from "@/lib/gst/gstr1Rows";
 import { IffLeftOut } from "@/components/gst/IffFurnishedRecord";
+import { OperatorTableChanges } from "@/components/gst/OperatorSupplies";
 
 function money(paise?: number | null) {
   const p = Number(paise ?? 0);
@@ -173,7 +174,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
       if (kind === "exceptions") {
         const res = await api.gstWorkspace.gstr1Exceptions(clientId, period, choice.gstin);
         if (!res?.success) throw new Error(res?.error ?? "That did not load.");
-        setExceptions(res.data);
+        setExceptions(objectOrNull<GSTR1ExceptionReport>(res.data));
       } else if (kind === "amendments") {
         const res = await api.gstWorkspace.gstr1Amendments(clientId, period, choice.gstin);
         if (!res?.success) throw new Error(res?.error ?? "That did not load.");
@@ -337,6 +338,8 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                   </div>
                 </div>
               )}
+
+              <OperatorTableChanges changes={arrayOrEmpty(exceptions.operator_tables)} />
             </div>
           )
         )}
