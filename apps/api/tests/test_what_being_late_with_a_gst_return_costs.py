@@ -608,11 +608,10 @@ def test_table_5_1_carries_interest_once_the_date_is_known():
 
 
 def test_the_late_fee_cell_stays_zero_whatever_is_passed():
-    """§47's notified rates are not held. The refusal is reported beside the
-    payload, because a GSTN payload has nowhere to carry a sentence."""
+    """The portal works the fee out itself (GSTR-3B manual, 5.1), in the utility's own block: `ltfee_details`, with the two heads s.47 charges."""
     from datetime import date as _d
     p = _result().as_gstn_payload("27AAAAA0000A1Z2", "062026", filed_on=_d(2026, 9, 4))
-    assert p["intr_ltfee"]["fee_details"] == {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
+    assert p["intr_ltfee"]["ltfee_details"] == {"camt": 0, "samt": 0}
 
 
 def test_the_service_block_is_absent_until_a_date_is_given():

@@ -33,6 +33,7 @@ import services.bill_of_entry_service as bill_of_entry_service
 import services.client_gst_turnover_service as client_gst_turnover_service
 import services.gst_registration_scope as gst_registration_scope
 import services.gstr3b_tie_out_service as gstr3b_tie_out_service
+import services.rcm_timing_service as rcm_timing_service
 import services.gst_credit_ledger_service as gst_credit_ledger_service
 import domain.gst.credit_ledger as credit_ledger
 from domain.gst.gstr3b_computer import (
@@ -50,7 +51,7 @@ import domain.gst.return_period as return_period
 import domain.gst.iff as iff
 from domain.gst.classifier import classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
-from domain.gst import cess_in_force, other_charges
+from domain.gst import cess_in_force, gstn_offline_rules, gstr3b_utility_rules, other_charges
 from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
@@ -2543,6 +2544,13 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
 
     late_filing = _late_filing_block(result, period, filed_on, frequency=window.frequency, state_code=state_code, cash_in_ledger=cash_in_ledger,
                                      aggregate_turnover_paise=_late_fee_turnover(db, firm_id, client_id, period))
+    # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
+    # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.
+    payload = result.as_gstn_payload(
+        gstin, window.payload_period, filed_on=filed_on,
+        interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None)
+    # What the GST department's own Excel utility would refuse in this file (POST-A-803): a warning each, the figure being right as computed.
+    gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in gstr3b_utility_rules.findings(payload)]
     return {
         "period": period,
         # WHAT THIS RETURN ACTUALLY COVERS (GST-11). A monthly registration
@@ -2601,11 +2609,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 result.closing_igst, result.closing_cgst,
                 result.closing_sgst, result.closing_cess),
             window_end=end),
-        # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
-        # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.
-        "payload": result.as_gstn_payload(
-            gstin, window.payload_period, filed_on=filed_on,
-            interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None),
+        "payload": payload,
         # WHAT BEING LATE COSTS (GST-21). Absent until a filing date is given —
         # a return being prepared has none, and computing interest against
         # today would give the screen a figure that changes every day the
@@ -2655,6 +2659,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # bank line declared any GST, so a client who never uses the feature
         # sees nothing.
         "bank_line_caveats": list(bank_gst.caveats),
+        # A reverse-charge bill is declared in the month it is dated in, and CGST Act ss.12(3) and 13(3) may put its tax in an earlier one
+        # (POST-A-887). Named here and moved by nothing.
+        "reverse_charge_timing": rcm_timing_service.build(db, firm_id, client_id, bills=bills, start=start, end=end, vendor_names=bill_vendor_names),
         # WHAT AN ASSET DISPOSAL PUTS ON THIS RETURN, AND WHAT IT CANNOT SAY
         # (FA-08b). A sale of a capital asset is a supply and the disposal
         # journal now credits GST Output for it, so Table 3.1(a) declares it —
@@ -2712,6 +2719,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 "uin": result.inter_sup_uin,
             },
             "rcm_inward": {
+                "taxable_value_paise": result.rcm_taxable_value,
                 "cgst_paise": result.rcm_cgst,
                 "sgst_paise": result.rcm_sgst,
                 "igst_paise": result.rcm_igst,
@@ -3336,6 +3344,12 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
             "reference_no": gstin,
             "reason": registration_caveat,
         })
+
+    # What the GST department's own offline tool would refuse in this file (POST-A-803). A row the validator above already reports for the
+    # same reason is not reported twice.
+    said = {(e.field, e.invoice_ref or "") for e in validation}
+    validation.extend(ValidationError(r.field, r.message, r.reference_no or None)
+                      for r in gstn_offline_rules.refusals(payload.payload) if (r.field, r.reference_no) not in said)
 
     reconciliation = (_ledger_reconciliation(db, firm_id, client_id, start, end, invoices_raw, cns_raw, sdns_raw)
                       if reconcile_to_ledger else None)

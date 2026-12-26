@@ -91,6 +91,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from domain.gst import amendments as _amendments
+from domain.gst.gstr1_items import item_detail
 from domain.gst.gstr9_builder import paise_of
 
 #: False only because the advisory names no rows (see GRADING above); the
@@ -194,10 +195,10 @@ def _heads_of(det: Optional[dict]) -> dict[str, int]:
 
 
 def _items(itms: Optional[Iterable[dict]]) -> dict[str, int]:
-    """A document's `itms` array (one `itm_det` per rate), summed."""
+    """A document's `itms` array (one row per rate, wrapped or flat), summed."""
     out = _blank()
     for item in itms or []:
-        _add(out, _heads_of((item or {}).get("itm_det")))
+        _add(out, _heads_of(item_detail(item)))
     return out
 
 

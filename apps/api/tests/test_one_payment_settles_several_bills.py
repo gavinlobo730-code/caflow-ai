@@ -31,7 +31,7 @@ WHAT THE TWO SHAPES ARE, AND WHY BOTH SURVIVE
     untouched.
 
 WHAT THAT COST SOMEWHERE ELSE, WITH NO FINDING OF ITS OWN
-    `msme_43bh_service._payments` read ONLY the bridge table. Every payment
+    `msme_43bh_service._payments` (now `bill_payments.paid_by_bill`) read ONLY the bridge table. Every payment
     recorded from the Purchases screen or the bill drawer writes the FK shape
     and no allocation row, so §43B(h) saw those bills as NEVER PAID — and
     §43B(h) (Finance Act 2023, AY 2024-25) disallows the deduction for a sum
@@ -255,8 +255,8 @@ def test_a_voided_allocation_does_not_list(monkeypatch):
 # ── §43B(h) sees a bill paid the ordinary way ────────────────────────────────
 
 def _bh_payments(db, bill_ids):
-    from services.msme_43bh_service import _payments
-    return _payments(db, FIRM, bill_ids)
+    from services.bill_payments import paid_by_bill
+    return paid_by_bill(db, FIRM, bill_ids)
 
 
 def test_section_43bh_sees_a_bill_paid_through_the_single_bill_path(monkeypatch):

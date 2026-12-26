@@ -540,13 +540,15 @@ export default function GSTR3BPage() {
                   <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
                   <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
                 </tr>
-                {/* 3.1(d) — reverse charge. Tax with NO taxable value on this
-                    working: §49(4) with §2(82) puts it outside the credit
-                    ledger entirely, so it is carried as the cash liability the
-                    challan needs rather than as turnover. */}
+                {/* 3.1(d) — reverse charge. §49(4) with §2(82) puts the tax outside
+                    the credit ledger, so it is a cash liability and never turnover.
+                    The value is the bills' own, and is a dash from an older
+                    server that does not send it, never nil (POST-A-803). */}
                 <tr className="hover:bg-ps-bg">
                   <td className="px-5 py-3 text-ps-body">(d) Inward supplies liable to reverse charge</td>
-                  <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
+                  <td className="px-5 py-3 text-right font-mono text-ps-body">
+                    {w.rcm_inward.taxable_value_paise === undefined ? "—" : r(w.rcm_inward.taxable_value_paise)}
+                  </td>
                   <td className="px-5 py-3 text-right font-mono text-ps-body">{r(w.rcm_inward.igst_paise)}</td>
                   <td className="px-5 py-3 text-right font-mono text-ps-body">{r(w.rcm_inward.cgst_paise)}</td>
                   <td className="px-5 py-3 text-right font-mono text-ps-body">{r(w.rcm_inward.sgst_paise)}</td>
@@ -1403,6 +1405,7 @@ export default function GSTR3BPage() {
               undeclarableRows={result.undeclarable_rows}
               registrationCaveat={result.registration_caveat}
               gstr1TieOut={result.gstr1_tie_out}
+              reverseChargeTiming={result.reverse_charge_timing}
             />
           </div>
 

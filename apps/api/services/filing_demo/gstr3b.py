@@ -246,10 +246,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # it: a demo that omits a line the live return carries teaches the wrong
     # form.
     #
-    # A dash means "this line carries no figure of that kind" — zero-rated and
-    # exempt supplies bear no output tax, and the taxable value behind
-    # reverse-charge inward supplies is not part of this working.
+    # A dash means "this line carries no figure of that kind": exempt supplies
+    # bear no output tax, and a zero-rated one bears IGST or none.
     dash = {"text": "—"}
+    zero_rated_igst = {"paise": _p(outward, "zero_rated_igst_paise")} if _p(outward, "zero_rated_igst_paise") else dash
     stages.append(common.table_stage(
         "Table 3.1 — Outward supplies and inward supplies liable to reverse charge",
         "Declared under CGST Act §39. 3.1(d) is tax the RECIPIENT self-assesses "
@@ -284,11 +284,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
              {"paise": _p(outward, "taxable_cgst_paise")},
              {"paise": _p(outward, "taxable_sgst_paise")}],
             [{"text": "(b) Outward taxable supplies (zero rated)"},
-             {"paise": _p(outward, "zero_rated_paise")}, dash, dash, dash],
+             {"paise": _p(outward, "zero_rated_paise")}, zero_rated_igst, dash, dash],
             [{"text": "(c) Other outward supplies (nil rated, exempted)"},
              {"paise": _p(outward, "nil_exempt_paise")}, dash, dash, dash],
             [{"text": "(d) Inward supplies (liable to reverse charge)"},
-             dash,
+             {"paise": _p(rcm, "taxable_value_paise")},
              {"paise": _p(rcm, "igst_paise")},
              {"paise": _p(rcm, "cgst_paise")},
              {"paise": _p(rcm, "sgst_paise")}],

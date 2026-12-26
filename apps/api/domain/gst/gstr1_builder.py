@@ -23,7 +23,7 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass, field
 from typing import Optional, Sequence
 
-from . import document_series, goods_or_services, hsn_digits, table_13_coverage as _table_13_coverage, uqc
+from . import document_series, goods_or_services, gstr1_items, hsn_digits, table_13_coverage as _table_13_coverage, uqc
 from .classifier import B2B_SECTION_CATEGORIES, GSTInvoiceCategory
 
 
@@ -214,19 +214,10 @@ def build_gstr1(
         GSTInvoiceCategory.EXP_WP, GSTInvoiceCategory.EXP_WOP
     )]
 
-    payload: dict = {
-        "gstin": gstin,
-        "fp": period,
-        # GSTN's own `gt` is the preceding year's aggregate turnover. An
-        # unrecorded one is filed as 0.00 exactly as before — the portal wants
-        # a number here and inventing one would be worse — and the ABSENCE is
-        # reported in `payload_gaps` rather than hidden behind the zero.
-        "gt": _paise_to_rupees(aggregate_turnover_paise or 0),
-        "cur_gt": _paise_to_rupees(
-            sum(i.taxable_amount_paise for i in invoices
-                if i.transaction_type == "sales_invoice")
-        ),
-    }
+    # NO `gt` AND NO `cur_gt` (POST-A-803). The offline tool asks for the two only for FY 2017-18 (returns.ctrl.js, `isAggregate`), where they are the
+    # preceding year's turnover and that of "April to June, 2017" (dashboard.html), and a file for any other year carries neither. Until 26-12-2026
+    # this wrote both: 0.00 where nobody had recorded the turnover, and this month's sales under the second name.
+    payload: dict = {"gstin": gstin, "fp": period}
 
     # An SEZ / deemed-export document with no recipient GSTIN is reported as a
     # gap below and kept OUT of the section — a group keyed on ctin "" is a
@@ -436,48 +427,30 @@ def _build_b2b(invoices: list[InvoiceForGSTR1]) -> list[dict]:
     return result
 
 
+def _is_inter_state(inv: InvoiceForGSTR1) -> bool:
+    """Which tax heads a document's rows carry. A supply out of India, or to an SEZ developer or unit, is inter-State whatever the document's own
+    flag says (IGST Act s.7(5)(a) and (b)), so an export under a bond is a nil of IGST and not a nil of CGST and SGST."""
+    return (inv.is_interstate or inv.supply_type == "zero_rated" or inv.place_of_supply == "96"
+            or inv.invoice_type in ("SEZ_with_payment", "SEZ_without_payment"))
+
+
 def _build_invoice_items(inv: InvoiceForGSTR1) -> list[dict]:
-    """Build itms array from invoice lines, grouped by GST rate."""
+    """The `itms` array: one row per GST rate, with the heads this supply is charged under (`gstr1_items.heads`)."""
     if not inv.lines:
         # Header-level fallback when line items are not stored
-        return [{
-            "num": 1,
-            "itm_det": {
-                "txval": _paise_to_rupees(inv.taxable_amount_paise),
-                "rt": _infer_rate(inv),
-                "iamt": _paise_to_rupees(inv.igst_paise),
-                "camt": _paise_to_rupees(inv.cgst_paise),
-                "samt": _paise_to_rupees(inv.sgst_paise),
-                "csamt": _paise_to_rupees(inv.cess_paise),
-            },
-        }]
-
-    # Group lines by GST rate — GSTN requires one itm_det per rate
-    by_rate: dict[float, dict] = {}
-    for line in inv.lines:
-        r = line.gst_rate
-        if r not in by_rate:
-            by_rate[r] = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-        by_rate[r]["txval"] += line.taxable_paise
-        by_rate[r]["iamt"] += line.igst_paise
-        by_rate[r]["camt"] += line.cgst_paise
-        by_rate[r]["samt"] += line.sgst_paise
-        by_rate[r]["csamt"] += line.cess_paise
-
-    items = []
-    for idx, (rate, totals) in enumerate(by_rate.items(), start=1):
-        items.append({
-            "num": idx,
-            "itm_det": {
-                "txval": _paise_to_rupees(totals["txval"]),
-                "rt": rate,
-                "iamt": _paise_to_rupees(totals["iamt"]),
-                "camt": _paise_to_rupees(totals["camt"]),
-                "samt": _paise_to_rupees(totals["samt"]),
-                "csamt": _paise_to_rupees(totals["csamt"]),
-            },
-        })
-    return items
+        by_rate = {_infer_rate(inv): [inv.taxable_amount_paise, inv.igst_paise, inv.cgst_paise, inv.sgst_paise, inv.cess_paise]}
+    else:
+        by_rate = {}
+        for line in inv.lines:
+            sums = by_rate.setdefault(line.gst_rate, [0, 0, 0, 0, 0])
+            for k, paise in enumerate((line.taxable_paise, line.igst_paise, line.cgst_paise, line.sgst_paise, line.cess_paise)):
+                sums[k] += paise
+    return [
+        {"num": n, "itm_det": {
+            "txval": _paise_to_rupees(txval), "rt": rate,
+            **gstr1_items.heads(is_interstate=_is_inter_state(inv), igst_paise=igst, cgst_paise=cgst, sgst_paise=sgst, cess_paise=cess)}}
+        for n, (rate, (txval, igst, cgst, sgst, cess)) in enumerate(by_rate.items(), start=1)
+    ]
 
 
 def _infer_rate(inv: InvoiceForGSTR1) -> float:
@@ -556,10 +529,8 @@ def _build_b2cs(invoices: list[InvoiceForGSTR1]) -> list[dict]:
             "typ": "OE",
             "pos": pos,
             "txval": _paise_to_rupees(totals["txval"]),
-            "iamt": _paise_to_rupees(totals["iamt"]),
-            "camt": _paise_to_rupees(totals["camt"]),
-            "samt": _paise_to_rupees(totals["samt"]),
-            "csamt": _paise_to_rupees(totals["csamt"]),
+            **gstr1_items.heads(is_interstate=is_interstate, igst_paise=totals["iamt"], cgst_paise=totals["camt"],
+                                sgst_paise=totals["samt"], cess_paise=totals["csamt"]),
         }
         for (rate, pos, is_interstate), totals in by_key.items()
     ]
@@ -664,10 +635,18 @@ def _build_nil(invoices: list[InvoiceForGSTR1]) -> list[dict]:
 
 # ── Table 9B: CDNR / CDNUR ───────────────────────────────────────────────────
 
+#: `inv_typ` of a registered note, off the invoice type it inherits from the supply it adjusts (CGST Act s.34). A note's own category says only that it
+#: is a registered note, so `_INV_TYP` cannot be asked.
+_NOTE_INV_TYP = {"SEZ_with_payment": "SEWP", "SEZ_without_payment": "SEWOP", "Deemed_export": "DE"}
+
+
 def _build_cdnr(invoices: list[InvoiceForGSTR1]) -> list[dict]:
     """Credit/debit notes to registered buyers.
 
-    GSTN format: [{ctin, nt: [{ntty, nt_num, nt_dt, val, pos, rchrg, itms}]}]
+    GSTN format: [{ctin, nt: [{ntty, nt_num, nt_dt, val, pos, rchrg, inv_typ, itms}]}]
+
+    `inv_typ` is the field an invoice carries, and the tool writes it on every registered note (returnStructure.js, case 'cdnr'): without it a
+    note against a supply to an SEZ or a deemed export is not told apart from an ordinary one (POST-A-803).
     """
     by_gstin: dict[str, list] = {}
     for inv in invoices:
@@ -685,6 +664,7 @@ def _build_cdnr(invoices: list[InvoiceForGSTR1]) -> list[dict]:
                     "val": _paise_to_rupees(inv.taxable_amount_paise + inv.cgst_paise + inv.sgst_paise + inv.igst_paise + inv.cess_paise + inv.round_off_paise),
                     "pos": inv.place_of_supply or "",
                     "rchrg": "Y" if inv.is_reverse_charge else "N",
+                    "inv_typ": _NOTE_INV_TYP.get(inv.invoice_type, "R"),
                     "itms": _build_invoice_items(inv),
                 }
                 for inv in invs
@@ -729,7 +709,10 @@ def _cdnur_type(inv: InvoiceForGSTR1) -> str | None:
 
 
 def _build_cdnur(invoices: list[InvoiceForGSTR1]) -> list[dict]:
-    """Credit/debit notes to unregistered buyers."""
+    """Credit/debit notes to unregistered buyers.
+
+    A note against an EXPORT names no place of supply: the tool refuses one that does (returnStructure.js, case 'cdnur' of
+    `validateExcelMandatoryFields`). This wrote 96 there until 26-12-2026 (POST-A-803)."""
     return [
         {
             "ntty": "C" if inv.transaction_type == "credit_note" else "D",
@@ -737,7 +720,7 @@ def _build_cdnur(invoices: list[InvoiceForGSTR1]) -> list[dict]:
             "nt_dt": _format_date_gstn(inv.transaction_date),
             "typ": _cdnur_type(inv),
             "val": _paise_to_rupees(inv.taxable_amount_paise + inv.igst_paise + inv.cess_paise + inv.round_off_paise),
-            "pos": inv.place_of_supply or "",
+            **({"pos": inv.place_of_supply or ""} if _cdnur_type(inv) == CDNUR_B2CL else {}),
             "itms": _build_invoice_items(inv),
         }
         for inv in invoices
@@ -776,7 +759,8 @@ def _build_exp(invoices: list[InvoiceForGSTR1]) -> list[dict]:
                     "sbnum": inv.shipping_bill_no or "",
                     "sbdt": (_format_date_gstn(inv.shipping_bill_date)
                              if inv.shipping_bill_date else ""),
-                    "itms": _build_invoice_items(inv),
+                    # Flat rows: the one document section the tool writes, and reads, without `itm_det` (gstr1_items).
+                    "itms": gstr1_items.as_flat_rows(_build_invoice_items(inv)),
                 }
                 for inv in invs
             ],
@@ -1204,7 +1188,8 @@ def _table_12_row(code: str, tab: Optional[str], rate, data: dict, *, rate_wise:
         row["user_desc"] = data["desc"]
     row["desc"] = data["desc"]
     row["uqc"] = data["uqc"]
-    row["qty"] = round(data["qty"], 3)
+    # Two decimals: what the offline tool takes for Table 12's quantity (returnStructure.js, case 'hsn(b2b)'), where a document's line holds three.
+    row["qty"] = round(data["qty"], 2)
     if rate_wise:
         if rate is not None:
             row["rt"] = rate

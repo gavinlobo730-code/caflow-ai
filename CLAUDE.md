@@ -237,7 +237,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE RUNBOOKS' DASHBOARD STEPS ARE THE VENDORS' OWN WORDS, READ ON A DATE THEY GIVE
 - THE PRODUCT TAKES EITHER KIND OF SUPABASE KEY IN THE SAME SETTINGS
 
-### `docs/design-record/filing-and-compliance.md` (11 entries): Filing to government portals, trackers and the period lock
+### `docs/design-record/filing-and-compliance.md` (12 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
 - AND THE PRODUCT WORDS THAT POSITION ONCE
@@ -250,6 +250,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A TAX AUDIT RECORDED AS COMPLETED OR FILED DOES NOT CARRY A DAY THAT HAS NOT COME
 - A NEW MCA FILING NAMES THE CLIENT'S COMPANY AND A YEAR THE CALENDAR HOLDS OPEN, AND BOTH COME FROM THE SERVER
 - THE FIRM'S OWN PAYROLL HAS ITS DATES ON THE PRACTICE'S OWN RECORD, AND NO LIST ACROSS THE FIRM'S CLIENTS CARRIES THEM
+- THE CALENDAR HOLDS THE MONTHLY RETURN OF A REGISTRATION THAT FILES NEITHER GSTR-1 NOR GSTR-3B
 
 ### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
@@ -410,7 +411,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SENTENCE THAT SAYS WHO MAY NAMES THE PERMISSION THE CODE ASKS, AND NOBODY IS LEFT WITH A ROLE NAMED UNREAD
 - THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
 
-### `docs/design-record/tax-gst.md` (48 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
+### `docs/design-record/tax-gst.md` (50 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 
 - A CLIENT IS ONE LEGAL PERSON AND MAY HOLD SEVERAL GSTINs, and until migration 390 the return tables forbade it
 - FOUR RETURNS A REGULAR REGISTRATION NEVER FILES NOW HAVE A BUILDER, AND THREE OF THEM CHECK WHAT A CA RECORDS RATHER THAN COMPUTIN
@@ -460,6 +461,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE ANNUAL RETURN'S EXTENDED DATES OF THE FIRST THREE YEARS ARE HELD
 - AN INVOICE WHOSE SUPPLY TYPE AND INVOICE TYPE DISAGREE IS QUESTIONED
 - THE BLOCKED-CREDIT CLAUSES CARRY THE DAY THEY BEGAN
+- A GSTR-1 AND A GSTR-3B FILE ARE SHAPED AS GSTN'S OWN TOOLS WRITE THEM
+- A REVERSE-CHARGE BILL WHOSE TAX FELL DUE IN ANOTHER PERIOD IS NAMED ON THE RETURN
 
 ### `docs/design-record/tax-income-tax.md` (25 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 

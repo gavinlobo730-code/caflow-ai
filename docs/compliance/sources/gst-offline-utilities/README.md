@@ -82,6 +82,10 @@ installer, unpacked with `innoextract` and never run. `table-12-excerpts.txt` ho
 the lines that fix GSTR-1 Table 12's shape: the May 2021 start of rate-wise rows (`rt`, no `val`), the May 2025 split into
 `hsn_b2b` and `hsn_b2c` with `user_desc` beside `desc`, the rates the tool accepts, and the HSN master the tool fills `desc`
 from. `domain/gst/gstr1_builder.py` cites it (POST-A-602).
+`what-the-tool-writes-and-refuses.txt` (added 26-12-2026 for POST-A-803, from the same program, fetched again and with the same
+SHA-256) holds, verbatim and with line numbers, the code that writes each GSTR-1 section's entries and rate rows (the
+amendment tables included) and the code that refuses a worksheet row. It is what GSTN's own program does with a worksheet;
+it does not show that the tool or the portal accepted a file of ours, and nobody has loaded one (POST-C-032).
 
 **gstr9/** — the GSTR-9 offline utility, extracted the same way as 9C (POST-A-630): `Export_JSON.bas` builds the upload
 JSON, `ValidateMod.bas` and `Validate_Functions.bas` are its checks, `Common_Module.bas` and `Variable_Initialize.bas` its

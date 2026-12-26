@@ -1,0 +1,1504 @@
+# GSTN Returns Offline Tool (GSTR-1), V3.2.4: what it writes in a GSTR-1 file and what it refuses in a row
+
+Fetched again on 26-12-2026 (IST) from tutorial.gst.gov.in/offlineutilities/returns/gst_offline_tool.zip, SHA-256
+f0a7d6f66bf71b30e9ecd045a664dda428c8fac239f51127d656e6faac60e312: the same file as table-12-excerpts.txt was taken from on 12-12-2026.
+The installer was unpacked with innoextract and never run. Each block is copied verbatim from the file and lines it names (Windows line endings
+made Unix, blank lines left out). Read for POST-A-803; `apps/api/domain/gst/gstn_offline_rules.py` and
+`apps/api/tests/test_the_gstr1_file_is_one_the_offline_tool_would_write.py` state the same rules.
+
+These are the tool's rules for a WORKSHEET it turns into a file. They show the shape GSTN's own program writes. They do not show that the portal or the
+tool accepted a file of ours: nobody has loaded one.
+
+## getInv, 'b2b' and 'b2ba': what one entry is made of
+## utility/returnStructure.js:466-573
+466:             case 'b2b':
+467:                 rtFn = function (i, inv, itemFn) {
+468:                     var diffFactor = null, diffval = true;
+469:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+470:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+471:                         diffval = false;
+472:                     }
+474:                     comonObj = {
+475:                         "inum": inv[trans.LBL_INV_NUM],
+476:                         "idt": inv[trans.LBL_INV_DATE],
+477:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+478:                         "pos": (inv[trans.LBL_POS_Excel]).substring(0, 2),
+479:                         "rchrg": inv[trans.LBL_RECHRG],
+480:                         "diff_percent": cnvt2Nm(diffFactor),
+481:                         "diffval": diffval,
+482:                         "etin": inv[trans.E_COMM_GSTN],
+483:                         "inv_typ": getInvType(iSec, inv[trans.LBL_INVOICE_TYPE]),
+484:                         "ctin": inv[trans.LBL_GSTIN_UIN_RECIPIENT],
+485:                         "cname": inv[trans.LBL_RECEIVER_NAME],
+487:                         "itms": [itemFn(i, inv)],
+489:                         "status": inv['E-invoice status'],
+490:                         "supplierRecipientName": inv[trans.LBL_SUPPLIER_REC_NAME]
+492:                     }
+495:                     var tempAction = "",
+496:                         tempCFS = "",
+497:                         tempUpdBy = "",
+498:                         tempChckSum = "54aad044b20696ddce8d53fac8650f8b577f2f6f5b9e67ecef6ec37b8d79fd73",
+499:                         tempFlag = '';
+500:                     if (inv.hasOwnProperty('Action'))
+501:                         tempAction = inv['Action'];
+503:                     if (inv.hasOwnProperty('Saved/Submitted')) {
+504:                         if (inv['Saved/Submitted'] == 'Submitted')
+505:                             tempCFS = 'Y';
+506:                         else
+507:                             tempCFS = 'N';
+508:                         if (inv['Saved/Submitted'] == 'Submitted' || inv['Saved/Submitted'] == 'Saved')
+509:                             tempUpdBy = "R";
+510:                         if ((!inv.hasOwnProperty('Saved/Submitted')) || (inv['Saved/Submitted'] == 'Saved' && inv['Action'] == 'Add')) {
+511:                             tempUpdBy = "S";
+512:                         }
+513:                     }
+515:                     if (inv.hasOwnProperty('Action')) {
+516:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)')) {
+517:                             tempChckSum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+518:                         }
+519:                         tempFlag = getR1FlagValue(tempAction, tempChckSum);
+520:                         if (inv['Status'] == 'Uploaded By Taxpayer') {
+521:                             if (tempFlag != 'D' && tempFlag != 'E')
+522:                                 tempFlag = 'U';
+523:                             tempUpdBy = 'S';
+524:                         }
+525:                         comonObj["chksum"] = tempChckSum;
+526:                         comonObj["cfs"] = tempCFS;
+527:                         comonObj["updby"] = tempUpdBy;
+528:                         //Change S2709 : To handle action flag in flow 2 import excel feature
+529:                         comonObj["flag"] = tempFlag;
+531:                     }
+533:                     if (inv.hasOwnProperty('Error Message')) {
+534:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+535:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+536:                         comonObj['error_cd'] = inv['Error Code'];
+537:                         if (inv['Error Status'] == 'Edit')
+538:                             comonObj['error_msg'] = 'M';
+539:                         else
+540:                             comonObj['error_msg'] = inv['Error Message'];
+541:                     }
+544:                     return comonObj;
+546:                 }
+547:                 break;
+548:             case 'b2ba':
+549:                 rtFn = function (i, inv, itemFn) {
+550:                     var diffFactor = null, diffval = true;
+551:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+552:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+553:                         diffval = false;
+554:                     }
+556:                     comonObj = {
+557:                         "oinum": inv[trans.LBL_ORG_INV_NO],
+558:                         "oidt": inv[trans.LBL_ORG_INV_date],
+559:                         "inum": inv[trans.LBL_REV_INVOICE_NUMBER],
+560:                         "idt": inv[trans.LBL_REV_INVOICE_date],
+561:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+562:                         "pos": (inv[trans.LBL_POS_Excel]).substring(0, 2),
+563:                         "rchrg": inv[trans.LBL_RECHRG],
+564:                         "diff_percent": cnvt2Nm(diffFactor),
+565:                         "diffval": diffval,
+566:                         "etin": inv[trans.E_COMM_GSTN],
+567:                         "inv_typ": getInvType(iSec, inv[trans.LBL_INVOICE_TYPE]),
+568:                         "cname": inv[trans.LBL_RECEIVER_NAME],
+569:                         "ctin": inv[trans.LBL_GSTIN_UIN_RECIPIENT],
+570:                         "itms": [itemFn(i, inv)],
+571:                         "supplierRecipientName": inv[trans.LBL_SUPPLIER_REC_NAME]
+573:                     };
+
+## getInv, 'b2cl' and 'b2cla': what one entry is made of
+## utility/returnStructure.js:629-695
+629:             case 'b2cl':
+630:                 rtFn = function (i, inv, itemFn) {
+631:                     var diffFactor = null, diffval = true;
+632:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+633:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+634:                         diffval = false;
+635:                     }
+636:                     var tempAction = "";
+637:                     if (inv.hasOwnProperty('Action'))
+638:                         tempAction = inv['Action'];
+639:                     comonObj = {
+640:                         "etin": inv[trans.E_COMM_GSTN],
+641:                         "inum": inv[trans.LBL_INV_NUM],
+642:                         "idt": inv[trans.LBL_INV_DATE],
+643:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+644:                         "pos": (inv[trans.LBL_POS_Excel]).slice(0, 2),
+645:                         "diff_percent": cnvt2Nm(diffFactor),
+646:                         "diffval": diffval,
+647:                         "itms": [itemFn(i, inv)]
+649:                     }
+650:                     if (inv.hasOwnProperty('Action')) {
+651:                         var chksum;
+652:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)')) {
+653:                             chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+654:                         }
+655:                         comonObj['chksum'] = chksum;
+656:                         comonObj["flag"] = getR1FlagValue(tempAction, chksum);
+657:                     }
+659:                     if (inv.hasOwnProperty('Error Message')) {
+660:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+661:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+662:                         comonObj['error_cd'] = inv['Error Code'];
+663:                         if (inv['Error Status'] == 'Edit')
+664:                             comonObj['error_msg'] = 'M';
+665:                         else
+666:                             comonObj['error_msg'] = inv['Error Message'];
+667:                     }
+669:                     return comonObj;
+671:                 }
+672:                 break;
+673:             case 'b2cla':
+674:                 rtFn = function (i, inv, itemFn) {
+675:                     var diffFactor = null, diffval = true;
+676:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+677:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+678:                         diffval = false;
+679:                     }
+680:                     var tempAction = "";
+681:                     if (inv.hasOwnProperty('Action'))
+682:                         tempAction = inv['Action'];
+684:                     comonObj = {
+685:                         "oinum": inv[trans.LBL_ORG_INV_NO],
+686:                         "oidt": inv[trans.LBL_ORG_INV_date],
+687:                         "etin": inv[trans.E_COMM_GSTN],
+688:                         "inum": inv[trans.LBL_REV_INVOICE_NUMBER],
+689:                         "idt": inv[trans.LBL_REV_INVOICE_date],
+690:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+691:                         "pos": (inv[trans.LBL_POS_Excel_Org]).slice(0, 2),
+692:                         "diff_percent": cnvt2Nm(diffFactor),
+693:                         "diffval": diffval,
+694:                         "itms": [itemFn(i, inv)]
+695:                     };
+
+## getInv, 'exp', 'expa' and 'cdnr': what one entry is made of
+## utility/returnStructure.js:850-964
+850:             case 'exp':
+851:                 rtFn = function (i, inv, itemFn) {
+852:                     var diffFactor = null, diffval = true;
+853:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+854:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+855:                         diffval = false;
+856:                     }
+857:                     var tempAction = "";
+858:                     if (inv.hasOwnProperty('Action'))
+859:                         tempAction = inv['Action'];
+860:                     comonObj = {
+861:                         "exp_typ": inv[trans.Exp_Typ],
+862:                         "inum": inv[trans.LBL_INV_NUM],
+863:                         "idt": inv[trans.LBL_INV_DATE],
+864:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+865:                         "sbpcode": inv[trans.HEAD_PORT_CD],
+866:                         "sbnum": inv[trans.LBL_SHIP_BILL_NUM],
+867:                         "sbdt": inv[trans.HEAD_SHIP_BILL_DATE],
+868:                         "diff_percent": cnvt2Nm(diffFactor),
+869:                         "diffval": diffval,
+870:                         "itms": [itemFn(i, inv)],
+872:                         "status": inv['E-invoice status']
+873:                     }
+874:                     if (inv.hasOwnProperty('Action')) {
+875:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)')) {
+876:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+877:                             comonObj['chksum'] = chksum;
+878:                         }
+879:                         comonObj["flag"] = getR1FlagValue(tempAction, chksum);
+880:                     }
+883:                     if (inv.hasOwnProperty('Error Message')) {
+884:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+885:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+886:                         comonObj['error_cd'] = inv['Error Code'];
+887:                         if (inv['Error Status'] == 'Edit')
+888:                             comonObj['error_msg'] = 'M';
+889:                         else
+890:                             comonObj['error_msg'] = inv['Error Message'];
+891:                     }
+892:                     return comonObj;
+893:                 }
+894:                 break;
+895:             case 'expa':
+896:                 rtFn = function (i, inv, itemFn) {
+897:                     var diffFactor = null, diffval = true;
+898:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+899:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+900:                         diffval = false;
+901:                     }
+902:                     var tempAction = "";
+903:                     if (inv.hasOwnProperty('Action'))
+904:                         tempAction = inv['Action'];
+905:                     comonObj = {
+906:                         "exp_typ": inv[trans.Exp_Typ],
+907:                         "oinum": inv[trans.LBL_ORG_INV_NO],
+908:                         "oidt": inv[trans.LBL_ORG_INV_date],
+909:                         "inum": inv[trans.LBL_REV_INVOICE_NUMBER],
+910:                         "idt": inv[trans.LBL_REV_INVOICE_date],
+911:                         "val": cnvt2Nm(inv[trans.LBL_INV_VAL_ONLY]),
+912:                         "sbpcode": inv[trans.HEAD_PORT_CD],
+913:                         "sbnum": inv[trans.LBL_SHIP_BILL_NUM],
+914:                         "sbdt": inv[trans.HEAD_SHIP_BILL_DATE],
+915:                         "diff_percent": cnvt2Nm(diffFactor),
+916:                         "diffval": diffval,
+917:                         "itms": [itemFn(i, inv)]
+918:                     }
+919:                     if (inv.hasOwnProperty('Action')) {
+920:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)')) {
+921:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+922:                             comonObj['chksum'] = chksum;
+923:                         }
+924:                         comonObj["flag"] = getR1FlagValue(tempAction, chksum);
+925:                     }
+928:                     if (inv.hasOwnProperty('Error Message')) {
+929:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+930:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+931:                         comonObj['error_cd'] = inv['Error Code'];
+932:                         if (inv['Error Status'] == 'Edit')
+933:                             comonObj['error_msg'] = 'M';
+934:                         else
+935:                             comonObj['error_msg'] = inv['Error Message'];
+936:                     }
+937:                     return comonObj;
+938:                 }
+939:                 break;
+940:             case 'cdnr':
+941:                 rtFn = function (i, inv, itemFn) {
+942:                     var diffFactor = null, diffval = true;
+943:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+944:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+945:                         diffval = false;
+946:                     }
+947:                     comonObj = {
+948:                         "nt_num": inv[trans.LBL_DEBIT_CREDIT_NOTE_NO],
+949:                         "nt_dt": inv[trans.LBL_DEBIT_CREDIT_NOTE_DATE],
+950:                         "ntty": inv[trans.LBL_NOTE_TYP],
+951:                         "val": cnvt2Nm(inv[trans.LBL_NOTE_VAL_Excel]),
+952:                         "pos": (inv[trans.LBL_POS_Excel]) ? inv[trans.LBL_POS_Excel].substring(0, 2) : '',
+953:                         "ctin": inv[trans.LBL_GSTIN_UIN_RECIPIENT],
+954:                         "cname": inv[trans.LBL_RECEIVER_NAME],
+955:                         "diff_percent": cnvt2Nm(diffFactor),
+956:                         "diffval": diffval,
+957:                         "rchrg": inv[trans.LBL_RECHRG],
+958:                         "inv_typ": getNoteSupplyType(iSec, inv[trans.LBL_NT_SPLY_TY]),
+959:                         "itms": [itemFn(i, inv)],
+961:                         "status": inv['E-invoice status'],
+962:                         "supplierRecipientName": inv[trans.LBL_SUPPLIER_REC_NAME]
+964:                     };
+
+## getInv, 'cdnur' and 'cdnra': what one entry is made of
+## utility/returnStructure.js:1016-1086
+1016:             case 'cdnur':
+1017:                 rtFn = function (i, inv, itemFn) {
+1019:                     var diffFactor = null, diffval = true;
+1020:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+1021:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+1022:                         diffval = false;
+1023:                     }
+1024:                     var tempAction = "";
+1025:                     if (inv.hasOwnProperty('Action'))
+1026:                         tempAction = inv['Action'];
+1027:                     comonObj = {
+1028:                         "nt_num": inv[trans.LBL_DEBIT_CREDIT_NOTE_NO],
+1029:                         "nt_dt": inv[trans.LBL_DEBIT_CREDIT_NOTE_DATE],
+1030:                         "ntty": inv[trans.LBL_NOTE_TYP],
+1031:                         "val": cnvt2Nm(inv[trans.LBL_NOTE_VAL_Excel]),
+1032:                         "typ": inv[trans.LBL_UR_TYPE],
+1033:                         "pos": (inv[trans.LBL_POS_Excel]) ? (inv[trans.LBL_POS_Excel]).substring(0, 2) : inv[trans.LBL_POS_Excel],
+1034:                         "diff_percent": cnvt2Nm(diffFactor),
+1035:                         "diffval": diffval,
+1036:                         "itms": [itemFn(i, inv)],
+1038:                         "status": inv['E-invoice status']
+1039:                     }
+1040:                     if (inv.hasOwnProperty('Action')) {
+1041:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)')) {
+1042:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1043:                             comonObj['chksum'] = chksum;
+1044:                         }
+1045:                         comonObj["flag"] = getR1FlagValue(tempAction, chksum);
+1046:                     }
+1049:                     if (inv.hasOwnProperty('Error Message')) {
+1050:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+1051:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1052:                         comonObj['error_cd'] = inv['Error Code'];
+1053:                         if (inv['Error Status'] == 'Edit')
+1054:                             comonObj['error_msg'] = 'M';
+1055:                         else
+1056:                             comonObj['error_msg'] = inv['Error Message'];
+1057:                     }
+1058:                     return comonObj;
+1059:                 }
+1060:                 break;
+1061:             case 'cdnra':
+1062:                 rtFn = function (i, inv, itemFn) {
+1063:                     var diffFactor = null, diffval = true;
+1064:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+1065:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+1066:                         diffval = false;
+1067:                     }
+1069:                     comonObj = {
+1070:                         "ont_num": inv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO],
+1071:                         "ont_dt": inv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE],
+1072:                         "nt_num": inv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO],
+1073:                         "nt_dt": inv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE],
+1074:                         "ntty": inv[trans.LBL_NOTE_TYP],
+1075:                         "val": cnvt2Nm(inv[trans.LBL_NOTE_VAL_Excel]),
+1076:                         "pos": (inv[trans.LBL_POS_Excel]) ? inv[trans.LBL_POS_Excel].substring(0, 2) : '',
+1077:                         "ctin": inv[trans.LBL_GSTIN_UIN_RECIPIENT],
+1078:                         "cname": inv[trans.LBL_RECEIVER_NAME],
+1079:                         "diff_percent": cnvt2Nm(diffFactor),
+1080:                         "rchrg": inv[trans.LBL_RECHRG],
+1081:                         "inv_typ": getNoteSupplyType(iSec, inv[trans.LBL_NT_SPLY_TY]),
+1082:                         "diffval": diffval,
+1083:                         "itms": [itemFn(i, inv)],
+1084:                         "supplierRecipientName": inv[trans.LBL_SUPPLIER_REC_NAME]
+1086:                     };
+
+## getInv, 'cdnura', 'b2cs' and 'b2csa': what one entry is made of
+## utility/returnStructure.js:1138-1318
+1138:             case 'cdnura':
+1139:                 rtFn = function (i, inv, itemFn) {
+1140:                     var diffFactor = null, diffval = true;
+1141:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage)) {
+1142:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+1143:                         diffval = false;
+1144:                     }
+1145:                     var tempAction = "";
+1146:                     if (inv.hasOwnProperty('Action'))
+1147:                         tempAction = inv['Action'];
+1148:                     comonObj = {
+1149:                         "ont_num": inv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO],
+1150:                         "ont_dt": inv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE],
+1151:                         "nt_num": inv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO],
+1152:                         "nt_dt": inv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE],
+1153:                         "ntty": inv[trans.LBL_NOTE_TYP],
+1154:                         "val": cnvt2Nm(inv[trans.LBL_NOTE_VAL_Excel]),
+1155:                         "typ": inv[trans.LBL_UR_TYPE],
+1156:                         "pos": (inv[trans.LBL_POS_Excel]) ? (inv[trans.LBL_POS_Excel]).substring(0, 2) : inv[trans.LBL_POS_Excel],
+1157:                         "diff_percent": cnvt2Nm(diffFactor),
+1158:                         "diffval": diffval,
+1159:                         "itms": [itemFn(i, inv)]
+1161:                     }
+1162:                     if (inv.hasOwnProperty('Action')) {
+1163:                         var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1164:                         comonObj['chksum'] = chksum;
+1165:                         comonObj["flag"] = getR1FlagValue(tempAction, chksum);
+1166:                     }
+1169:                     if (inv.hasOwnProperty('Error Message')) {
+1170:                         if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+1171:                             comonObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1172:                         comonObj['error_cd'] = inv['Error Code'];
+1173:                         if (inv['Error Status'] == 'Edit')
+1174:                             comonObj['error_msg'] = 'M';
+1175:                         else
+1176:                             comonObj['error_msg'] = inv['Error Message'];
+1177:                     }
+1178:                     return comonObj;
+1179:                 }
+1180:                 break;
+1181:             case 'b2cs':
+1182:                 rtFn = function (i, inv, itemFn) {
+1183:                     var diffFactorField = null, diffFactorCalc = 1.00, diffval = true;
+1185:                     if (inv.hasOwnProperty('Applicable % of Tax Rate')) {
+1186:                         diffFactorField = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+1187:                         diffFactorCalc = diffFactorField;
+1188:                         diffval = false;
+1189:                     }
+1190:                     var pos = (inv['Place Of Supply']).substring(0, 2);
+1191:                     var tempAction = "", interObj, intraObj;
+1192:                     if (pos == dashGstin && !isSEZ) {
+1193:                         intraObj = {
+1194:                             "sply_ty": "INTRA",
+1195:                             "rt": inv['Rate'],
+1196:                             "typ": inv['Type'],
+1197:                             "etin": inv['E-Commerce GSTIN'],
+1198:                             "pos": pos,
+1199:                             "diff_percent": cnvt2Nm(diffFactorField),
+1200:                             "diffval": diffval,
+1201:                             "txval": cnvt2Nm(inv['Taxable Value']),
+1202:                             "camt": cnvt2Nm(inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactorCalc),
+1203:                             "samt": cnvt2Nm(inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactorCalc),
+1204:                             "csamt": cnvt2Nm(inv['Cess Amount'])
+1205:                         };
+1206:                         if (inv.hasOwnProperty('Action')) {
+1207:                             tempAction = inv['Action'];
+1208:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1209:                             intraObj['chksum'] = chksum;
+1210:                             intraObj["flag"] = getR1FlagValue(tempAction, chksum);
+1211:                         }
+1213:                         if (inv.hasOwnProperty('Error Message')) {
+1214:                             if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+1215:                                 intraObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1216:                             intraObj['error_cd'] = inv['Error Code'];
+1217:                             if (inv['Error Status'] == 'Edit')
+1218:                                 intraObj['error_msg'] = 'M';
+1219:                             else
+1220:                                 intraObj['error_msg'] = inv['Error Message'];
+1221:                         }
+1222:                         return intraObj;
+1223:                     } else {
+1224:                         interObj = {
+1225:                             "sply_ty": "INTER",
+1226:                             "rt": (inv['Rate']),
+1227:                             "typ": inv['Type'],
+1228:                             "etin": inv['E-Commerce GSTIN'],
+1229:                             "pos": pos,
+1230:                             "diff_percent": cnvt2Nm(diffFactorField),
+1231:                             "diffval": diffval,
+1232:                             "txval": cnvt2Nm(inv['Taxable Value']),
+1233:                             "iamt": cnvt2Nm(inv['Taxable Value'] * inv['Rate'] * 0.01 * diffFactorCalc),
+1234:                             "csamt": cnvt2Nm(inv['Cess Amount'])
+1235:                         };
+1237:                         if (inv.hasOwnProperty('Action')) {
+1238:                             tempAction = inv['Action'];
+1239:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1240:                             interObj['chksum'] = chksum;
+1241:                             interObj["flag"] = getR1FlagValue(tempAction, chksum);
+1242:                         }
+1244:                         if (inv.hasOwnProperty('Error Message')) {
+1245:                             if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+1246:                                 interObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1247:                             interObj['error_cd'] = inv['Error Code'];
+1248:                             if (inv['Error Status'] == 'Edit')
+1249:                                 interObj['error_msg'] = 'M';
+1250:                             else
+1251:                                 interObj['error_msg'] = inv['Error Message'];
+1252:                         }
+1253:                         return interObj;
+1254:                     }
+1256:                 }
+1257:                 break;
+1258:             case 'b2csa':
+1259:                 rtFn = function (i, inv, itemFn) {
+1260:                     var diffFactor = null, diffval = true;
+1261:                     if (inv.hasOwnProperty('Applicable % of Tax Rate')) {
+1262:                         diffFactor = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+1263:                         diffval = false;
+1264:                     }
+1265:                     var pos = (inv['Place Of Supply']).substring(0, 2),
+1266:                         year = inv['Financial Year'],
+1267:                         month = inv['Original Month'];
+1269:                     var tempAction = "", interObj, intraObj;
+1270:                     if (pos == dashGstin && !isSEZ) {
+1271:                         intraObj = {
+1272:                             "omon": isValidRtnPeriod(iYearsList, year, month).monthValue,
+1273:                             "sply_ty": "INTRA",
+1274:                             "typ": inv['Type'],
+1275:                             "etin": inv['E-Commerce GSTIN'],
+1276:                             "pos": (inv['Place Of Supply']).substring(0, 2),
+1277:                             "diff_percent": cnvt2Nm(diffFactor),
+1278:                             "diffval": diffval,
+1279:                             "itms": [itemFn(i, inv)]
+1280:                         };
+1281:                         if (inv.hasOwnProperty('Action')) {
+1282:                             tempAction = inv['Action'];
+1283:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1284:                             intraObj['chksum'] = chksum;
+1285:                             intraObj["flag"] = getR1FlagValue(tempAction, chksum);
+1286:                         }
+1288:                         if (inv.hasOwnProperty('Error Message')) {
+1289:                             if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+1290:                                 intraObj['ref_key'] = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1291:                             intraObj['error_cd'] = inv['Error Code'];
+1292:                             if (inv['Error Status'] == 'Edit')
+1293:                                 intraObj['error_msg'] = 'M';
+1294:                             else
+1295:                                 intraObj['error_msg'] = inv['Error Message'];
+1296:                         }
+1297:                         return intraObj;
+1298:                     } else {
+1299:                         interObj = {
+1300:                             "omon": isValidRtnPeriod(iYearsList, year, month).monthValue,
+1301:                             "sply_ty": "INTER",
+1302:                             "typ": inv['Type'],
+1303:                             "etin": inv['E-Commerce GSTIN'],
+1304:                             "pos": (inv['Place Of Supply']).substring(0, 2),
+1305:                             "diff_percent": cnvt2Nm(diffFactor),
+1306:                             "diffval": diffval,
+1307:                             "itms": [itemFn(i, inv)]
+1308:                         };
+1310:                         if (inv.hasOwnProperty('Action')) {
+1311:                             tempAction = inv['Action'];
+1312:                             var chksum = inv['Mandatory Check Field(Please DO NOT Update/Delete)'];
+1313:                             interObj['chksum'] = chksum;
+1314:                             interObj["flag"] = getR1FlagValue(tempAction, chksum);
+1315:                         }
+1317:                         if (inv.hasOwnProperty('Error Message')) {
+1318:                             if (inv.hasOwnProperty('Mandatory Check Field(Please DO NOT Update/Delete)'))
+
+## getItm: what one rate row is made of
+## utility/returnStructure.js:3001-3348
+3001: var getItm = function (iSec, iForm, shareData) {
+3002:     var rtFn = null;
+3003:     var dashGstin = (shareData.dashBoardDt.gstin).substring(0, 2),
+3004:         isSEZ = shareData.isSezTaxpayer;
+3005:     if (iForm == "GSTR1") {
+3006:         var intraState = false;
+3007:         switch (iSec) {
+3008:             case 'b2b':
+3009:             case 'b2ba':
+3010:                 rtFn = function (i, inv) {
+3011:                     var invType = getInvType(iSec, inv['Invoice Type']);
+3014:                     var diffFactor = 1.00;
+3015:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage))
+3016:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+3018:                     var tempNum;// to read hidden num from excel
+3019:                     if (inv.hasOwnProperty('Mandatory Unique Num Identifier(Please DO NOT Update/Delete)'))
+3020:                         tempNum = parseInt(inv['Mandatory Unique Num Identifier(Please DO NOT Update/Delete)']);
+3021:                     else
+3022:                         tempNum = inv['Rate'] * 100 + 1; // now minimum 0 is required
+3024:                     if (dashGstin == inv['Place Of Supply'].substring(0, 2) && (invType == 'R' || invType == 'DE') && !isSEZ) {
+3025:                         return {
+3026:                             "num": tempNum,
+3027:                             "itm_det": {
+3028:                                 "txval": cnvt2Nm(inv['Taxable Value']),
+3029:                                 "rt": inv['Rate'],
+3030:                                 "camt": (invType === 'SEWOP') ? 0 : (parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2))),
+3031:                                 "samt": (invType === 'SEWOP') ? 0 : (parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2))),
+3032:                                 "csamt": (!inv['Cess Amount'] || inv['Cess Amount'] == '') ? 0 : parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3033:                             }
+3034:                         };
+3035:                     } else {
+3036:                         return {
+3037:                             "num": tempNum,
+3038:                             "itm_det": {
+3039:                                 "txval": cnvt2Nm(inv['Taxable Value']),
+3040:                                 "rt": inv['Rate'],
+3041:                                 "iamt": (invType === 'SEWOP') ? 0 : (parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2))),
+3042:                                 "csamt": (!inv['Cess Amount'] || inv['Cess Amount'] == '' || invType === 'SEWOP') ? 0 : parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3043:                             }
+3044:                         };
+3045:                     }
+3046:                 }
+3047:                 break;
+3048:             case 'b2cl':
+3049:             case 'b2cla':
+3050:                 rtFn = function (i, inv) {
+3051:                     var tempNum; // to read hidden num from excel
+3052:                     if (inv.hasOwnProperty('Mandatory Unique Num Identifier(Please DO NOT Update/Delete)'))
+3053:                         tempNum = parseInt(inv['Mandatory Unique Num Identifier(Please DO NOT Update/Delete)']);
+3054:                     else
+3055:                         tempNum = inv['Rate'] * 100 + 1; // now minimum 0 is required
+3056:                     var pos = '';
+3057:                     if (iSec == 'b2cl') {
+3058:                         pos = inv['Place Of Supply'].substring(0, 2);
+3059:                     }
+3060:                     else {
+3061:                         pos = inv['Original Place Of Supply'].substring(0, 2)
+3062:                     }
+3064:                     var diffFactor = 1.00;
+3065:                     if (inv.hasOwnProperty('Applicable % of Tax Rate'))
+3066:                         diffFactor = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+3068:                     if (dashGstin == pos && !isSEZ) {
+3069:                         return {
+3070:                             "num": tempNum,
+3071:                             "itm_det": {
+3072:                                 "txval": cnvt2Nm(inv['Taxable Value']),
+3073:                                 "rt": inv['Rate'],
+3074:                                 "camt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3075:                                 "samt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3076:                                 "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3077:                             }
+3078:                         };
+3079:                     } else {
+3080:                         return {
+3081:                             "num": tempNum,
+3082:                             "itm_det": {
+3083:                                 "txval": cnvt2Nm(inv['Taxable Value']),
+3084:                                 "rt": inv['Rate'],
+3085:                                 "iamt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2)),
+3086:                                 "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3087:                             }
+3088:                         };
+3089:                     }
+3090:                 }
+3091:                 break;
+3092:             case 'cdnr':
+3093:                 rtFn = function (i, inv) {
+3094:                     var ntSplyType = getNoteSupplyType(iSec, inv[trans.LBL_NOTE_SUP_TYP]);
+3095:                     var tempNum; // to read hidden num from excel
+3096:                     if (inv.hasOwnProperty('Mandatory Unique Num Identifier(Please DO NOT Update/Delete)'))
+3097:                         tempNum = parseInt(inv['Mandatory Unique Num Identifier(Please DO NOT Update/Delete)']);
+3098:                     else
+3099:                         tempNum = inv[trans.LBL_Rate] * 100 + 1; // now minimum 0 is required
+3101:                     var diffFactor = 1.00;
+3102:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage))
+3103:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+3104:                     var isIntrastate;
+3105:                     if (inv[trans.LBL_POS_Excel]) {
+3106:                         isIntrastate = ((dashGstin == inv[trans.LBL_POS_Excel].substring(0, 2)) && (ntSplyType == "R" || ntSplyType == "DE")) ? true : false;
+3107:                     }
+3108:                     if (inv[trans.LBL_SUPP_TYP]) {
+3109:                         isIntrastate = (inv[trans.LBL_SUPP_TYP] == 'Intra State') ? true : false;
+3110:                     }
+3112:                     if (isIntrastate && !isSEZ) {
+3113:                         return {
+3114:                             "num": tempNum,
+3115:                             "itm_det": {
+3116:                                 "txval": cnvt2Nm(inv[trans.LBL_Taxable_Value]),
+3117:                                 "rt": inv[trans.LBL_Rate],
+3118:                                 "camt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.005 * diffFactor).toFixed(2))),
+3119:                                 "samt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.005 * diffFactor).toFixed(2))),
+3120:                                 "csamt": (!inv[trans.LBL_Cess_Amount] || ntSplyType === 'SEWOP' || inv[trans.LBL_Cess_Amount] == '') ? 0 : parseFloat((parseFloat(inv[trans.LBL_Cess_Amount]).toFixed(2)))
+3121:                             }
+3122:                         };
+3124:                     } else {
+3125:                         return {
+3126:                             "num": tempNum,
+3127:                             "itm_det": {
+3128:                                 "txval": cnvt2Nm(inv[trans.LBL_Taxable_Value]),
+3129:                                 "rt": inv[trans.LBL_Rate],
+3130:                                 "iamt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.01 * diffFactor).toFixed(2))),
+3131:                                 "csamt": (!inv[trans.LBL_Cess_Amount] || ntSplyType === 'SEWOP' || inv[trans.LBL_Cess_Amount] == '') ? 0 : parseFloat((parseFloat(inv[trans.LBL_Cess_Amount]).toFixed(2)))
+3132:                             }
+3133:                         };
+3134:                     }
+3135:                 }
+3136:                 break;
+3137:             case 'cdnra':
+3138:                 rtFn = function (i, inv) {
+3139:                     var ntSplyType = getNoteSupplyType(iSec, inv[trans.LBL_NOTE_SUP_TYP]);
+3140:                     var tempNum; // to read hidden num from excel
+3141:                     if (inv.hasOwnProperty('Mandatory Unique Num Identifier(Please DO NOT Update/Delete)'))
+3142:                         tempNum = parseInt(inv['Mandatory Unique Num Identifier(Please DO NOT Update/Delete)']);
+3143:                     else
+3144:                         tempNum = inv[trans.LBL_Rate] * 100 + 1; // now minimum 0 is required
+3146:                     var diffFactor = 1.00;
+3147:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage))
+3148:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+3150:                     var isIntrastate;
+3151:                     if (inv[trans.LBL_POS_Excel]) {
+3152:                         isIntrastate = ((dashGstin == inv[trans.LBL_POS_Excel].substring(0, 2)) && (ntSplyType == "R" || ntSplyType == "DE")) ? true : false;
+3153:                     }
+3154:                     if (inv[trans.LBL_SUPP_TYP]) {
+3155:                         isIntrastate = (inv[trans.LBL_SUPP_TYP] == 'Intra State') ? true : false;
+3156:                     }
+3158:                     if (isIntrastate && !isSEZ) {
+3159:                         return {
+3160:                             "num": tempNum,
+3161:                             "itm_det": {
+3162:                                 "txval": cnvt2Nm(inv[trans.LBL_Taxable_Value]),
+3163:                                 "rt": inv[trans.LBL_Rate],
+3164:                                 "camt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.005 * diffFactor).toFixed(2))),
+3165:                                 "samt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.005 * diffFactor).toFixed(2))),
+3166:                                 "csamt": (!inv[trans.LBL_Cess_Amount] || ntSplyType === 'SEWOP' || inv[trans.LBL_Cess_Amount] == '') ? 0 : parseFloat((parseFloat(inv[trans.LBL_Cess_Amount]).toFixed(2)))
+3167:                             }
+3168:                         };
+3170:                     } else {
+3171:                         return {
+3172:                             "num": tempNum,
+3173:                             "itm_det": {
+3174:                                 "txval": cnvt2Nm(inv[trans.LBL_Taxable_Value]),
+3175:                                 "rt": inv[trans.LBL_Rate],
+3176:                                 "iamt": (ntSplyType === 'SEWOP') ? 0 : (parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.01 * diffFactor).toFixed(2))),
+3177:                                 "csamt": (!inv[trans.LBL_Cess_Amount] || ntSplyType === 'SEWOP' || inv[trans.LBL_Cess_Amount] == '') ? 0 : parseFloat((parseFloat(inv[trans.LBL_Cess_Amount]).toFixed(2)))
+3178:                             }
+3179:                         };
+3180:                     }
+3181:                 }
+3182:                 break;
+3183:             case 'cdnur':
+3184:             case 'cdnura':
+3185:                 rtFn = function (i, inv) {
+3186:                     var tempNum; // to read hidden num from excel
+3187:                     if (inv.hasOwnProperty('Mandatory Unique Num Identifier(Please DO NOT Update/Delete)'))
+3188:                         tempNum = parseInt(inv['Mandatory Unique Num Identifier(Please DO NOT Update/Delete)']);
+3189:                     else
+3190:                         tempNum = inv[trans.LBL_Rate] * 100 + 1; // now minimum 0 is required
+3192:                     var diffFactor = 1.00;
+3193:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage))
+3194:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+3196:                     return {
+3197:                         "num": tempNum,
+3198:                         "itm_det": {
+3199:                             "txval": cnvt2Nm(inv[trans.LBL_Taxable_Value]),
+3200:                             "rt": inv[trans.LBL_Rate],
+3202:                             "iamt": (inv[trans.LBL_UR_TYPE] == "EXPWOP") ? 0 : parseFloat((inv[trans.LBL_Taxable_Value] * inv[trans.LBL_Rate] * 0.01 * diffFactor).toFixed(2)),
+3204:                             "csamt": (!inv[trans.LBL_Cess_Amount] || inv[trans.LBL_Cess_Amount] == '' || inv[trans.LBL_UR_TYPE] == "EXPWOP") ? 0 : parseFloat((parseFloat(inv[trans.LBL_Cess_Amount]).toFixed(2)))
+3205:                         }
+3206:                     };
+3208:                 }
+3209:                 break;
+3211:             case 'at':
+3212:             case 'ata':
+3213:                 rtFn = function (i, inv) {
+3215:                     var statecd = '';
+3216:                     if (iSec == 'ata') {
+3217:                         statecd = inv['Original Place Of Supply'].substring(0, 2);
+3218:                     } else {
+3219:                         statecd = inv['Place Of Supply'].substring(0, 2);
+3220:                     }
+3222:                     var diffFactor = 1.00;
+3223:                     if (inv.hasOwnProperty('Applicable % of Tax Rate'))
+3224:                         diffFactor = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+3226:                     if (dashGstin == statecd && !isSEZ) {
+3228:                         return {
+3230:                             "rt": inv['Rate'],
+3231:                             "ad_amt": cnvt2Nm(inv['Gross Advance Received']),
+3232:                             "camt": parseFloat((inv['Gross Advance Received'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3233:                             "samt": parseFloat((inv['Gross Advance Received'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3234:                             "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3235:                         }
+3236:                     }
+3237:                     else {
+3238:                         return {
+3240:                             "rt": inv['Rate'],
+3241:                             "ad_amt": cnvt2Nm(inv['Gross Advance Received']),
+3242:                             "iamt": parseFloat((inv['Gross Advance Received'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2)),//inv['CGST Amount'],
+3243:                             "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3244:                         }
+3245:                     }
+3247:                 };
+3248:                 break;
+3250:             case 'atadj':
+3251:             case 'atadja':
+3252:                 rtFn = function (i, inv) {
+3254:                     var statecd = '';
+3255:                     if (iSec == 'atadja') {
+3256:                         statecd = inv['Original Place Of Supply'].substring(0, 2);
+3257:                     } else {
+3258:                         statecd = inv['Place Of Supply'].substring(0, 2);
+3259:                     }
+3261:                     var diffFactor = 1.00;
+3262:                     if (inv.hasOwnProperty('Applicable % of Tax Rate'))
+3263:                         diffFactor = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+3265:                     if (dashGstin == statecd && !isSEZ) {
+3267:                         return {
+3269:                             "rt": inv['Rate'],
+3270:                             "ad_amt": cnvt2Nm(inv['Gross Advance Adjusted']),
+3271:                             "camt": parseFloat((inv['Gross Advance Adjusted'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3272:                             "samt": parseFloat((inv['Gross Advance Adjusted'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3273:                             "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3274:                         }
+3275:                     }
+3276:                     else {
+3277:                         return {
+3279:                             "rt": inv['Rate'],
+3280:                             "ad_amt": cnvt2Nm(inv['Gross Advance Adjusted']),
+3281:                             "iamt": parseFloat((inv['Gross Advance Adjusted'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2)),//inv['CGST Amount'],
+3282:                             "csamt": parseFloat((parseFloat(inv['Cess Amount']).toFixed(2)))
+3283:                         }
+3284:                     }
+3286:                 };
+3287:                 break;
+3288:             case 'exp':
+3289:             case 'expa':
+3290:                 rtFn = function (i, inv) {
+3292:                     var diffFactor = 1.00;
+3293:                     if (inv.hasOwnProperty(trans.LBL_Diff_Percentage))
+3294:                         diffFactor = (inv[trans.LBL_Diff_Percentage] / 100).toFixed(2);
+3296:                     return {
+3297:                         "txval": cnvt2Nm(inv['Taxable Value']),
+3298:                         "rt": inv['Rate'],
+3299:                         "iamt": (inv["Export Type"] == "WOPAY") ? 0 : parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2)),
+3300:                         "csamt": (inv["Export Type"] == "WOPAY") ? 0 : cnvt2Nm(inv['Cess Amount'])
+3301:                     }
+3303:                 };
+3304:                 break;
+3305:             case 'doc_issue':
+3306:                 rtFn = function (i, inv) {
+3307:                     return {
+3308:                         "num": parseInt(i),
+3309:                         "from": inv['Sr. No. From'].toString(),
+3310:                         "to": inv['Sr. No. To'].toString(),
+3311:                         "totnum": parseFloat(inv['Total Number']),
+3312:                         "cancel": parseFloat(inv['Cancelled']),
+3313:                         "net_issue": parseFloat(inv['Total Number'] - inv['Cancelled'])
+3314:                     }
+3316:                 };
+3317:                 break;
+3318:             case 'b2csa':
+3319:                 rtFn = function (i, inv) {
+3320:                     var statecd = inv['Place Of Supply'].substring(0, 2);
+3322:                     var diffFactor = 1.00;
+3323:                     if (inv.hasOwnProperty('Applicable % of Tax Rate'))
+3324:                         diffFactor = (inv['Applicable % of Tax Rate'] / 100).toFixed(2);
+3326:                     if (dashGstin == statecd && !isSEZ) {
+3328:                         return {
+3330:                             "rt": inv['Rate'],
+3331:                             "txval": cnvt2Nm(inv['Taxable Value']),
+3332:                             "camt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3333:                             "samt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.005 * diffFactor).toFixed(2)),
+3334:                             "csamt": cnvt2Nm(inv['Cess Amount'])
+3335:                         }
+3336:                     }
+3337:                     else {
+3338:                         return {
+3340:                             "rt": inv['Rate'],
+3341:                             "txval": cnvt2Nm(inv['Taxable Value']),
+3342:                             "iamt": parseFloat((inv['Taxable Value'] * inv['Rate'] * 0.01 * diffFactor).toFixed(2)),
+3343:                             "csamt": cnvt2Nm(inv['Cess Amount'])
+3344:                         }
+3345:                     }
+3347:                 };
+3348:                 break;
+
+## validatePOSwithURType, validatePOSWithSupStCode, validateNoteSupplyType
+## utility/returnStructure.js:5403-5466
+5403: function validatePOSwithURType(iInv, trans) {
+5404:     if ((iInv[trans.LBL_UR_TYPE] == "EXPWOP") || (iInv[trans.LBL_UR_TYPE] == "EXPWP")) {
+5405:         return (!iInv[trans.LBL_POS_Excel]) ? true : false;
+5406:     }
+5408: }
+5409: //To check for Diff % in case of UR Type 'EXPWP' and 'EXPWOP' CDNUR/RA
+5410: function validateDiffPerwithURType(iInv, trans) {
+5411:     if ((iInv[trans.LBL_UR_TYPE] == "EXPWOP") || (iInv[trans.LBL_UR_TYPE] == "EXPWP")) {
+5412:         return (!iInv[trans.LBL_Diff_Percentage] || iInv[trans.LBL_Diff_Percentage] == 100.00) ? true : false;
+5413:     }
+5415: }
+5416: //To check if supplier state code and POS are same
+5417: function validatePOSWithSupStCode(iInv, trans, supplier_gstin) {
+5418:     let supStCode = supplier_gstin.substring(0, 2); // get supplier state code from supplier gstin
+5419:     if ((iInv[trans.LBL_UR_TYPE] !== "EXPWOP") && (iInv[trans.LBL_UR_TYPE] !== "EXPWP")) {
+5420:         if ((iInv[trans.LBL_POS_Excel] != null) || (iInv[trans.LBL_POS_Excel] != undefined)) {
+5421:             return ((iInv[trans.LBL_POS_Excel].substring(0, 2)) !== supStCode) ? true : false;
+5422:         }
+5423:     }
+5424:     else {
+5425:         return true;
+5426:     }
+5427: }
+5428: //To check all negative or all positive for Supeco and Supecoa
+5429: function validateAllNegorAllPosPattern(suppval, igst, cgst, sgst, cess) {
+5430:     var isValid = true;
+5431:         if(suppval > 0 && (igst < 0 || cgst < 0 || sgst < 0 || cess < 0)){
+5432:             //$scope.createAlert("Error", "Error! Tax value should be either positive or negative as per the net value of supplies.", function(){});
+5433:             isValid = false;
+5434:         } else if (suppval < 0 && (igst > 0 || cgst > 0 || sgst > 0 || cess > 0)){
+5435:             isValid = false;
+5436:         } else if (!validateCgstSgstEqual(cgst,sgst)){
+5437:             isValid = false;
+5438:         }
+5440:     return isValid;
+5441: }
+5443: function validateCgstSgstEqual(cgst,sgst) {
+5444:     var isValid = true;
+5445:         if ( cgst != sgst){
+5446:             isValid = false;
+5447:         }
+5448:     return isValid;
+5449: }
+5450: //To check if note supply type is valid
+5451: function validateNoteSupplyType(iInv, trans, iSecId) {
+5452:     let evaluateType;
+5453:     if (iSecId == 'cdnr' || iSecId == 'cdnra')
+5454:         evaluateType = getNoteSupplyType(iSecId, iInv[trans.LBL_NT_SPLY_TY]);
+5455:     else if (iSecId == 'ecomb2b' || iSecId == 'ecomurp2b' || iSecId == 'ecomab2b' || iSecId == 'ecomaurp2b')
+5456:         evaluateType = getInvType(iSecId, iInv[trans.LBL_DOC_TYP]);
+5457:     else
+5458:         evaluateType = getInvType(iSecId, iInv[trans.LBL_INVOICE_TYPE]);
+5460:     if (evaluateType == "CBW")
+5461:         return (iInv[trans.LBL_RECHRG] == "Y") ? true : false;
+5462:     else if (evaluateType == "DE")
+5463:         return (iInv[trans.LBL_RECHRG] == "Y") ? false : true;
+5464:     else
+5465:         return true;
+5466: }
+
+## validateExcelMandatoryFields, GSTR-1, 'b2b' to 'hsn': what a row is refused for
+## utility/returnStructure.js:5468-5992
+5468: function validateExcelMandatoryFields(iInv, iSecId, iForm, supplier_gstin, myRegExObj) {
+5469:     var isPttnMthced = false;
+5470:     if (iForm == "GSTR1") {
+5471:         switch (iSecId) {
+5472:             case 'b2b':
+5473:                 var isInvTypeValid = validateNoteSupplyType(iInv, trans, iSecId);
+5474:                 if (!iInv['Reverse Charge']) {
+5475:                     iInv['Reverse Charge'] = 'N';
+5476:                 }
+5477:                 if (!iInv['Applicable % of Tax Rate']) {
+5478:                     iInv['Applicable % of Tax Rate'] = 100;
+5479:                 }
+5480:                 if (iInv['Invoice Type'] != 'Regular B2B' && (iInv['E-Commerce GSTIN'])) {
+5481:                     isPttnMthced = false;
+5482:                 } else {
+5483:                     isPttnMthced = (validatePattern(iInv['Invoice date'], true, null) &&
+5484:                         isValidDateFormat(iInv['Invoice date']) &&
+5485:                         validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5486:                         validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5487:                         validatePattern(iInv['Invoice Type'], true, null) &&
+5488:                         validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5489:                         validatePattern(iInv['Reverse Charge'], true, /^(Y|N)$/) &&
+5490:                         validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5491:                         validateGSTIN(iInv['GSTIN/UIN of Recipient'], iForm) &&
+5492:                         validatePattern(iInv['GSTIN/UIN of Recipient'], true, null) &&
+5493:                         validatePattern(iInv['Receiver Name'], false, /^[a-zA-Z0-9\_&'\-\.\/\,()?@!#%$~*;+= ]{1,99}$/) &&
+5494:                         validatePattern(iInv['Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5495:                         ((Number(iInv['Invoice Number']) != 0) ? true : false) &&
+5496:                         (iInv['E-Commerce GSTIN'] == '' || iInv['E-Commerce GSTIN'] == null) &&
+5497:                         validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5498:                         validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5499:                         isInvTypeValid
+5500:                     );
+5501:                 }
+5502:                 break;
+5503:             case 'b2ba':
+5504:                 var isInvTypeValid = validateNoteSupplyType(iInv, trans, iSecId);
+5505:                 if (!iInv['Reverse Charge']) {
+5506:                     iInv['Reverse Charge'] = 'N';
+5507:                 }
+5508:                 if (!iInv['Applicable % of Tax Rate']) {
+5509:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5510:                 }
+5511:                 isPttnMthced = (validateGSTIN(iInv['GSTIN/UIN of Recipient'], iForm) &&
+5512:                     validatePattern(iInv['GSTIN/UIN of Recipient'], true, null) &&
+5513:                     validatePattern(iInv['Receiver Name'], false, /^[a-zA-Z0-9\_&'\-\.\/\,()?@!#%$~*;+= ]{1,99}$/) &&
+5514:                     validatePattern(iInv['Original Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5515:                     ((Number(iInv['Original Invoice Number']) != 0) ? true : false) &&
+5516:                     ((Number(iInv['Revised Invoice Number']) != 0) ? true : false) &&
+5517:                     validatePattern(iInv['Revised Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5518:                     validatePattern(iInv['Revised Invoice date'], true, null) &&
+5519:                     validatePattern(iInv['Original Invoice date'], true, null) &&
+5520:                     isValidDateFormat(iInv['Revised Invoice date']) &&
+5521:                     isValidDateFormat(iInv['Original Invoice date']) &&
+5522:                     validatePattern(iInv['Reverse Charge'], true, /^(Y|N)$/) &&
+5523:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5524:                     validatePattern(iInv['Invoice Value'], true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5525:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5526:                     validatePattern(iInv['Invoice Type'], true, null) &&
+5527:                     validatePattern(iInv['Taxable Value'], true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5528:                     (iInv['E-Commerce GSTIN'] == '' || iInv['E-Commerce GSTIN'] == null) &&
+5529:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5530:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5531:                     isInvTypeValid
+5532:                 );
+5533:                 break;
+5534:             case 'b2cl':
+5535:                 if (!iInv['Applicable % of Tax Rate']) {
+5536:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5537:                 }
+5538:                 isPttnMthced = (
+5539:                     validatePattern(iInv['Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5540:                     ((Number(iInv['Invoice Number']) != 0) ? true : false) &&
+5541:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5542:                     validatePattern(iInv['Invoice date'], true, null) &&
+5543:                     isValidDateFormat(iInv['Invoice date']) &&
+5544:                     validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5545:                     //isValidTotalInvValue(iInv['Invoice Value']) &&
+5546:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5547:                     validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5548:                     (iInv['E-Commerce GSTIN'] == '' || iInv['E-Commerce GSTIN'] == null) &&
+5549:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5550:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/)
+5551:                 );
+5552:                 break;
+5553:             case 'b2cla':
+5554:                 if (!iInv['Applicable % of Tax Rate']) {
+5555:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5556:                 }
+5557:                 isPttnMthced = (
+5558:                     validatePattern(iInv['Original Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5559:                     validatePattern(iInv['Revised Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5560:                     ((Number(iInv['Original Invoice Number']) != 0) ? true : false) &&
+5561:                     ((Number(iInv['Revised Invoice Number']) != 0) ? true : false) &&
+5562:                     validatePattern(iInv['Original Place Of Supply'], true, null, true) &&
+5563:                     validatePattern(iInv['Revised Invoice date'], true, null) &&
+5565:                     validatePattern(iInv['Original Invoice date'], true, null) &&
+5566:                     isValidDateFormat(iInv['Original Invoice date']) &&
+5567:                     isValidDateFormat(iInv['Revised Invoice date']) &&
+5568:                     validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5569:                     //isValidTotalInvValue(iInv['Invoice Value']) &&
+5570:                     validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5571:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5572:                     (iInv['E-Commerce GSTIN'] == '' || iInv['E-Commerce GSTIN'] == null) &&
+5573:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5574:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/)
+5575:                 );
+5576:                 break;
+5577:             case 'b2cs':
+5578:                 if (!iInv['Applicable % of Tax Rate']) {
+5579:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5580:                 }
+5581:                 var isRequired = (iInv['Type'] && iInv['Type'] == "E") ? true : false,
+5582:                     isERecord = false;
+5584:                 if (isRequired) {
+5585:                     isERecord = validatePattern(iInv['E-Commerce GSTIN'], isRequired, /[0-9]{2}[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}[1-9A-Za-z]{1}[C]{1}[0-9a-zA-Z]{1}/);
+5587:                 }
+5588:                 else {
+5590:                     if (!(iInv['E-Commerce GSTIN'])) {
+5591:                         isERecord = true;
+5592:                     }
+5593:                 }
+5595:                 isPttnMthced = (
+5596:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5597:                     validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5598:                     validatePattern(iInv['Type'], true, /^(OE)$/) && isERecord &&
+5599:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5600:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5601:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\-?(\d{0,11})(\.\d{0,2})?)$/)
+5602:                 );
+5604:                 break;
+5605:             case 'b2csa':
+5606:                 if (!iInv['Applicable % of Tax Rate']) {
+5607:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5608:                 }
+5609:                 var isRequired = (iInv['Type'] && iInv['Type'] == "E") ? true : false,
+5610:                     isERecord = false;
+5612:                 if (isRequired) {
+5613:                     isERecord = validatePattern(iInv['E-Commerce GSTIN'], isRequired, /[0-9]{2}[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}[1-9A-Za-z]{1}[C]{1}[0-9a-zA-Z]{1}/);
+5615:                 }
+5616:                 else {
+5618:                     if (!(iInv['E-Commerce GSTIN'])) {
+5619:                         isERecord = true;
+5620:                     }
+5621:                 }
+5623:                 isPttnMthced = (
+5624:                     validatePattern(iInv['Financial Year'], true, yearPattern) &&
+5625:                     validatePattern(iInv['Original Month'], true, monthPattern) &&
+5626:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5627:                     validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5628:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5629:                     validatePattern(iInv['Type'], true, /^(OE)$/) &&
+5630:                     isERecord &&
+5631:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5632:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\-?(\d{0,11})(\.\d{0,2})?)$/)
+5633:                 );
+5634:                 break;
+5635:             case 'cdnr':
+5636:                 var isNtsplyValid = validateNoteSupplyType(iInv, trans, iSecId);
+5637:                 if (!iInv[trans.LBL_Diff_Percentage]) {
+5638:                     iInv[trans.LBL_Diff_Percentage] = 100.00;
+5639:                 }
+5640:                 if (!iInv[trans.LBL_Cess_Amount]) {
+5641:                     iInv[trans.LBL_Cess_Amount] = 0;
+5642:                 }
+5643:                 isPttnMthced = (
+5644:                     isValidDateFormat(iInv[trans.LBL_DEBIT_CREDIT_NOTE_DATE]) &&
+5645:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Taxable_Value]), true, myRegExObj.taxableVal) &&
+5646:                     validatePattern(iInv[trans.LBL_NOTE_TYP], true, myRegExObj.noteType) &&
+5647:                     validateGSTIN(iInv[trans.LBL_GSTIN_UIN_RECIPIENT], iForm) &&
+5648:                     validatePattern(iInv[trans.LBL_GSTIN_UIN_RECIPIENT], true, null) &&
+5649:                     validatePattern(iInv[trans.LBL_RECEIVER_NAME], false, myRegExObj.tName) &&
+5650:                     ((Number(iInv[trans.LBL_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5651:                     validatePattern(iInv[trans.LBL_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5652:                     validatePattern(iInv[trans.LBL_Diff_Percentage], true, myRegExObj.diffPercentage) &&
+5653:                     validatePattern(iInv[trans.LBL_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5654:                     validatePattern(iInv[trans.LBL_POS_Excel], true, null, true) &&
+5655:                     validatePattern(cnvt2Nm(iInv[trans.LBL_NOTE_VAL_Excel]), true, myRegExObj.InvNoteValue) &&
+5656:                     ((Number(iInv[trans.LBL_NOTE_VAL_Excel]) >= 0) ? true : false) &&
+5657:                     ((Number(iInv[trans.LBL_Taxable_Value]) > 0) ? true : false) &&
+5658:                     ((Number(iInv[trans.LBL_Cess_Amount]) >= 0) ? true : false) &&
+5659:                     validatePattern(iInv[trans.LBL_Rate], true, myRegExObj.rates) &&
+5660:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Cess_Amount]), false, myRegExObj.cessAmount) &&
+5661:                     validatePattern(iInv[trans.LBL_RECHRG], true, myRegExObj.reverseChrge) &&
+5662:                     validatePattern(iInv[trans.LBL_NT_SPLY_TY], true, null) &&
+5663:                     isNtsplyValid
+5664:                 );
+5665:                 break;
+5666:             case 'cdnur':
+5667:                 if (!iInv[trans.LBL_Diff_Percentage]) {
+5668:                     iInv[trans.LBL_Diff_Percentage] = 100.00;
+5669:                 }
+5670:                 if (!iInv[trans.LBL_Cess_Amount]) {
+5671:                     iInv[trans.LBL_Cess_Amount] = 0;
+5672:                 }
+5673:                 var isRequired = false;
+5674:                 var isValidPosStCd = validatePOSWithSupStCode(iInv, trans, supplier_gstin);
+5675:                 if ((iInv[trans.LBL_UR_TYPE] == "EXPWOP") || (iInv[trans.LBL_UR_TYPE] == "EXPWP")) {
+5676:                     if (!iInv[trans.LBL_POS_Excel] && iInv[trans.LBL_Diff_Percentage] == 100.00)
+5677:                         isRequired = true;
+5678:                 } else {
+5679:                     isRequired = validatePattern(iInv[trans.LBL_POS_Excel], true, null, true)
+5680:                 }
+5681:                 isPttnMthced = (
+5682:                     isValidDateFormat(iInv[trans.LBL_DEBIT_CREDIT_NOTE_DATE]) &&
+5683:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Taxable_Value]), true, myRegExObj.taxableVal) &&
+5684:                     validatePattern(iInv[trans.LBL_NOTE_TYP], true, myRegExObj.noteType) &&
+5685:                     validatePattern(iInv[trans.LBL_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5686:                     ((Number(iInv[trans.LBL_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5687:                     validatePattern(iInv[trans.LBL_Diff_Percentage], true, myRegExObj.diffPercentage) &&
+5688:                     validatePattern(iInv[trans.LBL_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5689:                     validatePattern(cnvt2Nm(iInv[trans.LBL_NOTE_VAL_Excel]), true, myRegExObj.InvNoteValue) &&
+5690:                     ((Number(iInv[trans.LBL_NOTE_VAL_Excel]) >= 0) ? true : false) &&
+5691:                     ((Number(iInv[trans.LBL_Taxable_Value]) > 0) ? true : false) &&
+5692:                     ((Number(iInv[trans.LBL_Cess_Amount]) >= 0) ? true : false) &&
+5693:                     validatePattern(iInv[trans.LBL_UR_TYPE], true, myRegExObj.urType) &&
+5694:                     isRequired &&
+5695:                     validatePattern(iInv[trans.LBL_Rate], true, myRegExObj.rates) &&
+5696:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Cess_Amount]), false, myRegExObj.cessAmount) &&
+5697:                     isValidPosStCd
+5698:                 );
+5699:                 break;
+5700:             case 'cdnra':
+5701:                 var isNtsplyValid = validateNoteSupplyType(iInv, trans, iSecId);
+5702:                 if (!iInv[trans.LBL_Diff_Percentage]) {
+5703:                     iInv[trans.LBL_Diff_Percentage] = 100.00;
+5704:                 }
+5705:                 if (!iInv[trans.LBL_Cess_Amount]) {
+5706:                     iInv[trans.LBL_Cess_Amount] = 0;
+5707:                 }
+5708:                 isPttnMthced = (
+5709:                     isValidDateFormat(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE]) &&
+5710:                     isValidDateFormat(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE]) &&
+5711:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Taxable_Value]), true, myRegExObj.taxableVal) &&
+5712:                     validatePattern(iInv[trans.LBL_NOTE_TYP], true, myRegExObj.noteType) &&
+5713:                     validateGSTIN(iInv[trans.LBL_GSTIN_UIN_RECIPIENT], iForm) &&
+5714:                     validatePattern(iInv[trans.LBL_Diff_Percentage], true, myRegExObj.diffPercentage) &&
+5715:                     validatePattern(iInv[trans.LBL_GSTIN_UIN_RECIPIENT], true, null) &&
+5716:                     ((Number(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5717:                     ((Number(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5718:                     validatePattern(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5719:                     validatePattern(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5720:                     validatePattern(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5721:                     validatePattern(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5722:                     validatePattern(iInv[trans.LBL_POS_Excel], true, null, true) &&
+5723:                     validatePattern(cnvt2Nm(iInv[trans.LBL_NOTE_VAL_Excel]), true, myRegExObj.InvNoteValue) &&
+5724:                     ((Number(iInv[trans.LBL_NOTE_VAL_Excel]) >= 0) ? true : false) &&
+5725:                     ((Number(iInv[trans.LBL_Taxable_Value]) > 0) ? true : false) &&
+5726:                     ((Number(iInv[trans.LBL_Cess_Amount]) >= 0) ? true : false) &&
+5727:                     validatePattern(iInv[trans.LBL_Rate], true, myRegExObj.rates) &&
+5728:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Cess_Amount]), false, myRegExObj.cessAmount) &&
+5729:                     validatePattern(iInv[trans.LBL_RECHRG], true, myRegExObj.reverseChrge) &&
+5730:                     validatePattern(iInv[trans.LBL_NT_SPLY_TY], true, null) &&
+5731:                     isNtsplyValid
+5732:                 );
+5733:                 break;
+5734:             case 'cdnura':
+5735:                 if (!iInv[trans.LBL_Diff_Percentage]) {
+5736:                     iInv[trans.LBL_Diff_Percentage] = 100.00;
+5737:                 }
+5738:                 if (!iInv[trans.LBL_Cess_Amount]) {
+5739:                     iInv[trans.LBL_Cess_Amount] = 0;
+5740:                 }
+5741:                 var isRequired = false;
+5742:                 var isValidPosStCd = validatePOSWithSupStCode(iInv, trans, supplier_gstin);
+5743:                 if ((iInv[trans.LBL_UR_TYPE] == "EXPWOP") || (iInv[trans.LBL_UR_TYPE] == "EXPWP")) {
+5744:                     if (!iInv[trans.LBL_POS_Excel] && iInv[trans.LBL_Diff_Percentage] == 100.00)
+5745:                         isRequired = true;
+5746:                 } else {
+5747:                     isRequired = validatePattern(iInv[trans.LBL_POS_Excel], true, null, true)
+5748:                 }
+5749:                 isPttnMthced = (
+5750:                     isValidDateFormat(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE]) &&
+5751:                     isValidDateFormat(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE]) &&
+5752:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Taxable_Value]), true, myRegExObj.taxableVal) &&
+5753:                     validatePattern(iInv[trans.LBL_NOTE_TYP], true, myRegExObj.noteType) &&
+5754:                     ((Number(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5755:                     ((Number(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO]) != 0) ? true : false) &&
+5756:                     validatePattern(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5757:                     validatePattern(iInv[trans.LBL_ORIGINAL_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5758:                     validatePattern(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_NO], true, myRegExObj.InvNoteNumber) &&
+5759:                     validatePattern(iInv[trans.LBL_REVISED_DEBIT_CREDIT_NOTE_DATE], true, null) &&
+5760:                     validatePattern(cnvt2Nm(iInv[trans.LBL_NOTE_VAL_Excel]), true, myRegExObj.InvNoteValue) &&
+5761:                     ((Number(iInv[trans.LBL_NOTE_VAL_Excel]) >= 0) ? true : false) &&
+5762:                     ((Number(iInv[trans.LBL_Taxable_Value]) > 0) ? true : false) &&
+5763:                     ((Number(iInv[trans.LBL_Cess_Amount]) >= 0) ? true : false) &&
+5764:                     validatePattern(iInv[trans.LBL_Diff_Percentage], true, myRegExObj.diffPercentage) &&
+5765:                     validatePattern(iInv[trans.LBL_UR_TYPE], true, myRegExObj.urType) &&
+5766:                     isRequired &&
+5767:                     validatePattern(iInv[trans.LBL_Rate], true, myRegExObj.rates) &&
+5768:                     validatePattern(cnvt2Nm(iInv[trans.LBL_Cess_Amount]), false, myRegExObj.cessAmount) &&
+5769:                     isValidPosStCd
+5770:                 );
+5771:                 break;
+5772:             case 'exp':
+5773:                 if (!iInv['Applicable % of Tax Rate']) {
+5774:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5775:                 }
+5776:                 if (iInv['Shipping Bill Number'] || iInv['Shipping Bill Date']) {
+5777:                     isPttnMthced = (validatePattern(iInv['Invoice date'], true, null) &&
+5778:                         isValidDateFormat(iInv['Invoice date']) &&
+5779:                         validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5780:                         validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5781:                         validatePattern(iInv['Export Type'], true, /^(WPAY|WOPAY)$/) &&
+5782:                         validatePattern(iInv['Shipping Bill Number'], true, /^[0-9]{3,7}$/) &&
+5783:                         validatePattern(iInv['Shipping Bill Date'], true, null) &&
+5784:                         isValidDateFormat(iInv['Shipping Bill Date']) &&
+5785:                         validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5786:                         validatePattern(iInv['Port Code'], false, /^[a-zA-Z0-9]{1,6}$/) &&
+5787:                         validatePattern(iInv['Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5788:                         ((Number(iInv['Invoice Number']) != 0) ? true : false) &&
+5789:                         validatePattern(iInv['Rate'], true, myRegExObj.rates)
+5790:                     );
+5791:                 }
+5792:                 else {
+5793:                     isPttnMthced = (validatePattern(iInv['Invoice date'], true, null) &&
+5794:                         isValidDateFormat(iInv['Invoice date']) &&
+5795:                         validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5796:                         validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5797:                         validatePattern(iInv['Export Type'], true, /^(WPAY|WOPAY)$/) &&
+5798:                         validatePattern(iInv['Shipping Bill Number'], false, /^[0-9]{3,7}$/) &&
+5799:                         validatePattern(iInv['Shipping Bill Date'], false, null) &&
+5800:                         validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5801:                         validatePattern(iInv['Port Code'], false, /^[a-zA-Z0-9]{1,6}$/) &&
+5802:                         validatePattern(iInv['Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5803:                         ((Number(iInv['Invoice Number']) != 0) ? true : false) &&
+5804:                         validatePattern(iInv['Rate'], true, myRegExObj.rates)
+5805:                     );
+5806:                 }
+5808:                 break;
+5809:             case 'expa':
+5810:                 if (!iInv['Applicable % of Tax Rate']) {
+5811:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5812:                 }
+5813:                 if (iInv['Shipping Bill Number'] || iInv['Shipping Bill Date']) {
+5814:                     isPttnMthced = (validatePattern(iInv['Original Invoice date'], true, null) &&
+5815:                         isValidDateFormat(iInv['Original Invoice date']) &&
+5816:                         validatePattern(iInv['Revised Invoice date'], true, null) &&
+5817:                         isValidDateFormat(iInv['Revised Invoice date']) &&
+5818:                         validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5819:                         validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5820:                         validatePattern(iInv['Export Type'], true, /^(WPAY|WOPAY)$/) &&
+5821:                         validatePattern(iInv['Shipping Bill Number'], true, /^[0-9]{3,7}$/) &&
+5822:                         validatePattern(iInv['Shipping Bill Date'], true, null) &&
+5823:                         isValidDateFormat(iInv['Shipping Bill Date']) &&
+5824:                         validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5825:                         validatePattern(iInv['Port Code'], false, /^[a-zA-Z0-9]{1,6}$/) &&
+5826:                         validatePattern(iInv['Original Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5827:                         ((Number(iInv['Original Invoice Number']) != 0) ? true : false) &&
+5828:                         ((Number(iInv['Revised Invoice Number']) != 0) ? true : false) &&
+5829:                         validatePattern(iInv['Revised Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5830:                         validatePattern(iInv['Rate'], true, myRegExObj.rates)
+5831:                     );
+5832:                 }
+5833:                 else {
+5834:                     isPttnMthced = (validatePattern(iInv['Original Invoice date'], true, null) &&
+5835:                         isValidDateFormat(iInv['Original Invoice date']) &&
+5836:                         validatePattern(iInv['Revised Invoice date'], true, null) &&
+5837:                         isValidDateFormat(iInv['Revised Invoice date']) &&
+5838:                         validatePattern(cnvt2Nm(iInv['Invoice Value']), true, /^(\d{0,13})(\.\d{0,2})?$/) &&
+5839:                         validatePattern(cnvt2Nm(iInv['Taxable Value']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5840:                         validatePattern(iInv['Export Type'], true, /^(WPAY|WOPAY)$/) &&
+5841:                         validatePattern(iInv['Shipping Bill Number'], false, /^[0-9]{3,7}$/) &&
+5842:                         validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5843:                         validatePattern(iInv['Shipping Bill Date'], false, null) &&
+5844:                         validatePattern(iInv['Port Code'], false, /^[a-zA-Z0-9]{1,6}$/) &&
+5845:                         validatePattern(iInv['Original Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5846:                         validatePattern(iInv['Revised Invoice Number'], true, /^[a-zA-Z0-9-\/]{1,16}$/) &&
+5847:                         ((Number(iInv['Original Invoice Number']) != 0) ? true : false) &&
+5848:                         ((Number(iInv['Revised Invoice Number']) != 0) ? true : false) &&
+5849:                         validatePattern(iInv['Rate'], true, myRegExObj.rates)
+5850:                     );
+5851:                 }
+5852:                 break;
+5853:             case 'at':
+5854:                 if (!iInv['Applicable % of Tax Rate']) {
+5855:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5856:                 }
+5857:                 if (!iInv['Cess Amount']) {
+5858:                     iInv['Cess Amount'] = 0;
+5859:                 }
+5860:                 isPttnMthced = (
+5861:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5862:                     validatePattern(cnvt2Nm(iInv['Gross Advance Received']), true, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5863:                     ((Number(iInv['Gross Advance Received']) != 0) ? true : false) &&
+5864:                     ((((Number(iInv['Gross Advance Received']) < 0) && ((Number(iInv['Cess Amount']) == 0) || (Number(iInv['Cess Amount']) < 0))) ? true : false) ||
+5865:                         (((Number(iInv['Gross Advance Received']) > 0) && ((Number(iInv['Cess Amount']) == 0) || (Number(iInv['Cess Amount']) > 0))) ? true : false)) &&
+5866:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5867:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5868:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\-?(\d{0,11})(\.\d{0,2})?)$/)
+5869:                 );
+5870:                 break;
+5871:             case 'ata':
+5872:                 if (!iInv['Applicable % of Tax Rate']) {
+5873:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5874:                 }
+5875:                 if (!iInv['Cess Amount']) {
+5876:                     iInv['Cess Amount'] = 0;
+5877:                 }
+5878:                 isPttnMthced = (
+5879:                     validatePattern(iInv['Financial Year'], true, yearPattern) &&
+5880:                     validatePattern(iInv['Original Month'], true, monthPattern) &&
+5881:                     validatePattern(iInv['Original Place Of Supply'], true, null, true) &&
+5882:                     validatePattern(iInv['Gross Advance Received'], true, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5883:                     ((Number(iInv['Gross Advance Received']) != 0) ? true : false) &&
+5884:                     ((((Number(iInv['Gross Advance Received']) < 0) && ((Number(iInv['Cess Amount']) == 0) || (Number(iInv['Cess Amount']) < 0))) ? true : false) ||
+5885:                         (((Number(iInv['Gross Advance Received']) > 0) && ((Number(iInv['Cess Amount']) == 0) || (Number(iInv['Cess Amount']) > 0))) ? true : false)) &&
+5886:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5887:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5888:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\-?(\d{0,11})(\.\d{0,2})?)$/)
+5889:                 );
+5890:                 break;
+5891:             case 'atadj':
+5892:                 if (!iInv['Applicable % of Tax Rate']) {
+5893:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5894:                 }
+5895:                 isPttnMthced = (
+5896:                     validatePattern(iInv['Place Of Supply'], true, null, true) &&
+5897:                     validatePattern(cnvt2Nm(iInv['Gross Advance Adjusted']), true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5898:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5899:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5900:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/)
+5901:                 );
+5902:                 break;
+5903:             case 'atadja':
+5904:                 if (!iInv['Applicable % of Tax Rate']) {
+5905:                     iInv['Applicable % of Tax Rate'] = 100.00;
+5906:                 }
+5907:                 isPttnMthced = (
+5908:                     validatePattern(iInv['Financial Year'], true, yearPattern) &&
+5909:                     validatePattern(iInv['Original Month'], true, monthPattern) &&
+5910:                     validatePattern(iInv['Original Place Of Supply'], true, null, true) &&
+5911:                     validatePattern(iInv['Gross Advance Adjusted'], true, /^(\d{0,11})(\.\d{0,2})?$/) &&
+5912:                     validatePattern(iInv['Applicable % of Tax Rate'], true, /^(100|65)$/) &&
+5913:                     validatePattern(iInv['Rate'], true, myRegExObj.rates) &&
+5914:                     validatePattern(cnvt2Nm(iInv['Cess Amount']), false, /^(\d{0,11})(\.\d{0,2})?$/)
+5915:                 );
+5916:                 break;
+5917:             case 'hsn':
+5918:                 var descRegexPattern = new RegExp("^[ A-Za-z0-9_@./&-]{0,30}$", "gi");
+5919:                 var hsnRegexPattern = new RegExp("^[0-9]{2,8}$", "gi");
+5920:                 var isHSNReq = true, isDescrReq = true;
+5921:                 var isITAmt = true, isSTUTAmt = true, isCTAmt = true;
+5922:                 var isTotatlValueReqd = true, isRateReqd = false;
+5924:                 if (iInv['Integrated Tax Amount']) {
+5925:                     isSTUTAmt = false; isCTAmt = false;
+5927:                 } else if (iInv['Central Tax Amount'] && iInv['State/UT Tax Amount']) {
+5928:                     isITAmt = false;
+5929:                 }
+5930:                 if (iInv['HSN']) {
+5931:                     isDescrReq = false;
+5932:                 }
+5933:                 else if (iInv['Description']) {
+5934:                     isHSNReq = false;
+5935:                 }
+5937:                 if (iInv['UQC'] && iInv['UQC'] != "NA")
+5938:                     iInv['UQC'] = (iInv['UQC']).trim()
+5940:                 if (!isCurrentPeriodBeforeAATOCheck(newHSNStartDateConstant, thisShareData.monthSelected.value)) {
+5941:                     isHSNReq = true;
+5942:                     isDescrReq = true;
+5943:                     descRegexPattern = new RegExp("^[^]{1,}$", "gi");
+5944:                     hsnRegexPattern = new RegExp("^[0-9]{2,8}$", "gi");
+5945:                     isTotatlValueReqd = false;
+5946:                     isRateReqd = true;
+5947:                     if (thisShareData.disableHSNRestrictions) {
+5948:                         isDescrReq = false;
+5949:                     }
+5950:                     if (thisShareData.disableAATOLengthCheck) {
+5951:                         hsnRegexPattern = new RegExp("^[0-9]{4,8}$", "gi");
+5952:                     }
+5953:                     else {
+5954:                         if (thisShareData.aatoGreaterThan5CR) {
+5955:                             hsnRegexPattern = new RegExp("^[0-9]{6,8}$", "gi");
+5956:                         }
+5958:                         else {
+5959:                             hsnRegexPattern = new RegExp("^[0-9]{4,8}$", "gi");
+5960:                         }
+5961:                     }
+5963:                     isPttnMthced = (
+5964:                         validatePattern(iInv['HSN'], isHSNReq, hsnRegexPattern) &&
+5965:                         validatePattern(iInv['Description'], isDescrReq, descRegexPattern) &&
+5966:                         validatePattern(iInv['UQC'], true, /^[a-zA-Z -]*$/) &&
+5967:                         validatePattern(cnvt2Nm(iInv['Total Quantity']), true, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) && // &&
+5968:                         validatePattern(Math.abs(cnvt2Nm(iInv['Taxable Value'])), true, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+5969:                         validatePattern(iInv['Rate'], isRateReqd, /^(0|0.1|0.25|1|1.5|3|5|6|7.5|12|18|28|40)$/) && //RateValidationInReturn
+5970:                         validatePattern(Math.abs(cnvt2Nm(iInv['Integrated Tax Amount'])), isITAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+5971:                         validatePattern(Math.abs(cnvt2Nm(iInv['Central Tax Amount'])), isCTAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+5972:                         validatePattern(Math.abs(cnvt2Nm(iInv['State/UT Tax Amount'])), isSTUTAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+5973:                         validatePattern(Math.abs(cnvt2Nm(iInv['Cess Amount'])), false, /^(\-?(\d{0,13})(\.\d{0,2})?)$/)
+5975:                     );
+5976:                 }
+5977:                 else {
+5978:                     isPttnMthced = (
+5979:                         validatePattern(iInv['HSN'], isHSNReq, hsnRegexPattern) &&
+5980:                         validatePattern(iInv['Description'], isDescrReq, descRegexPattern) &&
+5981:                         validatePattern(iInv['UQC'], true, /^[a-zA-Z -]*$/) &&
+5982:                         validatePattern(cnvt2Nm(iInv['Total Quantity']), true, /^(\-?(\d{0,15})(\.\d{0,2})?)$/) && // &&
+5983:                         validatePattern(Math.abs(cnvt2Nm(iInv['Total Value'])), isTotatlValueReqd, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5984:                         validatePattern(Math.abs(cnvt2Nm(iInv['Taxable Value'])), true, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5985:                         validatePattern(Math.abs(cnvt2Nm(iInv['Integrated Tax Amount'])), isITAmt, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5986:                         validatePattern(Math.abs(cnvt2Nm(iInv['Central Tax Amount'])), isCTAmt, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5987:                         validatePattern(Math.abs(cnvt2Nm(iInv['State/UT Tax Amount'])), isSTUTAmt, /^(\-?(\d{0,11})(\.\d{0,2})?)$/) &&
+5988:                         validatePattern(Math.abs(cnvt2Nm(iInv['Cess Amount'])), false, /^(\-?(\d{0,11})(\.\d{0,2})?)$/)
+5990:                     );
+5991:                 }
+5992:                 break;
+
+## validateExcelMandatoryFields, case 'doc_issue'
+## utility/returnStructure.js:6140-6147
+6140:             case 'doc_issue':
+6141:                 isPttnMthced = (validatePattern(iInv['Sr. No. From'], true, /^(?=.{1,16}$)([/\-0]*[a-zA-Z0-9/\-]*[a-zA-Z1-9]+[a-zA-Z0-9/\-]*)$/) &&
+6142:                     validatePattern(iInv['Sr. No. To'], true, /^(?=.{1,16}$)([/\-0]*[a-zA-Z0-9/\-]*[a-zA-Z1-9]+[a-zA-Z0-9/\-]*)$/) &&
+6143:                     validatePattern(iInv['Total Number'], true, /^(\d*)$/) &&
+6144:                     validatePattern(iInv['Cancelled'], true, /^(\d*)$/) &&
+6145:                     (cnvt2Nm(iInv['Total Number']) >= cnvt2Nm(iInv['Cancelled'])) &&
+6146:                     validatePattern(iInv['Nature of Document'], true, /^(Invoices for outward supply|Invoices for inward supply from unregistered person|Revised Invoice|Debit Note|Credit Note|Receipt Voucher|Payment Voucher|Refund Voucher|Delivery Challan for job work|Delivery Challan for supply on approval|Delivery Challan in case of liquid gas|Delivery Challan in case other than by way of supply \(excluding at S no. 9 to 11\))$/));
+6147:                 break;
+
+## regExObj: the patterns named above
+## utility/returnStructure.js:9303-9318
+9303: function regExObj() {
+9304:     return {
+9305:         //added reg-ex by prakash
+9306:         taxableVal: /^(\d{0,11})(\.\d{0,2})?$/,
+9307:         noteType: /^(C|D)$/,
+9308:         InvNoteNumber: /^[a-zA-Z0-9-\/]{1,16}$/,
+9309:         diffPercentage: /^(100|65)$/,
+9310:         InvNoteValue: /^(\d{0,13})(\.\d{0,2})?$/,
+9311:         urType: /^(B2CL|EXPWP|EXPWOP|)$/,
+9312:         rates: /^(0|0.25|0.1|0.10|1|1.5|1.50|3|5|6|7.5|7.50|12|18|28|40)$/,
+9313:         cessAmount: /^(\d{0,11})(\.\d{0,2})?$/,
+9314:         reverseChrge: /^(Y|N)$/,
+9315:         //prakash changes end
+9316:         tmpgstin: /^[a-zA-Z0-9]{6,25}$/,
+9317:         pan: /^[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}$/,
+9318:         tan: /^[a-zA-Z]{4}[0-9]{5}[a-zA-Z]{1}$/,
+
+## The top of the file: no turnover is written where none was given
+## utility/common.js:157-206
+157:   logger.log("info", "entered to formDataFormat")
+158:  //B2B and B2C in hsn
+159:   var HSN_BIFURCATION_START_DATE = "052025";
+160:   var sys_date = new Date();
+161:   var fp = req.body.fp;
+162:   var showHSNTabs = !(moment(exports.getDate(fp), 'DD/MM/YYYY').isBefore(moment(exports.getDate(HSN_BIFURCATION_START_DATE), "DD/MM/YYYY")));
+164:   var version = "GST3.2.4";
+165:   var hash = "hash";
+166:   var gstin = req.body.gstin;
+167:   var form = req.body.form;
+168:   var gt = parseInt(req.body.gt);
+169:   var cur_gt = parseInt(req.body.cur_gt);
+170:   var fp = req.body.fp;
+171:   var fy = req.body.fy;
+172:   var month = req.body.month;
+173:   var crclm_17_3 = req.body.crclm_17_3;
+174:   var formDataFormat;
+175:   if (form == "GSTR1" || form == 'GSTR1A')
+176:   {
+177:     if (!showHSNTabs) {
+178:       if (isNaN(gt))
+179:         {
+180:         logger.log("info", " creating formDataFormat of form without gt :: %s ", form);
+181:         formDataFormat = "{ " + '"gstin":"' + gstin + '",' + '"fp":"' + fp + '",' + '"version":"' + version + '",' + '"hash":"' + hash + '",' + '"b2b" :[' + " " + "]" + ',' + '"b2ba" :[' + "" + "]" + ',' + '"b2cl":[' + "" + "]" + ',' + '"b2cla":[' + "" + "] " + ',' + '"b2cs":[' + " " + "]" + ',' + '"b2csa":[' + " " + "]" + ',' + '"nil":{"inv":[' + "" + "]}" + ',' + '"exp":[' + " " + "] " + ',' + '"expa":[' + " " + "]  " + ',' + '"hsnSac":[' + " " + "]  " + ',' + '"cdnra":[' + " " + "]  " + ',' + '"at":[' + " " + "]  " + ',' + '"ata":[' + " " + "]  " + ',' + '"cdnr":[' + " " + "] " + ',' + '"cdnur":[' + " " + "] " + ',' + '"cdnura":[' + " " + "] " + ',' + '"atadj":[' + " " + "]  " + ',' + '"atadja":[' + " " + "]  " + ',' + '"doc_issue":{"doc_det":[' + " " + "]}" + ',' + '"hsn":{"data":[' + " " + "]}" + ',' + '"supeco":{"clttx":[' + " " + "]" + ',' + '"paytx":[' + " " + "]}" + ',' + '"supecoa":{"clttxa":[' + " " + "]" + ',' + '"paytxa":[' + " " + "]}" + ',' + '"ecom":{"b2b":[' + " " + "]" + ',' + '"b2c":[' + " " + "]" + ',' + '"urp2b":[' + " " + "]" + ',' + '"urp2c":[' + " " + "]}" + ',' + '"ecoma":{"b2ba":[' + " " + "]" + ',' + '"b2ca":[' + " " + "]" + ',' + '"urp2ba":[' + " " + "]" + ',' + '"urp2ca":[' + " " + "]}}"
+182:       }
+183:       else
+184:       {
+185:         logger.log("info", " creating formDataFormat of form :: %s ", form);
+186:         formDataFormat = "{ " + '"gstin":"' + gstin + '",' + '"fp":"' + fp + '",' + '"gt":' + gt + ',' + '"cur_gt":' + cur_gt + ',' + '"version":"' + version + '",' + '"hash":"' + hash + '",' + '"b2b" :[' + " " + "]" + ',' + '"b2ba" :[' + "" + "]" + ',' + '"b2cl":[' + "" + "]" + ',' + '"b2cla":[' + "" + "] " + ',' + '"b2cs":[' + " " + "]" + ',' + '"b2csa":[' + " " + "]" + ',' + '"nil":{"inv":[' + "" + "]}" + ',' + '"exp":[' + " " + "] " + ',' + '"expa":[' + " " + "]  " + ',' + '"hsnSac":[' + " " + "]  " + ',' + '"cdnra":[' + " " + "]  " + ',' + '"at":[' + " " + "]  " + ',' + '"ata":[' + " " + "]  " + ',' + '"cdnr":[' + " " + "] " + ',' + '"cdnur":[' + " " + "] " + ',' + '"cdnura":[' + " " + "] " + ',' + '"atadj":[' + " " + "]  " + ',' + '"atadja":[' + " " + "]  " + ',' + '"doc_issue":{"doc_det":[' + " " + "]}" + ',' + '"hsn":{"data":[' + " " + "]}" + ',' + '"supeco":{"clttx":[' + " " + "]" + ',' + '"paytx":[' + " " + "]}" + ',' + '"supecoa":{"clttxa":[' + " " + "]" + ',' + '"paytxa":[' + " " + "]}" + ',' + '"ecom":{"b2b":[' + " " + "]" + ',' + '"b2c":[' + " " + "]" + ',' + '"urp2b":[' + " " + "]" + ',' + '"urp2c":[' + " " + "]}" + ',' + '"ecoma":{"b2ba":[' + " " + "]" + ',' + '"b2ca":[' + " " + "]" + ',' + '"urp2ba":[' + " " + "]" + ',' + '"urp2ca":[' + " " + "]}	}"
+187:       }
+189:     }
+190:     else
+191:     {
+192:       if (isNaN(gt))
+193:       {
+194:         logger.log("info", " creating formDataFormat of form without gt :: %s ", form);
+195:         formDataFormat = "{ " + '"gstin":"' + gstin + '",' + '"fp":"' + fp + '",' + '"version":"' + version + '",' + '"hash":"' + hash + '",' + '"b2b" :[' + " " + "]" + ',' + '"b2ba" :[' + "" + "]" + ',' + '"b2cl":[' + "" + "]" + ',' + '"b2cla":[' + "" + "] " + ',' + '"b2cs":[' + " " + "]" + ',' + '"b2csa":[' + " " + "]" + ',' + '"nil":{"inv":[' + "" + "]}" + ',' + '"exp":[' + " " + "] " + ',' + '"expa":[' + " " + "]  " + ',' + '"hsnSac":[' + " " + "]  " + ',' + '"cdnra":[' + " " + "]  " + ',' + '"at":[' + " " + "]  " + ',' + '"ata":[' + " " + "]  " + ',' + '"cdnr":[' + " " + "] " + ',' + '"cdnur":[' + " " + "] " + ',' + '"cdnura":[' + " " + "] " + ',' + '"atadj":[' + " " + "]  " + ',' + '"atadja":[' + " " + "]  " + ',' + '"doc_issue":{"doc_det":[' + " " + "]}" + ',' + '"hsn":{"hsn_b2b":[' + " " + "]" + ',' + '"hsn_b2c":[' + " " + "]}" + ',' + '"supeco":{"clttx":[' + " " + "]" + ',' + '"paytx":[' + " " + "]}" + ',' + '"supecoa":{"clttxa":[' + " " + "]" + ',' + '"paytxa":[' + " " + "]}" + ',' + '"ecom":{"b2b":[' + " " + "]" + ',' + '"b2c":[' + " " + "]" + ',' + '"urp2b":[' + " " + "]" + ',' + '"urp2c":[' + " " + "]}" + ',' + '"ecoma":{"b2ba":[' + " " + "]" + ',' + '"b2ca":[' + " " + "]" + ',' + '"urp2ba":[' + " " + "]" + ',' + '"urp2ca":[' + " " + "]}}"
+196:       }
+197:       else
+198:       {
+199:         logger.log("info", " creating formDataFormat of form :: %s ", form);
+200:         formDataFormat = "{ " + '"gstin":"' + gstin + '",' + '"fp":"' + fp + '",' + '"gt":' + gt + ',' + '"cur_gt":' + cur_gt + ',' + '"version":"' + version + '",' + '"hash":"' + hash + '",' + '"b2b" :[' + " " + "]" + ',' + '"b2ba" :[' + "" + "]" + ',' + '"b2cl":[' + "" + "]" + ',' + '"b2cla":[' + "" + "] " + ',' + '"b2cs":[' + " " + "]" + ',' + '"b2csa":[' + " " + "]" + ',' + '"nil":{"inv":[' + "" + "]}" + ',' + '"exp":[' + " " + "] " + ',' + '"expa":[' + " " + "]  " + ',' + '"hsnSac":[' + " " + "]  " + ',' + '"cdnra":[' + " " + "]  " + ',' + '"at":[' + " " + "]  " + ',' + '"ata":[' + " " + "]  " + ',' + '"cdnr":[' + " " + "] " + ',' + '"cdnur":[' + " " + "] " + ',' + '"cdnura":[' + " " + "] " + ',' + '"atadj":[' + " " + "]  " + ',' + '"atadja":[' + " " + "]  " + ',' + '"doc_issue":{"doc_det":[' + " " + "]}" + ',' + '"hsn":{"hsn_b2b": [' + "" + "]" + ',' + '"hsn_b2c": [' + " " + "]}" + ',' + '"supeco":{"clttx":[' + " " + "]" + ',' + '"paytx":[' + " " + "]}" + ',' + '"supecoa":{"clttxa":[' + " " + "]" + ',' + '"paytxa":[' + " " + "]}" + ',' + '"ecom":{"b2b":[' + " " + "]" + ',' + '"b2c":[' + " " + "]" + ',' + '"urp2b":[' + " " + "]" + ',' + '"urp2c":[' + " " + "]}" + ',' + '"ecoma":{"b2ba":[' + " " + "]" + ',' + '"b2ca":[' + " " + "]" + ',' + '"urp2ba":[' + " " + "]" + ',' + '"urp2ca":[' + " " + "]}	}"
+201:       }
+202:     }
+203:   }
+204:   else if (form == "GSTR2")
+205:   {
+206:     logger.log("info", " creating formDataFormat of form :: %s ", form);
+
+## What `gt` and `cur_gt` are, and when they are asked for
+## app/public/pages/returns/dashboard.html:47-64
+47:                 <div class="col-sm-4 col-xs-12" data-ng-class="{'has-error':  dashboard.$submitted && (dashboard.amounts.gt.$error.required),'has-success': dashboard.$submitted && dashboard.amounts.gt.$valid }"
+48:                     data-ng-if="isGstr1();isAggregate()">
+49:                     <label for="gt" class="reg m-cir">Aggregate Turnover in the preceding Financial Year</label>
+50:                     <input type="text" name="gt" data-ng-model="amounts.gt" class="form-control" data-format="currency" placeholder="Enter Aggregate Turnover"
+51:                         ng-required="true" autocomplete="off" />
+52:                     <span class="err" data-ng-show="dashboard.$submitted && !amounts.gt" data-ng-bind="trans.ERR_MANDATORY"></span>
+55:                 </div>
+56:                 <div class="col-sm-4 col-xs-12" data-ng-class="{'has-error':  dashboard.$submitted && (dashboard.amounts.cur_gt.$error.required),'has-success': dashboard.$submitted && dashboard.amounts.cur_gt.$valid }"
+57:                     data-ng-if="isGstr1();isAggregate()">
+58:                     <label for="att" class="reg m-cir">Aggregate Turnover- April to June, 2017</label>
+59:                     <input type="text" name="cur_gt" data-ng-model="amounts.cur_gt" class="form-control" data-format="currency" placeholder="Enter Aggregate Turnover"
+60:                         ng-required="true" autocomplete="off" />
+61:                     <span class="err" data-ng-show="dashboard.$submitted && !amounts.cur_gt" data-ng-bind="trans.ERR_MANDATORY"></span>
+64:                 </div>
+
+## When they are asked for
+## app/public/uiassets/js/returns/returns.ctrl.js:2153-2155
+2153:         $scope.isAggregate = function () {
+2154:             return ($scope.yearSelected.year !== "2017-18") ? false : true;
+2155:         }

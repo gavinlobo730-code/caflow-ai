@@ -217,11 +217,15 @@ def test_a_period_that_cannot_be_parsed_keeps_the_block():
 # ── the top-level shape ──────────────────────────────────────────────────────
 
 def test_the_payload_carries_the_blocks_it_is_meant_to_and_no_others():
-    """Table 3.2 (`inter_sup`) is now produced; it was the one block this test
-    was written to record as MISSING. Everything the utility writes is here."""
-    p = _payload()
-    assert set(p) == {"gstin", "ret_period", "inward_sup", "sup_details",
-                      "inter_sup", "eco_dtls", "itc_elg", "intr_ltfee"}, sorted(p)
+    """Everything the utility writes for the period and nothing else. Table 3.2 is in the file up to October 2025 and not after."""
+    blocks = {"gstin", "ret_period", "inward_sup", "sup_details", "eco_dtls", "itc_elg", "intr_ltfee"}
+    assert set(_payload()) == blocks
+    p = _payload(period=LAST_PERIOD_WITH_3_2)
+    assert set(p) == blocks | {"inter_sup"}, sorted(p)
+    # Lines 236 to 301 of the stored macro: every row of 3.1 is written with a value and the four heads.
+    assert all(set(row) == {"txval", "iamt", "camt", "samt", "csamt"} for row in p["sup_details"].values())
+    # Lines 608 to 641: 5.1's late fee is `ltfee_details`, CGST and SGST only.
+    assert set(p["intr_ltfee"]) == {"intr_details", "ltfee_details"} and set(p["intr_ltfee"]["ltfee_details"]) == {"camt", "samt"}
     assert set(p["sup_details"]) == {"osup_det", "osup_zero", "osup_nil_exmp",
                                      "isup_rev", "osup_nongst"}
     assert set(p["itc_elg"]) == {"itc_avl", "itc_rev", "itc_net", "itc_inelg"}
@@ -229,6 +233,22 @@ def test_the_payload_carries_the_blocks_it_is_meant_to_and_no_others():
 
 
 # ── Table 3.2 ────────────────────────────────────────────────────────────────
+
+LAST_PERIOD_WITH_3_2 = "102025"
+
+
+def _payload_with_3_2(sales):
+    return _payload(sales, period=LAST_PERIOD_WITH_3_2)
+
+
+def test_table_3_2_leaves_the_file_from_the_november_2025_period_and_is_still_worked_out():
+    """`removeInterSupValidation`: the utility writes no `inter_sup` from November 2025, because the portal fills it and it cannot be edited
+    (GSTN advisory 640). The working keeps the figures for the CA to compare."""
+    sales = [_b2c(1_00000, 18000, "29")]
+    assert "inter_sup" in _payload(sales, period="102025")
+    assert "inter_sup" not in _payload(sales, period="112025")
+    assert compute_gstr3b(sales, [], [], []).inter_sup_unreg == {"29": {"txval": 1_00000, "iamt": 18000}}
+
 
 def _b2c(taxable, igst, pos, *, recipient="unregistered", interstate=True,
          note=False):
@@ -241,7 +261,7 @@ def _b2c(taxable, igst, pos, *, recipient="unregistered", interstate=True,
 
 
 def test_inter_state_b2c_supplies_are_broken_down_by_place_of_supply():
-    p = _payload([_b2c(1_00000, 18000, "29"), _b2c(50000, 9000, "29"),
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29"), _b2c(50000, 9000, "29"),
                   _b2c(2_00000, 36000, "33")])
     assert p["inter_sup"]["unreg_details"] == [
         {"pos": "29", "txval": 1500, "iamt": 270},
@@ -252,14 +272,14 @@ def test_inter_state_b2c_supplies_are_broken_down_by_place_of_supply():
 def test_table_3_2_is_a_breakdown_of_3_1_a_not_an_addition_to_it():
     """"Of the supplies shown in 3.1(a)". If 3.2 exceeded 3.1(a) the portal
     would reject the return outright."""
-    p = _payload([_b2c(1_00000, 18000, "29")])
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29")])
     assert p["sup_details"]["osup_det"]["txval"] == 1000
     assert sum(r["txval"] for r in p["inter_sup"]["unreg_details"]) <= \
         p["sup_details"]["osup_det"]["txval"]
 
 
 def test_a_credit_note_reduces_the_3_2_line_it_relates_to():
-    p = _payload([_b2c(1_00000, 18000, "29"), _b2c(40000, 7200, "29", note=True)])
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29"), _b2c(40000, 7200, "29", note=True)])
     assert p["inter_sup"]["unreg_details"] == [
         {"pos": "29", "txval": 600, "iamt": 108}]
 
@@ -267,25 +287,25 @@ def test_a_credit_note_reduces_the_3_2_line_it_relates_to():
 def test_a_place_of_supply_that_nets_to_nothing_is_dropped():
     """Declaring a nil inter-state supply to a state the client did not supply
     is noise on the face of the return."""
-    p = _payload([_b2c(1_00000, 18000, "29"), _b2c(1_00000, 18000, "29", note=True)])
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29"), _b2c(1_00000, 18000, "29", note=True)])
     assert p["inter_sup"]["unreg_details"] == []
 
 
 def test_a_registered_recipient_is_not_reported_in_3_2():
-    p = _payload([_b2c(1_00000, 18000, "29", recipient="registered")])
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29", recipient="registered")])
     assert p["inter_sup"]["unreg_details"] == []
 
 
 def test_an_intra_state_b2c_supply_is_not_reported_in_3_2():
     """3.2 is inter-state only."""
-    p = _payload([_b2c(1_00000, 0, "27", interstate=False)])
+    p = _payload_with_3_2([_b2c(1_00000, 0, "27", interstate=False)])
     assert p["inter_sup"]["unreg_details"] == []
 
 
 def test_composition_and_uin_are_emitted_empty_rather_than_guessed():
     """Both hold a registration number, so this platform's data cannot tell
     them from any other registered recipient. Empty is the accurate claim."""
-    p = _payload([_b2c(1_00000, 18000, "29")])
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29")])
     assert p["inter_sup"]["comp_details"] == []
     assert p["inter_sup"]["uin_details"] == []
 
@@ -293,12 +313,18 @@ def test_composition_and_uin_are_emitted_empty_rather_than_guessed():
 def test_the_three_classes_stay_separate():
     """Guard: if recipient_type were ignored, everything would land in one
     bucket and the assertions above would pass for the wrong reason."""
-    p = _payload([_b2c(1_00000, 18000, "29"),
+    p = _payload_with_3_2([_b2c(1_00000, 18000, "29"),
                   _b2c(2_00000, 36000, "29", recipient="composition"),
                   _b2c(3_00000, 54000, "29", recipient="uin")])
     assert p["inter_sup"]["unreg_details"] == [{"pos": "29", "txval": 1000, "iamt": 180}]
     assert p["inter_sup"]["comp_details"] == [{"pos": "29", "txval": 2000, "iamt": 360}]
     assert p["inter_sup"]["uin_details"] == [{"pos": "29", "txval": 3000, "iamt": 540}]
+
+
+def test_a_reverse_charge_purchase_declares_its_value_beside_its_tax():
+    """Row 14 of the utility's sheet, 3.1(d): column C is the taxable value. It was filed as nil beside the tax, for every reverse-charge purchase."""
+    p = _payload(purchases=[_purchase(9_000_00, 9_000_00, rcm=True), _purchase(1_800_00, 1_800_00)])
+    assert p["sup_details"]["isup_rev"] == {"txval": 1_00_000, "iamt": 0, "camt": 9_000, "samt": 9_000, "csamt": 0}
 
 
 def test_every_amount_in_the_payload_is_a_whole_rupee_integer():

@@ -108,7 +108,7 @@ def test_premise_one_list_of_every_bill_is_longer_than_a_url_should_be():
 
 def test_the_43bh_payments_read_uses_it_for_every_id_list():
     import inspect
-    from services import msme_43bh_service as svc
-    src = inspect.getsource(svc._payments)
+    from services import bill_payments
+    src = inspect.getsource(bill_payments.paid_by_bill)
     assert src.count("fetch_all_in(") == 3
     assert ".in_(" not in src

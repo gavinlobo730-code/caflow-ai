@@ -36,6 +36,7 @@ import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
+import { CalendarNotes } from "@/components/compliance/CalendarNotes";
 import { statusWords } from "@/lib/text/statusWords";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -583,7 +584,7 @@ export default function CompliancePage() {
     // DB category here (compliance_type: raw.obligation_type ||
     // raw.compliance_type in lib/data/compliance.ts), so a plain /GSTR/ test
     // silently excluded it from this tab.
-    if (subTab === "gst") return /GSTR|PMT/i.test(c.compliance_type);
+    if (subTab === "gst") return /GSTR|PMT|CMP08/i.test(c.compliance_type);
     if (subTab === "tds") return /TDS|24Q|26Q/i.test(c.compliance_type);
     if (subTab === "income_tax") return /ITR|ADVANCE_TAX/i.test(c.compliance_type);
     if (subTab === "mca") return /MCA|ROC|DIR/i.test(c.compliance_type);
@@ -713,6 +714,9 @@ export default function CompliancePage() {
 
       {/* This client's unfiled GST returns at or near the three-year bar (POST-B-095); nothing when none is near it. */}
       {clientId && clientId !== "_placeholder" && <GstFilingBarPanel clientId={clientId} />}
+
+      {/* What the calendar below leaves out or assumes, in the server's words (POST-A-852). */}
+      {clientId && clientId !== "_placeholder" && <CalendarNotes clientId={clientId} />}
 
       {/* Government Notices */}
       {clientId && clientId !== "_placeholder" && <NoticesSection clientId={clientId} />}

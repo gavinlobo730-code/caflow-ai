@@ -166,6 +166,15 @@ def gst_filing_bar(client_id: Optional[str] = Query(None), current_user: dict = 
     return api_response(True, obligations.gst_filing_bar(current_user["firm_id"], rows))
 
 
+@router.get("/obligations/notes")
+def obligation_notes(client_id: str = Query(...), financial_year: Annotated[OptionalFYLabel, Query()] = None,
+                     current_user: dict = Depends(rbac("compliance", "read"))):
+    """What one client's calendar does not hold for a year, or could not decide, in the generator's own words (POST-A-852): a return no date is
+    held for, a turnover nobody recorded, a due date that is an assumption. Reads only; the current year where none is named."""
+    assert_client_access(current_user, client_id)
+    return api_response(True, {"notes": obligations.calendar_notes(current_user["firm_id"], client_id, financial_year)})
+
+
 @router.post("/obligations/generate")
 def generate_obligations(client_id: Optional[str] = Query(None),
                          financial_year: Annotated[OptionalFYLabel, Query()] = None,

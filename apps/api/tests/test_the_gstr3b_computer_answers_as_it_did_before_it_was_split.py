@@ -137,7 +137,10 @@ def _plain(value):
 #: `impg_ineligible_*` (POST-A-732): tests/test_a_bill_of_entry_is_where_import_igst_enters_the_books.py. That change also moved the
 #: blocked part of an import's tax from row 4(A)(5) to row 4(A)(1) (Circular 170/02/2022-GST, 4.3(A)), so the pins of the cases that
 #: carry a bill of entry with blocked tax were taken again on 24-12-2026; the pins of every other case are as they were.
-ADDED_SINCE = ("credit_applied", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
+#: `rcm_taxable_value` (POST-A-803): tests/test_gstr3b_payload_matches_gstn_utility.py. That change also moved the file to the shape of GSTN's
+#: own utility: the value on 3.1(d), the nil heads on 3.1(c) and (e), `ltfee_details` for the late fee, and no Table 3.2 from November 2025. All the
+#: pins were taken again on 26-12-2026, after checking that every case, with those four put back as they were, gave its earlier pin.
+ADDED_SINCE = ("credit_applied", "rcm_taxable_value", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
                "impg_ineligible_igst", "impg_ineligible_cess")
 
 

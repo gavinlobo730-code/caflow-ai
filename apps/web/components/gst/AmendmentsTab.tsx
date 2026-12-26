@@ -42,6 +42,7 @@ import { withRegistration } from "@/lib/gst/registrationChoice";
 import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
+import { returnDateLabel } from "@/lib/gst/gstr1Rows";
 
 function money(paise?: number | null) {
   const p = Number(paise ?? 0);
@@ -115,12 +116,17 @@ function DocList({ title, why, docs }: {
               <tr key={`${d.doc_no ?? "row"}-${i}`} className="border-b border-ps-border align-top">
                 <td className="py-1.5 pr-2">
                   <span className="font-mono text-ps-ink">{d.doc_no ?? "—"}</span>
-                  {d.doc_date && <span className="block text-3xs text-ps-hint">{formatDate(d.doc_date)}</span>}
+                  {d.doc_date && <span className="block text-3xs text-ps-hint">{returnDateLabel(d.doc_date)}</span>}
                   {d.filed_section && d.books_section && (
                     <span className="block text-3xs text-state-attention">
                       {d.filed_section} → {d.books_section}
                     </span>
                   )}
+                  {d.changed?.map((c) => (
+                    <span key={c.what} className="block text-3xs text-state-attention">
+                      {c.what}: {c.filed || "blank"} → {c.books || "blank"}
+                    </span>
+                  ))}
                 </td>
                 <td className="py-1.5 pr-2 text-ps-label">{d.counterparty ?? "—"}</td>
                 <td className="py-1.5 pr-2">
@@ -266,11 +272,11 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                 )}
               </div>
 
-              {/* Four kinds, four different actions — which is why the server
-                  returns them as four lists rather than one. */}
+              {/* Five kinds, five different actions — which is why the server
+                  returns them as five lists rather than one. */}
               <DocList
                 title="Filed, and no longer in the books"
-                why="The most serious of the four: a document was deleted or cancelled after it was declared, and a filed return cannot simply drop it."
+                why="The most serious of these: a document was deleted or cancelled after it was declared, and a filed return cannot simply drop it."
                 docs={docs?.missing_from_books} />
               <DocList
                 title="Now in a different GSTR-1 table"
@@ -280,6 +286,10 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                 title="Figures changed since filing"
                 why="Filed and still present, with different amounts."
                 docs={docs?.amount_changed} />
+              <DocList
+                title="Declared differently, with the same tax"
+                why="The tax is as filed, and something else on the document is not: the customer's GSTIN, the place of supply, a date or a rate. A wrong GSTIN gives the credit to somebody else."
+                docs={docs?.particulars_changed} />
               <DocList
                 title="In the books, never filed"
                 why="Not an amendment at all — there is no filed entry to supersede, so it belongs in the CURRENT period's ordinary table."
@@ -403,10 +413,12 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                 <p className="text-2xs font-semibold text-state-attention">
                   {amendments.needs_decision.length} need your decision
                 </p>
-                <p className="text-3xs text-state-attention mt-0.5 max-w-[80ch]">
-                  Cancelled after the period was filed. There is no single right answer —
-                  amend to nil, or raise a credit note — so nothing here chooses one.
-                </p>
+                {amendments.needs_decision.map((d, i) => (
+                  <p key={i} className="text-2xs text-state-attention mt-1 max-w-[80ch]">
+                    <span className="font-mono">{d.doc_no || "—"}</span>
+                    {d.doc_date ? `, ${returnDateLabel(d.doc_date)}` : ""}: {d.question}
+                  </p>
+                ))}
               </div>
             )}
 

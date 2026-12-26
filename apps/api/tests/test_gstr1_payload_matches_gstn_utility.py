@@ -37,13 +37,10 @@ WHAT WAS WRONG
        "Invoices for outward supply". Even a full period put Credit Note at 2
        and Debit Note at 3, where the form fixes them at 5 and 4.
 
-WHAT IS STILL MISSING, AND IS NOT FIXED HERE
-    The tool builds eighteen GSTR-1 sections. This payload builds nine. Absent:
-    every amendment table (b2ba, b2cla, b2csa, cdnra, cdnura, expa), advances
-    received (at / ata) and their adjustment (txpd, called atadj in the tool /
-    atadja). domain/gst/amendments.py computes amendment data that build_gstr1
-    never merges in. Those are data and design gaps, not spelling, and are
-    tracked separately — see the last test in this file.
+WHERE THE REST IS
+    The keys of every section, the amendment tables among them, and what the tool refuses in a row are in
+    test_the_gstr1_file_is_one_the_offline_tool_would_write.py (POST-A-803). The amendments and the advances reach the file through
+    services/gst_amendment_service and services/gst_advance_service, not through build_gstr1.
 """
 import pytest
 
@@ -186,7 +183,7 @@ def test_the_sections_this_builder_does_not_produce_are_recorded():
     missing = {"b2ba", "b2cla", "b2csa", "cdnra", "cdnura", "expa",
                "at", "ata", "txpd", "atadj", "atadja", "supeco"}
     assert missing.isdisjoint(p), sorted(missing & set(p))
-    assert set(p) <= {"gstin", "fp", "gt", "cur_gt", "b2b", "b2cl", "b2cs",
+    assert set(p) <= {"gstin", "fp", "b2b", "b2cl", "b2cs",
                       "cdnr", "cdnur", "exp", "nil", "hsn", "doc_issue"}, sorted(p)
 
 

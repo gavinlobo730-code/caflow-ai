@@ -23,7 +23,7 @@ import logging
 import re
 from calendar import month_name
 from datetime import date, datetime, timezone, timedelta
-from typing import NamedTuple, Optional
+from typing import NamedTuple, Optional, Sequence
 
 from fastapi import HTTPException
 
@@ -31,6 +31,7 @@ from core.ist_clock import ist_today, ist_fy_label, fy_bounds
 from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.ist_clock import fy_quarters as _fy_quarter_windows
+from domain.compliance_names import OBLIGATION_NAMES
 from services import compliance_engine as ce
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
@@ -56,7 +57,8 @@ _GST_FREQUENCY_SENSITIVE_TYPES = frozenset({"GSTR1", "GSTR3B", "PMT06"})
 #: The GST returns whose set follows the client's registration type as well as its frequency (POST-B-099): a composition dealer
 #: owes CMP-08 and GSTR-4 and none of GSTR-1, GSTR-3B, PMT-06 or GSTR-9 (CGST Rules 62(1) and 80(1)), and GSTR-9C follows the recorded
 #: aggregate turnover (Rule 80(3)). A row of one of these that matches no current spec is reconciled the way a frequency switch's is.
-_GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR9", "GSTR9C", "CMP08", "GSTR4"})
+_GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR9", "GSTR9C", "CMP08", "GSTR4"}) | frozenset(
+    _gst_types.MONTHLY_RETURN_OF.values())
 
 # The obligation types that are RETURNS — a document that declares a period
 # and so cannot lawfully be filed before that period has ended. Read by
@@ -80,6 +82,7 @@ _GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR
 # entries are needed here for the check to keep reaching a post-fork quarter.
 RETURN_OBLIGATION_TYPES = frozenset({
     "GSTR1", "GSTR3B", "GSTR9", "GSTR9C", "CMP08", "GSTR4",
+    "GSTR5", "GSTR6", "GSTR7", "GSTR8",
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
@@ -155,6 +158,65 @@ def gstr9c_owed(aggregate_turnover_paise: Optional[int]) -> Optional[bool]:
     return int(aggregate_turnover_paise) > GSTR9C_ABOVE_PAISE
 
 
+def _short_lived_until(kind: Optional[str], registered_from: Optional[date]) -> Optional[date]:
+    """The last day a casual or a non-resident taxable person's registration can be live, or None for any other kind and where the day it
+    took effect is not recorded (CGST s.27(1): ninety days, extendable by ninety)."""
+    if kind not in _gst_types.SHORT_LIVED or registered_from is None:
+        return None
+    return registered_from + timedelta(days=_gst_types.SHORT_LIVED_FOR_AT_MOST_DAYS - 1)
+
+
+def _other_monthly_returns(financial_year: str, kind: str, live_from: Optional[date] = None,
+                           live_to: Optional[date] = None) -> list[dict]:
+    """GSTR-5, 6, 7 or 8 for each month of the year the registration was live in (POST-A-852): each section gives a return "for every calendar
+    month or part thereof". Nothing for a year before `ce.OTHER_GST_RETURNS_FROM_FY_START_YEAR`, whose dates are not all held."""
+    form = _gst_types.MONTHLY_RETURN_OF.get(kind)
+    if form is None or fy_end_year(financial_year) - 1 < ce.OTHER_GST_RETURNS_FROM_FY_START_YEAR:
+        return []
+    shown = OBLIGATION_NAMES[form]
+    out = [_spec(form, "GST", f"{shown} {month_name[m]} {y}", date(y, m, 1), ce.last_day_of_month(y, m), ce.other_gst_return_due_date(form, y, m))
+           for (y, m) in fy_months(financial_year)]
+    ends = [d for d in (live_to, _short_lived_until(kind, live_from)) if d is not None]
+    return [s for s in out if (live_from is None or s["period_end"] >= live_from.isoformat())
+            and (not ends or s["period_start"] <= min(ends).isoformat())]
+
+
+def _with_the_other_registrations(specs: list[dict], financial_year: str, others: Sequence[_gst_types.Registration]) -> list[dict]:
+    """`specs`, and the monthly return of each ADDITIONAL registration that files GSTR-5, 6, 7 or 8. A company that distributes credit or
+    deducts tax holds that registration beside its ordinary one, so the client's own type never says it. One row a month for each form: the
+    calendar is the client's, and keys a row on the form and the month."""
+    held = {(s["obligation_type"], s["period_start"]) for s in specs}
+    out = list(specs)
+    for r in others:
+        for s in _other_monthly_returns(financial_year, r.registration_type, _day_or_none(r.effective_from), _day_or_none(r.effective_to)):
+            if (s["obligation_type"], s["period_start"]) not in held:
+                held.add((s["obligation_type"], s["period_start"]))
+                out.append(s)
+    return out
+
+
+def _day_or_none(value) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        # Not a day: nothing is dropped for it, the way an unrecorded one drops nothing.
+        return None
+
+
+def other_gst_registrations(client_id: str, firm_id: Optional[str]) -> list[_gst_types.Registration]:
+    """The client's additional GST registrations that file GSTR-5, 6, 7 or 8. A failed read generates as before, and is reported."""
+    if _USE_MOCK or not firm_id:
+        return []
+    try:
+        from core.supabase_client import get_supabase
+        from services import client_gst_registration_service as registrations
+        return [r for r in registrations.held(get_supabase(), firm_id, client_id)
+                if not r.is_primary and r.registration_type in _gst_types.MONTHLY_RETURN_OF]
+    except Exception as exc:  # noqa: BLE001 - a missing registration must not stop the rest of the calendar
+        capture_soft_failure(exc, operation="compliance.other_gst_registrations_unread", firm_id=firm_id, client_id=client_id)
+        return []
+
+
 def _gst_obligations(financial_year: str,
                      frequency: str = ce.MONTHLY,
                      state_code: Optional[str] = None,
@@ -191,11 +253,11 @@ def _gst_obligations(financial_year: str,
     # A REGISTRATION THAT FILES ANOTHER RETURN OWES NONE OF THESE (POST-A-732, 24-12-2026). CGST s.37(1) and s.39(1) each begin
     # "Every registered person, other than an Input Service Distributor", "a non-resident taxable person" and a person paying
     # under s.10, s.51 or s.52, and s.44 leaves the same persons out of the annual return. Until then a client recorded as one
-    # of them was given twelve GSTR-1s, twelve GSTR-3Bs and a GSTR-9 it does not owe. The return it does owe (GSTR-5, 6, 7 or
-    # 8) has no date held here, so nothing is generated and `gst_return_profile` says so.
+    # of them was given twelve GSTR-1s, twelve GSTR-3Bs and a GSTR-9 it does not owe. It is given the return it does owe
+    # (GSTR-5, 6, 7 or 8) since POST-A-852.
     kind = (registration_type or "").strip().lower()
     if kind in _gst_types.OTHER_RETURN_FORMS:
-        return []
+        return _other_monthly_returns(financial_year, kind, registered_from)
 
     if frequency == ce.QUARTERLY:
         for (sy, sm, ey, em) in fy_quarters(financial_year):
@@ -240,6 +302,10 @@ def _gst_obligations(financial_year: str,
     # date recorded nothing is dropped, which is what this did before.
     if registered_from is not None:
         out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
+    # And none after a registration that cannot last: a casual taxable person's (POST-A-852).
+    until = _short_lived_until(kind, registered_from)
+    if until is not None:
+        out = [s for s in out if s["period_start"] <= until.isoformat()]
     return out
 
 
@@ -262,14 +328,43 @@ def gst_profile_for(client_id: str, firm_id: Optional[str] = None) -> tuple[str,
     return freq, c.get("state_code")
 
 
-#: Said by the generation for a client whose primary registration files a return the calendar holds no date for (POST-A-732).
+#: Said for a client whose primary registration files another return (POST-A-732; the calendar holds that return since POST-A-852).
 GST_TYPE_FILES_ANOTHER_RETURN = (
     "GSTR-1, GSTR-3B and GSTR-9 are not on the calendar: {what}, and CGST sections 37(1), 39(1) and 44 leave such a "
-    "registration out of all three. The calendar holds no dates for the return it does file, so track that one yourself.")
+    "registration out of all three.")
+#: Said after it for a year whose dates of that other return are not held.
+OTHER_RETURN_NOT_HELD_FOR_THE_YEAR = (
+    "{form} for FY {fy} is not on the calendar either: some of that return's dates before April 2025 were moved by notifications that are not "
+    "held here, so track that year yourself.")
+#: Said after it for a year that is held: what a row of that return does and does not know.
+OTHER_RETURN_NOTES = {
+    _gst_types.TCS_COLLECTOR: (
+        "Section 52(4) asks for GSTR-8 from an operator who collected tax in the month, so record a month with none as not required. The annual "
+        "statement of section 52(5) (FORM GSTR-9B, before 31 December) is not on the calendar: no text held here gives that form."),
+    _gst_types.NON_RESIDENT: (
+        "GSTR-5 falls due on the 13th, or within seven days after the registration's last day if that comes first (section 39(5)), and that last "
+        "day is not recorded here. Months are listed for 180 days from the registration date, the longest section 27(1) allows: record one after "
+        "the registration ended as not required."),
+}
 #: Said for a casual taxable person, who files GSTR-1 and GSTR-3B and no annual return.
 CASUAL_OWES_NO_ANNUAL_RETURN = (
     "GSTR-9 for FY {fy} is not on the calendar: section 44 of the CGST Act leaves a casual taxable person out of the annual "
     "return.")
+#: Said for either short-lived registration whose first day is not recorded, so every month of the year is listed.
+SHORT_LIVED_WITH_NO_DATE = (
+    "The date this GST registration took effect is not recorded, so every month of the year is listed. Such a registration lasts at most 180 days "
+    "(section 27(1)): record its date on the client and generate again.")
+
+
+def _another_returns_note(kind: str, financial_year: str, dated: bool) -> str:
+    """What the calendar says for a registration that files GSTR-5, 6, 7 or 8 in place of the ordinary three."""
+    said = [GST_TYPE_FILES_ANOTHER_RETURN.format(what=_gst_types.OTHER_RETURN_FORMS[kind])]
+    if fy_end_year(financial_year) - 1 < ce.OTHER_GST_RETURNS_FROM_FY_START_YEAR:
+        said.append(OTHER_RETURN_NOT_HELD_FOR_THE_YEAR.format(form=OBLIGATION_NAMES[_gst_types.MONTHLY_RETURN_OF[kind]], fy=financial_year))
+    else:
+        said += [OTHER_RETURN_NOTES[kind]] if kind in OTHER_RETURN_NOTES else []
+        said += [SHORT_LIVED_WITH_NO_DATE] if kind in _gst_types.SHORT_LIVED and not dated else []
+    return " ".join(said)
 
 
 def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: str) -> tuple[Optional[str], Optional[bool], Optional[str]]:
@@ -287,9 +382,10 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
         return None, None, None
     kind = (c.get("gst_registration_type") or "").strip().lower() or None
     if kind in _gst_types.OTHER_RETURN_FORMS and kind != _gst_types.COMPOSITION:
-        return kind, None, GST_TYPE_FILES_ANOTHER_RETURN.format(what=_gst_types.OTHER_RETURN_FORMS[kind])
+        return kind, None, _another_returns_note(kind, financial_year, bool(c.get("gst_registration_date")))
     if kind == _gst_types.CASUAL:
-        return kind, None, CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
+        note = CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
+        return kind, None, note if c.get("gst_registration_date") else f"{note} {SHORT_LIVED_WITH_NO_DATE}"
     if kind == "composition" or _USE_MOCK or not firm_id:
         return kind, None, None
     try:
@@ -1371,7 +1467,8 @@ def obligations_for_service(service_type: str, financial_year: str,
                             salary_paid_on: Optional[dict] = None,
                             gst_registration_type: Optional[str] = None,
                             gst_owes_9c: Optional[bool] = None,
-                            company_kinds: tuple[bool, bool] = (False, False)) -> list[dict]:
+                            company_kinds: tuple[bool, bool] = (False, False),
+                            other_gst_registrations: Sequence[_gst_types.Registration] = ()) -> list[dict]:
     """Deterministic, pure: the statutory obligations a service engagement implies for
     one FY. Keyword-matched on service_type. Accounting and bookkeeping imply no
     filing obligations and return [].
@@ -1411,8 +1508,9 @@ def obligations_for_service(service_type: str, financial_year: str,
     s = (service_type or "").lower()
     specs: list[dict] = []
     if _names(s, "gst") and client_has_gstin:
-        specs += _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from,
-                                  gst_registration_type, gst_owes_9c)
+        specs += _with_the_other_registrations(
+            _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from, gst_registration_type, gst_owes_9c),
+            financial_year, other_gst_registrations)
     if _names(s, "tds"):
         specs += _tds_obligations(financial_year, client_has_non_resident_vendors)
     if "advance tax" in s:
@@ -1696,16 +1794,10 @@ def _note_extension_gap(out: dict, gap: Optional[str]) -> None:
         out["statutory_gaps"] = sorted(set(out.get("statutory_gaps", [])) | {gap})
 
 
-def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
-                            actor: Optional[dict] = None, agm_date: Optional[str] = None) -> dict:
-    """Idempotently generate obligations for one engagement + FY. One obligation per
-    (obligation_type, period_start); re-running creates no duplicates.
-
-    GSTR1/GSTR3B/PMT06 are the exception — see _reconcile_stale_gst_obligations.
-    Their dedup key widens to (obligation_type, period_start, period_end)
-    because those three change SHAPE with the client's GST filing frequency,
-    and a stale row from the old frequency is soft-deleted to make room for
-    the new one rather than silently blocking it."""
+def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financial_year: str,
+                              agm_date: Optional[str] = None) -> tuple[list[dict], list[dict], set[str]]:
+    """What one engagement implies for a year, read and never written: (every obligation, the professional-tax ones among them, the sentences
+    saying what could not be decided or is not on the calendar). The generator writes the first; `calendar_notes` shows the last."""
     client_id = engagement["client_id"]
     freq, state_code = gst_profile_for(client_id, firm_id)
     # Read once per engagement, not once per obligation — Rule 31A(1)(b)(i)'s 27Q
@@ -1731,11 +1823,28 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     salary_paid_on=_salary_paid_on_for(engagement.get("service_type", ""), client_id,
                                                                        firm_id, financial_year),
                                     gst_registration_type=reg_type, gst_owes_9c=owes_9c,
+                                    other_gst_registrations=other_gst_registrations(client_id, firm_id) if gst_leg else (),
                                     company_kinds=(company_kinds_for(client_id, firm_id)
                                                    if names_annual_mca_filings(engagement.get("service_type")) else (False, False)))
     pt_specs, pt_gaps = _professional_tax_obligations(
         financial_year, professional_tax_states_for(engagement.get("service_type", ""), client_id, firm_id))
     specs = owed_since(specs + pt_specs, client_began_on(client_id, firm_id))
+    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
+    return specs, pt_specs, said
+
+
+def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
+                            actor: Optional[dict] = None, agm_date: Optional[str] = None) -> dict:
+    """Idempotently generate obligations for one engagement + FY. One obligation per
+    (obligation_type, period_start); re-running creates no duplicates.
+
+    GSTR1/GSTR3B/PMT06 are the exception — see _reconcile_stale_gst_obligations.
+    Their dedup key widens to (obligation_type, period_start, period_end)
+    because those three change SHAPE with the client's GST filing frequency,
+    and a stale row from the old frequency is soft-deleted to make room for
+    the new one rather than silently blocking it."""
+    client_id = engagement["client_id"]
+    specs, pt_specs, said = _owed_under_an_engagement(firm_id, engagement, financial_year, agm_date)
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
     for r in stale_pt:
@@ -1795,12 +1904,35 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     # and a gap that stops being reported the moment it has been written is a
     # gap nobody ever sees. reconciliation_gaps join the same list — a row a
     # frequency switch could not safely replace is exactly that kind of gap.
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(reconciliation_gaps)
-                  | set(pt_gaps) | set(pt_left) | ({gstr9c_gap} if gstr9c_gap else set()))
+    gaps = sorted(said | set(reconciliation_gaps) | set(pt_left))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
     return out
+
+
+def _owed_with_no_engagement(firm_id: Optional[str], client_id: str, financial_year: str) -> tuple[list[dict], set[str]]:
+    """The GST baseline of a client with a GSTIN and no live engagement, read and never written: (the obligations, the sentences)."""
+    freq, state_code = gst_profile_for(client_id, firm_id)
+    reg_type, owes_9c, gst_note = gst_return_profile(client_id, firm_id, financial_year)
+    specs = _with_the_other_registrations(
+        _gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id), reg_type, owes_9c),
+        financial_year, other_gst_registrations(client_id, firm_id))
+    return owed_since(specs, client_began_on(client_id, firm_id)), ({gst_note} if gst_note else set())
+
+
+def calendar_notes(firm_id: str, client_id: str, financial_year: Optional[str] = None) -> list[str]:
+    """What the calendar of one client does not hold for a year, or could not decide, in the words the generation uses (POST-A-852). The
+    generator returned these to whoever pressed the button and the nightly run returned them to nobody, so no screen ever showed one. Reads
+    only."""
+    fy = financial_year or _current_fy()
+    live = [e for e in engagement_repo.find_scope(firm_id, client_id) if e.get("status") in _ACTIVE_ENGAGEMENT_STATUSES]
+    said: set[str] = set()
+    for e in live:
+        said |= _owed_under_an_engagement(firm_id, e, fy)[2]
+    if not live and has_gstin(client_id, firm_id):
+        said |= _owed_with_no_engagement(firm_id, client_id, fy)[1]
+    return sorted(said)
 
 
 def generate_default_for_client(firm_id: str, client_id: str, financial_year: str,
@@ -1825,11 +1957,7 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     does not owe."""
     if not has_gstin(client_id, firm_id):
         return {"generated": 0, "skipped": 0, "generated_ids": []}
-    freq, state_code = gst_profile_for(client_id, firm_id)
-    reg_type, owes_9c, gstr9c_gap = gst_return_profile(client_id, firm_id, financial_year)
-    specs = owed_since(_gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id),
-                                        reg_type, owes_9c),
-                       client_began_on(client_id, firm_id))
+    specs, said = _owed_with_no_engagement(firm_id, client_id, financial_year)
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}
@@ -1869,8 +1997,8 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    if reconciliation_gaps or gstr9c_gap:
-        out["statutory_gaps"] = sorted(set(reconciliation_gaps) | ({gstr9c_gap} if gstr9c_gap else set()))
+    if reconciliation_gaps or said:
+        out["statutory_gaps"] = sorted(said | set(reconciliation_gaps))
     _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
     return out
 
@@ -1990,6 +2118,7 @@ def generate_due(firm_id: str, client_id: Optional[str] = None, financial_year: 
         res = generate_default_for_client(firm_id, cid, fy, actor=actor)
         total_gen += res["generated"]
         total_skip += res["skipped"]
+        gaps.update(res.get("statutory_gaps", ()))
         per_engagement.append({"engagement_id": None, "client_id": cid,
                                **{k: res[k] for k in ("generated", "skipped")}})
 

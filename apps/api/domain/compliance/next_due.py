@@ -19,7 +19,8 @@ from domain.practice.compliance_overdue import is_overdue, is_settled, obligatio
 
 #: The kinds the calendar's generator writes for each area, in the order a screen lists a tie.
 AREAS: dict[str, tuple[str, ...]] = {
-    "gst": ("GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C"),
+    "gst": ("GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C",
+            "CMP08", "GSTR4", "GSTR5", "GSTR6", "GSTR7", "GSTR8"),
     "tds": ("TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ"),
 }
 

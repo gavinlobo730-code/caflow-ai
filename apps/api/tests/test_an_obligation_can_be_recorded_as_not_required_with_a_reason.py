@@ -234,7 +234,7 @@ def test_the_screen_is_told_which_types_the_door_accepts(world):
     client, state, _audited = world
     state["user"] = _user("Executive")
     body = client.get("/api/compliance/reopenable-types").json()["data"]
-    assert body["not_requirable_types"] == ["ADVANCE_TAX", "TDS24Q", "TDS26Q", "TDS27Q", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT"]
+    assert body["not_requirable_types"] == ["ADVANCE_TAX", "GSTR5", "GSTR8", "TDS24Q", "TDS26Q", "TDS27Q", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT"]
 
 
 # ── the advance-tax closer ───────────────────────────────────────────────────

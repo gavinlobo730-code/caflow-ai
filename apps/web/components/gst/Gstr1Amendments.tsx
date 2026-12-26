@@ -85,9 +85,9 @@ export function Gstr1Amendments({ block }: { block?: GSTR1AmendmentsBlock | null
       )}
       {decisions !== null && decisions > 0 && (
         <Callout tone="attention" title={`${decisions} document${decisions === 1 ? "" : "s"} need your decision`}>
-          A document cancelled after filing has no single right correction (amend
-          it to nil, or raise a credit note). It is listed on the Amendments tab
-          and is NOT in this file.
+          Something changed after filing that an amendment cannot settle by itself:
+          a document cancelled, or one that now belongs in another table. Each is
+          listed on the Amendments tab with its question and is NOT in this file.
         </Callout>
       )}
     </div>

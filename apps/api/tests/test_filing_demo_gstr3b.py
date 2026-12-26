@@ -61,6 +61,7 @@ GSTIN = "27ABCDE1234F1Z5"
 # 4(A) and 4(C) differ on every head, and on CGST/SGST the gross figure would
 # leave a DIFFERENT cash number — which is the whole point of the fixture.
 OUT_IGST, OUT_CGST, OUT_SGST = 90_000_00, 45_000_00, 45_000_00
+RCM_VALUE = 7_50_000_00
 RCM_IGST, RCM_CGST, RCM_SGST = 5_000_00, 2_500_00, 2_500_00
 AVAIL_IGST, AVAIL_CGST, AVAIL_SGST = 60_000_00, 60_000_00, 60_000_00
 PERM_IGST, PERM_CGST, PERM_SGST = 10_000_00, 5_000_00, 5_000_00
@@ -93,7 +94,7 @@ def _working() -> dict:
                     "zero_rated_paise": ZERO_RATED,
                     "nil_exempt_paise": NIL_EXEMPT,
                     "non_gst_paise": NON_GST},
-        "rcm_inward": {"igst_paise": RCM_IGST, "cgst_paise": RCM_CGST,
+        "rcm_inward": {"taxable_value_paise": RCM_VALUE, "igst_paise": RCM_IGST, "cgst_paise": RCM_CGST,
                        "sgst_paise": RCM_SGST},
         "itc": {"avail_igst_paise": AVAIL_IGST, "avail_cgst_paise": AVAIL_CGST,
                 "avail_sgst_paise": AVAIL_SGST,
@@ -560,7 +561,7 @@ def test_table_31_carries_the_five_lines_the_working_supports():
     assert _cells(rows[1])[1:] == [ZERO_RATED, "—", "—", "—"], (
         "a zero-rated supply bears no output tax; a nil would read as a figure")
     assert _cells(rows[2])[1:] == [NIL_EXEMPT, "—", "—", "—"]
-    assert _cells(rows[3])[1:] == ["—", RCM_IGST, RCM_CGST, RCM_SGST]
+    assert _cells(rows[3])[1:] == [RCM_VALUE, RCM_IGST, RCM_CGST, RCM_SGST]
     assert _cells(rows[4])[1:] == [NON_GST, "—", "—", "—"], (
         "3.1(e) is a value-only line — a supply outside the levy bears no tax")
     assert NON_GST != NIL_EXEMPT, "the fixture must tell (c) and (e) apart"

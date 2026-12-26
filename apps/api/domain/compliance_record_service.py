@@ -63,8 +63,12 @@ MAX_REOPEN_REASON_CHARS = 500
 #: 1961 Act asks the statement of a person "deducting any sum", after paying the tax deducted, and section 397(3)(b) of the 2025 Act
 #: likewise, with no words like Rule 29C(5)'s "irrespective of the fact that no tax has been deducted". The same door asks the books
 #: for the quarter (`services/tds_month_books`). 27EQ is not here: the product computes no TCS, so its books cannot answer.
+#:
+#: And GSTR-8 and GSTR-5 (POST-A-852): section 52(4) asks the first of an operator "who collects the amount", so a month in which nothing was
+#: collected owes none; and the second is listed for the longest a non-resident's registration can last (section 27(1)), so a month after it
+#: ended owes none. Neither fact is in the books, so there is no door to ask: the CA states it.
 NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT",
-                                             "TDS24Q", "TDS26Q", "TDS27Q"})
+                                             "TDS24Q", "TDS26Q", "TDS27Q", "GSTR5", "GSTR8"})
 
 #: The monthly TDS deposits among them, whose door reads the books before it records.
 NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q"})
@@ -655,7 +659,8 @@ class ComplianceRecordService:
             raise ValidationError(
                 "obligation_type",
                 f"{record.get('period_label') or otype or 'This obligation'} cannot be recorded as not required from here. Only an "
-                "advance-tax instalment, or a monthly TDS deposit or quarterly TDS statement in which no tax was deducted, can be: every other obligation the "
+                "advance-tax instalment, a monthly TDS deposit or quarterly TDS statement in which no tax was deducted, a GSTR-8 for a month in which "
+                "nothing was collected, or a GSTR-5 for a month after the registration ended can be: every other obligation the "
                 "calendar generates follows from the client's own registrations and engagements, so one that does not apply is "
                 "corrected there.")
         if record["status"] == NOT_REQUIRED:
