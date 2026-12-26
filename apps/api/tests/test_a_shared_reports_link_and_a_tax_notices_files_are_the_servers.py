@@ -2,7 +2,7 @@
 
 THE FAULT. The Client Portal page and the client Accounting tab signed a shared report's link in the browser from the
 row's `storage_path`; the Notices page put a notice's document and its reply in the bucket from the browser, keyed on the
-file's own name with `upsert` on, and wrote the path onto `it_notices` itself. None of it met `rbac()`, the bounds an
+file's own name with `upsert` on, and wrote the path onto the notice itself. None of it met `rbac()`, the bounds an
 upload meets elsewhere, or a check that the notice belonged to the caller's firm and clients.
 
 WHAT THE ROUTES DO, each pinned here:
@@ -160,15 +160,16 @@ def test_a_link_that_could_not_be_made_is_an_error_and_not_an_empty_answer(repor
 
 # ── a tax notice's documents ─────────────────────────────────────────────────────────────────────────────────────────
 
-NOTICE = {"id": "n1", "firm_id": FIRM, "client_id": CLIENT, "notice_storage_path": None, "response_storage_path": None}
+NOTICE = {"id": "n1", "firm_id": FIRM, "client_id": CLIENT, "notice_type": "income_tax_notice", "notice_storage_path": None, "response_storage_path": None}
 
 
 @pytest.fixture
 def notices(monkeypatch):
-    db = _DB(it_notices=[
+    db = _DB(government_notices=[
         dict(NOTICE),
         {**NOTICE, "id": "n2", "firm_id": OTHER_FIRM},
         {**NOTICE, "id": "n3", "client_id": "unassigned"},
+        {**NOTICE, "id": "gst", "notice_type": "gst_scrutiny"},          # a notice, and not an income-tax one (POST-B-123)
         {**NOTICE, "id": "n4", "notice_storage_path": f"{FIRM}/{CLIENT}/notices/n4/old.pdf"},
     ])
     monkeypatch.setattr(na, "_USE_MOCK", False)
@@ -197,7 +198,7 @@ def test_a_notice_document_is_stored_under_a_key_the_server_builds_and_written_o
     assert path.startswith(f"{FIRM}/{CLIENT}/notices/n1/") and path.count("/") == 4
     assert path.endswith(".pdf") and " " not in path and "(" not in path
     assert size == len(PDF) and content_type == "application/pdf"
-    notice = next(r for r in notices.tables["it_notices"] if r["id"] == "n1")
+    notice = next(r for r in notices.tables["government_notices"] if r["id"] == "n1")
     assert notice["notice_storage_path"] == path and notice["response_storage_path"] is None
     assert out == {"slot": "notice", "storage_path": path}
     [(args, kwargs)] = notices.events
@@ -206,13 +207,13 @@ def test_a_notice_document_is_stored_under_a_key_the_server_builds_and_written_o
 
 def test_the_reply_fills_its_own_column_and_leaves_the_notice_alone(notices):
     _attach(slot="response", name="reply.docx", data=b"PK\x03\x04 zip container")
-    notice = next(r for r in notices.tables["it_notices"] if r["id"] == "n1")
+    notice = next(r for r in notices.tables["government_notices"] if r["id"] == "n1")
     assert notice["response_storage_path"] and notice["notice_storage_path"] is None
 
 
 def test_two_files_of_one_name_on_two_notices_do_not_share_a_key(notices):
     _attach("n1")
-    notices.tables["it_notices"].append({**NOTICE, "id": "n5"})
+    notices.tables["government_notices"].append({**NOTICE, "id": "n5"})
     _attach("n5")
     paths = [c[1] for c in notices.storage.calls if c[0] == "upload"]
     assert len(paths) == 2 and paths[0] != paths[1]
@@ -233,7 +234,7 @@ def test_a_slot_filled_a_moment_ago_by_someone_else_is_refused_and_the_new_file_
         res = original_execute(self)
         if self.mode == "select" and not state["first_read_done"]:
             state["first_read_done"] = True
-            for r in notices.tables["it_notices"]:
+            for r in notices.tables["government_notices"]:
                 if r["id"] == "n1":
                     r["notice_storage_path"] = "someone/elses.pdf"
         return res
@@ -243,7 +244,7 @@ def test_a_slot_filled_a_moment_ago_by_someone_else_is_refused_and_the_new_file_
     assert "already has its notice document" in detail
     [up] = [c for c in notices.storage.calls if c[0] == "upload"]
     assert ("remove", [up[1]]) in notices.service_storage.calls
-    assert next(r for r in notices.tables["it_notices"] if r["id"] == "n1")["notice_storage_path"] == "someone/elses.pdf"
+    assert next(r for r in notices.tables["government_notices"] if r["id"] == "n1")["notice_storage_path"] == "someone/elses.pdf"
 
 
 def test_a_notice_that_cannot_be_updated_removes_the_file_and_the_failure_still_reaches_the_caller(notices):
@@ -280,7 +281,7 @@ def test_a_clean_up_that_removed_nothing_is_reported_and_does_not_hide_the_real_
 def test_a_storage_failure_writes_nothing_onto_the_notice(notices):
     notices.storage.upload_error = "bucket unavailable"
     assert "bucket unavailable" in _refused(500, _attach)
-    assert next(r for r in notices.tables["it_notices"] if r["id"] == "n1")["notice_storage_path"] is None
+    assert next(r for r in notices.tables["government_notices"] if r["id"] == "n1")["notice_storage_path"] is None
 
 
 def test_the_upload_is_bounded_and_typed_by_its_bytes(notices):
@@ -301,7 +302,7 @@ def test_the_upload_is_bounded_and_typed_by_its_bytes(notices):
 
 
 def test_another_firms_an_unassigned_and_a_missing_notice_say_the_same_words_and_store_nothing(notices):
-    for notice_id in ("n2", "n3", "missing"):
+    for notice_id in ("n2", "n3", "gst", "missing"):
         assert _refused(404, _attach, notice_id) == "Notice not found"
     assert notices.storage.calls == []
 
@@ -311,7 +312,7 @@ def test_a_link_is_minted_for_the_slot_asked_and_a_slot_with_no_file_is_a_404(no
     assert out["download_url"] == f"https://signed.example/{FIRM}/{CLIENT}/notices/n4/old.pdf"
     assert out["expires_in_seconds"] == na.LINK_SECONDS
     assert "no response document" in _refused(404, na.notice_attachment_link, "n4", slot="response", current_user=USER)
-    for notice_id in ("n2", "n3", "missing"):
+    for notice_id in ("n2", "n3", "gst", "missing"):
         assert _refused(404, na.notice_attachment_link, notice_id, slot="notice", current_user=USER) == "Notice not found"
     notices.storage.sign_fail = True
     _refused(502, na.notice_attachment_link, "n4", slot="notice", current_user=USER)
@@ -332,7 +333,7 @@ def test_a_notices_door_is_bound_to_that_notices_own_folder():
 ])
 def test_a_path_outside_the_notices_own_folder_is_never_signed(notices, path):
     """The column is writable over PostgREST, so a notice can be made to name somebody else's object."""
-    next(r for r in notices.tables["it_notices"] if r["id"] == "n4")["notice_storage_path"] = path
+    next(r for r in notices.tables["government_notices"] if r["id"] == "n4")["notice_storage_path"] = path
     _refused(502, na.notice_attachment_link, "n4", slot="notice", current_user=USER)
     assert notices.storage.calls == []
 
@@ -365,7 +366,7 @@ def test_an_executive_and_above_attaches_and_a_reviewer_does_not(app_world, role
     r = client.post("/api/income-tax/notices/n1/attachment", headers=_h(role),
                     files={"file": ("n.pdf", io.BytesIO(PDF), "application/pdf")}, data={"slot": "notice"})
     assert r.status_code == status, r.text
-    filled = next(x for x in db.tables["it_notices"] if x["id"] == "n1")["notice_storage_path"]
+    filled = next(x for x in db.tables["government_notices"] if x["id"] == "n1")["notice_storage_path"]
     assert bool(filled) is (status == 200)
 
 

@@ -7,6 +7,9 @@
  * Never transmit notice responses to government portals without explicit CA confirmation.
  *
  * All amounts in integer paise arithmetic.
+ *
+ * The notices are rows of the one register of notices and every read and write is the server's (POST-B-123): one typed here counts in the client's
+ * health, makes its response task and is told to the partners, and one the AI read is listed here beside it.
  */
 
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -22,13 +25,11 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise } from "@/lib/services/formatting";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { api } from "@/lib/api";
+import { api, type IncomeTaxNotice, type IncomeTaxNoticeStatus } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { failureSentence } from "@/lib/api/failureSentence";
-import { deleteRowAndConfirm } from "@/lib/data/deleteRowAndConfirm";
-import { getFirmId } from "@/lib/data/getFirmId";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
 
@@ -38,45 +39,31 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { financialYearOfMonth } from "@/lib/dates/periods";
 import { RETURN_YEAR_LABEL, returnYearTitle } from "@/lib/income-tax/assessmentYear";
-import { selectAll } from "@/lib/supabase/selectAll";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type NoticeStatus = "pending" | "responded" | "closed" | "appeal";
-
-interface ITNotice {
-  id: string;
-  firm_id: string;
-  client_id: string;
-  notice_type: string;
-  assessment_year: string;
-  date_received: string;
-  amount_demanded_paise: number;
-  response_due_date: string | null;
-  status: NoticeStatus;
-  notice_storage_path: string | null;
-  response_storage_path: string | null;
-  notes: string | null;
-  created_at: string;
-}
+type NoticeStatus = IncomeTaxNoticeStatus;
 
 const NOTICE_TYPES = ["143(1)", "143(2)", "144", "148", "148A", "156", "245", "271", "271A", "272A", "276"] as const;
-const STATUS_OPTIONS: NoticeStatus[] = ["pending", "responded", "closed", "appeal"];
-// FROM THE CLOCK, NOT A LITERAL — the same rule as the financial-year list,
-// derived from it so the two cannot disagree about which year is current
-// (IT Act §2(9): the AY is the FY plus one).
+/** The register's own words for where a notice stands, in the order it moves through them. "open" is said as Pending, the word this screen has always used. */
+const STATUS_WORDS: Record<NoticeStatus, string> = { open: "Pending", in_progress: "In progress", responded: "Responded", closed: "Closed", appeal: "In appeal" };
+const STATUS_OPTIONS = Object.keys(STATUS_WORDS) as NoticeStatus[];
+const wantsAnAnswer = (status: NoticeStatus) => status === "open" || status === "in_progress";
+
 function statusBadge(status: NoticeStatus) {
+  const label = STATUS_WORDS[status];
   switch (status) {
-    case "pending": return { cls: "text-state-problem bg-state-problem-surface", icon: AlertTriangle, label: "Pending" };
-    case "responded": return { cls: "text-state-attention bg-state-attention-surface", icon: Clock, label: "Responded" };
-    case "closed": return { cls: "text-state-ready bg-state-ready-surface", icon: CheckCircle, label: "Closed" };
-    case "appeal": return { cls: "text-brand bg-brand-surface", icon: AlertTriangle, label: "In Appeal" };
+    case "responded": return { cls: "text-state-attention bg-state-attention-surface", icon: Clock, label };
+    case "closed": return { cls: "text-state-ready bg-state-ready-surface", icon: CheckCircle, label };
+    case "appeal": return { cls: "text-brand bg-brand-surface", icon: AlertTriangle, label };
+    default: return { cls: "text-state-problem bg-state-problem-surface", icon: AlertTriangle, label };
   }
 }
 
-function isOverdue(notice: ITNotice) {
-  return notice.status === "pending" && notice.response_due_date && notice.response_due_date < todayIstISO();
+function isOverdue(notice: IncomeTaxNotice) {
+  return wantsAnAnswer(notice.status) && !!notice.response_due_date && notice.response_due_date < todayIstISO();
 }
 
 // ─── Add Notice Modal ─────────────────────────────────────────────────────────
@@ -87,6 +74,7 @@ interface AddFormState {
   assessmentYear: string;
   dateReceived: string;
   responseDueDate: string;
+  referenceNo: string;
   amountDemandedRs: string;
   status: NoticeStatus;
   notes: string;
@@ -98,11 +86,13 @@ function blankNotice(): AddFormState {
   return {
     clientId: "",
     noticeType: "143(1)",
-    assessmentYear: "2025-26",
+    // The assessment year now running, from the clock: the label of the financial year we are in.
+    assessmentYear: financialYearOfMonth(),
     dateReceived: todayIstISO(),
     responseDueDate: "",
+    referenceNo: "",
     amountDemandedRs: "",
-    status: "pending",
+    status: "open",
     notes: "",
   };
 }
@@ -132,33 +122,38 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
     if (dates.first) { dates.refuseWith(setError); return; }
     if (!form.clientId || !form.dateReceived) { setError("Client and date received are required"); return; }
     // All money in integer paise — no floating point
-    const amountPaise = form.amountDemandedRs
-      ? paiseFromRupeeInput(form.amountDemandedRs) : 0;
-    if (amountPaise === null) {
+    // A box left empty is "not recorded" and is sent as such: a nil demand is one somebody typed.
+    const typedAmount = form.amountDemandedRs.trim() !== "";
+    const amountPaise = typedAmount ? paiseFromRupeeInput(form.amountDemandedRs) : null;
+    if (typedAmount && amountPaise === null) {
       setError("Amount demanded must be in rupees, e.g. 125000 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      const firmId = await getFirmId();
-      const sb = getSupabaseClient();
-      const { error: err } = await sb.from("it_notices").insert({
-        firm_id: firmId,
+      const res = await api.incomeTax.recordNotice({
         client_id: form.clientId,
-        notice_type: form.noticeType,
+        section: form.noticeType,
         assessment_year: form.assessmentYear,
-        date_received: form.dateReceived,
-        amount_demanded_paise: amountPaise,
+        received_on: form.dateReceived,
         response_due_date: form.responseDueDate || null,
+        amount_demanded_paise: amountPaise,
+        reference_no: form.referenceNo.trim() || null,
         status: form.status,
-        notes: form.notes || null,
+        notes: form.notes.trim() || null,
       });
-      if (err) throw new Error(err.message);
+      if (!res?.success) throw new Error(res?.error ?? "The notice was not recorded.");
+      const made = res.data?.notice;
+      if (made?.task_wanted) {
+        toast(made.task_created
+          ? { title: "Notice recorded. A task to respond is in Tasks, and the partners have been told." }
+          : { title: "Notice recorded, but its response task could not be made. Add one in Tasks.", variant: "destructive" });
+      }
       onAdded();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
+      setError(failureSentence(e, "The notice was not recorded.", "write"));
     } finally {
       setSaving(false);
     }
@@ -215,14 +210,20 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
               <DateInput id="notice-response-due" anchor={form.dateReceived || null} near={form.dateReceived || null} value={form.responseDueDate} onChange={v => upd({ responseDueDate: v })} onStateChange={dates.watch("due", "Response due date")} className={inputCls} />
             </div>
           </div>
-          <div>
-            <label className={lbl}>Amount Demanded (₹)</label>
-            <input aria-label="Amount Demanded (₹)" type="number" min="0" step="0.01" value={form.amountDemandedRs} onChange={e => upd({ amountDemandedRs: e.target.value })} className={inputCls} placeholder="0.00" />
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <div>
+              <label htmlFor="notice-reference" className={lbl}>Reference number (DIN)</label>
+              <input id="notice-reference" value={form.referenceNo} onChange={e => upd({ referenceNo: e.target.value })} maxLength={100} className={inputCls} />
+            </div>
+            <div>
+              <label className={lbl}>Amount Demanded (₹)</label>
+              <input aria-label="Amount Demanded (₹)" type="number" min="0" step="0.01" value={form.amountDemandedRs} onChange={e => upd({ amountDemandedRs: e.target.value })} className={inputCls} placeholder="Leave empty if none is stated" />
+            </div>
           </div>
           <div>
             <label className={lbl}>Status</label>
             <select aria-label="Status" value={form.status} onChange={e => upd({ status: e.target.value as NoticeStatus })} className={inputCls}>
-              {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+              {STATUS_OPTIONS.map(s => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
             </select>
           </div>
           <div>
@@ -238,11 +239,12 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
 
 // ─── Upload Document Button ───────────────────────────────────────────────────
 
-function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayUpload }: {
+function UploadDocButton({ noticeId, slot, label, filed, onUploaded, mayUpload }: {
   noticeId: string;
-  field: "notice_storage_path" | "response_storage_path";
+  /** Which of the notice's two documents this is; the server names the column, so the browser never chooses one. */
+  slot: "notice" | "response";
   label: string;
-  currentPath: string | null;
+  filed: boolean;
   onUploaded: () => void;
   /** `POST /api/income-tax/notices/{id}/attachment` asks `income_tax` `compute`; whoever may read the notice may still download what is there. */
   mayUpload: boolean;
@@ -251,8 +253,6 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayU
   const [sent, setSent] = useState<BytesSent | null>(null);
   const [opening, setOpening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Which slot of the notice this fills; the server names the column, so the browser never chooses one.
-  const slot = field === "notice_storage_path" ? "notice" : "response";
 
   async function handleFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -273,7 +273,7 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayU
   }
 
   async function handleDownload() {
-    if (!currentPath) return;
+    if (!filed) return;
     setOpening(true);
     try {
       const res = await api.incomeTax.noticeAttachmentUrl(noticeId, slot);
@@ -288,7 +288,7 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayU
 
   return (
     <div className="flex items-center gap-1">
-      {currentPath ? (
+      {filed ? (
         <button onClick={handleDownload} disabled={opening} className="flex items-center gap-1 text-xs text-link hover:underline disabled:opacity-50">
           <Download size={11} /> {label}
         </button>
@@ -315,11 +315,11 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayU
  *  client's are read, counted and offered, with the page's own heading not drawn (the owner's rule of 11-12-2026, IST: a
  *  tool opens where the client is). */
 export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId?: string }) {
-  // The table's own write policy: adding a notice and moving it on is for someone who may work on income tax, deleting one for its approver's tier (261).
+  // The routes' own pairs: adding a notice and moving it on is for someone who may work on income tax, deleting one for its approver's tier.
   const { can } = usePermissions();
   const mayWork = can("income_tax", "compute");
   const mayDelete = can("income_tax", "approve");
-  const [notices, setNotices] = useState<ITNotice[]>([]);
+  const [notices, setNotices] = useState<IncomeTaxNotice[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientFilter, setClientFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<NoticeStatus | "all">("all");
@@ -340,19 +340,12 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
     setLoading(true);
     setError(null);
     try {
-      const [cls, fid] = await Promise.all([getClients(), getFirmId()]);
+      const [cls, res] = await Promise.all([getClients(), api.incomeTax.notices(fixedClientId)]);
       setClients(cls);
-      const sb = getSupabaseClient();
-      const { data, error: err } = await selectAll(() => sb
-        .from("it_notices")
-        .select("*")
-        .eq("firm_id", fid)
-        .order("date_received", { ascending: false })
-        .order("id"));
-      if (err) throw new Error(err.message);
-      setNotices(((data ?? []) as ITNotice[]).filter(n => !fixedClientId || n.client_id === fixedClientId));
+      if (!res?.success) throw new Error(res?.error ?? "The notices could not be read.");
+      setNotices(arrayOrEmpty<IncomeTaxNotice>(res.data?.notices));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(failureSentence(e, "The notices could not be read.", "read"));
     } finally {
       setLoading(false);
     }
@@ -366,15 +359,16 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
   }, [presetClientId]);
 
   async function updateStatus(id: string, status: NoticeStatus) {
-    const sb = getSupabaseClient();
-    // The answer used to be ignored (POST-A-414): a refusal, or a request that got no answer, looked like a change. `.select("id")` because
-    // a policy that refuses an update finds nothing to change and raises no error, so "no error" is not "changed".
-    const { data: reached, error: err } = await sb.from("it_notices").update({ status }).eq("id", id).select("id");
-    const refusal = err
-      ? failureSentence(err, "The notice's status was not changed.", "write")
-      : !reached || reached.length === 0
-        ? "The notice's status was not changed: it may have been removed, or you may not change notices for this client."
-        : null;
+    let refusal: string | null = null;
+    try {
+      const res = await api.incomeTax.setNoticeStatus(id, status);
+      if (!res?.success) throw new Error(res?.error ?? "The notice's status was not changed.");
+      if (res.data?.notice?.response_task_open) {
+        toast({ title: `Marked ${STATUS_WORDS[status].toLowerCase()}. Its response task is still open in Tasks: complete it there.` });
+      }
+    } catch (e) {
+      refusal = failureSentence(e, "The notice's status was not changed.", "write");
+    }
     // The list is read again either way (a request that got no answer may have changed the row), and the sentence is set after the read,
     // which clears the page's message as it starts.
     await loadData();
@@ -382,9 +376,14 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
   }
 
   async function deleteNotice(id: string) {
-    if (!(await confirmDialog({ message: "Delete this notice?", danger: true, confirmLabel: "Delete" }))) return;
-    const out = await deleteRowAndConfirm(getSupabaseClient(), "it_notices", id);
-    if (!out.deleted) { toast({ title: out.message, variant: "destructive" }); return; }
+    if (!(await confirmDialog({ message: "Delete this notice and the documents filed on it? A task already made for it stays in Tasks.", danger: true, confirmLabel: "Delete" }))) return;
+    try {
+      const res = await api.incomeTax.removeNotice(id);
+      if (!res?.success) throw new Error(res?.error ?? "The notice was not deleted.");
+      if (res.data?.documents_left_behind) toast({ title: "The notice is deleted, but a document filed on it could not be removed.", variant: "destructive" });
+    } catch (e) {
+      toast({ title: failureSentence(e, "The notice was not deleted.", "write"), variant: "destructive" });
+    }
     loadData();
   }
 
@@ -397,7 +396,8 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
   });
 
   const urgentCount = notices.filter(n => isOverdue(n)).length;
-  const totalDemand = filtered.reduce((s, n) => s + n.amount_demanded_paise, 0);
+  const totalDemand = filtered.reduce((s, n) => s + (n.amount_demanded_paise ?? 0), 0);
+  const noAmount = filtered.filter(n => n.amount_demanded_paise === null).length;
 
   const addNotice = mayWork && (
     <Button size="sm" onClick={() => setShowAdd(true)}>
@@ -427,7 +427,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: "Total Notices", value: notices.length },
-          { label: "Pending", value: notices.filter(n => n.status === "pending").length },
+          { label: "Awaiting a reply", value: notices.filter(n => wantsAnAnswer(n.status)).length },
           { label: "Responded", value: notices.filter(n => n.status === "responded").length },
           { label: "Closed / Appeal", value: notices.filter(n => n.status === "closed" || n.status === "appeal").length },
         ].map(s => (
@@ -454,11 +454,12 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
         <select aria-label="Filter notices by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as NoticeStatus | "all")}
           className="border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand">
           <option value="all">All Statuses</option>
-          {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+          {STATUS_OPTIONS.map(s => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
         </select>
         {filtered.length > 0 && (
           <div className="ml-auto flex items-center text-sm text-ps-label">
             Total demand: <span className="font-semibold ml-1 text-state-problem">{formatPaise(totalDemand)}</span>
+            {noAmount > 0 && <span className="ml-1">({noAmount} with no amount recorded)</span>}
           </div>
         )}
       </div>
@@ -498,27 +499,33 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                   return (
                     <tr key={n.id} className={`hover:bg-ps-bg ${overdue ? "bg-state-problem-surface/40" : ""}`}>
                       <td className="px-5 py-3 text-sm font-medium text-ps-ink">{clientName(n.client_id)}</td>
-                      <td className="px-3 py-3 text-sm">Sec. {n.notice_type}</td>
+                      <td className="px-3 py-3 text-sm">
+                        {n.label}
+                        {n.reference_no && <span className="block text-3xs text-ps-label">{n.reference_no}</span>}
+                      </td>
                       <td className="px-3 py-3 text-xs text-ps-label">{n.assessment_year ? returnYearTitle(n.assessment_year) : ""}</td>
-                      <td className="px-3 py-3 text-xs text-ps-label">{n.date_received}</td>
+                      <td className="px-3 py-3 text-xs text-ps-label">
+                        {formatDate(n.received_on)}
+                        {!n.received_on && n.issue_date && <span className="block">issued {formatDate(n.issue_date)}</span>}
+                      </td>
                       <td className={`px-3 py-3 text-xs ${overdue ? "text-state-problem font-semibold" : "text-ps-label"}`}>
                         {formatDate(n.response_due_date)}
                         {overdue && " ⚠"}
                       </td>
                       <td className="px-3 py-3 text-sm tabular-nums text-right font-medium text-state-problem">
-                        {n.amount_demanded_paise > 0 ? formatPaise(n.amount_demanded_paise) : "—"}
+                        {n.amount_demanded_paise === null ? "—" : formatPaise(n.amount_demanded_paise)}
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col gap-1">
                           <UploadDocButton
                             noticeId={n.id}
-                            field="notice_storage_path" label="Notice doc"
-                            currentPath={n.notice_storage_path} onUploaded={loadData} mayUpload={mayWork}
+                            slot="notice" label="Notice doc"
+                            filed={n.has_notice_document} onUploaded={loadData} mayUpload={mayWork}
                           />
                           <UploadDocButton
                             noticeId={n.id}
-                            field="response_storage_path" label="Response doc"
-                            currentPath={n.response_storage_path} onUploaded={loadData} mayUpload={mayWork}
+                            slot="response" label="Response doc"
+                            filed={n.has_response_document} onUploaded={loadData} mayUpload={mayWork}
                           />
                         </div>
                       </td>
@@ -526,22 +533,25 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                         <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium ${badge.cls}`}>
                           <Icon size={11} /> {badge.label}
                         </span>
+                        {!n.ca_approved && (
+                          <a href={`/clients/${n.client_id}/compliance`} className="block mt-1 text-3xs text-link hover:underline">Read by the AI, not checked yet</a>
+                        )}
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-1.5">
-                          {mayWork && n.status === "pending" && (
+                          {mayWork && n.ca_approved && wantsAnAnswer(n.status) && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "responded")}
                               className="text-xs px-2 py-1 bg-state-attention-surface text-state-attention rounded hover:bg-state-attention-hover">
                               Responded
                             </Button>
                           )}
-                          {mayWork && n.status === "responded" && (
+                          {mayWork && n.ca_approved && n.status === "responded" && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "closed")}
                               className="text-xs px-2 py-1 bg-state-ready-surface text-state-ready rounded hover:bg-state-ready-hover">
                               Close
                             </Button>
                           )}
-                          {mayWork && (n.status === "pending" || n.status === "responded") && (
+                          {mayWork && n.ca_approved && (wantsAnAnswer(n.status) || n.status === "responded") && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "appeal")}
                               className="text-xs px-2 py-1 bg-brand-surface text-brand rounded hover:bg-brand-light">
                               Appeal

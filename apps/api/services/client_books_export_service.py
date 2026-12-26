@@ -55,6 +55,7 @@ from core.db_paging import IN_CHUNK, iter_pages
 from core.db_provider import privileged_for
 from core.ist_clock import ist_now
 from domain.money_sentence import rupee_text
+from domain.notices import INCOME_TAX_TYPES
 from domain.reporting.export_document import ExportRefused
 
 _logger = logging.getLogger("caflow.data_export")
@@ -325,8 +326,10 @@ _SECTIONS: tuple[Section, ...] = (
     Section("tax_audit_checklists.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("tax_audit_checklists").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
         tier="income_tax"),
-    Section("it_notices.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("it_notices").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    # The register is `government_notices` since POST-B-123; the income-tax ones are what this tier may be handed.
+    Section("income_tax_notices.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("government_notices").select("*", **kw).eq("firm_id", f).eq("client_id", c)
+        .in_("notice_type", list(INCOME_TAX_TYPES)),), tier="income_tax"),
     Section("tax_planning_records.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("tax_planning_records").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
         tier="income_tax"),
@@ -358,7 +361,7 @@ NOT_INCLUDED: tuple[str, ...] = (
     "GST: the GST portal's own snapshots and sync jobs, the annual reconciliation (GSTR-9C) working tables, the GSTR-4 and e-commerce operator tables, and "
     "the GSTR-2B files as uploaded (their lines are in gstr2a_records.csv). A return here is the one the product built and the CA recorded; what was filed on "
     "the portal is the portal's.",
-    "Income tax: the documents uploaded with a notice (the notices themselves are in it_notices.csv), the house-property and salary workings kept "
+    "Income tax: the documents uploaded with a notice (the notices themselves are in income_tax_notices.csv), the house-property and salary workings kept "
     "inside a computation's JSON only, and anything filed on the portal (a return here is the one the product prepared and the CA recorded).",
     "The depreciation schedule as a report and the income-tax blocks of assets (the depreciation postings themselves are journal entries, and each asset's "
     "accumulated depreciation and written-down value are columns of fixed_assets.csv).",

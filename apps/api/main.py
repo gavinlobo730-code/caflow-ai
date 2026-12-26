@@ -364,6 +364,8 @@ app.include_router(compliance.router, dependencies=_STAFF)
 app.include_router(due_date_extensions.router, dependencies=_MFA_GUARD)
 from routers import client_documents  # POST-A-010, POST-B-303 — every document the practice keeps for a client, on each screen that shows one
 app.include_router(client_documents.router, dependencies=_STAFF)
+from routers import income_tax_notices  # POST-B-123 — the income-tax notices screen's list, its new notice, its status and its delete
+app.include_router(income_tax_notices.router, dependencies=_STAFF)
 from routers import it_notice_attachments  # POST-A-010 — a tax notice's own document and the reply to it
 app.include_router(it_notice_attachments.router, dependencies=_STAFF)
 # ⚠️ GUARDED FROM 25-09-2026, AND THE ORDER MATTERED. `routers/assistant`

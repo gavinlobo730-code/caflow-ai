@@ -31,8 +31,8 @@ CLIENT, OTHER_CLIENT = "client-a", "client-b"
 
 _IT = ("itr_filings", "tax_computation_snapshots", "advance_tax_payments", "self_assessment_challans", "capital_gains", "capital_gain_reinvestments",
        "brought_forward_losses", "ais_uploads", "ais_records", "ais_reconciliations", "ais_computation_decisions", "form_26as_uploads", "form_26as_records",
-       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "regime_elections", "it_notices", "tax_planning_records")
-_IT_FILES = {f"{t}.csv" for t in _IT} | {"itr_filing_versions.csv"}
+       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "regime_elections", "tax_planning_records")
+_IT_FILES = {f"{t}.csv" for t in _IT} | {"itr_filing_versions.csv", "income_tax_notices.csv"}
 
 _CARD = Path(__file__).resolve().parents[3] / "apps/web/components/reports/BooksExportCard.tsx"
 
@@ -44,6 +44,9 @@ def _books() -> FakeDB:
         db.seed(table, {"id": f"ours-{table}", "firm_id": FIRM, "client_id": CLIENT, "notes": "ours"})
         db.seed(table, {"id": f"otherclient-{table}", "firm_id": FIRM, "client_id": OTHER_CLIENT, "notes": "StrangerClient"})
         db.seed(table, {"id": f"otherfirm-{table}", "firm_id": OTHER_FIRM, "client_id": CLIENT, "notes": "StrangerFirm"})
+    for nid, kind, over in (("typed", "income_tax_notice", {}), ("read", "income_tax_demand", {}), ("gst", "gst_scrutiny", {}),
+                            ("n-otherclient", "income_tax_notice", {"client_id": OTHER_CLIENT}), ("n-otherfirm", "income_tax_notice", {"firm_id": OTHER_FIRM})):
+        db.seed("government_notices", {"id": nid, "firm_id": FIRM, "client_id": CLIENT, "notice_type": kind, **over})
     db.seed("itr_filing_versions", {"id": "v1", "firm_id": FIRM, "itr_filing_id": "ours-itr_filings", "version": 1,
                                     "json_payload": {"ITR": {"ITR1": {}}}})
     db.seed("itr_filing_versions", {"id": "v-stranger", "firm_id": FIRM, "itr_filing_id": "otherclient-itr_filings", "version": 1,
@@ -82,6 +85,11 @@ def test_every_income_tax_file_is_in_the_archive_and_the_manifest_with_the_clien
     everything = b"".join(v for k, v in files.items() if k.endswith(".csv")).decode("utf-8-sig")
     assert "StrangerFirm" not in everything and "StrangerClient" not in everything
     assert out.manifest["schema"] == "practicesync-books-export/4"
+
+
+def test_the_notices_in_the_export_are_the_clients_income_tax_ones_and_a_gst_one_is_not_handed_out_under_that_tier(files):
+    """POST-B-123: the register holds every kind of notice, and this file asks the `income_tax` pair."""
+    assert sorted(n["id"] for n in _rows(files, "income_tax_notices.csv")) == ["read", "typed"]
 
 
 def test_a_returns_saved_versions_come_with_it_and_only_its_own(files):

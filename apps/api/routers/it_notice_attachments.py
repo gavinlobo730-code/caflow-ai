@@ -1,18 +1,18 @@
 """The files attached to an income-tax notice: the notice itself and the reply to it, under rbac() (POST-A-010).
 
 The Notices page put each file in Storage from the browser (keyed on the file's own name, with `upsert` on, so a second
-file of the same name replaced the first for every notice that shared it) and then wrote the path onto `it_notices`
-straight over PostgREST. Both are routes here.
+file of the same name replaced the first for every notice that shared it) and then wrote the path onto the notice
+straight over PostgREST. Both are routes here. The notice itself is a row of `government_notices`, the one register (POST-B-123).
 
-  * UPLOAD (`income_tax:compute`, the tier migration 261 gives `it_notices`): the same bounded, typed and renamed read
+  * UPLOAD (`income_tax:compute`, the tier migration 261 gave the notices' old table): the same bounded, typed and renamed read
     every other upload goes through, a storage key the SERVER builds under the firm, the client and the notice, and a
     path written onto the notice or the file taken out again. A notice that already has a file in that slot is
     refused: the screen only offers an upload where there is none, and replacing silently would leave the earlier file in the bucket
     with nothing pointing at it.
   * LINK (`income_tax:read`): a signed link, minted now, for a notice in the caller's firm and clients.
 
-A missing notice, another firm's and an unassigned client's answer the same words. The notice is read and written as the
-caller, so row security is the second lock and the edit log names the person.
+A missing notice, another firm's, an unassigned client's and one that is not an income-tax notice answer the same words. The notice is
+read as the caller and written with the server's own client in the person's name, so the edit log names them.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from core.observability import capture_soft_failure
 from core.permissions import rbac
 from core.storage_door import storage_folder
 from core.uploads import accept_upload, safe_path_segment
+from domain.notices import INCOME_TAX_TYPES
 from models.common import api_response
 from services.audit_service import log_event
 from services import personal_data_access
@@ -84,10 +85,11 @@ def _notice(current_user: dict, notice_id: str) -> dict:
     if db is None:
         row = _MOCK_NOTICES.get(notice_id)
     else:
-        found = (db.table("it_notices").select("id, firm_id, client_id, notice_storage_path, response_storage_path")
+        found = (db.table("government_notices").select("id, firm_id, client_id, notice_type, notice_storage_path, response_storage_path")
                  .eq("id", notice_id).eq("firm_id", current_user["firm_id"]).execute().data or [])
         row = found[0] if found else None
-    if not row or row.get("firm_id") != current_user["firm_id"] or not can_access_client(current_user, row.get("client_id")):
+    if (not row or row.get("firm_id") != current_user["firm_id"] or row.get("notice_type") not in INCOME_TAX_TYPES
+            or not can_access_client(current_user, row.get("client_id"))):
         raise HTTPException(status_code=404, detail="Notice not found")
     return row
 
@@ -122,11 +124,11 @@ def attach_to_notice(
         # Only a slot that is still empty is filled, so two people attaching at once cannot overwrite each other. The two
         # columns are written out, one branch each, so the column-existence guard reads both against the real schema.
         if slot == "notice":
-            updated = (db.table("it_notices").update({"notice_storage_path": path})
+            updated = (db_provider.privileged_for(db).table("government_notices").update({"notice_storage_path": path})
                        .eq("id", notice_id).eq("firm_id", current_user["firm_id"])
                        .is_("notice_storage_path", "null").execute().data or [])
         else:
-            updated = (db.table("it_notices").update({"response_storage_path": path})
+            updated = (db_provider.privileged_for(db).table("government_notices").update({"response_storage_path": path})
                        .eq("id", notice_id).eq("firm_id", current_user["firm_id"])
                        .is_("response_storage_path", "null").execute().data or [])
         if not updated:

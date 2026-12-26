@@ -74,8 +74,10 @@ test("a match between clients is confirmed or rejected only by someone who may, 
 test("a notice is added, moved on and given its document only by someone who may work on income tax", () => {
   const src = read("components", "tax", "ItNoticesTracker.tsx");
   assert.equal(gatePair(src, "mayWork"), routePair(router("it_notice_attachments.py"), "post", "/{notice_id}/attachment"));
+  for (const [verb, at] of [["post", ""], ["patch", "/{notice_id}"]] as const) assert.equal(gatePair(src, "mayWork"), routePair(router("income_tax_notices.py"), verb, at), verb);
+  assert.equal(gatePair(src, "mayDelete"), routePair(router("income_tax_notices.py"), "delete", "/{notice_id}"));
   assert.match(src, /const addNotice = mayWork && \(/);
-  for (const status of ["pending", "responded"]) assert.ok(src.includes(`{mayWork && n.status === "${status}" && (`), status);
+  assert.equal(src.split("{mayWork && n.ca_approved && ").length - 1, 3, "each of the three buttons that move a notice on asks it, and none is on a reading nobody has checked");
   assert.equal(src.split("mayUpload={mayWork}").length - 1, 2, "both documents ask it");
   assert.ok(gatedBy(src, `aria-label="Delete this notice"`, "mayDelete"));
 });

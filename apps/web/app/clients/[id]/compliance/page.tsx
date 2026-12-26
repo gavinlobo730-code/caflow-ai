@@ -203,6 +203,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
     in_progress: "bg-state-working-surface text-state-working",
     responded: "bg-state-ready-surface text-state-ready",
     closed: "bg-ps-muted text-ps-label",
+    appeal: "bg-brand-surface text-brand",
   };
 
   return (
@@ -244,7 +245,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
         ) : notices.length === 0 ? (
           <EmptyState
             className="py-6"
-            title="No government notices extracted yet"
+            title="No government notices recorded yet"
             description="Paste the text of a notice the client received and the reading is held here for a CA to check before any task is created."
             action={
               <EmptyStateActions>
@@ -273,12 +274,12 @@ function NoticesSection({ clientId }: { clientId: string }) {
                 {notices.map((n) => (
                   <tr key={n.id as string} className="border-b hover:bg-ps-bg">
                     <td className="px-3 py-2 font-medium text-xs">{n.authority as string}</td>
-                    <td className="px-3 py-2 text-xs">{(n.notice_type as string)?.replace(/_/g, " ")}</td>
+                    <td className="px-3 py-2 text-xs">{(n.notice_type as string)?.replace(/_/g, " ")}{n.section ? `, s.${n.section as string}` : ""}</td>
                     <td className="px-3 py-2 text-xs font-mono">{n.reference_no as string ?? "—"}</td>
                     <td className="px-3 py-2 text-xs">{formatDate(n.response_due_date as string | null)}</td>
                     <td className="px-3 py-2">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[n.status as string] ?? ""}`}>
-                        {n.status as string}
+                        {n.status === "appeal" ? "in appeal" : (n.status as string)?.replace(/_/g, " ")}
                       </span>
                     </td>
                     <td className="px-3 py-2">

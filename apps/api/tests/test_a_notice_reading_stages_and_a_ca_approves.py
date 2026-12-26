@@ -191,7 +191,7 @@ def test_approval_creates_the_task_from_the_stored_validated_due_date(env):
     assert task["due_date"] == "2026-10-15"            # the notice's own, as stored
     assert task["priority"] == "high" and task["source"] == "AI" and task["status"] == "todo"
     assert task["client_id"] == CLIENT and task["firm_id"] == FIRM
-    assert "gst_scrutiny" in task["title"] and "GSTN" in task["title"]
+    assert task["title"] == "Respond to GST scrutiny notice from GSTN"          # words, never the type's code (POST-B-123)
     assert out["task_id"] == task["id"] and out["task_created"] is True
     (row,) = env.db.rows["government_notices"]
     assert row["ca_approved"] is True and row["task_id"] == task["id"]

@@ -1651,6 +1651,20 @@ export type StatutoryCalendarRow = {
   days_left: number;           // from India's today, never negative
   assumed: string | null;      // the case the date is for, where it depends on a fact about a client
 };
+/** Where a notice stands (migration 921's CHECK): the first two still want an answer. */
+export type IncomeTaxNoticeStatus = "open" | "in_progress" | "responded" | "closed" | "appeal";
+/** One income-tax notice as `GET /api/income-tax/notices` serves it. A field that is null was not recorded. */
+export interface IncomeTaxNotice {
+  id: string; client_id: string; label: string; section: string | null; assessment_year: string | null; received_on: string | null; issue_date: string | null;
+  response_due_date: string | null; amount_demanded_paise: number | null; status: IncomeTaxNoticeStatus; reference_no: string | null; description: string | null;
+  /** False for one the AI read and nobody has checked yet. */
+  ca_approved: boolean;
+  has_notice_document: boolean; has_response_document: boolean;
+}
+export interface IncomeTaxNoticeTyped {
+  client_id: string; section: string; assessment_year: string; received_on: string; response_due_date: string | null; amount_demanded_paise: number | null;
+  reference_no: string | null; notes: string | null; status: IncomeTaxNoticeStatus;
+}
 export type StatutoryCalendar = { today: string; rows: StatutoryCalendarRow[] };
 
 /** GET /api/compliance/due-dates/calculate — the fields this app reads. The
@@ -6141,6 +6155,16 @@ export const api = {
         `/api/compliance/tax-audit-due-dates?financial_year=${encodeURIComponent(financialYear)}`),
   },
   incomeTax: {
+    /** The firm's income-tax notices the caller reaches, or one client's: the ones a CA typed and the ones the AI read, from the one register
+     *  of notices (POST-B-123). */
+    notices: (clientId?: string) =>
+      request<ApiResp<{ notices: IncomeTaxNotice[] }>>(`/api/income-tax/notices${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`),
+    recordNotice: (body: IncomeTaxNoticeTyped) =>
+      request<ApiResp<{ notice: IncomeTaxNotice & { task_created: boolean; task_wanted: boolean } }>>("/api/income-tax/notices", { method: "POST", body: JSON.stringify(body) }),
+    setNoticeStatus: (noticeId: string, status: IncomeTaxNoticeStatus) =>
+      request<ApiResp<{ notice: IncomeTaxNotice & { response_task_open: boolean } }>>(`/api/income-tax/notices/${noticeId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    removeNotice: (noticeId: string) =>
+      request<ApiResp<{ deleted: boolean; documents_left_behind: number; response_task_open: boolean }>>(`/api/income-tax/notices/${noticeId}`, { method: "DELETE" }),
     /** File the notice's own document (`slot` "notice") or the reply to it ("response") against a tax notice. The server
      *  stores the file, names it and writes the path onto the notice; multipart, so the browser sets the boundary. */
     attachToNotice: async (noticeId: string, slot: "notice" | "response", file: File, onProgress?: (p: UploadProgress) => void) => {

@@ -156,11 +156,11 @@ def test_no_frontend_write_puts_an_auth_id_in_a_key_the_migrations_leave_to_user
 
 
 def test_the_auth_id_scan_still_fires_on_a_key_it_is_given():
-    """The scan is the real guard's, so it is enough to show it answers to the pairs it is handed: the frontend writes
-    `it_notices` from the browser, and a key on any column of that payload makes the scan look at it."""
-    from tests.test_frontend_never_writes_an_auth_id_into_a_users_fk_pg import _payloads
-    seen = {t for p in WEB.rglob("*.tsx") if "node_modules" not in p.parts for t, _, _ in _payloads(p.read_text("utf-8"))}
-    assert "it_notices" in seen, "the write this probe stands on is no longer matched by the scan"
+    """No screen writes a table since 27-12-2026 (POST-B-123), so the scan is shown a write of the shape that used to fail."""
+    from tests.test_frontend_never_writes_an_auth_id_into_a_users_fk_pg import auth_id_writes_in
+    src = 'await sb.from("client_documents").insert({ firm_id: f, uploaded_by: session.user.id, title });'
+    assert auth_id_writes_in(src, {"client_documents": {"uploaded_by"}}) == [(1, "client_documents", "uploaded_by", "session.user.id")]
+    assert auth_id_writes_in(src, {"client_documents": {"reviewed_by"}, "documents": {"uploaded_by"}}) == []
 
 
 # ── the reader itself ────────────────────────────────────────────────────────────────────────────────────────────────────

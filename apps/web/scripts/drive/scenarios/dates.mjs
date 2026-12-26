@@ -1310,7 +1310,8 @@ async function openNewRevisedReturn(env) {
 export async function openAddIncomeTaxNotice(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
-  stub.setTable("it_notices", []);
+  stub.route({ method: "GET", re: /api\/income-tax\/notices$/, reply: () => ok({ notices: [] }) });
+  stub.route({ method: "POST", re: /api\/income-tax\/notices$/, reply: () => ok({ notice: { id: "n-1", task_wanted: true, task_created: true } }) });
   await page.goto(`${env.base}/income-tax/notices/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Notice", exact: true }).first().click();
   await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders Pvt Ltd");
@@ -3005,10 +3006,10 @@ const EDITORS = [
     id: "income-tax-notice-dates", title: "Income Tax > Notices > Add Notice: the date received and the response due date", open: openAddIncomeTaxNotice, eachField: true,
     cleared: "Client and date received are required",
     fields: [
-      { box: (p) => p.locator("#notice-date-received"), label: "Date received", key: "date_received", full: "03/10/2026", iso: "2026-10-03" },
+      { box: (p) => p.locator("#notice-date-received"), label: "Date received", key: "received_on", full: "03/10/2026", iso: "2026-10-03" },
       { box: (p) => p.locator("#notice-response-due"), label: "Response due date", key: "response_due_date", full: "02/11/2026", iso: "2026-11-02" },
     ],
-    save: (p) => p.getByRole("button", { name: "Add Notice", exact: true }).last(), write: /rest\/v1\/it_notices/,
+    save: (p) => p.getByRole("button", { name: "Add Notice", exact: true }).last(), write: /api\/income-tax\/notices$/,
   },
   {
     id: "notice-reading-correction-dates", title: "Compliance > a government notice > Correct the reading: the date it was issued and the response due date", open: openCorrectNoticeReading,

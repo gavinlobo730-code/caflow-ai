@@ -57,6 +57,7 @@ from core.db_provider import privileged_for
 from core.db_paging import fetch_all
 from domain.banking import reconciliation_age as bank_age
 from domain.day_text import day_text
+from domain import notices as notices_domain
 
 router = APIRouter(prefix="/api/health", tags=["health"])
 
@@ -785,19 +786,19 @@ def _dimension_detail_mock(client_id: str, dimension: str) -> list[dict]:
     """Mock dimension detail factors for UI development."""
     details: dict[str, list[dict]] = {
         "compliance_health": [
-            {"label": "GSTR-1 overdue (Apr 2026)", "impact": -25, "action_label": "File Now", "action_url": f"/clients/{client_id}/gst"},
-            {"label": "Late GSTR-3B filing (Mar 2026)", "impact": -8, "action_label": "View Filing", "action_url": f"/clients/{client_id}/gst"},
+            {"label": "GSTR-1 overdue (Apr 2026)", "impact": -25, "action_label": "File Now", "action_url": f"/clients/{client_id}/compliance/gst"},
+            {"label": "Late GSTR-3B filing (Mar 2026)", "impact": -8, "action_label": "View Filing", "action_url": f"/clients/{client_id}/compliance/gst"},
         ],
         "accounting_quality": [],
         "work_progress": [
-            {"label": "ITR preparation overdue by 12 days", "impact": -15, "action_label": "Assign Staff", "action_url": f"/clients/{client_id}/work"},
+            {"label": "ITR preparation overdue by 12 days", "impact": -15, "action_label": "Assign Staff", "action_url": f"/clients/{client_id}/tasks"},
         ],
         "document_health": [
             {"label": "Bank statement request pending 5 days", "impact": -15, "action_label": "Send Reminder", "action_url": f"/clients/{client_id}/documents"},
         ],
         "ai_risk_signals": [
-            {"label": "Turnover spike detected — possible scrutiny risk", "impact": -20, "action_label": "Acknowledge", "action_url": f"/clients/{client_id}/insights"},
-            {"label": "TDS mismatch in 26AS vs books", "impact": -10, "action_label": "Review", "action_url": f"/clients/{client_id}/insights"},
+            {"label": "Turnover spike detected — possible scrutiny risk", "impact": -20, "action_label": "Acknowledge", "action_url": f"/clients/{client_id}/ai-insights"},
+            {"label": "TDS mismatch in 26AS vs books", "impact": -10, "action_label": "Review", "action_url": f"/clients/{client_id}/ai-insights"},
         ],
         "open_notices": [],
         "client_responsiveness": [
@@ -836,13 +837,13 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
             capture_soft_failure(exc, operation="health.dimension_detail_db.1", firm_id=firm_id, client_id=client_id)
 
         try:
-            notices = db.table("government_notices").select("id, notice_type, issue_date").eq("firm_id", firm_id).eq("client_id", client_id).in_("status", ["open", "in_progress"]).execute().data or []
+            notices = db.table("government_notices").select("id, notice_type, section, issue_date").eq("firm_id", firm_id).eq("client_id", client_id).in_("status", ["open", "in_progress"]).execute().data or []
             for n in notices[:5]:
                 factors.append({
-                    "label": f"Pending notice: {n.get('notice_type', 'Government Notice')}",
+                    "label": f"Waiting for a reply: {notices_domain.label(n)}",
                     "impact": -20,
                     "action_label": "Respond",
-                    "action_url": f"/clients/{client_id}/notices",
+                    "action_url": f"/clients/{client_id}/compliance",
                 })
         except Exception as exc:
             capture_soft_failure(exc, operation="health.dimension_detail_db.2", firm_id=firm_id, client_id=client_id)
@@ -868,7 +869,7 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
                     "label": f"{w.get('title', 'Work item')} overdue since {day_text(w.get('due_date'))}",
                     "impact": -15,
                     "action_label": "Update Status",
-                    "action_url": f"/clients/{client_id}/work",
+                    "action_url": f"/clients/{client_id}/tasks",
                 })
         except Exception as exc:
             capture_soft_failure(exc, operation="health.dimension_detail_db.4", firm_id=firm_id, client_id=client_id)
@@ -898,7 +899,7 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
                     "label": i.get("title", "Critical AI insight"),
                     "impact": -20,
                     "action_label": "Acknowledge",
-                    "action_url": f"/clients/{client_id}/insights",
+                    "action_url": f"/clients/{client_id}/ai-insights",
                 })
         except Exception as exc:
             capture_soft_failure(exc, operation="health.dimension_detail_db.6", firm_id=firm_id, client_id=client_id)
@@ -910,14 +911,14 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
                     "label": i.get("title", "AI warning"),
                     "impact": -10,
                     "action_label": "Review",
-                    "action_url": f"/clients/{client_id}/insights",
+                    "action_url": f"/clients/{client_id}/ai-insights",
                 })
         except Exception as exc:
             capture_soft_failure(exc, operation="health.dimension_detail_db.7", firm_id=firm_id, client_id=client_id)
 
     elif dimension == "open_notices":
         try:
-            notices = db.table("government_notices").select("id, notice_type, response_due_date").eq("firm_id", firm_id).eq("client_id", client_id).in_("status", ["open", "in_progress"]).execute().data or []
+            notices = db.table("government_notices").select("id, notice_type, section, response_due_date").eq("firm_id", firm_id).eq("client_id", client_id).in_("status", ["open", "in_progress"]).execute().data or []
             for n in notices[:5]:
                 deadline_str = n.get("response_due_date")
                 if deadline_str:
@@ -925,18 +926,18 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
                         deadline = date.fromisoformat(deadline_str[:10])
                         days_left = (deadline - today).days
                         impact = -40 if days_left < 7 else (-25 if days_left <= 30 else -15)
-                        label = f"{n.get('notice_type', 'Notice')} — {days_left}d to deadline"
+                        label = f"{notices_domain.label(n)}: reply {'was due' if days_left < 0 else 'due'} {day_text(deadline)}"
                     except Exception:
                         impact = -15
-                        label = n.get("notice_type", "Open notice")
+                        label = notices_domain.label(n)
                 else:
                     impact = -15
-                    label = n.get("notice_type", "Open notice — no deadline set")
+                    label = f"{notices_domain.label(n)}: no reply date recorded"
                 factors.append({
                     "label": label,
                     "impact": impact,
                     "action_label": "Respond",
-                    "action_url": f"/clients/{client_id}/notices",
+                    "action_url": f"/clients/{client_id}/compliance",
                 })
         except Exception as exc:
             capture_soft_failure(exc, operation="health.dimension_detail_db.8", firm_id=firm_id, client_id=client_id)

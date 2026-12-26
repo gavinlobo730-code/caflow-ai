@@ -241,7 +241,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
 - AN ENGINE IS HELD TO THE PUBLISHER'S OWN WORKED EXAMPLE, AND A RULE WITH NONE IS LISTED AS UNCHECKED
 
-### `docs/design-record/filing-and-compliance.md` (13 entries): Filing to government portals, trackers and the period lock
+### `docs/design-record/filing-and-compliance.md` (14 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
 - AND THE PRODUCT WORDS THAT POSITION ONCE
@@ -256,6 +256,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE FIRM'S OWN PAYROLL HAS ITS DATES ON THE PRACTICE'S OWN RECORD, AND NO LIST ACROSS THE FIRM'S CLIENTS CARRIES THEM
 - THE CALENDAR HOLDS THE MONTHLY RETURN OF A REGISTRATION THAT FILES NEITHER GSTR-1 NOR GSTR-3B
 - THE ESI DATES ARE THE REGULATIONS OF THEIR OWN MONTH, AND FORM 8B HAS A ROW FOR A CLIENT IN ESI
+- AN INCOME-TAX NOTICE A CA TYPES IS A ROW OF THE ONE REGISTER OF NOTICES, AND NO SCREEN WRITES A ROW ITSELF
 
 ### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
@@ -1429,8 +1430,9 @@ _Longer design records for this area were moved to `docs/design-record/frontend.
 ## The frontend's second data path
 
 The frontend does **not** reach the database only through FastAPI. Roughly 320
-`.from("…").select(…)` calls across ~100 files read and write ~83 tables directly via
-PostgREST. That is why:
+`.from("…").select(…)` calls across ~100 files read ~80 tables directly via
+PostgREST. (No screen inserts or updates a row there since 27-12-2026, POST-B-123; one deletes a shared report. A new
+write is a new API route.) That is why:
 
 - `rbac()` never runs on those calls — the only access check is RLS. Role-aware write
   policies (migrations 260/261) exist for exactly this, and

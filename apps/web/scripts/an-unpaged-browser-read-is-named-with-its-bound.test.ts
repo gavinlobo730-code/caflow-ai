@@ -57,7 +57,6 @@ const BOUNDED: Record<string, { reads: number; why: string }> = {
   "components/sales/SalesDebitNoteEditor.tsx::service_catalogue": { reads: 1, why: BY_IDS },
   "lib/data/gst.ts::gstr1_returns": { reads: 2, why: "one client's GSTR-1 returns, one per period and registration, twelve a year" },
   "lib/data/gst.ts::gstr3b_returns": { reads: 2, why: "one client's GSTR-3B returns, one per period and registration, twelve a year" },
-  "lib/data/income-tax.ts::it_notices": { reads: 1, why: "one client's income-tax notices, a few a year" },
   "lib/data/tasks.ts::users": { reads: 1, why: "the firm's own team, bounded by its headcount" },
   "lib/data/tds.ts::tds_returns": { reads: 1, why: "one client's TDS statements, four a year per form" },
   "lib/inventory/useNamesGoods.ts::service_catalogue": { reads: 1, why: BY_IDS },

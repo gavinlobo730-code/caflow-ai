@@ -5,7 +5,6 @@
  * # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
  */
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { getFirmId } from "./getFirmId";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { api, errorMessage } from "@/lib/api";
@@ -930,19 +929,6 @@ export async function deleteSelfAssessmentChallan(challanId: string): Promise<vo
   const res = await fetchBounded(`${API_BASE}/api/income-tax/self-assessment/${challanId}`,
     { method: "DELETE", headers: await _authHeaders() }, "write");
   await writeAnswer<unknown>(res, "Failed to remove the challan.");
-}
-
-export async function getITNotices(clientId: string): Promise<Record<string, unknown>[]> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  const { data, error } = await sb
-    .from("it_notices")
-    .select("*")
-    .eq("firm_id", firmId)
-    .eq("client_id", clientId)
-    .order("date_received", { ascending: false });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as Record<string, unknown>[];
 }
 
 // ── The working papers that feed the computation ───────────────────────────

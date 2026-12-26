@@ -189,7 +189,7 @@ def test_the_prefixes_cover_every_payroll_and_bank_table_in_the_schema():
     ('sb\n  .from(\n    "client_documents"\n  )\n  .select("id")', {"client_documents": 1}),
     ("sb.from(`client_documents`)", {"client_documents": 1}),
     ('await deleteRowAndConfirm(getSupabaseClient(), "document_requests", id)', {"document_requests": 1}),
-    ('await deleteRowAndConfirm(sb, "it_notices", id)', {}),
+    ('await deleteRowAndConfirm(sb, "shared_reports", id)', {}),
     ('sb.storage.from("Documents").remove([p])', {"storage": 1}),
     ('const { data } = await supabase.storage\n  .from(BUCKET)\n  .createSignedUrl(p, 60)', {"storage": 1}),
     ('sb.from("customers").select("id")', {}),

@@ -22,14 +22,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import rbac
 from middleware.rate_limit import ai_limit
 from core.authz import assert_client_access, can_access_client
 from services.audit_service import log_event
+from services import government_notice_service
 from services.timeline_service import timeline_service
-from core import ist_clock
+from core import db_provider, ist_clock
 from domain.ai import extraction_schemas, groq_text, untrusted
 from domain.ai.gateway import ProviderFailed
 
@@ -171,75 +171,9 @@ def _create_task_for_notice(firm_id: str, client_id: str, notice: dict, db=None)
     had looked at it put a high-priority item with a model-chosen due date on
     people's lists. The due date is the notice's own `response_due_date`, which
     `extraction_schemas` has already refused if it could not be right."""
-    try:
-        task = {
-            "id": str(uuid.uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "title": (f"Respond to {notice.get('notice_type') or 'other'} notice from "
-                      f"{notice.get('authority') or 'the issuing authority'}"),
-            "description": (
-                f"Reference: {notice.get('reference_no') or 'N/A'}. "
-                f"Due: {notice.get('response_due_date') or 'Not stated'}. "
-                f"{notice.get('description') or ''}"
-            ),
-            "due_date": notice.get("response_due_date"),
-            "priority": "high",
-            "status": "todo",
-            "source": "AI",
-            "created_at": _now(),
-        }
-
-        if _USE_MOCK or db is None:
-            return task["id"]  # mock — no DB write
-
-        db.table("tasks").insert(task).execute()
-        return task["id"]
-    except Exception as e:
-        _logger.warning("Failed to create task for notice: %s", e)
-        return None
-
-
-def _notify_partners(firm_id: str, notice_id: str, notice: dict) -> None:
-    """Tell the firm's partners an approved notice is waiting. Fail-soft."""
-    try:
-        if _USE_MOCK:
-            return
-        from core.supabase_client import get_supabase
-        _db = get_supabase()
-        # Three bugs on one line. `team_members` has no user_id column
-        # at all; notifications.user_id FKs to users(id), so `users` is
-        # the table this has to read. And users.role is CHECKed to
-        # capitalised values (Partner|Manager|Executive|Reviewer|
-        # Client), so the lowercase "partner" filter would have matched
-        # nothing even against the right table. No partner has ever
-        # been notified of a government notice.
-        partners = _db.table("users").select("id,email").eq("firm_id", firm_id).eq("role", "Partner").execute()
-        for partner in (partners.data or []):
-            # The row shape was wrong in three more ways, none of which
-            # a caller could see because the whole block is fail-soft:
-            #   message      -> the column is `body`
-            #   entity_type  -> not a column; entity_id is not either.
-            #                   The table carries `metadata` (jsonb) and
-            #                   `action_url` for this.
-            #   type         -> "compliance_alert" is not in the CHECK.
-            #                   A notice carrying a response deadline is
-            #                   a compliance_due.
-            _db.table("notifications").insert({
-                "firm_id": firm_id,
-                "user_id": partner["id"],
-                "title": f"Government notice approved: {notice.get('authority') or 'Unknown authority'}",
-                "body": (f"Reference: {notice.get('reference_no') or 'N/A'}. "
-                         f"Response due: {day_text(notice.get('response_due_date') or 'Not stated')}"),
-                "type": "compliance_due",
-                "severity": "high",
-                "action_url": "/income-tax/notices",
-                "metadata": {"entity_type": "government_notice", "entity_id": notice_id},
-                "is_read": False,
-                "created_at": _now(),
-            }).execute()
-    except Exception as _notif_err:
-        _logger.warning("Partner notification failed (non-fatal): %s", _notif_err)
+    if _USE_MOCK or db is None:
+        return str(uuid.uuid4())  # mock — no DB write
+    return government_notice_service.create_response_task(db, firm_id, client_id, notice)
 
 
 def _assert_notice_scope(current_user: dict, notice_id: str) -> dict | None:
@@ -322,7 +256,7 @@ def extract_notice(
         if _USE_MOCK:
             _MOCK_NOTICES[record["id"]] = record
         else:
-            db.table("government_notices").insert(record).execute()
+            db_provider.privileged_for(db).table("government_notices").insert(record).execute()
 
         # The EDIT LOG records that a row now exists (Companies (Accounts) Rules
         # 2014 Rule 3(1)); it tells nobody anything and is not a side effect in
@@ -402,7 +336,8 @@ def update_notice_status(
             rec = _MOCK_NOTICES[notice_id]
         else:
             from core.supabase_client import get_supabase
-            rows = get_supabase().table("government_notices").update(updates).eq("id", notice_id).eq("firm_id", firm_id).execute().data
+            rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
+                    .eq("id", notice_id).eq("firm_id", firm_id).execute().data)
             rec = rows[0] if rows else {}
 
         log_event(firm_id, "government_notice", notice_id, "status_change",
@@ -462,7 +397,7 @@ def correct_notice_reading(
         updated = stored
     else:
         from core.supabase_client import get_supabase
-        rows = (get_supabase().table("government_notices").update(updates)
+        rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
                 .eq("id", notice_id).eq("firm_id", firm_id).eq("ca_approved", False).execute().data)
         if not rows:
             return JSONResponse(status_code=409, content=api_response(
@@ -518,7 +453,7 @@ def approve_notice(
         else:
             from core.supabase_client import get_supabase
             db = get_supabase()
-            rows = (db.table("government_notices").update(updates)
+            rows = (db_provider.privileged_for(db).table("government_notices").update(updates)
                     .eq("id", notice_id).eq("firm_id", firm_id)
                     .eq("ca_approved", False).execute().data)
             won = bool(rows)
@@ -535,7 +470,7 @@ def approve_notice(
                 if _USE_MOCK:
                     _MOCK_NOTICES[notice_id]["task_id"] = task_id
                 else:
-                    (db.table("government_notices").update({"task_id": task_id})
+                    (db_provider.privileged_for(db).table("government_notices").update({"task_id": task_id})
                      .eq("id", notice_id).eq("firm_id", firm_id).is_("task_id", "null")
                      .execute())
                 rec = {**rec, "task_id": task_id}
@@ -557,7 +492,8 @@ def approve_notice(
                 actor_id=current_user.get("auth_user_id"),      # the timeline's actor is the sign-in id (POST-A-377)
                 actor_name=current_user.get("email"),
             )
-            _notify_partners(firm_id, notice_id, rec)
+            if db is not None:
+                government_notice_service.tell_partners(db, firm_id, notice_id, rec)
 
         if won:
             message = "Notice approved by CA. Now actionable."
