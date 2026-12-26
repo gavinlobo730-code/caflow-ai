@@ -36,6 +36,7 @@ def _year(rows: list[tuple[str, str, int]], *, surplus: int = 0) -> dict:
     funds["reserves_and_surplus"] += surplus
     return {"balance_sheet": {"equity_and_liabilities": funds, "assets": of(ye.BS_ASSET_LINES)},
             "profit_loss": {"income": of(ye.PL_INCOME_LINES), "expenses": of(ye.PL_EXPENSE_LINES),
+                            "exceptional_items_paise": of(ye.PL_EXCEPTIONAL_LINES)["exceptional_items"],
                             "current_tax_paise": tax["current_tax"], "deferred_tax_paise": tax["deferred_tax"]},
             "accounts": [{"account_id": a, "schedule_line": line, "balance_paise": paise} for a, line, paise in rows]}
 
@@ -75,7 +76,7 @@ def test_the_sections_stand_in_the_order_the_schedule_prints_them():
 
 
 def test_every_year_end_line_has_an_answer_and_every_code_is_used_once():
-    every = [*ye.BS_EQUITY_LIABILITY_LINES, *ye.BS_ASSET_LINES, *ye.PL_INCOME_LINES, *ye.PL_EXPENSE_LINES, *ye.PL_TAX_LINES]
+    every = [*ye.BS_EQUITY_LIABILITY_LINES, *ye.BS_ASSET_LINES, *ye.PL_INCOME_LINES, *ye.PL_EXPENSE_LINES, *ye.PL_EXCEPTIONAL_LINES, *ye.PL_TAX_LINES]
     assert set(m.SAME) == set(every)
     assert len(m.CODES) == len(m.LINES)
     # A line Division II splits has a section to wait in and a name to wait under.

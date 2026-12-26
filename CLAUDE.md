@@ -360,7 +360,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN EMPLOYEE MAY PUT IN MORE PROVIDENT FUND THAN THE EMPLOYER MATCHES
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
 
-### `docs/design-record/reporting.md` (13 entries): Reporting: Schedule III captions, report performance, paging, exports
+### `docs/design-record/reporting.md` (14 entries): Reporting: Schedule III captions, report performance, paging, exports
 
 - The fixed-assets note is a MOVEMENT, and there is one of it
 - PAGING IS NOT THE SAME AS BOUNDING, AND A RECONCILIATION NEEDED BOTH
@@ -375,6 +375,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SEARCH ON A STATEMENT CHOOSES THE ROWS DRAWN, AND EVERY TOTAL STAYS THE WHOLE LEDGER'S
 - A MEMBER'S HOURS FOR A PERIOD ARE SUMMED BY THE DATABASE
 - A PAYROLL REPORT IS SUMMED BY THE DATABASE AND RETURNED AS ONE DOCUMENT
+- A COMPANY'S PROFIT AND LOSS HAS EXCEPTIONAL ITEMS ON THEIR OWN LINE AND EARNINGS PER SHARE
 
 ### `docs/design-record/screens-and-site.md` (36 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 

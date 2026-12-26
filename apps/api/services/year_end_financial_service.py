@@ -22,6 +22,7 @@ from domain.reporting.year_end_lines import (        # noqa: E402
     BS_ASSET_LINES,
     BS_EQUITY_LIABILITY_LINES,
     CREDIT_NORMAL_LINES as _CREDIT_NORMAL_LINES,
+    PL_EXCEPTIONAL_LINES,
     PL_EXPENSE_LINES,
     PL_INCOME_LINES,
     PL_TAX_LINES,
@@ -53,6 +54,8 @@ def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -
     profit_loss = {
         "income": {line: 0 for line in PL_INCOME_LINES},
         "expenses": {line: 0 for line in PL_EXPENSE_LINES},
+        "profit_before_exceptional_paise": 0,
+        "exceptional_items_paise": 0,
         "profit_before_tax_paise": 0,
         "tax_expense_paise": 0,
         "profit_after_tax_paise": 0,
@@ -101,6 +104,7 @@ def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -
     tax  = 0
     pat  = pbt - tax
 
+    profit_loss["profit_before_exceptional_paise"] = pbt   # the sample books hold no exceptional item
     profit_loss["profit_before_tax_paise"] = pbt
     profit_loss["tax_expense_paise"]       = tax
     profit_loss["profit_after_tax_paise"]  = pat
@@ -159,6 +163,7 @@ def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -
                 "total_assets": total_assets,
                 "total_income": total_income,
                 "total_expense": total_expenses,
+                "before_exceptional": pbt, "exceptional": 0,
                 "pbt": pbt, "tax": tax, "pat": pat,
                 "surplus_brought_forward": surplus_brought_forward,
                 "surplus_carried_forward": surplus_brought_forward + pat,
@@ -223,7 +228,7 @@ def _closing_entries_in(raw_lines: list, mapping_lookup: dict,
             mapping = mapping_lookup.get(line["account_id"])
             schedule_line = mapping["schedule_line"] if mapping else "other_current_assets"
             if schedule_line in PL_INCOME_LINES or schedule_line in PL_EXPENSE_LINES \
-                    or schedule_line in PL_TAX_LINES:
+                    or schedule_line in PL_TAX_LINES or schedule_line in PL_EXCEPTIONAL_LINES:
                 if line["account_id"] not in settled_pl_accounts:
                     # This account still carries a balance, so whatever this
                     # entry did, it did not close it.
@@ -294,6 +299,8 @@ def _rounding_block(total_income_paise: int, requested_unit, cur, prior) -> dict
                 "expenses":       round_section(st["pl_expense"], unit),
                 "total_income":   round_to_unit(st["total_income"], unit),
                 "total_expense":  round_to_unit(st["total_expense"], unit),
+                "profit_before_exceptional": round_to_unit(st["before_exceptional"], unit),
+                "exceptional_items": round_to_unit(st["exceptional"], unit),
                 "profit_before_tax": round_to_unit(st["pbt"], unit),
                 "tax_expense":       round_to_unit(st["tax"], unit),
                 "profit_after_tax":  round_to_unit(st["pat"], unit),
@@ -308,6 +315,11 @@ def _rounding_block(total_income_paise: int, requested_unit, cur, prior) -> dict
         "current": _period(cur),
         "comparative": None if prior is None else _period(prior),
     }
+
+
+def _exceptional(balances: Dict[str, int]) -> int:
+    """The exceptional items among one period's line balances: a charge is positive, a gain negative (Part II, VI)."""
+    return sum(balances.get(line, 0) for line in PL_EXCEPTIONAL_LINES)
 
 
 def _prior_period(fy_start: str, fy_end: str) -> tuple[str, str]:
@@ -672,7 +684,8 @@ def generate_financial_statements(
         total_income  = sum(pl_income.values())   # integer paise
         total_expense = sum(pl_expense.values())  # integer paise
 
-        pbt = total_income  - total_expense       # integer paise
+        # Part II, V to VII: the exceptional items come off after the expenses and before the tax (POST-C-151). A charge is positive.
+        pbt = total_income - total_expense - _exceptional(sb)   # integer paise
 
         # THE TAX CHARGE IS READ, NEVER INVENTED.
         #
@@ -739,7 +752,7 @@ def generate_financial_statements(
         cum_income = sum(sb_cumulative.get(line, 0) for line in PL_INCOME_LINES)
         cum_expense = sum(sb_cumulative.get(line, 0) for line in PL_EXPENSE_LINES)
         cum_tax = sum(sb_cumulative.get(line, 0) for line in PL_TAX_LINES)
-        cumulative_pat = cum_income - cum_expense - cum_tax   # integer paise
+        cumulative_pat = cum_income - cum_expense - _exceptional(sb_cumulative) - cum_tax   # integer paise
 
         bs_eq_lib["reserves_and_surplus"] = (
             bs_eq_lib.get("reserves_and_surplus", 0) + cumulative_pat)
@@ -751,6 +764,7 @@ def generate_financial_statements(
             "pl_income": pl_income, "pl_expense": pl_expense, "pl_tax": pl_tax,
             "total_eq_lib": total_eq_lib, "total_assets": total_assets,
             "total_income": total_income, "total_expense": total_expense,
+            "before_exceptional": total_income - total_expense, "exceptional": _exceptional(sb),
             "pbt": pbt, "tax": tax, "pat": pat,
             # The movement, so the equity figure is auditable rather than a
             # single number a CA has to take on trust. Schedule III's Reserves
@@ -873,6 +887,8 @@ def generate_financial_statements(
             "expenses":                pl_expense,
             "total_income_paise":      total_income,
             "total_expense_paise":     total_expense,
+            "profit_before_exceptional_paise": cur["before_exceptional"],
+            "exceptional_items_paise": cur["exceptional"],
             "profit_before_tax_paise": pbt,
             "current_tax_paise":       pl_tax.get("current_tax", 0),
             "deferred_tax_paise":      pl_tax.get("deferred_tax", 0),
@@ -912,6 +928,8 @@ def generate_financial_statements(
                 "expenses":                prior["pl_expense"],
                 "total_income_paise":      prior["total_income"],
                 "total_expense_paise":     prior["total_expense"],
+                "profit_before_exceptional_paise": prior["before_exceptional"],
+                "exceptional_items_paise": prior["exceptional"],
                 "profit_before_tax_paise": prior["pbt"],
                 "current_tax_paise":       prior["pl_tax"].get("current_tax", 0),
                 "deferred_tax_paise":      prior["pl_tax"].get("deferred_tax", 0),

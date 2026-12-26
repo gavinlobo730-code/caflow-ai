@@ -46,7 +46,7 @@ def _presented_balance_sheet(bs_out: dict) -> int:
 
 
 def _presented_profit_and_loss(pl_out: dict) -> int:
-    total = pl_out["tax_expense_paise"]
+    total = pl_out["tax_expense_paise"] + pl_out["exceptional_items_paise"]
     for side in ("revenue", "expenses"):
         for section in pl_out[side]:
             total += sum(line["paise"] for line in section["lines"])
@@ -73,9 +73,11 @@ def test_every_balance_sheet_caption_leaves_its_amount_on_a_line(caption):
 
 @pytest.mark.parametrize("caption", s3.PROFIT_LOSS_CAPTIONS)
 def test_every_profit_and_loss_caption_leaves_its_amount_on_the_statement(caption):
+    # On its caption's own side, for the reason the balance sheet test above gives.
+    group, atype = ("revenue", "Revenue") if caption in s3.PL_INCOME_CAPTIONS else ("operating_expenses", "Expense")
     pl = _empty_pl()
-    pl["operating_expenses"] = {"lines": [{
-        "account_name": "An account", "account_type": "Expense", "account_subtype": None,
+    pl[group] = {"lines": [{
+        "account_name": "An account", "account_type": atype, "account_subtype": None,
         "schedule_iii_caption": caption, "amount_paise": AMOUNT}], "total_paise": AMOUNT}
 
     out = build_schedule_iii(pl, _empty_bs(), "2025-04-01", "2026-03-31")["profit_and_loss"]

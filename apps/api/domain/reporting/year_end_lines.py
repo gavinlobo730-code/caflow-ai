@@ -77,6 +77,11 @@ PL_EXPENSE_LINES = [
     "other_expenses",
 ]
 
+# Part II, item VI: struck after the expenses and before the tax, so it is in neither list (POST-C-151).
+PL_EXCEPTIONAL_LINES = [
+    "exceptional_items",
+]
+
 # Schedule III, Part II, item VII: "Tax expense: (1) Current tax
 # (2) Deferred tax" is its own item, struck AFTER profit before tax — not one
 # of the expenses that produce it. These lines are therefore deliberately NOT
@@ -191,6 +196,8 @@ CAPTION_TO_SCHEDULE_LINE = {
     # tax provision inside PBT and then charged tax on the reduced figure
     # again.
     "Tax expense":                 "current_tax",
+    # Part II, VI (POST-C-151): between the expenses and the tax, in neither.
+    "Exceptional items":           "exceptional_items",
     "Current Tax":                 "current_tax",
     "Deferred Tax":                "deferred_tax",
     "Other expenses":              "other_expenses",
@@ -220,6 +227,8 @@ LINE_NORMAL_BALANCE = {
     "finance_costs":                 "debit",
     "depreciation_and_amortisation": "debit",
     "other_expenses":                "debit",
+    # Part II, VI. Debit-normal: a gain called exceptional is a negative figure that adds to the profit.
+    "exceptional_items":             "debit",
     # Schedule III Part II item VII. Debit-normal like any expense; a credit
     # balance here is a tax WRITE-BACK, which is legitimate and must keep its
     # sign rather than be floored away.

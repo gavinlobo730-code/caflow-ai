@@ -52,6 +52,7 @@ PL_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
     ("Finance costs", "finance_costs", False),
     ("Depreciation and amortisation expense", "depreciation", None),
     ("Other expenses", "other_expenses", None),
+    ("Exceptional items", "exceptional_items", None),
     ("Profit Before Tax", "profit_before_tax", True),
     ("Tax expense", "tax_expense", None),
     ("Profit After Tax", "profit_after_tax", True),
@@ -59,8 +60,8 @@ PL_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
 
 #: The goods lines a trading or manufacturing client has and a services firm does not (POST-A-595 gave them captions of their own,
 #: so a trading client's purchases were no longer under Cost of materials consumed and its goods row would have gone): drawn only
-#: where some year in the window holds an amount, so a services firm's trend is the same rows as before.
-OPTIONAL_PL_ATTRS = frozenset(("purchases_stock_in_trade", "changes_in_inventories"))
+#: where some year in the window holds an amount, so a services firm's trend is the same rows as before. Exceptional items the same way.
+OPTIONAL_PL_ATTRS = frozenset(("purchases_stock_in_trade", "changes_in_inventories", "exceptional_items"))
 
 BS_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
     ("Share capital", "share_capital", None),

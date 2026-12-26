@@ -151,7 +151,7 @@ def _year_of(start: Optional[str], end: Optional[str]) -> str:
 def schedule_iii(svc, *, firm_id: str, client_id: Optional[str], start: Optional[str], end: Optional[str]) -> dict:
     """The Schedule III statements in the form this client's standards call for: Division II for a year that follows Ind AS, Division I for
     every other, with `framework` saying which and why. The all-clients view adds unrelated companies together and stays in Division I."""
-    from services import trade_payables_split_service
+    from services import earnings_per_share_service, trade_payables_split_service
     db: Any = db_provider.service_db_or_none() if client_id else None
     if db is None or not client_id:
         return trade_payables_split_service.on_schedule_iii(svc.schedule_iii(firm_id, client_id, start, end), firm_id, client_id)
@@ -160,7 +160,15 @@ def schedule_iii(svc, *, firm_id: str, client_id: Optional[str], start: Optional
     doc = (division_ii(db, firm_id=firm_id, client_id=client_id, fy=_year_of(start, end)) if is_ind_as
            else svc.schedule_iii(firm_id, client_id, start, end))
     doc = trade_payables_split_service.on_schedule_iii(doc, firm_id, client_id)
-    return {**doc, "framework": view(client, _year_of(None, end))}
+    out = {**doc, "framework": view(client, _year_of(None, end))}
+    if is_ind_as or not out["framework"]["is_company"]:
+        return out
+    # Part II, item XVI, for a company in Division I (POST-C-151). Division II's own is Ind AS 33, which `ind_as.NOT_PREPARED` says is not done.
+    period, pl, prior = doc["period"], doc["profit_and_loss"], bool((doc.get("comparatives") or {}).get("present"))
+    return {**out, "earnings_per_share": earnings_per_share_service.block(
+        db, firm_id=firm_id, client_id=client_id, fy_start=period["fy_start"], fy_end=period["fy_end"],
+        profit_after_tax_paise=int(pl["profit_after_tax_paise"]),
+        prior_profit_after_tax_paise=int(pl.get("profit_after_tax_prior_paise") or 0) if prior else None)}
 
 
 def _round_parts(doc: dict, unit: str) -> None:
@@ -180,7 +188,7 @@ def on_year_end(statements: dict, firm_id: str, client_id: str) -> dict:
     """The year-end statements with `framework`, and with `division_ii` where the year follows Ind AS: the same ledger in Division II's form
     and in the unit the statements are printed in. The Division I figures stay beside it, because the notes and the ratios are drawn from
     them."""
-    from services import trade_payables_split_service
+    from services import earnings_per_share_service, trade_payables_split_service
     fy_end = str(statements.get("fy_end") or "")[:10]
     db = db_provider.service_db_or_none()
     if db is None or not fy_end:
@@ -189,7 +197,13 @@ def on_year_end(statements: dict, firm_id: str, client_id: str) -> dict:
     fy = _year_of(None, fy_end)
     out = {**statements, "framework": view(client, fy)}
     if not follows_ind_as(client, fy):
-        return out
+        if not out["framework"]["is_company"]:
+            return out
+        before = statements.get("comparatives")
+        return {**out, "earnings_per_share": earnings_per_share_service.block(
+            db, firm_id=firm_id, client_id=client_id, fy_start=statements["fy_start"], fy_end=fy_end,
+            profit_after_tax_paise=int(statements["profit_loss"]["profit_after_tax_paise"]),
+            prior_profit_after_tax_paise=int(before["profit_loss"]["profit_after_tax_paise"]) if before else None)}
     doc = trade_payables_split_service.on_schedule_iii(division_ii(db, firm_id=firm_id, client_id=client_id, fy=fy), firm_id, client_id)
     rounding = statements.get("rounding") or {}
     if rounding.get("unit"):

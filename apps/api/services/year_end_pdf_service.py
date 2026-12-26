@@ -28,7 +28,7 @@ from services.pdf_style import Paragraph, Table
 # ── Indian number formatting ──────────────────────────────────────────────────
 from core.ist_clock import ist_now
 from domain.firm.letterhead import generated_note, prepared_by
-from domain.reporting.pdf_money import group_indian, whole_rupees
+from domain.reporting.pdf_money import group_indian, rupees_paise, whole_rupees
 from services.pdf_page_furniture import numbered
 
 
@@ -287,6 +287,9 @@ def _presentation(statements: dict):
             return {"income": d.get("income", {}), "expenses": d.get("expenses", {}),
                     "total_income": d.get("total_income_paise", 0),
                     "total_expense": d.get("total_expense_paise", 0),
+                    # A snapshot taken before POST-C-151 holds neither: None, and the two rows are not drawn on its copy.
+                    "profit_before_exceptional": d.get("profit_before_exceptional_paise"),
+                    "exceptional_items": d.get("exceptional_items_paise"),
                     "profit_before_tax": d.get("profit_before_tax_paise", 0),
                     "tax_expense": d.get("tax_expense_paise", 0),
                     "profit_after_tax": d.get("profit_after_tax_paise", 0)}
@@ -425,7 +428,7 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
 # ── P&L section ───────────────────────────────────────────────────────────────
 
 def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
-                fmt=None, caption: str | None = None):
+                fmt=None, caption: str | None = None, eps: dict | None = None):
     fmt = fmt or _rs
     elements.append(Paragraph("STATEMENT OF PROFIT AND LOSS", st["section"]))
     elements.append(
@@ -483,12 +486,22 @@ def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
     tax = pl_data.get("tax_expense", 0)
     pat = pl_data.get("profit_after_tax", pbt - tax)
 
-    rows.append(["III. Profit Before Tax (I - II)",  fmt(pbt)]
-                + _p((comp or {}).get("profit_before_tax", 0)))
-    rows.append(["IV.  Tax expense",                  fmt(tax)]
-                + _p((comp or {}).get("tax_expense", 0)))
-    rows.append(["V.   Profit After Tax (III - IV)",  fmt(pat)]
-                + _p((comp or {}).get("profit_after_tax", 0)))
+    exceptional = pl_data.get("exceptional_items")
+    if exceptional is None:         # a snapshot taken before the statements held them (POST-C-151): printed as it was taken
+        after = (("III. Profit Before Tax (I - II)", pbt, "profit_before_tax"), ("IV.  Tax expense", tax, "tax_expense"),
+                 ("V.   Profit After Tax (III - IV)", pat, "profit_after_tax"))
+    else:
+        after = (("III. Profit before exceptional items and tax (I - II)", pl_data.get("profit_before_exceptional", pbt), "profit_before_exceptional"),
+                 ("IV.  Exceptional items", exceptional, "exceptional_items"), ("V.   Profit before tax (III - IV)", pbt, "profit_before_tax"),
+                 ("VI.  Tax expense", tax, "tax_expense"), ("VII. Profit for the period (V - VI)", pat, "profit_after_tax"))
+    for label, now, key in after:
+        rows.append([label, fmt(now)] + _p((comp or {}).get(key) or 0))
+    # Schedule III, Part II, XVI, for a company (POST-C-151): rupees and paise, whatever unit the statement is rounded to.
+    if eps and eps["rows"]:
+        rows.append(["Earnings per equity share (Rs.)", ""] + ([""] if comp else []))
+        for r in eps["rows"]:
+            rows.append([f"   {r['label']}"] + ["not stated" if v is None else rupees_paise(v)
+                                                 for v in ([r["paise"], r["prior_paise"]] if comp else [r["paise"]])])
 
     avail = PAGE_W - 60 * mm
     col_w = ([avail * 0.52, avail * 0.24, avail * 0.24] if comp
@@ -496,6 +509,10 @@ def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
     t = Table(rows, colWidths=col_w, repeatRows=1)
     t.setStyle(_table_style(has_total_row=False))
     elements.append(t)
+    if eps:
+        elements.append(Spacer(1, 3 * mm))
+        for sentence in ([eps["gap"]] if eps["gap"] else [eps["heading"] + ".", *eps["notes"]]):
+            elements.append(Paragraph(escape(sentence), st["note"]))
 
 
 def _division_ii_sections(elements, st, doc: dict):
@@ -578,7 +595,7 @@ def _statement_sections(elements, st, statements_data: dict, is_draft: bool = Fa
     elements.append(PageBreak())
     if is_draft:
         elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
-    _pl_section(elements, st, pl, comp_pl, fmt, caption)
+    _pl_section(elements, st, pl, comp_pl, fmt, caption, statements_data.get("earnings_per_share"))
 
 
 # ── Public API ────────────────────────────────────────────────────────────────

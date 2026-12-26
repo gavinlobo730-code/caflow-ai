@@ -65,6 +65,9 @@ PL_DEBIT_LINES: tuple[str, ...] = (
     "depreciation_and_amortisation",
     "other_expenses",
 )
+#: What the CA mapped to Exceptional items (Schedule III, Part II, VI). Drawn in the profit and loss account, last before the tax, only
+#: where the year holds some: a firm's or proprietor's layout has no prescribed row for it (POST-C-151).
+EXCEPTIONAL_LINES: tuple[str, ...] = ("exceptional_items",)
 TAX_LINES: tuple[str, ...] = ("current_tax", "deferred_tax")
 #: The balance-sheet lines an owner's or a partner's account sits on.
 EQUITY_LINES: tuple[str, ...] = ("share_capital", "reserves_and_surplus")
@@ -79,6 +82,7 @@ LINE_LABELS: dict[str, str] = {
     "finance_costs": "Interest and finance costs",
     "depreciation_and_amortisation": "Depreciation and amortisation",
     "other_expenses": "Other expenses",
+    "exceptional_items": "Exceptional items",
     "current_tax": "Income tax",
     "deferred_tax": "Deferred tax",
 }
@@ -158,7 +162,7 @@ def build_layout(kind: LayoutKind, accounts: list[dict], names: dict[str, str], 
     gross_profit = sum(r["paise"] for r in trading_credit) - sum(r["paise"] for r in trading_debit)
 
     pl_credit = rows(PL_CREDIT_LINES)
-    pl_debit = rows(PL_DEBIT_LINES)
+    pl_debit = rows(PL_DEBIT_LINES) + [r for r in rows(EXCEPTIONAL_LINES) if r["paise"]]
     net_before_tax = gross_profit + sum(r["paise"] for r in pl_credit) - sum(r["paise"] for r in pl_debit)
     tax_rows = rows(TAX_LINES)
     tax = sum(r["paise"] for r in tax_rows)

@@ -813,9 +813,17 @@ def schedule_iii_document(d: dict) -> ReportDocument:
         rows += [line(r.get("label") or "", r.get("paise"), r.get("prior_paise"), EMPHASIS if r.get("is_total") else None)
                  for r in pl.get("after_expenses") or []]
     else:
+        # V to VII, always drawn: Part II prints them whether or not the year holds any (POST-C-151).
+        rows.append(line("Profit before exceptional items and tax", pl.get("profit_before_exceptional_paise"),
+                         pl.get("profit_before_exceptional_prior_paise"), EMPHASIS))
+        rows.append(line("Exceptional items", pl.get("exceptional_items_paise"), pl.get("exceptional_items_prior_paise")))
         rows.append(line("Profit before tax", pl.get("profit_before_tax_paise"), pl.get("profit_before_tax_prior_paise"), EMPHASIS))
         rows.append(line("Tax expense", pl.get("tax_expense_paise"), pl.get("tax_expense_prior_paise")))
         rows.append(line("Profit after tax", pl.get("profit_after_tax_paise"), pl.get("profit_after_tax_prior_paise"), EMPHASIS))
+    eps = d.get("earnings_per_share") or {}
+    if eps.get("rows"):
+        rows.append(heading(eps["heading"]))
+        rows += [line(r["label"], r["paise"], r["prior_paise"]) for r in eps["rows"]]
     own = d.get("period") or {}
     fy_start, fy_end = str(own.get("fy_start") or ""), str(own.get("fy_end") or "")
     # Each figure column is headed by the day its period ends, as a statement's comparative column is.
@@ -832,6 +840,7 @@ def schedule_iii_document(d: dict) -> ReportDocument:
     notes += [str(n) for n in d.get("notes") or []]
     if not division_ii and (d.get("framework") or {}).get("note"):
         notes.append(str(d["framework"]["note"]))
+    notes += [str(n) for n in ([eps["gap"]] if eps.get("gap") else eps.get("notes") or [])]
     if not prior:
         notes.append(str(comp.get("reason") or "The corresponding amounts for the preceding period are not shown."))
     notes += part_notes

@@ -103,7 +103,8 @@ def test_the_modules_line_vocabulary_is_the_statements_vocabulary():
     assert set(B.PL_INCOME_LINES) == set(lines.PL_INCOME_LINES)
     assert set(B.PL_EXPENSE_LINES) == set(lines.PL_EXPENSE_LINES)
     assert set(B.PL_TAX_LINES) == set(lines.PL_TAX_LINES)
-    every = set(B.BS_LIABILITY_LINES + B.BS_ASSET_LINES + B.PL_INCOME_LINES + B.PL_EXPENSE_LINES + B.PL_TAX_LINES)
+    assert set(B.PL_EXCEPTIONAL_LINES) == set(lines.PL_EXCEPTIONAL_LINES)
+    every = set(B.BS_LIABILITY_LINES + B.BS_ASSET_LINES + B.PL_INCOME_LINES + B.PL_EXPENSE_LINES + B.PL_EXCEPTIONAL_LINES + B.PL_TAX_LINES)
     assert every == set(B.LINE_LABELS), "a line has no label, or a label has no line"
 
 
@@ -119,7 +120,7 @@ def test_every_balance_sheet_line_is_in_exactly_one_slot_or_unplaced(form, reser
 def test_every_profit_and_loss_line_is_in_exactly_one_slot_or_unplaced(form):
     plan = B.plan_for(form)
     placed = [n for s in plan["pl_slots"] for n in s.lines] + [u.line for u in plan["pl_unplaced"]]
-    assert sorted(placed) == sorted(B.PL_INCOME_LINES + B.PL_EXPENSE_LINES + B.PL_TAX_LINES)
+    assert sorted(placed) == sorted(B.PL_INCOME_LINES + B.PL_EXPENSE_LINES + B.PL_EXCEPTIONAL_LINES + B.PL_TAX_LINES)
 
 
 def test_the_company_form_has_a_place_for_every_line_and_the_firm_forms_name_what_they_cannot_place():
@@ -188,7 +189,7 @@ def test_the_profit_and_loss_reaches_the_statements_profit_before_tax(form):
                       "depreciation_and_amortisation": 1_50_000_00, "current_tax": 1_50_000_00, "deferred_tax": 10_000_00}
     assert {u["line"] for u in pl["unplaced"]} == {
         "revenue_from_operations", "cost_of_materials_consumed", "purchases_of_stock_in_trade", "changes_in_inventories",
-        "other_expenses"}
+        "other_expenses", "exceptional_items"}
     # A line that nets to a negative (stock built up) keeps its sign: a changes-in-inventories of -1 lakh is a credit to the account.
     assert next(u for u in pl["unplaced"] if u["line"] == "changes_in_inventories")["amount_paise"] == -1 * L
 

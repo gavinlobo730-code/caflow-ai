@@ -61,6 +61,8 @@ SUBTYPES = [
     "Provision for Gratuity", "Long-term Provision", "Other Long-term Liabilities", "Current Investments",
     "Other Non-current Assets", "Purchase of Stock-in-Trade", "Change in Inventories",
     "Share Warrants", "Share Application Money", "Intangible Assets under Development",
+    # POST-C-151: only the word itself.
+    "Exceptional Items",
 ]
 TYPES = ["Asset", "Liability", "Equity", "Revenue", "Expense", "", "Nonsense"]
 

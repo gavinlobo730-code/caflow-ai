@@ -68,7 +68,7 @@ class _Reports:
 
     def schedule_iii(self, firm_id, client_id, start, end):
         self.asked.append((firm_id, client_id, start, end))
-        return {"balance_sheet": {"equity_and_liabilities": [], "assets": []}, "profit_and_loss": {}}
+        return {"period": {"fy_start": start, "fy_end": end}, "balance_sheet": {"equity_and_liabilities": [], "assets": []}, "profit_and_loss": {"profit_after_tax_paise": 0}}
 
 
 # ── what is recorded ─────────────────────────────────────────────────────────

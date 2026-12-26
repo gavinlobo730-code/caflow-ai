@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from domain.reporting import non_corporate as nc
-from domain.reporting.year_end_lines import PL_EXPENSE_LINES, PL_INCOME_LINES, PL_TAX_LINES
+from domain.reporting.year_end_lines import PL_EXCEPTIONAL_LINES, PL_EXPENSE_LINES, PL_INCOME_LINES, PL_TAX_LINES
 
 
 def acct(aid, line, paise, *, opening=0, dr=0, cr=0):
@@ -45,7 +45,7 @@ NAMES = {
 def statements_profit(accounts):
     """The statements' own profit after tax, the way _statement computes it: income less expenses less tax, by line."""
     income = sum(a["balance_paise"] for a in accounts if a["schedule_line"] in PL_INCOME_LINES)
-    expense = sum(a["balance_paise"] for a in accounts if a["schedule_line"] in PL_EXPENSE_LINES)
+    expense = sum(a["balance_paise"] for a in accounts if a["schedule_line"] in PL_EXPENSE_LINES + PL_EXCEPTIONAL_LINES)
     tax = sum(a["balance_paise"] for a in accounts if a["schedule_line"] in PL_TAX_LINES)
     return income - expense - tax
 
@@ -66,9 +66,18 @@ def test_only_a_firm_an_llp_or_a_proprietorship_takes_the_layout():
 def test_every_profit_and_loss_line_is_on_exactly_one_side():
     """The layout's lines cover the statements' lines exactly, so nothing falls out of the profit and nothing is counted twice."""
     placed = (list(nc.TRADING_CREDIT_LINES) + list(nc.PL_CREDIT_LINES) + list(nc.TRADING_DEBIT_LINES)
-              + list(nc.PL_DEBIT_LINES) + list(nc.TAX_LINES))
-    assert sorted(placed) == sorted(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_TAX_LINES)
+              + list(nc.PL_DEBIT_LINES) + list(nc.EXCEPTIONAL_LINES) + list(nc.TAX_LINES))
+    assert sorted(placed) == sorted(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_EXCEPTIONAL_LINES + PL_TAX_LINES)
     assert len(placed) == len(set(placed))
+
+
+def test_an_exceptional_item_is_drawn_last_before_the_tax_and_only_where_there_is_one():
+    """POST-C-151. Left out, the layout would not reach the statements' profit and would refuse the whole year."""
+    assert "exceptional_items" not in {r["line"] for r in build("proprietorship")["profit_and_loss"]["debit"]}
+    out = build("partnership", accounts=[*ACCOUNTS, {"account_id": "fire", "schedule_line": "exceptional_items", "balance_paise": 7_000_00}],
+                names={**NAMES, "fire": "Loss by fire"})
+    assert out["profit_and_loss"]["debit"][-1] == {"line": "exceptional_items", "label": "Exceptional items", "paise": 7_000_00}
+    assert out["profit_for_the_year_paise"] == statements_profit(ACCOUNTS) - 7_000_00
 
 
 def test_the_trading_account_is_sales_less_the_cost_of_what_was_sold():

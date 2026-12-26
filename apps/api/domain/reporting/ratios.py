@@ -220,6 +220,7 @@ class Components:
     finance_costs: int = 0
     depreciation: int = 0
     other_expenses: int = 0
+    exceptional_items: int = 0          # a charge is positive; below the expenses and above the tax (Part II, VI)
     tax_expense: int = 0
     # Read off account subtypes rather than the P&L caption — see the module
     # docstring. None means the chart tags nothing as investment income, which
@@ -277,7 +278,7 @@ class Components:
 
     @property
     def profit_before_tax(self) -> int:
-        return self.total_revenue - self.total_expenses
+        return self.total_revenue - self.total_expenses - self.exceptional_items
 
     @property
     def profit_after_tax(self) -> int:
@@ -349,6 +350,7 @@ def components_from(pl: dict, bs: dict) -> Components:
         finance_costs=p.get("Finance costs", 0),
         depreciation=p.get("Depreciation and amortisation expense", 0),
         other_expenses=p.get("Other expenses", 0),
+        exceptional_items=p.get("Exceptional items", 0),
         tax_expense=p.get("Tax expense", 0),
         investment_income=_investment_income(pl),
     )

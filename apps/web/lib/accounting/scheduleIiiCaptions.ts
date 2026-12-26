@@ -42,6 +42,7 @@
 // Schedule III P&L bucket — Companies Act 2013, Schedule III, Part II
 export function plBucket(type: string, subtype: string | null): string {
   const s = (subtype ?? "").toLowerCase();
+  if ((type === "Revenue" || type === "Expense") && s.includes("exceptional")) return "Exceptional items";
   if (type === "Revenue") {
     if (s.includes("other income") || s.includes("non-operating")) return "Other income";
     return "Revenue from operations";
@@ -135,6 +136,7 @@ export function bsBucket(type: string, subtype: string | null): string {
 // fallback that renders it separately. scheduleIiiCaptions.test.ts pins the
 // exception so it cannot be "tidied" back in — which is what nearly happened
 // on 11-09-2026 while the captions were being aligned to the engine.
+// "Exceptional items" is missing for the same reason (Part II, VI).
 export const PL_REV_ORDER = ["Revenue from operations", "Other income"];
 export const PL_EXP_ORDER = [
   // Purchases of Stock-in-Trade and Changes in inventories follow materials consumed, in Part II's own order (POST-A-595).

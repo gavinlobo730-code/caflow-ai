@@ -141,7 +141,6 @@ PL_SLOTS: tuple[Slot, ...] = (
 _DISCONTINUED = ("discontinued_operations", "discontinued_operations_tax")
 PL_UNPLACED: tuple[Unplaced, ...] = (
     *books._PL_UNPLACED,
-    Unplaced("exceptional_items", _NO_ROW.format(what="exceptional items")),
     Unplaced("discontinued_operations", _NO_ROW.format(what="discontinued operations")),
     Unplaced("discontinued_operations_tax",
              "The form has no row for the tax of a discontinued operation. It takes tax as the provision for current tax and the provision for "

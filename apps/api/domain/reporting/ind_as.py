@@ -162,7 +162,8 @@ SAME: dict[str, Optional[str]] = {
     "cost_of_materials_consumed": "cost_of_materials_consumed", "purchases_of_stock_in_trade": "purchases_of_stock_in_trade",
     "changes_in_inventories": "changes_in_inventories", "employee_benefit_expense": "employee_benefits_expense",
     "finance_costs": "finance_costs", "depreciation_and_amortisation": "depreciation_and_amortization",
-    "other_expenses": "other_expenses", "current_tax": "current_tax", "deferred_tax": "deferred_tax",
+    "other_expenses": "other_expenses", "exceptional_items": "exceptional_items", "current_tax": "current_tax",
+    "deferred_tax": "deferred_tax",
 }
 
 #: The section a line's balance waits in until it is placed, and what Division I calls it.
@@ -303,6 +304,7 @@ def place_year(statements: Mapping[str, Any], chart: Mapping[str, Mapping[str, A
     left: dict[str, int] = {k: int(v or 0) for part in (bs["equity_and_liabilities"], bs["assets"], pl["income"], pl["expenses"])
                             for k, v in part.items()}
     left["current_tax"], left["deferred_tax"] = int(pl.get("current_tax_paise") or 0), int(pl.get("deferred_tax_paise") or 0)
+    left["exceptional_items"] = int(pl.get("exceptional_items_paise") or 0)
     amounts: dict[str, int] = {}
     accounts: list[dict] = []
 

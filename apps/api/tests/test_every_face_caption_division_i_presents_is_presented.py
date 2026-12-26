@@ -290,4 +290,4 @@ def test_every_line_the_report_draws_is_named_by_its_caption():
     drawn = [ln["label"] for part, sides in (("balance_sheet", ("equity_and_liabilities", "assets")), ("profit_and_loss", ("revenue", "expenses")))
              for side in sides for sec in doc[part][side] for ln in sec["lines"]]
     assert len(drawn) == len(set(drawn)), "a caption is drawn twice"
-    assert set(drawn) == set(s3.BALANCE_SHEET_CAPTIONS) | (set(s3.PROFIT_LOSS_CAPTIONS) - {"Tax expense"})     # tax is below the line
+    assert set(drawn) == set(s3.BALANCE_SHEET_CAPTIONS) | (set(s3.PROFIT_LOSS_CAPTIONS) - {"Tax expense", "Exceptional items"})     # below the line, each
