@@ -189,8 +189,8 @@ _MISSING_IN_26AS = (
 )
 _NO_PAN = (
     "This deduction has no deductee PAN, so there is nothing to look it up by: "
-    f"Form 26AS is keyed on the deductee's PAN. Record the PAN ({both('no_pan')} charges "
-    "20% without one) and reconcile again."
+    f"Form 26AS is keyed on the deductee's PAN. Record the PAN: {both('no_pan')} charges "
+    "20% without one. Then reconcile again."
 )
 
 
