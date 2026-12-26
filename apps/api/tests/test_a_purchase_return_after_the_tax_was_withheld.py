@@ -96,7 +96,7 @@ def test_no_challan_recorded_means_the_deduction_may_still_be_recomputed():
 def test_a_recorded_challan_date_means_the_deduction_STANDS():
     """s.200 discharged the duty and s.199 vested the credit in the deductee.
     The deduction is not reduced; the tax on the returned value is an excess deposit refundable in Form 26B on conditions
-    (CBDT Circular 7/2007, paras 7 and 9, for a non-resident; the residents' 2/2011 is not read, POST-A-726 (4)), and the
+    (CBDT Circular 7/2007, paras 7 and 9, for a non-resident; the residents' 2/2011 stops at 31-03-2010, POST-A-726 (4)), and the
     old "set against a later liability" is not said, because no reading supports it."""
     m = _moved(position=PAID_IN_FULL)
     assert m.deposit_state == pr.DEPOSIT_MADE
@@ -116,7 +116,12 @@ def test_a_recorded_challan_date_means_the_deduction_STANDS():
     assert "one already issued is taken back, or the department is indemnified" in m.sentence
     assert "only where no TDS certificate has gone" not in m.sentence
     assert "the deductee has filed no return and the time for filing one has passed" in m.sentence
-    assert "For a payment to a non-resident" in m.sentence and "2/2011, is not read here" in m.sentence
+    assert "For a payment to a non-resident" in m.sentence
+    # The residents' circular is for periods up to 31-03-2010 by its own last paragraph, so its conditions are never given as today's.
+    residents = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax"
+                          / "circular-2-2011-refund-of-tds-on-residents.txt").read_text(encoding="utf-8").split())
+    assert "this circular will be applicable for claim of refunds for the period upto 31-3-2010" in residents
+    assert "2/2011, covers only periods up to 31 March 2010" in m.sentence and "section 200A of the 1961 Act" in m.sentence
     assert "later liability" not in m.sentence
     assert "RECOMPUTED" not in m.sentence, (
         "telling a CA to reduce a challan already with the department is the "

@@ -114,14 +114,17 @@ def _rupees(paise: int) -> str:
 #: para 9 allows two years from the end of the financial year in which the tax is deducted. Until that day this sentence said the
 #: refund was lost once a certificate had gone, which is stricter than the circular. The e-filing portal's help (Tax payments, Q30) names Form 26B, "within stipulated time of 2 years from the end of the
 #: financial year in which tax was deductible", and rule 219(6) of the Income-tax Rules 2026 puts the claim for a 2025-Act tax year
-#: in Form No. 139 (read 18-12-2026). The residents' circular (2/2011) is not read.
+#: in Form No. 139 (read 18-12-2026). The residents' circular, 2/2011 (stored), is for periods
+#: up to 31-03-2010 by its own para 6, because s.200A has processed the statement and issued the refund since 01-04-2010; its
+#: conditions (paras 4.2 and 5.1) are therefore not stated as today's.
 REFUND_ONLY_WHERE = (
     "it is refundable to the deductor only on conditions. The claim is in Form 26B for a year under the 1961 Act, which the e-filing portal says is made within two "
     "years from the end of the financial year in which the tax was deductible, and in Form No. 139 for a tax year from 2026-27 "
     "(rule 219(6) of the Income-tax Rules 2026, whose time limit is not read here). For a payment to a non-resident CBDT Circular "
     "7/2007 asks for an undertaking that no TDS certificate was issued for it (one already issued is taken back, or the department "
-    "is indemnified), and refunds only where the deductee has filed no return and the time for filing one has passed; the "
-    "residents' circular, 2/2011, is not read here. Whether a certificate went or a return was filed is not recorded here"
+    "is indemnified), and refunds only where the deductee has filed no return and the time for filing one has passed. For a "
+    "resident the circular on this, 2/2011, covers only periods up to 31 March 2010: since then the refund comes out of processing "
+    "the TDS statement (section 200A of the 1961 Act). Whether a certificate went or a return was filed is not recorded here"
 )
 
 
