@@ -268,14 +268,15 @@ def _bill(**kw):
 def test_the_acceptance_date_REMOVES_a_disallowance_the_proxy_manufactured():
     """Goods arrive after the invoice as often as before, so the real date is
     usually LATER — which lengthens the period. The proxy is the EARLIER date
-    and therefore the LARGER disallowance."""
+    and therefore the LARGER late sum."""
     settled = (s43.Payment(date(2025, 6, 2), 1_18_000),)
     on_proxy = s43.compute([_bill(payments=settled)], financial_year="2025-26")
     on_real = s43.compute(
         [_bill(payments=settled, acceptance_date=date(2025, 5, 20))],
         financial_year="2025-26")
-    assert on_proxy.disallowed_paise == 1_00_000
-    assert on_real.disallowed_paise == 0
+    # Late inside the year adds nothing back (POST-A-896), so the lateness itself is what is asserted.
+    assert on_proxy.bills[0].paid_late_paise == 1_18_000
+    assert on_real.bills[0].paid_late_paise == 0
 
 
 def test_an_acceptance_date_can_never_CREATE_a_disallowance():
@@ -288,7 +289,7 @@ def test_an_acceptance_date_can_never_CREATE_a_disallowance():
     early = s43.compute(
         [_bill(payments=settled, acceptance_date=date(2025, 4, 25))],
         financial_year="2025-26")
-    assert early.disallowed_paise == 1_00_000, (
+    assert early.bills[0].paid_late_paise == 1_18_000, (
         "a receipt dated before the bill shortens the period, as the Act's own "
         "words do")
 

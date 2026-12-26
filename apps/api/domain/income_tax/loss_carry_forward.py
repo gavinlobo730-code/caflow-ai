@@ -59,6 +59,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from domain.income_tax.act_2025 import return_year
+
 #: Read off both Acts (15-12-2026, POST-C-089); see GRADE above.
 VERIFIED = True
 
@@ -170,6 +172,6 @@ def expiry_for(loss_type: str, assessment_year: str) -> tuple[str | None, str]:
         return None, (f"'{assessment_year}' is not an assessment year label, so "
                       f"the {rule.section} period cannot be counted from it.")
     last = f"{start + rule.years}-{str(start + rule.years + 1)[-2:]}"
-    return last, (f"{rule.section}: {rule.years} assessment years from "
-                  f"{assessment_year}, so the last one it may be set off in is "
-                  f"{last}.")
+    return last, (f"{rule.section}: {rule.years} years from "
+                  f"{return_year(assessment_year)}, so the last one it may be set off in is "
+                  f"{return_year(last)}.")

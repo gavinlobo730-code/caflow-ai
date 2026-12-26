@@ -240,13 +240,14 @@ def computation_lines(
     financial_year: Annotated[FYLabel, Query()],
     typed_gross_salary_paise: Optional[int] = Query(None, ge=0),
     typed_other_income_paise: Optional[int] = Query(None, ge=0),
+    typed_dividend_income_paise: Annotated[Optional[int], Query(ge=0)] = None,
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """The AIS lines the computation can take — salary, interest, dividend —
     with their sources and the CA's accept or reject, and where a figure
     already typed into a box differs from the statement (TDS-INCOME-TAX-10).
 
-    The two `typed_*` figures are what is ALREADY in the boxes; an absent one is
+    The `typed_*` figures are what is ALREADY in the boxes; an absent one is
     "not typed", which is not the same as zero. Nothing is applied here: an AIS
     figure is what others reported, the screen fills only an EMPTY box, and a
     differing typed figure is flagged and kept.
@@ -257,6 +258,8 @@ def computation_lines(
         typed["gross_salary_paise"] = typed_gross_salary_paise
     if typed_other_income_paise is not None:
         typed["other_income_paise"] = typed_other_income_paise
+    if typed_dividend_income_paise is not None:
+        typed["dividend_income_paise"] = typed_dividend_income_paise
     return api_response(True, ais_computation_service.suggestions(
         firm_id=current_user["firm_id"], client_id=client_id,
         fy=financial_year, typed=typed))

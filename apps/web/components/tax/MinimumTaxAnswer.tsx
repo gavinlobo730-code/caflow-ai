@@ -6,6 +6,7 @@
  * into, and works nothing out.
  */
 import { formatWhole } from "@/lib/money/format";
+import { returnYearEnding } from "@/lib/income-tax/assessmentYear";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 
@@ -81,7 +82,7 @@ export function MinimumTaxAnswer({ minimum }: { minimum: MinimumTaxAnswerData | 
           </p>
           <p className="text-2xs text-state-attention">
             Credit carried forward: <strong>{formatWhole(minimum.credit_paise)}</strong>
-            {minimum.credit_expires_after_ay ? ` — available until AY ${minimum.credit_expires_after_ay}` : ""}.
+            {minimum.credit_expires_after_ay ? ` — available until ${returnYearEnding(minimum.credit_expires_after_ay)}` : ""}.
           </p>
           {minimum.reasons?.map((r, i) => <p key={i} className="text-3xs text-state-attention">{r}</p>)}
         </div>

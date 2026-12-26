@@ -112,8 +112,19 @@ def _clause_18(db, firm_id: str, client_id: str,
                 "included or excluded.")
 
 
+CLAUSE_22_INTEREST = (
+    "Limb (i) is services/msme_43bh_service.py's own msmed_interest: §16 of the MSMED Act, compound interest with monthly rests at three times the "
+    "RBI Bank Rate, from the same appointed day §43B(h) uses. §23 disallows this interest outright. The rate is the one supplied, or the RBI's own "
+    "notices where one rate covers the period, and is refused where the RBI changed it.")
+
+CLAUSE_22_NEITHER_IS = (
+    "What is in the total and in neither part of (iii): paid late but before the year ended, not yet due, GST that is taken as credit, and capital "
+    "goods, none of which is inadmissible under §43B(h).")
+
+
 def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
                       bank_rate_bps: Optional[int]) -> dict[str, tuple]:
+    from domain.income_tax.section_43b_h import CLAUSE_22_TOTAL_IS
     from services.msme_43bh_service import for_financial_year
     try:
         out = for_financial_year(db, firm_id, client_id, financial_year,
@@ -122,25 +133,32 @@ def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
         _logger.warning("form 3CD clause 22/26 for %s %s: %s", client_id,
                         financial_year, e)
         return {}
-    clause_22 = out.get("msmed_interest")
+    interest, limbs = out.get("msmed_interest") or {}, out.get("clause_22") or {}
+    if not out.get("applicable"):
+        # Before FY 2023-24 there is no clause (h), and the working read no bill for it.
+        return {"22": (interest, CLAUSE_22_INTEREST)}
+    # The interest's own amounts and gaps follow the clause's figures, so the page opens with the three the form asks.
+    clause_22 = {
+        "limb_i_interest_inadmissible_under_section_23_paise": interest.get("interest_paise"),
+        "limb_ii_total_required_to_be_paid_in_the_year_paise": limbs.get("total_required_to_be_paid_paise"),
+        "limb_iii_a_paid_within_section_15_time_paise": limbs.get("paid_within_time_paise"),
+        "limb_iii_b_not_paid_in_time_and_inadmissible_paise": limbs.get("not_paid_in_time_and_inadmissible_paise"),
+        "in_neither_part_of_iii_paise": limbs.get("neither_paise"),
+        "total_is": CLAUSE_22_TOTAL_IS, "in_neither_part_is": CLAUSE_22_NEITHER_IS,
+        "gaps": [*(out.get("gaps") or []), *(interest.get("gaps") or [])],
+        "interest_working": interest,
+    }
     clause_26 = {
-        "msme_sums_disallowed_paise": out.get("disallowed_paise"),
+        "part_A_a_disallowed_in_an_earlier_year_and_paid_in_this_one_paise": out.get("allowed_on_payment_paise"),
+        "part_A_b_disallowed_in_an_earlier_year_and_not_paid_in_this_one_paise": out.get("earlier_disallowance_unpaid_paise"),
         "gaps": out.get("gaps"),
     }
     return {
-        "22": (clause_22, "services/msme_43bh_service.py's own msmed_interest "
-              "— §16 of the MSMED Act, compound interest with monthly rests "
-              "at three times the RBI Bank Rate, from the same appointed day "
-              "§43B(h) uses. §23 disallows this interest outright. The rate "
-              "is the one supplied, or the RBI's own notices where one rate "
-              "covers the period, and is refused where the RBI changed it. "
-              "The clause's other limbs since 1-4-2025 (the total required "
-              "to be paid to micro and small enterprises in the year under "
-              "§15, and how much of it was and was not paid in time) are not "
-              "assembled here and are the CA's to add."),
-        "26": (clause_26, "The MSME-dues limb of §43B ONLY — "
-              "domain/income_tax/section_43b_h.py's own disallowed_paise. "
-              "The tax/duty/cess/fee, employer PF/gratuity/welfare-fund, "
+        "22": (clause_22, f"{CLAUSE_22_INTEREST} Limbs (ii) and (iii) are the same bills the §43B(h) working reads "
+              "(domain/income_tax/section_43b_h.py); (iii)(b) is that working's own disallowance."),
+        "26": (clause_26, "The MSME-dues limb of §43B ONLY, and part (A): what an earlier year disallowed under clause (h) and this one paid or "
+              "did not. This year's own sum is clause 22(iii)(b) and not here, because part (B) leaves clause (h) out "
+              "(ICAI Guidance Note on Tax Audit, Revised 2025, paragraph 46.7). The tax/duty/cess/fee, employer PF/gratuity/welfare-fund, "
               "bonus and interest-on-specified-loan limbs of §43B are not "
               "assembled here and are the CA's to add."),
     }

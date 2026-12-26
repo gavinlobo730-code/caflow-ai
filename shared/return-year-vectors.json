@@ -1,0 +1,12 @@
+{
+  "_comment": "The stored assessment_year label and the words a person reads for it. Read by apps/api (domain/income_tax/act_2025.return_year) and apps/web (lib/income-tax/assessmentYear.returnYearText). The Income-tax Act 2025 has a tax year and no assessment year (s. 3(1)), from FY 2026-27.",
+  "vectors": [
+    ["2023-24", "AY 2023-24"],
+    ["2025-26", "AY 2025-26"],
+    ["2026-27", "AY 2026-27"],
+    ["2027-28", "tax year 2026-27"],
+    ["2028-29", "tax year 2027-28"],
+    ["2099-00", "tax year 2098-99"],
+    ["2100-01", "tax year 2099-00"]
+  ]
+}

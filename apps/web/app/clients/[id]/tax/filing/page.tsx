@@ -18,11 +18,13 @@ import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { BooksSchedulesPanel, type BooksSchedules } from "@/components/tax/BooksSchedulesPanel";
+import { ItrFormCheck, NO_FACTS, type FormFacts } from "@/components/tax/ItrFormCheck";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { lossRecordAnswer, lossRecordNote } from "@/lib/tax/lossRecordNote";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { RETURN_YEAR_LABEL, returnYearText, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -257,6 +259,9 @@ export default function ITRFilingPage() {
   const createDates = useDateProblems();
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // What the CA says of the client that decides which form it may use (POST-C-073). About one year, so changing the year clears it.
+  const [formFacts, setFormFacts] = useState<FormFacts>(NO_FACTS);
+  useEffect(() => { setFormFacts(NO_FACTS); }, [fy, clientId]);
   // THE SAVED COMPUTATION THE RETURN IS BUILT ON (POST-A-073). A filing that pins one is the only kind whose acknowledgement can write the
   // brought-forward losses it used back to their records, and the only kind the review gate (IT-30) can ask about. "" is a return computed
   // outside the product, which is allowed and is said to write nothing.
@@ -453,6 +458,7 @@ export default function ITRFilingPage() {
     setCreateError(null);
     setOriginalAck("");
     setOriginalAckDate("");
+    setFormFacts(NO_FACTS);
     setCreateKey((k) => k + 1);
     setShowCreate(true);
   }
@@ -484,6 +490,8 @@ export default function ITRFilingPage() {
           itr_form: form,
           return_type: kind,
           computation_snapshot_id: snapshotId || null,
+          form_facts: formFacts.yes,
+          form_facts_checked: formFacts.restChecked,
           // Sent only where the kind needs them. The server refuses a revised
           // or updated return without the earlier receipt — the form carries
           // it — so an empty string here would produce a refusal that reads
@@ -495,6 +503,9 @@ export default function ITRFilingPage() {
         }),
       });
       if (!res.success) throw new Error(res.error ?? "Failed");
+      // What the server says of a return it created all the same: a form some question of which is open, a second updated return.
+      const said = res.data?.statutory_warnings;
+      if (Array.isArray(said) && said.length) toast({ title: "Return created", description: said.join(" ") });
       closeCreate();
       await load();
     } catch (err) {
@@ -716,7 +727,7 @@ export default function ITRFilingPage() {
               <YearPicker value={fy} onChange={setFy} size="sm" />
             </div>
             <div>
-              <label className="text-3xs text-ps-label mb-1 block">Assessment Year</label>
+              <label className="text-3xs text-ps-label mb-1 block">{RETURN_YEAR_LABEL}</label>
               {/* Read-only: it follows the financial year beside it (§2(9)). */}
               <YearPicker kind="ay" value={ay} onChange={() => {}} disabled size="sm" />
               <p className="text-3xs text-ps-hint mt-1">Follows the financial year — IT Act §2(9)</p>
@@ -750,6 +761,11 @@ export default function ITRFilingPage() {
               computation that is not yet reviewed holds the return at the review step until it is.
             </p>
           </div>
+
+          {clientId && clientId !== "_placeholder" && (
+            <ItrFormCheck clientId={clientId} financialYear={fy} snapshotId={snapshotId} form={form}
+              facts={formFacts} onFacts={setFormFacts} onForm={setForm} />
+          )}
 
           {/* The window, exactly as the server states it — both dates where the
               two readings of s. 139(8A) disagree, and every caveat. Rendering
@@ -830,7 +846,7 @@ export default function ITRFilingPage() {
           <EmptyState
             icon={<FileText size={28} />}
             title="No ITR filings yet"
-            description="A filing is one return for one assessment year, taken from draft through review. It is prepared here; you file it on the income tax portal."
+            description="A filing is one return for one year, taken from draft through review. It is prepared here; you file it on the income tax portal."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["income_tax", "compute"]} icon={<Plus size={14} />} label="New Filing"
@@ -863,7 +879,7 @@ export default function ITRFilingPage() {
                   )}
                 </p>
                 <p className="text-3xs text-ps-hint">
-                  AY {f.assessment_year} · {formatDate(f.created_at)}
+                  {returnYearTitle(f.assessment_year)} · {formatDate(f.created_at)}
                   {f.acknowledgement_number && ` · Ack: ${f.acknowledgement_number}`}
                   {f.original_acknowledgement_number
                     && ` · supersedes ${f.original_acknowledgement_number}`}
@@ -1131,7 +1147,7 @@ function KeyingSheetPanel({ sheet, filing }: { sheet: KeyingSheet; filing: Filin
       <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ps-ink">
-            Keying sheet — {sheet.form}, AY {sheet.assessment_year}
+            Keying sheet — {sheet.form}, {returnYearText(sheet.assessment_year)}
           </p>
           <p className="text-3xs text-ps-label mt-0.5">
             FY {filing.financial_year} · every figure and the field it goes in.

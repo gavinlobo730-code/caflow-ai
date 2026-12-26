@@ -82,7 +82,7 @@ def test_the_loss_own_year_is_refused_as_its_own_year_and_the_expiry_year_is_not
 def test_the_refusal_of_the_own_year_says_why_in_the_acts_words():
     from services.bf_loss_service import _outside_sentence
     said = _outside_sentence("2023-24", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True, own_year=True))
-    assert "the year this loss arose in" in said and "following assessment year" in said and "section 71" in said
+    assert "the year this loss arose in" in said and "to the following year" in said and "section 71" in said
     assert "sections 71B, 72, 73 and 74" in said and "110 to 113 of the 2025 Act" in said
     before = _outside_sentence("2022-23", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True))
     assert "is before this loss arose, in AY 2024-25" in before
@@ -93,7 +93,7 @@ def test_the_computation_offers_a_loss_from_the_year_after_it_arose():
     loss = BroughtForwardLoss(loss_type="business", amount_paise=5 * L, assessment_year="2024-25", expiry_assessment_year="2032-33")
     for ay in ("2023-24", "2024-25"):
         ok, why = _is_available(loss, ay)
-        assert ok is False and "carried forward to the following assessment year" in why, ay
+        assert ok is False and "carried forward to the following year" in why, ay
     assert _is_available(loss, "2025-26") == (True, "")
     assert _is_available(BroughtForwardLoss(loss_type="business", amount_paise=5 * L), "2024-25") == (True, ""), (
         "a loss whose own year is not recorded is not checked on that side")
@@ -223,7 +223,7 @@ def test_a_year_after_the_last_year_is_a_sentence_and_nothing_is_written(world):
     stored()
     with pytest.raises(svc.UseRefused) as seen:
         svc.record_year_use(USER, "L1", "2031-32", 1 * L, "typed from the old file")
-    assert seen.value.sentence == ("FY 2031-32 (AY 2032-33) is after AY 2031-32, the last year this record allows the loss to be set off in, "
+    assert seen.value.sentence == ("FY 2031-32 (tax year 2031-32) is after tax year 2030-31, the last year this record allows the loss to be set off in, "
                                    "so the record cannot show it as using the loss.")
     assert world == []
 

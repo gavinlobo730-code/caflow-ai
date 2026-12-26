@@ -22,6 +22,7 @@ WHERE A SECTION MOVED
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -76,3 +77,18 @@ def year_label(financial_year: str) -> str:
     if act_for_fy(financial_year) == ACT_2025:
         return f"tax year {start}-{str(start + 1)[-2:]}"
     return f"assessment year {start + 1}-{str(start + 2)[-2:]}"
+
+
+def return_year(assessment_year: str | None) -> str:
+    """A stored `assessment_year` label in words: "AY 2026-27", and "tax year 2026-27" for the stored "2027-28".
+
+    The stored key is the year AFTER the income, for every year, and it stays so. The 2025 Act has no assessment year (s. 3(1)
+    defines one tax year), so what a person reads for income of FY 2026-27 onwards is the tax year. The browser's twin is
+    `apps/web/lib/income-tax/assessmentYear.returnYearText`; `shared/return-year-vectors.json` holds the two to one answer."""
+    label = str(assessment_year or "").strip()
+    if re.fullmatch(r"\d{4}-\d{2}", label):
+        first = int(label[:4]) - 1
+        income_year = f"{first}-{str(first + 1)[-2:]}"
+        if act_for_fy(income_year) == ACT_2025:
+            return f"tax year {income_year}"
+    return f"AY {label}".strip()

@@ -44,6 +44,7 @@ from typing import Optional
 
 from core.ist_clock import ist_today, normalise_fy_label
 from domain.day_text import day_text
+from domain.income_tax.act_2025 import return_year
 
 # ── The three kinds ──────────────────────────────────────────────────────────
 
@@ -206,15 +207,6 @@ def _plus_months(d: date, months: int) -> date:
             day -= 1
 
 
-def _assessment_year_text(label: str) -> str:
-    """How the answer names the year: an assessment year under the 1961 Act,
-    the tax year it stands for under the 2025 Act."""
-    if label >= FIRST_AY_UNDER_THE_2025_ACT:
-        first = int(label[:4]) - 1
-        return f"tax year {first}-{str(first + 1)[2:]} (AY {label} under the 1961 Act's counting)"
-    return f"AY {label}"
-
-
 def revised_return_window(assessment_year: str, *,
                           as_at: Optional[date] = None) -> ReturnWindow:
     """§139(5), or §263(5) of the 2025 Act: the last day a revised return may be
@@ -245,7 +237,7 @@ def revised_return_window(assessment_year: str, *,
     today = as_at or ist_today()
     old_close = date(int(label[:4]), REVISED_RETURN_MONTH, REVISED_RETURN_DAY)
     new_close = _ay_end(label)
-    year_text = _assessment_year_text(label)
+    year_text = return_year(label)
     assessment_gap = (
         "The window also shuts on the COMPLETION OF THE ASSESSMENT, whichever "
         "is earlier. No assessment order is recorded against a client here, so "
@@ -353,7 +345,7 @@ def updated_return_window(assessment_year: str, *,
             caveats=(
                 f"s. 139(8A) was inserted by the Finance Act 2022 and reaches "
                 f"AY {UPDATED_RETURN_FIRST_AY} onwards. There is no updated "
-                f"return for AY {label} — which is not the same as a window "
+                f"return for {return_year(label)} — which is not the same as a window "
                 f"that has closed.",
             ),
         )
@@ -507,7 +499,7 @@ def additional_tax(assessment_year: str, furnished_on: date,
             months_from_ay_end=None, percent=None, base_paise=None,
             additional_tax_paise=None,
             refusal=(
-                f"No s. 140B band is held for AY {label}. Add the year to "
+                f"No s. 140B band is held for {return_year(label)}. Add the year to "
                 f"ADDITIONAL_TAX_BANDS_BY_AY from that year's Finance Act "
                 f"rather than relying on a neighbouring year's — the "
                 f"percentages moved in 2025."),
@@ -521,7 +513,7 @@ def additional_tax(assessment_year: str, furnished_on: date,
             months_from_ay_end=months, percent=None, base_paise=None,
             additional_tax_paise=None,
             refusal=(
-                f"{months} months have passed since the end of AY {label}. The "
+                f"{months} months have passed since the end of {return_year(label)}. The "
                 f"last s. 140B band ends at {bands[-1].within_months} months, "
                 f"so no updated return can be furnished — and therefore no "
                 f"additional tax is computed."),
@@ -542,7 +534,7 @@ def additional_tax(assessment_year: str, furnished_on: date,
     caveats = [
         f"s. 140B(3): {band.percent}% of the aggregate of tax and interest, "
         f"for an updated return furnished within {band.within_months} "
-        f"months of the end of AY {label} (read 15-12-2026 against the stored "
+        f"months of the end of {return_year(label)} (read 15-12-2026 against the stored "
         f"Act, POST-A-719). Tax includes surcharge and cess (the Explanation "
         f"to s. 140B(3)).",
         "The base excludes any tax already paid — s. 140B(2) gives credit "

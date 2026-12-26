@@ -2,7 +2,7 @@
  * Rendering a Form 3CD derived clause's value — a number, a string, a list,
  * or a nested object — as prose a CA reads, never as raw JSON.
  *
- * Clause 26 (§43B sums) returns `{msme_sums_disallowed_paise, gaps: [...]}`
+ * Clause 26 (§43B sums) returns `{part_A_a_..._paise, part_A_b_..._paise, gaps: [...]}`
  * from `domain/income_tax/section_43b_h.py` by way of
  * `services/form_3cd_service.py`, and the page's own `renderValue` used to
  * fall straight to `JSON.stringify(value, null, 2)` for anything that was

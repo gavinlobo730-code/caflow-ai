@@ -14,6 +14,7 @@ import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
 import { formatWhole } from "@/lib/money/format";
+import { ChapterViaLines, type ChapterViaDeductions } from "@/components/tax/ChapterViaLines";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
 import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
@@ -53,6 +54,7 @@ const REFUND_LABEL = "Refund, before interest";
 
 const BASE =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+import { RETURN_YEAR_LABEL, returnYearText } from "@/lib/income-tax/assessmentYear";
 import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/gainsBeforeSplit"; // the years offered are the server's
 
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
@@ -126,7 +128,7 @@ interface Disallowance {
 
 interface ComputeResult {
   income: { taxable_income_paise: number };
-  tax: { total_tax_paise: number; rebate_87a_paise: number };
+  tax: { total_tax_paise: number; rebate_87a_paise: number; surcharge_paise?: number; surcharge_basis?: string };
   payable: { net_payable_paise: number; is_refund: boolean };
   warnings: string[];
   validation_errors?: string[];
@@ -182,24 +184,7 @@ interface ComputeResult {
     basic_exemption_absorbed_paise: number;
     basic_exemption_absorption: string[];
   };
-  /** IT-32. Chapter VI-A, one line per section — what was claimed, what was
-   *  allowed and what limited it. This is the audit trail
-   *  `other_deductions_paise` could never carry: one unlabelled figure added
-   *  with no ceiling and no section attribution, on exactly the deductions an
-   *  assessing officer asks about. The per-line `restricted_paise` is the part
-   *  the section did NOT allow, which no total can show. */
-  deductions?: {
-    chapter_vi_a_paise?: number;
-    chapter_vi_a_lines?: {
-      section: string;
-      label: string;
-      claimed_paise: number;
-      allowed_paise: number;
-      restricted_paise: number;
-      basis: string;
-      caveats: string[];
-    }[];
-  };
+  deductions?: ChapterViaDeductions;
   /** §10 income, echoed. The field on this form was live, sent, accepted and
    *  then read by nothing — the tax is right without it (§10 income is not
    *  part of total income) but a CA typed a figure that changed nothing and
@@ -330,6 +315,7 @@ export default function TaxComputationPage() {
   const [salary, setSalary] = useState("");
   const [businessIncome, setBusinessIncome] = useState("");
   const [otherIncome, setOtherIncome] = useState("");
+  const [dividend, setDividend] = useState(""); // the dividend inside other income; blank is "not said"
   const [tds, setTds] = useState("");
   const [advanceTax, setAdvanceTax] = useState("");
   // IT-31 — what Form 26AS actually supports, so the CA stops retyping a
@@ -797,7 +783,7 @@ export default function TaxComputationPage() {
     // under that head is.
     const fields: [string, string][] = [
       ["Gross salary", salary], ["Business income", businessIncome],
-      ["Other income", otherIncome], ["TDS deducted", tds],
+      ["Other income", otherIncome], ["Dividend", dividend], ["TDS deducted", tds],
       ["Advance tax paid", advanceTax],
       ["House property income", housePropertyIncome],
       ["Short-term capital gains", stcg],
@@ -861,6 +847,7 @@ export default function TaxComputationPage() {
           business_income_paise: toP(businessIncome),
           disallowances_paise: totalDisall,
           other_income_paise: toP(otherIncome),
+          ...(!isEntity && dividend.trim() ? { dividend_income_paise: toP(dividend) } : {}),
           tds_deducted_paise: toP(tds),
           advance_tax_paid_paise: toP(advanceTax),
           use_new_regime: regime === "new",
@@ -1101,6 +1088,7 @@ export default function TaxComputationPage() {
   const applyAisLine = useCallback((target: string, paise: number) => {
     if (target === "gross_salary_paise") setSalary(rupeeInputFromPaise(paise));
     else if (target === "other_income_paise") setOtherIncome(rupeeInputFromPaise(paise));
+    else if (target === "dividend_income_paise") setDividend(rupeeInputFromPaise(paise));
   }, []);
   // Schedule S's answer, put in the boxes the computation already has: the one
   // salary box (the figure the engine takes) and the HRA fields.
@@ -1198,7 +1186,7 @@ export default function TaxComputationPage() {
           <div className="px-5 pb-5 border-t border-ps-border space-y-4 pt-4">
             <div className="flex gap-3 max-sm:flex-col">
               <div className="flex-1">
-                <label className="text-3xs text-ps-label mb-1 block">Assessment Year</label>
+                <label className="text-3xs text-ps-label mb-1 block">{RETURN_YEAR_LABEL}</label>
                 {/* Read-only: it follows the financial year above (§2(9)). */}
                 <YearPicker kind="ay" value={ay} onChange={() => {}} disabled size="sm"
                   placeholder={ay ? undefined : "Choose a financial year"} />
@@ -1395,6 +1383,8 @@ export default function TaxComputationPage() {
                 { label: "Gross Salary (₹)", value: salary, set: setSalary, relief: "salary_head" },
                 { label: "Business Income (₹)", value: businessIncome, set: setBusinessIncome },
                 { label: "Other Income (₹)", value: otherIncome, set: setOtherIncome },
+                ...(isEntity ? [] : [{ label: "Of which Dividend (₹)", value: dividend, set: setDividend,
+                  hint: "Part of Other Income. The surcharge on it is limited." }]),
                 { label: "TDS Deducted (₹)", value: tds,
                   set: (v: string) => { setTdsTouched(true); setTds(v); } },
                 { label: "Advance Tax Paid (₹)", value: advanceTax, set: setAdvanceTax },
@@ -2020,6 +2010,9 @@ export default function TaxComputationPage() {
                   <div>
                     <p className="text-ps-hint">Tax Liability</p>
                     <p className="font-medium">{paise(computeResult.tax?.total_tax_paise ?? 0)}</p>
+                    {(computeResult.tax?.surcharge_paise ?? 0) > 0 && (
+                      <p className="text-3xs text-ps-hint">Includes {paise(computeResult.tax.surcharge_paise ?? 0)} of surcharge.</p>
+                    )}
                   </div>
                   {/* §87A reaches "an individual, being a resident". Showing a
                       "Rebate 87A" line reading ₹0 to a company implies a relief
@@ -2139,36 +2132,8 @@ export default function TaxComputationPage() {
                     {computeResult.exempt_income!.note}
                   </p>
                 )}
-                {/* IT-32. ONE LINE PER SECTION, with what was claimed, what
-                    was allowed and the sentence naming the ceiling that bit.
-                    The figure this replaced was a single "other deductions"
-                    total: a CA defending the return could see how much had been
-                    deducted and not under which section, nor how much a ceiling
-                    had withheld. `restricted_paise` is the part the section did
-                    not allow, which is invisible in any total. */}
-                {computeResult.deductions?.chapter_vi_a_lines?.length ? (
-                  <div className="mt-3 border-t border-ps-border pt-2 space-y-1.5">
-                    <p className="text-3xs font-semibold text-ps-ink">
-                      Chapter VI-A by section —{" "}
-                      {paise(computeResult.deductions.chapter_vi_a_paise ?? 0)} allowed
-                    </p>
-                    {computeResult.deductions.chapter_vi_a_lines.map((ln, i) => (
-                      <div key={i} className="text-3xs">
-                        <p className={ln.allowed_paise > 0 ? "text-ps-ink" : "text-ps-hint"}>
-                          <span className="font-mono">§{ln.section}</span> {ln.label} —{" "}
-                          {paise(ln.allowed_paise)} allowed
-                          {ln.restricted_paise > 0
-                            ? ` of ${paise(ln.claimed_paise)} claimed, ${paise(ln.restricted_paise)} withheld`
-                            : ""}
-                        </p>
-                        <p className="text-3xs text-ps-hint pl-3">{ln.basis}</p>
-                        {ln.caveats?.map((cv, j) => (
-                          <p key={j} className="text-3xs text-ps-hint pl-3">{cv}</p>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                <ChapterViaLines deductions={computeResult.deductions} />
+                {computeResult.tax?.surcharge_basis && <p className="mt-2 text-3xs text-ps-hint">{computeResult.tax.surcharge_basis}</p>}
                 <LossSetOffWorking currentYear={computeResult.current_year} broughtForward={computeResult.brought_forward} lossTypes={lossTypes} />
                 {(computeResult.warnings?.length > 0) && (
                   <div className="mt-2 space-y-1">
@@ -2207,7 +2172,7 @@ export default function TaxComputationPage() {
               <AisComputationLinesPanel
                 clientId={clientId} fy={fy}
                 typedGrossSalary={typedAmount(salary)}
-                typedOtherIncome={typedAmount(otherIncome)}
+                typedOtherIncome={typedAmount(otherIncome)} typedDividend={typedAmount(dividend)}
                 onApply={applyAisLine} />
             </div>
             <div className="space-y-2 border-t border-ps-border pt-4">
@@ -2416,9 +2381,9 @@ export default function TaxComputationPage() {
                   <div key={l.id} className="flex items-center justify-between p-3 bg-ps-bg rounded-lg">
                     <div>
                       <p className="text-xs font-medium text-ps-ink">
-                        {lossLabel(lossTypes, l.loss_type)} — AY {l.assessment_year}
+                        {lossLabel(lossTypes, l.loss_type)} — {returnYearText(l.assessment_year)}
                       </p>
-                      <p className="text-3xs text-ps-hint">{l.expiry_assessment_year ? `Expires AY ${l.expiry_assessment_year}` : "Never expires"}</p>
+                      <p className="text-3xs text-ps-hint">{l.expiry_assessment_year ? `Expires ${returnYearText(l.expiry_assessment_year)}` : "Never expires"}</p>
                       <LossAssessment loss={l} canEdit={can("income_tax", "compute")} apiFetch={apiFetch} onSaved={load} />
                       <LossUses state={lossUses.state} view={lossUses.byId[l.id]} canEdit={can("income_tax", "compute")}
                         onRecord={() => { setHandError(null); setHandEdit({ loss: l }); }}
@@ -2491,12 +2456,12 @@ export default function TaxComputationPage() {
       {handEdit && (
         <LossHandEntryModal
           mode={handEdit.take
-            ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}`,
+            ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, ${returnYearText(handEdit.loss.assessment_year)}`,
                 entryLabel: `the use for FY ${handEdit.take.financial_year}`, byAReturn: handEdit.take.return_type !== "manual" }
             : handEdit.takeHand
-              ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}`,
+              ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, ${returnYearText(handEdit.loss.assessment_year)}`,
                   entryLabel: `the ${paise(handEdit.takeHand.amount_paise)} recorded by hand with no year`, byAReturn: false }
-              : { kind: "record", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}` }}
+              : { kind: "record", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, ${returnYearText(handEdit.loss.assessment_year)}` }}
           busy={handBusy}
           error={handError}
           onRecord={recordYearUse}

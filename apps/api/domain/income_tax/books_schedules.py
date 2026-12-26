@@ -74,6 +74,7 @@ from typing import Any, Mapping, Optional
 
 from domain.income_tax import itr_depreciation_rows as rows
 from domain.income_tax import itr_schema
+from domain.income_tax.act_2025 import return_year
 from domain.income_tax.itr_json import _to_rupees
 from domain.money_sentence import rupee_text
 
@@ -1003,9 +1004,9 @@ def assembled(*, form: str, assessment_year: str, financial_year: str, statement
               balance_sheet: dict, profit_loss: dict, depreciation: Optional[dict], checks: list[dict], gaps: list[str]) -> dict:
     """The answer, whichever form of statements it was laid out from: the mapping's own basis, what is left to split, and the tie-out."""
     confirmed = assessment_year in MAPPING_READ_FOR
-    basis = (f"Each figure is placed by the printed forms for assessment year {assessment_year}; the Department has published no separate "
+    basis = (f"Each figure is placed by the printed forms for {return_year(assessment_year)}; the Department has published no separate "
              f"instructions for them. A figure the form does not settle is listed and placed in no box." if confirmed else
-             f"Where each figure goes was read from the forms for assessment year {', '.join(MAPPING_READ_FOR)}, not from this year's. "
+             f"Where each figure goes was read from the forms for {', '.join(map(return_year, MAPPING_READ_FOR))}, not from this year's. "
              f"Check each placement against the form before keying a return from it.")
     gaps = list(gaps)
     if not confirmed:

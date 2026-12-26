@@ -464,7 +464,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A GSTR-1 AND A GSTR-3B FILE ARE SHAPED AS GSTN'S OWN TOOLS WRITE THEM
 - A REVERSE-CHARGE BILL WHOSE TAX FELL DUE IN ANOTHER PERIOD IS NAMED ON THE RETURN
 
-### `docs/design-record/tax-income-tax.md` (25 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (29 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -491,6 +491,10 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FIRM'S PARTNERS COME OFF ITS GOODS-CARRIAGE PRESUMPTIVE INCOME WITHIN THE SECTION'S LIMITS
 - THE AUDIT REPORT OF A CLIENT WITH A SECTION 92E REPORT IS DUE 30 OCTOBER
 - THE ADVANCE-TAX REGISTER KEEPS THE CREDIT AND THE RELIEF ITS INSTALMENTS ARE MEASURED NET OF
+- WHICH RETURN FORM A CLIENT MAY USE IS ONE TABLE FOR EACH YEAR, AND A FORM THE RULE SHUTS THEM OUT OF IS REFUSED
+- A SUM PAID LATE TO A SMALL SUPPLIER BEFORE ITS OWN YEAR ENDED IS NOT ADDED BACK
+- DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
+- A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 
 ### `docs/design-record/tax-tds.md` (32 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 

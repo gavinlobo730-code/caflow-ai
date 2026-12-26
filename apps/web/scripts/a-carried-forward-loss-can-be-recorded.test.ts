@@ -82,7 +82,7 @@ test("a carried-forward loss can be recorded", async (t) => {
     // Which kinds those are is the server's word (POST-A-074). A year typed for one would end a loss the Act does not end.
     assert.match(code, /chosen\?\.never_expires \?/);
     assert.match(code, /loss_type: e\.target\.value, expiry: ""/, "a last year chosen for another kind would travel with this one");
-    assert.match(page, /l\.expiry_assessment_year \? `Expires AY \$\{l\.expiry_assessment_year\}` : "Never expires"/);
+    assert.match(page, /l\.expiry_assessment_year \? `Expires \$\{returnYearText\(l\.expiry_assessment_year\)\}` : "Never expires"/);
     for (const p of [/unabsorbed/i, /73A/, /indefinitel/i, /specified_business/]) {
       assert.ok(!p.test(code) && !p.test(page.replace(/l\.loss_type === "unabsorbed_depreciation"/g, "")), `${p} is written into the screen`);
     }

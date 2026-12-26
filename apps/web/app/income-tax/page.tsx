@@ -981,7 +981,7 @@ export default function IncomeTaxPage() {
                 emptyTitle="No ITR deadlines added yet"
                 emptyDescription={
                   "Click “Add ITR Deadline” to manually track ITR filings for your clients. " +
-                  "Each entry records the ITR form, assessment year, due date, and filing status."
+                  "Each entry records the ITR form, year, due date, and filing status."
                 }
                 emptyAction={
                   <EmptyStateActions>

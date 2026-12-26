@@ -38,6 +38,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { RETURN_YEAR_LABEL, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 import { selectAll } from "@/lib/supabase/selectAll";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -200,7 +201,7 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
               />
             </div>
             <div>
-              <label className={lbl}>Assessment Year</label>
+              <label className={lbl}>{RETURN_YEAR_LABEL}</label>
               <YearPicker kind="ay" value={form.assessmentYear} onChange={v => upd({ assessmentYear: v })} />
             </div>
           </div>
@@ -480,7 +481,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                   <th className="px-5 py-3 text-left">Client</th>
                   <th className="px-3 py-3 text-left">Notice Type</th>
-                  <th className="px-3 py-3 text-left">AY</th>
+                  <th className="px-3 py-3 text-left">Year</th>
                   <th className="px-3 py-3 text-left">Date Received</th>
                   <th className="px-3 py-3 text-left">Due Date</th>
                   <th className="px-3 py-3 text-right">Amount Demanded</th>
@@ -498,7 +499,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                     <tr key={n.id} className={`hover:bg-ps-bg ${overdue ? "bg-state-problem-surface/40" : ""}`}>
                       <td className="px-5 py-3 text-sm font-medium text-ps-ink">{clientName(n.client_id)}</td>
                       <td className="px-3 py-3 text-sm">Sec. {n.notice_type}</td>
-                      <td className="px-3 py-3 text-xs text-ps-label">{n.assessment_year}</td>
+                      <td className="px-3 py-3 text-xs text-ps-label">{n.assessment_year ? returnYearTitle(n.assessment_year) : ""}</td>
                       <td className="px-3 py-3 text-xs text-ps-label">{n.date_received}</td>
                       <td className={`px-3 py-3 text-xs ${overdue ? "text-state-problem font-semibold" : "text-ps-label"}`}>
                         {formatDate(n.response_due_date)}

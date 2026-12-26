@@ -280,7 +280,7 @@ def test_a_year_the_table_does_not_hold_is_refused_not_substituted():
     r = RT.additional_tax("2031-32", date(2033, 4, 1), 10_000_00, 0)
     assert r.additional_tax_paise is None
     assert r.percent is None
-    assert "2031-32" in r.refusal and "Finance Act" in r.refusal
+    assert "tax year 2030-31" in r.refusal and "Finance Act" in r.refusal    # AY 2031-32 in the 2025 Act's words
 
 
 def test_past_the_last_band_there_is_no_charge_because_there_is_no_return():

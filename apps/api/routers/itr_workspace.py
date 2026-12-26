@@ -17,6 +17,7 @@ from core.ist_clock import assessment_year_for
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client
 from domain.day_text import day_text
+from domain.income_tax.act_2025 import return_year
 from models.common import api_response
 from services.audit_service import audited
 from services import named_row_ownership
@@ -61,8 +62,17 @@ def _assessment_year_must_follow(financial_year: str, assessment_year: str) -> N
     expected = assessment_year_for(financial_year)
     if expected and assessment_year != expected:
         raise ValueError(
-            f"AY {assessment_year} is not the assessment year of FY "
-            f"{financial_year} (it is AY {expected} — IT Act §2(9)).")
+            f"{return_year(assessment_year)} is not the year FY {financial_year} is "
+            f"returned for (it is {return_year(expected)}).")
+
+
+def _known_form_facts(codes: list[str]) -> list[str]:
+    """The facts a caller says are true of the client, each one `form_eligibility` asks."""
+    from domain.income_tax.form_eligibility import CODES
+    unknown = sorted({c for c in codes if c not in CODES})
+    if unknown:
+        raise ValueError(f"Not a question the return forms ask: {', '.join(unknown)}.")
+    return codes
 
 
 def _database_refusal(exc: Exception, *, action: str) -> tuple[int, str]:
@@ -156,6 +166,15 @@ class CreateFilingRequest(BaseModel):
     original_filing_id: Optional[str] = None
     original_acknowledgement_number: Optional[str] = None
     original_filing_date: Optional[str] = None      # YYYY-MM-DD
+    # What the CA said of the client that this product does not hold (a directorship, an unlisted share): the codes that are true, and whether
+    # the rest were checked. `domain/income_tax/form_eligibility` reads them; a code it does not know is refused.
+    form_facts: list[str] = Field(default_factory=list, max_length=40)
+    form_facts_checked: bool = False
+
+    @field_validator("form_facts")
+    @classmethod
+    def _each_fact_is_one_the_rule_asks(cls, v):
+        return _known_form_facts(v)
 
     @field_validator("original_filing_date")
     @classmethod
@@ -473,8 +492,8 @@ def review_snapshot(
 
 # ── ITR Filings ───────────────────────────────────────────────────────────────
 
-def _the_computation_is_this_clients_for_this_year(current_user: dict, client_id: str, financial_year: str,
-                                                   computation_snapshot_id: Optional[str]) -> None:
+def _the_years_computation_is_the_clients(current_user: dict, client_id: str, financial_year: str,
+                                          computation_snapshot_id: Optional[str]) -> None:
     """A filing that PINS a saved computation pins this client's own computation for the year the return is for (POST-A-073). The pin decides
     which losses the return is written back to and which figures the keying sheet reads, and it was accepted whatever row it named. The
     refusal is one sentence for a computation that is absent, another firm's, another client's or another year's."""
@@ -495,12 +514,17 @@ def create_filing(
 ):
     """Create ITR filing in draft state."""
     assert_client_access(current_user, req.client_id)
-    _the_computation_is_this_clients_for_this_year(current_user, req.client_id, req.financial_year, req.computation_snapshot_id)
+    _the_years_computation_is_the_clients(current_user, req.client_id, req.financial_year, req.computation_snapshot_id)
     # A revised or updated return copies the earlier return's acknowledgement number and filing date from the filing it names (read by firm
     # alone), so a sibling client's receipt was copied into this client's return (POST-A-353).
     from domain.income_tax import return_type as RT
     if req.return_type in RT.NEEDS_THE_EARLIER_RECEIPT:                      # an original return discards the field (itr_workflow)
         named_row_ownership.itr_filing_is_the_clients(db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.original_filing_id)
+    # A form the client may not use is refused here, with the fact that rules it out; one still open on an unanswered question is created and says so.
+    from services import itr_form_service
+    form_answer = itr_form_service.refuse_a_form_that_is_ruled_out(
+        current_user["firm_id"], req.client_id, req.financial_year, req.itr_form, computation_snapshot_id=req.computation_snapshot_id,
+        true_of_the_client=req.form_facts, rest_checked=req.form_facts_checked)
     from domain.income_tax.itr_workflow import create_itr_filing
     try:
         filing = create_itr_filing(
@@ -529,6 +553,8 @@ def create_filing(
                 exclude_filing_id=filing.get("id"))
             if warning:
                 filing = {**filing, "statutory_warnings": [warning]}
+        if form_answer:
+            filing = {**filing, "statutory_warnings": [*filing.get("statutory_warnings", []), form_answer]}
         timeline_service.log(
             client_id=req.client_id,
             category="tax",
@@ -587,6 +613,31 @@ def list_itr_forms(current_user: dict = Depends(rbac("income_tax", "read"))):
             for f in supported_forms()
         ]
     })
+
+
+@router.get("/form-check")
+def check_the_return_form(
+    client_id: Annotated[str, Query()],
+    financial_year: Annotated[FYLabel, Query()],
+    computation_snapshot_id: Annotated[Optional[str], Query(description="The saved computation the return is built on")] = None,
+    form_facts: Annotated[list[str], Query(description="The questions whose answer is yes")] = [],  # noqa: B006
+    form_facts_checked: Annotated[bool, Query(description="Whether every question not named was checked and is a no")] = False,
+    current_user: dict = Depends(rbac("income_tax", "read")),
+):
+    """Which return form this client may use for the year: what rules each other form out, what is still to be answered, and the simplest that fits.
+
+    Rule 12(1) of the Income-tax Rules 1962 for assessment year 2026-27 and rule 164 of the 2026 Rules for tax year 2026-27
+    (`domain/income_tax/form_eligibility`). A read: the answers are not kept, and creating the return asks the same function."""
+    assert_client_access(current_user, client_id)
+    _the_years_computation_is_the_clients(current_user, client_id, financial_year, computation_snapshot_id)
+    try:
+        _known_form_facts(form_facts)
+    except ValueError as refusal:
+        raise HTTPException(422, detail=str(refusal)) from None
+    from services import itr_form_service
+    return api_response(True, itr_form_service.check_for_client(
+        current_user["firm_id"], client_id, financial_year, computation_snapshot_id=computation_snapshot_id,
+        true_of_the_client=form_facts, rest_checked=form_facts_checked))
 
 
 @router.get("/return-kinds")
@@ -733,8 +784,8 @@ def filing_keying_sheet(
     snapshot_ay = str(snapshot.get("assessment_year") or "")
     if snapshot_ay and snapshot_ay != sheet["assessment_year"]:
         sheet["gaps"].insert(0, (
-            f"The pinned snapshot was computed for AY {snapshot_ay} and this "
-            f"filing is for AY {sheet['assessment_year']}. The figures below "
+            f"The pinned snapshot was computed for {return_year(snapshot_ay)} and this "
+            f"filing is for {return_year(sheet['assessment_year'])}. The figures below "
             f"are the snapshot's."))
     sheet["filing_id"] = filing_id
     sheet["return_type"] = filing.get("return_type")
@@ -903,7 +954,7 @@ def pin_filing_computation(
     """Say which saved computation a return was built on, for a return created without saying (POST-A-368). Set once: a return that already
     has one keeps it, because the pin is the record of what the return was built on."""
     filing = _assert_filing_scope(current_user, filing_id)
-    _the_computation_is_this_clients_for_this_year(current_user, str(filing.get("client_id")), str(filing.get("financial_year") or ""),
+    _the_years_computation_is_the_clients(current_user, str(filing.get("client_id")), str(filing.get("financial_year") or ""),
                                                    req.computation_snapshot_id)
     from domain.income_tax.itr_workflow import ITRWorkflowError, pin_computation
     try:

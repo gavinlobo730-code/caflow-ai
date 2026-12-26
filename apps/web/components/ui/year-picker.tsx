@@ -60,6 +60,7 @@ import {
   financialYearChoicesAround,
   assessmentYearChoicesAround,
 } from "@/lib/dates/periods";
+import { RETURN_YEAR_LABEL, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 
 export type YearKind = "fy" | "ay";
 
@@ -98,7 +99,7 @@ export interface YearPickerProps {
  *  CA reading two dropdowns on one screen has no other way to tell them
  *  apart. The stored VALUE is the bare year, unchanged. */
 function optionLabel(kind: YearKind, year: string): string {
-  return `${kind === "ay" ? "AY" : "FY"} ${year}`;
+  return kind === "ay" ? returnYearTitle(year) : `FY ${year}`;
 }
 
 export function yearChoices(
@@ -141,7 +142,7 @@ export function YearPicker({
       disabled={disabled}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      aria-label={label ? undefined : kind === "ay" ? "Assessment year" : "Financial year"}
+      aria-label={label ? undefined : kind === "ay" ? RETURN_YEAR_LABEL : "Financial year"}
     >
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {years.map((y) => (

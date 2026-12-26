@@ -95,7 +95,7 @@ const TEMPLATES: Template[] = [
     description: "Remind client about income tax return filing",
     // IT Act Section 139 — ITR filing obligation
     variables: ["client_name", "ay", "due_date", "firm_name"],
-    body: "Dear {client_name},\n\nYour Income Tax Return (ITR) for Assessment Year {ay} needs to be filed by {due_date}. Please confirm your income details and share the required documents with us.\n\nRegards,\n{firm_name}",
+    body: "Dear {client_name},\n\nYour Income Tax Return (ITR) for {ay} needs to be filed by {due_date}. Please confirm your income details and share the required documents with us.\n\nRegards,\n{firm_name}",
   },
 ];
 
@@ -185,7 +185,7 @@ function VariableForm({
     purpose: "Purpose",
     amount: "Amount (₹)",
     month: "Month (e.g. May 2026)",
-    ay: "Assessment Year (e.g. 2026-27)",
+    ay: "Year of the return (e.g. AY 2026-27, or tax year 2026-27)",
   };
 
   return (

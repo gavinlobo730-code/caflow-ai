@@ -88,7 +88,7 @@ def test_payment_on_the_last_day_of_the_limit_is_in_time():
 def test_payment_the_next_day_is_late():
     r = compute([_bill(payments=(Payment(date(2025, 5, 17), 1_18_000),))],
                 financial_year=FY)
-    assert r.disallowed_paise == 1_00_000
+    assert (r.bills[0].paid_in_time_paise, r.bills[0].paid_late_paise) == (0, 1_18_000)
 
 
 # ── who it reaches ───────────────────────────────────────────────────────────
@@ -257,15 +257,79 @@ def test_paying_it_in_a_different_year_releases_nothing_here():
     assert r.allowed_on_payment_paise == 0
 
 
-def test_this_years_bill_paid_late_is_disallowed_now_and_not_released_now():
-    """Disallowed in the year of accrual; the release comes in the year of
-    payment, which is a different year and a different return."""
-    r = compute([_bill(bill_date=date(2025, 5, 1),
-                       payments=(Payment(date(2025, 9, 1), 1_18_000),))],
-                financial_year=FY)
-    assert r.disallowed_paise == 1_00_000
-    assert r.allowed_on_payment_paise == 0
+def test_a_bill_paid_late_but_inside_its_own_year_adds_nothing_back():
+    """§43B allows the deduction "in computing the income ... of that previous year in which such sum is actually paid" (POST-A-896). Paid in the
+    year it accrued in, that is the same return: this used to add the whole of it back and give it back in no year at all."""
+    bill = _bill(bill_date=date(2025, 5, 1), payments=(Payment(date(2025, 9, 1), 1_18_000),))
+    r = compute([bill], financial_year=FY)
+    assert (r.disallowed_paise, r.allowed_on_payment_paise) == (0, 0)
     assert r.bills[0].paid_late_in_fys == ("2025-26",)
+    assert "allowed in FY 2025-26" in r.bills[0].reason and "still owed" in r.bills[0].reason
+    after = compute([bill], financial_year="2026-27")
+    assert (after.disallowed_paise, after.allowed_on_payment_paise) == (0, 0)
+
+
+@pytest.mark.parametrize("paid_on,this_year,next_year", [
+    (date(2026, 3, 31), 0, 0),                 # the last day of the year is in it
+    (date(2026, 4, 1), 1_00_000, 1_00_000),    # a day later it is not, and it comes back in the year it was paid
+])
+def test_the_year_end_is_what_decides_the_add_back(paid_on, this_year, next_year):
+    bill = _bill(payments=(Payment(paid_on, 1_18_000),))
+    assert compute([bill], financial_year=FY).disallowed_paise == this_year
+    assert compute([bill], financial_year="2026-27").allowed_on_payment_paise == next_year
+
+
+def test_every_rupee_disallowed_comes_back_once():
+    """In time, late inside the year, late in the next year and never: only the last two are disallowed, and only what is paid is released."""
+    bill = _bill(total_paise=4_00_000, deductible_paise=4_00_000, payments=(
+        Payment(date(2025, 5, 10), 1_00_000), Payment(date(2025, 12, 1), 1_00_000), Payment(date(2026, 7, 1), 1_00_000)))
+    r, n = compute([bill], financial_year=FY), compute([bill], financial_year="2026-27")
+    assert r.disallowed_paise == 2_00_000 and n.allowed_on_payment_paise == 1_00_000
+    assert n.bills[0].still_disallowed_paise == 1_00_000 and r.bills[0].still_disallowed_paise == 0
+
+
+def test_a_limit_that_has_not_run_out_disallows_nothing_yet():
+    bill = _bill(bill_date=date(2026, 3, 28))
+    assert compute([bill], financial_year=FY, today=date(2026, 4, 12)).disallowed_paise == 0        # the fifteenth day itself
+    assert compute([bill], financial_year=FY, today=date(2026, 4, 13)).disallowed_paise == 1_00_000
+    assert compute([bill], financial_year=FY).disallowed_paise == 1_00_000
+
+
+def test_a_year_still_running_says_that_paying_by_its_end_saves_the_deduction():
+    said = compute([_bill()], financial_year=FY, today=date(2025, 12, 1)).caveats
+    assert any("has not ended" in c and "31 Mar 2026" in c for c in said)
+    assert not any("has not ended" in c for c in compute([_bill()], financial_year=FY, today=date(2026, 6, 1)).caveats)
+
+
+# ── Form 3CD clause 22(ii) and (iii) ─────────────────────────────────────────
+
+def test_clause_22_counts_the_years_bills_of_micro_and_small_suppliers():
+    late_then_paid = Payment(date(2025, 12, 1), 1_18_000)
+    r = compute([
+        _bill(bill_id="in-time", payments=(Payment(date(2025, 5, 10), 1_18_000),)),
+        _bill(bill_id="late-in-year", payments=(late_then_paid,)),
+        _bill(bill_id="unpaid"),
+        _bill(bill_id="capital", capitalised=True, payments=(Payment(date(2025, 5, 10), 1_18_000),)),
+        _bill(bill_id="medium", msme_status="medium"), _bill(bill_id="not-said", msme_status=None),
+        _bill(bill_id="last-year", bill_date=date(2025, 3, 25)),
+    ], financial_year=FY)
+    limbs = rule.clause_22_limbs(r)
+    assert limbs["total_required_to_be_paid_paise"] == 4 * 1_18_000
+    assert limbs["paid_within_time_paise"] == 2 * 1_18_000
+    assert limbs["not_paid_in_time_and_inadmissible_paise"] == r.disallowed_paise == 1_00_000
+    # What is in neither: the late-in-year bill whole, and the unpaid one's GST, which is credit.
+    assert limbs["neither_paise"] == 1_18_000 + 18_000
+
+
+def test_the_forms_words_for_the_three_limbs_are_in_the_stored_form():
+    import re
+    from pathlib import Path
+    form = re.sub(r"\s+", " ", (Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax/form-3cd.txt").read_text(encoding="utf-8"))
+    assert "(ii) Total amount required to be paid to to a micro or small enterprise, as referred to in section 15 of the MSMED Act, during the previous year" in form
+    assert "(a) paid up to time given under section 15 of the MSMED Act" in form
+    assert "(b) not paid up to time given under section 15 of the MSMED Act and inadmissible for the previous year.]" in form
+    act = re.sub(r"\s+", " ", "".join(p.read_text(encoding="utf-8") for p in sorted((Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax").glob("ita-1961-pages-0101-0200.txt"))))
+    assert "only in computing the income referred to in Section 28 of that previous year in which such sum is actually paid by him" in act
 
 
 @pytest.mark.parametrize("d,fy", [
@@ -333,14 +397,14 @@ def test_the_clock_runs_from_the_ACCEPTANCE_date_where_one_is_held():
     # On the proxy that is late; §15's fifteen days ran out on 16 May.
     on_proxy = compute([_bill(bill_date=bill_date, payments=settled)],
                        financial_year=FY)
-    assert on_proxy.disallowed_paise > 0
+    assert on_proxy.bills[0].paid_late_paise == 1_18_000
     # On the real acceptance date it is in time — 4 June was the limit.
     on_acceptance = compute([_bill(bill_date=bill_date,
                                    acceptance_date=delivered,
                                    payments=settled)],
                             financial_year=FY)
-    assert on_acceptance.disallowed_paise == 0
     outcome = on_acceptance.bills[0]
+    assert outcome.paid_late_paise == 0
     assert outcome.due_by == "2025-06-04"
     assert "day of acceptance" in outcome.limit_source
 

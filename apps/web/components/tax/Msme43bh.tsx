@@ -139,7 +139,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
                 {formatPaise(working.disallowed_paise)}
               </p>
               <p className="text-xs text-ps-label mt-1">
-                Bills that accrued this year and were not paid within their own MSMED §15 limit.
+                Bills that accrued this year, were still unpaid when it ended, and missed their own MSMED §15 limit.
               </p>
             </div>
             <div className="rounded-xl px-5 py-4 border bg-ps-bg border-ps-border">
