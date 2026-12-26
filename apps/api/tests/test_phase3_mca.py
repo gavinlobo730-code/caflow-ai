@@ -84,7 +84,7 @@ def test_add_director_and_update_kyc(client):
         "name": "Ravi Kumar",
         "designation": "Managing Director",
         "date_of_appointment": "2020-01-15",
-        "pan": "ABCDE1234F",
+        "pan": "ABCCE1234F",
         "kyc_status": "pending",
     }, headers=_HEADERS)
     assert resp.status_code == 200

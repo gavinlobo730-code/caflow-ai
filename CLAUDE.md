@@ -309,13 +309,14 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A DIALOG WHOSE OPENER HAS LEFT THE PAGE HANDS THE KEYBOARD TO THE MAIN REGION, NEVER TO THE TOP OF THE DOCUMENT
 - A DIALOG THAT CHANGES WHAT IT SHOWS KEEPS THE KEYBOARD
 
-### `docs/design-record/identifiers.md` (5 entries): Identifiers: GSTIN, UAN, IFSC, party identifiers in imports, the firm's own GSTIN, FY and AY labels, ITR forms
+### `docs/design-record/identifiers.md` (6 entries): Identifiers: GSTIN, UAN, IFSC, party identifiers in imports, the firm's own GSTIN, FY and AY labels, ITR forms
 
 - A TALLY IMPORT IS A BULK IMPORT OF AN IDENTIFIER SOMEBODY TYPED, AND IT WITHHOLDS RATHER THAN REFUSES
 - THE FIRM'S OWN GSTIN LIVES IN TWO COLUMNS AND ONLY ONE IS READ
 - THE SEVEN ITR FORMS ARE `domain/income_tax/itr_json.ITR_FORMS`, derived from the `ITRForm` Literal the field mappings and the comm
 - A REQUIRED YEAR PARAMETER IS DECLARED WITH NO DEFAULT, AND `= ...` IS NOT A WAY TO SAY REQUIRED
 - A DATE ON A REQUEST MODEL IS A TYPE, THE WAY A FINANCIAL-YEAR LABEL IS
+- WHAT CAN BE A PAN IS ONE MODULE, AND ONE THAT CAN BE NOBODY'S IS NOT A PAN
 
 ### `docs/design-record/ledger-and-money.md` (12 entries): The general ledger, posting kernel, period locks, money columns, reports and interest/cheque/price-list features
 
@@ -338,7 +339,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
 
-### `docs/design-record/payroll.md` (24 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (25 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -364,6 +365,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
 - THE EXEMPTED EMPLOYEE OF ESI IS BACK FROM 21-11-2026
 - AN ESIC EMPLOYER CODE IS SEVENTEEN DIGITS AND THE DOOR SAYS SO
+- THE YEAR'S SALARY STATEMENT COUNTS WHAT THIS EMPLOYER PAID BEFORE THE PRODUCT RAN ITS PAYROLL
 
 ### `docs/design-record/reporting.md` (14 entries): Reporting: Schedule III captions, report performance, paging, exports
 
@@ -477,7 +479,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE CLIENT'S MAIN GST REGISTRATION RECORDS ITS TYPE AND THE DAY IT ENDED
 - FORM GST ITC-04 HAS ALL OF TABLE 5
 
-### `docs/design-record/tax-income-tax.md` (29 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (30 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -508,8 +510,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SUM PAID LATE TO A SMALL SUPPLIER BEFORE ITS OWN YEAR ENDED IS NOT ADDED BACK
 - DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
+- A FILED RETURN SAYS WHETHER IT IS VERIFIED AND COUNTS THE DAYS LEFT, AND A TICK DOES NOT END THE COUNT
 
-### `docs/design-record/tax-tds.md` (37 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (38 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -548,6 +551,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A MONTH'S DEPOSIT IS GIVEN AS THE CHALLANS THE PORTAL TAKES
 - A FORM 121 DECLARATION'S NUMBER IS CHECKED AGAINST THE NOTIFICATION THAT SPECIFIES IT
 - A TREATY CLAIM ON A GAIN NAMES FORM 41A BESIDE FORM 41 FROM 4-12-2026
+- A TREATY ARTICLE WITH TWO RATES HOLDS BOTH, AND THE SUPPLIER SAYS WHICH IT MEETS
 
 ### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 

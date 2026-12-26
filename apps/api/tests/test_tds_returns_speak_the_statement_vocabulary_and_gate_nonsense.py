@@ -40,7 +40,7 @@ def _clean_store():
 def _computed(**over) -> CreateReturnRequest:
     base = dict(client_id=CLIENT, return_type="26Q", quarter="Q1",
                 financial_year="2025-26",
-                deductee_details=[{"deductee_pan": "ABCDE1234F", "section": "194C",
+                deductee_details=[{"deductee_pan": "ABCCE1234F", "section": "194C",
                                    "tds_paise": 20000}],
                 total_deductions_paise=20000, total_deposits_paise=20000,
                 deductee_count=1, validation_errors=[])

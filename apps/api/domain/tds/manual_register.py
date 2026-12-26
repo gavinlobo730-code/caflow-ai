@@ -28,16 +28,12 @@ WHAT IT COUNTS, SINCE 15-11-2026 (POST-A-078)
 """
 from __future__ import annotations
 
-import re
 from datetime import date
 from typing import Optional
 
 from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED, GAP_STATEMENT_ALREADY_FILED
 from domain.tds import residency
 from domain.tds.tds_computer import has_pan
-
-# A PAN is five letters, four digits and a letter. Nothing else is a key for a payee (see usable_pan_key).
-_PAN_SHAPE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 
 
 def fy_bounds(on: date) -> tuple[str, str]:
@@ -67,15 +63,13 @@ def usable_pan_key(deductee_pan: Optional[str]) -> Optional[str]:
     """The PAN as a key for a payee's year, or None where it cannot be one.
 
     A PAN identifies a payee to the department (Form 26Q's deductee annexure is a list of PANs), so it is what rows are pooled on. It is a key only
-    if it is a REAL one: five letters, four digits and a letter. A blank is not, and neither is `PANNOTAVBL` or `PANAPPLIED` (the placeholders a
+    if it is a REAL one (`domain/pan`): of the right shape, and one that can be somebody's, which AAAAA0000A is not. A blank is not, and neither is `PANNOTAVBL` or `PANAPPLIED` (the placeholders a
     deductee without a PAN is filed under) nor text that is not a PAN at all: the typed door takes whatever is typed, and every payee typed under the
     same placeholder would otherwise be pooled as one person. Two strangers' payments pushing each other over a threshold is a wrong deduction, and
     the tax already withheld from one being credited to the other is a wrong credit (POST-A-078).
     """
     pan = (deductee_pan or "").strip().upper()
-    if not has_pan(pan) or not _PAN_SHAPE.fullmatch(pan):
-        return None
-    return pan
+    return pan if has_pan(pan) else None
 
 
 def prior_manual_aggregate(

@@ -69,16 +69,16 @@ def _watch(monkeypatch):
 
 def test_a_filing_is_one_call_that_carries_the_doors_figures_and_does_not_refuse_a_verified_declaration(world, monkeypatch):
     seen = _watch(monkeypatch)
-    out = pr.upsert_declaration(_body(landlord_pan="abcde1234f", landlord_name="L", rent_paid_declared_paise=15_000_000, lta_declared_paise=-5),
+    out = pr.upsert_declaration(_body(landlord_pan="abcce1234f", landlord_name="L", rent_paid_declared_paise=15_000_000, lta_declared_paise=-5),
                                 current_user=USER)
     assert out["success"] is True
     [params] = seen
     assert params["p_refuse_verified"] is False, "the staff door replaces a verified declaration"
     decl = params["p_declaration"]
     assert (decl["firm_id"], decl["client_id"], decl["employee_id"], decl["fy"]) == (FIRM, CLIENT, EMP, FY)
-    assert decl["landlord_pan"] == "ABCDE1234F" and decl["lta_declared_paise"] == 0
+    assert decl["landlord_pan"] == "ABCCE1234F" and decl["lta_declared_paise"] == 0
     [head] = world.rows("payroll_it_declarations")
-    assert out["data"]["declaration_id"] == head["id"] and head["landlord_pan"] == "ABCDE1234F"
+    assert out["data"]["declaration_id"] == head["id"] and head["landlord_pan"] == "ABCCE1234F"
     [line] = world.rows("payroll_it_declaration_items")
     assert (line["section"], line["label"], line["amount_declared_paise"], line["proof_reference"], line["status"]) == \
         ("80C", "PPF", 15_000_000, "r-1", "declared")
@@ -93,8 +93,8 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
     attachment = {"name": "LIC receipt", "url": "https://files.example.test/lic.pdf"}
     body = _body(
         regime="old", rent_paid_declared_paise=1_200_000, landlord_name="Landlord", landlord_address="12 Rose Street",
-        landlord_pan="abcde1234f", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
-        lender_name="Bank", lender_pan="abcde1234g", other_income_declared_paise=4_500_000, house_property_loss_declared_paise=5_600_000,
+        landlord_pan="abcce1234f", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
+        lender_name="Bank", lender_pan="abcce1234g", other_income_declared_paise=4_500_000, house_property_loss_declared_paise=5_600_000,
         items=[DeclarationItemIn(section="80C", amount_declared_paise=6_700_000, label="LIC", proof_reference="ref-7",
                                  proof_attachments=[attachment]),
                DeclarationItemIn(section="80D-self", amount_declared_paise=0)])
@@ -103,9 +103,9 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
     assert params["p_declaration"] == {
         "firm_id": FIRM, "client_id": CLIENT, "employee_id": EMP, "fy": FY, "regime": "old",
         "rent_paid_declared_paise": 1_200_000, "landlord_name": "Landlord", "landlord_address": "12 Rose Street",
-        "landlord_pan": "ABCDE1234F", "rent_is_metro": True,
+        "landlord_pan": "ABCCE1234F", "rent_is_metro": True,
         "lta_declared_paise": 2_300_000,
-        "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCDE1234G",
+        "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCCE1234G",
         "other_income_declared_paise": 4_500_000,
         "house_property_loss_declared_paise": 5_600_000,
     }

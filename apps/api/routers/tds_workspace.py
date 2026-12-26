@@ -42,6 +42,7 @@ from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
 from services import buyer_turnover_service
 from domain.tds import screen_counts
+from domain.pan import pan_problem
 from domain.tds.provisions import both, certificate, provision
 from domain.tds import manual_register, payment_kind
 from services.tds_register_lists_service import TDS_LIST_MAX
@@ -226,6 +227,11 @@ class LowerDeductionCertificateRequest(BaseModel):
     valid_to: date
     ceiling_paise: int = Field(..., le=10**17)
     notes: Optional[str] = Field(default=None, max_length=500)
+
+
+def _deductee_pan_refusal(pan: str) -> str:
+    """Why this deductee's PAN is refused (`domain/pan`), and what to type where the payee gave none."""
+    return f"Deductee PAN '{pan}': {pan_problem(pan)} Type PANNOTAVBL or PANAPPLIED where the payee has given no PAN."
 
 
 class NoDeductionDeclarationIn(BaseModel):
@@ -2112,9 +2118,7 @@ def create_return(
         for d in body.deductee_details:
             pan = d.get("deductee_pan")
             if pan and not TDSValidator.validate_pan(str(pan).strip().upper()):
-                raise HTTPException(status_code=422,
-                                    detail=f"Invalid deductee PAN format: '{pan}'. "
-                                           "Expected: AAAAA9999A, or PANNOTAVBL/PANAPPLIED if unavailable.")
+                raise HTTPException(status_code=422, detail=_deductee_pan_refusal(str(pan)))
         existing = _existing_tds_return(firm_id, body)
         if existing:
             return api_response(True, _revise_tds_return(
@@ -2508,9 +2512,7 @@ def create_certificate(
         # IT Act §206AA: PAN sentinels ("PANNOTAVBL"/"PANAPPLIED") are valid —
         # same rule domain/tds/tds_computer.py enforces for return computation.
         if not TDSValidator.validate_pan(deductee_pan):
-            raise HTTPException(status_code=422,
-                                detail=f"Invalid deductee PAN format: '{deductee_pan}'. "
-                                       "Expected: AAAAA9999A, or PANNOTAVBL/PANAPPLIED if unavailable.")
+            raise HTTPException(status_code=422, detail=_deductee_pan_refusal(deductee_pan))
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         record = {
             "id": str(uuid.uuid4()),

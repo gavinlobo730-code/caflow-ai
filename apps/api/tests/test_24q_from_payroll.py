@@ -28,7 +28,7 @@ def _slip(**over) -> dict:
 
 
 def _emp(**over) -> dict:
-    base = dict(id="e1", name="Asha Kumar", pan="ABCDE1234F")
+    base = dict(id="e1", name="Asha Kumar", pan="ABCCE1234F")
     base.update(over)
     return base
 
@@ -77,7 +77,7 @@ def test_a_deductee_row_is_built_from_the_payslip():
     assert src.problems == []
     d = src.deductees[0]
     assert d.deductee_name == "ASHA KUMAR"
-    assert d.deductee_pan == "ABCDE1234F"
+    assert d.deductee_pan == "ABCCE1234F"
     # 392, not 192: these fixtures are FY 2026-27, which the Income-tax Act
     # 2025 governs. This assertion pinned the old label before
     # domain/tds/vocabulary.py existed, and passing was the bug.

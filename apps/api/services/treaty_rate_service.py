@@ -23,6 +23,16 @@ WHAT THIS DOES NOT DO
     too high takes money off a supplier who can only recover it by filing an
     Indian return. A CA reads the agreement and records what they read.
 
+AN ARTICLE WITH TWO RATES HOLDS BOTH (POST-C-119, migration 918)
+
+    Singapore taxes a dividend at 10% for a company owning a quarter of the
+    payer and at 15% otherwise. The row holds both with what each is for, and
+    the SUPPLIER says which it meets (vendors.treaty_rate_condition, in the
+    row's own words). Not chosen, or chosen in words the row no longer holds,
+    is a question put back to the CA (`choice_needed`) and never a guess: the
+    lower would under-deduct and the higher over-deduct. A third rate goes on
+    the supplier itself.
+
 "NO ARTICLE" IS AN ANSWER
 
     Some agreements have no fees for technical services article at all (which
@@ -74,6 +84,17 @@ class TreatyPosition:
     no_article: bool = False
     article_ref: str = ""
     source: str = ""          # "vendor_override" | "firm_table" | ""
+    #: The article has two rates and this supplier does not say which it meets: the sentence to refuse with.
+    choice_needed: str = ""
+
+
+def _choose(row: dict, first_bps: int, met: Optional[str]) -> str:
+    """The question a two-rate article leaves open for a supplier, naming both rates and where to answer it."""
+    from domain.money_text import percent_text
+    changed = "What this supplier was marked as meeting is no longer one of them. " if (met or "").strip() else ""
+    return (f"The treaty article recorded for this country and nature has two rates: {percent_text(first_bps)} ({row.get('rate_condition')}) and "
+            f"{percent_text(int(row['second_rate_bps']))} ({row.get('second_rate_condition')}). {changed}Choose which one this supplier meets on the "
+            "supplier's own record, then save the bill again.")
 
 
 def treaty_position(db, firm_id: str, vendor: dict,
@@ -100,7 +121,7 @@ def treaty_position(db, firm_id: str, vendor: dict,
 
     try:
         rows = (db.table("dtaa_treaty_rates")
-                .select("rate_bps, no_article, article_ref")
+                .select("rate_bps, no_article, article_ref, rate_condition, second_rate_bps, second_rate_condition")
                 .eq("firm_id", firm_id)
                 .eq("country_code", country)
                 .eq("nature", key)
@@ -115,9 +136,18 @@ def treaty_position(db, firm_id: str, vendor: dict,
     if not rows:
         return TreatyPosition(found=False)
     row = rows[0]
+    rate = None if row.get("no_article") else int(row.get("rate_bps") or 0)
+    if row.get("second_rate_bps") is not None:
+        from domain.tds.treaty_articles import same_words
+        met = v.get("treaty_rate_condition")
+        if same_words(met, row.get("second_rate_condition")):
+            rate = int(row["second_rate_bps"])
+        elif not same_words(met, row.get("rate_condition")):
+            return TreatyPosition(found=True, article_ref=(row.get("article_ref") or ""), source="firm_table",
+                                  choice_needed=_choose(row, int(rate or 0), met))
     return TreatyPosition(
         found=True,
-        rate_bps=(None if row.get("no_article") else int(row.get("rate_bps") or 0)),
+        rate_bps=rate,
         no_article=bool(row.get("no_article")),
         article_ref=(row.get("article_ref") or ""),
         source="firm_table",

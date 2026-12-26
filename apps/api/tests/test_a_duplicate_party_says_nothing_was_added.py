@@ -28,7 +28,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "FIRM-DUP"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firm.test", "role": "Partner"}
 GSTIN = "27AAAAA0000A1Z2"
-PAN = "ZZZZZ9999Z"
+PAN = "ZZZCZ9999Z"
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web"
 
 
@@ -75,10 +75,10 @@ def test_a_customer_matched_on_pan_says_it_was_the_pan(monkeypatch):
 def test_the_sentence_names_the_identifier_the_guard_actually_matched():
     """GSTIN first, PAN only where no GSTIN was given — the guard's own order."""
     row = {"name": "X Ltd"}
-    assert "GSTIN 27AAAAA0000A1Z2" in same_party_sentence("vendor", row, "27AAAAA0000A1Z2", "ZZZZZ9999Z")
-    assert "PAN ZZZZZ9999Z" in same_party_sentence("vendor", row, "", "ZZZZZ9999Z")
+    assert "GSTIN 27AAAAA0000A1Z2" in same_party_sentence("vendor", row, "27AAAAA0000A1Z2", "ZZZCZ9999Z")
+    assert "PAN ZZZCZ9999Z" in same_party_sentence("vendor", row, "", "ZZZCZ9999Z")
     # A matched row with no name still produces a sentence, never "None".
-    assert "None" not in same_party_sentence("vendor", {}, "", "ZZZZZ9999Z")
+    assert "None" not in same_party_sentence("vendor", {}, "", "ZZZCZ9999Z")
 
 
 def test_every_screen_that_creates_a_party_reads_the_flag():

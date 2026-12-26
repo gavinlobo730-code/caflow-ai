@@ -1404,6 +1404,10 @@ def _walk_the_filing(api: Api, c, client_id: str, financial_year: str, ay: str, 
         # Stored where the portal's acknowledgement number goes, and says it is a seed's: nothing validates the field.
         "acknowledgement_number": f"SEED-ITR-{c.pan}-AY{ay}", "filing_date": it.filed_on})
     written["itr_filed"] += 1
+    # Filed is not finished: a company's return goes up under a digital signature and the others are e-verified, here on the day of filing
+    # (POST-A-908). A seed's fact like the acknowledgement above, and nothing reaches the portal.
+    api.post(f"/api/itr/filings/{filing_id}/verification", {
+        "how": "digital_signature" if it.itr_form == "ITR-6" else "electronic", "verified_on": it.filed_on})
     closure = ((acknowledged or {}).get("data") or {}).get("compliance_obligation") or {}
     if closure.get("closed"):
         written["obligations_closed"] += 1

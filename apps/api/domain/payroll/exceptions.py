@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import re
 
+from domain.pan import is_pan
 from domain.payroll import age as age_domain
 from domain.payroll.professional_tax import (
     classify_for_employee as classify_pt_for_employee,
@@ -46,7 +47,6 @@ from domain.payroll.professional_tax import (
 from domain.tds import vocabulary as tds_vocabulary
 from domain.tds.provisions import both, provision
 
-PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 UAN_RE = re.compile(r"^\d{12}$")
 IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 
@@ -95,7 +95,7 @@ def for_employee(emp: dict, *, fy: str | None = None,
             })
 
     pan = _s(emp, "pan").upper()
-    if not pan or not PAN_RE.match(pan):
+    if not is_pan(pan):
         out.append({
             "kind": "pan", "employee_id": emp.get("id"), "employee": who,
             "blocks": f"Form {tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=fy)}" if fy else "Form 24Q",

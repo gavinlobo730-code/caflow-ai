@@ -426,7 +426,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">PAN of Party</label>
-            <input aria-label="PAN of Party" className={`w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand ${picked ? "bg-ps-bg" : ""}`} value={partyPan} onChange={e => setPartyPan(e.target.value.toUpperCase())} {...(picked ? { placeholder: "No PAN on the supplier's record" } : { placeholder: "ABCDE1234F" })} maxLength={10} readOnly={!!picked} />
+            <input aria-label="PAN of Party" className={`w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand ${picked ? "bg-ps-bg" : ""}`} value={partyPan} onChange={e => setPartyPan(e.target.value.toUpperCase())} {...(picked ? { placeholder: "No PAN on the supplier's record" } : { placeholder: "ABCPE1234F" })} maxLength={10} readOnly={!!picked} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">TDS Section</label>

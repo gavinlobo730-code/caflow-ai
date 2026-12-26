@@ -71,7 +71,6 @@ drift, and the drift would be invisible: both numbers look reasonable.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -80,10 +79,9 @@ from domain.income_tax.itr_engine import (
 )
 from domain.payroll import age as age_domain
 from domain.money_sentence import rupee_text
+from domain.pan import is_pan
 from domain.tds.provisions import provision
 from domain.tds.vocabulary import ACT_1961, act_for_fy
-
-PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 # Rule 26C, second proviso to the HRA row of Form 12BB: the landlord's PAN is
 # required where the aggregate RENT PAID in the year exceeds ₹1,00,000. The
@@ -287,7 +285,7 @@ def validate(decl: Declaration) -> list[str]:
                 f"the landlord's PAN in {form} before the exemption for rent can "
                 f"be allowed ({provision('rent_allowance', fy_label=decl.fy)})."
             )
-        elif not PAN_RE.match(pan):
+        elif not is_pan(pan):
             problems.append(
                 f"Landlord PAN {pan!r} is not a valid PAN (AAAAA9999A)."
             )
@@ -305,7 +303,7 @@ def validate(decl: Declaration) -> list[str]:
                 f"{provision('home_loan_interest', fy_label=decl.fy)}. Unlike the landlord's, this one has no rent threshold — it "
                 "is required whenever the claim is made."
             )
-        elif not PAN_RE.match(pan):
+        elif not is_pan(pan):
             problems.append(f"Lender PAN {pan!r} is not a valid PAN (AAAAA9999A).")
 
     if decl.house_property_loss_declared_paise < 0:

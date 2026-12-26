@@ -106,7 +106,7 @@ def client():
     return TestClient(app)
 
 
-BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="abcde1234f", form="121", financial_year="2026-27",
+BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="abcce1234f", form="121", financial_year="2026-27",
             received_on="2026-06-10", manner="paper", identification_number="D000000001202627MUMN12345A", declared_amount_paise=3_00_000_00,
             exemption_regime="new")
 
@@ -115,7 +115,7 @@ def test_a_declaration_is_recorded_listed_corrected_and_withdrawn(client):
     made = client.post("/api/tds-workspace/declarations", json=BODY).json()
     assert made["success"], made
     d = made["data"]
-    assert d["declarant_pan"] == "ABCDE1234F" and d["quarter"] == "Q1" and d["copy_due_on"] == "2026-07-07"
+    assert d["declarant_pan"] == "ABCCE1234F" and d["quarter"] == "Q1" and d["copy_due_on"] == "2026-07-07"
     assert d["limit_applies"] is True
     listed = client.get("/api/tds-workspace/declarations", params={"client_id": "C1", "financial_year": "2026-27"}).json()["data"]
     assert [x["id"] for x in listed["declarations"]] == [d["id"]] and listed["forms"] == ["121"]
@@ -141,7 +141,7 @@ def test_a_declaration_the_rules_cannot_hold_is_refused_in_words(client, patch, 
 
 def test_a_number_names_one_declaration_of_a_clients_year(client):
     assert client.post("/api/tds-workspace/declarations", json=BODY).json()["success"]
-    r = client.post("/api/tds-workspace/declarations", json={**BODY, "declarant_pan": "PQRSX6789K"})
+    r = client.post("/api/tds-workspace/declarations", json={**BODY, "declarant_pan": "PQRCX6789K"})
     assert r.status_code == 409 and "already on another declaration" in r.json()["detail"]
 
 

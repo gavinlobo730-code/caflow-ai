@@ -26,7 +26,7 @@ FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 
 
-def _setup(monkeypatch, section="194C", pan="PQRST9012K", **vendor_extra):
+def _setup(monkeypatch, section="194C", pan="PQRCT9012K", **vendor_extra):
     import routers.purchase_bills as pb
     import routers.purchase_payments as pp
     db = FakeDB()

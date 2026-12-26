@@ -330,7 +330,7 @@ export function CustomerFormModal({
           <label className="block text-xs font-medium text-ps-label mb-1">PAN</label>
           <input aria-label="PAN"
             value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
-            placeholder="ABCDE1234F" maxLength={10}
+            placeholder="ABCPE1234F" maxLength={10}
             className={`${inputCls} font-mono ${pan && !isValidPan(pan) ? "border-state-problem" : ""}`}
           />
         </div>

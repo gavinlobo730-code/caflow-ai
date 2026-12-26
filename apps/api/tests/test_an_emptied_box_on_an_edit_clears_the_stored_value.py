@@ -442,6 +442,7 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("purchase_bills", "tds_exchange_rate_date"):
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
+    ("vendors", "treaty_rate_condition"): "migration 918 adds it without NOT NULL and test_917_918_..._pg.py keeps a supplier with none",
 }
 
 #: The one figure on a document whose NULL is its own answer (POST-A-859): no second exchange rate means the bill's TDS is worked at the bill's own

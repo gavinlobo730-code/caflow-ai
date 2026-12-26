@@ -230,6 +230,25 @@ class AcknowledgementRequest(BaseModel):
             raise ValueError(str(refusal)) from None
 
 
+class VerificationRequest(BaseModel):
+    """How and when a filed return was verified (POST-A-908). It asks for no OTP and no portal password: this records what was done there."""
+    how: Literal["electronic", "itr_v", "digital_signature"]
+    verified_on: str
+
+    @field_validator("verified_on")
+    @classmethod
+    def _a_day_that_has_come(cls, v: str) -> str:
+        from domain.compliance_record_service import clean_filed_date
+        try:
+            return clean_filed_date(v, "The day it was verified")
+        except ValueError as refusal:
+            raise ValueError(str(refusal)) from None
+
+
+class TakeBackVerificationRequest(BaseModel):
+    reason: str = Field(..., min_length=1, max_length=500)
+
+
 class SnapshotRequest(BaseModel):
     client_id: str
     financial_year: FYLabel
@@ -1043,9 +1062,12 @@ def record_acknowledgement(
         from services import bf_loss_service
         loss_records = bf_loss_service.write_back_filing(current_user, filing)
         _audit_the_loss_records(current_user, filing, loss_records)
+        # The thirty days to verify it start now (POST-A-908): a line on the calendar, or a sentence saying why there is none.
+        from services import itr_verification_service
+        countdown = itr_verification_service.start({**filing, **result}, current_user)
         return api_response(True, {
             **result, "compliance_obligation": _close_the_obligation(current_user, filing, req),
-            "brought_forward_losses": loss_records})
+            "brought_forward_losses": loss_records, "verification": countdown})
     except ValueError as e:
         # The state-machine refusal (IT-23): a draft cannot be marked filed,
         # and an already-filed return cannot be silently re-acknowledged. Both
@@ -1053,6 +1075,63 @@ def record_acknowledgement(
         raise HTTPException(400, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(500, detail=str(e)) from e
+
+
+def _log_verification(filing: dict, title: str, description: str, severity: str) -> None:
+    timeline_service.log(client_id=filing.get("client_id", ""), category="tax", title=title, description=description, severity=severity,
+                         firm_id=filing.get("firm_id", ""), entity_type="itr_filing", entity_id=filing.get("id"))
+
+
+@router.get("/filings/{filing_id}/verification")
+def filing_verification(filing_id: str, current_user: dict = Depends(rbac("income_tax", "read"))):
+    """Whether a filed return is recorded as verified, and how many days are left (POST-A-908). Null for a return not recorded as filed."""
+    from core.ist_clock import ist_today
+    from domain.income_tax import return_verification as rule
+    filing = _assert_filing_scope(current_user, filing_id)
+    return api_response(True, {"verification": rule.position(filing, ist_today()),
+                               "ways": [{"how": h, "label": rule.HOW_LABELS[h], "day_label": rule.DAY_LABELS[h]} for h in rule.HOW]})
+
+
+@router.post("/filings/{filing_id}/verification")
+@audited("itr_filing", "verify")
+def record_filing_verification(
+    filing_id: str,
+    req: VerificationRequest,
+    current_user: dict = Depends(rbac("income_tax", "approve")),
+):
+    """Record that the client verified a filed return: electronically, by an ITR-V that reached CPC, or under a digital signature at upload.
+    It closes the countdown on the calendar. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: nothing is sent to the portal."""
+    filing = _assert_filing_scope(current_user, filing_id)
+    from domain.day_text import day_text
+    from domain.income_tax import return_verification as rule
+    from services import itr_verification_service
+    try:
+        result = itr_verification_service.record(filing, req.how, req.verified_on, current_user,
+                                                 may_write_compliance=can_user(current_user, "compliance", "write"))
+    except ValueError as refusal:
+        raise HTTPException(400, detail=str(refusal)) from refusal
+    _log_verification(result, "ITR verified", f"{rule.HOW_LABELS[req.how]} on {day_text(req.verified_on)} "
+                                              f"(FY {result.get('financial_year')})", "success")
+    return api_response(True, result)
+
+
+@router.post("/filings/{filing_id}/verification/take-back")
+@audited("itr_filing", "take_back_verification")
+def take_back_filing_verification(
+    filing_id: str,
+    req: TakeBackVerificationRequest,
+    current_user: dict = Depends(rbac("income_tax", "approve")),
+):
+    """Clear a verification recorded in error, with the reason, and put the countdown back."""
+    filing = _assert_filing_scope(current_user, filing_id)
+    from services import itr_verification_service
+    try:
+        result = itr_verification_service.take_back(filing, req.reason, current_user,
+                                                    may_write_compliance=can_user(current_user, "compliance", "write"))
+    except ValueError as refusal:
+        raise HTTPException(400, detail=str(refusal)) from refusal
+    _log_verification(result, "ITR verification taken back", req.reason.strip(), "warning")
+    return api_response(True, result)
 
 
 # ── Disallowances ─────────────────────────────────────────────────────────────

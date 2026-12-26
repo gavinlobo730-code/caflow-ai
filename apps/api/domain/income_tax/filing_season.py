@@ -3,8 +3,9 @@ saved computation can be run again.
 
 WHAT IT IS NOT. The product records a return's status (`itr_filings.status`: draft, review, partner_review, ready_for_filing, filed, where
 `filed` means the CA recorded the portal's acknowledgement) and, separately, a saved computation (`tax_computation_snapshots`: draft or
-reviewed). It records NOTHING about documents received from the client and nothing about e-verification, so those two steps of a season
-are not stages here and the list says so (`NOT_TRACKED`): a stage the data cannot answer is named, never drawn as a count of zero.
+reviewed). It records NOTHING about documents received from the client, so that step of a season is not a stage here and the list says so
+(`NOT_TRACKED`): a stage the data cannot answer is named, never drawn as a count of zero. Whether a filed return was VERIFIED is recorded
+since POST-A-908 and is not a stage either: the return is filed, and the list says beside it how it stands (`return_verification`).
 
 A STAGE IS A READING OF THE RECORDS, NEVER A CLAIM. `not_started` is the absence of both a return record and a saved computation for the
 year; it does not say nothing has been done outside the product. Nothing here moves a return from one status to another: that is a
@@ -30,7 +31,6 @@ STAGE_LABELS: dict[str, str] = {
 #: What a season has that the records cannot answer. Said beside the list, so a missing step is not read as an empty one.
 NOT_TRACKED: tuple[str, ...] = (
     "Whether the client's documents have been received: nothing records it.",
-    "Whether a filed return has been e-verified, and how long ago it was filed: nothing records it.",
 )
 
 #: Most clients one bulk run takes, so a request finishes in one go and a refusal is a sentence, not a timeout.

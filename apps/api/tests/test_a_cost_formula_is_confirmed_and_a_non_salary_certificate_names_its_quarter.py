@@ -57,7 +57,7 @@ def test_the_service_records_the_confirmation_after_stock_has_moved():
 # ── the certificate's quarter ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def _cert(**kw):
-    base = dict(client_id=CLIENT, deductee_pan="ABCDE1234F", deductee_name="X", financial_year="2025-26",
+    base = dict(client_id=CLIENT, deductee_pan="ABCCE1234F", deductee_name="X", financial_year="2025-26",
                 certificate_type="16A", tds_amount_paise=1000, section="194A")
     return tw.CreateCertificateRequest(**{**base, **kw})
 
@@ -123,8 +123,8 @@ def test_the_robot_records_one_certificate_per_person_and_section_for_each_filed
     from scripts.robot_ca.payroll import Payroll
     api = _Api({"/api/tds-workspace/deductions": {"deductions": [
         _deduction("ZZDPD4001G", "194A", 193_972), _deduction("ZZDPD4001G", "194A", 193_973),
-        _deduction("ZZDPD4001G", "194C", 5_000), _deduction("ABCDE1234F", "194A", 0),
-        _deduction("ABCDE1234F", "192", 9_000, form="24Q")]}})
+        _deduction("ZZDPD4001G", "194C", 5_000), _deduction("ABCCE1234F", "194A", 0),
+        _deduction("ABCCE1234F", "192", 9_000, form="24Q")]}})
     p = Payroll(api, say=lambda *_: None)
     p.client = CLIENT
     p.statements = {("26Q", "2025-26", "Q3"): {"status": "filed"}, ("26Q", "2025-26", "Q4"): {"status": "ca_approved"},

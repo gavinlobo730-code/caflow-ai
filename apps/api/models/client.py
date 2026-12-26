@@ -4,6 +4,7 @@ from typing import Optional
 from enum import Enum
 
 from models.iso_date import OptionalIsoDate
+from domain.pan import pan_problem
 
 
 class EntityType(str, Enum):
@@ -75,16 +76,13 @@ def validate_composition_category(v: Optional[str]) -> Optional[str]:
     return value
 
 
-# PAN: 5 uppercase letters + 4 digits + 1 uppercase letter (IT Act)
-PAN_REGEX = re.compile(r'^[A-Z]{5}[0-9]{4}[A-Z]$')
-
 # GSTIN: 2-digit state + PAN (10) + entity num + Z + check digit (CGST Act, Section 25)
 GSTIN_REGEX = re.compile(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$')
 
 
 def validate_pan(pan: str) -> str:
-    if not PAN_REGEX.match(pan):
-        raise ValueError(f"Invalid PAN format: {pan}. Expected format: AAAAA9999A")
+    if problem := pan_problem(pan):
+        raise ValueError(problem)
     return pan
 
 

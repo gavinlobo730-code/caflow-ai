@@ -21,7 +21,7 @@ def test_a_malformed_pan_is_refused(model):
 
 @pytest.mark.parametrize("model", [EntityIn, EntityUpdateIn])
 def test_a_well_formed_pan_is_stored_upper_case_and_trimmed(model):
-    assert model(full_name="A", entity_type="Individual", pan=" abcde1234f ").pan == "ABCDE1234F"
+    assert model(full_name="A", entity_type="Individual", pan=" abcce1234f ").pan == "ABCCE1234F"
 
 
 @pytest.mark.parametrize("model", [EntityIn, EntityUpdateIn])

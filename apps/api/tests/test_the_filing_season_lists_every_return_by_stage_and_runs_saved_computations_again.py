@@ -7,7 +7,7 @@ WHAT WAS MISSING
 WHAT THIS HOLDS
     * the list gives each in-scope client one row with a stage read from the records (not started, computed, then the return's own
       status), the counts for the whole year and a window of rows; a client outside the caller's scope is absent from both;
-    * documents received and e-verification are NOT stages and the answer says so;
+    * documents received is NOT a stage and the answer says so; whether a filed return was verified is not one either, and is on its row;
     * 300 clients are listed in one read and a 100-client batch runs in one request; 101 is refused in a sentence;
     * the bulk run takes only RECORDED inputs: a client with no saved computation, or one saved before inputs were kept, is answered in
       words and nothing is computed or saved for it; the engine's refusal is passed on; a client outside scope is not run;
@@ -79,11 +79,22 @@ def test_a_stage_is_read_from_the_records():
 
 def test_the_answer_says_what_the_records_cannot(world):
     got = svc.season(world, PARTNER, FY)
-    assert got["not_tracked"] and any("e-verified" in t for t in got["not_tracked"])
+    assert got["not_tracked"] and any("documents" in t for t in got["not_tracked"])
     assert "e_verified" not in got["counts"] and "documents_received" not in got["counts"]
 
 
 # ── the list ─────────────────────────────────────────────────────────────────
+
+def test_a_filed_return_says_whether_its_verification_is_recorded(world):
+    """POST-A-908: the list said nothing records it, and something does."""
+    a, b, c = (_client(world, i) for i in range(3))
+    _filing(world, a, "filed").update({"filing_date": "2026-07-01"})
+    _filing(world, b, "filed").update({"filing_date": "2026-07-01", "verified_how": "electronic", "verified_on": "2026-07-04"})
+    _filing(world, c, "review")
+    got = svc.season(world, PARTNER, FY)
+    state = {r["client_id"]: (r["verification"] or {}).get("state") for r in got["rows"]}
+    assert state == {a: "lapsed", b: "verified", c: None} and got["filed_without_a_verification"] == 1
+
 
 def test_each_client_has_one_row_and_the_counts_are_the_years(world):
     a, b, c, d = (_client(world, i) for i in range(4))

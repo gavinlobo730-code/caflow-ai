@@ -101,11 +101,11 @@ def test_create_director_accepts_valid_din_and_pan(client):
     resp = client.post("/api/mca-workspace/directors", json={
         "client_id": _CLIENT_ID, "din": "12345678", "name": "Good Director",
         "designation": "Director", "date_of_appointment": "2020-01-15",
-        "pan": "abcde1234f",
+        "pan": "abcce1234f",
     }, headers=_HEADERS)
     assert resp.status_code == 200
     assert resp.json()["data"]["din"] == "12345678"
-    assert resp.json()["data"]["pan"] == "ABCDE1234F"
+    assert resp.json()["data"]["pan"] == "ABCCE1234F"
 
 
 # ── tds_workspace.py::create_certificate — deductee PAN (§203) ────────────────
@@ -120,11 +120,11 @@ def test_create_certificate_rejects_invalid_deductee_pan(client):
 
 def test_create_certificate_accepts_valid_deductee_pan(client):
     resp = client.post("/api/tds-workspace/certificates", json={
-        "client_id": _CLIENT_ID, "deductee_pan": "abcde1234f", "deductee_name": "V",
+        "client_id": _CLIENT_ID, "deductee_pan": "abcce1234f", "deductee_name": "V",
         "financial_year": "2025-26", "certificate_type": "Form 16A", "quarter": "Q3", "section": "194C",
     }, headers=_HEADERS)
     assert resp.status_code == 200
-    assert resp.json()["data"]["deductee_pan"] == "ABCDE1234F"
+    assert resp.json()["data"]["deductee_pan"] == "ABCCE1234F"
 
 
 # ── tds_workspace.py::create_return — deductee_details PAN (§206AA sentinels) ──
@@ -184,13 +184,13 @@ def test_save_gstr3b_accepts_valid_gstin(client):
 
 def test_customer_gstin_and_pan_normalized_to_uppercase():
     from models.parties import CustomerIn
-    c = CustomerIn(client_id="CLI", name="Acme", gstin="27aabcu9603r1zn", pan="abcde1234f")
+    c = CustomerIn(client_id="CLI", name="Acme", gstin="27aabcu9603r1zn", pan="abcce1234f")
     assert c.gstin == "27AABCU9603R1ZN"
-    assert c.pan == "ABCDE1234F"
+    assert c.pan == "ABCCE1234F"
 
 
 def test_vendor_gstin_and_pan_normalized_to_uppercase():
     from models.parties import VendorIn
-    v = VendorIn(client_id="CLI", name="Supplier", gstin="27aabcu9603r1zn", pan="abcde1234f")
+    v = VendorIn(client_id="CLI", name="Supplier", gstin="27aabcu9603r1zn", pan="abcce1234f")
     assert v.gstin == "27AABCU9603R1ZN"
-    assert v.pan == "ABCDE1234F"
+    assert v.pan == "ABCCE1234F"

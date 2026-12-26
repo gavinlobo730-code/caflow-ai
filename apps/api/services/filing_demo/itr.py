@@ -20,13 +20,11 @@ THE REAL CHANNEL THIS MIMICS
     Verification (IT Act §140): the return is verified by the taxpayer —
     self, karta for an HUF, managing director for a company, partner for a
     firm, or an authorised signatory — never by the CA's firm. E-verification,
-    or the signed ITR-V sent by Speed Post to CPC Bengaluru, is due within 30
+    or the signed ITR-V received at CPC Bengaluru, is due within 30
     days of transmission; verified later, the date of verification is the date
-    the return is furnished and all the consequences of late filing follow
-    (CBDT Notification 05/2022, paras 4, 6(ii), 7 and 8, in force
-    01-08-2022). "Treated as never filed" was Circular 3/2009's rule, which
-    that notification recites and replaces (POST-A-733 (21)); the warning
-    stage carries the clock.
+    the return is furnished and all the consequences of late filing follow;
+    never verified, it is treated as invalid (CBDT Notifications 05/2022
+    and 02/2024). The warning stage carries the clock.
 
 THE RETURN FILE, AND THE STAGE THAT EXISTS TO SHOW WHAT IS MISSING
     Most Indian CAs do not fill an ITR in the browser: their software emits
@@ -66,11 +64,18 @@ has not finished review, and a filed return has nothing left to walk through.
 from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
-from domain.income_tax import itr_json
+from domain.income_tax import itr_json, return_verification
 from domain.income_tax.act_2025 import return_year
 
 from domain.compliance import dates_in_force
 from services.filing_demo import common
+
+
+#: A return under the Income-tax Act 2025: the thirty days are two notifications under the 1961 Act's scheme, and none is held for the new Act.
+_VERIFY_UNDER_THE_2025_ACT = (
+    "After transmission, the return must be verified: e-verified, or signed and posted to CPC Bengaluru. This return is under the "
+    "Income-tax Act 2025, and no notification giving a time to verify such a return is held, so no days are stated here. Verify it at once."
+)
 
 
 def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
@@ -303,18 +308,20 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         # PracticeSync is entitled to the answer before the ceremony, not
         # buried in a transmit step nobody reads.
         _return_file_stage(itr_form, str(ay)),
-        # CBDT Notification 05/2022 (Directorate of Systems, under Rule 14 of the CPR Scheme 2011, from 01-08-2022), read
-        # 16-12-2026: para 4, thirty days from transmission to e-verify or submit the ITR-V; para 6(ii), verified later, the date
-        # of verification is the date of furnishing and the consequences of late filing follow; paras 7 and 8, the ITR-V goes by
-        # Speed Post only to CPC Bengaluru and the date of dispatch counts. "Never filed" was Circular 3/2009 (POST-A-733 (21)).
+        # CBDT Notifications 05/2022 and 02/2024 (Directorate of Systems, under Rule 14 of the CPR Scheme 2011), both stored: thirty
+        # days from the upload to e-verify or submit the ITR-V; verified later, the day of verification is the day of furnishing and
+        # the consequences of late filing follow; never verified, the return is invalid (2/2024 para 5). SPEED POST ONLY AND THE DAY OF
+        # DISPATCH were 5/2022's paras 7 and 8, which 2/2024 changed from 1-4-2024: any mode of post, and the day CPC RECEIVES it. This
+        # step still said the old rule until POST-A-908 (26-12-2026).
         common.warning_stage(
+            _VERIFY_UNDER_THE_2025_ACT if return_verification.is_under_the_2025_act(fy) else
             "After transmission, the return must be verified within 30 "
-            "days: e-verified, or the signed ITR-V sent by Speed Post, and "
-            "only by Speed Post, to CPC Bengaluru, where the date of "
-            "dispatch counts. Verified after the 30 days, the date of "
-            "verification is treated as the date the return was furnished, "
-            "and all the consequences of filing late follow (CBDT "
-            "Notification 05/2022, paras 4 to 8)."
+            "days: e-verified, or the signed ITR-V posted to CPC "
+            "Bengaluru, where the day it is received counts. Verified "
+            "after the 30 days, the date of verification is treated as "
+            "the date the return was furnished, and all the consequences "
+            "of filing late follow; never verified, the return is treated "
+            "as invalid (CBDT Notification 02/2024, paras 2 to 5)."
         ),
         common.declaration_stage(
             # The ITR verification block's own wording, verbatim (the name
@@ -391,14 +398,19 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "e-Filing Acknowledgement Number",
             common.specimen_itr_ack(filing_id),
             f"{itr_form} for {return_year(ay)} — on the real portal an acknowledgement "
-            "number is issued with the ITR-V, and verification within 30 "
-            "days keeps the date of transmission as the date of filing.",
+            + ("number is issued with the ITR-V, and the return is then verified."
+               if return_verification.is_under_the_2025_act(fy) else
+               "number is issued with the ITR-V, and verification within 30 "
+               "days keeps the date of transmission as the date of filing."),
             [
                 "Nothing was filed.",
-                "On a real filing, the ITR-V acknowledgement is generated "
-                "at transmission and verification must follow within 30 "
-                "days; verified later, the date of verification becomes the "
-                "date of filing (CBDT Notification 05/2022, para 6(ii)).",
+                ("On a real filing, the ITR-V acknowledgement is generated at transmission, and the return must then be e-verified. No time "
+                 "limit for a return under the Income-tax Act 2025 is held."
+                 if return_verification.is_under_the_2025_act(fy) else
+                 "On a real filing, the ITR-V acknowledgement is generated "
+                 "at transmission and verification must follow within 30 "
+                 "days; verified later, the date of verification becomes the "
+                 "date of filing (CBDT Notification 02/2024, para 2(ii))."),
                 "To file for real: prepare and upload the return on "
                 "incometax.gov.in, e-verify it, then enter the "
                 "acknowledgement number here with Record Acknowledgement.",

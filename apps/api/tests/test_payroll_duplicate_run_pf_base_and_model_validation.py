@@ -280,8 +280,8 @@ def test_employee_in_rejects_malformed_pan():
 
 
 def test_employee_in_accepts_and_normalizes_valid_pan():
-    e = EmployeeIn(**_valid_employee_kwargs(pan="abcde1234f"))
-    assert e.pan == "ABCDE1234F"
+    e = EmployeeIn(**_valid_employee_kwargs(pan="abcce1234f"))
+    assert e.pan == "ABCCE1234F"
 
 
 def test_employee_update_in_rejects_negative_basic_paise():

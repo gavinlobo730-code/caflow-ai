@@ -19,6 +19,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { BooksSchedulesPanel, type BooksSchedules } from "@/components/tax/BooksSchedulesPanel";
 import { ItrFormCheck, NO_FACTS, type FormFacts } from "@/components/tax/ItrFormCheck";
+import { ItrVerificationPanel } from "@/components/tax/ItrVerificationPanel";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { lossRecordAnswer, lossRecordNote } from "@/lib/tax/lossRecordNote";
 import { EmptyState } from "@/components/ui/states";
@@ -927,6 +928,12 @@ export default function ITRFilingPage() {
                 <p className="text-3xs text-state-ready">Ack: {selectedFiling.acknowledgement_number} · {formatDate(selectedFiling.filing_date)}</p>
               </div>
             </div>
+          )}
+
+          {/* POST-A-908. Filed is not finished: the client has thirty days to verify it. */}
+          {selectedFiling.status === "filed" && (
+            <ItrVerificationPanel key={selectedFiling.id} filingId={selectedFiling.id} filedOn={selectedFiling.filing_date}
+              mayRecord={mayApprove} mayAsk={permissionsRead} />
           )}
 
           {/* POST-A-368. A return recorded as filed writes, on each brought-forward loss, how much of it the return used. That happens when the

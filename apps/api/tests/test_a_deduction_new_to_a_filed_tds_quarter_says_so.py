@@ -120,7 +120,7 @@ def test_a_bank_line_that_leaves_an_advance_carries_the_sentence_on_its_payment(
     _cu, ve, _si, pb, db = bank._setup(monkeypatch)
     vendor = ve.create_vendor(VendorIn(client_id="CLI", name="Vendor Bulk", state_code="27"), bank.CALLER)["data"]
     bill = bank._bill(pb, vendor["id"], 70_000, "BILL-1")
-    db.table("vendors").update({"tds_applicable": True, "tds_section": "194C", "residential_status": "resident", "pan": "PQRST9012K"}).eq(
+    db.table("vendors").update({"tds_applicable": True, "tds_section": "194C", "residential_status": "resident", "pan": "PQRCT9012K"}).eq(
         "id", vendor["id"]).execute()
     txn = bank._txn(db, ADVANCE + 70_000, is_credit=False)
     day = str(txn["transaction_date"])[:10]

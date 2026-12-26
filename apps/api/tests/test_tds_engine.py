@@ -11,7 +11,7 @@ from domain.tds.tds_validator import TDSValidator
 
 def make_deductee(
     name="ACME Corp",
-    pan="ABCDE1234F",
+    pan="ABCCE1234F",
     section="194J",
     payment_paise=100_000_00,
     tds_rate=10.0,
@@ -146,7 +146,7 @@ class TestSection206AAEnforcement:
 
 class TestHasPanHelper:
     def test_real_pan_is_true(self):
-        assert has_pan("ABCDE1234F") is True
+        assert has_pan("ABCCE1234F") is True
 
     def test_pannotavbl_sentinel_is_false(self):
         assert has_pan("PANNOTAVBL") is False
@@ -167,8 +167,8 @@ class TestCompute26Q:
     def setup_method(self):
         self.c = TDSComputer()
         self.deductees = [
-            make_deductee("Vendor A", "ABCDE1234F", "194J", 100_000_00, 10.0, 10_000_00, 10_000_00),
-            make_deductee("Vendor B", "FGHIJ5678K", "194C", 50_000_00, 2.0, 1_000_00, 1_000_00),
+            make_deductee("Vendor A", "ABCCE1234F", "194J", 100_000_00, 10.0, 10_000_00, 10_000_00),
+            make_deductee("Vendor B", "FGHCJ5678K", "194C", 50_000_00, 2.0, 1_000_00, 1_000_00),
         ]
         self.challans = [
             {"challan_no": "CH001", "bsr_code": "0001234", "payment_date": "2025-05-31",
@@ -179,7 +179,7 @@ class TestCompute26Q:
         return self.c.compute_26q(
             tan="MUMA01234A",
             deductor_name="Test Firm",
-            deductor_pan="AAAAA0000A",
+            deductor_pan="AAAAA1111A",
             deductor_address="Mumbai",
             financial_year="2025-26",
             quarter="Q1",
@@ -203,7 +203,7 @@ class TestCompute26Q:
         # 192 (salary) deductees should NOT appear in 26Q
         salary = make_deductee(section="192")
         p = self.c.compute_26q(
-            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA0000A",
+            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=self.deductees + [salary], challans=[],
         )
@@ -217,7 +217,7 @@ class TestCompute26Q:
     def test_validation_error_on_short_tan(self):
         p = self.c.compute_26q(
             tan="SHORT",  # invalid
-            deductor_name="Firm", deductor_pan="AAAAA0000A",
+            deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=self.deductees, challans=[],
         )
@@ -227,7 +227,7 @@ class TestCompute26Q:
         # PAN not available → rate must be ≥ 20%
         d = make_deductee(pan="PANNOTAVBL", tds_rate=10.0)
         p = self.c.compute_26q(
-            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA0000A",
+            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=[d], challans=[],
         )
@@ -237,7 +237,7 @@ class TestCompute26Q:
         # More deducted than deposited → error
         d = make_deductee(tds_paise=10_000_00, deposited_paise=5_000_00)
         p = self.c.compute_26q(
-            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA0000A",
+            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=[d], challans=[],
         )
@@ -260,7 +260,7 @@ class TestCompute24Q:
         return self.c.compute_24q(
             tan="MUMA01234A",
             deductor_name="Employer Firm",
-            deductor_pan="AAAAA0000A",
+            deductor_pan="AAAAA1111A",
             deductor_address="Mumbai",
             financial_year="2025-26",
             quarter="Q1",
@@ -280,7 +280,7 @@ class TestCompute24Q:
         # 194J deductee should NOT appear in 24Q
         professional = make_deductee(section="194J")
         p = self.c.compute_24q(
-            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA0000A",
+            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=self.salary_deductees + [professional], challans=[],
         )
@@ -290,7 +290,7 @@ class TestCompute24Q:
 
     def test_empty_quarter_warning(self):
         p = self.c.compute_24q(
-            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA0000A",
+            tan="MUMA01234A", deductor_name="Firm", deductor_pan="AAAAA1111A",
             deductor_address="Mumbai", financial_year="2025-26", quarter="Q1",
             deductees=[], challans=[],
         )
@@ -301,7 +301,7 @@ class TestCompute24Q:
 
 class TestTDSValidator:
     def test_valid_pan(self):
-        assert TDSValidator.validate_pan("ABCDE1234F") is True
+        assert TDSValidator.validate_pan("ABCCE1234F") is True
 
     def test_invalid_pan(self):
         assert TDSValidator.validate_pan("INVALID") is False
@@ -333,23 +333,23 @@ class TestTDSValidator:
     def test_206ab_non_filer_doubled(self):
         # IT Act Section 206AB: non-filer → max(base*2, 5%)
         rate = TDSValidator.is_higher_rate_applicable(
-            "ABCDE1234F", is_non_filer=True, base_rate=10.0, fy="2024-25")
+            "ABCCE1234F", is_non_filer=True, base_rate=10.0, fy="2024-25")
         assert rate == 20.0
 
     def test_206ab_non_filer_minimum_5pct(self):
         rate = TDSValidator.is_higher_rate_applicable(
-            "ABCDE1234F", is_non_filer=True, base_rate=1.0, fy="2024-25")
+            "ABCCE1234F", is_non_filer=True, base_rate=1.0, fy="2024-25")
         assert rate == 5.0
 
     def test_206ab_filer_no_change(self):
         rate = TDSValidator.is_higher_rate_applicable(
-            "ABCDE1234F", is_non_filer=False, base_rate=10.0, fy="2024-25")
+            "ABCCE1234F", is_non_filer=False, base_rate=10.0, fy="2024-25")
         assert rate == 10.0
 
     def test_206ab_does_not_reach_a_year_after_the_omission(self):
         """Finance Act 2025 omitted §206AB w.e.f. 01-04-2025."""
         rate = TDSValidator.is_higher_rate_applicable(
-            "ABCDE1234F", is_non_filer=True, base_rate=10.0, fy="2025-26")
+            "ABCCE1234F", is_non_filer=True, base_rate=10.0, fy="2025-26")
         assert rate == 10.0
 
     def test_the_default_is_current_law_and_that_is_the_safe_direction(self):
@@ -357,7 +357,7 @@ class TestTDSValidator:
         a higher rate is the direction that does not apply a charge the statute
         no longer imposes."""
         rate = TDSValidator.is_higher_rate_applicable(
-            "ABCDE1234F", is_non_filer=True, base_rate=10.0)
+            "ABCCE1234F", is_non_filer=True, base_rate=10.0)
         assert rate == 10.0
 
 

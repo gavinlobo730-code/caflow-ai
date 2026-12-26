@@ -343,6 +343,7 @@ class YearEnd:
         filings = self._returns(fy, "original")
         filing = filings[0] if filings else None
         if filing and filing.get("status") == "filed":
+            self._signed(filing)
             return
         self._furnish(fy, d, filing)
         self.done["returns_of_income"] += 1
@@ -378,6 +379,16 @@ class YearEnd:
         self.api.post("/api/filing-demo/itr/preview", ref)
         self.api.doing = f"recording the {kind} of income for {fy} as filed (a simulation) on {d}"
         self.api.post("/api/filing-demo/itr/record", {**ref, "filed_date": d.isoformat()})
+        self._signed({**filing, "filing_date": d.isoformat()})
+
+    def _signed(self, filing: dict) -> None:
+        """A company's return goes up under a digital signature, so it is verified the day it is filed: said on the return, which also
+        closes its countdown (POST-A-908). A simulation like the filing itself."""
+        if filing.get("verified_on") or not filing.get("filing_date"):
+            return
+        self.api.doing = f"recording the return filed on {str(filing['filing_date'])[:10]} as signed"
+        self.api.post(f"/api/itr/filings/{filing['id']}/verification",
+                      {"how": "digital_signature", "verified_on": str(filing["filing_date"])[:10]})
 
     # ── the end of a night ────────────────────────────────────────────────────────────────────────────────────────────────
     def look_back(self, last: date) -> None:
@@ -386,6 +397,8 @@ class YearEnd:
         if not ended:
             return
         fy = ended[-1]
+        for filed in [f for kind in ("original", "revised") for f in self._returns(fy, kind) if f.get("status") == "filed"]:
+            self._signed(filed)
         if last > schedule(fy)["3cd"]:
             self.audit.prepare(fy, lambda: self.bridge(fy))
         if schedule(fy)["itr"] < last <= date(int(fy[:4]) + 1, 12, 31):

@@ -3,7 +3,8 @@ computations that can be run again.
 
 THE LIST reads three firm-scoped, paged sets (the firm's live clients, its return records for the year, its saved computations for the
 year, the last without their bodies), narrows them to the caller's clients, and hands them to `domain/income_tax/filing_season`, which
-names the stage. It never claims a step the records cannot answer (documents received, e-verification: `NOT_TRACKED`).
+names the stage. It never claims a step the records cannot answer (documents received: `NOT_TRACKED`). A filed return says whether its
+verification is recorded and how many days are left (`domain/income_tax/return_verification`, POST-A-908).
 
 THE BULK RUN computes only what the engine can compute from RECORDED inputs. A computation's inputs (salary, deductions, regime, the CA's
 choices) are typed by the CA on the client's computation screen and are not held anywhere else: the books give no salary and no
@@ -26,7 +27,8 @@ from core.authz import effective_client_ids, filter_by_client
 from core.db_paging import fetch_all, fetch_all_in
 from core.exceptions import ValidationError
 from core.observability import capture_soft_failure
-from domain.income_tax import filing_season as rule
+from core.ist_clock import ist_today
+from domain.income_tax import filing_season as rule, return_verification
 
 _logger = logging.getLogger("caflow.itr.season")
 
@@ -49,7 +51,8 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
         raise ValidationError("stage", f"Unknown stage '{stage}'. One of: {', '.join(rule.STAGES)}.")
     clients = [{**c, "client_id": c["id"]} for c in filter_by_client(current_user, _clients(db, firm_id), key="id")]
     filings = fetch_all(lambda: db.table("itr_filings")
-                        .select("id, client_id, status, itr_form, acknowledgement_number, filing_date, created_at")
+                        .select("id, client_id, financial_year, status, itr_form, acknowledgement_number, filing_date, verified_how, verified_on, "
+                                "created_at")
                         .eq("firm_id", firm_id).eq("financial_year", financial_year), label="filing_season.filings")
     snaps = fetch_all(lambda: db.table("tax_computation_snapshots")
                       .select("id, client_id, version, status, regime, net_payable_paise, is_refund, created_at")
@@ -57,17 +60,21 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
     latest_filing = rule.latest_by_client(filings, "created_at")
     latest_snap = rule.latest_by_client(snaps, "version")
 
-    rows, counts = [], {s: 0 for s in rule.STAGES}
+    rows, counts, today = [], {s: 0 for s in rule.STAGES}, ist_today()
+    waiting = 0
     for c in sorted(clients, key=lambda c: (str(c.get("client_name") or "").lower(), str(c["id"]))):
         cid = str(c["id"])
         f, s = latest_filing.get(cid), latest_snap.get(cid)
         st = rule.stage_of(f, s)
         counts[st] += 1
+        verification = return_verification.position(f, today) if f else None
+        waiting += bool(verification and verification["state"] not in return_verification.VERIFIED_STATES)
         rows.append({
             "client_id": cid, "client_name": c.get("client_name"), "entity_type": c.get("entity_type"),
             "stage": st, "stage_label": rule.STAGE_LABELS[st],
             "itr_form": (f or {}).get("itr_form"), "filing_status": (f or {}).get("status"),
             "acknowledgement_number": (f or {}).get("acknowledgement_number"), "filing_date": (f or {}).get("filing_date"),
+            "verification": verification,
             "computation_version": (s or {}).get("version"), "computation_status": (s or {}).get("status"),
             "net_payable_paise": (s or {}).get("net_payable_paise"), "is_refund": (s or {}).get("is_refund"),
         })
@@ -81,6 +88,7 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
         "matching": len(shown),
         "limit": limit, "offset": max(0, int(offset)),
         "rows": shown[max(0, int(offset)):max(0, int(offset)) + limit],
+        "filed_without_a_verification": waiting,
         "not_tracked": list(rule.NOT_TRACKED),
         "max_bulk_clients": rule.MAX_BULK_CLIENTS,
     }

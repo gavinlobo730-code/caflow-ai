@@ -89,7 +89,7 @@ def _seed_declaration(db, *, employee=ME, firm=FIRM, client=CLIENT, verified=Fal
     head = db.seed("payroll_it_declarations", {
         "firm_id": firm, "client_id": client, "employee_id": employee, "fy": FY, "regime": "new", "status": "submitted",
         "rent_paid_declared_paise": 6_000_000, "rent_paid_verified_paise": rent_verified, "landlord_name": "Old landlord",
-        "landlord_address": "", "landlord_pan": "ABCDE1234F", "rent_is_metro": True, "lta_declared_paise": 100_000,
+        "landlord_address": "", "landlord_pan": "ABCCE1234F", "rent_is_metro": True, "lta_declared_paise": 100_000,
         "lta_verified_paise": 50_000 if rent_verified else 0, "home_loan_interest_declared_paise": 0,
         "home_loan_interest_verified_paise": 0, "lender_name": "", "lender_pan": "", "other_income_declared_paise": 0,
         "house_property_loss_declared_paise": 0, "proofs_verified": verified,
@@ -234,8 +234,8 @@ def test_a_shape_the_model_refuses_is_a_422_and_writes_nothing(world, over):
 
 def test_a_pan_is_upper_cased_and_a_blank_one_stays_blank(world):
     client, db = world
-    _put(client, rent_paid_declared_paise=15_000_000, landlord_name="L", landlord_pan="abcde1234f")
-    assert _heads(db)[0]["landlord_pan"] == "ABCDE1234F"
+    _put(client, rent_paid_declared_paise=15_000_000, landlord_name="L", landlord_pan="abcce1234f")
+    assert _heads(db)[0]["landlord_pan"] == "ABCCE1234F"
 
 
 # ── the filing is one call, and its refusals are turned into words ─────────────────────────────────────────────────────
@@ -271,8 +271,8 @@ def test_every_figure_the_employee_typed_reaches_the_function_under_its_own_key_
     client, db = world
     seen = _watch_the_function(monkeypatch)
     r = _put(client, regime="old", rent_paid_declared_paise=1_200_000, landlord_name="Landlord", landlord_address="12 Rose Street",
-             landlord_pan="ABCDE1234F", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
-             lender_name="Bank", lender_pan="ABCDE1234G", other_income_declared_paise=4_500_000,
+             landlord_pan="ABCCE1234F", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
+             lender_name="Bank", lender_pan="ABCCE1234G", other_income_declared_paise=4_500_000,
              house_property_loss_declared_paise=5_600_000,
              items=[{"section": "80C", "amount_declared_paise": 6_700_000}, {"section": "80D-self", "amount_declared_paise": 800_000},
                     {"section": "80TTA", "amount_declared_paise": 0}])
@@ -281,9 +281,9 @@ def test_every_figure_the_employee_typed_reaches_the_function_under_its_own_key_
     assert params["p_declaration"] == {
         "firm_id": FIRM, "client_id": CLIENT, "employee_id": ME, "fy": FY, "regime": "old",
         "rent_paid_declared_paise": 1_200_000, "landlord_name": "Landlord", "landlord_address": "12 Rose Street",
-        "landlord_pan": "ABCDE1234F", "rent_is_metro": True,
+        "landlord_pan": "ABCCE1234F", "rent_is_metro": True,
         "lta_declared_paise": 2_300_000,
-        "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCDE1234G",
+        "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCCE1234G",
         "other_income_declared_paise": 4_500_000,
         "house_property_loss_declared_paise": 5_600_000,
     }

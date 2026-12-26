@@ -398,7 +398,7 @@ def _annexure(other=None, regime_old=False):
     if regime_old:
         decl = decl_domain.Declaration(employee_id=EMP, fy="2025-26", regime=decl_domain.REGIME_OLD,
                                        status=decl_domain.STATUS_VERIFIED, proofs_verified=True)
-    return build_annexure_ii(slips=slips, employees_by_id={EMP: {"name": "Asha", "pan": "ABCDE1234F"}}, financial_year="2025-26",
+    return build_annexure_ii(slips=slips, employees_by_id={EMP: {"name": "Asha", "pan": "ABCCE1234F"}}, financial_year="2025-26",
                              standard_deduction_paise=75_000_00, old_regime_standard_deduction_paise=50_000_00,
                              months_expected=12, declarations_by_employee={EMP: decl} if decl else None,
                              other_employer_by_employee={EMP: other} if other else None)

@@ -146,6 +146,18 @@ def _assert_return_period_has_ended(record: dict) -> None:
         )
 
 
+def _assert_its_verification_is_recorded(record: dict) -> None:
+    """The thirty days to verify an income-tax return end when the verification is recorded on the return, not when the line is ticked
+    (POST-A-908): the return's own record says how and on which day, and that decides the day it counts as filed."""
+    from domain.income_tax import itr_workflow, return_verification
+    if record.get("obligation_type") != return_verification.OBLIGATION_TYPE:
+        return
+    refusal = return_verification.refusal_to_close(
+        record, itr_workflow.list_itr_filings(str(record.get("firm_id") or ""), str(record.get("client_id") or "")))
+    if refusal:
+        raise ValidationError("status", refusal)
+
+
 def _gst_filings():
     """The service that owns the GST filing rows: its map of which obligation closes which return, its earliest day and its writer."""
     from services import gst_filing_record_service
@@ -512,6 +524,7 @@ class ComplianceRecordService:
                 )
             if new_status == "Filed":
                 _assert_return_period_has_ended(record)
+                _assert_its_verification_is_recorded(record)
                 filing_date = _filed_date_for(record, data)
             updates["status"] = new_status
             if new_status == "Filed":
@@ -577,7 +590,8 @@ class ComplianceRecordService:
         return out
 
     def reopen_record(self, record_id: str, reason: str, firm_id: Optional[str] = None,
-                      actor: Optional[dict] = None, forget_what_closed_it: bool = False) -> dict:
+                      actor: Optional[dict] = None, forget_what_closed_it: bool = False,
+                      its_record_was_taken_back: bool = False) -> dict:
         """Take back a recorded filing on a DEPOSIT obligation (POST-A-267, item 3).
 
         Filed went only to Completed and Completed nowhere, so a closure made from a wrong payment record, or by a person who
@@ -590,7 +604,10 @@ class ComplianceRecordService:
 
         A PERSON'S reopen keeps `closing_tds_challan_ids` (the TDS closer's "the same challans do not close it again" rule reads it);
         the retraction of a challan the month was closed on passes `forget_what_closed_it` so the month goes back to having no
-        record, because the challans that remain are the register's to judge afresh and not a person's correction."""
+        record, because the challans that remain are the register's to judge afresh and not a person's correction.
+
+        `its_record_was_taken_back` is the one caller that reopens a line with a record behind it: a verification taken back on the
+        income-tax return itself (`services/itr_verification_service`), which cleared that record first."""
         record = self.get_record(record_id, firm_id=firm_id)
         why = (reason or "").strip()
         if not why:
@@ -601,7 +618,7 @@ class ComplianceRecordService:
         if not is_filed(record["status"]):
             raise ValidationError("status", f"This obligation is {record['status']}, not filed, so there is nothing to reopen.")
         otype = str(record.get("obligation_type") or "")
-        if otype not in REOPENABLE_OBLIGATION_TYPES:
+        if otype not in REOPENABLE_OBLIGATION_TYPES and not its_record_was_taken_back:
             raise ValidationError(
                 "obligation_type",
                 f"{record.get('period_label') or otype or 'This obligation'} cannot be reopened from here. Only the statutory "
@@ -767,6 +784,7 @@ class ComplianceRecordService:
                            "filing_lock": updated["filing_lock"]}
         else:
             _assert_return_period_has_ended(record)
+            _assert_its_verification_is_recorded(record)
             _filed_date_for(record, {"filed_date": filed_date})
             start = self._FAST_FORWARD_PATH.index(record["status"]) \
                 if record["status"] in self._FAST_FORWARD_PATH else -1

@@ -179,7 +179,7 @@ def test_landlord_pan_is_required_once_rent_passes_one_lakh():
     assert any("Rule 26C" in p for p in D.validate(over)), D.validate(over)
 
     ok = _decl(rent_paid_declared_paise=2_40_000 * 100, landlord_name="A Nair",
-               landlord_pan="ABCDE1234F")
+               landlord_pan="ABCCE1234F")
     assert not any("PAN" in p for p in D.validate(ok)), D.validate(ok)
 
 

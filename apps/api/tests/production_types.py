@@ -99,6 +99,12 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("delivery_challan_returns", "other_worker_state_code"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
     ("delivery_challan_returns", "supply_invoice_no"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
     ("delivery_challan_returns", "supply_invoice_date"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("itr_filings", "verified_how"): "migration 917 (POST-A-908): how a filed income-tax return was verified, and the day that counts",
+    ("itr_filings", "verified_on"): "migration 917 (POST-A-908): how a filed income-tax return was verified, and the day that counts",
+    ("dtaa_treaty_rates", "rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
+    ("dtaa_treaty_rates", "second_rate_bps"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
+    ("dtaa_treaty_rates", "second_rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
+    ("vendors", "treaty_rate_condition"): "migration 918 (POST-C-119): a treaty article with two rates holds both",
 }
 
 
