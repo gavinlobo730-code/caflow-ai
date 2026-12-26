@@ -56,7 +56,7 @@ export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: 
     }
   }
 
-  const left = made ? made.documents.filter((d) => !d.ready) : [];
+  const left = (made?.documents ?? []).filter((d) => !d.ready);
   return (
     <div className="space-y-3 border-t border-ps-border px-5 py-3">
       <div className="flex flex-wrap items-center gap-3">
