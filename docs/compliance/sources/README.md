@@ -960,3 +960,6 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
   bulk and for changing the vehicle.
 - `mca-xbrl/c-and-i-taxonomy-2016-names.txt`: the names MCA's XBRL taxonomy for ordinary companies has, and where each sits.
+- `mca-xbrl/c-and-i-business-rules-v1.3.txt`: what MCA's tool checks in an XBRL file of an ordinary company's accounts.
+- `e-invoice/irp-tool-format-e-rcm-self-invoice.txt`: the e-invoice portal's bulk tool for a reverse-charge self-invoice from 1 January 2027: its fields, rules and the file it writes.
+- `e-invoice/irp-tool-master-codes-2026-02-01.txt`: that tool's port, country, currency, unit and state codes.

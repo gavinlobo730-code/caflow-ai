@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added and twelve fetched 26-12-2026):** 37 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below; one added and fifteen fetched 26-12-2026):** 34 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -27,13 +27,13 @@ once, with no limit of five uploads.
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 5 |  |
 | The e-filing portal: incometax.gov.in | 2 |  |
-| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 5 |  |
-| The GST portal: gst.gov.in | 1 |  |
+| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 3 |  |
+| The GST portal: gst.gov.in | 0 |  |
 | Court judgments and GST Council papers | 0 |  |
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **59** | **6** |
+| **All** | **56** | **6** |
 
 ## Your own files (not a website) (17)
 
@@ -102,7 +102,7 @@ This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | From the C&I taxonomy ZIP: `IN-GAAP/in-gaap-2016-03-31.xsd` and the entry-point `.xsd` at the top; and the C&I Business Rules V1.3 (`www.mca.gov.in/content/mca/global/en/xbrl.html`) | POST-C-170 |
+|  | From the C&I taxonomy ZIP: `IN-GAAP/in-gaap-2016-03-31.xsd` and the entry-point `.xsd` at the top (`www.mca.gov.in/content/mca/global/en/xbrl.html`) | POST-C-170 |
 |  | MCA's instruction kit for MGT-7 (the link at the top right of the form) | POST-A-743 (35) |
 
 ## CBIC: cbic.gov.in (1)
@@ -145,23 +145,20 @@ This one answers me, so I will try these myself first; you only step in if I can
 |  | Same ERI page as the line above | POST-C-177 |
 |  | Form 67 (foreign tax credit) and its instructions. I will try first | POST-C-103 |
 
-## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (5)
+## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (3)
 
 | | What to fetch | Item |
 |---|---|---|
-|  | From einvoice1.gst.gov.in, Help, Tools, Bulk Generation Tools: "E-Invoice Attributes, JSON Schema & Sample JSON File", and the JSON Preparation tools Format A and Format E (the reverse-charge kinds of 1 January 2027) | POST-B-115 |
-|  | The IRP's port-code list | POST-C-068 |
 |  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |
 |  | The e-way bill portal's FAQ on how a day of validity is counted, and FORM GST EWB-01 | POST-A-743 (41) |
 
-## The GST portal: gst.gov.in (1)
+## The GST portal: gst.gov.in (0)
 
 I try these two first; the portal's help pages have answered this environment.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | GSTN's GSTR-1 JSON schema for Table 6A, or the ICEGATE port-code directory (how long a port code is) | POST-A-743 (45) |
 
 ## Court judgments and GST Council papers (0)
 
