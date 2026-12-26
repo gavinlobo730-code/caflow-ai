@@ -182,7 +182,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Take the share the robot left
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: share-for-the-screens
           path: ${{ runner.temp }}/share
