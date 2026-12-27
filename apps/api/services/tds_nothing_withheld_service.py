@@ -2,7 +2,7 @@
 
 WHAT IS READ, AND HOW LITTLE. The chart first: a client none of whose expense ledgers names a payment of the kind, and none of whose
     unmarked suppliers names a section, is answered there and reads nothing more. Then the year's bills that carry no TDS section, headers
-    only, and of their lines only those booked to a ledger that names one. A person's typed deductions, other bills and figure brought in
+    only, and of their lines only those booked to a ledger that names one, in rupees whatever the bill was in. A person's typed deductions, other bills and figure brought in
     from the old books are read last, and only for somebody already near the limit: tax withheld there silences the finding.
 
 A PERSON IS A PAN, as every TDS aggregate here treats one (POST-A-444); a supplier with no usable PAN is their own record.
@@ -17,6 +17,7 @@ from datetime import date
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import fy_bounds
 from domain.accounting import opening_documents
+from domain.currency.lines_in_rupees import amount_in_rupees
 from domain.income_tax import assessee
 from domain.tds import nothing_withheld as rule
 from domain.tds import section_rates
@@ -65,11 +66,13 @@ def _one_year(db, firm_id: str, client_id: str, fy: str, as_of: date, vendors: d
     first, last = fy_bounds(fy)
     bills = [b for b in opening_documents.without_carried_over(fetch_all(
         lambda: (db.table("purchase_bills")
-                 .select("id, vendor_id, bill_date, taxable_amount_paise, tds_section, rent_month_from, rent_month_count, is_opening, status")
+                 .select("id, vendor_id, bill_date, taxable_amount_paise, tds_section, rent_month_from, rent_month_count, is_opening, status, "
+                         "txn_currency, txn_taxable")
                  .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").is_("tds_section", "null")
                  .gte("bill_date", first).lte("bill_date", last)),
         label="tds_nothing_withheld.bills"))
         if str(b.get("vendor_id")) in vendors and b.get("status") not in ("draft", "cancelled") and int(b.get("taxable_amount_paise") or 0) > 0]
+    billed = {str(b["id"]): b for b in bills}
     by_ledger = [str(b["id"]) for b in bills if not _recorded_section(vendors[str(b["vendor_id"])], fy)]
     lines: dict[str, dict[str, int]] = {}
     if by_ledger and named:
@@ -77,7 +80,8 @@ def _one_year(db, firm_id: str, client_id: str, fy: str, as_of: date, vendors: d
                                         .in_("expense_account_id", named)), "bill_id", by_ledger, label="tds_nothing_withheld.lines"):
             mine = lines.setdefault(str(ln["bill_id"]), {})
             account = str(ln["expense_account_id"])
-            mine[account] = mine.get(account, 0) + int(ln.get("taxable_amount_paise") or 0)
+            # A bill in a foreign currency keeps its lines in that currency; the limit is in rupees.
+            mine[account] = mine.get(account, 0) + amount_in_rupees(billed[str(ln["bill_id"])], ln.get("taxable_amount_paise"))
 
     people: dict[tuple[str, str], rule.PayeeYear] = {}
     for b in bills:

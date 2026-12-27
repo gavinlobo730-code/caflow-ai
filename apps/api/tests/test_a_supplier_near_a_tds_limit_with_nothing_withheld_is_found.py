@@ -72,6 +72,15 @@ def books(monkeypatch):
     return b
 
 
+def test_a_bill_in_dollars_counts_in_rupees(books):
+    """Its lines are kept in dollars: a fee of USD 1,000 is Rs. 83,500 against the limit, not Rs. 1,000."""
+    books.vendor()
+    books.bill(83_500_00, txn_currency="USD", txn_taxable=1_000_00)
+    books.db.table("purchase_bill_lines").update({"taxable_amount_paise": 1_000_00}).eq("bill_id", "B1").execute()
+    (x,) = books.find()
+    assert x.amount_paise == 83_500_00 and x.level == ("over" if 83_500_00 > PROFESSIONAL else "near")
+
+
 def test_fees_past_the_years_limit_with_nothing_withheld_are_found(books):
     books.vendor()
     books.bill(PROFESSIONAL // 2 + 100)
