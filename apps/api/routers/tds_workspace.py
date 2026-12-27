@@ -250,6 +250,8 @@ class NoDeductionDeclarationIn(BaseModel):
     identification_number: Optional[str] = Field(default=None, max_length=40)
     income_nature: Optional[str] = Field(default=None, max_length=120)
     declared_amount_paise: Optional[int] = Field(default=None, ge=0, le=10**15)
+    aggregate_income_paise: Optional[int] = Field(default=None, ge=0, le=10**15,
+                                                  description="All the income declared for in the year, this one included: row 12 of Form No. 121")
     estimated_total_income_paise: Optional[int] = Field(default=None, ge=0, le=10**15)
     aged_sixty_or_more: Optional[bool] = None
     exemption_regime: Optional[Literal["old", "new"]] = None

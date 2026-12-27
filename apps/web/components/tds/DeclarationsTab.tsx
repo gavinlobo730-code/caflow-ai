@@ -28,6 +28,8 @@ interface DeclarationRow {
   identification_number: string | null;
   income_nature: string | null;
   declared_amount_paise: number | null;
+  /** Every income declared for in the year, this declaration's own included (row 12 of Form No. 121; POST-A-936). */
+  aggregate_income_paise: number | null;
   estimated_total_income_paise: number | null;
   aged_sixty_or_more: boolean | null;
   exemption_regime: "old" | "new" | null;
@@ -55,7 +57,7 @@ interface DeclarationsAnswer {
 
 const BLANK_DECLARATION = {
   declarant_name: "", declarant_pan: "", form: "", received_on: "", manner: "paper" as "paper" | "electronic",
-  identification_number: "", income_nature: "", declared_rupees: "", estimated_rupees: "",
+  identification_number: "", income_nature: "", declared_rupees: "", total_rupees: "", estimated_rupees: "",
   aged: "" as "" | "yes" | "no", regime: "" as "" | "old" | "new", copy_delivered_on: "",
 };
 
@@ -107,9 +109,11 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
     setSaveError(null);
     if (dates.first) { dates.refuseWith(setSaveError); return; }
     const declared = form.declared_rupees.trim() ? paiseFromRupeeInput(form.declared_rupees) : null;
+    const total = form.total_rupees.trim() ? paiseFromRupeeInput(form.total_rupees) : null;
     const estimated = form.estimated_rupees.trim() ? paiseFromRupeeInput(form.estimated_rupees) : null;
     const boxes: TypedBox[] = [
-      ["Income of this kind expected in the year", form.declared_rupees, "amount"],
+      ["Income this declaration is for", form.declared_rupees, "amount"],
+      ["All income declared for in the year", form.total_rupees, "amount"],
       ["Estimated total income", form.estimated_rupees, "amount"],
     ];
     const unreadable = unreadableBoxesSentence(boxes);
@@ -128,7 +132,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           client_id: clientId, declarant_name: form.declarant_name.trim(), declarant_pan: form.declarant_pan.trim(),
           form: form.form, financial_year: fy, received_on: form.received_on, manner: form.manner,
           identification_number: form.identification_number.trim() || null, income_nature: form.income_nature.trim() || null,
-          declared_amount_paise: declared, estimated_total_income_paise: estimated,
+          declared_amount_paise: declared, aggregate_income_paise: total, estimated_total_income_paise: estimated,
           aged_sixty_or_more: form.aged === "" ? null : form.aged === "yes",
           exemption_regime: form.regime === "" ? null : form.regime,
           copy_delivered_on: form.copy_delivered_on || null,
@@ -159,6 +163,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
       declarant_name: d.declarant_name, declarant_pan: d.declarant_pan, form: d.form, received_on: d.received_on, manner: d.manner,
       identification_number: d.identification_number ?? "", income_nature: d.income_nature ?? "",
       declared_rupees: d.declared_amount_paise === null ? "" : rupeeInputFromPaise(d.declared_amount_paise),
+      total_rupees: d.aggregate_income_paise === null ? "" : rupeeInputFromPaise(d.aggregate_income_paise),
       estimated_rupees: d.estimated_total_income_paise === null ? "" : rupeeInputFromPaise(d.estimated_total_income_paise),
       aged: d.aged_sixty_or_more === null ? "" : d.aged_sixty_or_more ? "yes" : "no",
       regime: d.exemption_regime ?? "", copy_delivered_on: d.copy_delivered_on ?? "",
@@ -248,9 +253,14 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
               <input aria-label="Kind of income" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" placeholder="e.g. interest on deposits"
                      value={form.income_nature} onChange={(e) => setForm({ ...form, income_nature: e.target.value })} />
             </label>
-            <label className="text-xs font-medium text-ps-body">Income of this kind expected in the year (₹)
-              <input aria-label="Income of this kind expected in the year" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+            <label className="text-xs font-medium text-ps-body">Income this declaration is for{form.form === "121" ? ", row 10" : ""} (₹)
+              <input aria-label="Income this declaration is for" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
                      value={form.declared_rupees} onChange={(e) => setForm({ ...form, declared_rupees: e.target.value })} />
+            </label>
+            <label className="text-xs font-medium text-ps-body">All income declared for in the year{form.form === "121" ? ", row 12" : ""} (₹)
+              <input aria-label="All income declared for in the year" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+                     value={form.total_rupees} onChange={(e) => setForm({ ...form, total_rupees: e.target.value })} />
+              <span className="mt-1 block text-2xs font-normal text-ps-label">This declaration and every other one given in the year, to any payer. The limit is tested on this.</span>
             </label>
             <label className="text-xs font-medium text-ps-body">Estimated total income (₹)
               <input aria-label="Estimated total income" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
