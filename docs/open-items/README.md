@@ -48,11 +48,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [pre-demo-A-mine.md](pre-demo-A-mine.md) | 0 | before the demo: Claude can do alone, with no one's help |
 | [pre-demo-B-ours.md](pre-demo-B-ours.md) | 7 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
 | [pre-demo-C-yours.md](pre-demo-C-yours.md) | 2 | before the demo: only the owner can do |
-| [post-demo-A-mine.md](post-demo-A-mine.md) | 86 | after the demo: Claude can do alone, with no one's help |
+| [post-demo-A-mine.md](post-demo-A-mine.md) | 85 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 36 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 29 | after the demo: only the owner or outsiders can do |
 | [new-findings.md](new-findings.md) | 31 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
-| [documents-to-receive.md](documents-to-receive.md) | 21 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
+| [documents-to-receive.md](documents-to-receive.md) | 22 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [needs-a-login.md](needs-a-login.md) | 15 | official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
 | [marketing-website-later.md](marketing-website-later.md) | 19 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
@@ -64,17 +64,17 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 160 open items** (17 before the demo, 143 after); 2 after-demo items are `high` priority; 1 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
+**THE BACKLOG: 159 open items** (17 before the demo, 142 after); 1 after-demo items are `high` priority; 1 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 94 of the 227 open items** (86 in the backlog, 8 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 92 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 133 need the owner**: 21 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 37 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 93 of the 227 open items** (85 in the backlog, 8 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 91 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 134 need the owner**: 22 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 37 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | an official login | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| backlog | 86 | 39 | 0 | 0 | 4 | 31 | 160 |
+| backlog | 85 | 39 | 0 | 0 | 4 | 31 | 159 |
 | new findings | 8 | 17 | 0 | 0 | 0 | 6 | 31 |
-| documents group | 0 | 0 | 21 | 0 | 0 | 0 | 21 |
+| documents group | 0 | 0 | 22 | 0 | 0 | 0 | 22 |
 | official logins | 0 | 0 | 0 | 15 | 0 | 0 | 15 |
-| **all** | 94 | 56 | 21 | 15 | 4 | 37 | 227 |
+| **all** | 93 | 56 | 22 | 15 | 4 | 37 | 227 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -118,7 +118,6 @@ Each group holds lines of any letter, with their ids unchanged. Nothing in them 
 
 ## The after-demo items marked high priority
 
-- **POST-B-132** (Claude alone) — The TDS statement file for the non-residents' statement and the salary statement's fourth quarter; the residents' and the first three salary quarters were built on 27-12-2026, and their last proof, with a real list of paid challans, is POST-C-925 in the official-login group
 - **POST-B-247** (owner-decides) — After the CA demo: reverse 'no registrations' decision and start wave 0
 
 Two more were on this list until 8 December 2026 and are in the lawyer's group now: the privacy notice and terms (POST-B-259) and engaging the lawyer (POST-C-193). Opening the government sites to Claude was on it until 14 December 2026, when the owner agreed to close it: Claude fetches from the sites that answer and the rest comes through the documents group.

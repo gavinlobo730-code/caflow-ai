@@ -1068,9 +1068,14 @@ def tds_27q_from_books(
     mapping = challan_mapping.assign(events, challans, fy=fy)
 
     deductees: list[TDS27QDeducteeRecord] = []
+    # Beside each row, what the statement's file asks of it (POST-B-132): the challans that paid it, whose rate it was, and whose record the rest is on.
+    for_the_file: list[dict] = []
     for e in events:
         vendor = vendors.get(e.get("vendor_id"), {})
         assigned = mapping.for_deduction(e["id"])
+        for_the_file.append({
+            "vendor_id": e.get("vendor_id") or None, "tds_basis": e.get("basis"), "income_nature": e.get("nature") if e["kind"] != "typed" else None,
+            "form_15ca_ack_no": e.get("form_15ca_ack_no"), "deposited_by": [[str((c or {}).get("id") or ""), paise] for c, paise in assigned.parts]})
         c = assigned.challan or {}
         # Why nothing was withheld, where nothing was — the engine's own
         # sentence. `tds_basis` is what section_195.py resolved on
@@ -1179,9 +1184,9 @@ def tds_27q_from_books(
                 "country_of_residence": d.country_of_residence,
                 "deductee_tin": d.deductee_tin,
                 "surcharge_paise": d.surcharge_paise, "cess_paise": d.cess_paise,
-                "non_deduction_reason": d.non_deduction_reason,
+                "non_deduction_reason": d.non_deduction_reason, **_more,
             }
-            for d, _pc in zip(payload.deductees, _pay_rows, strict=False)
+            for d, _pc, _more in zip(payload.deductees, _pay_rows, for_the_file, strict=True)
         ],
         "challans": payload.challans,
         "challan_gaps": mapping.gaps,

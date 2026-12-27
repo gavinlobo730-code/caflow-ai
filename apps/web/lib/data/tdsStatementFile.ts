@@ -34,12 +34,27 @@ export interface TdsStatementFileDetails {
   checked_as_far_as: string;
 }
 
+/** What the statement of payments to non-residents still asks about one supplier: which of the three, and what kind of person their PAN allows. */
+export interface TdsSupplierAsk {
+  vendor_id: string;
+  name: string;
+  asks: ("status" | "opts_out" | "grossed_up")[];
+  statuses: { code: number; label: string }[];
+}
+
+export interface TdsSupplierAnswers {
+  status: number | null;
+  opts_out: boolean | null;
+  grossed_up: boolean | null;
+}
+
 export interface TdsStatementFile {
   form: string;
   filename: string | null;
   text: string | null;
   stops: string[];
   notes: string[];
+  asks: TdsSupplierAsk[];
   challans: number;
   rows: number;
   checked_as_far_as: string;
@@ -78,13 +93,21 @@ export async function saveTdsSignatory(clientId: string, person: TdsSignatory): 
   return resp.data;
 }
 
+/** Keeps what the CA said about a supplier on the supplier's own record, so it is asked once. */
+export async function saveTdsSupplierAnswers(clientId: string, vendorId: string, answers: TdsSupplierAnswers): Promise<void> {
+  const resp = await authedFetch<unknown>("/api/tds/statement-file/supplier", {
+    method: "PUT", body: JSON.stringify({ client_id: clientId, vendor_id: vendorId, ...answers }),
+  });
+  if (!resp.success) throw new Error(resp.error ?? "The answers were not saved.");
+}
+
 /** Asks for the file. It saves nothing, so a request that got no answer is asked again and not checked for. */
 export async function buildTdsStatementFile(ask: TdsStatementAsk, answers: TdsFilingAnswers): Promise<TdsStatementFile> {
   const resp = await authedFetch<TdsStatementFile>("/api/tds/statement-file", {
     method: "POST", body: JSON.stringify({ ...ask, ...answers }),
   }, "read");
   if (!resp.success) throw new Error(resp.error ?? "The statement file could not be prepared.");
-  const shaped = objectWithLists<TdsStatementFile>(resp.data, "stops", "notes");
+  const shaped = objectWithLists<TdsStatementFile>(resp.data, "stops", "notes", "asks");
   if (!shaped) throw new Error(UNREADABLE);
   return shaped;
 }

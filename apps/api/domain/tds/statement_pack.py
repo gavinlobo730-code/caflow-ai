@@ -54,7 +54,7 @@ def _statement_label(financial_year: str, routing_key: str) -> str:
 def no_file_because(routing_key: str, financial_year: str, quarter: str) -> str | None:
     """Why this product does not build this statement's file, or None where it does (`domain/tds/statement_file`, POST-B-132)."""
     new_act = _fy_start(financial_year) >= _ACT_2025_FROM_FY_START
-    if routing_key == "26Q":
+    if routing_key in ("26Q", "27Q"):
         return None
     if routing_key == "24Q" and not new_act:
         return "The file of the old Form 24Q is not built here: it asks each employee's cess apart from the tax, which a payslip does not keep."

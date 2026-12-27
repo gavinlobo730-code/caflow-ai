@@ -14,8 +14,8 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { triggerDownload } from "@/lib/data/gst";
 import {
-  buildTdsStatementFile, fetchTdsStatementFileDetails, saveTdsSignatory,
-  type TdsFilingAnswers, type TdsSignatory, type TdsStatementFile, type TdsStatementFileDetails,
+  buildTdsStatementFile, fetchTdsStatementFileDetails, saveTdsSignatory, saveTdsSupplierAnswers,
+  type TdsFilingAnswers, type TdsSignatory, type TdsStatementFile, type TdsStatementFileDetails, type TdsSupplierAnswers, type TdsSupplierAsk,
 } from "@/lib/data/tdsStatementFile";
 
 const NOBODY: TdsSignatory = {
@@ -103,6 +103,50 @@ function PersonForm({ details, clientId, onSaved, onCancel }: {
   );
 }
 
+function SupplierQuestions({ ask, clientId, onSaved }: { ask: TdsSupplierAsk; clientId: string; onSaved: () => void }) {
+  const [answers, setAnswers] = useState<TdsSupplierAnswers>({ status: null, opts_out: null, grossed_up: null });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const answered = ask.asks.every((k) => answers[k] !== null);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveTdsSupplierAnswers(clientId, ask.vendor_id, answers);
+      onSaved();
+    } catch (e) {
+      setError(said(e, "The answers were not saved."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="rounded border border-ps-border px-3 py-2 space-y-2" role="group" aria-label={`About ${ask.name}`}>
+      <p className="font-medium text-ps-ink">{ask.name}</p>
+      {ask.asks.includes("status") && (
+        <Field label="What kind of person are they?" htmlFor={`${id}-status`} className="max-w-xs" size="sm">
+          <Select id={`${id}-status`} size="sm" value={answers.status ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, status: e.target.value ? Number(e.target.value) : null }))}>
+            <option value="">Choose</option>
+            {ask.statuses.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
+          </Select>
+        </Field>
+      )}
+      {ask.asks.includes("opts_out") && (
+        <YesNo legend="Have they opted out of the new tax regime in India?" value={answers.opts_out} onChange={(v) => setAnswers((a) => ({ ...a, opts_out: v }))} />
+      )}
+      {ask.asks.includes("grossed_up") && (
+        <YesNo legend="Does the client bear the tax, so that the amount paid was grossed up?" value={answers.grossed_up}
+          onChange={(v) => setAnswers((a) => ({ ...a, grossed_up: v }))} />
+      )}
+      {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
+      <Button size="sm" variant="outline" onClick={save} disabled={saving || !answered}>{saving ? "Saving…" : "Save for this supplier"}</Button>
+    </div>
+  );
+}
+
 function Outcome({ file }: { file: TdsStatementFile }) {
   if (!file.text || !file.filename) {
     return (
@@ -160,6 +204,13 @@ export function StatementFilePanel({ clientId, financialYear, quarter, returnTyp
     }
   }
 
+  // The others keep what has been chosen for them; the file is prepared again once the last supplier is answered.
+  function settled(vendorId: string) {
+    const left = (file?.asks ?? []).filter((a) => a.vendor_id !== vendorId);
+    if (left.length === 0) void prepare();
+    else setFile((f) => (f ? { ...f, asks: left } : f));
+  }
+
   if (!details) {
     return error
       ? <p role="alert" className="text-xs text-state-problem">{error}</p>
@@ -207,6 +258,7 @@ export function StatementFilePanel({ clientId, financialYear, quarter, returnTyp
           {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
           <Button size="sm" onClick={prepare} disabled={preparing}>{preparing ? "Preparing…" : "Prepare the file"}</Button>
           {file && <Outcome file={file} />}
+          {(file?.asks ?? []).map((a) => <SupplierQuestions key={a.vendor_id} ask={a} clientId={clientId} onSaved={() => settled(a.vendor_id)} />)}
         </>
       )}
     </section>
