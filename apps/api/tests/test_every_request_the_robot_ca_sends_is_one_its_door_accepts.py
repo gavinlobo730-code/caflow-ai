@@ -204,7 +204,8 @@ class _Product:
                     "total_cess_paise": 0, "tax_liability_paise": 0, "itc_claimed_paise": 0, "net_tax_paise": 0,
                     "rcm_cash_paise": 0, "cash_payable_paise": 0, "credit_ledger": {}, "validation_errors": []}
         if method == "POST" and path == "/api/payroll/runs":
-            run = self._new(**body, total_net_paise=1_50_000_00, total_tds_paise=12_000_00, total_esi_paise=1_200_00)
+            run = self._new(**body, total_net_paise=1_50_000_00, total_tds_paise=12_000_00, total_esi_paise=1_200_00,
+                            total_lwf_paise=500_00 if body["month"].endswith(("-06", "-12")) else 0)
             self.runs[run["id"]] = run
             return {k: v for k, v in run.items() if k != "total_net_paise"}   # a write's answer need not carry every figure
         if method == "POST" and path.endswith("/finalize"):
@@ -436,6 +437,8 @@ def test_each_months_payroll_interest_deposits_and_returns_are_done_in_their_ord
     assert [(b["scheme"], b["wage_month"], b["paid_on"]) for b in esi] == [
         ("esic", "2025-10", "2025-11-15"), ("esic", "2025-11", "2025-12-15"), ("esic", "2025-12", "2026-01-15")]
     assert all(b["challan_number"].startswith("SIM-NOT-FILED-ESI-") and b["submitted_on"] == b["paid_on"] for b in esi)
+    fund = [b for b in recorded if b["scheme"] == "lwf"]
+    assert [(b["state"], b["wage_month"], b["paid_on"], b["amount_paise"]) for b in fund] == [("MH", "2025-12", "2026-01-14", 500_00)], "before the fifteenth"
     assert not any(path.startswith(("/api/filing-demo/tds", "/api/filing-demo/pf", "/api/filing-demo/esi"))
                    for m, path, b in product.writes)
 

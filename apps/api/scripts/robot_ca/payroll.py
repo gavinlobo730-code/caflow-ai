@@ -126,11 +126,13 @@ class Payroll:
         self.api.put("/api/payroll/statutory-identity", {"client_id": self.client, **co.REGISTRATIONS})
         self.api.put("/api/payroll/statutory-identity/pt", {"client_id": self.client, "state": co.PT_STATE,
                                                             **co.PT_REGISTRATIONS})
+        # Six people in a workshop: an establishment the Act reaches. Unanswered, June's and December's runs name it and take nothing.
+        self.api.put("/api/payroll/labour-welfare-fund", {"client_id": self.client, "state": co.PT_STATE, "reached": True})
 
     def _employees(self) -> None:
         self.api.doing = "setting up the company's employees"
-        have = {str(e.get("employee_code")): str(e["id"]) for e in
-                rows(self.api.get("/api/payroll/employees", {"client_id": self.client}), "employees")}
+        held = {str(e.get("employee_code")): e for e in rows(self.api.get("/api/payroll/employees", {"client_id": self.client}), "employees")}
+        have = {code: str(e["id"]) for code, e in held.items()}
         for e in co.EMPLOYEES:
             if e.code not in have:
                 have[e.code] = id_of(self.api.post("/api/payroll/employees", {
@@ -139,7 +141,10 @@ class Payroll:
                     "hra_percent": e.hra_percent, "special_allowance_paise": e.special_paise,
                     "bank_account_no": f"0000{e.uan[-8:]}", "bank_ifsc": co.DEMO_IFSC, "bank_name": co.DEMO_BANK_NAME,
                     "pt_applicable": True, "pt_state": co.PT_STATE, "esi_applicable": e.esi,
+                    **({"lwf_left_out_as": "manager"} if e.manager else {}),
                     **({"esi_number": f"99{e.uan[-8:]}"} if e.esi else {})}))
+            elif e.manager and held[e.code].get("lwf_left_out_as") != "manager":
+                self.api.patch(f"/api/payroll/employees/{have[e.code]}", {"lwf_left_out_as": "manager"})
             self.employees[e.code] = have[e.code]
 
     def _accounts(self) -> None:
@@ -192,6 +197,8 @@ class Payroll:
             self.pay_salaries(month_of(prev), d)
         if d == on_or_before(date(d.year, d.month, 7)):
             self.deposit_tds(prev, d)
+        if d == on_or_before(date(d.year, d.month, 14)):
+            self.labour_welfare_fund(month_of(prev), d)
         if d == on_or_before(date(d.year, d.month, 15)):
             self.pf_and_esi(month_of(prev), d)
         self.statements_due(d)
@@ -348,6 +355,19 @@ class Payroll:
                 "notes": "Recorded by the robot CA on the demo company; nothing was sent to ESIC."})
             run["esi_recorded"] = on
             self.done["esi_payments"] += 1
+
+    def labour_welfare_fund(self, month: str, d: date) -> None:
+        """June's and December's Labour Welfare Fund, both shares, before the fifteenth of the month after (section 6BB of Maharashtra's Act)."""
+        run = self.runs.get(month) or {}
+        if run.get("lwf_recorded") or run.get("status") not in ("finalized", "paid") or int(run.get("total_lwf_paise") or 0) <= 0:
+            return
+        run_id, on = str(run["id"]), d.isoformat()
+        self.api.doing = f"recording {month}'s Labour Welfare Fund payment (nothing is sent to the Board) on {d}"
+        self.api.post(f"/api/payroll/clients/{self.client}/remittances", {
+            "scheme": "lwf", "state": co.PT_STATE, "wage_month": month, "status": "paid", "submitted_on": on, "paid_on": on,
+            "challan_number": honest_reference("lwf", run_id), "challan_date": on, "amount_paise": int(run["total_lwf_paise"]), "run_id": run_id,
+            "notes": "Recorded by the robot CA on the demo company; nothing was sent to the Labour Welfare Board."})
+        run["lwf_recorded"] = on
 
     def form_8b(self, d: date) -> None:
         """The month's return to ESIC in Form 8B, owed at least once in every month from December 2026 and nil here: nobody in this company

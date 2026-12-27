@@ -1187,12 +1187,13 @@ class Phase2JournalService:
         from core.db_paging import fetch_all
         rows = fetch_all(
             lambda: privileged_for(db).table("payroll_slips")
-                      .select("id, pf_employer_paise, esi_employer_paise")
+                      .select("id, pf_employer_paise, esi_employer_paise, lwf_employer_paise")
                       .eq("run_id", run_id),
             label="payroll_slips.employer_contribution",
         )
         per_member = sum(int(r.get("pf_employer_paise") or 0)
-                         + int(r.get("esi_employer_paise") or 0) for r in rows)
+                         + int(r.get("esi_employer_paise") or 0)
+                         + int(r.get("lwf_employer_paise") or 0) for r in rows)
         return (per_member
                 + int(run.get("total_edli_paise") or 0)
                 + int(run.get("total_pf_admin_paise") or 0))
@@ -1296,6 +1297,10 @@ class Phase2JournalService:
             credits.append((account_ids["esi"], esi, "ESI payable (employee + employer) — Code on Social Security, 2020"))
         if pt > 0:
             credits.append((account_ids["pt"], pt, "Professional Tax payable — IT Act §16(iii)"))
+        # Migration 947. Both shares go to the State's Board together, as ESI's do.
+        lwf = int(run.get("total_lwf_paise") or 0)
+        if lwf > 0:
+            credits.append((account_ids["lwf"], lwf, "Labour Welfare Fund payable (employee + employer) — the State's own Labour Welfare Fund Act"))
         if tds > 0:
             credits.append((account_ids["tds"], tds, f"TDS on salary payable — {salary_words(month)}"))
         if loans > 0:
@@ -1344,7 +1349,8 @@ class Phase2JournalService:
                 "debit_paise": contribution,
                 "credit_paise": 0,
                 "narration": (f"Employer PF, EDLI, administrative charge and ESI "
-                              f"for {month} — Code on Social Security, 2020"),
+                              f"for {month} — Code on Social Security, 2020"
+                              + (", with the employer's Labour Welfare Fund contribution" if lwf else "")),
             })
         for account_id, amount, narration in credits:
             lines.append({"account_id": account_id, "debit_paise": 0, "credit_paise": amount,
@@ -1387,6 +1393,7 @@ class Phase2JournalService:
           Cr  PF Payable            (employee + employer PF, EDLI, admin charge)
           Cr  ESI Payable           (employee + employer ESI)
           Cr  PT Payable
+          Cr  Labour Welfare Fund Payable (both shares, in the months a State's Act counts)
           Cr  TDS Payable - Salary
 
         TWO DEBITS, because Schedule III Part II presents "Employee Benefits
@@ -1442,12 +1449,14 @@ class Phase2JournalService:
             esi_id         = acct(PL.ESI_PAYABLE)
             pt_id          = acct(PL.PT_PAYABLE)
             tds_sal_id     = acct(PL.TDS_PAYABLE_SALARY)
+            # Only in a month that carries the fund, for the loans account's reason above.
+            lwf_id = acct(PL.LWF_PAYABLE) if int(run.get("total_lwf_paise") or 0) > 0 else None
 
             lines = self._build_payroll_lines(
                 {
                     "salary_exp": salary_exp_id, "net": net_sal_id, "pf": pf_id,
                     "esi": esi_id, "pt": pt_id, "tds": tds_sal_id,
-                    "loans": loans_id,
+                    "loans": loans_id, "lwf": lwf_id,
                     "employer_contribution": employer_contribution_id,
                 },
                 run,

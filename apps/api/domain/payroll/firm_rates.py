@@ -15,13 +15,9 @@ maintaining them against notification cycles is a research desk this has no
 revenue to fund. So the CA records what they READ, once per firm, reused across
 every client of that firm.
 
-THE LABOUR WELFARE FUND BELONGS HERE AND IS NOT HERE YET, deliberately. It is
-refused for the same reason and by the same shape (lwf.py models no state at
-all), but PT already has payroll_slips.pt_paise, a ledger leg and a payslip
-line, so a recorded slab becomes a deduction the same day. LWF has none of
-those, so its table arrives WITH the slip column and the journal leg that make
-a recorded amount actually come out of somebody's pay — a screen that records
-figures nothing reads looks like the gap is closed and is not.
+THE LABOUR WELFARE FUND BELONGS HERE AND IS NOT HERE YET. The slip column, the
+ledger leg and the payslip line came with migration 947 for the two states whose
+Acts are held (lwf.py); a firm recording another state's amounts is POST-B-159.
 
 PROVENANCE IS THE PRECONDITION, NOT A NICETY
 

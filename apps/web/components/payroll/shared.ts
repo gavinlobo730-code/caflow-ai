@@ -58,6 +58,8 @@ export type Employee = {
   pt_local_body?: "greater_chennai" | "elsewhere" | null;
   pt_half_yearly_income_paise?: number | null;
   pt_half_yearly_income_fy?: string | null;
+  // POST-A-934, migration 947: why the State's Labour Welfare Fund Act leaves this employee out. Null = counted.
+  lwf_left_out_as?: string | null;
   gender?: string | null;
   // 'active' | 'resigned' | 'terminated' (payroll_employees.status). Absent on
   // rows created before the roster started returning it — treat as active.

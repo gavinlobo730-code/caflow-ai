@@ -114,6 +114,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("2002", "GST Output Tax Payable",       "Liability", "Current Liability"),  # %GST Output%
     # The outward half of the cess. Same reasoning as 1302, and the same
     # reason the name avoids "GST Output".
+    ("2011", "Labour Welfare Fund Payable",  "Liability", "Current Liability"),  # payroll_lwf_payable
     ("2010", "Compensation Cess Payable",    "Liability", "Current Liability"),  # gst_cess_output
     ("2003", "TDS Payable",                  "Liability", "Current Liability"),  # %TDS Payable%
     ("2004", "TDS Payable - Salary",         "Liability", "Current Liability"),  # %TDS Payable - Salary%

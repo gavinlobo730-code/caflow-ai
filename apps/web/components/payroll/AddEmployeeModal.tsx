@@ -41,6 +41,8 @@ import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payro
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { GreaterChennaiFields } from "@/components/payroll/GreaterChennaiFields";
+import { WelfareFundField } from "@/components/payroll/WelfareFundField";
+import { welfareFundFields } from "@/lib/payroll/welfareFund";
 import { chennaiFields, TAMIL_NADU, type ChennaiForm, type LocalBody } from "@/lib/payroll/greaterChennai";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
@@ -145,6 +147,7 @@ export function AddEmployeeModal({
     income: employee?.pt_half_yearly_income_paise == null ? "" : String(employee.pt_half_yearly_income_paise / 100),
     year: employee?.pt_half_yearly_income_fy ?? financialYearChoicesAround()[1],
   });
+  const [leftOut, setLeftOut] = useState(employee?.lwf_left_out_as ?? "");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   // All three dates are optional and every one of them moves money when blank: no date of birth means no age relief, no joining date
@@ -244,6 +247,7 @@ export function AddEmployeeModal({
         ...electionFields,
         ...fixedTermFields,
         ...chennaiSaid.fields,
+        ...welfareFundFields(form.pt_state, leftOut, employee),
         name: form.name,
         pan: form.pan.toUpperCase() || null,
         gender: form.gender || null,
@@ -448,6 +452,7 @@ export function AddEmployeeModal({
             </select>
           </div>
           {form.pt_state === TAMIL_NADU && <GreaterChennaiFields value={chennai} onChange={setChennai} />}
+          <WelfareFundField state={form.pt_state} value={leftOut} onChange={setLeftOut} />
           {/* The two statutory exceptions. Worded as the EXCEPTION (unticking
               is the unusual case) because both columns default true and both
               tests turn on a fact the master cannot hold: EPS on pay AT

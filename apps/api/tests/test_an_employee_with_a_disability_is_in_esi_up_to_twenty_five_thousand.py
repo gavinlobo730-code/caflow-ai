@@ -111,7 +111,7 @@ def test_it_is_said_once_a_contribution_period_and_not_of_a_month_before_the_cod
 def test_the_draft_and_the_release_both_ask_it():
     src = Path(payroll.__file__).read_text(encoding="utf-8")
     assert src.count("gaps.extend(_esi_higher_limit_gap(") == 2
-    assert '"esi_applicable, esi_disability_relief_from, person_with_disability")' in src, "the release reads the recorded fact"
+    assert '"esi_applicable, esi_disability_relief_from, person_with_disability, lwf_left_out_as")' in src, "the release reads the recorded fact"
 
 
 def test_a_one_off_payment_is_judged_against_the_persons_own_limit():

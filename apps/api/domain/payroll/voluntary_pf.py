@@ -149,7 +149,8 @@ def of_slip(choice: Optional[Choice], slip: dict, *, who: str, month: str, pf_ap
     if choice is None:
         return NOTHING
     gross, wages = int(slip.get("gross_paise") or 0), pf_wages_of(slip)
-    others = sum(int(slip.get(k) or 0) for k in ("pf_employee_paise", "esi_employee_paise", "pt_paise", "tds_paise", "loan_recovery_paise")) \
+    others = sum(int(slip.get(k) or 0) for k in ("pf_employee_paise", "esi_employee_paise", "pt_paise", "lwf_employee_paise", "tds_paise",
+                                               "loan_recovery_paise")) \
         - int(slip.get("pf_voluntary_paise") or 0)
     return work(choice, who=who, month=month, pf_applicable=pf_applicable, pf_wages_paise=wages, ceiling_paise=ceiling_paise,
                 statutory_rate_bps=statutory_rate_bps, on_actual_wages=bool(slip.get("pf_on_actual_wages")),

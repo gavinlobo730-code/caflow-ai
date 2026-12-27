@@ -65,6 +65,7 @@ type Note = { kind: "ok" | "warn" | "err"; text: string } | null;
 /** What a recorded payment is for. */
 function schemeName(r: Pick<Remittance, "scheme" | "state">): string {
   if (r.scheme === "esic") return "ESI";
+  if (r.scheme === "lwf") return `Labour Welfare Fund — ${r.state ?? ""}`;
   return r.scheme === "epf" ? "PF" : `Professional tax — ${r.state ?? ""}`;
 }
 
@@ -229,7 +230,7 @@ function RecordBack({ obligation, clientId, runId, payment = false, onDone, onEr
   return (
     <div className="mt-3 rounded-xl border border-ps-border bg-ps-bg p-3 space-y-2">
       <p className="text-2xs font-semibold text-ps-ink">
-        {payment ? "After you pay" : "After you file"}: record {payment ? obligation.payment_record_back : obligation.record_back}
+        {payment || obligation.payment_only ? "After you pay" : "After you file"}: record {payment ? obligation.payment_record_back : obligation.record_back}
       </p>
       {isEpf && options.length > 1 && (
         <p className="text-3xs text-ps-hint">
@@ -298,7 +299,7 @@ function RecordBack({ obligation, clientId, runId, payment = false, onDone, onEr
           {payment && " If the month was paid on more than one challan, enter their total and the day the last was paid."}
         </p>
       )}
-      {!payment && <label className="flex items-center gap-2 text-2xs text-ps-label">
+      {!payment && !obligation.payment_only && <label className="flex items-center gap-2 text-2xs text-ps-label">
         <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
         {isEpf ? "You have approved the return statement on the portal — which is what clears the month"
                : "The money has gone — this is paid, not just filed"}
@@ -594,7 +595,7 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
                         rounded-lg px-3 py-2 flex items-start gap-2">
             <Check size={12} className="mt-0.5 shrink-0" />
             <span>
-              Recorded as filed
+              Recorded as {o.payment_only ? "paid" : "filed"}
               {recorded.return_type ? ` — ${recorded.return_type} return` : ""}
               {recorded.return_file_id ? ` — Return File ID ${recorded.return_file_id}` : ""}
               {recorded.trrn ? ` — TRRN ${recorded.trrn}` : ""}

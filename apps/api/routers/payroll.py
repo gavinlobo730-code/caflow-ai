@@ -41,7 +41,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
+from services import lwf_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 from domain.payroll import voluntary_pf as voluntary_pf_domain
 
@@ -99,7 +99,7 @@ from domain.payroll.esic import build_esic_return
 from domain.payroll import esic_mapped_ips
 from domain.payroll import annexure2 as annexure2_domain
 from domain.payroll.annexure2 import build_annexure_ii
-from domain.payroll.lwf import classify_state as classify_lwf_state
+from domain.payroll import lwf as lwf_domain
 from domain.payroll.professional_tax import (
     classify_for_employee as classify_pt_for_employee,
 )
@@ -436,9 +436,9 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
     it out". _compute_pt cannot tell them apart, because it returns an int; this
     does, so the run can report it.
 
-    LWF is here for a blunter reason: this module does not deduct it anywhere,
-    so every employer who owes it has been shown a payslip that quietly omits a
-    statutory deduction.
+    The Labour Welfare Fund is here for every State that levies one and is not
+    worked out: Maharashtra and Karnataka are, and what a run cannot say of
+    those two is asked once a State, not once an employee (`lwf.gaps`).
     """
     gaps: list[str] = []
     if emp.get("pt_applicable"):
@@ -455,7 +455,7 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
         # bands covering every wage, not merely on rows existing.
         if pt.is_gap and state not in (pt_covered or set()):
             gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {pt.note}")
-    lwf = classify_lwf_state(emp.get("pt_state"))
+    lwf = lwf_domain.classify_state(emp.get("pt_state"))
     if lwf.is_gap:
         gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {lwf.note}")
     return gaps
@@ -3185,6 +3185,13 @@ def list_runs(
     return api_response(True, rows)
 
 
+def _with_the_fund(slip: dict, emp: dict, *, year: int, month: int, recorded: dict, gaps: list[str]) -> dict:
+    """The slip with the State's Labour Welfare Fund in it, in the months its Act counts; what has to be said of it goes to `gaps`."""
+    due = lwf_domain.of_employee(emp, year=year, month=month, registrations=recorded, wages_left_paise=slip["net_paise"] + slip["loan_recovery_paise"])
+    gaps.extend([due.note] if due.note else [])
+    return lwf_domain.on_the_slip(slip, due)
+
+
 def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              run_id: str) -> dict:
     """Compute every slip for `run_id` and store them, and stamp the run's totals.
@@ -3304,6 +3311,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     one_time_by_emp = _one_time_for(db, firm_id, client_id, month)
     client_pf = _client_pf(db, firm_id, client_id)
     chennai = greater_chennai_tax_service.positions(db, firm_id=firm_id, client_id=client_id, month=month, employees=emps)
+    lwf_recorded = lwf_service.registrations(db, firm_id, client_id)
 
     for emp in emps:
         # None means NOT ENTERED, and that is now recorded on the slip rather
@@ -3331,6 +3339,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              client_pf=client_pf,
                              other_employer=other_reported.get(str(emp["id"])),
                              chennai=chennai.get(str(emp["id"])))
+        # The State's Labour Welfare Fund, before the voluntary provident fund: that one is taken only out of what the law's own deductions leave.
+        slip = _with_the_fund(slip, emp, year=y, month=m, recorded=lwf_recorded, gaps=statutory_gaps)
         slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
                                                   fy=fy, pf_applicable=bool(emp.get("pf_applicable")), reduced=client_pf.reduced)
         statutory_gaps.extend(voluntary_said)
@@ -3363,6 +3373,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
 
     statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
     statutory_gaps.extend(greater_chennai_tax_service.gaps(chennai, emps, slips, month))
+    statutory_gaps.extend(lwf_domain.gaps(emps, year=y, month=m, registrations=lwf_recorded))
     statutory_gaps.extend(_wage_ceiling_gap(slips, {str(e["id"]): e for e in emps}, month))
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, client_pf.employer_pf_counted))
     statutory_gaps.extend(contribution_rate.gaps(slips, month, fy, client_pf.reduced))
@@ -3392,6 +3403,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         "total_pf_paise":    totals["pf"],
         "total_esi_paise":   totals["esi"],
         "total_pt_paise":    totals["pt"],
+        "total_lwf_paise":   sum(s["lwf_employee_paise"] + s["lwf_employer_paise"] for s in slips),
         "total_tds_paise":   totals["tds"],
         "total_loan_recovery_paise": totals["loan_recovery"],
         "total_edli_paise":     totals["edli"],
@@ -4127,7 +4139,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     emps = (db.table("payroll_employees")
             .select("id, name, joining_date, pt_applicable, pt_state, pt_local_body, pt_half_yearly_income_paise, pt_half_yearly_income_fy, "
                     "pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
-                    "esi_applicable, esi_disability_relief_from, person_with_disability")
+                    "esi_applicable, esi_disability_relief_from, person_with_disability, lwf_left_out_as")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
 
@@ -4163,7 +4175,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, gross_paise, perquisites_in_tds_estimate_paise, "
                                               "pf_employee_paise, pf_voluntary_paise, pf_on_actual_wages, one_time_pf_wages_paise, "
-                                              "pt_paise, tds_paise, loan_recovery_paise, lop_days, "
+                                              "pt_paise, tds_paise, loan_recovery_paise, lop_days, net_paise, lwf_employee_paise, lwf_employer_paise, "
                                               "attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
@@ -4174,6 +4186,9 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_built_in_pt_gaps(slips, by_id, on))
     gaps.extend(greater_chennai_tax_service.gaps(greater_chennai_tax_service.positions(
         db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, month))
+    fund = lwf_service.registrations(db, firm_id, client_id)
+    gaps.extend(lwf_domain.gaps(emps, year=on.year, month=on.month, registrations=fund))
+    gaps.extend(lwf_domain.stored_gaps(slips, by_id, year=on.year, month=on.month, registrations=fund))
     gaps.extend(_wage_ceiling_gap(slips, by_id, month))
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, client_pf.employer_pf_counted))
     gaps.extend(contribution_rate.gaps(slips, month, _fy_for_month(month), client_pf.reduced))
@@ -7520,13 +7535,13 @@ def list_remittances(
 
 def _obligation_closer(remittance: dict):
     """The module that closes the calendar's month for this remittance: ESI's, provident fund's, or professional tax's, which asks one state's month."""
-    from services import epf_payment_closes_obligation, esi_deposit_closes_obligation, pt_payment_closes_obligation
+    from services import epf_payment_closes_obligation, esi_deposit_closes_obligation, lwf_payment_closes_obligation, pt_payment_closes_obligation
     return {remittances.PROFESSIONAL_TAX: pt_payment_closes_obligation,
-            remittances.EPF: epf_payment_closes_obligation}.get(remittance.get("scheme"), esi_deposit_closes_obligation)
+            remittances.EPF: epf_payment_closes_obligation, remittances.LWF: lwf_payment_closes_obligation}.get(remittance.get("scheme"), esi_deposit_closes_obligation)
 
 
 def _close_the_deposit_obligation(db, current_user: dict, client_id: str, remittance: dict) -> list[dict]:
-    """Close the wage month's ESI, EPF or professional tax obligation when the remittance just recorded paid it on time and in full, and say
+    """Close the wage month's ESI, EPF, professional tax or Labour Welfare Fund obligation when the remittance just recorded paid it on time and in full, and say
     what became of it (POST-A-267, POST-A-894). NEVER FAILS THE RECORDING: the remittance is stored. Whatever stops the obligation closing comes
     back in the answer for the screen to show and goes to the error reporter."""
     from core.observability import capture_soft_failure
@@ -7549,7 +7564,7 @@ def _close_the_deposit_obligation(db, current_user: dict, client_id: str, remitt
 
 
 def _calendar_note_after_retraction(db, firm_id: str, client_id: str, row: Optional[dict]) -> Optional[str]:
-    """Say that a retraction leaves a closed ESI, EPF or professional tax obligation closed (reopening is its own door, with a reason). NEVER FAILS
+    """Say that a retraction leaves a closed ESI, EPF, professional tax or Labour Welfare Fund obligation closed (reopening is its own door, with a reason). NEVER FAILS
     THE RETRACTION: the sentence is a courtesy and the entry is already gone."""
     if not row:
         return None
@@ -8044,6 +8059,22 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
     return src, months, deductor
 
 
+def _fund_obligations(db, firm_id: str, client_id: str, month: str, slips: list[dict], by_id: dict, recorded: list[dict]) -> list:
+    """The Labour Welfare Fund's panels, a State each, for a month whose payslips carry it."""
+    shares: dict[str, tuple[int, int, int]] = {}
+    for slip in slips:
+        mine = (int(slip.get("lwf_employee_paise") or 0), int(slip.get("lwf_employer_paise") or 0))
+        state = str((by_id.get(slip.get("employee_id")) or {}).get("pt_state") or "").strip().upper()
+        if any(mine):
+            people, employees, employer = shares.get(state, (0, 0, 0))
+            shares[state] = (people + 1, employees + mine[0], employer + mine[1])
+    if not shares:
+        return []
+    return handoff_domain.labour_welfare_fund_obligations(
+        wage_month=month, shares=shares, numbers={s: r.number for s, r in lwf_service.registrations(db, firm_id, client_id).items()},
+        recorded_by_state={str(r.get("state") or "").strip().upper(): r for r in recorded if r.get("scheme") == remittances.LWF})
+
+
 @router.get("/runs/{run_id}/handoff")
 def run_handoff(
     run_id: str,
@@ -8216,7 +8247,7 @@ def run_handoff(
         registrations=pt_registrations,
         recorded_by_state=pt_recorded,
         greater_chennai=(chennai_heads, chennai_paise),
-    )
+    ) + _fund_obligations(db, firm_id, client_id, month, slips, by_id, recorded)
 
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="export", what="the hand-off pack of a run",
@@ -9857,7 +9888,8 @@ def preview_settlement(
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, _ = _compose_settlement(emp, body, client_pf)
+    s, grat, leaving = _compose_settlement(emp, body, client_pf)
+    s.gaps.extend(lwf_domain.of_a_leaver(emp, leaving=leaving, registrations=lwf_service.registrations(db, current_user["firm_id"], body.client_id)))
     payload = _settlement_payload(employee_id, emp, s, grat, body)
     payload["disclaimer"] = ("CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing "
                              "here is written, paid or filed.")
@@ -9932,6 +9964,7 @@ def record_settlement(
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
     s, grat, leaving = _compose_settlement(emp, body, client_pf)
+    s.gaps.extend(lwf_domain.of_a_leaver(emp, leaving=leaving, registrations=lwf_service.registrations(db, current_user["firm_id"], body.client_id)))
 
     if s.problems:
         raise HTTPException(status_code=409, detail={"problems": s.problems})

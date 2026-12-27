@@ -69,10 +69,13 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
+_FUND = "migration 947 (POST-A-934): the Labour Welfare Fund on the payslip, the run and the employee"
 _BROUGHT_IN = "migration 946 (POST-B-175): the id and the tax a document brought in from Tally had there, and the ledgers its tax was in"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
+    ("payroll_employees", "lwf_left_out_as"): _FUND, ("payroll_slips", "lwf_employee_paise"): _FUND, ("payroll_slips", "lwf_employer_paise"): _FUND,
+    ("payroll_runs", "total_lwf_paise"): _FUND,
     ("payroll_employees", "pt_local_body"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
     ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
     ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",

@@ -37,6 +37,7 @@ client_gst_registrations
 client_gst_turnover
 client_health_overrides
 client_lifecycle_events
+client_lwf_registrations
 client_payroll_settings
 client_period_metrics
 client_portal_sessions

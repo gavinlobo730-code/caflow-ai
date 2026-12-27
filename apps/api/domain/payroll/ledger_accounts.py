@@ -43,7 +43,7 @@ SALARIES_EXPENSE = PayrollLedger("payroll_salaries_expense", "Salaries Expense",
                                  "salaries and wages (the gross pay debited on a payroll accrual)")
 EMPLOYER_CONTRIBUTION = PayrollLedger("payroll_employer_contribution", "Contribution to Provident and Other Funds", "5016",
                                       "%Contribution to Provident%",
-                                      "the employer's PF, EDLI, EPF administration charge and ESI")
+                                      "the employer's PF, EDLI, EPF administration charge, ESI and Labour Welfare Fund")
 NET_SALARY_PAYABLE = PayrollLedger("payroll_net_salary_payable", "Net Salary Payable", "2008", "%Net Salary Payable%",
                                    "net pay owed to employees")
 PF_PAYABLE = PayrollLedger("payroll_pf_payable", "PF Payable", "2005", "%PF Payable%",
@@ -52,18 +52,20 @@ ESI_PAYABLE = PayrollLedger("payroll_esi_payable", "ESI Payable", "2006", "%ESI 
                             "ESI contributions owed to the ESIC")
 PT_PAYABLE = PayrollLedger("payroll_pt_payable", "PT Payable", "2007", "%PT Payable%",
                            "professional tax deducted and not yet paid")
+LWF_PAYABLE = PayrollLedger("payroll_lwf_payable", "Labour Welfare Fund Payable", "2011", "%Labour Welfare Fund Payable%",
+                            "Labour Welfare Fund contributions owed to a State's Labour Welfare Board")
 TDS_PAYABLE_SALARY = PayrollLedger("payroll_tds_payable_salary", "TDS Payable - Salary", "2004", "%TDS Payable - Salary%",
                                    "tax deducted from salary and not yet deposited")
 EMPLOYEE_LOANS = PayrollLedger("payroll_employee_loans", "Employee Loans & Advances", "1240", "%Employee Loans%",
                                "loans and advances given to employees and recovered from pay")
 
 ALL: tuple[PayrollLedger, ...] = (SALARIES_EXPENSE, EMPLOYER_CONTRIBUTION, NET_SALARY_PAYABLE, PF_PAYABLE, ESI_PAYABLE,
-                                  PT_PAYABLE, TDS_PAYABLE_SALARY, EMPLOYEE_LOANS)
+                                  PT_PAYABLE, LWF_PAYABLE, TDS_PAYABLE_SALARY, EMPLOYEE_LOANS)
 BY_KEY: Mapping[str, PayrollLedger] = {ledger.key: ledger for ledger in ALL}
 BY_CODE: Mapping[str, PayrollLedger] = {ledger.code: ledger for ledger in ALL}
 
 #: The statutory dues among them: the year-end TDS-and-statutory schedule tab lists these whatever they are called.
-STATUTORY_LIABILITY_KEYS = frozenset({NET_SALARY_PAYABLE.key, PF_PAYABLE.key, ESI_PAYABLE.key, PT_PAYABLE.key,
+STATUTORY_LIABILITY_KEYS = frozenset({NET_SALARY_PAYABLE.key, PF_PAYABLE.key, ESI_PAYABLE.key, PT_PAYABLE.key, LWF_PAYABLE.key,
                                       TDS_PAYABLE_SALARY.key})
 
 #: How a resolution was made, carried on the answer so a screen can say it.

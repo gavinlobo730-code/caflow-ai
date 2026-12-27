@@ -396,6 +396,18 @@ export async function openDisbursement(env) {
   await page.locator("#disburse-date").waitFor();
 }
 
+/** The client's payroll Setup tab with the Labour Welfare Fund answered "Yes" for Maharashtra, so only the day it began is left. */
+export async function openWelfareFund(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve"] } }) });
+  const states = [{ state: "MH", name: "Maharashtra", act: "Bombay Labour Welfare Fund Act 1953", owed: "Owed twice a year.", reaches: "an establishment the Act reaches",
+    leaves_out: [], staff: 2, recorded: null }];
+  stub.route({ method: "GET", re: /payroll\/labour-welfare-fund\?/, reply: () => ok({ states }) });
+  stub.route({ method: "PUT", re: /payroll\/labour-welfare-fund$/, reply: () => ok({ states }) });
+  await page.goto(env.at("/payroll/?tab=setup"), { waitUntil: "networkidle" });
+  await page.getByLabel(/^Is this client an establishment the Act reaches/).selectOption("yes");
+}
+
 /** The Opening Balances tab with the "Add a document" drawer open on a customer, a number and an amount, so only the dates are left. */
 async function openOpeningDocument(env) {
   const { page, stub } = env;
@@ -2364,6 +2376,14 @@ const EDITORS = [
       { box: (p) => p.locator("#recorded-rate-until"), label: "Until", key: "effective_to", full: "31/03/2026", iso: "2026-03-31" },
     ],
     save: (p) => p.getByRole("button", { name: "Record rate", exact: true }), write: /firm-hsn-rate-history\/$/,
+  },
+  // POST-A-934: when the Labour Welfare Fund Act began to reach the client.
+  {
+    id: "welfare-fund-since", title: "A client's Payroll > Setup > Labour Welfare Fund: since when the Act reaches them", open: openWelfareFund,
+    fields: [
+      { box: (p) => p.getByLabel("Since (blank if from the start), Maharashtra", { exact: true }), label: "Since", key: "since", full: "01/04/2026", iso: "2026-04-01" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save the answer", exact: true }), write: /payroll\/labour-welfare-fund$/,
   },
   // POST-B-009: the data-protection registers.
   {

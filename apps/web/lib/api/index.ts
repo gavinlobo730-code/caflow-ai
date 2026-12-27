@@ -1281,7 +1281,7 @@ export type HandoffArtefact = {
   endpoint: string | null; why_not: string | null;
 };
 export type HandoffObligation = {
-  scheme: "epf" | "esic" | "professional_tax";
+  scheme: "epf" | "esic" | "professional_tax" | "lwf";
   key: string;
   title: string;
   authority: string;
@@ -1301,6 +1301,8 @@ export type HandoffObligation = {
   blocking: string[];
   warnings: string[];
   record_back: string | null;
+  /** The only thing to record is a payment: there is no return beside it. Absent from an older server. */
+  payment_only?: boolean;
   /** where the acknowledgement is one of a fixed set — EPFO's return types,
    *  which the server decides from what has already been filed. The form
    *  defaults to the first, so a month that needs a Supplementary does not get
@@ -1342,7 +1344,7 @@ export type RemittanceCandidate = {
 
 export type Remittance = {
   id: string;
-  scheme: "esic" | "professional_tax" | "epf";
+  scheme: "esic" | "professional_tax" | "epf" | "lwf";
   wage_month: string;
   state: string | null;
   contribution_period: string | null;
@@ -8200,6 +8202,10 @@ export const api = {
     pfRate: (clientId: string) => request<ApiResp<PfRate>>(`/api/payroll/pf-rate?client_id=${encodeURIComponent(clientId)}`),
     savePfRate: (body: { client_id: string; kind: string | null; first_month: string | null; last_month: string | null }) =>
       request<ApiResp<PfRate>>("/api/payroll/pf-rate", { method: "PUT", body: JSON.stringify(body) }),
+    /** Whether the Labour Welfare Fund Act of each State held reaches the client (POST-A-934). */
+    labourWelfareFund: (clientId: string) => request<ApiResp<LwfAnswer>>(`/api/payroll/labour-welfare-fund?client_id=${encodeURIComponent(clientId)}`),
+    saveLabourWelfareFund: (body: { client_id: string; state: string; reached: boolean; since: string | null; number: string | null }) =>
+      request<ApiResp<LwfAnswer>>("/api/payroll/labour-welfare-fund", { method: "PUT", body: JSON.stringify(body) }),
     updateRunStatus: (runId: string, status: string) =>
       request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
     finalizeRun: (runId: string) =>
@@ -8379,7 +8385,7 @@ export const api = {
      *  adding a row: filing the return and paying the challan are two entries
      *  about one remittance. */
     recordRemittance: (clientId: string, body: {
-      scheme: "esic" | "professional_tax" | "epf"; wage_month: string;
+      scheme: "esic" | "professional_tax" | "epf" | "lwf"; wage_month: string;
       state?: string | null; status?: "submitted" | "paid";
       submitted_on?: string | null; paid_on?: string | null;
       challan_number?: string | null; challan_date?: string | null;
@@ -11961,6 +11967,16 @@ export interface WageDefinition {
   readings: { value: boolean; label: string; source: string }[];
   note: string;
 }
+
+/** GET /api/payroll/labour-welfare-fund: each State held in the server's own words, and what was answered for the client. */
+export type LwfState = {
+  state: string; name: string; act: string; owed: string; reaches: string;
+  leaves_out: { value: string; label: string }[];
+  /** How many of the client's active employees work there. */
+  staff: number;
+  recorded: { reached: boolean; since: string | null; number: string } | null;
+};
+export type LwfAnswer = { states: LwfState[] };
 
 /** Which of the employers left at 10% a client was recorded as, if any. The list and every sentence are the server's. */
 export interface PfRate {

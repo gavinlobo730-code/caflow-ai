@@ -205,7 +205,11 @@ def test_the_standard_chart_carries_every_payroll_ledger_under_its_canonical_nam
 def test_the_migrations_list_is_the_vocabulary():
     sql = (_API / "migrations" / "640_payroll_ledger_accounts_carry_a_key.sql").read_text()
     pairs = set(re.findall(r"\('(payroll_[a-z_]+)',\s*'([^']+)'\)", sql))
-    assert pairs == {(l.key, l.pattern) for l in L.ALL}
+    # The Labour Welfare Fund's ledger came later, with its key on it from the start (migration 947).
+    later = {(L.LWF_PAYABLE.key, L.LWF_PAYABLE.pattern)}
+    assert pairs == {(l.key, l.pattern) for l in L.ALL} - later
+    since = (_API / "migrations" / "947_the_labour_welfare_fund_is_taken_from_pay_in_maharashtra_and_karnataka.sql").read_text()
+    assert all(key in since and pattern in since for key, pattern in later)
 
 
 def test_every_payroll_key_is_on_the_year_end_statutory_tab_or_is_an_expense_or_asset():
