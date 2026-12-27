@@ -41,7 +41,7 @@ function show(step) {
   openMenu(false);
 }
 
-// ── the frame (POST-A-679): the side menu of the page's four parts, a drawer below 1024px ─────────────────────────────
+// ── the frame (POST-A-679): the side menu of the site's four parts, a drawer below 1024px ─────────────────────────────
 // Below 1024px the menu sits off the window until the Menu button opens it, and is inert while it does, so the keyboard
 // does not walk through links nobody can see. A link, the shade behind it or Escape closes it.
 const NARROW = window.matchMedia("(max-width: 1023.98px)");
@@ -56,42 +56,63 @@ function openMenu(open) {
   if (open) side.querySelector("a").focus();
 }
 
-// The entry of the part in view is marked, read off where the four headings are, so the mark follows the scroll: the
-// last heading that has reached the top of the page, under the bar. A part chosen in the menu stays marked while its heading is in the
-// window, because a page too short to bring that heading to the top would otherwise mark its neighbour.
-let chosen = null;
+// ── one part at a time (POST-A-923, the owner, 27-12-2026 IST) ────────────────────────────────────────────────────────
+// The address says which part is open: #part-platform, #part-firms, #part-purges, #part-activity, or #firm-<id> for one
+// firm's people. An address that names none of them, and none at all, is the first part. The opened part's heading takes the
+// keyboard, so a screen reader says where it is and Tab goes on from there; the browser's Back and Forward are the address
+// changing, so they need nothing of their own.
+let firmsById = new Map();
+let peopleAsked = 0; // the people list asked for last, so an answer that comes after another firm was opened is dropped
 
-function markPartInView() {
-  const links = [...$("side").querySelectorAll("a[data-part]")];
-  let current = links[0];
-  for (const a of links) {
-    const heading = $(a.dataset.part);
-    if (heading && heading.getBoundingClientRect().top <= 140) current = a;
+function pageInAddress() {
+  let name = "";
+  try { name = decodeURIComponent(window.location.hash.slice(1)); } catch { name = ""; }
+  if (name.startsWith("firm-")) {
+    const firm = firmsById.get(name.slice("firm-".length));
+    return firm ? { page: "firm", entry: "part-firms", firm } : { page: "part-firms", entry: "part-firms" };
   }
-  if (chosen) {
-    const top = $(chosen.dataset.part).getBoundingClientRect().top;
-    if (top >= 0 && top < window.innerHeight) current = chosen; else chosen = null;
+  const known = [...$("side").querySelectorAll("a[data-part]")].some((a) => a.dataset.part === name);
+  const part = known ? name : "part-platform";
+  return { page: part, entry: part };
+}
+
+/** Show the part the address names, and nothing else of the console. */
+async function openPage() {
+  if (!session || $("console").hidden) return;
+  const { page, entry, firm } = pageInAddress();
+  for (const section of $("console").querySelectorAll("section[data-page]")) section.hidden = section.dataset.page !== page;
+  for (const a of $("side").querySelectorAll("a[data-part]")) {
+    if (a.dataset.part === entry) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
-  for (const a of links) {
-    if (a === current) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+  const asked = ++peopleAsked;
+  if (firm) {
+    $("people-title").textContent = `People in ${firm.name}`;
+    $("people-rows").replaceChildren();
   }
+  const heading = $(firm ? "people-title" : page);
+  document.title = `${heading.textContent} · Platform administration`;
+  window.scrollTo(0, 0);
+  heading.focus({ preventScroll: true });
+  if (firm) await readPeople(firm, asked);
 }
 
 function frame() {
   $("menu-button").addEventListener("click", () => openMenu(!$("side").classList.contains("open")));
   $("side-backdrop").addEventListener("click", () => openMenu(false));
   for (const a of $("side").querySelectorAll("a")) {
-    a.addEventListener("click", () => { chosen = a; openMenu(false); requestAnimationFrame(markPartInView); });
+    // Pressing the entry of the part already open changes no address, so it is opened here: the keyboard goes back to its top.
+    a.addEventListener("click", () => { openMenu(false); if (a.hash === window.location.hash) opened(); });
   }
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && $("side").classList.contains("open")) { openMenu(false); $("menu-button").focus(); }
   });
   NARROW.addEventListener("change", () => openMenu(false));
-  let queued = false;
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; markPartInView(); }); } };
-  window.addEventListener("scroll", queue, { passive: true });
-  window.addEventListener("resize", queue);
-  markPartInView();
+  // A message belongs to the part it was said on, so moving to another part clears it.
+  const opened = () => {
+    say(""); fail("");
+    openPage().catch((e) => { if (e.message !== "signed out") fail(e.message); });
+  };
+  window.addEventListener("hashchange", opened);
 }
 
 // ── a phone's keyboard (the owner's phone check, 11-12-2026 IST) ───────────────────────────────────────────────────────
@@ -232,6 +253,7 @@ async function load() {
     card.append(dt, dd);
     dl.append(card);
   }
+  firmsById = new Map((firms || []).map((f) => [String(f.id), f]));
   const body = $("firms");
   body.replaceChildren();
   for (const f of firms || []) {
@@ -247,12 +269,19 @@ async function load() {
       b.addEventListener("click", () => run(b, () => fn(f)));
       actions.appendChild(b);
     };
-    button("People", showPeople);
+    button("People", openFirm);
     if (f.status === "active") button("Suspend", suspend);
     if (f.status === "suspended") button("Reopen", reopen);
     if (f.status !== "deleted") button("Delete", softDelete);
-    // A firm whose permanent delete is already asked for is confirmed or cancelled in the list below, not asked for again.
+    // A firm whose permanent delete is already asked for is confirmed or cancelled under Permanent deletes, not asked for again,
+    // and its row says so, because that list is on a page of its own.
     if (!asked.has(f.id)) button("Delete permanently", purge);
+    else {
+      const link = document.createElement("a");
+      link.href = "#part-purges";
+      link.textContent = "Permanent delete asked for";
+      actions.appendChild(link);
+    }
     body.appendChild(row);
   }
   labelCells(body);
@@ -286,6 +315,9 @@ async function load() {
     purgeRows.appendChild(row);
   }
   labelCells(purgeRows);
+  // The count stands beside the menu entry, so an open delete is seen from every part.
+  $("purges-count").textContent = open.length ? String(open.length) : "";
+  $("purges-count").hidden = open.length === 0;
   $("purges-empty").hidden = open.length > 0;
   $("purges").closest(".table-card").hidden = open.length === 0;
   refreshWhileUnderWay(open.some((w) => w.under_way || w.status === "scheduled"));
@@ -315,9 +347,11 @@ async function run(button, fn) {
   finally { button.disabled = false; }
 }
 
-async function showPeople(f) {
+function openFirm(f) { window.location.hash = `firm-${encodeURIComponent(f.id)}`; }
+
+async function readPeople(f, asked) {
   const people = await api(`/api/platform/firms/${encodeURIComponent(f.id)}/users`);
-  $("people-title").textContent = `People in ${f.name}`;
+  if (asked !== peopleAsked) return;
   const rows = $("people-rows");
   rows.replaceChildren();
   for (const p of people || []) {
@@ -326,9 +360,6 @@ async function showPeople(f) {
     rows.appendChild(row);
   }
   labelCells(rows);
-  $("people").hidden = false;
-  $("people").scrollIntoView({ block: "start", behavior: "smooth" });
-  $("people-title").focus({ preventScroll: true });
 }
 
 function confirmAction({ title, text, go, reason = false, typedName = null, danger = false }) {
@@ -398,7 +429,7 @@ async function purge(f) {
       + "then are the firm and all of its data removed, which cannot be undone. The database has no daily backup." });
   const made = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/purge-requests`,
     { method: "POST", body: { firm_name: answer.name } }));
-  say(`The permanent delete of ${f.name} is asked for. It can be confirmed from ${made && made.wipe_after_words ? made.wipe_after_words : "24 hours from now"}, and cancelled before then.`);
+  say(`The permanent delete of ${f.name} is asked for. It can be confirmed from ${made && made.wipe_after_words ? made.wipe_after_words : "24 hours from now"}, and cancelled before then, under Permanent deletes.`);
   await load();
 }
 
@@ -411,7 +442,6 @@ async function confirmPurge(w) {
     { method: "POST", body: { firm_name: answer.name } }));
   const at = out && out.erase_after_words ? out.erase_after_words : "in thirty minutes";
   say(`The permanent delete of ${w.firm_name} is confirmed and begins at ${at}. Its people have been told; it can be cancelled until then.`);
-  $("people").hidden = true;
   await load();
 }
 
@@ -471,8 +501,12 @@ function signOut(reason) {
   const token = session && session.token;
   session = null;
   clearTimeout(idleTimer);
-  for (const id of ["firms", "people-rows", "activity", "stats"]) $(id).replaceChildren();
-  $("people").hidden = true;
+  for (const id of ["firms", "people-rows", "purges", "activity", "stats"]) $(id).replaceChildren();
+  $("people-title").textContent = "";
+  $("purges-count").hidden = true;
+  firmsById = new Map();
+  peopleAsked += 1;
+  document.title = "Platform administration";
   // scope=local: only this session ends, so an account that is also used elsewhere is not signed out there.
   if (token) auth("/logout?scope=local", { method: "POST", token }).catch(() => {});
   show("step-password");
@@ -533,7 +567,10 @@ function start() {
       $("enrol-secret").textContent = "";
       show("console");
       touch();
+      await openPage();
       await load();
+      // An address that names a firm can be answered only once the firms are read.
+      if (pageInAddress().firm) await openPage();
     } catch (e) {
       if (e.message !== "signed out") fail(e.message);
     } finally {

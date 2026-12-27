@@ -14,7 +14,6 @@
 /* A part marked hidden stays hidden. `label { display: grid }` below outranked the browser's own rule for the attribute, so
    the suspend box showed a firm-name box and the permanent-delete box a reason box that nothing read (POST-B-280). */
 [hidden] { display: none !important; }
-html { scroll-padding-top: 64px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 
 /* The navy bar. White on #182350 is 14.6:1; the sign-in address is brand-light, 9.8:1. */
@@ -28,21 +27,28 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 syst
 .bar-button:focus-visible, .side a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #sign-out { flex-shrink: 0; }
 
-/* The side menu: the page's four parts. The part in view is a white pill with a gold dot, as in the product. */
+/* The side menu: the site's four parts. The open one is a white pill with a gold dot, as in the product. */
 .frame { display: flex; align-items: flex-start; }
 .side { position: sticky; top: 56px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; width: 246px; height: calc(100vh - 56px); padding: 16px 12px; background: var(--brand); border-top: 1px solid rgba(175, 210, 250, 0.18); }
 .side-title { margin: 0 8px 12px; color: #fff; font-size: 14px; font-weight: 700; }
 .side-title span { display: block; color: var(--brand-light); font-size: 12px; font-weight: 400; }
 .side a { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; color: rgba(255, 255, 255, 0.8); font-size: 14px; text-decoration: none; }
 .side a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-.side a[aria-current="location"] { background: #fff; color: var(--brand); font-weight: 600; }
-.side a[aria-current="location"]::after { content: ""; width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--gold); }
+.side a[aria-current="page"] { background: #fff; color: var(--brand); font-weight: 600; }
+.side a[aria-current="page"]::after { content: ""; width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--gold); }
+/* How many permanent deletes are open, beside their entry. */
+.count { padding: 0 7px; border: 1px solid var(--attention-border); border-radius: 999px; background: var(--attention-surface); color: var(--attention); font-size: 12px; font-weight: 700; }
 .backdrop { display: none; }
 
 main { flex: 1; min-width: 0; max-width: 1180px; padding: 4px 24px 40px; }
 h2 { margin: 28px 0 10px; color: var(--ink); font-size: 17px; }
-#console > h2:first-child { font-size: 24px; margin-top: 20px; }
-h3 { color: var(--ink); font-size: 15px; }
+#console h2 { font-size: 24px; margin-top: 20px; }
+/* The heading takes the keyboard when its part opens. It is not a control, so it wears no ring. */
+#console h2:focus { outline: none; }
+main a { color: var(--brand); }
+main a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.back { margin: 16px 0 0; font-size: 14px; }
+.back + h2 { margin-top: 6px; }
 .hint { color: var(--label); }
 #notice { color: var(--ok); min-height: 1.5em; }
 #error, #confirm-error { color: var(--danger); min-height: 1.5em; }
@@ -80,6 +86,7 @@ button.danger:hover { background: var(--danger-surface); }
 button[type="submit"].danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 button[type="submit"].danger:hover { filter: brightness(0.9); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+td button + a { margin-left: 8px; }
 
 /* The platform counts are cards. */
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin: 0; }
@@ -149,6 +156,7 @@ menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
   tbody td:has(button) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   tbody td:has(button)::before { content: none; }
   tbody td button { min-height: 40px; margin: 0; width: 100%; }
+  tbody td button + a { margin: 0; align-self: center; }
   tbody td[data-label="Email"], tbody td[data-label="By"], tbody td[data-label="Asked by"] { grid-column: 1 / -1; overflow-wrap: break-word; }
   dialog { max-width: calc(100vw - 32px); }
   #step-password, #step-code { margin: 16px 0; padding: 18px; }
