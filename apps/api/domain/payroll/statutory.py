@@ -377,7 +377,7 @@ def admin_charge_caveat(wage_month: str | None) -> str | None:
     having no contributory member and five hundred rupees per month per establishment for other establishments", under paragraphs
     30 and 39 of the 1952 Scheme, since superseded. The 2026 Scheme superseded that Scheme on 29-06-2026 saving only "things done", and its paragraphs
     28(2) and 29(1) leave the percentage to the Central Government; no notification under paragraph 29(1) has been read (the Gazette
-    of India Extraordinary No. 3447 of 01-07-2026 is a lead that could not be opened). No source settles whether the 2018 figures
+    of India Extraordinary No. 3447 of 01-07-2026, opened on 27-12-2026, fixes the contribution rate and not the charge). No source settles whether the 2018 figures
     still apply, so the run keeps computing them and the PF hand-off says so beside the figure, where the CA compares it with the
     challan the portal raises. June 2026 is named because the supersession falls inside it. From September 2026 EPFO's own FAQs give the
     same figures (`ADMIN_CHARGE_STATED_FROM`), so nothing is said.

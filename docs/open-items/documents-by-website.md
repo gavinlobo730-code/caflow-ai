@@ -23,7 +23,7 @@ once, with no limit of five uploads.
 |---|---:|---:|
 | Your own files (not a website) | 8 |  |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 7 |  |
-| EPFO: epfo.gov.in | 3 |  |
+| EPFO: epfo.gov.in | 2 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
 | CBIC: cbic.gov.in | 1 |  |
@@ -35,7 +35,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **27** |  |
+| **All** | **26** |  |
 
 ## Your own files (not a website) (8)
 
@@ -66,15 +66,14 @@ Each state's own commercial-tax or labour department site. Maharashtra, Karnatak
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
-## EPFO: epfo.gov.in (3)
+## EPFO: epfo.gov.in (2)
 
 The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
-|  | Two documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
-|  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
+|  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
 
 ## ESIC: esic.gov.in (2)
 
