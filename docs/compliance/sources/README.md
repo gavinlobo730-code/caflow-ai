@@ -954,6 +954,9 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.
 - `income-tax/faqs-on-permanent-account-number.txt`: how a PAN is made up; its four digits run from 0001 to 9999.
 - `income-tax/cbdt-circular-09-2025-inoperative-pan-relief.txt`: no liability at the higher rate where the PAN is made operative in time.
+- `income-tax/finance-bill-2019-interim.txt`, `taxation-laws-amendment-act-46-of-2019.txt`, `taxation-and-other-laws-act-38-of-2020.txt`, `taxation-laws-amendment-act-34-of-2021.txt` and
+  `budget-speech-2025-26-tds-on-rent.txt`, fetched by Claude on 27-12-2026 (IST): rent bore no deduction up to Rs 2,40,000 a year until 31-03-2025, and none of the four
+  touches the first proviso to section 44AB.
 - `income-tax/form-121-faqs-2026-04-23.txt`, brought by the owner on 27-12-2026 (IST): who may give a Form 121. For anybody but a resident of sixty or more, the limit is on the
   AGGREGATE of the incomes it covers; which regime's limit is meant is not said.
 - `income-tax/cpc-tds-notification-01-2026-form-121-number.txt`: the number of a Form 121 declaration. The scan's text layer prints the leading D as a

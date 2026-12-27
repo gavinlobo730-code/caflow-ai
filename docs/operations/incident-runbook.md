@@ -168,18 +168,16 @@ What lives where, as the repository records it. **Never write a value into this 
 `anon` and `service_role` keys are deprecated "in early 2027" and names their replacements: a publishable key
 and secret keys (both are short strings, not the long `eyJ` kind), created in Settings, API Keys, which work beside the old
 ones until those are switched off there. **This product takes either kind in the same settings** since 26 December 2026
-(`apps/api/core/supabase_keys.py`); it has not yet been run on a real new key. What the move takes is below the steps.
+(`apps/api/core/supabase_keys.py`), and has run on the new ones since then; the old kind was switched off on 27 December 2026. What the move takes is below the steps.
 
 **The service-role key, step by step** (the Supabase steps read in its documentation on 26-12-2026, never run):
 
 1. Declare SEV1. Write down **what** was exposed (the key alone? a whole `.env` file with others?) and **since
    when**. Anything else in the same place is exposed too, and gets this section as well.
-2. Decide the order. **Replace first** is minutes of exposure and no outage, if the project allows two
-   secret keys at once. **Revoke first** ends the exposure at once and takes the API down until step 4; for a key
-   that bypasses row-level security that is a defensible choice, and it is the owner's call. Which key system
-   this project uses (the older `service_role` JWT, tied to the JWT secret, or the newer secret keys that can be
-   created and revoked one by one): [FILL IN]. **Rotating the older kind means rotating the JWT secret, which
-   changes the anon key too and signs every user out.**
+2. **Replace first**, then revoke (decided 27-12-2026): this project uses the newer secret keys since that day, which
+   are created and revoked one by one, so the new one can be live before the old one goes: minutes of exposure and no
+   outage. Where the key is being used by somebody else as you read this, revoke first and accept that the API is down
+   until step 4. Nobody is signed out either way. (The older `service_role` JWT was tied to the JWT secret; it is off.)
 3. Create the replacement in Supabase (Settings, API Keys).
 4. Put it in Render (`SUPABASE_SERVICE_ROLE_KEY`: the service, Environment, change it, **Save and deploy**).
    **Save only** leaves the old key running until the next deploy.
