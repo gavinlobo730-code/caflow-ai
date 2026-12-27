@@ -74,7 +74,7 @@ def paise(text: str) -> int:
         return 0
     m = re.fullmatch(r"(-?)(?:[^\d.\-()]|\.(?=\D))*(-?)([\d,]*\.?\d*)\s*([^\d()]*)", said)
     digits = m.group(3).replace(",", "") if m else ""
-    if not digits or digits == ".":
+    if m is None or not digits or digits == ".":
         raise UnreadableExport(f"The amount {text.strip()!r} in this file could not be read, so nothing was taken from it.")
     amount = int((Decimal(digits) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
     return -amount if m.group(1) or m.group(2) or m.group(4).strip().lower().startswith("dr") else amount
@@ -88,7 +88,7 @@ def day(text: str) -> Optional[str]:
     try:
         return date(int(said[:4]), int(said[4:6]), int(said[6:])).isoformat()
     except ValueError:
-        return None
+        return None      # eight digits that are no calendar day (20250231) are not a day, which is what this answers for anything else that is not one
 
 
 # ── what a ledger says about a party ──────────────────────────────────────────────────────────────────────
@@ -192,12 +192,13 @@ def _pieces(text: str) -> Iterator[ET.Element]:
     """Each group, ledger and voucher of the file in turn, emptied once the caller has taken it."""
     if "<!ENTITY" in text:
         raise UnreadableExport("This file defines XML entities, which no Tally export does, so it was not read.")
-    parser = ET.XMLPullParser(events=("end",))
+    parser: ET.XMLPullParser = ET.XMLPullParser(events=("end",))
     try:
         for at in range(0, len(text), _CHUNK):
             parser.feed(text[at:at + _CHUNK])
-            for _event, node in parser.read_events():
-                if node.tag in _KINDS:
+            for event in parser.read_events():
+                node = event[-1]
+                if isinstance(node, ET.Element) and node.tag in _KINDS:
                     yield node
                     node.clear()
         parser.close()

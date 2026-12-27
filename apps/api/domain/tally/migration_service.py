@@ -316,10 +316,8 @@ def validate_migration_data(
             resolved = party_identifiers.resolve(
                 party.get("gstin"), party.get("pan")
             )
-            item["validation_errors"].extend(resolved.withheld)
             _code, left_out = party_identifiers.state_code_for(party.get("state"), resolved.gstin, party.get("country"))
-            if left_out:
-                item["validation_errors"].append(left_out)
+            item["validation_errors"].extend([*resolved.withheld, *([left_out] if left_out else [])])
             items.append(item)
 
     if "journals" in import_types:
