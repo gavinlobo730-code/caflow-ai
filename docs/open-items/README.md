@@ -46,11 +46,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | file | items | what it holds |
 |---|---|---|
 | [pre-demo-A-mine.md](pre-demo-A-mine.md) | 0 | before the demo: Claude can do alone, with no one's help |
-| [pre-demo-B-ours.md](pre-demo-B-ours.md) | 8 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
+| [pre-demo-B-ours.md](pre-demo-B-ours.md) | 7 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
 | [pre-demo-C-yours.md](pre-demo-C-yours.md) | 2 | before the demo: only the owner can do |
-| [post-demo-A-mine.md](post-demo-A-mine.md) | 89 | after the demo: Claude can do alone, with no one's help |
-| [post-demo-B-ours.md](post-demo-B-ours.md) | 40 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
-| [post-demo-C-yours.md](post-demo-C-yours.md) | 32 | after the demo: only the owner or outsiders can do |
+| [post-demo-A-mine.md](post-demo-A-mine.md) | 93 | after the demo: Claude can do alone, with no one's help |
+| [post-demo-B-ours.md](post-demo-B-ours.md) | 36 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
+| [post-demo-C-yours.md](post-demo-C-yours.md) | 29 | after the demo: only the owner or outsiders can do |
 | [new-findings.md](new-findings.md) | 49 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [documents-to-receive.md](documents-to-receive.md) | 21 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [needs-a-login.md](needs-a-login.md) | 15 | official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column |
@@ -64,17 +64,17 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 171 open items** (19 before the demo, 152 after); 2 after-demo items are `high` priority; 3 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
+**THE BACKLOG: 167 open items** (18 before the demo, 149 after); 2 after-demo items are `high` priority; 1 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 111 of the 256 open items** (89 in the backlog, 22 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 109 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 145 need the owner**: 21 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 66 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 39 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 119 of the 252 open items** (93 in the backlog, 26 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 117 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 133 need the owner**: 21 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 37 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | an official login | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| backlog | 89 | 44 | 0 | 0 | 4 | 34 | 171 |
-| new findings | 22 | 22 | 0 | 0 | 0 | 5 | 49 |
+| backlog | 93 | 39 | 0 | 0 | 4 | 31 | 167 |
+| new findings | 26 | 17 | 0 | 0 | 0 | 6 | 49 |
 | documents group | 0 | 0 | 21 | 0 | 0 | 0 | 21 |
 | official logins | 0 | 0 | 0 | 15 | 0 | 0 | 15 |
-| **all** | 111 | 66 | 21 | 15 | 4 | 39 | 256 |
+| **all** | 119 | 56 | 21 | 15 | 4 | 37 | 252 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -83,11 +83,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | With a lawyer | 20 |
 | **all three groups** | 62 |
 
-**All together the ledger holds 318 items**: 256 active (the table above) and 62 set aside in the three groups.
+**All together the ledger holds 314 items**: 252 active (the table above) and 62 set aside in the three groups.
 
 **NEW FINDINGS: 49 open** (5 before the demo, 44 after; 3 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
-**BEFORE THE DEMO (the list to start from).** 25 open items are before the demo (19 of the backlog, 5 of the new findings, 1 in the documents and login groups; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 19 are Claude's own builds waiting on the owner for a reading or a working session, 0 wait on a document the owner sends, 1 need an official login, 0 need the owner to decide first and 5 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md docs/open-items/documents-to-receive.md docs/open-items/needs-a-login.md`.
+**BEFORE THE DEMO (the list to start from).** 24 open items are before the demo (18 of the backlog, 5 of the new findings, 1 in the documents and login groups; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **2 Claude can do alone**, 16 are Claude's own builds waiting on the owner for a reading or a working session, 0 wait on a document the owner sends, 1 need an official login, 0 need the owner to decide first and 5 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md docs/open-items/documents-to-receive.md docs/open-items/needs-a-login.md`.
 
 <!-- counts:end -->
 
@@ -98,7 +98,6 @@ Pre-demo items by suggested order. The first is the date; Render and Supabase da
 1. **PRE-C-001** (you) — Tell Claude the demo date once you set one, and who attends (the demo was moved later on 9 Oct, and by one more week on 19 Nov; build everything first)
 11. **PRE-C-006** (you) — Check the website's onboarding promise is staffed (set aside with the marketing and website group, 30-11-2026)
 29. **PRE-B-006** (live) — Rehearse sign-up and first Partner sign-in as a stranger would
-32. **PRE-B-003** (live) — Check the seeded and a fresh firm can raise a first invoice
 34. **PRE-B-008** (live) — Rehearse the critical spine on the seeded firm with the console open
 35. **PRE-B-007** (live) — Rehearse the core UAT scenarios on the demo firm
 36. **PRE-B-009** (live) — Test the client and employee portals end to end
