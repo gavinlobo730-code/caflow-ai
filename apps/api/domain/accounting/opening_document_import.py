@@ -116,6 +116,8 @@ class Verdict:
     notes: Optional[str] = None
     #: The recorded document this row matched, when it matched one.
     existing_id: Optional[str] = None
+    #: Nil on a bill the old books' own vouchers raised after the opening day (POST-A-946); None on every other.
+    opening_day_paise: Optional[int] = None
 
     @property
     def sentence(self) -> str:
@@ -217,7 +219,7 @@ def find_party(kind: str, name: str, gstin: Optional[str], parties: list[dict]) 
     return _resolve_party(ImportRow(row=0, party=name, party_gstin=gstin), kind, parties, by_name, by_gstin)
 
 
-def _key(kind: str, party_id: Optional[str], number: str) -> tuple:
+def number_key(kind: str, party_id: Optional[str], number: str) -> tuple:
     """What the database calls "the same document" — see the module docstring."""
     n = (number or "").strip()
     return (n,) if kind == od.RECEIVABLE else (party_id, n.lower())
@@ -241,7 +243,7 @@ def plan(kind: str, rows: Iterable[ImportRow], parties: list[dict],
     number_col, party_col = od.NUMBER_COLUMN[kind], od.PARTY_COLUMN[kind]
     on_file: dict[tuple, dict] = {}
     for d in existing:
-        on_file.setdefault(_key(kind, d.get(party_col), d.get(number_col) or ""), d)
+        on_file.setdefault(number_key(kind, d.get(party_col), d.get(number_col) or ""), d)
 
     seen: dict[tuple, int] = {}
     out: list[Verdict] = []
@@ -280,7 +282,7 @@ def plan(kind: str, rows: Iterable[ImportRow], parties: list[dict],
         problems.extend(refusal.reasons)
 
         pid = (party or {}).get("id")
-        key = _key(kind, pid, number)
+        key = number_key(kind, pid, number)
         status, existing_id = NEW, None
         if not problems and number:
             if key in seen:

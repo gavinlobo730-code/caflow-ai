@@ -81,12 +81,12 @@ def _said_yes(node: ET.Element, tag: str) -> bool:
     return _text(node, tag).lower() == "yes"
 
 
-def _line(name: str, credit_paise: int, entry: Optional[ET.Element], paise: Callable[[str], int]) -> dict:
+def _line(name: str, credit_paise: int, entry: Optional[ET.Element], paise: Callable[[str], int], billed_on: Optional[str] = None) -> dict:
     line = {"ledger_name": name, "amount_paise": abs(credit_paise), "is_debit": credit_paise < 0}
     bills = [{"reference": _text(b, "NAME"), "kind": _text(b, "BILLTYPE"), "amount_paise": paise(b.findtext("AMOUNT") or ""),
               "credit_period": _text(b, "BILLCREDITPERIOD")} for b in (entry.findall("BILLALLOCATIONS.LIST") if entry is not None else []) if _text(b, "BILLTYPE")]
     if bills:
-        line["bills"] = bills
+        line["bills"] = [{**b, "billed_on": billed_on} for b in bills]
     moved = next((b for b in (entry.findall("BANKALLOCATIONS.LIST") if entry is not None else []) if _text(b, "TRANSACTIONTYPE")), None)
     if moved is not None:
         line["instrument"] = {"how": _text(moved, "TRANSACTIONTYPE"), "number": _text(moved, "INSTRUMENTNUMBER")}
@@ -105,14 +105,14 @@ def _payroll_lines(voucher: ET.Element, paise: Callable[[str], int]) -> list[dic
     return [_line(name, amount, None, paise) for name, amount in heads.items() if amount]
 
 
-def lines_of(voucher: ET.Element, paise: Callable[[str], int]) -> list[dict]:
-    """The ledger lines of a voucher in any of the three layouts. A line of nil moves nothing and is left out."""
+def lines_of(voucher: ET.Element, paise: Callable[[str], int], billed_on: Optional[str] = None) -> list[dict]:
+    """The ledger lines of a voucher in any of the three layouts. A line of nil moves nothing and is left out. `billed_on` is the day of a bill it raises."""
     entries = voucher.findall("ALLLEDGERENTRIES.LIST")
     if not entries:
         entries = voucher.findall("LEDGERENTRIES.LIST")
         for items in STOCK_LINES:
             entries += voucher.findall(f"{items}/ACCOUNTINGALLOCATIONS.LIST")
-    lines = [_line(_text(e, "LEDGERNAME"), paise(e.findtext("AMOUNT") or ""), e, paise) for e in entries if _text(e, "LEDGERNAME")]
+    lines = [_line(_text(e, "LEDGERNAME"), paise(e.findtext("AMOUNT") or ""), e, paise, billed_on) for e in entries if _text(e, "LEDGERNAME")]
     return [ln for ln in lines if ln["amount_paise"]] or _payroll_lines(voucher, paise)
 
 
@@ -129,7 +129,8 @@ def take(node: ET.Element, on: Optional[str], paise: Callable[[str], int], day: 
     if _said_yes(node, "ISOPTIONAL"):
         out.count(OPTIONAL)
         return
-    lines = lines_of(node, paise)
+    # Tally ages a bill from the voucher's effective date, which is its own date unless somebody gave it another.
+    lines = lines_of(node, paise, day(_text(node, "EFFECTIVEDATE")) or on)
     out.taken.append({
         # Tally's own id for the voucher, the same in every export of it. An export with none is known by what it says.
         "tally_id": _text(node, "GUID") or (node.get("REMOTEID") or "").strip() or known_as(kind, number, on), "name": known_as(kind, number, on),

@@ -8,6 +8,7 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
+from services.old_books_bills_service import bring_up_to_date
 from services.tally_documents_service import KIND_OF, Doors, import_documents, put_in_the_books, undo_documents
 from services.tally_ledgers_service import import_ledgers, undo_ledgers
 from services.tally_openings_service import Outcome, import_openings, undo_openings
@@ -29,7 +30,12 @@ def _apart(items: list[dict]) -> tuple[list[dict], list[dict], list[dict], list[
 
 def write(db: Any, *, firm_id: str, client_id: str, financial_year: str, items: list[dict], actor: dict, doors: Doors) -> tuple[dict[str, Outcome], list[str]]:
     """({item id: what became of it}, the sentences the run ends with). `actor` is the signed-in person: a ledger entry names their internal id and a
-    document their sign-in id. `doors` are what makes, posts and deletes an invoice or a bill."""
+    document their sign-in id. `doors` are what makes, posts and deletes an invoice or a bill.
+
+    THE LAST CALL OF A RUN HOLDS NO ITEMS: everything of the file is in, so the client's unpaid bills are brought to where its old vouchers leave them
+    (POST-A-946). Once a run and not once a part, because each time is worked from the opening day."""
+    if not items:
+        return {}, bring_up_to_date(db, firm_id, client_id, auth_user_id=actor.get("auth_user_id"))
     parties, ledgers, stock, documents, vouchers = _apart(items)
     user_id = actor.get("id")
     outcomes: dict[str, Outcome] = {}
@@ -79,6 +85,7 @@ def take_back(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor
     if vouchers:                    # first, because they name everything else
         undone, held_back = undo_vouchers(db, firm_id=firm_id, client_id=client_id, items=vouchers, user_id=user_id)
         kept += held_back
+        bring_up_to_date(db, firm_id, client_id, auth_user_id=actor.get("auth_user_id"))        # the bills go back to what the vouchers left leave
     if documents:                   # before the customers, suppliers and stock items they name
         gone, held = undo_documents(db, firm_id=firm_id, client_id=client_id, items=documents, actor=actor, doors=doors)
         undone, kept = undone | gone, kept + held

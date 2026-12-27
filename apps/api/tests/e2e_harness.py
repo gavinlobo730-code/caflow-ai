@@ -106,6 +106,9 @@ _DEFAULTS: dict[str, dict] = {
     # in the same view here as it would in Postgres.
     "bank_transactions": {"match_status": "unmatched", "needs_review": False},
     "chart_of_accounts": {"is_active": True},
+    # NOT NULL DEFAULT 0 (migrations 050, 051): a write that asks for a document nothing has been paid on asks for a nil here.
+    "client_sales_invoices": {"paid_paise": 0},
+    "purchase_bills": {"paid_paise": 0},
     # NOT NULL DEFAULT false / 0 in the real schema (migrations 025, 351).
     # create_asset omits them, and post_depreciation reads asset["is_disposed"]
     # by subscript — a row inserted without it KeyErrors here where Postgres
@@ -936,6 +939,16 @@ class _Rpc:
                         item.update(status="imported", created_record_id=answer["id"], error_message=None,
                                     created_record_type="carried_over_vouchers" if answer["id"] else None)
             out.append(answer)
+        return out
+
+    def _fn_carried_over_moved(self):
+        """Mirror migration 948 carried_over_moved. Proven against Postgres in test_948_the_unpaid_bills_follow_the_old_vouchers_pg.py."""
+        out: dict = {"customer": {}, "vendor": {}}
+        for r in self.db.rows("carried_over_voucher_parties"):
+            if r["firm_id"] == self.params["p_firm_id"] and r["client_id"] == self.params["p_client_id"]:
+                who, sign = ("customer", 1) if r.get("customer_id") else ("vendor", -1)
+                party = str(r.get(f"{who}_id"))
+                out[who][party] = out[who].get(party, 0) + sign * (int(r.get("debit_paise") or 0) - int(r.get("credit_paise") or 0))
         return out
 
     def _fn_take_back_carried_over_vouchers(self):

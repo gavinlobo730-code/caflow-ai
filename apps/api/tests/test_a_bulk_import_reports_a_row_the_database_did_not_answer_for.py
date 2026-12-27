@@ -63,6 +63,7 @@ def test_an_opening_document_the_database_did_not_answer_for_is_rejected_in_word
     monkeypatch.setattr(svc, "_import_parties", lambda *a, **k: [])
     monkeypatch.setattr(svc, "_existing_for_import", lambda *a, **k: [])
     monkeypatch.setattr(svc, "_documents", lambda *a, **k: [])
+    monkeypatch.setattr(svc.carried_over_voucher_service, "moved_by_party", lambda *a, **k: {})
     monkeypatch.setattr(imp, "plan", lambda *a, **k: verdicts)
     rows = [SimpleNamespace(document_no=f"OLD-{n}") for n in (1, 2, 3)]
     out = svc.bulk_create(None, "F", "C", kind=od.RECEIVABLE, rows=rows, actor_id="u1")

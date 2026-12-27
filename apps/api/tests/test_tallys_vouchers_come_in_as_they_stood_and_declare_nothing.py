@@ -174,8 +174,9 @@ def test_each_voucher_is_one_entry_in_tallys_own_ledgers_with_the_parties_in_the
         "Sales 7": ("Sales", "2025-05-10", "carried_over_voucher"), "Receipt 3": ("Receipt", "2025-06-01", "carried_over_voucher"),
         "Purchase 1": ("Purchase", "2025-04-15", "carried_over_voucher"), "Payroll 1": ("Journal", "2025-08-31", "carried_over_voucher")}
     assert entries["Purchase 1"]["narration"] == "Purchase 1 (ref BS/247)"
-    # No invoice, bill, receipt or payment of ours stands for any of them.
-    assert not any(world.rows(t) for t in ("client_sales_invoices", "purchase_bills", "receipts", "purchase_payments"))
+    # No invoice, bill, receipt or payment of ours stands for any of them. What is unpaid is a carried-over bill, which declares nothing (POST-A-946).
+    assert not any(world.rows(t) for t in ("purchase_bills", "receipts", "purchase_payments"))
+    assert [(i["invoice_no"], i["is_opening"], i["total_paise"], i["total_gst_paise"]) for i in world.rows("client_sales_invoices")] == [("7", True, 680000, 0)]
     assert "declare nothing here" in report["message"] and "closing stock in no voucher" in report["message"]
 
 
@@ -250,7 +251,7 @@ def test_a_customer_an_old_voucher_moved_is_not_deleted_for_good(world, monkeypa
     _run(world, SALE)
     held = customers._customer_dependencies(world, "asha", 0)
     assert held["has_any"] and held["counts"]["old_books"] == 1 and held["latest_record_date"] == "2025-05-10"
-    assert pd.imported_parties_with_records(world, FIRM, "customers", ["asha"]) == {"asha": ["vouchers of the client's old books"]}
+    assert pd.imported_parties_with_records(world, FIRM, "customers", ["asha"]) == {"asha": ["invoices", "vouchers of the client's old books"]}
 
 
 # ── what is prepared here leaves them out, and says so ──

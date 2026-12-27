@@ -11,6 +11,7 @@ from typing import Any, Iterable, Optional
 
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
+from domain.accounting.opening_documents import RECEIVABLE
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
@@ -59,6 +60,14 @@ def parties_of(db: Any, firm_id: str, client_id: str, entry_ids: Iterable[str]) 
         party = (str(row["customer_id"]), "customer") if row.get("customer_id") else (str(row["vendor_id"]), "vendor")
         found[(entry_of[str(row["voucher_id"])], int(row["line_order"]))] = party
     return found
+
+
+def moved_by_party(db: Any, firm_id: str, client_id: str, kind: str) -> dict[str, int]:
+    """What the old vouchers added to what each customer owes, or to what each supplier is owed, since the opening day (`od.RECEIVABLE` or `od.PAYABLE`).
+
+    Added up by the database (`carried_over_moved`, migration 948): a year's vouchers are not a set of rows to fetch for a total."""
+    said = privileged_for(db).rpc("carried_over_moved", {"p_firm_id": firm_id, "p_client_id": client_id}).execute().data or {}
+    return {str(party): int(paise) for party, paise in (said.get("customer" if kind == RECEIVABLE else "vendor") or {}).items()}
 
 
 def span(db: Any, firm_id: str, client_id: str) -> Optional[tuple[str, str]]:

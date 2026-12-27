@@ -451,6 +451,15 @@ class _FakeDB:
     def table(self, name):
         return _Q(self.store, name)
 
+    def rpc(self, _function, _params):
+        """No old vouchers came over for any client here, so what they moved is nothing (POST-A-946)."""
+        class _Nothing:
+            data = {"customer": {}, "vendor": {}}
+
+            def execute(self):
+                return self
+        return _Nothing()
+
 
 def _db():
     return _FakeDB(
@@ -686,13 +695,13 @@ def test_every_key_row_for_produces_IS_A_REAL_COLUMN():
     budget in `test_backend_columns_exist_pg` carries two entries for them. This
     is what makes that safe: the keys are checked against production's own
     column list, which is the check the scan would have made."""
-    from tests.production_types import _SCHEMA, known_table
+    from tests.production_types import _SCHEMA, ADDED_AFTER_THE_SNAPSHOT, known_table
     for kind in od.KINDS:
         table = od.TABLES[kind]
         if not known_table(table):
             pytest.skip(f"the production snapshot predates {table}")
         columns = set(_SCHEMA[table])
-        extra = set(_row(kind)) - columns - {"is_opening"}
+        extra = set(_row(kind)) - columns - {"is_opening"} - {column for t, column in ADDED_AFTER_THE_SNAPSHOT if t == table}
         assert not extra, (
             f"{table}: {sorted(extra)} are not columns in production. PostgREST "
             f"rejects the WHOLE insert with PGRST204, so nothing is written.")

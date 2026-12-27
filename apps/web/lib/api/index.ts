@@ -3704,6 +3704,12 @@ export type OpeningDocumentListing = {
   documents: OpeningDocument[];
   documents_paise: number;
   opening_balance_paise: number;
+  /** What the documents say of the balance, paid since or not; what no document makes up; what the old books' own vouchers added after the opening day,
+   *  and the last day they run to (null where none came over). POST-A-946. */
+  documents_carried_paise?: number;
+  not_broken_up_paise?: number;
+  moved_paise?: number;
+  old_books_until?: string | null;
   reconciliation: OpeningReconciliationRow[];
   unreconciled_parties: number;
 };
@@ -3768,6 +3774,8 @@ export type OpeningDocumentBulkResult = {
   /** Party by party, AFTER the import (projected on a dry run). */
   reconciliation: OpeningReconciliationRow[];
   unreconciled_parties: number;
+  /** What the old books' own vouchers then moved on the bills just recorded (POST-A-946). */
+  old_books_said?: string[];
 };
 
 /** One line of a voucher on its way to the voucher import (accounting-17). The date,

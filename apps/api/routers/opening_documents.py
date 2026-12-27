@@ -20,6 +20,7 @@ from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
 from domain.accounting import opening_documents as od
+from services import carried_over_voucher_service, old_books_bills_service
 from services import opening_document_service as svc
 from models.iso_date import IsoDate, OptionalIsoDate
 
@@ -111,6 +112,13 @@ def list_documents(
         get_supabase(), current_user.get("firm_id"), client_id, kind))
 
 
+def _after_the_old_vouchers(db, firm_id: str, client_id: str, current_user: dict) -> list[str]:
+    """A bill recorded here is one of the opening day, and what the old books' own vouchers have moved on it since is applied to it at once (POST-A-946)."""
+    if not carried_over_voucher_service.span(db, firm_id, client_id):
+        return []
+    return old_books_bills_service.bring_up_to_date(db, firm_id, client_id, auth_user_id=current_user.get("auth_user_id"))
+
+
 @router.post("")
 def add_document(
     data: OpeningDocumentIn,
@@ -126,8 +134,9 @@ def add_document(
     # 2-11-2026), and the invoice detail reads it back through the auth id first (POST-A-361). The internal id went here
     # until the person-column guard found it: an opening receivable then named its creator differently from every other
     # invoice of the client.
+    db, firm_id = get_supabase(), str(current_user.get("firm_id") or "")
     row = svc.create(
-        get_supabase(), current_user.get("firm_id"), data.client_id,
+        db, firm_id, data.client_id,
         kind=data.kind, party_id=data.party_id, document_no=data.document_no,
         document_date=data.document_date, due_date=data.due_date,
         outstanding_paise=data.outstanding_paise, notes=data.notes,
@@ -136,7 +145,7 @@ def add_document(
               str(row.get("id") or ""), "create",
               actor_id=current_user.get("auth_user_id"),
               actor_email=current_user.get("email"), new_data=row)
-    return api_response(True, row)
+    return api_response(True, row | {"old_books_said": _after_the_old_vouchers(db, firm_id, data.client_id, current_user)})
 
 
 @router.post("/bulk")
@@ -169,8 +178,9 @@ def bulk_import(
             "unreconciled_parties": 0})
     from core.supabase_client import get_supabase
     from services.audit_service import log_event
+    db, firm_id = get_supabase(), str(current_user.get("firm_id") or "")
     out = svc.bulk_create(
-        get_supabase(), current_user.get("firm_id"), data.client_id,
+        db, firm_id, data.client_id,
         kind=data.kind, rows=rows, actor_id=current_user.get("auth_user_id"),
         dry_run=data.dry_run)
     if not data.dry_run and out["created"]:
@@ -186,6 +196,7 @@ def bulk_import(
                             "already_recorded": out["already_recorded"],
                             "rejected": out["rejected"],
                             "created_paise": out["created_paise"]})
+        out["old_books_said"] = _after_the_old_vouchers(db, firm_id, data.client_id, current_user)
     return api_response(True, out)
 
 

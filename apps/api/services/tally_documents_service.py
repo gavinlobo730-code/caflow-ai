@@ -31,6 +31,7 @@ from domain.spreadsheet_cells import fold_name
 from domain.tally.documents import PURCHASE, SALES
 from models.invoices import PurchaseBillIn, SalesInvoiceIn
 from services.audit_service import log_event
+from services.opening_document_service import give_way
 from services.tally_ledgers_service import chart
 from services.tally_openings_service import Outcome
 from services.tally_vouchers_service import Days, documents_here, entries_here
@@ -153,6 +154,10 @@ class _Documents:
                 lines[at] = {**{k: ln[k] for k in ("description", "quantity", "rate_paise", "gst_rate_percent")}, "charge_kind": "other",
                              "hsn_sac": goods["hsn_sac"], "cess_rate_bps": goods["cess_rate_bps"]}
         customer = self._party(data, SALES)
+        number = data["fields"]["invoice_no"]
+        given = give_way(self.db, self.firm_id, self.client_id, number) if number in self.numbers else None
+        if given:
+            self.numbers.symmetric_difference_update({number, given})
         asked = SalesInvoiceIn(client_id=self.client_id, customer_id=customer["id"], lines=lines, **data["fields"]).model_dump()
         return self.doors._create_invoice_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
             **self.asked, "customer": customer, "client_rec": self.client, "existing_invoice_nos": self.numbers,

@@ -296,9 +296,6 @@ def _next_steps(db: Any, firm_id: str, client_id: str, book: Book, posted: list[
     if banks & used:
         said.append("Their bank entries show on a bank reconciliation as not yet seen on a statement here, until that year's statement is uploaded and its "
                     "lines are tied to them.")
-    if any(ln.get("bills") for v in posted for ln in v["lines"]):
-        said.append("The unpaid bills brought in with the opening balances are still as they stood on the opening day. What each customer and supplier owes is "
-                    "right on their statements; which bills it is made of is Tally's Bills Receivable and Bills Payable.")
     return said
 
 

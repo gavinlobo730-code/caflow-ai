@@ -71,7 +71,9 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # list needs another entry.
 _FUND = "migration 947 (POST-A-934): the Labour Welfare Fund on the payslip, the run and the employee"
 _BROUGHT_IN = "migration 946 (POST-B-175): the id and the tax a document brought in from Tally had there, and the ledgers its tax was in"
+_OPENING_DAY = "migration 948 (POST-A-946): what was unpaid on a carried-over bill on the opening day, where the old vouchers moved it since"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("client_sales_invoices", "opening_day_paise"): _OPENING_DAY, ("purchase_bills", "opening_day_paise"): _OPENING_DAY,
     # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
     ("payroll_employees", "lwf_left_out_as"): _FUND, ("payroll_slips", "lwf_employee_paise"): _FUND, ("payroll_slips", "lwf_employer_paise"): _FUND,
