@@ -1,10 +1,11 @@
-"""A member who never signed in can be removed from Team; one who did is switched off and never removed (POST-A-705).
+"""A member who never signed in is deleted when they are removed; one who did, or whom a record names, keeps their row (POST-A-705, POST-A-924).
 
 The owner's phone check of 11-12-2026 (IST): an invitation that was sent and then withdrawn stayed on Team for good, as an
 Inactive row, because nothing removed a member. `DELETE /api/identity/users/{id}` removes a member who never signed in (a
-withdrawn or unanswered invitation: nothing they did names them) and refuses, in words, one who did, one a record still
-names, and one who signed in between the read and the delete. A Partner's act alone (`team` `write`), in the caller's firm
-alone, and in the audit log with the person's name and role.
+withdrawn or unanswered invitation: nothing they did names them) and refuses, in words, one who signed in between the read
+and the delete. A Partner's act alone (`team` `write`), in the caller's firm alone, and in the audit log with the person's
+name and role. Since POST-A-924 (27-12-2026 IST) one who did sign in, and one a record still names, are marked removed with
+their row kept; what that does is `test_a_person_who_has_signed_in_is_removed_from_the_team_and_stays_on_what_they_did.py`.
 """
 from __future__ import annotations
 
@@ -57,6 +58,9 @@ def store(monkeypatch):
     audit: list[tuple] = []
     monkeypatch.setattr(idmod, "user_repo", fake)
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: audit.append((a, k)))
+    marked: list[str] = []
+    monkeypatch.setattr(idmod.team_removal_service, "remove", lambda firm_id, member: marked.append(member["id"]) or True)
+    fake.marked = marked
     return fake, audit
 
 
@@ -71,29 +75,23 @@ def test_a_member_who_never_signed_in_is_removed_and_the_removal_is_in_the_audit
     fake, audit = store
     r = _client(PARTNER).delete("/api/identity/users/never")
     assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"id": "never", "removed": True}
-    assert "never" not in fake.users
+    assert r.json()["data"] == {"id": "never", "removed": True, "kept_on_records": False}
+    assert "never" not in fake.users and fake.marked == []
     (args, kwargs), = audit
     assert args[:4] == ("F1", "user", "never", "remove_never_joined")
     assert kwargs["actor_id"] == "auth-p", "the audit log names the auth id, as every other row of it does"
     assert kwargs["old_data"] == {"full_name": "Neha Rao", "role": "Executive"}, "the email is not kept"
 
 
-def test_a_member_who_has_signed_in_is_never_removed(store):
-    fake, audit = store
-    r = _client(PARTNER).delete("/api/identity/users/joined")
-    assert r.status_code == 409
-    assert "Switch them off instead" in r.json()["detail"]
-    assert "joined" in fake.users and audit == []
-
-
-def test_a_member_a_record_still_names_is_refused_in_words(store):
+@pytest.mark.parametrize("who", ["joined", "never"])
+def test_a_member_who_signed_in_or_whom_a_record_names_is_marked_removed_and_never_deleted(store, who):
     fake, audit = store
     fake.named.add("never")
-    r = _client(PARTNER).delete("/api/identity/users/never")
-    assert r.status_code == 409
-    assert "still named on a record" in r.json()["detail"]
-    assert "never" in fake.users and audit == []
+    r = _client(PARTNER).delete(f"/api/identity/users/{who}")
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {"id": who, "removed": True, "kept_on_records": True}
+    assert who in fake.users and fake.marked == [who], "the row the edit log names is gone"
+    assert [a[0][3] for a in audit] == ["remove_from_team"]
 
 
 def test_one_who_signed_in_between_the_read_and_the_delete_is_not_removed(store):

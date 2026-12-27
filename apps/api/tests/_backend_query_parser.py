@@ -165,6 +165,17 @@ def _string_arg(node: ast.Call, index: int = 0) -> str | None:
     return None
 
 
+def _or_expression(node: ast.Call) -> str | None:
+    """The filter string of an `.or_()`, an f-string included: `f"assigned_to.eq.{who},assignee_id.eq.{who}"` names its columns in plain
+    text and only its VALUES are dynamic (POST-A-924). None where a value stands where a column's name does, which nobody can read."""
+    text = _string_arg(node)
+    if text is not None or not node.args or not isinstance(node.args[0], ast.JoinedStr):
+        return text
+    hole = "zzfilledinzz"
+    text = "".join(str(p.value) if isinstance(p, ast.Constant) else hole for p in node.args[0].values)
+    return None if any(hole in column for column in split_or_clause(text)) else text
+
+
 def scan_file(path: Path) -> tuple[list[tuple[str, str, str]], int]:
     """[(relpath, relation, column)] and a count of unreadable references."""
     try:
@@ -199,7 +210,7 @@ def scan_file(path: Path) -> tuple[list[tuple[str, str, str]], int]:
             found.extend((name, rel, c) for c in cols)
 
         elif method == "or_":
-            expr = _string_arg(node)
+            expr = _or_expression(node)
             if expr is None:
                 unreadable += 1
                 continue

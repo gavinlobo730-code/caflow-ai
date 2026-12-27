@@ -90,8 +90,10 @@ class FakeDB:
 
     def __init__(self):
         self.rows = {"government_notices": [], "tasks": [], "notifications": [],
-                     "users": [{"id": "u-p1", "email": "p1@f", "firm_id": FIRM, "role": "Partner"},
-                               {"id": "u-p2", "email": "p2@f", "firm_id": FIRM, "role": "Partner"}]}
+                     "users": [{"id": "u-p1", "email": "p1@f", "firm_id": FIRM, "role": "Partner", "is_active": True},
+                               {"id": "u-p2", "email": "p2@f", "firm_id": FIRM, "role": "Partner", "is_active": True},
+                               # Switched off, or taken off the team (POST-A-924): told nothing.
+                               {"id": "u-left", "email": "left@f", "firm_id": FIRM, "role": "Partner", "is_active": False}]}
         self.writes: list[tuple[str, str]] = []
         self.fail_next_task_insert = False
 

@@ -2601,7 +2601,7 @@ def _dashboard_names(firm_id: str, client_ids: set, user_ids: set) -> tuple[dict
         try:
             from repositories.user_repository import user_repo
             staff = {str(u["id"]): (u.get("full_name") or u.get("name") or u.get("email") or None)
-                     for u in user_repo.find_all(firm_id=firm_id)
+                     for u in user_repo.find_all(firm_id=firm_id, include_removed=True)
                      if str(u.get("id")) in user_ids}
         except Exception:
             _logger.exception("compliance dashboard: staff names could not be read")

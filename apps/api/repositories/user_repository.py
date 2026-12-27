@@ -108,11 +108,15 @@ def _invitation_columns(previous: dict, now: str) -> dict:
 
 
 class UserRepository(BaseRepository[dict]):
+    """A person REMOVED FROM THE TEAM (`deleted_at` set, POST-A-924) is on no list this returns and is found by no id, so nothing can be
+    handed to them. `find_all(include_removed=True)` is for one purpose, NAMING who did something: an hour, a filing or an approval of theirs
+    keeps their name."""
 
     def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
         _require_firm(firm_id, "find_by_id")
         if _USE_MOCK:
-            return _without_token(self._mock_row(id, firm_id))
+            row = self._mock_row(id, firm_id)
+            return _without_token(row) if row and not row.get("deleted_at") else None
         result = (_get_db().table("users").select("*")
                   .eq("id", id).eq("firm_id", firm_id)
                   .is_("deleted_at", None).maybe_single().execute())
@@ -122,21 +126,37 @@ class UserRepository(BaseRepository[dict]):
     def _mock_row(id: str, firm_id: str) -> Optional[dict]:
         return next((u for u in MOCK_TEAM_MEMBERS if u["id"] == id and _mock_in_firm(u, firm_id)), None)
 
-    def find_all(self, firm_id: Optional[str] = None, role: Optional[str] = None, **filters) -> list[dict]:
+    def find_all(self, firm_id: Optional[str] = None, role: Optional[str] = None, *, include_removed: bool = False,
+                 **filters) -> list[dict]:
         if _USE_MOCK:
-            users = list(MOCK_TEAM_MEMBERS)
+            users = [u for u in MOCK_TEAM_MEMBERS if include_removed or not u.get("deleted_at")]
             if firm_id:
                 users = [u for u in users if _mock_in_firm(u, firm_id)]
             if role:
                 users = [u for u in users if u.get("role") == role]
             return [_without_token(u) for u in users]
         _require_firm(firm_id, "find_all")
-        query = (_get_db().table("users").select("*")
-                 .eq("firm_id", firm_id).is_("deleted_at", None))
+        query = _get_db().table("users").select("*").eq("firm_id", firm_id)
+        if not include_removed:
+            query = query.is_("deleted_at", None)
         if role:
             query = query.eq("role", role)
         result = query.order("full_name").execute()
         return [_without_token(u) for u in (result.data or [])]
+
+    def find_removed_by_email(self, email: str, *, firm_id: str) -> Optional[dict]:
+        """The person removed from this firm's team whose address this is, or None (POST-A-924): the one removed last, where an address was
+        used twice. Addresses are compared without regard to case, in Python, so no typed character is ever a pattern."""
+        _require_firm(firm_id, "find_removed_by_email")
+        wanted = (email or "").strip().lower()
+        if not wanted:
+            return None
+        if _USE_MOCK:
+            rows = [u for u in MOCK_TEAM_MEMBERS if _mock_in_firm(u, firm_id) and u.get("deleted_at")]
+        else:
+            rows = (_get_db().table("users").select("*").eq("firm_id", firm_id).not_.is_("deleted_at", None).execute()).data or []
+        mine = [u for u in rows if str(u.get("email") or "").strip().lower() == wanted]
+        return _without_token(max(mine, key=lambda u: str(u.get("deleted_at")))) if mine else None
 
     def find_by_email(self, email: str, *, firm_id: str) -> Optional[dict]:
         _require_firm(firm_id, "find_by_email")

@@ -49,6 +49,24 @@ def list_team(current_user: dict = Depends(rbac("team", "read"))):
     return api_response(True, {"team": workload, "total": len(workload)})
 
 
+@router.get("/people")
+def firm_people(current_user: dict = Depends(rbac("task", "read"))):
+    """The names of the firm's people, for every member of staff: who a task or a lead can be given to, and whose name to show on one.
+
+    The browser read `users` itself for this, and row security shows a signed-in person only their OWN row there (migration 153), so on
+    Tasks, Recurring tasks and the pipeline each person could pick nobody but themselves and a colleague's task read as "Unassigned" (found
+    27-12-2026 IST with POST-A-924; the live practice has one active member, so nobody had met it). A list of names and roles and nothing
+    else: the Team screen's own list, with addresses and states, stays `GET /api/identity/users` and a Manager's.
+
+    Somebody switched off or removed from the team is in the list, marked, because their name is still on what they did; `can_be_given_work`
+    is the server's word for who a screen may offer."""
+    return api_response(True, {"people": [
+        {"id": u.get("id"), "auth_user_id": u.get("auth_user_id"), "full_name": u.get("full_name") or u.get("email") or "",
+         "role": u.get("role"), "is_active": u.get("is_active") is not False, "removed": bool(u.get("deleted_at")),
+         "can_be_given_work": u.get("is_active") is not False and not u.get("deleted_at") and u.get("role") != "Client"}
+        for u in user_repo.find_all(firm_id=current_user.get("firm_id"), include_removed=True)]})
+
+
 # ── each member's work for a financial year (POST-B-344, migration 802) ─────────────────────────────────────────────────
 
 #: The day the product began to count an obligation sent back from review (migration 926). A year that began before it holds moves nobody counted.

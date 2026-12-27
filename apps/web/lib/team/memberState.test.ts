@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  countsAsActive, hasJoined, memberBadge, memberState, offersRemove, offersResend, resendNotice, switchActionLabel,
+  countsAsActive, hasJoined, memberBadge, memberState, offersRemove, offersResend, removalQuestion, resendNotice, switchActionLabel,
 } from "./memberState.ts";
 
 // PRE-A-020. A staff invitation creates the member's row before they sign in, and the Team screen read
@@ -85,11 +85,22 @@ test("a resend whose mail did not go and whose earlier invitation was kept says 
   assert.doesNotMatch(n.text, /no longer works/);
 });
 
-test("Remove is offered only for somebody who never signed in: a pending, lapsed or withdrawn invitation (POST-A-705)", () => {
-  assert.equal(offersRemove({ member_state: "invited", is_active: true, auth_user_id: null }), true);
-  assert.equal(offersRemove({ member_state: "invite_expired", is_active: true, auth_user_id: null }), true);
-  assert.equal(offersRemove({ member_state: "inactive", is_active: false, auth_user_id: null }), true, "a withdrawn invitation");
-  assert.equal(offersRemove({ member_state: "inactive", is_active: false, auth_user_id: "auth-1" }), false, "switched off after joining");
-  assert.equal(offersRemove({ member_state: "active", is_active: true, auth_user_id: "auth-1" }), false);
+test("Remove from team is offered for whoever the server says is on the list, signed in or not (POST-A-705, POST-A-924)", () => {
+  for (const member_state of ["active", "invited", "invite_expired", "inactive"]) {
+    assert.equal(offersRemove({ member_state }), true, member_state);
+  }
   assert.equal(offersRemove({ is_active: true }), false, "a row whose state the server did not say is never offered for removal");
+});
+
+test("the question before a removal names what is still with them first, and says what stays (POST-A-924)", () => {
+  const q = removalQuestion("Joy Das", { has_signed_in: true, work: ["3 open tasks", "1 engagement in progress"], clients: 2 });
+  assert.equal(q.title, "Remove Joy Das from the team?");
+  assert.ok(q.message.startsWith("Still with Joy Das: 3 open tasks, 1 engagement in progress."));
+  assert.match(q.message, /their name stays on everything they did/);
+  assert.match(q.message, /off the 2 clients they are assigned to/);
+  assert.match(q.message, /invite them again at the same email address/);
+  const none = removalQuestion("Joy Das", { has_signed_in: true, work: [], clients: 0 }).message;
+  assert.doesNotMatch(none, /Still with|clients/);
+  assert.match(removalQuestion("Asha", { has_signed_in: false, work: [], clients: 0 }).message, /never signed in, so nothing they did is lost/);
+  assert.doesNotMatch(removalQuestion("Asha", {}).message, /signed out everywhere/, "an answer that does not say they signed in is not read as one");
 });

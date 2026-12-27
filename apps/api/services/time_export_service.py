@@ -121,7 +121,7 @@ def export_time_entries(
         entries = [e for e in entries if not e.get("client_id") or e.get("client_id") in effective_client_ids]
 
     try:
-        users_by_id = {u["id"]: u for u in user_repo.find_all(firm_id=firm_id)}
+        users_by_id = {u["id"]: u for u in user_repo.find_all(firm_id=firm_id, include_removed=True)}
     except Exception:
         users_by_id = {}
     try:

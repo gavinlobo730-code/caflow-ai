@@ -602,6 +602,23 @@ def send_firm_invite(to: str, *, practice_name: Optional[str], inviter_name: Opt
     return _send(to, subject, html, sender_name=practice_name, reply_to=reply_to)
 
 
+def send_back_on_the_team(to: str, *, practice_name: Optional[str], inviter_name: Optional[str], role: str, sign_in_link: str,
+                          reply_to: Optional[str] = None) -> bool:
+    """Tell somebody a practice had removed from its team that they are on it again (POST-A-924). They have a sign-in already, so the mail
+    carries no secret and opens nothing: it says to sign in as before. The practice is the sender, as in `send_firm_invite`."""
+    practice = practice_name or "a practice"
+    who = f"<strong>{_esc(inviter_name)}</strong> has put you back" if inviter_name else "You are back"
+    subject = _oneline(f"You are on the team of {practice} on {AI_NAME} again")
+    html = (f"<p>Hello,</p>"
+            f"<p>{who} on the team of <strong>{_esc(practice)}</strong> on {AI_NAME} as {_esc(role)}.</p>"
+            f'<p><a href="{_esc(sign_in_link)}" style="background:#4f46e5;color:white;padding:10px 20px;'
+            f'text-decoration:none;border-radius:6px;">Sign in</a></p>'
+            f"<p>Sign in with this email address and the password you used before. If you do not remember it, use Forgot password on the "
+            f"sign-in page.</p>"
+            f"<p>If you were not expecting this, reply to this email.</p>")
+    return _send(to, subject, html, sender_name=practice_name, reply_to=reply_to)
+
+
 def send_signup_link(to: str, *, firm_name: str, link: str, valid_until: str) -> bool:
     """The link that starts a new practice (POST-A-485).
 

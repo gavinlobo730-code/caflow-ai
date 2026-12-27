@@ -6609,6 +6609,10 @@ export const api = {
   },
   team: {
     list: () => request("/api/team"),
+    /** The names and roles of the firm's people, for every member of staff (POST-A-924): read through `lib/data/tasks.getTeamMembers`. */
+    people: () => request<ApiResp<{ people: Array<{
+      id: string; auth_user_id?: string | null; full_name: string; role?: string; is_active: boolean; removed: boolean; can_be_given_work: boolean;
+    }> }>>("/api/team/people"),
     /** POST-B-344: each member's work for a financial year, counted by the server for the caller's own clients. */
     performance: (financialYear: string) =>
       request<ApiResp<TeamPerformance>>(`/api/team/performance?${new URLSearchParams({ financial_year: financialYear })}`),
@@ -10918,8 +10922,12 @@ export const api = {
       request(`/api/identity/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),
     suspend: (userId: string) => request(`/api/identity/users/${userId}/suspend`, { method: "POST" }),
     reactivate: (userId: string) => request(`/api/identity/users/${userId}/reactivate`, { method: "POST" }),
-    /** Removes a member who never signed in (POST-A-705); the server refuses one who did, in words. */
-    removeNeverJoined: (userId: string) => request(`/api/identity/users/${userId}`, { method: "DELETE" }),
+    /** What removing a person would leave behind, asked before the question is (POST-A-924). */
+    beforeRemoval: (userId: string) => request<ApiResp<BeforeRemoval>>(`/api/identity/users/${userId}/removal`),
+    /** Takes a person off the firm's team (POST-A-705, POST-A-924): deleted when they never signed in, else marked removed with their name
+     *  staying on what they did. The server refuses, in words, the caller themselves and the only Partner who can sign in. */
+    removeFromTeam: (userId: string) =>
+      request<ApiResp<{ id: string; removed: boolean; kept_on_records: boolean }>>(`/api/identity/users/${userId}`, { method: "DELETE" }),
     forceLogout: (userId: string) => request(`/api/identity/users/${userId}/force-logout`, { method: "POST" }),
     forceLogoutAll: () => request("/api/identity/force-logout-all", { method: "POST" }),
     /** The firm's latest login events as a WINDOW (`{events, has_more, limit, max_limit}`; read it through
@@ -11626,6 +11634,13 @@ export type InvitedMember = {
   id: string; full_name?: string; email?: string; role?: string;
   member_state?: string; invite_expires_at?: string | null;
   invite_mail: { sent: boolean; problem: string | null };
+  /** True when the address was somebody's who had been removed from this team: they are back at once, with no invitation to accept (POST-A-924). */
+  brought_back?: boolean;
+};
+
+/** GET /api/identity/users/{id}/removal (POST-A-924). `work` is worded by the server and holds only what there is any of. */
+export type BeforeRemoval = {
+  id: string; has_signed_in: boolean; refused: string | null; work: string[]; clients: number;
 };
 
 export type LoginEvent = {

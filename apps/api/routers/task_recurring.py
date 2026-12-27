@@ -330,7 +330,7 @@ def create_assignment_rule(config_id: str, body: AssignmentRuleCreate, current_u
 
     # For fixed_user type, verify the user exists and belongs to firm
     if body.rule_type == "fixed_user" and body.target_value:
-        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).maybe_single().execute()
+        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).is_("deleted_at", None).maybe_single().execute()
         if not user_result.data:
             raise HTTPException(status_code=400, detail="Invalid user_id for fixed_user rule")
 
@@ -368,7 +368,7 @@ def update_assignment_rule(config_id: str, rule_id: str, body: AssignmentRuleUpd
     # when the rule was evaluated, so it did nothing, but it was kept).
     effective_type = body.rule_type or rule_result.data.get("rule_type")
     if effective_type == "fixed_user" and body.target_value:
-        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).maybe_single().execute()
+        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).is_("deleted_at", None).maybe_single().execute()
         if not user_result.data:
             raise HTTPException(status_code=400, detail="Invalid user_id for fixed_user rule")
 

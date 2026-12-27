@@ -51,7 +51,8 @@ def _row(db, firm_id: str, user_id: str, week_start: date) -> Optional[dict]:
 
 
 def _names(firm_id: str) -> dict[str, dict]:
-    return {str(u["id"]): u for u in user_repo.find_all(firm_id=firm_id) if u.get("id")}
+    """Everybody, somebody since removed from the team included: their weeks and their decisions keep their name (POST-A-924)."""
+    return {str(u["id"]): u for u in user_repo.find_all(firm_id=firm_id, include_removed=True) if u.get("id")}
 
 
 def _name(people: Mapping[str, dict], user_id: Optional[str]) -> Optional[str]:

@@ -1,6 +1,7 @@
 import { getFirmId } from "./getFirmId";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import type { Task, KanbanBoard, FirmUser } from "@/lib/types";
 import { addDaysISO } from "@/lib/sales/dateMath";
 import { todayIstISO } from "@/lib/dates/format";
@@ -287,14 +288,10 @@ export function groupByStatus(tasks: Task[]): KanbanBoard {
   return board;
 }
 
+/** The firm's people, from the server (`GET /api/team/people`), somebody who has left included so their name still shows; what a screen may
+ *  offer is `lib/team/people.offeredPeople`. */
 export async function getTeamMembers(): Promise<FirmUser[]> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  const { data, error } = await sb
-    .from("users")
-    .select("id, auth_user_id, firm_id, full_name, email, role, is_active")
-    .eq("firm_id", firmId)
-    .order("full_name");
-  if (error) throw new Error(error.message);
-  return (data ?? []) as FirmUser[];
+  const res = await api.team.people();
+  if (!res.success) throw new Error(res.error ?? "The firm's people could not be read.");
+  return arrayOrEmpty<FirmUser>(objectOrNull<{ people?: unknown }>(res.data)?.people);
 }

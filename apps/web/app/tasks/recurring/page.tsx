@@ -25,6 +25,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { getClients } from "@/lib/data/clients";
 import { getTeamMembers } from "@/lib/data/tasks";
+import { offeredPeople } from "@/lib/team/people";
 import { listTaskTemplates } from "@/lib/data/taskTemplates";
 import { formatDate } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -210,7 +211,7 @@ function RecurringTaskForm({ stored, onClose, onSaved }: { stored: RecurringTask
   }, []);
 
   // A member whose access is suspended is offered only where they are already the one named, so the choice on file is never shown as somebody else.
-  const offered = team.filter((m) => m.is_active !== false || m.id === form.assignee_id);
+  const offered = offeredPeople(team, form.assignee_id);
 
   function startFrom(id: string) {
     const t = templates.find((x) => x.id === id);

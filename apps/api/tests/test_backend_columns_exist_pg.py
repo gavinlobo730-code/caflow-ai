@@ -458,7 +458,10 @@ UNFIXED: dict[str, str] = {}
 # this test is run before a push: it named a column that does not exist, and only this said so.
 # 491 (23-12-2026, POST-A-773): two more, both in services/fixed_asset_disposal_undo: the row an asset stood at before a sale, and the same
 # row put back when the reversal fails. Their keys are that module's two literal tuples, and tests/test_870_*_pg.py asks the table for each.
-MAX_UNREADABLE = 491
+#
+# 462 (27-12-2026, POST-A-924): DOWN by twenty-nine. The parser reads an `or_()` written as an f-string now (`_or_expression`): the columns
+# are plain text and only the values are filled in, so every `or_(f"client_id.eq.{client_id},client_id.is.null")` above is checked.
+MAX_UNREADABLE = 462
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
@@ -585,6 +588,13 @@ def test_the_parser_reads_the_shapes_that_hid_real_bugs():
     assert split_or_clause("status.in.(a,b),kind.eq.x") == ["status", "kind"]
     # Nested boolean groups name columns, not "and".
     assert split_or_clause("and(a.eq.1,b.eq.2)") == ["a", "b"]
+    # An or_() written as an f-string names its columns in plain text; one whose COLUMN is filled in cannot be read.
+    import ast
+    from _backend_query_parser import _or_expression
+    call = lambda text: _or_expression(ast.parse(text, mode="eval").body)       # noqa: E731
+    assert split_or_clause(call('q.or_(f"assigned_to.eq.{who},assignee_id.eq.{who},due.in.({days})")')) == ["assigned_to", "assignee_id", "due"]
+    assert call('q.or_(f"{column}.eq.{who}")') is None and call('q.or_(f"a.eq.1,x_{column}.is.null")') is None
+    assert call("q.or_(overdue_filter(today))") is None
 
     cols, embeds = split_select("id, alias:real_col, lines(amount), *")
     assert cols == ["id", "real_col"]

@@ -13,10 +13,10 @@ import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
 import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
 import { employeeOfMember } from "@/lib/payroll/staffLinks";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { api } from "@/lib/api";
+import { api, type BeforeRemoval } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/dates/format";
 import {
-  countsAsActive, hasJoined, memberBadge, offersRemove, offersResend, resendNotice, switchActionLabel,
+  countsAsActive, hasJoined, memberBadge, offersRemove, offersResend, removalQuestion, resendNotice, switchActionLabel,
   type MemberBadge, type TeamNotice,
 } from "@/lib/team/memberState";
 import { inviteEmailNotSentMessage } from "@/lib/auth/authErrorMessage";
@@ -134,6 +134,8 @@ interface InviteOutcome {
   expiresAt: string | null;
   /** The new member's id, for the offer to add them to the firm's own payroll (POST-A-540). */
   memberId: string | null;
+  /** The address was somebody's who had been removed from this team: they are back at once, with nothing to accept (POST-A-924). */
+  broughtBack: boolean;
 }
 
 interface InviteModalProps {
@@ -153,6 +155,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
   const [emailProblem, setEmailProblem] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
+  const [broughtBack, setBroughtBack] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const payrollOffer = onAddToPayroll && memberId ? (
     <div data-payroll-offer className="border-t border-ps-border pt-3 text-left">
@@ -177,6 +180,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
       setEmailProblem(outcome.problem);
       setExpiresAt(outcome.expiresAt);
       setMemberId(outcome.memberId);
+      setBroughtBack(outcome.broughtBack);
       setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send invitation");
@@ -190,6 +194,20 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
   // abandoned behind the person. The three states are ONE Modal instance (same element type in the same place), so its focus-in runs once, when
   // the form opens; the form is gone by the time a result is shown, so the button that replaces it takes focus itself (`autoFocus`).
   const closeUnlessSaving = () => { if (!saving) onClose(); };
+
+  if (success && broughtBack) {
+    return (
+      <Modal title={`${name} is back on the team`} onClose={onClose}>
+        <p className="text-xs text-ps-label">
+          {name} was on this team before, so there is no invitation to accept: they sign in as they did, as {role}. Assign their clients again;
+          what they had before was taken away when they left.
+        </p>
+        {emailProblem && <p role="alert" className="text-xs text-state-attention">{emailProblem}</p>}
+        <button onClick={onClose} autoFocus className="w-full bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover">Done</button>
+        {payrollOffer}
+      </Modal>
+    );
+  }
 
   if (success && emailProblem) {
     return (
@@ -354,7 +372,7 @@ interface ActionsMenuProps {
   onResend?: () => void;
   /** Present only for a Partner and a member who has signed in: someone who never has no authenticator to reset. */
   onResetAuthenticator?: () => void;
-  /** Present only for somebody who never signed in (`offersRemove`): an invitation pending, lapsed or withdrawn. */
+  /** Present for whoever the server says is on the list (`offersRemove`). */
   onRemove?: () => void;
 }
 
@@ -418,7 +436,7 @@ function ActionsMenu({ member, onEdit, onDeactivate, onResend, onResetAuthentica
                 className="w-full text-left px-3 py-2 text-xs text-state-problem hover:bg-ps-bg flex items-center gap-2"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Remove
+                Remove from team
               </button>
             )}
           </RowMenu>
@@ -809,6 +827,7 @@ export default function TeamPage() {
   const [notice, setNotice] = useState<TeamNotice | null>(null);
   /** The member whose invitation is being sent again: a second press while it is in flight sends nothing. */
   const [resending, setResending] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   // Asking for another person's authenticator to be reset is a Partner's act; the server enforces it, this only
   // decides whether to offer it. approval:approve is held by Partners alone.
   const { can } = usePermissions();
@@ -930,6 +949,7 @@ export default function TeamPage() {
       problem: mail?.sent === true ? null : (mail?.problem ?? "The server did not say whether the email went."),
       expiresAt: created.data.invite_expires_at ?? null,
       memberId: created.data.id ?? null,
+      broughtBack: created.data.brought_back === true,
     };
   }
 
@@ -972,22 +992,32 @@ export default function TeamPage() {
     }
   }
 
-  // Remove a person who never signed in (POST-A-705): an invitation pending, lapsed or withdrawn leaves no row behind. The
-  // server refuses anyone who signed in, or whom a record still names, in its own words.
+  // Take a person off the team (POST-A-705, POST-A-924). What is still with them is read first and named in the question; a read that fails
+  // asks nothing, because a question that could not say it would read as "nothing is with them". The server refuses in its own words.
   async function handleRemove(member: TeamMember) {
-    const ok = await confirmDialog({
-      title: `Remove ${member.full_name}?`,
-      message: `${member.full_name} never signed in, so nothing they did is lost. Their invitation link stops working and they leave the Team list. To give them access later, invite them again.`,
-      confirmLabel: "Remove",
-      danger: true,
-    });
-    if (!ok) return;
+    if (removing) return;
+    setRemoving(member.id);
+    setNotice(null);
     try {
-      const res = (await api.identity.removeNeverJoined(member.id)) as { success?: boolean; error?: string | null };
-      if (res && res.success === false) { setError(res.error ?? `${member.full_name} was not removed.`); return; }
+      const before = await api.identity.beforeRemoval(member.id);
+      const said = objectOrNull<BeforeRemoval>(before.data);
+      if (!before.success || !said) {
+        setNotice({ tone: "problem", text: before.error ?? `What is still with ${member.full_name} could not be read, so nothing was changed. Try again.` });
+        return;
+      }
+      if (said.refused) { setNotice({ tone: "problem", text: said.refused }); return; }
+      const ok = await confirmDialog({ ...removalQuestion(member.full_name, { ...said, work: arrayOrEmpty<string>(said.work) }),
+        confirmLabel: "Remove from team", danger: true });
+      if (!ok) return;
+      const res = await api.identity.removeFromTeam(member.id);
+      if (!res.success) { setNotice({ tone: "problem", text: res.error ?? `${member.full_name} was not removed.` }); return; }
+      setNotice({ tone: "ready", text: `${member.full_name} is off the team.${res.data?.kept_on_records ? " Their name stays on what they did." : ""}` });
       await loadTeam();
+      reloadStaffLinks();
     } catch (e) {
-      setError(e instanceof Error ? e.message : `${member.full_name} was not removed.`);
+      setNotice({ tone: "problem", text: e instanceof Error ? e.message : `${member.full_name} was not removed.` });
+    } finally {
+      setRemoving(null);
     }
   }
 
@@ -1208,7 +1238,7 @@ export default function TeamPage() {
                               onResend={offersResend(member) && resending !== member.id ? () => handleResend(member) : undefined}
                               onResetAuthenticator={canResetAuthenticators && member.auth_user_id
                                 ? () => setResetMember(member) : undefined}
-                              onRemove={offersRemove(member) ? () => handleRemove(member) : undefined}
+                              onRemove={offersRemove(member) && removing === null ? () => handleRemove(member) : undefined}
                             />
                           )}
                         </td>

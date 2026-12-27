@@ -1045,6 +1045,9 @@ EXEMPT: dict[str, str] = {
     # ── /api/team: the appraisals (POST-A-589), which are about a member, not a client ──
     # One appraisal per member per year; `team_appraisals` has no client column, a Partner (team:write) reads every member's and a
     # member reads their own through /mine, the member taken from the token. No client is named, so there is no client to check.
+    "/api/team/people":
+        "the names and roles of the firm's own staff, for the person a task or a lead is given to (POST-A-924): `users` has no client "
+        "column and no client is named; whether the person picked can open the client is asked when they are named on its work",
     "/api/team/appraisals":
         "a member's yearly appraisal, held per member and year with no client column: team:write reads the year's; nothing names "
         "a client",
@@ -1472,6 +1475,9 @@ EXEMPT: dict[str, str] = {
     "/api/identity/sign-out-other-sessions":
         "the caller acting on their OWN login: ends their other sessions and keeps this one. No id is taken and no client_id exists "
         "on `users` or `login_sessions` (POST-A-486).",
+    "/api/identity/users/{user_id}/removal":
+        "what still names one STAFF member before a Partner takes them off the team (POST-A-924): counts only, no client named, and "
+        "team:write is a Partner's, who reaches every client; the member is checked against the caller's firm (`_get_member`)",
     "/api/identity/users/{user_id}/devices":
         "one STAFF member's live sessions, addressed by their user_id and checked against the caller's firm (`_get_member`): "
         "`login_sessions` has no client_id (POST-A-486).",

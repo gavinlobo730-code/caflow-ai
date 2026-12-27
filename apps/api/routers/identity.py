@@ -24,10 +24,11 @@ from core.list_window import probe, split
 from core.permissions import rbac, Role, canonical_role, get_accessible_resources
 from domain.firm.invite_token import is_stored_form, opens_a_sign_in
 from domain.identity import devices
+from domain.firm import team_removal
 from domain.firm.member_state import member_state
 from repositories.user_repository import user_repo
 from repositories.login_events_repository import login_events_repo
-from services import login_devices_service, staff_invite_service
+from services import login_devices_service, staff_invite_service, team_removal_service
 from services.audit_service import log_event
 from core.db_errors import error_code
 
@@ -75,6 +76,15 @@ def _get_member(user_id: str, firm_id: str) -> dict:
     return member
 
 
+def _refuse_leaving_no_partner(member: dict, firm_id: str) -> None:
+    """409 when switching this person off, removing them or giving them another role would leave the firm with no Partner who can sign in:
+    nobody could then manage the team, and only a hand on the database could undo it."""
+    if canonical_role(member.get("role")) != "Partner" or member.get("is_active") is False or not member.get("auth_user_id"):
+        return
+    if team_removal.leaves_no_partner(user_repo.find_all(firm_id=firm_id), member["id"]):
+        raise HTTPException(409, team_removal.only_partner_sentence(member))
+
+
 #: Keys of a member row that name a session of the sign-in service: never sent to a screen (devices.present says the same of the lists).
 _SESSION_KEYS = ("other_sessions_kept_session_id", "other_sessions_revoked_at")
 
@@ -112,6 +122,9 @@ def create_user(body: CreateUserBody, current_user: dict = Depends(rbac("team", 
     # naming the practice and the Partner, and the answer no longer carries it.
     now = datetime.now(timezone.utc)
     invitation = staff_invite_service.fresh_invitation(now)
+    former = user_repo.find_removed_by_email(body.email, firm_id=firm_id)
+    if former:
+        return _bring_back(former, body, invitation, current_user, now)
     created = user_repo.create({
         "firm_id": firm_id, "full_name": body.full_name, "email": body.email,
         "role": body.role, "is_active": True, "status": "invited", **invitation.columns,
@@ -121,6 +134,23 @@ def create_user(body: CreateUserBody, current_user: dict = Depends(rbac("team", 
               new_data={"email": body.email, "role": body.role})
     mail = staff_invite_service.send({**created, "firm_id": firm_id}, invitation, current_user)
     return api_response(True, _invite_answer({**created, **invitation.columns}, mail, now))
+
+
+def _bring_back(former: dict, body: CreateUserBody, invitation: "staff_invite_service.Invitation", current_user: dict, now: datetime):
+    """An invitation to the address of somebody removed from this team opens their own row again (POST-A-924): their sign-in is still linked
+    to it, and a second row for one sign-in could never be joined. `brought_back` tells the screen they are in at once, with no link to
+    accept; one who was removed before ever joining is waiting on the invitation like anybody else."""
+    firm_id = current_user["firm_id"]
+    row = team_removal_service.bring_back(firm_id, former, full_name=body.full_name, role=body.role, invitation=invitation)
+    if not row:
+        raise HTTPException(404, "User not found in firm")
+    log_event(firm_id, "user", str(row.get("id", "")), "back_on_the_team",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"role": former.get("role")}, new_data={"email": body.email, "role": body.role})
+    signed_in_before = bool(former.get("auth_user_id"))
+    mail = (team_removal_service.tell_they_are_back({**row, "firm_id": firm_id}, current_user) if signed_in_before
+            else staff_invite_service.send({**row, "firm_id": firm_id}, invitation, current_user))
+    return api_response(True, {**_invite_answer(row, mail, now), "brought_back": signed_in_before})
 
 
 @router.post("/users/{user_id}/resend-invite")
@@ -287,6 +317,8 @@ def change_role(user_id: str, body: RoleBody, current_user: dict = Depends(rbac(
         raise HTTPException(400, f"Invalid role. Must be one of: {', '.join(sorted(_CANONICAL))}")
     member = _get_member(user_id, current_user["firm_id"])
     old = member.get("role")
+    if body.role != "Partner":
+        _refuse_leaving_no_partner(member, current_user["firm_id"])
     updated = user_repo.update(user_id, {"role": body.role}, firm_id=current_user["firm_id"])
     log_event(current_user["firm_id"], "user_role", user_id, "update",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
@@ -297,6 +329,7 @@ def change_role(user_id: str, body: RoleBody, current_user: dict = Depends(rbac(
 @router.post("/users/{user_id}/suspend")
 def suspend_user(user_id: str, current_user: dict = Depends(rbac("team", "write"))):
     member = _get_member(user_id, current_user["firm_id"])
+    _refuse_leaving_no_partner(member, current_user["firm_id"])
     # Disable AND revoke sessions so any existing JWT is rejected immediately.
     change = {"is_active": False, "sessions_revoked_at": _now()}
     if member.get("auth_user_id") is None:
@@ -311,40 +344,73 @@ def suspend_user(user_id: str, current_user: dict = Depends(rbac("team", "write"
     return api_response(True, _without_session_keys(updated))
 
 
-#: What Remove answers when it may not remove (POST-A-705): a person who signed in, or one a record still names.
-_REMOVE_SIGNED_IN = ("This person has signed in, so their name stays on what they did. Switch them off instead; they keep "
-                     "no access.")
-_REMOVE_STILL_NAMED = ("This person is still named on a record (a task given to them, for example), so they cannot be "
-                       "removed. Switch them off instead; they keep no access.")
+#: What Remove answers when somebody who had never signed in when the question was asked has signed in since: they are removed as a colleague
+#: is, which the question did not say.
+_REMOVE_JUST_SIGNED_IN = "This person has just signed in for the first time. Open the Team list again and choose Remove once more."
+
+
+@router.get("/users/{user_id}/removal")
+def before_removal(user_id: str, current_user: dict = Depends(rbac("team", "write"))):
+    """What removing this person would leave behind, read before the question is asked (POST-A-924): whether they ever signed in, the open
+    work that still names them, in words, how many clients they are assigned to, and the reason when they may not be removed at all."""
+    firm_id = current_user["firm_id"]
+    member = _get_member(user_id, firm_id)
+    refused = _why_not_removable(member, current_user)
+    left = team_removal_service.still_with(firm_id, member)
+    return api_response(True, {"id": user_id, "has_signed_in": bool(member.get("auth_user_id")), "refused": refused, **left})
+
+
+def _why_not_removable(member: dict, current_user: dict) -> Optional[str]:
+    """The sentence when this person may not be removed by this caller, else None."""
+    if str(member.get("id")) == str(current_user.get("id")):
+        return team_removal.OWN_REMOVAL
+    try:
+        _refuse_leaving_no_partner(member, current_user["firm_id"])
+    except HTTPException as refused:
+        return refused.detail
+    return None
 
 
 @router.delete("/users/{user_id}")
-def remove_never_joined(user_id: str, current_user: dict = Depends(rbac("team", "write"))):
-    """Remove a member who never signed in: an invitation withdrawn or never answered (POST-A-705, the owner's phone
-    check of 11-12-2026 IST: a withdrawn invitation stayed on Team as an Inactive row for good).
+def remove_from_team(user_id: str, current_user: dict = Depends(rbac("team", "write"))):
+    """Take a person off the firm's team (POST-A-705 and POST-A-924). A Partner's act alone, recorded in the audit log.
 
-    Never a member who has signed in: what they did names them, and the edit log the Companies (Accounts) Rules 2014
-    Rule 3(1) proviso requires keeps who made each change; how much of such a person may ever be erased is a question for
-    counsel (the owner's list), so they are switched off, not removed. A never-joined member's client assignments,
-    permission ticks and mail choices go with the row (ON DELETE CASCADE, migrations 022, 403 and 450); any other record
-    that names them refuses the delete, said in words. The removal is in the audit log with the person's name and role."""
+    ONE WHO NEVER SIGNED IN is deleted: an invitation withdrawn or never answered, which nothing names. Their client assignments, permission
+    ticks and mail choices go with the row (ON DELETE CASCADE, migrations 022, 403 and 450). Where a record does name them (a task given to
+    them before they joined) the database refuses that delete, and they are marked removed like anybody else.
+
+    ONE WHO SIGNED IN is never deleted: what they did names them, and the edit log the proviso to Rule 3(1) of the Companies (Accounts)
+    Rules 2014 requires keeps who made each change. Their access and every session end, their clients and ticks are taken away, and they
+    leave every list a person is picked from; their name stays on what they did. Inviting their address again brings them back. How much of
+    such a person may ever be erased is a question for counsel (POST-A-705)."""
     firm_id = current_user["firm_id"]
     member = _get_member(user_id, firm_id)
-    if member.get("auth_user_id"):
-        raise HTTPException(409, _REMOVE_SIGNED_IN)
+    refused = _why_not_removable(member, current_user)
+    if refused:
+        raise HTTPException(409, refused)
+    deleted = None if member.get("auth_user_id") else _delete_one_who_never_joined(user_id, firm_id)
+    if not deleted:
+        if not team_removal_service.remove(firm_id, member):
+            raise HTTPException(404, "User not found in firm")
+        login_events_repo.record(firm_id, user_id, member.get("email"), "suspended")
+    log_event(firm_id, "user", user_id, "remove_never_joined" if deleted else "remove_from_team",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"full_name": member.get("full_name"), "role": member.get("role")})
+    return api_response(True, {"id": user_id, "removed": True, "kept_on_records": not deleted})
+
+
+def _delete_one_who_never_joined(user_id: str, firm_id: str) -> Optional[dict]:
+    """The row deleted, or None where a record names them and so the row has to stay."""
     try:
         removed = user_repo.delete_never_joined(user_id, firm_id=firm_id)
     except Exception as exc:
         if error_code(exc) == "23503":
-            raise HTTPException(409, _REMOVE_STILL_NAMED) from exc
+            return None
         raise
     if not removed:
         # Read as never joined a moment ago and not deleted now: they signed in between the two.
-        raise HTTPException(409, _REMOVE_SIGNED_IN)
-    log_event(firm_id, "user", user_id, "remove_never_joined",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              old_data={"full_name": member.get("full_name"), "role": member.get("role")})
-    return api_response(True, {"id": user_id, "removed": True})
+        raise HTTPException(409, _REMOVE_JUST_SIGNED_IN)
+    return removed
 
 
 @router.post("/users/{user_id}/reactivate")

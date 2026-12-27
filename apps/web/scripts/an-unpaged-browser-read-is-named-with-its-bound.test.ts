@@ -44,7 +44,6 @@ const BOUNDED: Record<string, { reads: number; why: string }> = {
   "components/sales/salesShared.tsx::client_sales_invoices": { reads: 1, why: CHUNK },
   "app/clients/[id]/tax/filing/page.tsx::itr_filings": { reads: 1, why: "one client's returns of income, one per year and form" },
   "app/clients/[id]/year-end/[engagementId]/adjustments/_page.tsx::year_end_adjustments": { reads: 1, why: ONE_ENGAGEMENT },
-  "app/clients/[id]/year-end/[engagementId]/dashboard/_page.tsx::users": { reads: 1, why: "row security lets a signed-in session read only its OWN users row, so at most one" },
   "app/clients/[id]/year-end/[engagementId]/notes/_page.tsx::year_end_notes": { reads: 1, why: ONE_ENGAGEMENT },
   "components/year-end/YearEndEngagements.tsx::year_end_engagements": { reads: 1, why: "one client's year-end engagements, one per year" },
   "components/invoices/InvoiceEditor.tsx::service_catalogue": { reads: 2, why: BY_IDS },
@@ -57,7 +56,6 @@ const BOUNDED: Record<string, { reads: number; why: string }> = {
   "components/sales/SalesDebitNoteEditor.tsx::service_catalogue": { reads: 1, why: BY_IDS },
   "lib/data/gst.ts::gstr1_returns": { reads: 2, why: "one client's GSTR-1 returns, one per period and registration, twelve a year" },
   "lib/data/gst.ts::gstr3b_returns": { reads: 2, why: "one client's GSTR-3B returns, one per period and registration, twelve a year" },
-  "lib/data/tasks.ts::users": { reads: 1, why: "the firm's own team, bounded by its headcount" },
   "lib/data/tds.ts::tds_returns": { reads: 1, why: "one client's TDS statements, four a year per form" },
   "lib/inventory/useNamesGoods.ts::service_catalogue": { reads: 1, why: BY_IDS },
 };

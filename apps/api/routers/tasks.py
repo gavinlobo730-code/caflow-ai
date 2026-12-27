@@ -286,16 +286,15 @@ def _notify_reassignment(task: dict, updated: dict, updates: dict, firm_id: str,
         if new_assignee_id:
             new_assignee = user_repo.find_by_id(new_assignee_id, firm_id=firm_id)
             if new_assignee:
-                if old_assignee_id:
+                old_assignee = user_repo.find_by_id(old_assignee_id, firm_id=firm_id) if old_assignee_id else None
+                if old_assignee:
                     # This is a reassignment
-                    old_assignee = user_repo.find_by_id(old_assignee_id, firm_id=firm_id)
-                    if old_assignee:
-                        reason = "Task load rebalancing"
-                        notification_service.notify_task_reassigned(
-                            updated, old_assignee, new_assignee, reason,
-                            reassigned_by=current_user)
+                    reason = "Task load rebalancing"
+                    notification_service.notify_task_reassigned(
+                        updated, old_assignee, new_assignee, reason,
+                        reassigned_by=current_user)
                 else:
-                    # This is a new assignment
+                    # This is a new assignment, or one taken from somebody who has left: the person it goes to is told either way.
                     notification_service.notify_task_assigned(updated, new_assignee, current_user)
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="tasks.reassign_notify", firm_id=firm_id, task_id=task.get("id"))

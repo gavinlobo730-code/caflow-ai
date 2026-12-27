@@ -182,8 +182,8 @@ def profitability_analytics(
     # it, and without its name the row would read "Unknown" beside real money.
     client_map = client_repo.names_by_id(firm_id, include_archived=True)
 
-    # Get all users for lookup
-    all_users = user_repo.find_all(firm_id=firm_id)
+    # Get all users for lookup, somebody since removed from the team included: their hours keep their name (POST-A-924)
+    all_users = user_repo.find_all(firm_id=firm_id, include_removed=True)
     user_map = {u["id"]: u.get("full_name") or u.get("name") or u.get("email", "Unknown") for u in all_users}
 
     # Get all engagements for lookup

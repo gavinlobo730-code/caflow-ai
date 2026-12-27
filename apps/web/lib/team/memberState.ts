@@ -88,12 +88,33 @@ export function offersResend(row: MemberStateRow): boolean {
 }
 
 /**
- * Whether the row offers Remove (POST-A-705, the owner's phone check of 11-12-2026 IST: a withdrawn invitation stayed on
- * Team for good). Only somebody who never signed in: an invitation pending, lapsed or withdrawn. Somebody who signed in
- * is switched off and never removed, because what they did names them; the server refuses them too.
+ * Whether the row offers Remove from team (POST-A-705 for somebody who never signed in, POST-A-924 for somebody who did). A row whose state
+ * the server did not say is not offered for it. The server refuses, in words, whoever may not be removed.
  */
 export function offersRemove(row: MemberStateRow): boolean {
-  return !hasJoined(row) && !row.auth_user_id;
+  return memberState(row) !== null;
+}
+
+/** What the server says before a removal (`GET /api/identity/users/{id}/removal`). */
+export interface BeforeRemovalAnswer {
+  has_signed_in?: boolean;
+  work?: string[] | null;
+  clients?: number | null;
+}
+
+/** The question asked before somebody is taken off the team: what ends, what stays, and first what is still with them. */
+export function removalQuestion(name: string, before: BeforeRemovalAnswer): { title: string; message: string } {
+  const title = `Remove ${name} from the team?`;
+  const work = before.work ?? [];
+  const still = work.length > 0
+    ? `Still with ${name}: ${work.join(", ")}. Nobody is given this by itself, so give it to a colleague before or after.\n\n` : "";
+  if (before.has_signed_in !== true) {
+    return { title, message: `${still}${name} never signed in, so nothing they did is lost. Their invitation link stops working and they leave the Team list. To give them access later, invite them again.` };
+  }
+  const clients = before.clients ?? 0;
+  const lose = clients > 0
+    ? ` They are taken off the ${clients === 1 ? "client" : `${clients} clients`} they are assigned to, and any access you set for them goes.` : "";
+  return { title, message: `${still}Their access ends at once and they are signed out everywhere. They leave the Team list and every list a person is picked from; their name stays on everything they did.${lose} To bring them back, invite them again at the same email address.` };
 }
 
 /** What the server says it did with an invitation's email (POST-A-445). */
