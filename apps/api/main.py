@@ -669,6 +669,8 @@ from routers.gst_credit_ledger import router as gst_credit_ledger_router
 app.include_router(gst_credit_ledger_router, dependencies=_STAFF)
 from routers.gst_portal_statements import router as gst_portal_statements_router
 app.include_router(gst_portal_statements_router, dependencies=_STAFF)
+from routers.gst_refunds import router as gst_refunds_router
+app.include_router(gst_refunds_router, dependencies=_STAFF)
 from routers.gst_iff import router as gst_iff_router
 app.include_router(gst_iff_router, dependencies=_STAFF)
 

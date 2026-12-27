@@ -5840,6 +5840,57 @@ export interface PortalStatementBlock {
   opening: PortalStatementFigures | null; adds: PortalStatementFigures; uses: PortalStatementFigures; closing: PortalStatementFigures | null;
   short_by: PortalStatementFigures | null; recorded_here: boolean; note: string | null;
 }
+type RefundHeads = Record<"igst" | "cgst" | "sgst" | "cess", number>;
+export interface RefundAsk {
+  client_id: string;
+  claim: "exports" | "sez" | "inverted";
+  /** The month box's own value, YYYY-MM. */
+  from_month: string;
+  to_month: string;
+  gstin?: string;
+  take_off_goods_paise: number;
+  /** Goods the law gives no refund on (export duty, drawback of central tax); they stay in the total turnover. */
+  not_claimed_goods_paise: number;
+  /** A head left out is nothing where another is given; all four left out is what the bills say. */
+  capital_goods: Partial<RefundHeads>;
+  rates_bps: number[];
+}
+export interface RefundWorking {
+  claim: RefundAsk["claim"];
+  period_words: string;
+  rates: { rate_bps: number; taxable_paise: number; tax_paise: number; inverted: boolean }[];
+  /** True until the CA has said which rates are inverted; there is no result before that. */
+  asks_for_rates: boolean;
+  result: {
+    claimed_goods_paise: number;
+    claimed_services_paise: number;
+    adjusted_total_paise: number;
+    credit_4c: RefundHeads;
+    capital_goods: RefundHeads;
+    net_itc: RefundHeads;
+    net_itc_total_paise: number;
+    refund_by_head: RefundHeads;
+    before_tax_payable_paise: number | null;
+    tax_payable_paise: number | null;
+    refund_paise: number;
+  } | null;
+  goods: { id: string }[];
+  payments: { invoice_id: string }[];
+  apply_by?: { day: string | null; why: string };
+  to_check: string[];
+}
+
+function refundQuery(ask: RefundAsk): string {
+  const month = (m: string) => `${m.slice(5, 7)}${m.slice(0, 4)}`;
+  const q = new URLSearchParams({ client_id: ask.client_id, claim: ask.claim, from_month: month(ask.from_month), to_month: month(ask.to_month) });
+  if (ask.gstin) q.set("gstin", ask.gstin);
+  if (ask.take_off_goods_paise) q.set("take_off_goods_paise", String(ask.take_off_goods_paise));
+  if (ask.not_claimed_goods_paise) q.set("not_claimed_goods_paise", String(ask.not_claimed_goods_paise));
+  for (const [head, paise] of Object.entries(ask.capital_goods)) q.set(`capital_${head}_paise`, String(paise));
+  for (const bps of ask.rates_bps) q.append("rate_bps", String(bps));
+  return q.toString();
+}
+
 export interface PortalStatementWrite {
   client_id: string; period: string; gstin?: string; statement: PortalStatementName;
   igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number; note?: string;
@@ -9918,6 +9969,12 @@ export const api = {
       if (gstin) q.set("gstin", gstin);
       return request<ApiResp<{ removed: boolean }>>(`/api/gst-workspace/portal-statements/opening?${q}`, { method: "DELETE" });
     },
+  },
+  /** POST-C-039: the refund of unused credit (Rule 89), worked from the books and the saved returns. Read only: Form RFD-01 is filed on the portal. */
+  gstRefund: {
+    working: (ask: RefundAsk) => request<ApiResp<RefundWorking>>(`/api/gst-workspace/refund/working?${refundQuery(ask)}`),
+    file: (ask: RefundAsk, format: "pdf" | "xlsx") =>
+      downloadFile(`/api/gst-workspace/refund/export?${refundQuery(ask)}&format=${format}`, `gst-refund.${format}`),
   },
   gstCreditLedger: {
     opening: (clientId: string, period: string, gstin?: string) => {

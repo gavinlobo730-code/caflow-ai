@@ -55,6 +55,7 @@ import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
 import { ItcReversalDialog } from "@/components/gst/ItcReversalDialog";
 import { Rule37aPanel } from "@/components/gst/Rule37aPanel";
 import { Rule42Panel } from "@/components/gst/Rule42Panel";
+import { RefundPanel } from "@/components/gst/RefundPanel";
 import type { ReversalEntryAsk } from "@/lib/api";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
@@ -1457,6 +1458,12 @@ export default function GSTR3BPage() {
             </pre>
           </section>
         </>
+      )}
+
+      {/* The refund of unused credit for an exporter or an inverted rate (POST-C-039). It covers whole months and reads the saved returns, so it does not
+          wait for this month to be computed. */}
+      {clientId && yearMonth && !reg.loading && (
+        <RefundPanel key={`refund-${clientId}-${yearMonth}-${reg.choice.gstin ?? ""}`} clientId={clientId} month={yearMonth} gstin={reg.choice.gstin ?? undefined} />
       )}
 
       {/* Mark as Filed modal */}
