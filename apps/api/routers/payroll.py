@@ -1159,6 +1159,8 @@ def _declaration_from_rows(head: dict, item_rows: list) -> "decl_domain.Declarat
         lender_pan=head.get("lender_pan") or "",
         other_income_declared_paise=int(head.get("other_income_declared_paise") or 0),
         house_property_loss_declared_paise=int(head.get("house_property_loss_declared_paise") or 0),
+        other_tds_declared_paise=int(head.get("other_tds_declared_paise") or 0),
+        other_tcs_declared_paise=int(head.get("other_tcs_declared_paise") or 0),
         proofs_verified=bool(head.get("proofs_verified")),
     )
     for r in item_rows:
@@ -2366,6 +2368,7 @@ def _monthly_tds(
 
     annual_tax = decl_domain.withholding_tax_paise(
         decl=declaration,
+        month=month,
         projected_annual_salary_paise=annual_gross_paise,
         fy=fy,
         # Whether a declaration may rest on what was merely CLAIMED, or only on
@@ -8747,6 +8750,8 @@ def upsert_declaration(
         lender_pan=(body.lender_pan or "").upper(),
         other_income_declared_paise=max(0, body.other_income_declared_paise),
         house_property_loss_declared_paise=max(0, body.house_property_loss_declared_paise),
+        other_tds_declared_paise=max(0, body.other_tds_declared_paise),
+        other_tcs_declared_paise=max(0, body.other_tcs_declared_paise),
     )
     for it in body.items:
         candidate.items.append(decl_domain.DeclarationItem(
@@ -8786,6 +8791,8 @@ def upsert_declaration(
             lender_name=body.lender_name or "", lender_pan=(body.lender_pan or "").upper(),
             other_income_declared_paise=max(0, body.other_income_declared_paise),
             house_property_loss_declared_paise=max(0, body.house_property_loss_declared_paise),
+            other_tds_declared_paise=max(0, body.other_tds_declared_paise),
+            other_tcs_declared_paise=max(0, body.other_tcs_declared_paise),
             # Already parsed and normalised by DeclarationItemIn: what is stored is the shape `domain/attachments` produced,
             # never what the caller sent.
             items=[{"section": i.section, "label": i.label, "amount_declared_paise": i.amount_declared_paise,
@@ -8814,7 +8821,7 @@ def upsert_declaration(
 
 
 #: The provisions the declarations screen names beside a claim (domain/tds/provisions.py holds both Acts' words).
-_DECLARED_PROVISIONS = ("rent_allowance", "leave_travel", "home_loan_interest", "declared_deductions", "standard_deduction", "default_regime",
+_DECLARED_PROVISIONS = ("reported_to_employer", "rent_allowance", "leave_travel", "home_loan_interest", "declared_deductions", "standard_deduction", "default_regime",
                         "salary_estimate")
 
 
@@ -9907,7 +9914,7 @@ def record_settlement(
 
     def _settlement_tax(extra_salary_paise: int, extra_tds_paise: int) -> int:
         annual_tax = decl_domain.withholding_tax_paise(
-            decl=declarations.get(employee_id),
+            decl=declarations.get(employee_id), month=leaving.month,
             projected_annual_salary_paise=gross_paid + s.taxable_paise + extra_salary_paise,
             fy=fy,
             # A settlement is the end of the employment, so nothing is coming that

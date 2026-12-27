@@ -22,8 +22,10 @@ from postgrest.exceptions import APIError
 
 from services import it_declaration_service as svc
 
-MIGRATION = next(p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("548_a_tax_declaration_is_filed_in_one_transaction*.sql")
-                 if not p.name.endswith("_rollback.sql"))
+# The migration that LAST defined the function, found by number: 548 wrote it, 783 changed one state and 936 added two amounts.
+MIGRATION = max((p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("*.sql")
+                 if not p.name.endswith("_rollback.sql") and "FUNCTION public.file_it_declaration(" in p.read_text(encoding="utf-8")),
+                key=lambda p: int(p.name.split("_")[0]))
 
 
 class _Rpc:
@@ -49,7 +51,7 @@ def _file(client, **over):
     args = dict(firm_id="f", client_id="c", employee_id="e", fy="2026-27", regime="old", rent_paid_declared_paise=1,
                 landlord_name="L", landlord_address="A", landlord_pan="ABCDE1234F", rent_is_metro=True, lta_declared_paise=2,
                 home_loan_interest_declared_paise=3, lender_name="B", lender_pan="ABCDE1234G", other_income_declared_paise=4,
-                house_property_loss_declared_paise=5, items=[{"section": "80C", "label": "LIC", "amount_declared_paise": 6,
+                house_property_loss_declared_paise=5, other_tds_declared_paise=8, other_tcs_declared_paise=9, items=[{"section": "80C", "label": "LIC", "amount_declared_paise": 6,
                                                               "proof_reference": "ref-7",
                                                               "proof_attachments": [{"name": "receipt", "url": "https://x.test/r.pdf"}]}],
                 refuse_verified=False)
@@ -74,7 +76,7 @@ def test_the_service_sends_exactly_the_keys_it_declares():
 
 
 def test_every_value_goes_under_its_own_key():
-    """The keys being the function's is half of it. Every argument below has its own value (the figures are 1 to 5, the names and the
+    """The keys being the function's is half of it. Every argument below has its own value (the figures are 1 to 9, the names and the
     PANs differ, the metro flag is True), so a value under the wrong key, a flag negated or a figure dropped to nothing is a different
     payload; `tests/…` asserting only the key set passed all of those."""
     client = _Client()
@@ -88,6 +90,7 @@ def test_every_value_goes_under_its_own_key():
         "home_loan_interest_declared_paise": 3, "lender_name": "B", "lender_pan": "ABCDE1234G",
         "other_income_declared_paise": 4,
         "house_property_loss_declared_paise": 5,
+        "other_tds_declared_paise": 8, "other_tcs_declared_paise": 9,
     }
     assert params["p_items"] == [{"section": "80C", "label": "LIC", "amount_declared_paise": 6, "proof_reference": "ref-7",
                                   "proof_attachments": [{"name": "receipt", "url": "https://x.test/r.pdf"}]}]

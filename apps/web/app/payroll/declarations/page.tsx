@@ -294,6 +294,8 @@ function DeclarationCard({ row, provisions, employeeName, onVerify }: {
                   verifiedKnown={row.proofs_verified} />
         </div>
 
+        <Reported row={row} provision={provisions.reported_to_employer} />
+
         {row.items.length > 0 && (
           <div className="border-t border-ps-border pt-3 space-y-1">
             {row.items.map((i) => (
@@ -336,6 +338,30 @@ function DeclarationCard({ row, provisions, employeeName, onVerify }: {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Other income, a house property loss and tax already taken elsewhere: the employee's own statement, which payroll takes into account as it is
+ *  given (POST-A-929). There is nothing to verify, so no second figure is shown. */
+function Reported({ row, provision }: { row: DeclarationRow; provision: string | undefined }) {
+  const lines: [string, number][] = [
+    ["Other income", row.other_income_declared_paise ?? 0],
+    ["Loss from house property", row.house_property_loss_declared_paise ?? 0],
+    ["Tax deducted elsewhere", row.other_tds_declared_paise ?? 0],
+    ["Tax collected elsewhere", row.other_tcs_declared_paise ?? 0],
+  ];
+  const given = lines.filter(([, paise]) => paise > 0);
+  if (given.length === 0) return null;
+  return (
+    <div className="border-t border-ps-border pt-3 space-y-1">
+      <p className="text-xs text-ps-hint">{named("Reported by the employee", provision)}</p>
+      {given.map(([label, paise]) => (
+        <div key={label} className="flex items-center justify-between text-sm">
+          <span className="text-ps-label">{label}</span>
+          <span className="tabular-nums">{formatPaise(paise)}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 

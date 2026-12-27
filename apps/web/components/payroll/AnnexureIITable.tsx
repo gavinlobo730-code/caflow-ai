@@ -17,6 +17,8 @@ export function AnnexureIITable({ rows, totals, fmt }: {
 }) {
   // Shown only where some employee has figures from another employer; otherwise the table is the one it always was.
   const otherEmployers = rows.some((r) => (r.other_employer_salary_paise ?? 0) > 0 || (r.other_employer_tds_paise ?? 0) > 0);
+  // The same for other income, and for tax others deducted or collected, that the employee reported (POST-A-929).
+  const reported = rows.some((r) => (r.reported_other_income_paise ?? 0) > 0 || (r.reported_other_tax_paise ?? 0) > 0);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-2xs">
@@ -29,8 +31,10 @@ export function AnnexureIITable({ rows, totals, fmt }: {
             <th className="py-1.5 pr-2 text-right">Gross salary</th>
             {otherEmployers && <th className="py-1.5 pr-2 text-right">Reported by other employer(s)</th>}
             <th className="py-1.5 pr-2 text-right">Income u/h Salaries</th>
-            <th className={otherEmployers ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>TDS</th>
-            {otherEmployers && <th className="py-1.5 text-right">TDS by other employer(s)</th>}
+            <th className={otherEmployers || reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>TDS</th>
+            {otherEmployers && <th className={reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>TDS by other employer(s)</th>}
+            {reported && <th className="py-1.5 pr-2 text-right">Other income reported</th>}
+            {reported && <th className="py-1.5 text-right">Other TDS and TCS reported</th>}
           </tr>
         </thead>
         <tbody>
@@ -43,8 +47,10 @@ export function AnnexureIITable({ rows, totals, fmt }: {
               <td className="py-1.5 pr-2 text-right">{fmt(r.gross_salary_paise)}</td>
               {otherEmployers && <td className="py-1.5 pr-2 text-right">{fmt(r.other_employer_salary_paise ?? 0)}</td>}
               <td className="py-1.5 pr-2 text-right">{fmt(r.income_under_salaries_paise)}</td>
-              <td className={otherEmployers ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(r.tds_deducted_paise)}</td>
-              {otherEmployers && <td className="py-1.5 text-right">{fmt(r.other_employer_tds_paise ?? 0)}</td>}
+              <td className={otherEmployers || reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(r.tds_deducted_paise)}</td>
+              {otherEmployers && <td className={reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(r.other_employer_tds_paise ?? 0)}</td>}
+              {reported && <td className="py-1.5 pr-2 text-right">{fmt(r.reported_other_income_paise ?? 0)}</td>}
+              {reported && <td className="py-1.5 text-right">{fmt(r.reported_other_tax_paise ?? 0)}</td>}
             </tr>
           ))}
           <tr className="font-semibold text-ps-ink">
@@ -54,8 +60,10 @@ export function AnnexureIITable({ rows, totals, fmt }: {
             <td className="py-1.5 pr-2 text-right">{fmt(totals.gross_salary_paise ?? 0)}</td>
             {otherEmployers && <td className="py-1.5 pr-2 text-right">{fmt(totals.other_employer_salary_paise ?? 0)}</td>}
             <td className="py-1.5 pr-2 text-right">{fmt(totals.income_under_salaries_paise ?? 0)}</td>
-            <td className={otherEmployers ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(totals.tds_paise ?? 0)}</td>
-            {otherEmployers && <td className="py-1.5 text-right">{fmt(totals.other_employer_tds_paise ?? 0)}</td>}
+            <td className={otherEmployers || reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(totals.tds_paise ?? 0)}</td>
+            {otherEmployers && <td className={reported ? "py-1.5 pr-2 text-right" : "py-1.5 text-right"}>{fmt(totals.other_employer_tds_paise ?? 0)}</td>}
+            {reported && <td className="py-1.5 pr-2 text-right">{fmt(totals.reported_other_income_paise ?? 0)}</td>}
+            {reported && <td className="py-1.5 text-right">{fmt(totals.reported_other_tax_paise ?? 0)}</td>}
           </tr>
         </tbody>
       </table>

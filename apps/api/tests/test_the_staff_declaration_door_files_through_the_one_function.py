@@ -95,6 +95,7 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
         regime="old", rent_paid_declared_paise=1_200_000, landlord_name="Landlord", landlord_address="12 Rose Street",
         landlord_pan="abcce1234f", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
         lender_name="Bank", lender_pan="abcce1234g", other_income_declared_paise=4_500_000, house_property_loss_declared_paise=5_600_000,
+        other_tds_declared_paise=7_800_000, other_tcs_declared_paise=8_900_000,
         items=[DeclarationItemIn(section="80C", amount_declared_paise=6_700_000, label="LIC", proof_reference="ref-7",
                                  proof_attachments=[attachment]),
                DeclarationItemIn(section="80D-self", amount_declared_paise=0)])
@@ -108,6 +109,7 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
         "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCCE1234G",
         "other_income_declared_paise": 4_500_000,
         "house_property_loss_declared_paise": 5_600_000,
+        "other_tds_declared_paise": 7_800_000, "other_tcs_declared_paise": 8_900_000,
     }
     # Every line the caller sent is filed, a head at nothing included (the employee's door leaves those out).
     assert params["p_items"] == [
@@ -118,8 +120,9 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
     # And what the function stored is what was filed, the proofs included.
     [head] = world.rows("payroll_it_declarations")
     assert (head["rent_paid_declared_paise"], head["lta_declared_paise"], head["home_loan_interest_declared_paise"],
-            head["other_income_declared_paise"], head["house_property_loss_declared_paise"]) == \
-        (1_200_000, 2_300_000, 3_400_000, 4_500_000, 5_600_000)
+            head["other_income_declared_paise"], head["house_property_loss_declared_paise"],
+            head["other_tds_declared_paise"], head["other_tcs_declared_paise"]) == \
+        (1_200_000, 2_300_000, 3_400_000, 4_500_000, 5_600_000, 7_800_000, 8_900_000)
     assert head["rent_is_metro"] is True and head["landlord_address"] == "12 Rose Street" and head["lender_name"] == "Bank"
     stored = {i["section"]: i for i in world.rows("payroll_it_declaration_items")}
     assert stored["80C"]["proof_attachments"] == [attachment]

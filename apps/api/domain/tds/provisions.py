@@ -57,6 +57,8 @@ PROVISIONS: dict[str, tuple[str, str]] = {
     "late_statement_fee_first": ("§234E(3)", "s.427(2)(b)"),
     # ── Salary (POST-A-899). The 2025 Act's numbers are of the same rules, except where a comment says so. ──
     "salary_estimate": ("§192(1)", "s.392(1)" + _ACT),
+    # 192(2B) as substituted from 1-10-2024 and s.392(4): other income, a house property loss, and tax already deducted or collected.
+    "reported_to_employer": ("§192(2B)", "s.392(4)" + _ACT),
     "salary_catch_up": ("§192(3)", "s.392(5)(c)" + _ACT),
     "salary": ("IT Act s.17(1)", "s.16" + _ACT),
     "salary_commission": ("IT Act s.17(1)(iv)", "s.16(d)" + _ACT),

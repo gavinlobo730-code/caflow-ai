@@ -315,18 +315,20 @@ def _declaration_view(db, employee: dict, fy: str) -> dict:
     heads = (privileged_for(db).table("payroll_it_declarations")
              .select("id, fy, regime, status, rent_paid_declared_paise, landlord_name, landlord_address, landlord_pan, "
                      "rent_is_metro, lta_declared_paise, home_loan_interest_declared_paise, lender_name, lender_pan, "
-                     "other_income_declared_paise, house_property_loss_declared_paise, proofs_verified")
+                     "other_income_declared_paise, house_property_loss_declared_paise, other_tds_declared_paise, "
+                     "other_tcs_declared_paise, proofs_verified")
              .eq("employee_id", employee["employee_id"]).eq("firm_id", employee["firm_id"])
              .eq("fy", fy).limit(1).execute().data) or []
     # The statement's name for this year (Form 12BB to 2025-26, Form 124 from 2026-27), the server's (POST-A-629 (e)).
     form_name, form_rule = decl_domain.declaration_form(fy)
+    named = {"form_name": form_name, "form_rule": form_rule, "other_form_name": decl_domain.other_particulars_form(fy)[0]}
     if not heads:
-        return {"fy": fy, "declaration": None, "items": [], "form_name": form_name, "form_rule": form_rule}
+        return {"fy": fy, "declaration": None, "items": [], **named}
     items = (privileged_for(db).table("payroll_it_declaration_items")
              .select("id, section, label, amount_declared_paise, amount_verified_paise, status")
              .eq("declaration_id", heads[0]["id"]).eq("firm_id", employee["firm_id"]).execute().data) or []
     items.sort(key=lambda i: str(i.get("section") or ""))
-    return {"fy": fy, "declaration": heads[0], "items": items, "form_name": form_name, "form_rule": form_rule}
+    return {"fy": fy, "declaration": heads[0], "items": items, **named}
 
 
 @router.get("/tax-declaration")
@@ -356,6 +358,7 @@ def _validated_candidate(body: EmployeeDeclarationIn, employee_id: str) -> "decl
         lender_name=body.lender_name or "", lender_pan=body.lender_pan or "",
         other_income_declared_paise=body.other_income_declared_paise,
         house_property_loss_declared_paise=body.house_property_loss_declared_paise,
+        other_tds_declared_paise=body.other_tds_declared_paise, other_tcs_declared_paise=body.other_tcs_declared_paise,
     )
     seen: set[str] = set()
     for it in body.items:
@@ -423,6 +426,7 @@ def file_employee_tax_declaration(
             lender_name=body.lender_name or "", lender_pan=body.lender_pan or "",
             other_income_declared_paise=body.other_income_declared_paise,
             house_property_loss_declared_paise=body.house_property_loss_declared_paise,
+            other_tds_declared_paise=body.other_tds_declared_paise, other_tcs_declared_paise=body.other_tcs_declared_paise,
             items=lines, refuse_verified=True)
     except it_declaration_service.DeclarationVerified as exc:
         raise HTTPException(status_code=409, detail=_LOCKED) from exc

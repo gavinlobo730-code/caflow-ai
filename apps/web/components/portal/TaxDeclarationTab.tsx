@@ -90,6 +90,8 @@ const MONEY_FIELDS = [
   "home_loan_interest_declared_paise",
   "other_income_declared_paise",
   "house_property_loss_declared_paise",
+  "other_tds_declared_paise",
+  "other_tcs_declared_paise",
 ] as const;
 type MoneyField = (typeof MONEY_FIELDS)[number];
 
@@ -101,6 +103,8 @@ export function TaxDeclarationTab({ onToast }: {
   // has said, the screen says "the statement" rather than a form number of its own.
   const [formName, setFormName] = useState<string | null>(null);
   const form = formName ?? "the statement";
+  // The form other income and tax already taken are reported in. A server that does not name it does not keep the two tax amounts either.
+  const [otherForm, setOtherForm] = useState<string | null>(null);
   const [decl, setDecl] = useState<Declaration | null>(null);
   const [items, setItems] = useState<Record<string, string>>({});
   const [money, setMoney] = useState<Record<string, string>>({});
@@ -120,6 +124,7 @@ export function TaxDeclarationTab({ onToast }: {
       const body = res?.success ? objectWithLists<EmployeeTaxDeclaration>(res.data, "items") : null;
       if (!body) throw new Error(res?.error ?? "The declaration came back in a shape this screen cannot read.");
       setFormName(typeof body.form_name === "string" && body.form_name ? body.form_name : null);
+      setOtherForm(typeof body.other_form_name === "string" && body.other_form_name ? body.other_form_name : null);
 
       if (body.declaration) {
         const existing: Declaration = body.declaration;
@@ -146,6 +151,8 @@ export function TaxDeclarationTab({ onToast }: {
           lender_name: "", lender_pan: "",
           other_income_declared_paise: 0,
           house_property_loss_declared_paise: 0,
+          other_tds_declared_paise: 0,
+          other_tcs_declared_paise: 0,
           proofs_verified: false,
         });
         setItems({});
@@ -207,6 +214,8 @@ export function TaxDeclarationTab({ onToast }: {
         lender_pan: decl.lender_pan,
         other_income_declared_paise: parsedMoney.other_income_declared_paise ?? 0,
         house_property_loss_declared_paise: parsedMoney.house_property_loss_declared_paise ?? 0,
+        other_tds_declared_paise: parsedMoney.other_tds_declared_paise ?? 0,
+        other_tcs_declared_paise: parsedMoney.other_tcs_declared_paise ?? 0,
         items: parsedItems.filter((l) => l.paise > 0).map((l) => ({ section: l.section, amount_declared_paise: l.paise })),
       });
       onToast("Declaration submitted. Your firm will verify the proofs.");
@@ -356,6 +365,21 @@ export function TaxDeclarationTab({ onToast }: {
               value={money.house_property_loss_declared_paise ?? ""}
               onChange={(v) => setMoney((m) => ({ ...m, house_property_loss_declared_paise: v }))} />
           </Section>
+
+          {/* §192(2B) from 1 October 2024; s.392(4) of the 2025 Act */}
+          {otherForm && (
+            <Section title="Tax already taken from you elsewhere"
+                     note={`Your employer takes this off the tax on your salary (${otherForm}). Leave out tax deducted by another employer: give that to your payroll contact.`}>
+              <Money label="Tax deducted by others (TDS)" disabled={locked}
+                hint="For example, by your bank on interest. Enter that interest under Other income too."
+                value={money.other_tds_declared_paise ?? ""}
+                onChange={(v) => setMoney((m) => ({ ...m, other_tds_declared_paise: v }))} />
+              <Money label="Tax collected from you (TCS)" disabled={locked}
+                hint="For example, on buying a car or sending money abroad."
+                value={money.other_tcs_declared_paise ?? ""}
+                onChange={(v) => setMoney((m) => ({ ...m, other_tcs_declared_paise: v }))} />
+            </Section>
+          )}
 
           {moneyError && <Callout tone="problem">{moneyError}</Callout>}
           {saveError && <Callout tone="problem">{saveError}</Callout>}

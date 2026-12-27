@@ -38,7 +38,8 @@ def test_the_sentences_name_the_form_of_the_declarations_year():
 
 def test_the_portal_is_told_the_forms_name_with_every_answer():
     src = (Path(__file__).resolve().parents[1] / "routers" / "portal_employee.py").read_text(encoding="utf-8")
-    assert src.count('"form_name": form_name, "form_rule": form_rule') == 2
+    # One dict of the names, spread into both answers (nothing filed, and a declaration), so neither can lose one.
+    assert src.count('named = {"form_name": form_name, "form_rule": form_rule') == 1 and src.count("**named}") == 2
     import re
     web = (Path(__file__).resolve().parents[2] / "web" / "components" / "portal" / "TaxDeclarationTab.tsx").read_text(encoding="utf-8")
     shown = re.sub(r"/\*.*?\*/|//[^\n]*", "", web, flags=re.S)  # comments may explain the history; what is drawn may not
