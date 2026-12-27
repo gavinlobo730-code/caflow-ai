@@ -239,15 +239,20 @@ def totp_code(secret: str, at: float) -> str:
     return str(value % 10 ** TOTP_DIGITS).zfill(TOTP_DIGITS)
 
 
-def _assurance_level(token: str) -> Optional[str]:
-    """The `aal` claim of a Supabase access token, read without verifying it: the
-    API verifies; this only says which kind of session the script is about to use."""
+def _claims(token: str) -> dict:
+    """A Supabase access token's claims, read without verifying it: the API verifies.
+    Never printed whole; `_assurance_level` and `stamps_of` take one named claim each."""
     try:
         payload = token.split(".")[1]
         claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     except (IndexError, ValueError, binascii.Error):
-        return None
-    aal = claims.get("aal") if isinstance(claims, dict) else None
+        return {}
+    return claims if isinstance(claims, dict) else {}
+
+
+def _assurance_level(token: str) -> Optional[str]:
+    """The `aal` claim: which kind of session the script is about to use."""
+    aal = _claims(token).get("aal")
     return aal if isinstance(aal, str) else None
 
 
@@ -270,7 +275,14 @@ def _field(r: httpx.Response, name: str) -> Optional[str]:
 
 def step_up(client: httpx.Client, supabase_url: str, anon_key: str, token: str,
             secret: str, now=time.time, sleep=time.sleep) -> str:
-    """Turn a password session (aal1) into a full one (aal2) with an authenticator code.
+    """The access token of the session `step_up_session` makes."""
+    return step_up_session(client, supabase_url, anon_key, token, secret, now=now, sleep=sleep)["access_token"]
+
+
+def step_up_session(client: httpx.Client, supabase_url: str, anon_key: str, token: str,
+                    secret: str, now=time.time, sleep=time.sleep) -> dict:
+    """Turn a password session (aal1) into a full one (aal2) with an authenticator code:
+    `{"access_token", "refresh_token"}`, the second None where the service gave none.
 
     WHY
         A password sign-in is aal1 by construction. The API's second-factor guard
@@ -329,10 +341,68 @@ def step_up(client: httpx.Client, supabase_url: str, anon_key: str, token: str,
         if _assurance_level(stepped) != "aal2":
             raise SystemExit("smoke: the authenticator code was accepted but the session it "
                              "returned is not aal2")
-        return stepped
+        return {"access_token": stepped, "refresh_token": _field(v, "refresh_token")}
     raise SystemExit(f"smoke: no authenticator on the account accepted a code made from "
                      f"SMOKE_TOTP_SECRET ({len(factors)} tried: {'; '.join(refused)}); the key "
                      "may belong to another account or to an authenticator that was removed")
+
+
+def stamps_of(token: str) -> list[tuple[str, int]]:
+    """The token's `amr` stamps as (method, unix time), oldest first: how the person proved who they are, and when."""
+    amr = _claims(token).get("amr")
+    out = [(str(e.get("method")), int(e["timestamp"])) for e in (amr if isinstance(amr, list) else [])
+           if isinstance(e, dict) and isinstance(e.get("timestamp"), (int, float)) and not isinstance(e.get("timestamp"), bool)]
+    return sorted(out, key=lambda s: (s[1], s[0]))
+
+
+def _stamps_text(stamps: list[tuple[str, int]]) -> str:
+    """The kinds and times alone, which is all this check ever prints of a token."""
+    return ", ".join(f"{m} {datetime.fromtimestamp(t, timezone.utc):%H:%M:%S}" for m, t in stamps) or "none"
+
+
+def session_stamps(client: httpx.Client, supabase_url: str, anon_key: str, session: dict,
+                   secret: str, now=time.time, sleep=time.sleep) -> tuple[bool, list[str]]:
+    """Whether the sign-in service still stamps a session the way `core/auth_time` reads it (POST-A-500).
+
+    TWO SECURITY FEATURES REST ON WHAT THE SERVICE WRITES IN `amr`, and nothing had looked:
+      * a person whose sessions were ended is kept out because a RENEWED token carries the stamps of the
+        session it renews. If renewal wrote new ones, renewing would let them back in;
+      * a destructive platform action asks for a code entered in the last five minutes, so entering a code
+        AGAIN on the same session has to write a newer `totp` stamp. If it did not, every such action would be
+        refused for a code that changes nothing. And the session's first stamp has to stay where it was, or a
+        second code would make an ended session look like a new sign-in.
+
+    One renewal and one more code on the robot's own session, read from the tokens. PRINTS THE KINDS OF STAMP AND THEIR
+    TIMES AND NOTHING ELSE: no token, code or key. A service that changed fails the run, because both features would be wrong."""
+    first = stamps_of(session["access_token"])
+    lines = [f"after the code: {_stamps_text(first)}"]
+    if not session.get("refresh_token") or not first:
+        return False, lines + ["the sign-in service gave no renewal token or no stamps, so nothing could be compared"]
+    r = client.post(f"{supabase_url}/auth/v1/token", params={"grant_type": "refresh_token"},
+                    headers={"apikey": anon_key, "Content-Type": "application/json"},
+                    json={"refresh_token": session["refresh_token"]})
+    renewed = _field(r, "access_token")
+    if not renewed:
+        return False, lines + [f"the session could not be renewed (HTTP {r.status_code})"]
+    second = stamps_of(renewed)
+    lines.append(f"after a renewal: {_stamps_text(second)}")
+    # A code of a later step, so the second one is a new code and its stamp a later second.
+    sleep(TOTP_STEP_S - (now() % TOTP_STEP_S) + 0.5)
+    try:
+        again = step_up_session(client, supabase_url, anon_key, renewed, secret, now=now, sleep=sleep)
+    except SystemExit as refused:  # its words name the cause and carry no secret; the checks above still stand
+        return False, lines + [f"a second code was not taken: {refused}"]
+    third = stamps_of(again["access_token"])
+    lines.append(f"after a second code: {_stamps_text(third)}")
+    problems = []
+    if second != first:
+        problems.append("a renewed token does not carry the stamps of the session it renews")
+    codes = [[t for m, t in s if m == "totp"] for s in (first, third)]
+    if not codes[0] or not codes[1] or max(codes[1]) <= max(codes[0]):
+        problems.append("a second authenticator code did not write a newer totp stamp")
+    if not third or third[0][1] != first[0][1]:
+        problems.append("a second authenticator code moved the session's first stamp")
+    return not problems, lines + [f"{p}: core/auth_time.py rests on this, so read it before anything else" for p in problems]
 
 
 def failure_reason(r: httpx.Response) -> str:
@@ -579,8 +649,10 @@ def main() -> int:
 
         token = sign_in(supabase_url, anon, email, password)
         totp_secret = os.environ.get("SMOKE_TOTP_SECRET", "").strip()
+        session = None
         if totp_secret:
-            token = step_up(client, supabase_url, anon, token, totp_secret)
+            session = step_up_session(client, supabase_url, anon, token, totp_secret)
+            token = session["access_token"]
             print("  SIGN-IN  with the password and an authenticator code (aal2)")
         else:
             print("  SIGN-IN  with the password only (aal1): a route that asks for the "
@@ -591,6 +663,14 @@ def main() -> int:
             print(("  PASS  " if ok else "  FAIL  ") + line)
             if not ok:
                 failures.append(line)
+
+        # Last, so a renewal cannot touch the token the checks above used.
+        if session is not None:
+            ok, lines = session_stamps(client, supabase_url, anon, session, totp_secret)
+            for line in lines:
+                print(f"  {'PASS' if ok else 'FAIL'}  session stamps, {line}")
+            if not ok:
+                failures.append(lines[-1])
 
     print(targets_line(samples))
     if timings_path:
