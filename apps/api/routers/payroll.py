@@ -1771,7 +1771,13 @@ def _with_full_month_gross(emp: dict) -> dict:
         gross = _full_month_gross_paise(emp)
     except (ArithmeticError, ValueError, TypeError):
         gross = None
-    return {**emp, "full_month_gross_paise": gross}
+    return {**_without_papers(emp), "full_month_gross_paise": gross}
+
+
+def _without_papers(emp: dict) -> dict:
+    """An employee's row as it is answered: the papers kept with it are read through their own routes, which record who opened them, and the key of
+    a stored file is nobody's to read (POST-A-736)."""
+    return {k: v for k, v in emp.items() if k != "attachments"}
 
 
 def _pf_wage_base(*, basic_paise: int, da_paise: int, hra_paise: int,
@@ -2531,7 +2537,7 @@ def create_employee(
         )
     timeline_service.log(data.client_id, "work", "Employee Added",
         f"{data.name} added to payroll", "info", firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
-    return api_response(True, emp)
+    return api_response(True, _without_papers(emp))
 
 
 class StaffLinkIn(BaseModel):
@@ -2830,7 +2836,7 @@ def update_employee(
         now = {k: after.get(k, update.get(k)) for k in pf_election.ALL_KEYS}
         if before != now:
             _log_pf_election_change(current_user, employee_id, before, now)
-    return api_response(True, (row.data or [{}])[0])
+    return api_response(True, _without_papers((row.data or [{}])[0]))
 
 
 def _payroll_retention_refusal(db, firm_id: str, slips: list[dict]) -> str:
@@ -2897,7 +2903,7 @@ def delete_employee(
         return api_response(True, {"id": employee_id, "deleted": True})
 
     # Firm-scoped existence check (maybe_single: another firm's row 404s as missing).
-    emp = (db.table("payroll_employees").select("id, name, client_id")
+    emp = (db.table("payroll_employees").select("id, name, client_id, attachments")
            .eq("id", employee_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data)
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
@@ -2915,6 +2921,9 @@ def delete_employee(
             status_code=409,
             detail=_payroll_retention_refusal(db, current_user["firm_id"], slips),
         )
+    # Their papers (POST-A-736) are named by this row and by nothing else, so a proof of identity would be left in storage with nobody able to see it.
+    if emp.get("attachments"):
+        raise HTTPException(status_code=409, detail="Papers are kept with this employee's record. Take them off first (open the employee, Papers), and then delete it.")
 
     db.table("payroll_employees").delete().eq("id", employee_id).eq("firm_id", current_user["firm_id"]).execute()
     timeline_service.log(emp["client_id"], "work", "Employee Deleted",

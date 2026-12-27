@@ -7807,6 +7807,21 @@ export const api = {
       downloadUrl: (id: string) =>
         request<ApiResp<{ download_url: string | null }>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}/download-url`),
     },
+    /** The papers kept with an employee (POST-A-736), the payroll tier's alone. Read through `lib/payroll/employeePapers`. */
+    employeePapers: {
+      list: (employeeId: string) => request<ApiResp<unknown>>(`/api/payroll/employee-papers/${encodeURIComponent(employeeId)}`),
+      /** Multipart (file, kind, name), so the browser sets the boundary: it cannot go through `request`. */
+      add: async (employeeId: string, form: FormData, onProgress?: (p: UploadProgress) => void) => {
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await uploadForm(`${BASE_URL}/api/payroll/employee-papers/${encodeURIComponent(employeeId)}`, session?.access_token, form, onProgress);
+        if (!res.ok) throw new Error(await errorMessage(res));
+        return jsonPlain<ApiResp<unknown>>(res, "write");
+      },
+      link: (employeeId: string, paperId: string) =>
+        request<ApiResp<{ download_url: string }>>(`/api/payroll/employee-papers/${encodeURIComponent(employeeId)}/${encodeURIComponent(paperId)}/download-url`),
+      takeOff: (employeeId: string, paperId: string) =>
+        request<ApiResp<unknown>>(`/api/payroll/employee-papers/${encodeURIComponent(employeeId)}/${encodeURIComponent(paperId)}/remove`, { method: "POST" }),
+    },
     /** POST-A-082 — what each employee had been paid and had deducted this financial year BEFORE the client's payroll ran
      *  here. A record the CA enters, not a run. The server says what it carries and what it does not. */
     openingPositions: (clientId: string, financialYear: string) =>

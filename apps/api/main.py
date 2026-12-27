@@ -366,6 +366,8 @@ from routers import client_documents  # POST-A-010, POST-B-303 — every documen
 app.include_router(client_documents.router, dependencies=_STAFF)
 from routers import income_tax_notices  # POST-B-123 — the income-tax notices screen's list, its new notice, its status and its delete
 app.include_router(income_tax_notices.router, dependencies=_STAFF)
+from routers import employee_papers  # POST-A-736 — an employee's own papers, the payroll tier's alone
+app.include_router(employee_papers.router, dependencies=_STAFF)
 from routers import kept_documents  # POST-A-736 — the papers kept behind a quotation, a receipt, a supplier, an asset, a challan, a task
 app.include_router(kept_documents.router, dependencies=_STAFF)
 from routers import it_notice_attachments  # POST-A-010 — a tax notice's own document and the reply to it
