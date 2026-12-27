@@ -159,6 +159,8 @@ REVIEWED_NOT_POSTING: dict[str, str] = {
     "eway_bill": "e-way bill records and the portal's two upload files (POST-B-116); it reaches a posting module only through the documents the file "
                  "is made from, and posts nothing",
     "gst": "GST return preparation; posts nothing",
+    "gst_refunds": "the working of a refund of unused credit and its file (POST-C-039): two reads, reaching a posting module only through the documents they add up "
+                   "and the report export service, and posts nothing",
     "gst_iff": "what was furnished early on the portal, recorded for the quarter's file (POST-A-850); it reaches a posting module only through the "
                "return build it reads, and posts nothing",
     "gst_workspace": "GST return preparation and the filing record; posts nothing",
