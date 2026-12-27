@@ -5,6 +5,9 @@ the file and the screen cannot differ. The person responsible is one row a clien
 The token of the last statement furnished is read from the client's own filed returns, and where the product has none the CA says it: a first
 statement and one furnished through other software look the same from here, so neither is assumed.
 
+What the statement of payments to non-residents asks of each supplier is on their own record, and `save_supplier_answers` keeps the three facts it asks
+that nothing else holds (migration 942).
+
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This prepares a file; it transmits nothing.
 """
 from __future__ import annotations
@@ -16,7 +19,8 @@ from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.tds import vocabulary
 from domain.tds.deductor import Deductor
-from domain.tds.statement_file import formats, writer
+from domain.tds.residency import is_non_resident
+from domain.tds.statement_file import formats, non_resident, writer
 from domain.tds.statement_pack import no_file_because
 
 _KINDS = {"24Q": vocabulary.SALARY, "26Q": vocabulary.RESIDENT_NON_SALARY, "27Q": vocabulary.NON_RESIDENT}
@@ -95,6 +99,38 @@ def _party(name: str, pan: str, row: dict, *, phone: str, address: tuple[str, ..
                         designation=str(row.get("designation") or ""))
 
 
+_OF_A_SUPPLIER = ("id, pan, non_resident_payee_class, country_of_residence, tax_identification_number, email, phone, address, city, state, pincode, "
+                  "tds_statement_status, tds_opts_out_of_new_regime, tds_grossed_up")
+
+
+def _with_their_records(db, firm_id: str, client_id: str, statement: dict) -> dict:
+    """The statement of payments to non-residents, each row carrying what its supplier's record says of them. The statement itself is not changed."""
+    ids = sorted({str(d["vendor_id"]) for d in statement["deductees"] if d.get("vendor_id")})
+    rows = fetch_all(lambda: db.table("vendors").select(_OF_A_SUPPLIER).eq("firm_id", firm_id).eq("client_id", client_id).in_("id", ids),
+                     label="tds_statement_file.suppliers") if ids else []
+    about = {str(v["id"]): {
+        "payee_class": v.get("non_resident_payee_class"), "status": v.get("tds_statement_status"), "opts_out": v.get("tds_opts_out_of_new_regime"),
+        "grossed_up": v.get("tds_grossed_up"), "country": str(v.get("country_of_residence") or "").upper(), "tin": v.get("tax_identification_number"),
+        "email": v.get("email"), "phone": v.get("phone"),
+        "address": ", ".join(str(v[k]).strip() for k in ("address", "city", "state", "pincode") if str(v.get(k) or "").strip())} for v in rows}
+    return {**statement, "deductees": [{**d, "about": about.get(str(d.get("vendor_id")), {})} for d in statement["deductees"]]}
+
+
+def save_supplier_answers(db, current_user: dict, client_id: str, vendor_id: str, answers: dict) -> bool:
+    """Keep what the CA said about a supplier. False where this client has no such non-resident supplier."""
+    firm_id = current_user["firm_id"]
+    row = (db.table("vendors").select("residential_status, tds_statement_status, tds_opts_out_of_new_regime, tds_grossed_up")
+           .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", vendor_id).maybe_single().execute())
+    was = (row.data if row else None) or {}
+    if not is_non_resident(was.get("residential_status")):
+        return False
+    kept = lambda key, column: was.get(column) if answers.get(key) is None else answers[key]  # noqa: E731
+    privileged_for(db).table("vendors").update({
+        "tds_statement_status": kept("status", "tds_statement_status"), "tds_opts_out_of_new_regime": kept("opts_out", "tds_opts_out_of_new_regime"),
+        "tds_grossed_up": kept("grossed_up", "tds_grossed_up")}).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", vendor_id).execute()
+    return True
+
+
 def build(db, firm_id: str, client_id: str, statement: dict, block: Deductor, *, return_type: str, filed_before: Optional[bool],
           previous_token: str, deductor_moved: Optional[bool], responsible_moved: Optional[bool], today: date) -> dict[str, Any]:
     """The file for a statement the books have just produced, or the sentences that stop it."""
@@ -103,6 +139,8 @@ def build(db, firm_id: str, client_id: str, statement: dict, block: Deductor, *,
     last = last_furnished(db, firm_id, client_id, return_type, fy, quarter)
     if last and filed_before is None:
         filed_before, previous_token = True, previous_token or last["token"]
+    if non_resident.is_one(statement["form"]):
+        statement = _with_their_records(db, firm_id, client_id, statement)
     out = writer.build(
         statement,
         deductor=_party(block.name, block.pan, client, phone=str(client.get("mobile") or client.get("phone") or ""),
@@ -112,5 +150,5 @@ def build(db, firm_id: str, client_id: str, statement: dict, block: Deductor, *,
         filing=writer.Filing(category=person.get("deductor_category") or None, filed_before=filed_before, previous_token=previous_token,
                              deductor_moved=deductor_moved, responsible_moved=responsible_moved, gstin=str(client.get("gstin") or "")),
         entity_type=client.get("entity_type"), today=today)
-    return {"filename": out.filename, "text": out.text, "stops": out.stops, "notes": out.notes, "challans": out.challans, "rows": out.rows,
+    return {"filename": out.filename, "text": out.text, "stops": out.stops, "notes": out.notes, "asks": out.asks, "challans": out.challans, "rows": out.rows,
             "form": statement["form"], "checked_as_far_as": writer.CHECKED_AS_FAR_AS}

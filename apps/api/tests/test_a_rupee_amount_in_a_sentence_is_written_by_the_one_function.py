@@ -70,7 +70,7 @@ for _file, _exprs, _why in (
     ("domain/tds/undeposited.py", ("(start + 1) % 100",), _FY),
     ("services/form_3cd_service.py", ("(int(start[:4]) + 1) % 100",), _FY),
     ("services/payroll_report_service.py", ("str((start + 1) % 100).zfill(2)",), _FY),
-    ("domain/tds/statement_file/writer.py", ("p // 100", "p % 100"), _FILE),
+    ("domain/tds/statement_file/shape.py", ("p // 100", "p % 100"), _FILE),
     ("domain/tds/statement_file/writer.py", ("(start + 1) % 100", "(start + 2) % 100", "(formats.FIRST_FY_START + 1) % 100"), _FY),
     ("domain/payroll/annexure2.py", ("p // 100", "p % 100"), _FILE),
     ("domain/payroll/bank_advice.py", ("p // 100", "p % 100"), _FILE),

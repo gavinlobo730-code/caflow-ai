@@ -1,7 +1,7 @@
 """The TDS statement file: who signs it, and the file itself (POST-B-132).
 
-`GET` says what is recorded and what is still to be asked, `PUT /person` records the person responsible for deducting tax, and `POST` builds the
-file from the same books the Compute screen reads. A file that cannot be built whole is not offered: the answer names what stops it.
+`GET` says what is recorded and what is still to be asked, `PUT /person` records the person responsible for deducting tax, `PUT /supplier` what the
+statement of payments to non-residents asks of one supplier, and `POST` builds the file from the same books the Compute screen reads. A file that cannot be built whole is not offered: the answer names what stops it.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal. Nothing here transmits.
 """
@@ -11,7 +11,7 @@ import re
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from core import db_provider
 from core.authz import assert_client_access
@@ -103,6 +103,15 @@ class PersonIn(BaseModel):
         return v or None
 
 
+class SupplierAnswersIn(BaseModel):
+    """What the CA says of a non-resident supplier. One left out stays as it is recorded."""
+    client_id: str
+    vendor_id: str
+    status: Optional[int] = Field(default=None, ge=1, le=10)
+    opts_out: Optional[bool] = None
+    grossed_up: Optional[bool] = None
+
+
 class StatementFileRequest(BaseModel):
     """What the file asks that the books do not say. An answer left out is asked for, never assumed."""
     client_id: str
@@ -132,6 +141,16 @@ def record_the_person_responsible(body: PersonIn, user: dict = Depends(rbac("tds
     return api_response(True, service.save_signatory(_db(), user, body.client_id, body.model_dump(exclude={"client_id"})))
 
 
+@router.put("/supplier")
+def record_what_the_statement_asks_of_a_supplier(body: SupplierAnswersIn, user: dict = Depends(rbac("tds", "compute"))):
+    """Keep on a non-resident supplier's record what kind of person they are, whether they opted out of the new regime, and whether they are paid grossed up."""
+    from services import tds_statement_file_service as service
+    assert_client_access(user, body.client_id)
+    if not service.save_supplier_answers(_db(), user, body.client_id, body.vendor_id, body.model_dump(include={"status", "opts_out", "grossed_up"})):
+        raise HTTPException(status_code=404, detail="This client has no such supplier living outside India.")
+    return api_response(True, {"vendor_id": body.vendor_id})
+
+
 @router.post("")
 def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rbac("tds", "compute"))):
     """The statement file from the books, or what stops it.
@@ -139,7 +158,7 @@ def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rba
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
     """
     from services import tds_statement_file_service as service
-    from services.tds_return_service import tds_24q_from_books, tds_26q_from_books
+    from services.tds_return_service import tds_24q_from_books, tds_26q_from_books, tds_27q_from_books
     assert_client_access(user, req.client_id)
     why_not = no_file_because(req.return_type, req.financial_year, req.quarter)
     if why_not:
@@ -152,7 +171,7 @@ def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rba
     if who is None:
         raise HTTPException(status_code=422, detail=deductor.refusal_detail(missing))
     try:
-        from_books = tds_24q_from_books if req.return_type == "24Q" else tds_26q_from_books
+        from_books = {"24Q": tds_24q_from_books, "26Q": tds_26q_from_books, "27Q": tds_27q_from_books}[req.return_type]
         statement = from_books(db, firm_id, req.client_id, req.financial_year, req.quarter, who.tan, who.name, who.pan, who.address)
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve)) from ve

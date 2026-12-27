@@ -47,7 +47,7 @@ NO_FVU_FILE_IS_PRODUCED = (
 THE_FILE_IS_UNDER_THE_FIGURES = (
     "This is a keying sheet, not the government's own statement file. The file itself is prepared on this screen, under the figures. Run it through the Department's File Validation Utility (FVU) before you furnish it."
 )
-_STATEMENTS_WITH_A_FILE = ("26Q", "140")
+_STATEMENTS_WITH_A_FILE = ("26Q", "140", "27Q", "144")
 #: The salary statement has one for the first three quarters of a 2025-Act year (`statement_pack.no_file_because`).
 _SALARY_WITH_A_FILE = ("138", ("Q1", "Q2", "Q3"))
 

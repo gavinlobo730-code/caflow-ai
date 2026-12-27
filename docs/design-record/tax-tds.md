@@ -14,7 +14,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 - **A TDS STATEMENT'S FILE IS WRITTEN FROM THE PUBLISHED FORMAT, AND IT IS A WHOLE FILE OR NONE** (POST-B-132, 27-12-2026 (IST); it reverses
   TDS-16's decision of 25-09-2026, taken when the format could not be read from here). `domain/tds/statement_file` writes the text file of the 26Q
   (FY 2013-14 to 2025-26), of Form 140 (from FY 2026-27) and of the salary statement, Form 138, for the first three quarters, from the same answers
-  the screen shows (`tds_26q_from_books`, `tds_24q_from_books`), so the file and the screen cannot differ. The two Acts' layouts are different
+  the screen shows (`tds_26q_from_books`, `tds_24q_from_books`; the non-residents' statement is the sub-entry below), so the file and the screen cannot differ. The two Acts' layouts are different
   records (a challan is 41 fields in one and 30 in the other), and a test reads the stored format documents and holds every field count, compulsory
   field, length, forbidden field and code to them, so a new version of a format is a red test.
   - **What is missing stops the whole file, in words that say what to record and where.** One wrong record rejects a statement, and a payee left out
@@ -31,6 +31,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
     Form 140, where it did not object.
   - **Where the document and the checker disagree, the checker and the Department's own sample file win, and a test says so**: Form 138's document
     leaves the count of salary records empty, its sample writes 0, and the checker refuses the statement without it.
+  - **THE STATEMENT OF PAYMENTS TO NON-RESIDENTS HAS ITS FILE TOO** (27Q to FY 2025-26, Form 144 from FY 2026-27; 27-12-2026, migration 942,
+    `statement_file/non_resident.py`). The books give the nature of the income, whether the rate is the Act's or an agreement's (`tds_basis`) and the country.
+    Three facts nothing recorded are asked where the file is prepared and kept on the supplier: what kind of person they are (only where the PAN and the
+    recorded class leave it open), whether they opted out of the new regime (only of somebody section 202(1) reaches), and whether they are paid grossed up.
+    **A payment nothing was deducted on is left out and named**, unless the format has a letter for the reason: a sum that is not chargeable has none, the older
+    checker refuses such a row, and Form 145 (Form 15CA) is where it is reported (rule 220(2) of the 2026 Rules). The statement on the screen still lists it.
+  - **What the checker taught about it**, on running both versions: the payee's address, email, number and foreign tax number are REFUSED on every row but
+    one with no PAN and tax under 20 per cent (the rule 37BC, now 217, case), so they are left empty elsewhere; before FY 2023-24 the payee's kind is 1 or 2
+    and not the ten codes, and an answer about the regime is refused. It accepted our nil statements of FY 2022-23, 2025-26 and 2026-27.
   - **The salary statement also asks for `payroll:read`**, as `POST /api/tds/24q/from-books` does: it lists every employee with their PAN and pay.
   - **Which statements have a file is one function** (`statement_pack.no_file_because`), which also gives the reason the others do not: the old 24Q asks
     each employee's cess apart from the tax and a payslip does not keep it, and the fourth quarter carries salary details, whose 2026 format was
