@@ -51,7 +51,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [post-demo-A-mine.md](post-demo-A-mine.md) | 81 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 40 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 32 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 41 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [new-findings.md](new-findings.md) | 42 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [documents-to-receive.md](documents-to-receive.md) | 29 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [needs-a-login.md](needs-a-login.md) | 15 | official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
@@ -66,15 +66,15 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **THE BACKLOG: 163 open items** (19 before the demo, 144 after); 2 after-demo items are `high` priority; 3 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 95 of the 248 open items** (81 in the backlog, 14 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 93 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 153 need the owner**: 29 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 66 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 39 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 96 of the 249 open items** (81 in the backlog, 15 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 94 can be started today and 2 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 153 need the owner**: 29 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 15 need somebody signed in to a government portal (all in [needs-a-login.md](needs-a-login.md), and nobody is asked until a login exists), 66 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 39 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | an official login | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | backlog | 81 | 44 | 0 | 0 | 4 | 34 | 163 |
-| new findings | 14 | 22 | 0 | 0 | 0 | 5 | 41 |
+| new findings | 15 | 22 | 0 | 0 | 0 | 5 | 42 |
 | documents group | 0 | 0 | 29 | 0 | 0 | 0 | 29 |
 | official logins | 0 | 0 | 0 | 15 | 0 | 0 | 15 |
-| **all** | 95 | 66 | 29 | 15 | 4 | 39 | 248 |
+| **all** | 96 | 66 | 29 | 15 | 4 | 39 | 249 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -83,9 +83,9 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | With a lawyer | 20 |
 | **all three groups** | 62 |
 
-**All together the ledger holds 310 items**: 248 active (the table above) and 62 set aside in the three groups.
+**All together the ledger holds 311 items**: 249 active (the table above) and 62 set aside in the three groups.
 
-**NEW FINDINGS: 41 open** (5 before the demo, 36 after; 2 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 42 open** (5 before the demo, 37 after; 3 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
 **BEFORE THE DEMO (the list to start from).** 25 open items are before the demo (19 of the backlog, 5 of the new findings, 1 in the documents and login groups; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 19 are Claude's own builds waiting on the owner for a reading or a working session, 0 wait on a document the owner sends, 1 need an official login, 0 need the owner to decide first and 5 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md docs/open-items/documents-to-receive.md docs/open-items/needs-a-login.md`.
 
