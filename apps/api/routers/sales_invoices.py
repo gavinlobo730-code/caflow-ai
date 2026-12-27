@@ -34,6 +34,7 @@ from services import issue_readiness_service
 from services import named_row_ownership
 from services import document_registration
 from services import income_ledger
+from services import supply_document_service
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
 from domain.gst import ecommerce_operator, supply_classification
@@ -1838,6 +1839,7 @@ def get_invoice(
         invoice["cess_notice"] = cess_in_force.for_document(invoice.get("invoice_date"), invoice["lines"])
         invoice["classification_notice"] = supply_classification.classification_notice_for(invoice)
         invoice["operator_notice"] = ecommerce_operator.notice_for(invoice)
+        invoice["document_notice"] = supply_document_service.question_for(db, current_user.get("firm_id"), invoice)
         invoice["irn_assessment"] = _irn_assessment(
             invoice, invoice["gst_treatment"], db, current_user.get("firm_id"))
         # Resolve a human "Created By" for the detail view (UX only). Prefer the

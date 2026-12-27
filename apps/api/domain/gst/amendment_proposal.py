@@ -20,6 +20,8 @@ WHAT IT RESOLVES
                        filed in (an ordinary supply now one to an SEZ).
     b2cs changes    -> one amended entry in table 10 for the month and place of
                        supply, with every rate that place has.
+    operator_drift  -> an entry in Table 14A or 15A for what a filed return said
+                       of a supply through an e-commerce operator.
 
 WHAT IT CARRIES FORWARD RATHER THAN AMENDING
     missing_from_return — an invoice dated in the filed period but raised after
@@ -50,7 +52,6 @@ from __future__ import annotations
 
 from domain.gst.amendments import SECTION_TABLE, amendment_section_for, build_b2cs_amendment, build_document_amendment
 from domain.gst.exception_report import FIXED_IN_AN_AMENDMENT
-from domain.money_sentence import rupee_text
 
 _HEADS = ("taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise")
 
@@ -155,11 +156,13 @@ def propose(exception_report: dict, *, original_period: str) -> dict:
             "This document was declared in the filed return and is no longer in the books. Amend the entry to nil, or leave it and raise a credit "
             "note? The two produce different liabilities, and which is right depends on why it was cancelled.")))
 
-    for row in report.get("operator_tables") or []:
-        needs_decision.append(_question({"doc_no": f"Table {row['table']} · {row['party']}"}, "", (
-            f"This was filed at {rupee_text(int(row['filed_paise']))} and the books now come to {rupee_text(int(row['books_paise']))}. Supplies through "
-            f"an e-commerce operator are corrected in Table {'15A' if row['table'] == '15' else '14A'}, which is not prepared here: enter it on the "
-            "portal.")))
+    # Supplies through e-commerce operators (`domain/gst/operator_amendments`). What the portal finds by its month is given the month here.
+    drift = report.get("operator_drift") or {}
+    for found in drift.get("entries") or []:
+        entry = {k: v for k, v in found.items() if k != "by_month"}
+        entries.append({**entry, "node": {"omon": original_period, **found["node"]} if found.get("by_month") else found["node"]})
+    carry_forward.extend(drift.get("carry_forward") or [])
+    needs_decision.extend({"section": "", **q} for q in drift.get("questions") or [])
 
     return {
         "original_period": original_period,

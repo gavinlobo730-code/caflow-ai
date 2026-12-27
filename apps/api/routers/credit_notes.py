@@ -23,6 +23,7 @@ from domain.gst.uqc import recorded as unit_recorded
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
 from services import idempotency
+from services import note_pdf_service
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
@@ -609,6 +610,15 @@ def get_credit_note(
     except Exception as e:
         _logger.error("get_credit_note: %s", e)
         raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e
+
+
+@router.get("/{cn_id}/pdf")
+def download_credit_note_pdf(cn_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
+    """The credit note as the paper its customer is given: CGST s.34(1), with the particulars of Rule 53(1A) (POST-A-922)."""
+    _assert_cn_scope(current_user, cn_id)
+    if _USE_MOCK:
+        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
+    return note_pdf_service.note_pdf_response("credit", cn_id, current_user.get("firm_id", ""))
 
 
 @router.patch("/{cn_id}")

@@ -117,10 +117,16 @@ export const scenarios = [
       stub.route({ method: "POST", re: ISSUE, reply: () => { issued = true; return ok(ISSUED); } });
       await atTheChallans(env, () => ok([issued ? ISSUED : DRAFT]), () => ok(PARTICULARS(issued ? ISSUED : DRAFT)));
       await open(page);
+      await issueButton(page).waitFor();
+      assert.equal(await page.getByRole("button", { name: "PDF, three copies" }).count(), 0, "a draft challan is offered as a paper");
       await issueButton(page).click();
       await page.getByRole("status").filter({ hasText: `Challan ${DRAFT.document_no} issued.` }).waitFor();                      // a live region: the success is announced, the button it came from is gone
       await expectWrites(stub, ISSUE, 1, "pressing Issue challan", "POST");
       await page.getByText(`Challan ${DRAFT.document_no} is a draft`).waitFor({ state: "detached" });
+      // The issued challan is saved in its three copies (POST-A-922); the draft offered no such button.
+      stub.route({ method: "GET", re: /sales-cycle\/challans\/ch-2\/pdf\?/, reply: () => ({ file: "three copies" }) });
+      const [paper] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PDF, three copies" }).click()]);
+      assert.equal(paper.suggestedFilename(), "delivery-challan.pdf");
       assert.equal(await issueButton(page).count(), 0, "an issued challan is offered the button");
       await page.getByText("Mark a whole challan back at once").waitFor();
     },

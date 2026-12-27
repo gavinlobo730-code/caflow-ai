@@ -22,6 +22,10 @@ from domain.gst import gstr1_items
 from domain.gst.money import paise_to_rupees_2dp as _rupees
 from domain.money_sentence import rupee_text
 
+#: GSTN's offline tool marks each new row of Tables 15 and 15A with this, and of these two tables alone it leaves out of the file it makes any row without it
+#: (`service/offline.js`, "upload generate file"). It opens and adds up a file that lacks the mark, and then drops the table without a word.
+NEW_ROW = {"flag": "N"}
+
 GAP_OPERATOR_NOTE = "ECO_NOTE"
 GAP_OPERATOR_TAX_NOT_HELD = "ECO_TAX_NOT_HELD"
 
@@ -76,7 +80,7 @@ def table_15(documents: Sequence[Any], *, items: Callable[[Any], list], by_rate:
             entry = {
                 "inum": d.reference_no, "idt": day(d.transaction_date),
                 "val": _rupees(d.taxable_amount_paise + d.cgst_paise + d.sgst_paise + d.igst_paise + d.cess_paise + d.round_off_paise),
-                "pos": d.place_of_supply or "", "sply_ty": "INTER" if inter else "INTRA", "inv_typ": invoice_type(d), "itms": items(d)}
+                "pos": d.place_of_supply or "", "sply_ty": "INTER" if inter else "INTRA", "inv_typ": invoice_type(d), "itms": items(d), **NEW_ROW}
             (b2b.setdefault((supplier, d.party_gstin), []) if supplier else urp2b.setdefault(d.party_gstin, [])).append(entry)
             continue
         for rate, figures in by_rate(d).items():
@@ -88,7 +92,7 @@ def table_15(documents: Sequence[Any], *, items: Callable[[Any], list], by_rate:
         out["b2b"] = [{"stin": s, "rtin": r, "inv": inv} for (s, r), inv in b2b.items()]
     consumer = [({"stin": s} if s else {}) | {
                     "pos": pos, "sply_ty": "INTER" if inter else "INTRA", "rt": rate, "txval": _rupees(txval),
-                    **gstr1_items.heads(is_interstate=inter, igst_paise=igst, cgst_paise=cgst, sgst_paise=sgst, cess_paise=cess)}
+                    **gstr1_items.heads(is_interstate=inter, igst_paise=igst, cgst_paise=cgst, sgst_paise=sgst, cess_paise=cess), **NEW_ROW}
                 for (s, pos, rate, inter), (txval, igst, cgst, sgst, cess) in flat.items()]
     for key, rows in (("b2c", [r for r in consumer if "stin" in r]), ("urp2c", [r for r in consumer if "stin" not in r])):
         if rows:

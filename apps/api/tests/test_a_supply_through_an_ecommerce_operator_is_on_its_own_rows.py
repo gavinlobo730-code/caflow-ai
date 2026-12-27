@@ -142,7 +142,7 @@ def test_the_operators_supplies_are_in_table_15_by_who_supplied_and_who_bought(d
     db.seed("client_sales_invoices", _invoice("O-4", 1_000_00, eco.CLIENT_IS_OPERATOR, None, customer="OFFICE"))
     out = _one(db)
     one = out["payload"]
-    flat = {"pos": "27", "sply_ty": "INTRA", "rt": 5.0}
+    flat = {"pos": "27", "sply_ty": "INTRA", "rt": 5.0, "flag": "N"}
     assert one["ecom"]["b2c"] == [{"stin": KITCHEN, **flat, "txval": 10000.0, "camt": 250.0, "samt": 250.0, "csamt": 0.0}]
     assert one["ecom"]["urp2c"] == [{**flat, "txval": 3000.0, "camt": 75.0, "samt": 75.0, "csamt": 0.0}]
     assert [(g["stin"], g["rtin"], g["inv"][0]["inum"], g["inv"][0]["val"]) for g in one["ecom"]["b2b"]] == [(KITCHEN, BUYER, "O-2", 6300.0)]
@@ -222,7 +222,7 @@ def test_the_gstr1_and_the_gstr3b_agree_on_the_two_rows(db):
     assert out["rows"][-1]["code"] == "3.1.1(ii)" and out["rows"][-1]["figures"]["value_paise"]["difference"] == -1_000_00
 
 
-def test_a_change_after_filing_is_a_question_and_never_an_amendment_drafted_here(db):
+def test_a_change_after_filing_is_found_and_corrected_in_table_14a(db):
     db.seed("client_sales_invoices", _invoice("S-1", 10_000_00, eco.PAYS_TAX, APP))
     filed = _one(db)["payload"]
     db.seed("client_sales_invoices", _invoice("S-9", 500_00, eco.PAYS_TAX, APP))
@@ -230,7 +230,7 @@ def test_a_change_after_filing_is_a_question_and_never_an_amendment_drafted_here
     assert report["operator_tables"] == [{"table": "14(b)", "party": APP, "filed_paise": 10_000_00, "books_paise": 10_500_00}]
     assert (report["clean"], report["finding_count"]) == (False, 1)
     asked = propose(report, original_period=PERIOD)
-    assert asked["entries"] == [] and len(asked["needs_decision"]) == 1 and "Table 14A" in asked["needs_decision"][0]["question"]
+    assert asked["needs_decision"] == [] and [(e["table"], e["node"]["suppval"]) for e in asked["entries"]] == [("14A", 10_500.0)]
 
 
 def test_the_early_monthly_file_leaves_them_out(db):

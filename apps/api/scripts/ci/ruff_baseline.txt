@@ -82,8 +82,8 @@ services/bank_posting_service.py :: C901 :: BankPostingService._plan :: 18
 services/bank_posting_service.py :: C901 :: BankPostingService.match_and_settle_multi :: 18
 services/bank_reconciliation_pdf_service.py :: PLR0915 :: build_reconciliation_pdf :: 79
 services/intelligence_service.py :: C901 :: compute_compliance_risk :: 17
-services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 30
-services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 126
+services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 29
+services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 123
 services/irn_worklist_service.py :: C901 :: worklist :: 22
 services/manual_journal_service.py :: C901 :: ManualJournalService.update :: 18
 services/opening_balance_service.py :: C901 :: _plan_opening :: 18

@@ -20,7 +20,7 @@ from core.ist_clock import ist_date_of
 from domain.accounting import opening_documents
 from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import delivery_challan as challans
-from domain.gst import eway_upload_file as rule, treatment
+from domain.gst import eway_upload_file as rule, supply_document, treatment
 from domain.day_text import day_text
 from domain.gst import registrations as reg
 from services.gst_return_service import _SALES_POSTED
@@ -107,7 +107,7 @@ def _on_invoices(db, firm_id: str, client_id: str, reads: list[_Read], client: _
         party = _party(customers.get(str(row.get("customer_id"))))
         read.party = party.name
         read.bill = rule.Bill(
-            document_type=rule.BILL_OF_SUPPLY if kind == reg.COMPOSITION else rule.TAX_INVOICE, number=row.get("invoice_no"),
+            document_type=rule.BILL_OF_SUPPLY if kind == reg.COMPOSITION or supply_document.is_exempt_supply(row) else rule.TAX_INVOICE, number=row.get("invoice_no"),
             date=str(row.get("invoice_date") or "")[:10], client=ours, party=party, total_paise=int(row.get("total_paise") or 0),
             goods=[_goods(ln, rate_bps=int(ln.get("gst_rate_bps") or 0)) for ln in in_rupees(row, lines.get(str(row["id"]), []))],
             export=supply in (treatment.EXPORT_WITH_PAYMENT, treatment.EXPORT_WITHOUT_PAYMENT),

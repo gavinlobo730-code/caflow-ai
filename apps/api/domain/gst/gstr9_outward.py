@@ -43,6 +43,7 @@ import re
 from typing import Any, Iterable, Iterator, Mapping, Optional
 
 from domain.gst import gstr1_operator_tables as operator_tables
+from domain.gst import operator_amendments
 from domain.gst.gstr1_items import item_detail
 
 HEADS = ("txval", "iamt", "camt", "samt", "csamt")
@@ -301,6 +302,8 @@ class _Year:
         self.links = links or NoteLinks()
         self.out = Outward()
         self.standing: dict[tuple[str, str], list[Declared]] = {}
+        #: What each row of Tables 14(b) and 15 last stood at, by what an amendment finds it by (`operator_amendments.identities`).
+        self.operators: dict[tuple, dict[str, int]] = {}
         self.consumers: dict[tuple[str, str], dict[str, dict[str, int]]] = {}
         self.held: set[str] = set()
 
@@ -345,6 +348,8 @@ class _Year:
         for group in (payload or {}).get("b2cs") or []:
             add(self.out.of("4A"), figures_of(group))
         self._operators(payload)
+        self._keep_operators(period, payload)
+        self._amended_operators(payload, later=False)
         for d in documents(payload):
             self._keep(d)
             year = self._year_of(d)
@@ -386,6 +391,33 @@ class _Year:
         for row in ((payload or {}).get("supeco") or {}).get("paytx") or []:
             self.out.of("5C1")["txval"] += paise_of(row.get("suppval"))
 
+    def _keep_operators(self, period: str, payload: Optional[Mapping[str, Any]]) -> None:
+        for who, figures in operator_amendments.declared(payload, period):
+            add(self.operators.setdefault(who, blank()), figures)
+
+    def _amended_operators(self, payload: Optional[Mapping[str, Any]], *, later: bool) -> None:
+        """Tables 14A(b) and 15A. Rows 4G1 and 5C1 are "net of amendments" (Notification 12/2024-Central Tax, the instructions to both), so one made in the
+        year moves the row itself; one made in the next year is Table 10's or 11's, as every other amendment is."""
+        for a in operator_amendments.amended(payload):
+            year = fy_of(_first_day(a.month) if a.month else _date(a.dated))
+            old, held = self.operators.get(a.was), a.was in self.operators or (a.month in self.held and a.month != "")
+            self.operators.pop(a.was, None)
+            self.operators[a.now] = dict(a.figures)
+            if year != self.fy:
+                if year is not None and year < self.fy and not later:
+                    self.out.earlier_year.append(a.about)
+                continue
+            if not held:
+                (self.out.unmatched_later if later else self.out.unmatched).append(a.about)
+                continue
+            change, row = _difference(a.figures, old or blank()), "5C1" if a.is_through_an_operator else "4G1"
+            if a.is_through_an_operator:
+                change = {**blank(), "txval": change["txval"]}      # the operator's tax is not this supplier's
+            if later:
+                self._later(change, row)
+            else:
+                add(self.out.of(row), change)
+
     def _place(self, d: Declared) -> None:
         if d.kind == "invoice" or d.row == "4A":
             add(self.out.of(d.row), d.effect)
@@ -416,6 +448,8 @@ class _Year:
         for _supplier, row, doc in operator_tables.table_15_rows(payload):
             if doc and fy_of(_date(doc.get("idt"))) == self.fy:
                 self._later(figures_of(row), "4G1")
+        self._keep_operators(period, payload)
+        self._amended_operators(payload, later=True)
         for a in amendments(payload):
             old = self._original(a)
             if self._year_amended(a) == self.fy:

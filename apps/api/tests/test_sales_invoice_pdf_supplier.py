@@ -108,6 +108,10 @@ class _Q:
         self.f.append((k, v))
         return self
 
+    def in_(self, k, values):
+        self.f.append((k, set(values)))
+        return self
+
     def order(self, col, **k):
         self.order_ = col
         return self
@@ -118,7 +122,7 @@ class _Q:
 
     def execute(self):
         rows = self.s.setdefault(self.t, [])
-        m = [r for r in rows if all(r.get(k) == v for k, v in self.f)]
+        m = [r for r in rows if all(r.get(k) in v if isinstance(v, set) else r.get(k) == v for k, v in self.f)]
         if self.order_:
             m = sorted(m, key=lambda r: r.get(self.order_, 0))
         if self.single_:
