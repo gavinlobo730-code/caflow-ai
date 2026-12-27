@@ -41,7 +41,7 @@ def _emp(**kw):
 
 
 def _grat(emp: dict, leaving: str, reading=None, **body):
-    s, grat, _ = pr._compose_settlement(emp, pr.SettlementIn(client_id="CLI", leaving_date=leaving, **body), reading)
+    s, grat, _ = pr._compose_settlement(emp, pr.SettlementIn(client_id="CLI", leaving_date=leaving, **body), pr.ClientPf(reading))
     return s, grat
 
 

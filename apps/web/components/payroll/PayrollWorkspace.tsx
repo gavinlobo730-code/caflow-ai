@@ -39,7 +39,7 @@ import { MetricCardSkeleton, StatementSkeleton, TransactionListSkeleton, TableSk
 import StatutoryHandoff from "@/components/payroll/StatutoryHandoff";
 import { EpfoFilingOrder } from "@/components/payroll/EpfoFilingOrder";
 import { PayslipEmailsButton } from "@/components/payroll/PayslipEmails";
-import { WageDefinitionCard } from "@/components/payroll/WageDefinitionCard";
+import { ClientPolicyCards } from "@/components/payroll/ClientPolicyCards";
 import { BonusRegisterTab } from "@/components/payroll/BonusRegister";
 import { OpeningPositionsTab } from "@/components/payroll/OpeningPositions";
 import { OtherEmployerSalaryPanel } from "@/components/payroll/OtherEmployerSalary";
@@ -1973,7 +1973,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
         ))}
       </div>
 
-      <WageDefinitionCard clientId={clientId} />
+      <ClientPolicyCards clientId={clientId} />
 
       {/* ── Professional tax, one registration per state ─────────────────── */}
       <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">

@@ -269,7 +269,7 @@ export default function StatutoryPage() {
                     </tbody></table>
                   </div>
                   <p className="text-xs text-ps-hint mt-2">
-                    EDLI and admin charges are employer costs outside the 12%. The admin
+                    EDLI and admin charges are employer costs outside its PF contribution. The admin
                     minimum of ₹500 is per establishment, so it is applied to this total
                     and never to one payslip.
                   </p>
@@ -368,7 +368,7 @@ export default function StatutoryPage() {
                             )}
                             {r.pf_applicable && !r.eps_eligible && (
                               <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
-                                    title="Not a member of the Employees' Pension Scheme — the whole employer 12% goes to EPF">
+                                    title="Not a member of the Employees' Pension Scheme — the whole employer share goes to EPF">
                                 No EPS
                               </span>
                             )}

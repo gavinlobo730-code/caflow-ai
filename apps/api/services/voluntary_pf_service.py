@@ -13,8 +13,8 @@ from fastapi import HTTPException
 from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import ist_fy_label
-from domain.payroll import pf_wage_election, voluntary_pf
-from domain.payroll.statutory import pf_rates_for_month
+from domain.payroll import contribution_rate, pf_wage_election, voluntary_pf
+from services import pf_rate_service
 from services.audit_service import log_event
 
 _RELEASED = ("finalized", "paid")
@@ -63,7 +63,8 @@ def record(db, *, firm_id: str, client_id: str, employee: dict, values: dict, cu
     known = first if voluntary_pf._MONTH.match(first) else voluntary_pf.FROM_MONTH
     wrong = voluntary_pf.problems(
         first_month=first, last_month=last, rate_bps=values.get("rate_bps"), amount_paise=values.get("amount_paise"), note=note,
-        statutory_rate_bps=pf_rates_for_month(ist_fy_label(date.fromisoformat(f"{known}-01")), int(known[5:7])).employee_rate_bps,
+        statutory_rate_bps=contribution_rate.rates(ist_fy_label(date.fromisoformat(f"{known}-01")), int(known[5:7]),
+                                                   pf_rate_service.of_client(db, firm_id, client_id).reduced).employee_rate_bps,
         joint_option_in_force=pf_wage_election.applies(employee, fy_label=ist_fy_label(date.fromisoformat(f"{known}-01")), month=int(known[5:7])))
     if wrong:
         raise HTTPException(status_code=422, detail=" ".join(wrong))

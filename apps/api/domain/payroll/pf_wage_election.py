@@ -133,7 +133,7 @@ SCREEN_NOTICE = (
     "This records a statement by the employer that the employee and the "
     "employer have jointly opted in writing to contribute on wages above the "
     "wage ceiling (paragraph 9(4) of the Employees' Provident Funds Scheme, "
-    "2026). The employer then pays 12% and the administrative charge on the "
+    "2026). The employer then pays its contribution and the administrative charge on the "
     "whole wage. This product does not check that the option exists, and does "
     "not know what form it takes or whether EPFO has to accept it first: that "
     "is for the employer to establish. Pension (EPS) wages, EDLI wages and the "

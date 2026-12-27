@@ -75,6 +75,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_employees", "pt_local_body"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
     ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
     ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
+    ("client_payroll_settings", "pf_reduced_class"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
+    ("client_payroll_settings", "pf_reduced_from"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
+    ("client_payroll_settings", "pf_reduced_to"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
 }
 
 
