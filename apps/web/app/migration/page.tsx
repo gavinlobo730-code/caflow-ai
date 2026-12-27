@@ -275,7 +275,8 @@ export default function MigrationPage() {
       title: `Roll back ${j.name}?`,
       message:
         `This permanently deletes what this import created (${j.imported_items} ` +
-        `records): customers, vendors, their opening balances and unpaid bills. ` +
+        `records): customers, vendors, their opening balances and unpaid bills, ` +
+        `and stock items. ` +
         `One that anything has been recorded against since is kept, and you are ` +
         `told which. It cannot be undone.`,
       confirmLabel: "Roll back import",
@@ -874,7 +875,7 @@ export default function MigrationPage() {
           <EmptyState
             icon={<Database size={28} />}
             title="No migration jobs yet"
-            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills. A preview shows what will be written before anything is."
+            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills, and the stock. A preview shows what will be written before anything is."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Import"

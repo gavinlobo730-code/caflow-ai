@@ -48,7 +48,7 @@ class Outcome:
     problem: Optional[str] = None
 
 
-def _why_the_day_is_shut(db: Any, firm_id: str, client_id: str, on: str) -> Optional[str]:
+def why_the_day_is_shut(db: Any, firm_id: str, client_id: str, on: str) -> Optional[str]:
     """The refusal a posting on this day would meet, asked before anything is written."""
     try:
         period_validation_service.validate_posting_date(firm_id, on)
@@ -169,7 +169,7 @@ def import_openings(db: Any, *, firm_id: str, client_id: str, financial_year: st
         run.refuse(items, f"This client's books were opened on {day_text(stands)} and this job's year begins on {day_text(on)}. One set of books has one "
                           f"opening day, so nothing was brought in.")
         return run.outcomes, run.said
-    shut = _why_the_day_is_shut(db, firm_id, client_id, on)
+    shut = why_the_day_is_shut(db, firm_id, client_id, on)
     if shut:
         run.refuse(items, shut)
         return run.outcomes, run.said
@@ -188,7 +188,7 @@ def undo_openings(db: Any, *, firm_id: str, client_id: str, items: list[dict], u
     """Take back what `import_openings` wrote: (the items undone, the ones kept with why). A bill something has been settled against stays, and so does
     the balance it is part of; a balance changed since is the CA's figure and stays. Raises, with nothing changed, where the opening day is shut."""
     stands = existing_opening_date(db, firm_id, client_id)
-    shut = _why_the_day_is_shut(db, firm_id, client_id, stands) if stands else None
+    shut = why_the_day_is_shut(db, firm_id, client_id, stands) if stands else None
     if shut:
         raise HTTPException(status_code=422, detail=shut)
     undone: set[str] = set()

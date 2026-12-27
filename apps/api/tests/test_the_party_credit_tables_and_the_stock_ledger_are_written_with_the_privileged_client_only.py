@@ -63,6 +63,8 @@ EXPECTED_WRITERS = {
     "inventory_stock_ledger": {
         "domain/inventory_service.py": {"_insert_and_cache", "_set_ledger_journal_entry_id", "seed_opening_balances_batch"},
         "services/inventory_location_service.py": {"transfer"},
+        # Undoing a Tally import (POST-C-157): the rows that stay are named to the opening entry posted again for them.
+        "services/tally_stock_service.py": {"_name_the_entry"},
     },
 }
 FIRM, CLIENT, OTHER_CLIENT, CUST = "firm-credit-stock", "client-credit-stock", "client-other", "cust-1"

@@ -3,8 +3,8 @@
  *
  * The importer reads and validates more kinds of Tally item than it writes
  * (`WRITTEN_ITEM_TYPES` in apps/api/domain/tally/migration_service.py: the
- * customers and vendors, and since POST-C-153 what each owed or was owed when
- * the books began and the unpaid bills behind it). The Migration Center's heading
+ * customers and vendors, and since POST-C-153 and 157 what each owed or was owed
+ * when the books began, the unpaid bills behind it, and the stock items). The Migration Center's heading
  * still promised "Masters, Ledgers, Journals, Balances", so the sentence a CA
  * read BEFORE starting an import promised four things and delivered one
  * (ACCOUNTING-06); the honest sentence existed, but only after the run.
@@ -21,16 +21,16 @@
  */
 
 /** The item kinds the importer writes. Singular, as the items carry them. */
-export const WRITTEN_ITEM_TYPES = ["customer", "vendor", "party_balance", "unpaid_bill"] as const;
+export const WRITTEN_ITEM_TYPES = ["customer", "vendor", "party_balance", "unpaid_bill", "stock_item"] as const;
 
 /** The job's own import types are PLURAL and the items' singular; these are the
  *  plural spellings of the ones above (`_CLIENT_SCOPED_IMPORT_TYPES`). */
-export const WRITTEN_IMPORT_TYPES = ["customers", "vendors", "party_balances", "unpaid_bills"] as const;
+export const WRITTEN_IMPORT_TYPES = ["customers", "vendors", "party_balances", "unpaid_bills", "stock_items"] as const;
 
 /** Every import type the wizard offers, written or not. The job accepts all of
  *  them and validates them; only the ones above reach the books. */
 export const ALL_IMPORT_TYPES = [
-  "customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "journals", "opening_balances", "masters",
+  "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "ledgers", "journals", "opening_balances", "masters",
 ] as const;
 
 /** What a kind is called on the screen, where its own name would not say it. */
@@ -39,6 +39,8 @@ const NAMES: Record<string, string> = {
   party_balance: "customer and vendor opening balances",
   unpaid_bills: "unpaid bills",
   unpaid_bill: "unpaid bills",
+  stock_items: "stock items with their opening stock",
+  stock_item: "stock items with their opening stock",
   opening_balances: "other ledgers' opening balances",
 };
 
@@ -51,7 +53,7 @@ export function isWrittenImportType(importType: string): boolean {
   return (WRITTEN_IMPORT_TYPES as readonly string[]).includes(importType);
 }
 
-/** "customers, vendors, customer and vendor opening balances and unpaid bills" —
+/** "customers, vendors, …, unpaid bills and stock items with their opening stock" —
  *  built from the constant, never typed, so the copy cannot say a thing the code
  *  does not do. */
 export function writtenInWords(): string {

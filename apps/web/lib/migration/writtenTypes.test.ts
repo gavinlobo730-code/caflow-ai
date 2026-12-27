@@ -3,12 +3,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   WRITTEN_ITEM_TYPES, WRITTEN_IMPORT_TYPES, ALL_IMPORT_TYPES, isWrittenImportType,
-  writtenInWords, migrationSubtitle, noClientOptionLabel, importTypeNote,
+  writtenInWords, kindInWords, migrationSubtitle, noClientOptionLabel, importTypeNote,
 } from "./writtenTypes.ts";
 
-test("the written types are the two masters", () => {
-  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor"]);
-  assert.deepEqual([...WRITTEN_IMPORT_TYPES], ["customers", "vendors"]);
+test("the written types are the parties, what they owed and the stock", () => {
+  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor", "party_balance", "unpaid_bill", "stock_item"]);
+  assert.deepEqual([...WRITTEN_IMPORT_TYPES], WRITTEN_ITEM_TYPES.map(t => `${t}s`));
+});
+
+test("a kind whose own name would mislead has words of its own, in either spelling", () => {
+  assert.equal(kindInWords("party_balances"), kindInWords("party_balance"));
+  assert.equal(kindInWords("opening_balances"), "other ledgers' opening balances");
+  assert.equal(kindInWords("some_new_kind"), "some new kind");
 });
 
 test("every written import type is one the wizard offers", () => {
@@ -16,12 +22,12 @@ test("every written import type is one the wizard offers", () => {
 });
 
 test("the words name exactly the written kinds and nothing else", () => {
-  assert.equal(writtenInWords(), "customer and vendor masters");
+  assert.equal(writtenInWords(), "customers, vendors, customer and vendor opening balances, unpaid bills and stock items with their opening stock");
 });
 
 test("the subtitle says what is written and what is not, and no longer promises a ledger import", () => {
   const s = migrationSubtitle();
-  assert.match(s, /customer and vendor masters/);
+  assert.match(s, /unpaid bills and stock items/);
   assert.match(s, /not written/);
   assert.doesNotMatch(s, /Masters, Ledgers, Journals, Balances/);
 });

@@ -211,9 +211,12 @@ REPORTED_EXPOSURES: tuple = ()
 #: 39 -> 41 on 27-12-2026 (POST-A-942): `services/party_dependencies.recorded_against` asks a LIST of tables whether anything names an imported
 #: party, one query for the list and one for the party's own table; each carries `.eq("firm_id", firm_id)` in the same chain, where it can be read.
 #: 41 -> 40 the same day: the rollback's own delete names its two tables outright.
+#: 10 -> 11 on 27-12-2026 (POST-C-157): `services/catalogue_usage.what_uses_items` reads a document's LINES through the pager. Seven of those tables
+#: have no firm of their own, so the read is by the item's id (read under the firm by both callers) and a line counts only where its document is
+#: found with `.eq("firm_id", firm_id)`; every other read in the function carries that filter. It was a read of one item in the router, unpaged.
 UNREADABLE_BUDGET = {
     "table_named_by_a_variable": 40,
-    "handed_on_without_a_visible_firm_filter": 10,
+    "handed_on_without_a_visible_firm_filter": 11,
     "same_name_calls_not_provably_the_helper": 5,
 }
 

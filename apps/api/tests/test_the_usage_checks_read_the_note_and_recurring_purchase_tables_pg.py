@@ -38,6 +38,7 @@ import pytest
 
 import routers.firm_hsn_library as hsn_library
 import routers.service_catalogue as service_catalogue
+import services.catalogue_usage as catalogue_usage
 from tests._signed_in_postgrest import SignedInDb
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -269,14 +270,14 @@ def test_a_code_on_one_of_the_eight_tables_is_reachable_through_the_relationship
 def test_a_service_on_an_issued_note_is_found_and_on_a_draft_one_is_not(world):
     issued_debit, draft_debit = _sales_debit_note(world, service=SERVICE), _sales_debit_note(world, status="draft", service=NEIGHBOUR_SERVICE)
     try:
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == ["a sales debit note"]
-        assert service_catalogue._find_service_usage(world.db, NEIGHBOUR_SERVICE) == []
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == ["a sales debit note"]
+        assert service_catalogue._find_service_usage(world.db, FIRM, NEIGHBOUR_SERVICE) == []
     finally:
         _purge(world, [issued_debit, draft_debit])
     issued_credit, draft_credit = _purchase_credit_note(world, service=SERVICE), _purchase_credit_note(world, status="draft", service=NEIGHBOUR_SERVICE)
     try:
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == ["a purchase credit note"]
-        assert service_catalogue._find_service_usage(world.db, NEIGHBOUR_SERVICE) == []
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == ["a purchase credit note"]
+        assert service_catalogue._find_service_usage(world.db, FIRM, NEIGHBOUR_SERVICE) == []
     finally:
         _purge(world, [issued_credit, draft_credit])
 
@@ -285,8 +286,8 @@ def test_a_service_on_an_issued_note_is_found_and_on_a_draft_one_is_not(world):
 def test_a_service_on_a_recurring_purchase_bill_template_is_found_unless_the_template_is_archived(world, status, found):
     made = _template(world, status=status, service=SERVICE)
     try:
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == (["a recurring purchase bill template"] if found else [])
-        assert service_catalogue._find_service_usage(world.db, NEIGHBOUR_SERVICE) == []
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == (["a recurring purchase bill template"] if found else [])
+        assert service_catalogue._find_service_usage(world.db, FIRM, NEIGHBOUR_SERVICE) == []
     finally:
         _purge(world, [made])
 
@@ -299,8 +300,8 @@ def test_a_service_on_a_document_before_the_invoice_is_found_in_every_state_but_
     made = _cycle_document(world, label, status=status, service=SERVICE)
     try:
         expected = [] if status in ("draft", "cancelled") else [label]
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == expected, (label, status)
-        assert service_catalogue._find_service_usage(world.db, NEIGHBOUR_SERVICE) == []
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == expected, (label, status)
+        assert service_catalogue._find_service_usage(world.db, FIRM, NEIGHBOUR_SERVICE) == []
     finally:
         _purge(world, [made])
 
@@ -320,8 +321,8 @@ def test_the_states_the_test_walks_are_the_ones_the_schema_allows(world):
 def test_a_service_on_a_stock_count_line_is_found_unless_the_count_was_abandoned(world, session_status, found):
     made = _count_line(world, session_status=session_status)
     try:
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == (["a physical stock count"] if found else [])
-        assert service_catalogue._find_service_usage(world.db, NEIGHBOUR_SERVICE) == []
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == (["a physical stock count"] if found else [])
+        assert service_catalogue._find_service_usage(world.db, FIRM, NEIGHBOUR_SERVICE) == []
     finally:
         _purge(world, [made])
 
@@ -330,7 +331,7 @@ def test_a_service_on_a_stock_count_line_is_found_unless_the_count_was_abandoned
 def test_a_service_on_a_batch_is_found_unless_the_batch_was_soft_deleted(world, deleted, found):
     made = _batch(world, deleted=deleted)
     try:
-        assert service_catalogue._find_service_usage(world.db, SERVICE) == (["a stock batch"] if found else [])
+        assert service_catalogue._find_service_usage(world.db, FIRM, SERVICE) == (["a stock batch"] if found else [])
     finally:
         _purge(world, [made])
 
@@ -369,7 +370,7 @@ def _tables_named_in(function) -> set[str]:
 def test_every_table_that_carries_the_service_link_is_read_or_named(world):
     carrying = _tables_with_column(world, "service_catalogue_id")
     read = {line_table for _label, line_table, _fk, _parent in service_catalogue._SERVICE_USAGE_CHECKS} \
-        | _tables_named_in(service_catalogue._find_service_usage)
+        | {check[1] for check in catalogue_usage._COUNTS + catalogue_usage._TEMPLATES} | _tables_named_in(catalogue_usage.what_uses_items)
     assert {"sales_debit_note_lines", "purchase_credit_note_lines", "recurring_purchase_bill_template_lines"} <= read
     unread = carrying - read
     assert unread == set(SERVICE_LINK_NOT_READ), (

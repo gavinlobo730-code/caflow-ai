@@ -48,15 +48,16 @@ _service_supabase = db_provider.service_db
 # in". It is counted as NOT WRITTEN now, and the job says so in words.
 #
 # The two masters are written one at a time by `_import_single_item`. The next
-# two are written together, once every party exists, by the function the caller
-# hands in (`services/tally_openings_service.import_openings`: this layer may
-# not import that one).
-OPENING_ITEM_TYPES = frozenset({"party_balance", "unpaid_bill"})
+# three are written together, once every party exists, by the function the
+# caller hands in (`services/tally_import_writer.write`: this layer may not
+# import that one).
+OPENING_ITEM_TYPES = frozenset({"party_balance", "unpaid_bill", "stock_item"})
 WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"}) | OPENING_ITEM_TYPES
 
 # The job's import_types are plural and the items' item_type singular; every
 # kind written is a CLIENT's own (client_id is NOT NULL on each table).
-_CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill"}
+_CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill",
+                                "stock_items": "stock_item"}
 
 
 def client_required_for(import_types: list[str] | None) -> list[str]:
@@ -103,8 +104,8 @@ def _not_written_sentence(by_type: dict[str, int]) -> str:
     return (
         f"{total} item{'' if total == 1 else 's'} ({kinds}) "
         f"{'was' if total == 1 else 'were'} not written: this importer brings in "
-        "customers, vendors, their opening balances and their unpaid bills, and "
-        "does not post Tally's other ledgers, their opening balances or its "
+        "customers, vendors, their opening balances, their unpaid bills and the "
+        "stock items, and does not post Tally's other ledgers, their opening balances or its "
         "journals into the books. Record those through the chart of accounts, a "
         "journal or a trial-balance import."
     )
@@ -258,7 +259,7 @@ def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
 
 def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
     return {kind: getattr(export, kind)
-            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "opening_balances", "masters")}
+            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances", "masters")}
 
 
 def _some(names: list[str], show: int = 20) -> str:
@@ -305,12 +306,12 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
 # ── Validation ────────────────────────────────────────────────────────────────
 
 def _opening_items(parsed: dict[str, list[dict]], import_types: list[str], financial_year: str | None) -> tuple[list[dict], list[str]]:
-    """The parties' balances and their unpaid bills. A bill dated on or after the day the books open cannot be part of what was owed on that day: the
+    """The parties' balances, their unpaid bills and the stock items. A bill dated on or after the day the books open cannot be part of what was owed on that day: the
     job names the wrong year, or the file is of another one, so it stops the import where it can still be put right."""
     opens = fy_bounds(financial_year)[0] if financial_year else None
     items: list[dict] = []
     errors: list[str] = []
-    for item_type, key in (("party_balance", "party_balances"), ("unpaid_bill", "unpaid_bills")):
+    for item_type, key in (("party_balance", "party_balances"), ("unpaid_bill", "unpaid_bills"), ("stock_item", "stock_items")):
         for row in parsed.get(key, []) if key in import_types else []:
             late = item_type == "unpaid_bill" and opens is not None and row["document_date"] >= opens
             why = [f"This bill is dated {day_text(row['document_date'])} and the books of this job open on {day_text(opens)}. Choose the year that begins "
@@ -488,7 +489,7 @@ def get_migration_preview(firm_id: str, job_id: str) -> dict:
 
 
 #: `openings(db, client_id, financial_year, items)` -> ({item id: its outcome}, the sentences the run ends with). An outcome has `record_id`,
-#: `record_type` and `problem` (`services/tally_openings_service.Outcome`).
+#: `record_type` and `problem` (`services/tally_openings_service.Outcome`, which `services/tally_import_writer` answers with).
 ImportOpenings = Callable[[Any, "str | None", "str | None", list[dict]], "tuple[dict[str, Any], list[str]]"]
 
 
@@ -574,7 +575,7 @@ def execute_import(
     Execute the import. If is_dry_run=True, validates but does not write.
     Returns import report.
 
-    `openings(db, client_id, financial_year, items)` brings in the parties' balances and unpaid bills once every party of the job exists, and answers
+    `openings(db, client_id, financial_year, items)` brings in the parties' balances, unpaid bills and the stock once every party of the job exists, and answers
     what became of each item. A live job that holds one and is given no way to write it is refused, never reported as done.
     """
     if _USE_MOCK:
@@ -696,7 +697,7 @@ def execute_import(
     said: list[str] = []
     if waiting:
         if openings is None:
-            raise ValueError("This job holds opening balances or unpaid bills and was run without a way to write them.")
+            raise ValueError("This job holds opening balances, unpaid bills or stock and was run without a way to write them.")
         outcomes, said = openings(sb, job_client_id, job_res[0].get("target_financial_year"), waiting)
         wrote, went_wrong = _mark_outcomes(sb, firm_id, waiting, outcomes, audit_log)
         imported += wrote
@@ -957,7 +958,7 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
     promised that they were not touched. `recorded_against(db, table, ids)` says which parties have something, in words (the router binds it to
     the two lists a permanent delete asks); one it cannot answer for raises, and nothing is deleted.
 
-    The opening balances and unpaid bills the job brought in are taken back first (`take_back(db, client_id, items)`), or every party would be
+    The opening balances, unpaid bills and stock the job brought in are taken back first (`take_back(db, client_id, items)`), or every party would be
     kept for the very records this job gave it. A bill something was settled against since is kept, with its balance and its party.
 
     What is deleted goes back to `validated` with no record named, so a second rollback asks only about what is left and a later import can
@@ -1006,7 +1007,7 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
     opened = [i for i in created if i["item_type"] in OPENING_ITEM_TYPES and i.get("created_record_id")]
     if opened:
         if take_back is None:
-            raise ValueError("This import brought in opening balances or unpaid bills, and no way to take them back was given.")
+            raise ValueError("This import brought in opening balances, unpaid bills or stock, and no way to take them back was given.")
         undone, kept = take_back(sb, job[0].get("client_id"), opened)
         give_back([i for i in opened if i["id"] in undone])
         deleted = len(undone)

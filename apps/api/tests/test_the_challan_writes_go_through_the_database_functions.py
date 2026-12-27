@@ -41,7 +41,7 @@ class _Migrations:
 _MIGRATION = _Migrations()
 
 #: The two modules that list the child tables' names as data (the tables a delete counts), never as a client.
-_CHILD_TABLE_LISTS = {"routers/service_catalogue.py", "routers/firm_hsn_library.py"}
+_CHILD_TABLE_LISTS = {"services/catalogue_usage.py", "routers/firm_hsn_library.py"}
 
 #: Words the functions raise that the door does not word, and why. `challan_not_a_draft` is the create being asked for a status other than draft, which the door never does (it writes a draft) and
 #: which the request model has no field for, so it is a caller's bug and is raised as it is.

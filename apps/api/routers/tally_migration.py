@@ -51,7 +51,7 @@ class CreateJobRequest(BaseModel):
     target_financial_year: FYLabel
     import_types: list[str] = Field(
         default=["ledgers", "journals"],
-        description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|opening_balances|masters",
+        description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|stock_items|opening_balances|masters",
     )
     description: Optional[str] = None
     source_file_size_bytes: Optional[int] = None
@@ -190,9 +190,10 @@ def preview_import(
 
 
 def _openings_writer(current_user: dict):
-    """How the import brings in balances and unpaid bills, as this person: the ledger entry names the internal id and a document the sign-in id."""
-    from services.tally_openings_service import import_openings
-    return lambda db, client_id, year, items: import_openings(
+    """How the import brings in balances, unpaid bills and stock, as this person: the ledger entry names the internal id and a document the
+    sign-in id."""
+    from services import tally_import_writer
+    return lambda db, client_id, year, items: tally_import_writer.write(
         db, firm_id=current_user["firm_id"], client_id=client_id, financial_year=year, items=items,
         user_id=current_user.get("id"), auth_user_id=current_user.get("auth_user_id"))
 
@@ -358,13 +359,13 @@ def rollback_import(
     """Rollback: delete the records this import job created, keeping and naming any that something was recorded against since (POST-A-942)."""
     from domain.tally.migration_service import rollback_migration
     from services.party_dependencies import imported_parties_with_records
-    from services.tally_openings_service import undo_openings
+    from services import tally_import_writer
     _assert_job_scope(current_user, job_id)
     try:
         result = rollback_migration(
             current_user["firm_id"], job_id, current_user["id"],
             lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids),
-            lambda db, client_id, items: undo_openings(
+            lambda db, client_id, items: tally_import_writer.take_back(
                 db, firm_id=current_user["firm_id"], client_id=client_id, items=items, user_id=current_user.get("id")))
         return api_response(True, result)
     except HTTPException:

@@ -95,7 +95,7 @@ LIBRARY = {"id": "LIB1", "firm_id": "F1", "hsn_code": "9983"}
 # check filters on the embedded parent (`client_sales_invoices.firm_id`).
 OTHER_CLIENTS_LINE = {"id": "ln1", "hsn_sac": "9983", "client_sales_invoices.firm_id": "F1",
                       "service_catalogue_id": "S1", "sales_invoice_id": "I1"}
-OTHER_CLIENTS_INVOICE = {"id": "I1", "status": "issued"}
+OTHER_CLIENTS_INVOICE = {"id": "I1", "firm_id": "F1", "status": "issued"}
 SERVICE = {"id": "S1", "firm_id": "F1"}
 
 
@@ -199,7 +199,7 @@ def test_a_draft_invoice_does_not_block_the_service_delete(monkeypatch):
     """Only an ISSUED document counts, as before: the privileged client changes who is asked, not what the rule is."""
     monkeypatch.setattr(svc, "_assert_service_scope", lambda *_a, **_k: None)
     caller, server = _wire(monkeypatch, svc, privileged_sees_the_line=True)
-    server.rows["client_sales_invoices"] = [{"id": "I1", "status": "draft"}]
+    server.rows["client_sales_invoices"] = [{"id": "I1", "firm_id": "F1", "status": "draft"}]
     out = answer(svc.delete_service, "S1", current_user=USER)
     assert out["success"] is True and caller.deleted == [("service_catalogue", ["S1"])]
 

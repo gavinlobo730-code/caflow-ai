@@ -12,7 +12,9 @@ Read off the first real export seen (Tally's own sample company, brought by the 
   * the GSTIN, the address and the State have a date they apply from: the row in force on the day is taken, and a party registered no longer has none;
   * an amount is integer paise read off its digits. A positive amount is a CREDIT and a negative one a debit, as Tally writes both;
   * a party's opening balance is one figure and its open bills are listed under it, and the two need not agree: an amount held "on account" is in the
-    balance and in no bill, so the rest is named and never spread over the bills (POST-C-153).
+    balance and in no bill, so the rest is named and never spread over the bills (POST-C-153);
+  * a stock item holds its opening quantity in its own unit, its value (a debit, so negative) and how much of it is at each place. The rate and
+    the HSN code are dated lists, and an item that has none has none here (POST-C-157).
 
 The file is read as it streams and each piece is dropped once taken, because a practice's own masters run to tens of megabytes.
 
@@ -92,6 +94,10 @@ def day(text: str) -> Optional[str]:
         return date(int(said[:4]), int(said[4:6]), int(said[6:])).isoformat()
     except ValueError:
         return None      # eight digits that are no calendar day (20250231) are not a day, which is what this answers for anything else that is not one
+
+
+def _name(node: ET.Element) -> str:
+    return node.get("NAME") or _text(node, "NAME") or _text(node, "LANGUAGENAME.LIST/NAME.LIST/NAME")
 
 
 # ── what a ledger says about a party ──────────────────────────────────────────────────────────────────────
@@ -179,6 +185,74 @@ def _open_bills(ledger: ET.Element) -> list[dict]:
              "is_advance": _text(b, "ISADVANCE").lower() == "yes", "amount_paise": amount} for b, amount in rows if amount]
 
 
+# ── a stock item ──────────────────────────────────────────────────────────────────────────────────────────
+
+_QUANTITY = re.compile(r"(-?[\d,]*\.?\d+)\s*(.*)")
+
+
+def _quantity(text: str, unit: str) -> Optional[Decimal]:
+    """" 200 nos" as 200, where the unit is the item's own. None is a quantity written another way ("2 Box 5 Pcs"), which is named and not guessed."""
+    m = _QUANTITY.fullmatch(" ".join((text or "").split()))
+    if m is None or m.group(2).strip().lower() != unit.lower():
+        return None
+    return Decimal(m.group(1).replace(",", ""))
+
+
+def _latest(node: ET.Element, tag: str) -> Optional[ET.Element]:
+    """The row of a dated list that began last. A catalogue item's rate is the one to start from next, not the one of the opening day."""
+    rows = [(day(_text(r, "APPLICABLEFROM")) or "", r) for r in node.findall(tag) if len(r)]
+    return max(rows, key=lambda x: x[0])[1] if rows else None
+
+
+def _gst_rate_bps(details: Optional[ET.Element]) -> Optional[int]:
+    """The integrated rate Tally holds for the item, or its central and State halves together. None where it holds none: never a rate assumed."""
+    if details is None:
+        return None
+    if _text(details, "TAXABILITY").lower() in ("exempt", "nil rated"):
+        return 0
+    heads = {_text(r, "GSTRATEDUTYHEAD").lower(): _text(r, "GSTRATE") for r in details.findall("STATEWISEDETAILS.LIST/RATEDETAILS.LIST")}
+    said = [heads.get("igst") or heads.get("integrated tax") or ""]
+    if not said[0]:
+        said = [heads.get("cgst") or heads.get("central tax") or "", heads.get("sgst/utgst") or heads.get("state tax") or heads.get("sgst") or ""]
+    if not all(re.fullmatch(r"\d+(?:\.\d+)?", x) for x in said):
+        return None
+    bps = sum((Decimal(x) for x in said), Decimal(0)) * 100
+    return int(bps) if bps == int(bps) else None
+
+
+def _unit(symbol: str, units: dict[str, str]) -> Optional[str]:
+    """The GST unit code of a Tally unit: the reporting code chosen on it ("NOS-NUMBERS"), else its own symbol, which may or may not be one."""
+    return (units.get(symbol.lower()) or symbol).upper() or None
+
+
+def _stock_item(node: ET.Element) -> dict:
+    gst, hsn = _latest(node, "GSTDETAILS.LIST"), _latest(node, "HSNDETAILS.LIST")
+    symbol, said = _text(node, "BASEUNITS"), _text(node, "OPENINGBALANCE")
+    quantity, value = _quantity(said, symbol) if said else Decimal(0), -paise(node.findtext("OPENINGVALUE") or "")
+    places = [{"godown": _text(b, "GODOWNNAME"), "batch": _text(b, "BATCHNAME"), "quantity": _text(b, "OPENINGBALANCE")}
+              for b in node.findall("BATCHALLOCATIONS.LIST") if _text(b, "OPENINGBALANCE")]
+    problem = None
+    if quantity is None:
+        problem = f"its opening quantity is written as {said}, which could not be read in {symbol or 'a unit of its own'}"
+    elif quantity < 0:
+        problem = f"Tally shows {said}: more had been sold than bought"
+    elif quantity and value <= 0:
+        problem = f"Tally puts no cost on its {said}"
+    elif not quantity and value:
+        problem = f"Tally holds {rupee_text(value)} against it with no quantity"
+    return {
+        "tally_id": _name(node), "name": _name(node),
+        "kind": "service" if _text(node, "GSTTYPEOFSUPPLY").lower().startswith("service") else "good",
+        "unit": symbol,
+        "hsn": (_text(hsn, "HSNCODE") if hsn is not None else "") or (_text(gst, "HSNCODE") if gst is not None else ""),
+        "gst_rate_bps": _gst_rate_bps(gst),
+        "opening_qty": str(quantity) if quantity and not problem else None,
+        "opening_value_paise": value if quantity and not problem else None,
+        "opening_problem": problem,
+        "places": places,
+    }
+
+
 #: A customer owes a debit and a supplier is owed a credit; Tally writes a credit as a positive figure.
 _OWED_SIGN = {"customers": -1, "vendors": 1}
 
@@ -255,6 +329,8 @@ class TallyExport:
     undated_bills: list[str] = field(default_factory=list)
     #: Carried in with no due date, because the credit period is written in a way that is not read.
     unread_credit_periods: list[str] = field(default_factory=list)
+    #: The stock items, each with its unit, HSN code, GST rate and what was on hand when the books began.
+    stock_items: list[dict] = field(default_factory=list)
     #: Vouchers that hold money laid out in a way this does not read (a payroll voucher is laid out by employee), each named.
     unread_vouchers: list[str] = field(default_factory=list)
 
@@ -286,7 +362,7 @@ def _pieces(text: str) -> Iterator[ET.Element]:
 
 
 def _party_or_ledger(node: ET.Element, on: date) -> dict:
-    name = node.get("NAME") or _text(node, "NAME") or _text(node, "LANGUAGENAME.LIST/NAME.LIST/NAME")
+    name = _name(node)
     return {
         "tally_id": name, "name": name, "group": _text(node, "PARENT"),
         "opening_balance_paise": paise(node.findtext("OPENINGBALANCE") or ""),
@@ -313,7 +389,7 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
     on = on or ist_today()
     if not (xml_text or "").strip():
         raise UnreadableExport(f"There is nothing in this file. {HOW_TO_EXPORT}")
-    out, groups, held, found = TallyExport(), {}, [], False
+    out, groups, held, items, units, found = TallyExport(), {}, [], [], {}, False
     for node in _pieces(without_forbidden_characters(xml_text)):
         found = True
         if node.tag == "GROUP":
@@ -322,6 +398,10 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
             held.append(_party_or_ledger(node, on))
         elif node.tag == "VOUCHER":
             _take_voucher(node, out)
+        elif node.tag == "UNIT":
+            units[_name(node).lower()] = _text(node, "REPORTINGUQCDETAILS.LIST/REPORTINGUQCNAME").split("-")[0].strip()
+        elif node.tag == "STOCKITEM":
+            items.append(_stock_item(node))
     if not found:
         raise UnreadableExport(f"This file holds no Tally ledgers, groups or vouchers, so there is nothing to bring in. {HOW_TO_EXPORT}")
     # Judged once every group is read, because Tally may write a ledger before the group it is under.
@@ -335,4 +415,6 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
         if ledger["opening_balance_paise"]:
             out.opening_balances.append({"ledger_name": ledger["name"], "amount_paise": ledger["opening_balance_paise"], "group": ledger["group"]})
     _tell_repeated_numbers_apart(out.unpaid_bills)
+    # The unit's GST code is on the unit, which Tally may write after the item too.
+    out.stock_items = [{**item, "unit": _unit(item["unit"], units)} for item in items]
     return out

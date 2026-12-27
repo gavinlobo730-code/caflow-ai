@@ -41,7 +41,7 @@ from core import db_provider
 from core.db_order import newest_first
 from core.permissions import rbac
 from core.search_text import typed
-from services import income_ledger
+from services import catalogue_usage, income_ledger
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -954,25 +954,7 @@ def update_service(
 # (is_active=false via PATCH) remains the only removal path once a preset has
 # genuinely been used.
 
-_SERVICE_USAGE_CHECKS = [
-    ("a sales invoice", "client_sales_invoice_lines", "sales_invoice_id", "client_sales_invoices"),
-    ("a purchase bill", "purchase_bill_lines", "bill_id", "purchase_bills"),
-    ("a credit note", "credit_note_lines", "credit_note_id", "credit_notes"),
-    ("a debit note", "debit_note_lines", "debit_note_id", "debit_notes"),
-    # Migration 210's two note families carry the service link too (ledger POST-A-312); their status is draft or issued.
-    ("a sales debit note", "sales_debit_note_lines", "debit_note_id", "sales_debit_notes"),
-    ("a purchase credit note", "purchase_credit_note_lines", "credit_note_id", "purchase_credit_notes"),
-    # Migrations 392 and 393: the documents that come BEFORE the tax invoice and the bill carry the link too, ON DELETE SET NULL
-    # (ledger POST-A-324), so the delete would not be stopped by the database: it would quietly cut the link from a quotation
-    # that was sent, an order being delivered, a challan in transit, a purchase order that was approved or a goods receipt that
-    # was recorded. All five families have a draft and a cancelled state, and a document in any other state (closed ones
-    # included, as with the paid invoice above) is a record that names the item.
-    ("a sales quotation", "sales_quotation_lines", "quotation_id", "sales_quotations"),
-    ("a sales order", "sales_order_lines", "order_id", "sales_orders"),
-    ("a delivery challan", "delivery_challan_lines", "challan_id", "delivery_challans"),
-    ("a purchase order", "purchase_order_lines", "order_id", "purchase_orders"),
-    ("a goods receipt", "goods_receipt_lines", "receipt_id", "goods_receipt_notes"),
-]
+_SERVICE_USAGE_CHECKS = catalogue_usage.USAGE_CHECKS
 
 
 def _usage_db(request_db):
@@ -986,85 +968,9 @@ def _usage_db(request_db):
     return db_provider.service_db_or_none() or request_db
 
 
-def _find_service_usage(db, service_id: str) -> list[str]:
-    """Two-step per document type (fetch linked lines, then their parents'
-    status) rather than a single embedded-join query — PostgREST supports
-    `parent!inner(status)` embedding, but keeping this to plain eq/in_ filters
-    means it also runs correctly against the FakeDB test harness, which has
-    no join support at all."""
-    found: list[str] = []
-    for label, line_table, fk_col, parent_table in _SERVICE_USAGE_CHECKS:
-        lines = (
-            db.table(line_table).select(f"id, {fk_col}")
-            .eq("service_catalogue_id", service_id).execute().data or []
-        )
-        parent_ids = list({ln[fk_col] for ln in lines if ln.get(fk_col)})
-        if not parent_ids:
-            continue
-        parents = (
-            db.table(parent_table).select("id, status")
-            .in_("id", parent_ids).execute().data or []
-        )
-        if any(p.get("status") not in ("draft", "cancelled") for p in parents):
-            found.append(label)
-    # inventory_stock_ledger.service_catalogue_id cascades on delete (migration
-    # 188) — silently wiping real stock movement history otherwise.
-    if (db.table("inventory_stock_ledger").select("id")
-            .eq("service_catalogue_id", service_id).limit(1).execute().data or []):
-        found.append("your inventory stock ledger (it has recorded stock movements)")
-    # stock_count_lines.service_catalogue_id cascades on delete (migration 387): the delete would wipe what was counted
-    # for the item, and a posted count is the record of a physical verification. A session that was abandoned never
-    # posted anything and does not count, the rule the cancelled documents above follow (ledger POST-A-324).
-    count_lines = (db.table("stock_count_lines").select("id, session_id")
-                   .eq("service_catalogue_id", service_id).execute().data or [])
-    count_ids = list({ln["session_id"] for ln in count_lines if ln.get("session_id")})
-    if count_ids:
-        sessions = (db.table("stock_count_sessions").select("id, status")
-                    .in_("id", count_ids).execute().data or [])
-        if any(s.get("status") != "abandoned" for s in sessions):
-            found.append("a physical stock count")
-    # inventory_batches.service_catalogue_id cascades too (migration 398). A batch exists where a stock movement does and the
-    # stock ledger above is read, but a lot can be recorded before any movement, so it is asked for itself; a lot that was
-    # soft-deleted is gone as far as the screens are concerned.
-    if (db.table("inventory_batches").select("id")
-            .eq("service_catalogue_id", service_id).is_("deleted_at", "null")
-            .limit(1).execute().data or []):
-        found.append("a stock batch")
-    # recurring_invoice_template_lines.service_catalogue_id is NOT NULL (migration
-    # 206) — the FK would block the delete anyway; check first for a friendly
-    # message. "archived" templates never generate again, so they don't count.
-    rt_lines = (db.table("recurring_invoice_template_lines").select("id, template_id")
-                .eq("service_catalogue_id", service_id).execute().data or [])
-    rt_ids = list({ln["template_id"] for ln in rt_lines if ln.get("template_id")})
-    if rt_ids:
-        templates = (db.table("recurring_invoice_templates").select("id, status")
-                     .in_("id", rt_ids).execute().data or [])
-        if any(t.get("status") != "archived" for t in templates):
-            found.append("a recurring invoice template")
-    # recurring_purchase_bill_template_lines.service_catalogue_id is ON DELETE SET NULL (migration 379), so the FK would not
-    # stop the delete: it would quietly cut the link from a template that is still billing. Same rule as the sales-side
-    # templates: an "archived" template never generates again and does not count (ledger POST-A-312).
-    rpb_lines = (db.table("recurring_purchase_bill_template_lines").select("id, template_id")
-                 .eq("service_catalogue_id", service_id).execute().data or [])
-    rpb_ids = list({ln["template_id"] for ln in rpb_lines if ln.get("template_id")})
-    if rpb_ids:
-        rpb_templates = (db.table("recurring_purchase_bill_templates").select("id, status")
-                         .in_("id", rpb_ids).execute().data or [])
-        if any(t.get("status") != "archived" for t in rpb_templates):
-            found.append("a recurring purchase bill template")
-    # A recipe names its finished item and its components ON DELETE RESTRICT (migration 812, POST-B-217), so the database would
-    # refuse the delete anyway; this says why in words. An ARCHIVED recipe counts too: it stays readable, and the restriction
-    # holds for it as for a live one.
-    if ((db.table("bills_of_materials").select("id").eq("finished_item_id", service_id).limit(1).execute().data or [])
-            or (db.table("bill_of_materials_components").select("id").eq("component_item_id", service_id)
-                .limit(1).execute().data or [])):
-        found.append("a recipe (bill of materials)")
-    # billing_schedules.service_id is NOT NULL (migration 206), same reasoning —
-    # a deactivated schedule (is_active=false) never generates again.
-    if (db.table("billing_schedules").select("id")
-            .eq("service_id", service_id).eq("is_active", True).limit(1).execute().data or []):
-        found.append("a billing schedule")
-    return found
+def _find_service_usage(db, firm_id: str, service_id: str) -> list[str]:
+    """What still uses this item, in words (`services/catalogue_usage`, which asks the same of many items at once)."""
+    return catalogue_usage.what_uses_items(db, firm_id, [service_id])[str(service_id)]
 
 
 def _find_service_usage_mock(service_id: str) -> list[str]:
@@ -1176,7 +1082,7 @@ def delete_service(
                  .eq("id", service_id).eq("firm_id", firm_id).execute().data or [])
         if not owned:
             raise HTTPException(status_code=404, detail="Service not found.")
-        used_in = _find_service_usage(_usage_db(db), service_id)
+        used_in = _find_service_usage(_usage_db(db), firm_id, service_id)
         if used_in:
             raise HTTPException(status_code=409, detail=_service_blocked_message(used_in))
         db.table("service_catalogue").delete().eq("id", service_id).eq("firm_id", firm_id).execute()
