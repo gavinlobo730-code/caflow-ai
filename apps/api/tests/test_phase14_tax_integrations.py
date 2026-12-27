@@ -384,14 +384,14 @@ class TestTallyMigration:
             assert isinstance(ledger["opening_balance_paise"], int)
 
     def test_date_parsing(self):
-        from domain.tally.migration_service import _parse_tally_date
-        assert _parse_tally_date("20250401") == "2025-04-01"
-        assert _parse_tally_date("20260331") == "2026-03-31"
+        from domain.tally.export_reader import day
+        assert day("20250401") == "2025-04-01"
+        assert day("20260331") == "2026-03-31"
 
     def test_amount_parsing(self):
-        from domain.tally.migration_service import _parse_tally_amount
-        assert _parse_tally_amount("500000") == 50_000_000  # 5L in paise
-        assert _parse_tally_amount("-100000") == -10_000_000  # negative
+        from domain.tally.export_reader import paise
+        assert paise("500000") == 50_000_000  # 5L in paise
+        assert paise("-100000") == -10_000_000  # negative
 
     def test_validation_detects_unbalanced_journals(self):
         from domain.tally.migration_service import parse_tally_xml, validate_migration_data
@@ -626,8 +626,8 @@ class TestPaiseArithmetic:
         assert not isinstance(d["amount_paise"], float)
 
     def test_tally_amount_parsing_returns_int(self):
-        from domain.tally.migration_service import _parse_tally_amount
-        result = _parse_tally_amount("1234567.89")
+        from domain.tally.export_reader import paise
+        result = paise("1234567.89")
         assert isinstance(result, int)
 
     def test_26as_amounts_are_int(self):

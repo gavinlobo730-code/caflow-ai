@@ -191,6 +191,9 @@ class ECRMember:
     #: is on. Neither is a column of the file.
     voluntary: int = 0
     voluntary_wages: int = 0
+    #: One-time pay recorded AS PF wages (in practice arrears) that this line's EPF wages count, in PAISE as the payslip holds it. Not a column
+    #: of the file: the PF panel names it, because EPFO files arrears separately (POST-A-927, `domain/payroll/ecr_arrears`).
+    one_time_pf_wages_paise: int = 0
 
     @property
     def epf_eps_difference(self) -> int:
@@ -225,6 +228,10 @@ class ECRFile:
 
     def to_text(self) -> str:
         return "\n".join(m.to_line() for m in self.members)
+
+    def one_time_pf_wages(self) -> list[tuple[str, int]]:
+        """(name, paise) for each member whose line counts one-time pay recorded as PF wages."""
+        return [(m.name, m.one_time_pf_wages_paise) for m in self.members if m.one_time_pf_wages_paise]
 
     def totals(self) -> dict:
         return {
@@ -408,7 +415,8 @@ def build_ecr(
         pf_wages = (int(stored_pf_wages) if stored_pf_wages is not None
                     else int(slip.get("basic_paise") or 0)
                     + int(slip.get("da_paise") or 0))
-        pf_wages += int(slip.get("one_time_pf_wages_paise") or 0)
+        one_time = int(slip.get("one_time_pf_wages_paise") or 0)
+        pf_wages += one_time
         ncp = int(slip.get("lop_days") or 0)
 
         # ONLY THE EPF WAGE COLUMN CAN EXCEED THE CEILING, and only for a member
@@ -445,6 +453,7 @@ def build_ecr(
             on_actual_wages=on_actual_wages,
             voluntary=_rupees(voluntary_pf),
             voluntary_wages=_rupees(slip.get("pf_voluntary_wages_paise") or 0),
+            one_time_pf_wages_paise=one_time,
         )
 
         mismatch = _elected_contribution_mismatch(

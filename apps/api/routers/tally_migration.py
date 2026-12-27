@@ -146,21 +146,28 @@ def parse_xml(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     """Parse uploaded Tally XML export."""
+    from domain.tally import export_reader
     from domain.tally.migration_service import (
-        parse_tally_xml, validate_migration_data, save_migration_items
+        reading_notes, save_migration_items, validate_migration_data, vars_of,
     )
     job = _assert_job_scope(current_user, job_id)
 
     try:
-        parsed = parse_tally_xml(req.xml_content)
-        items, errors = validate_migration_data(parsed, job.get("import_types", []))
+        export = export_reader.read(req.xml_content)
+    except export_reader.UnreadableExport as e:
+        # Before anything is saved: an export that cannot be read is refused in words, never answered with nought rows (POST-A-930).
+        raise HTTPException(422, detail=str(e)) from e
+    try:
+        parsed, types = vars_of(export), job.get("import_types", [])
+        items, errors = validate_migration_data(parsed, types)
         save_migration_items(current_user["firm_id"], job_id, items)
         return api_response(True, {
             "job_id": job_id,
             "parsed_counts": {k: len(v) for k, v in parsed.items()},
             "total_items": len(items),
             "validation_errors": errors,
-            "can_proceed": len(errors) == 0,
+            "notes": reading_notes(export, types, items),
+            "can_proceed": bool(items) and not errors,
         })
     except Exception as e:
         _logger.exception("Parse failed for job %s", job_id)

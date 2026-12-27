@@ -339,13 +339,14 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (3 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (4 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
+- A REAL TALLYPRIME FILE IS READ AS TALLY WRITES IT, AND A FILE NOTHING CAN BE READ FROM IS REFUSED IN WORDS
 
-### `docs/design-record/payroll.md` (26 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (27 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -373,6 +374,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN ESIC EMPLOYER CODE IS SEVENTEEN DIGITS AND THE DOOR SAYS SO
 - THE YEAR'S SALARY STATEMENT COUNTS WHAT THIS EMPLOYER PAID BEFORE THE PRODUCT RAN ITS PAYROLL
 - AN EMPLOYEE'S PAPERS ARE THE PAYROLL TIER'S ALONE, AND THE FILE AND THE ROW ARE NEVER LEFT APART
+- A MONTH'S PF RETURN THAT COUNTS ARREARS SAYS SO, WITH EPFO'S OWN WORDS, AND THE FILE IS NOT CHANGED
 
 ### `docs/design-record/reporting.md` (14 entries): Reporting: Schedule III captions, report performance, paging, exports
 
