@@ -37,6 +37,7 @@ HEADER_KEYS = (
     "rent_paid_declared_paise", "landlord_name", "landlord_address", "landlord_pan", "rent_is_metro",
     "lta_declared_paise", "home_loan_interest_declared_paise", "lender_name", "lender_pan",
     "other_income_declared_paise", "house_property_loss_declared_paise",
+    "other_tds_declared_paise", "other_tcs_declared_paise",
 )
 
 #: What the function reads from each element of `p_items`.
@@ -78,6 +79,7 @@ def file_declaration(
     lta_declared_paise: int, home_loan_interest_declared_paise: int, lender_name: str, lender_pan: str,
     other_income_declared_paise: int, house_property_loss_declared_paise: int,
     items: list[dict], refuse_verified: bool,
+    other_tds_declared_paise: int = 0, other_tcs_declared_paise: int = 0,
 ) -> str:
     """File the declaration and return its id. The lines given are the declaration's lines; whatever else it held is gone.
 
@@ -94,6 +96,7 @@ def file_declaration(
         "lender_name": lender_name, "lender_pan": lender_pan,
         "other_income_declared_paise": other_income_declared_paise,
         "house_property_loss_declared_paise": house_property_loss_declared_paise,
+        "other_tds_declared_paise": other_tds_declared_paise, "other_tcs_declared_paise": other_tcs_declared_paise,
     }
     lines = [{k: it.get(k) for k in ITEM_KEYS} for it in items]
     try:

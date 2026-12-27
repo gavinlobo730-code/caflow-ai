@@ -706,6 +706,9 @@ class DeclarationIn(BaseModel):
 
     other_income_declared_paise: int = 0
     house_property_loss_declared_paise: int = 0
+    # Tax others have already deducted (never an employer's) or collected in the year (section 192(2B); s.392(4) of the 2025 Act).
+    other_tds_declared_paise: int = 0
+    other_tcs_declared_paise: int = 0
 
     items: list[DeclarationItemIn] = []
 
@@ -763,6 +766,8 @@ class EmployeeDeclarationIn(BaseModel):
 
     other_income_declared_paise: int = Field(default=0, ge=0)
     house_property_loss_declared_paise: int = Field(default=0, ge=0)
+    other_tds_declared_paise: int = Field(default=0, ge=0)
+    other_tcs_declared_paise: int = Field(default=0, ge=0)
 
     items: list[EmployeeDeclarationItemIn] = Field(default_factory=list, max_length=20)
 

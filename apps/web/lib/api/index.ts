@@ -359,6 +359,9 @@ export interface EmployeeDeclarationHead {
   lender_pan: string;
   other_income_declared_paise: number;
   house_property_loss_declared_paise: number;
+  /** Tax others have already deducted (never an employer's) or collected in the year (POST-A-929). */
+  other_tds_declared_paise?: number;
+  other_tcs_declared_paise?: number;
   proofs_verified: boolean;
 }
 
@@ -369,6 +372,9 @@ export interface EmployeeTaxDeclaration {
   items: EmployeeDeclarationLine[];
   /** The statement's name for the year, the server's: Form 12BB to 2025-26, Form 124 from 2026-27 (POST-A-629). */
   form_name?: string;
+  /** What other income and tax already taken are reported in: Form 12BAA to 2025-26, Form 122 from 2026-27. Absent from an older server,
+   *  which would take the two amounts and drop them, so the screen then offers no box for them. */
+  other_form_name?: string;
 }
 
 /** The body of `PUT /api/portal/employee/tax-declaration`: what the employee states, and nothing the CA verifies. */
@@ -386,6 +392,9 @@ export interface EmployeeTaxDeclarationBody {
   lender_pan: string;
   other_income_declared_paise: number;
   house_property_loss_declared_paise: number;
+  /** Tax others have already deducted (never an employer's) or collected in the year (POST-A-929). */
+  other_tds_declared_paise?: number;
+  other_tcs_declared_paise?: number;
   items: { section: string; amount_declared_paise: number }[];
 }
 
@@ -2156,6 +2165,9 @@ export type AnnexureIIRow = {
    *  and TDS above stay this employer's own; the income under the head Salaries is worked on both. */
   other_employer_salary_paise?: number;
   other_employer_tds_paise?: number;
+  /** What the employee reported of other income, and of tax others deducted or collected (POST-A-929). */
+  reported_other_income_paise?: number;
+  reported_other_tax_paise?: number;
 };
 
 export type AnnexureIIResponse = {
@@ -2173,7 +2185,8 @@ export type AnnexureIIResponse = {
   gaps: string[];
   totals: { employees?: number; gross_salary_paise?: number;
             income_under_salaries_paise?: number; tds_paise?: number;
-            other_employer_salary_paise?: number; other_employer_tds_paise?: number };
+            other_employer_salary_paise?: number; other_employer_tds_paise?: number;
+            reported_other_income_paise?: number; reported_other_tax_paise?: number };
   ready: boolean;
   disclaimer?: string;
 };
@@ -2219,6 +2232,9 @@ export type DeclarationRow = {
   lender_pan: string;
   other_income_declared_paise: number;
   house_property_loss_declared_paise: number;
+  /** Tax others have already deducted (never an employer's) or collected in the year (POST-A-929). */
+  other_tds_declared_paise?: number;
+  other_tcs_declared_paise?: number;
   proofs_verified: boolean;
   submitted_at: string | null;
   verified_at: string | null;

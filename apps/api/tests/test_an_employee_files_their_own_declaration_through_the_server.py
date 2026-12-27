@@ -107,10 +107,11 @@ def _seed_declaration(db, *, employee=ME, firm=FIRM, client=CLIENT, verified=Fal
 def test_with_nothing_filed_the_read_says_so(world):
     client, _ = world
     r = client.get("/api/portal/employee/tax-declaration", params={"financial_year": FY})
-    from domain.payroll.declarations import declaration_form
+    from domain.payroll.declarations import declaration_form, other_particulars_form
     form_name, form_rule = declaration_form(FY)
     assert r.status_code == 200 and r.json()["data"] == {"fy": FY, "declaration": None, "items": [],
-                                                         "form_name": form_name, "form_rule": form_rule}
+                                                         "form_name": form_name, "form_rule": form_rule,
+                                                         "other_form_name": other_particulars_form(FY)[0]}
 
 
 def test_the_read_is_the_callers_own_declaration_and_its_lines_in_the_columns_the_form_shows(world):
@@ -273,7 +274,7 @@ def test_every_figure_the_employee_typed_reaches_the_function_under_its_own_key_
     r = _put(client, regime="old", rent_paid_declared_paise=1_200_000, landlord_name="Landlord", landlord_address="12 Rose Street",
              landlord_pan="ABCCE1234F", rent_is_metro=True, lta_declared_paise=2_300_000, home_loan_interest_declared_paise=3_400_000,
              lender_name="Bank", lender_pan="ABCCE1234G", other_income_declared_paise=4_500_000,
-             house_property_loss_declared_paise=5_600_000,
+             house_property_loss_declared_paise=5_600_000, other_tds_declared_paise=7_800_000, other_tcs_declared_paise=8_900_000,
              items=[{"section": "80C", "amount_declared_paise": 6_700_000}, {"section": "80D-self", "amount_declared_paise": 800_000},
                     {"section": "80TTA", "amount_declared_paise": 0}])
     assert r.status_code == 200, r.text
@@ -286,6 +287,7 @@ def test_every_figure_the_employee_typed_reaches_the_function_under_its_own_key_
         "home_loan_interest_declared_paise": 3_400_000, "lender_name": "Bank", "lender_pan": "ABCCE1234G",
         "other_income_declared_paise": 4_500_000,
         "house_property_loss_declared_paise": 5_600_000,
+        "other_tds_declared_paise": 7_800_000, "other_tcs_declared_paise": 8_900_000,
     }
     assert params["p_items"] == [
         {"section": "80C", "label": "", "amount_declared_paise": 6_700_000, "proof_reference": "", "proof_attachments": []},

@@ -1344,6 +1344,8 @@ class _Rpc:
             "lender_name": decl.get("lender_name") or "", "lender_pan": decl.get("lender_pan") or "",
             "other_income_declared_paise": int(decl.get("other_income_declared_paise") or 0),
             "house_property_loss_declared_paise": int(decl.get("house_property_loss_declared_paise") or 0),
+            "other_tds_declared_paise": int(decl.get("other_tds_declared_paise") or 0),
+            "other_tcs_declared_paise": int(decl.get("other_tcs_declared_paise") or 0),
             "proofs_verified": False, "verified_at": None, "verified_by": None, "submitted_at": now, "updated_at": now,
         }
         if head is None:

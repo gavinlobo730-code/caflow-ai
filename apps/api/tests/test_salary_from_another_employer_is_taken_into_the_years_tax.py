@@ -434,10 +434,11 @@ def test_the_file_has_the_two_columns_and_the_total():
     headers = [h for h, _k in ANNEXURE_II_COLUMNS]
     assert headers.index("Salary reported by other employer(s)") == headers.index("Gross Salary") + 1
     assert headers.index("Total Salary") == headers.index("Gross Salary") + 2
-    assert headers[-1] == "TDS reported by other employer(s)"
+    # Last but for the tax reported from elsewhere, which is no employer's (POST-A-929).
+    assert headers[-2:] == ["TDS reported by other employer(s)", "Other TDS and TCS reported u/s 192(2B)"]
     body = to_csv(_annexure(O.Reported(900_000_00, 45_000_00, 0, 1)), financial_year="2025-26").decode("utf-8-sig")
     line = next(ln for ln in body.splitlines() if ln.startswith("ASHA,"))
-    assert ",900000.00,900000.00,1800000.00," in line and line.endswith(",45000.00")
+    assert ",900000.00,900000.00,1800000.00," in line and line.endswith(",45000.00,0.00")
 
 
 # ── the doors ────────────────────────────────────────────────────────────────

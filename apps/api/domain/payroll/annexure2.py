@@ -35,7 +35,8 @@ The rest belongs to the employee, not the employer's books:
     one as the other is the single most common way a Form 16 overstates relief.
   * Chapter VI-A — 80C, 80D and the rest are the employee's declarations with
     proofs behind them.
-  * other income the employee reported to the employer under §192(2B).
+  * other income the employee reported to the employer under §192(2B), and the
+    tax others deducted or collected: carried where the declaration holds them.
 
 None of that is invented here. Each is returned as an explicit gap naming what
 is missing and who holds it, so the CA fills it in before filing Q4 rather than
@@ -87,6 +88,12 @@ class AnnexureIIRow:
     other_employer_salary_paise: int = 0
     other_employer_tds_paise: int = 0
     other_employer_professional_tax_paise: int = 0
+
+    # WHAT ELSE THE EMPLOYEE REPORTED UNDER §192(2B) (POST-A-929): other income offered for TDS, and "other tax deducted at source or tax
+    # collected at source, other than (388)", column 388A, asked for from FY 2024-25 (Protean's Q4 format, field 81). This employer
+    # deducted on the first and gave credit for the second, so a statement without them would not tie to the tax it shows.
+    reported_other_income_paise: int = 0
+    reported_other_tax_paise: int = 0
 
     # HOW MUCH OF THE ROW THIS PRODUCT DID NOT PAY (POST-A-082). THIS employer paid it before the product ran its payroll, off the
     # employee's opening position. It is INSIDE the salary, tax, professional tax and months above, because the statement's own
@@ -169,6 +176,8 @@ class AnnexureII:
             # Reported from other employers, apart: this employer deducted none of it and remits none of it.
             "other_employer_salary_paise": sum(r.other_employer_salary_paise for r in self.rows),
             "other_employer_tds_paise": sum(r.other_employer_tds_paise for r in self.rows),
+            "reported_other_income_paise": sum(r.reported_other_income_paise for r in self.rows),
+            "reported_other_tax_paise": sum(r.reported_other_tax_paise for r in self.rows),
         }
 
 
@@ -228,6 +237,16 @@ def _verified_reliefs(decl, salary_17_1_paise: int) -> tuple:
     chapter_vi_a = sum(
         decl.total_for(sec, verified_only=True) for sec in _d.VALID_SECTIONS)
     return exempt_10, chapter_vi_a
+
+
+def _reported_loss_gap(label: str, decl, reported_under: str) -> list[str]:
+    """A house property loss is one figure with the other income in the statement (column 352), and only the admissible part of it."""
+    if decl.uses_new_regime or decl.house_property_loss_declared_paise <= 0:
+        return []
+    return [
+        f"{label}: a house property loss of {rupee_text(decl.house_property_loss_declared_paise)} was reported ({reported_under}) and is not in "
+        "these columns. The statement takes it off the other income, and only the part that can be set off in the year."
+    ]
 
 
 def _rent_exemption_gap(label: str, decl, before_months: int) -> list[str]:
@@ -371,6 +390,7 @@ def build_annexure_ii(
             uses_new_regime = decl.uses_new_regime
             declared_exempt, chapter_vi_a = _verified_reliefs(decl, salary)
             out.gaps.extend(_rent_exemption_gap(label, decl, before_months))
+            out.gaps.extend(_reported_loss_gap(label, decl, in_the_years_act("reported_to_employer", True)))
             exempt_10 += declared_exempt
             if not decl.proofs_verified:
                 out.gaps.append(
@@ -420,6 +440,8 @@ def build_annexure_ii(
             other_employer_salary_paise=other_salary,
             other_employer_tds_paise=max(0, int(getattr(reported, "tds_paise", 0) or 0)),
             other_employer_professional_tax_paise=max(0, int(getattr(reported, "professional_tax_paise", 0) or 0)),
+            reported_other_income_paise=max(0, int(getattr(decl, "other_income_declared_paise", 0) or 0)),
+            reported_other_tax_paise=max(0, int(getattr(decl, "other_tax_paise", 0) or 0)),
         ))
 
         if before_months:
@@ -510,9 +532,11 @@ ANNEXURE_II_COLUMNS: tuple[tuple[str, str], ...] = (
     ("Standard Deduction u/s 16(ia)", "standard_deduction_16_ia_paise"),
     ("Professional Tax u/s 16(iii)", "allowable_professional_tax_paise"),
     ("Income under the head Salaries", "income_under_salaries_paise"),
+    ("Other income reported u/s 192(2B)", "reported_other_income_paise"),
     ("Chapter VI-A", "chapter_vi_a_paise"),
     ("TDS Deducted", "tds_deducted_paise"),
     ("TDS reported by other employer(s)", "other_employer_tds_paise"),
+    ("Other TDS and TCS reported u/s 192(2B)", "reported_other_tax_paise"),
 )
 
 #: The same columns for a year of the Income-tax Act 2025, where the section numbers differ: s.16 (salary), s.17 (perquisites), s.18 (profits in
@@ -526,6 +550,8 @@ _HEADINGS_2025_ACT: dict[str, str] = {
     "standard_deduction_16_ia_paise": "Standard Deduction u/s 19(1)",
     "allowable_professional_tax_paise": "Professional Tax u/s 19(1)",
     "chapter_vi_a_paise": "Chapter VIII",
+    "reported_other_income_paise": "Other income reported u/s 392(4)",
+    "reported_other_tax_paise": "Other TDS and TCS reported u/s 392(4)",
 }
 
 

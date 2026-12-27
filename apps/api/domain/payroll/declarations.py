@@ -169,6 +169,21 @@ def declaration_form(fy: Optional[str]) -> tuple[str, str]:
     return "Form 12BB", "Rule 26C"
 
 
+#: Tax deducted or collected elsewhere may be reported to the employer from 1 October 2024: section 192(2B) as substituted by s.50 of the
+#: Finance (No. 2) Act 2024, and s.392(4)(a)(v) of the 2025 Act (docs/compliance/sources/income-tax/). Before that day the section spoke of
+#: other income alone.
+OTHER_TAX_FROM_FY = "2024-25"
+_OTHER_TAX_FIRST_MONTH_OF_2024_25 = 10
+
+
+def other_particulars_form(fy: Optional[str]) -> tuple[str, str]:
+    """(the form, the rule) the employee reports other income and tax already deducted or collected in, for the declaration's own year:
+    Form No. 12BAA under rule 26B, and Form No. 122 under rule 204 from tax year 2026-27."""
+    if fy and fy >= FORM_124_FROM_FY:
+        return "Form 122", "rule 204 of the Income-tax Rules 2026"
+    return "Form 12BAA", "Rule 26B"
+
+
 @dataclass
 class Declaration:
     """One employee's §192 declaration for one financial year."""
@@ -198,6 +213,9 @@ class Declaration:
     # §192(2B) — other income and any house property loss the employee reports
     other_income_declared_paise: int = 0
     house_property_loss_declared_paise: int = 0  # positive number = a loss
+    # ... and the tax others have already deducted (never an employer's: that is `other_employer.py`) or collected in the year.
+    other_tds_declared_paise: int = 0
+    other_tcs_declared_paise: int = 0
 
     # The employer's half of the §10(13A) formula, filled in by payroll from
     # the year's payslips rather than retyped by the employee. The exemption is
@@ -216,6 +234,11 @@ class Declaration:
     @property
     def uses_new_regime(self) -> bool:
         return self.regime != REGIME_OLD
+
+    @property
+    def other_tax_paise(self) -> int:
+        """Tax already deducted and collected elsewhere, as the employee reported it."""
+        return max(0, self.other_tds_declared_paise) + max(0, self.other_tcs_declared_paise)
 
     def rent_paid(self, *, verified_only: bool) -> int:
         if verified_only:
@@ -236,6 +259,16 @@ class Declaration:
 def _opening(words: str) -> str:
     """A provision where it opens a sentence."""
     return words[0].upper() + words[1:]
+
+
+def _other_tax_problems(decl: Declaration) -> list[str]:
+    """What stops tax already taken elsewhere from being given effect to."""
+    if min(decl.other_tds_declared_paise, decl.other_tcs_declared_paise) < 0:
+        return ["Tax already deducted or collected elsewhere cannot be a negative amount."]
+    if decl.other_tax_paise > 0 and decl.fy < OTHER_TAX_FROM_FY:
+        return ["Tax already deducted or collected elsewhere can be reported to the employer from 1 October 2024 "
+                f"({provision('reported_to_employer', fy_label=decl.fy)}), so not for {decl.fy}. The employee claims it in the return."]
+    return []
 
 
 def validate(decl: Declaration) -> list[str]:
@@ -312,7 +345,27 @@ def validate(decl: Declaration) -> list[str]:
             "figure here reads as income and would reduce tax the wrong way."
         )
 
-    return problems
+    return problems + _other_tax_problems(decl)
+
+
+def _other_tax_notices(decl: Declaration) -> list[str]:
+    """What the CA should know where the employee reported tax already taken elsewhere."""
+    if decl.other_tax_paise <= 0:
+        return []
+    form, rule = other_particulars_form(decl.fy)
+    under = provision("reported_to_employer", fy_label=decl.fy)
+    out = [
+        f"{rupee_text(decl.other_tax_paise)} of tax already deducted or collected elsewhere is taken off the year's tax on salary, on the "
+        f"employee's own statement ({form}, {rule}). {_opening(under)} makes the employer take it into account and asks for no proof with it; "
+        "ask for the certificate if the figure looks wrong, because salary tax left short is the employer's to answer for."
+        + (" It counts from the month of October 2024, when the law began." if decl.fy == OTHER_TAX_FROM_FY else "")
+    ]
+    if decl.other_tds_declared_paise > 0 and decl.other_income_declared_paise <= 0:
+        out.append(
+            f"{rupee_text(decl.other_tds_declared_paise)} of tax deducted elsewhere is reported and no other income is. Ask which income it "
+            "was deducted from: that income belongs in the estimate too, or the tax on it is found short in the return."
+        )
+    return out
 
 
 def notices(decl: Declaration) -> list[str]:
@@ -366,6 +419,8 @@ def notices(decl: Declaration) -> list[str]:
                 f"A house property loss is declared but {provision('new_regime_house_loss', fy_label=decl.fy)} bars setting it "
                 "against salary under the new regime, so it reduces nothing."
             )
+
+    out.extend(_other_tax_notices(decl))
 
     if not decl.proofs_verified and decl.status == STATUS_SUBMITTED:
         out.append(
@@ -484,25 +539,46 @@ def annual_tax_paise(**kwargs) -> int:
     return ITREngine().compute(_build_request(**kwargs)).total_tax_paise
 
 
-def withholding_tax_paise(**kwargs) -> int:
-    """Annual tax to withhold, after §192(2B).
+def other_tax_credit_paise(decl: Optional[Declaration], month: Optional[int]) -> int:
+    """The tax reported from elsewhere that a wage month's deduction takes into account. `month` is the calendar month (1 to 12), and it
+    matters for FY 2024-25 alone, where the law began in October; with no month given the year is taken as a whole."""
+    if decl is None or not decl.fy or decl.fy < OTHER_TAX_FROM_FY:
+        return 0
+    if decl.fy == OTHER_TAX_FROM_FY and month and 4 <= int(month) < _OTHER_TAX_FIRST_MONTH_OF_2024_25:
+        return 0
+    return decl.other_tax_paise
 
-    §192(2B) lets an employee report other income so the employer withholds on
-    it too. Its proviso is the constraint: doing so "shall not ... have the
-    effect of reducing the tax deductible except where the loss under the head
-    'Income from house property' has been taken into account". Other income may
-    only push the withholding UP; only a house property loss may pull it down.
+
+def withholding_tax_paise(*, month: Optional[int] = None, **kwargs) -> int:
+    """Annual tax to withhold, after §192(2B) (s.392(4) of the 2025 Act).
+
+    The employee may report other income, a house property loss and, from 1
+    October 2024, the tax others have already deducted or collected in the year.
+    The employer "shall take into account" all of it. The proviso is the
+    constraint: it "shall not in any case have the effect of reducing the tax
+    deductible from income under the head 'Salaries', except where the loss
+    under the head 'Income from house property' and the tax deducted in
+    accordance with other provisions of Part B and tax collected in accordance
+    with the provisions of Part BB ... has been taken into account"; s.392(4)(b)
+    of the 2025 Act says the same of the same two things. So other income may
+    only push the withholding UP, and a house property loss or the tax already
+    taken may pull it down. Neither can take it below nothing: section 192
+    authorises deducting tax, not paying it back.
 
     ON THE `max()` BELOW — it does not currently bind, and that is worth saying
     rather than implying otherwise. Tax is monotonic in income here (marginal
-    relief caps how fast tax rises, it never reverses the rise), and this module
-    does not credit tax deducted by anyone else, which is the case the proviso
-    was really written against. The guard is a floor that holds the invariant
-    if either of those changes — a third-party TDS credit, or a deduction keyed
-    to other income — because the failure it prevents is an under-deduction the
-    employer answers for under §192(1), and it would be invisible on the
-    payslip. `tests/test_it_declarations.py` pins the monotonicity it rests on.
+    relief caps how fast tax rises, it never reverses the rise). The guard holds
+    the invariant if a deduction is ever keyed to other income, because the
+    failure it prevents is an under-deduction the employer answers for under
+    §192(1), and it would be invisible on the payslip.
+    `tests/test_it_declarations.py` pins the monotonicity it rests on.
     """
+    before = _tax_with_other_income_paise(**kwargs)
+    return max(0, before - other_tax_credit_paise(kwargs.get("decl"), month))
+
+
+def _tax_with_other_income_paise(**kwargs) -> int:
+    """The year's tax with the other income and the house property loss the employee reported, before any tax already taken elsewhere."""
     salary_only = annual_tax_paise(**kwargs)
 
     decl = kwargs.get("decl")

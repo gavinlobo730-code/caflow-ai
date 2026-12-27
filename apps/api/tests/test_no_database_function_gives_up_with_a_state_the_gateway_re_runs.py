@@ -75,7 +75,7 @@ def test_the_reader_sees_the_two_functions_as_they_were_and_every_spelling():
     files = _migrations()
     m548 = next(n for n in files if n.startswith("548_"))
     assert states_raised(last_definitions({m548: files[m548]})["file_it_declaration"][1]) == {"40001"}, "the control no longer shows the defect"
-    assert last_definitions(files)["file_it_declaration"][0].startswith("783_")
+    assert last_definitions(files)["file_it_declaration"][0].startswith("936_")
     for spelling in ("RAISE EXCEPTION 'x' USING ERRCODE = '40001';", "RAISE EXCEPTION 'x' USING ERRCODE='serialization_failure';",
                      "RAISE serialization_failure;", "RAISE SQLSTATE '40001';"):
         assert states_raised(spelling) == {"40001"}, spelling

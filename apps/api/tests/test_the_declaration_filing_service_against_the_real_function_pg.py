@@ -73,7 +73,7 @@ def _file(db, *, refuse_verified: bool, items=None, **over):
     args = dict(firm_id=FIRM, client_id=CLIENT, employee_id=EMPLOYEE, fy=FY, regime="old", rent_paid_declared_paise=120000,
                 landlord_name="L", landlord_address="A", landlord_pan="ABCDE1234F", rent_is_metro=True, lta_declared_paise=5000,
                 home_loan_interest_declared_paise=70000, lender_name="B", lender_pan="ABCDE1234G", other_income_declared_paise=100,
-                house_property_loss_declared_paise=200,
+                house_property_loss_declared_paise=200, other_tds_declared_paise=300, other_tcs_declared_paise=400,
                 items=items if items is not None else [{"section": "80C", "label": "PPF", "amount_declared_paise": 150000,
                                                         "proof_reference": "r-1", "proof_attachments": [{"name": "a.pdf"}]}],
                 refuse_verified=refuse_verified)
@@ -92,9 +92,9 @@ def test_the_service_files_through_the_real_function_and_returns_the_id(dsn):
     # different row here, and the mock-mode tests of the payload cannot see what the database stored.
     assert _rows(dsn, "SELECT firm_id, client_id, employee_id, fy, regime, rent_paid_declared_paise, landlord_name, landlord_address, "
                       "landlord_pan, rent_is_metro, lta_declared_paise, home_loan_interest_declared_paise, lender_name, lender_pan, "
-                      "other_income_declared_paise, house_property_loss_declared_paise "
+                      "other_income_declared_paise, house_property_loss_declared_paise, other_tds_declared_paise, other_tcs_declared_paise "
                       f"FROM payroll_it_declarations WHERE id = '{declaration_id}'") == [
-        [FIRM, CLIENT, EMPLOYEE, FY, "old", "120000", "L", "A", "ABCDE1234F", "t", "5000", "70000", "B", "ABCDE1234G", "100", "200"]]
+        [FIRM, CLIENT, EMPLOYEE, FY, "old", "120000", "L", "A", "ABCDE1234F", "t", "5000", "70000", "B", "ABCDE1234G", "100", "200", "300", "400"]]
 
 
 def test_a_second_filing_is_the_same_declaration_with_the_lines_replaced(dsn):

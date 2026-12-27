@@ -74,6 +74,8 @@ def db(pg_template):
 
 
 def test_the_function_gives_up_with_its_own_state_and_is_otherwise_migration_548s(db):
+    # Migration 936 defines the function again with two more amounts, so a migrated database starts on its text: put 783's in place first.
+    assert _file(db, F783).returncode == 0
     with_783 = _body(db)
     assert "USING ERRCODE = 'DC001';" in with_783 and "40001" not in with_783
     assert _file(db, R783).returncode == 0
