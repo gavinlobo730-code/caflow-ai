@@ -73,26 +73,63 @@ def test_from_2026_27_the_declaration_goes_in_by_the_seventh_after_the_quarter_e
     assert "after the quarter it was received in ends" in rules.copy_rule("2026-27")
 
 
+def _read(fy="2026-27", regime="old", aged=False, declared=None, total=None, others=None, held=0, count=1):
+    return rules.exemption_reading(fy=fy, regime=regime, aged_sixty_or_more=aged, income=rules.DeclaredIncome(
+        declared_paise=declared, aggregate_paise=total, others_aggregate_paise=others, held_paise=held or declared or 0, held_count=count))
+
+
+def test_the_texts_measure_every_income_together():
+    """POST-A-936: the Act's Note, the old section, the form's own rows and note, and the Department's FAQ."""
+    assert "if the aggregate of amounts of any income or sum of the nature referred to" in _flat("income-tax-act-2025.txt")
+    assert "or the aggregate of the amounts of such incomes" in _flat("ita-1961-pages-0701-0800.txt")
+    form = _flat("income-tax-rules-2026-form-121.txt")
+    assert "12. Aggregate amount of income for which declaration is made during the tax year [sum of column 10 and 11(b)]" in form
+    assert "my income as referred to in column 12 of Part A does not exceed the maximum amount not chargeable" in form
+    assert "The aggregate of specified incomes (on which TDS is applicable) does not exceed" in _flat("form-121-faqs-2026-04-23.txt")
+
+
 def test_no_regime_recorded_means_no_test_and_no_default():
-    r = rules.exemption_reading(fy="2026-27", regime=None, aged_sixty_or_more=False, declared_amount_paise=9_00_000_00)
+    r = _read(regime=None, declared=9_00_000_00, total=9_00_000_00)
     assert r.applies is None and r.limit_paise is None and "no source says which regime" in r.sentence
 
 
 def test_the_limit_is_the_recorded_regimes_for_the_year():
-    above = rules.exemption_reading(fy="2026-27", regime="old", aged_sixty_or_more=False, declared_amount_paise=3_00_000_00)
-    within = rules.exemption_reading(fy="2026-27", regime="new", aged_sixty_or_more=False, declared_amount_paise=3_00_000_00)
+    above, within = _read(regime="old", total=3_00_000_00), _read(regime="new", total=3_00_000_00)
     assert above.applies is False and above.limit_paise == 2_50_000_00 and "does not apply" in above.sentence
-    assert within.applies is True and within.limit_paise == 4_00_000_00
+    assert within.applies is True and within.limit_paise == 4_00_000_00 and "row 12 of the form" in within.sentence
+
+
+def test_two_incomes_within_the_limit_apart_and_above_it_together():
+    """The defect: Rs 2,00,000 of interest and Rs 2,00,000 of rent, each told it was within Rs 2,50,000."""
+    r = _read(declared=2_00_000_00, total=4_00_000_00)
+    assert r.applies is False and "Rs 4,00,000" in r.sentence.replace("₹", "Rs ") and "all the income this person has declared for" in r.sentence
+
+
+def test_one_declarations_own_income_within_the_limit_is_not_tested_and_never_a_pass():
+    r = _read(declared=2_00_000_00)
+    assert r.applies is None and r.limit_paise == 2_50_000_00 and r.sentence.startswith("Not tested.") and "every payer" in r.sentence
+
+
+def test_what_this_payer_already_holds_can_show_the_limit_is_passed():
+    assert _read(declared=3_00_000_00).applies is False, "this declaration alone is above it"
+    r = _read(declared=1_50_000_00, held=2_75_000_00, count=2)
+    assert r.applies is False and "2 declarations this person has given this client" in r.sentence
+    later = _read(declared=1_00_000_00, total=1_00_000_00, others=2_60_000_00, held=2_60_000_00, count=2)
+    assert later.applies is False and "another of their declarations here" in later.sentence
+
+
+def test_exactly_the_limit_is_within_it():
+    assert _read(total=2_50_000_00).applies is True and _read(total=2_50_000_01).applies is False
 
 
 def test_a_year_the_registry_does_not_hold_is_not_compared():
     # FY 2022-23: FY 2023-24 and FY 2024-25 are held since POST-A-721, each from its own Finance Act.
-    r = rules.exemption_reading(fy="2022-23", regime="new", aged_sixty_or_more=False, declared_amount_paise=1)
+    r = _read(fy="2022-23", regime="new", total=1)
     assert r.applies is None and "No new-regime exemption limit is held for tax year 2022-23" in r.sentence
 
 
 def test_sixty_or_more_is_outside_the_test():
-    r = rules.exemption_reading(fy="2026-27", regime="old", aged_sixty_or_more=True, declared_amount_paise=9_00_000_00)
+    r = _read(aged=True, total=9_00_000_00)
     assert r.applies is None and "outside the limit test" in r.sentence
 
 
@@ -107,7 +144,8 @@ def client():
 
 
 BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="abcce1234f", form="121", financial_year="2026-27",
-            received_on="2026-06-10", manner="paper", identification_number="D000000001202627MUMN12345A", declared_amount_paise=3_00_000_00,
+            received_on="2026-06-10", manner="paper", identification_number="D000000001202627MUMN12345A", declared_amount_paise=2_00_000_00,
+            aggregate_income_paise=3_00_000_00,
             exemption_regime="new")
 
 
@@ -133,6 +171,7 @@ def test_a_declaration_is_recorded_listed_corrected_and_withdrawn(client):
     (dict(declarant_pan="ABCDE1234"), "five letters, four digits and a letter"),
     (dict(received_on="2099-01-01"), "has not come yet"),
     (dict(copy_delivered_on="2026-06-01"), "before the declaration was received"),
+    (dict(aggregate_income_paise=1_00_000_00), "includes this declaration's own, so it is not less than"),
 ])
 def test_a_declaration_the_rules_cannot_hold_is_refused_in_words(client, patch, words):
     r = client.post("/api/tds-workspace/declarations", json={**BODY, **patch})
@@ -148,3 +187,21 @@ def test_a_number_names_one_declaration_of_a_clients_year(client):
 def test_the_year_is_required(client):
     r = client.get("/api/tds-workspace/declarations", params={"client_id": "C1"})
     assert r.status_code == 422
+
+
+def test_a_second_declaration_from_the_same_person_is_added_to_the_first(client):
+    """Interest and rent paid by the same client to the same person, a declaration for each, neither with the year's total recorded."""
+    body = {**BODY, "exemption_regime": "old", "aggregate_income_paise": None, "declared_amount_paise": 2_00_000_00}
+    first = client.post("/api/tds-workspace/declarations", json={**body, "identification_number": None}).json()["data"]
+    assert first["limit_applies"] is None and first["limit_sentence"].startswith("Not tested.")
+    second = client.post("/api/tds-workspace/declarations", json={**body, "identification_number": None, "income_nature": "rent"}).json()["data"]
+    assert second["limit_applies"] is False and "2 declarations this person has given" in second["limit_sentence"]
+    other = client.post("/api/tds-workspace/declarations", json={**body, "identification_number": None, "declarant_pan": "PQRCX6789K"}).json()["data"]
+    assert other["limit_applies"] is None, "another person's income is not added to it"
+    q = {"client_id": "C1", "financial_year": "2026-27"}
+    rows = {d["id"]: d for d in client.get("/api/tds-workspace/declarations", params=q).json()["data"]["declarations"]}
+    assert rows[first["id"]]["limit_applies"] is False, "the first is read again with the second beside it"
+    client.post(f"/api/tds-workspace/declarations/{second['id']}/withdraw", json={"client_id": "C1"})
+    rows = {d["id"]: d for d in client.get("/api/tds-workspace/declarations", params=q).json()["data"]["declarations"]}
+    assert rows[first["id"]]["limit_applies"] is None, "a withdrawn declaration is not counted"
+    assert rows[second["id"]]["limit_applies"] is None, "and is read as it stood"

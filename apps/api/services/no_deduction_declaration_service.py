@@ -31,13 +31,27 @@ def _refuse(sentence: str, status: int = 422):
     raise HTTPException(status_code=status, detail=sentence)
 
 
-def present(row: dict) -> dict:
+def _declared_income(row: dict, of_the_year: list[dict]) -> rules.DeclaredIncome:
+    """What the register knows of the incomes this person has declared for in the row's year: the statute adds them all up (POST-A-936). A
+    withdrawn declaration is not counted; for a row that is itself withdrawn, the others are left out and it is read as it stood."""
+    pan = row.get("declarant_pan")
+    others = [] if row.get("withdrawn_at") else [
+        o for o in of_the_year if o["id"] != row["id"] and o.get("declarant_pan") == pan and not o.get("withdrawn_at")]
+    totals = [o["aggregate_income_paise"] for o in others if o.get("aggregate_income_paise") is not None]
+    return rules.DeclaredIncome(
+        declared_paise=row.get("declared_amount_paise"), aggregate_paise=row.get("aggregate_income_paise"),
+        others_aggregate_paise=max(totals, default=None),
+        held_paise=sum(int(o.get("declared_amount_paise") or 0) for o in [row, *others]), held_count=1 + len(others))
+
+
+def present(row: dict, of_the_year: list[dict]) -> dict:
     """The row with what the register derives from it: the quarter whose statement reports it, the copy's due date, the
-    limit reading, and the sentences the screen shows."""
+    limit reading, and the sentences the screen shows. `of_the_year` is every declaration the client holds for the row's year, which the
+    limit test needs because it adds up all of one person's."""
     received = date.fromisoformat(str(row["received_on"])[:10])
     reading = rules.exemption_reading(fy=row["financial_year"], regime=row.get("exemption_regime"),
                                       aged_sixty_or_more=row.get("aged_sixty_or_more"),
-                                      declared_amount_paise=row.get("declared_amount_paise"))
+                                      income=_declared_income(row, of_the_year))
     copy_due = rules.copy_due_on(received, row["financial_year"])
     out = {**row, "quarter": rules.quarter_of(received), "statement_year": rules.fy_of(received),
            "copy_due_on": copy_due.isoformat(),
@@ -66,8 +80,11 @@ def _check_fields(fields: dict) -> None:
     received = fields["received_on"]
     if received > ist_today():
         _refuse("The day it was received has not come yet.")
-    if any(fields.get(k) is not None and fields[k] < 0 for k in ("declared_amount_paise", "estimated_total_income_paise")):
+    if any(fields.get(k) is not None and fields[k] < 0 for k in ("declared_amount_paise", "aggregate_income_paise", "estimated_total_income_paise")):
         _refuse("An amount is not below nil.")
+    problem = rules.aggregate_problem(fields.get("declared_amount_paise"), fields.get("aggregate_income_paise"))
+    if problem:
+        _refuse(problem)
     if fields.get("copy_delivered_on") and fields["copy_delivered_on"] < received:
         _refuse("The copy to the Commissioner cannot have been delivered before the declaration was received.")
 
@@ -152,7 +169,7 @@ def _row(firm_id: str, client_id: str, fields: dict) -> dict:
         "form": fields["form"], "financial_year": fields["financial_year"], "received_on": fields["received_on"].isoformat(),
         "manner": fields["manner"], "identification_number": _number_of(fields) or None,
         "income_nature": (fields.get("income_nature") or "").strip() or None,
-        "declared_amount_paise": fields.get("declared_amount_paise"),
+        "declared_amount_paise": fields.get("declared_amount_paise"), "aggregate_income_paise": fields.get("aggregate_income_paise"),
         "estimated_total_income_paise": fields.get("estimated_total_income_paise"),
         "aged_sixty_or_more": fields.get("aged_sixty_or_more"), "exemption_regime": fields.get("exemption_regime"),
         "copy_delivered_on": fields["copy_delivered_on"].isoformat() if fields.get("copy_delivered_on") else None,
@@ -167,18 +184,19 @@ def record(firm_id: str, client_id: str, actor_internal_id: Optional[str], field
     db = _db()
     if db is None:
         MOCK[row["id"]] = row
-        return present(dict(row))
+        return _shown(None, dict(row))
     made = (db.table("no_deduction_declarations").insert({
         "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "vendor_id": row["vendor_id"],
         "declarant_name": row["declarant_name"], "declarant_pan": row["declarant_pan"], "form": row["form"],
         "financial_year": row["financial_year"], "received_on": row["received_on"], "manner": row["manner"],
         "identification_number": row["identification_number"], "income_nature": row["income_nature"],
-        "declared_amount_paise": row["declared_amount_paise"], "estimated_total_income_paise": row["estimated_total_income_paise"],
+        "declared_amount_paise": row["declared_amount_paise"], "aggregate_income_paise": row["aggregate_income_paise"],
+        "estimated_total_income_paise": row["estimated_total_income_paise"],
         "aged_sixty_or_more": row["aged_sixty_or_more"], "exemption_regime": row["exemption_regime"],
         "copy_delivered_on": row["copy_delivered_on"], "tds_return_id": row["tds_return_id"], "note": row["note"],
         "created_by": row["created_by"],
     }).execute().data) or [row]
-    return present(made[0])
+    return _shown(db, made[0])
 
 
 def _get(firm_id: str, client_id: str, declaration_id: str) -> dict:
@@ -189,7 +207,8 @@ def _get(firm_id: str, client_id: str, declaration_id: str) -> dict:
     else:
         rows = (db.table("no_deduction_declarations")
                 .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, received_on, "
-                        "manner, identification_number, income_nature, declared_amount_paise, estimated_total_income_paise, "
+                        "manner, identification_number, income_nature, declared_amount_paise, aggregate_income_paise, "
+                        "estimated_total_income_paise, "
                         "aged_sixty_or_more, exemption_regime, copy_delivered_on, tds_return_id, note, created_by, created_at, "
                         "updated_at, withdrawn_at")
                 .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).limit(1).execute().data) or []
@@ -208,51 +227,61 @@ def correct(firm_id: str, client_id: str, declaration_id: str, fields: dict) -> 
     db = _db()
     if db is None:
         MOCK[declaration_id] = {**current, **row, "updated_at": ist_now().isoformat()}
-        return present(dict(MOCK[declaration_id]))
+        return _shown(None, dict(MOCK[declaration_id]))
     made = (db.table("no_deduction_declarations").update({
         "vendor_id": row["vendor_id"], "declarant_name": row["declarant_name"], "declarant_pan": row["declarant_pan"],
         "form": row["form"], "financial_year": row["financial_year"], "received_on": row["received_on"], "manner": row["manner"],
         "identification_number": row["identification_number"], "income_nature": row["income_nature"],
-        "declared_amount_paise": row["declared_amount_paise"], "estimated_total_income_paise": row["estimated_total_income_paise"],
+        "declared_amount_paise": row["declared_amount_paise"], "aggregate_income_paise": row["aggregate_income_paise"],
+        "estimated_total_income_paise": row["estimated_total_income_paise"],
         "aged_sixty_or_more": row["aged_sixty_or_more"], "exemption_regime": row["exemption_regime"],
         "copy_delivered_on": row["copy_delivered_on"], "tds_return_id": row["tds_return_id"], "note": row["note"],
         "updated_at": ist_now().isoformat(),
     }).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).execute().data) or [{**current, **row}]
-    return present(made[0])
+    return _shown(db, made[0])
 
 
 def withdraw(firm_id: str, client_id: str, declaration_id: str) -> dict:
     current = _get(firm_id, client_id, declaration_id)
     if current.get("withdrawn_at"):
-        return present(current)
+        return _shown(_db(), current)
     now = ist_now().isoformat()
     db = _db()
     if db is None:
         MOCK[declaration_id] = {**current, "withdrawn_at": now, "updated_at": now}
-        return present(dict(MOCK[declaration_id]))
+        return _shown(None, dict(MOCK[declaration_id]))
     made = (db.table("no_deduction_declarations").update({"withdrawn_at": now, "updated_at": now})
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).execute().data) or [current]
-    return present(made[0])
+    return _shown(db, made[0])
 
 
-def listing(firm_id: str, client_id: str, fy: str) -> dict:
-    """The client's declarations for one tax year, received order, with what each needs. A register is small (a payer's
-    depositors for a year), so it is read whole, a page at a time by the shared pager, and never cut short silently."""
-    db = _db()
+def _of_the_year(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
+    """The client's declarations for one tax year, received order. A register is small (a payer's depositors for a year), so it is read whole,
+    a page at a time by the shared pager, and never cut short silently."""
     if db is None:
-        rows = sorted((dict(r) for r in MOCK.values() if r["firm_id"] == firm_id and r["client_id"] == client_id
-                       and r["financial_year"] == fy), key=lambda r: (str(r["received_on"]), r["id"]))
+        rows = [dict(r) for r in MOCK.values() if r["firm_id"] == firm_id and r["client_id"] == client_id and r["financial_year"] == fy]
     else:
         from core.db_paging import fetch_all
         rows = fetch_all(lambda: (db.table("no_deduction_declarations")
                                   .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, "
                                           "received_on, manner, identification_number, income_nature, declared_amount_paise, "
-                                          "estimated_total_income_paise, aged_sixty_or_more, exemption_regime, copy_delivered_on, "
-                                          "tds_return_id, note, created_by, created_at, updated_at, withdrawn_at")
+                                          "aggregate_income_paise, estimated_total_income_paise, aged_sixty_or_more, exemption_regime, "
+                                          "copy_delivered_on, tds_return_id, note, created_by, created_at, updated_at, withdrawn_at")
                                   .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy)),
                          label="no_deduction_declarations")
-        rows = sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
-    items = [present(r) for r in rows]
+    return sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
+
+
+def _shown(db, row: dict) -> dict:
+    """One row as the register shows it, read with the rest of its year because the limit test adds up all of one person's."""
+    return present(row, _of_the_year(db, row["firm_id"], row["client_id"], row["financial_year"]))
+
+
+def listing(firm_id: str, client_id: str, fy: str) -> dict:
+    """The client's declarations for one tax year, with what each needs."""
+    db = _db()
+    rows = _of_the_year(db, firm_id, client_id, fy)
+    items = [present(r, rows) for r in rows]
     tan, unread = _payer_tan(db, firm_id, client_id) if rules.is_2025_act_year(fy) else (None, False)
     return {"financial_year": fy, "forms": list(rules.forms_for_year(fy)), "declarations": items,
             "next_number": rules.next_number((r.get("identification_number") for r in rows), fy, tan),

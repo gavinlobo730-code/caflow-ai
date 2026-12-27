@@ -6,16 +6,16 @@ WHAT THE LAW SAYS (read 18-12-2026 IST in the stored texts)
       declaration received in a quarter a unique identification number (29C(3)), reports it with that number in the quarter's
       TDS statement whether or not tax was deducted (29C(4) and (5)), and keeps it for seven years (29C(6)); it delivers a copy
       to the Commissioner "on or before the seventh day of the month next following the month in which the declaration is
-      furnished to him" (s.197A(2)). Sub-section (1B) says the section does not apply where the income of that nature "exceeds
-      the maximum amount which is not chargeable to income-tax"; it reaches sub-sections (1) and (1A), not (1C).
+      furnished to him" (s.197A(2)). Sub-section (1B) says the section does not apply where the income of that nature "or the
+      aggregate of the amounts of such incomes" in the year "exceeds the maximum amount which is not chargeable to income-tax"; it reaches sub-sections (1) and (1A), not (1C).
     * From tax year 2026-27, the 2025 Act s.393(6) with rule 211 of the 2026 Rules: one form, Form No. 121 (211(1)), the same
       number each quarter (211(3)), the same reporting regardless of deduction (211(4)), the same seven years (211(5)). The
       declaration goes to "the prescribed income-tax authority, on or before the seventh day of the month immediately following
       the end of each quarter in which declaration is furnished to him" (s.393(7), as the Finance Act 2026 s.84(d) substituted
       it from 1 April 2026). The Act as first printed said the month after the month of receipt, and this module dated the copy
       by that print until 24-12-2026: a month or two early for a declaration received in the first two months of a quarter.
-      The Note to s.393(6) excludes the declaration where the aggregate of the income of that nature "exceeds the maximum
-      amount not chargeable to tax", for everyone except a resident individual of sixty or more.
+      The Note to s.393(6) excludes the declaration where "the aggregate of amounts of any income or sum" of the Table's kinds
+      "exceeds the maximum amount not chargeable to tax", for everyone except a resident individual of sixty or more.
     * The number's format is the Director General of Income-tax (Systems)'s (29C(7); 211(3)). For a Form No. 121 it is
       Notification 01/CPC(TDS)/2026 of 28-03-2026 (stored; read 26-12-2026, POST-A-903): 26 characters, the letter D and nine
       digits (the sequence), the six digits of the tax year (202627), and the payer's TAN; one running series for the TAN,
@@ -26,8 +26,9 @@ WHAT THE LAW SAYS (read 18-12-2026 IST in the stored texts)
 POINT (1) OF POST-A-726: WHICH LIMIT
     The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads "the maximum amount not chargeable" as the basic
     exemption limit. No source says which regime's, so the CA records the regime the declarant follows and nothing is assumed:
-    with no regime recorded the register says the test cannot be applied; with one recorded it compares the declared income of
-    that kind with that regime's limit for the year, from the verified rate registry, and says so for a year it does not hold.
+    with no regime recorded the register says the test cannot be applied; with one recorded it compares ALL the income the person has
+    declared for in the year (POST-A-936: the statute's own "aggregate", and row 12 of Form No. 121) with that regime's limit for the
+    year, from the verified rate registry, and says so for a year it does not hold.
     The limit compared is the one for an individual under sixty (the slab with no tax); an individual of sixty or more is
     outside the test in both Acts.
 
@@ -201,35 +202,74 @@ def _limit_for(fy: str, regime: str) -> Optional[int]:
     return first.upto_paise if first.rate_percent == 0 else None
 
 
-def exemption_reading(*, fy: str, regime: Optional[str], aged_sixty_or_more: Optional[bool],
-                      declared_amount_paise: Optional[int]) -> ExemptionReading:
-    """Whether the declaration's limit test is met, on the regime the CA recorded, or why it cannot be said."""
-    law = "the Note to s.393(6)" if is_2025_act_year(fy) else "s.197A(1B)"
+@dataclass(frozen=True)
+class DeclaredIncome:
+    """What is known of the incomes a declarant has declared for in a year, as the limit test needs it: all of them together.
+
+    `aggregate_paise` is what this declaration itself says the total is (row 12 of Form No. 121: this one and every other filed in the
+    year), or None where it is not recorded. `others_aggregate_paise` is the highest total on another declaration the same person gave this
+    payer for the year, which a later form raises. `held_paise` is the payer's own sum of row 10 over `held_count` declarations, this one
+    among them. The last two can only ever show that the limit is passed; that it is NOT passed is known from the total alone."""
+    declared_paise: Optional[int]
+    aggregate_paise: Optional[int]
+    others_aggregate_paise: Optional[int] = None
+    held_paise: int = 0
+    held_count: int = 1
+
+
+def aggregate_problem(declared_paise: Optional[int], aggregate_paise: Optional[int]) -> Optional[str]:
+    """Why this cannot be the year's total, or None."""
+    if declared_paise is not None and aggregate_paise is not None and aggregate_paise < declared_paise:
+        return ("The total of all the income declared for in the year includes this declaration's own, so it is not less than "
+                f"{rupee_whole_text(declared_paise)}.")
+    return None
+
+
+def _largest_known(income: DeclaredIncome, form_row: str) -> tuple[int, str]:
+    """(the highest figure known to fall within the year's total, what it is in words)."""
+    known = [(income.aggregate_paise, f"all the income this person has declared for in the year{form_row}"),
+             (income.others_aggregate_paise, "all the income this person has declared for in the year, on another of their declarations here"),
+             (income.held_paise if income.held_count > 1 else None,
+              f"the income in the {income.held_count} declarations this person has given this client for the year"),
+             (income.declared_paise, "the income in this declaration alone")]
+    return max(((paise, words) for paise, words in known if paise is not None), key=lambda k: k[0], default=(0, ""))
+
+
+def exemption_reading(*, fy: str, regime: Optional[str], aged_sixty_or_more: Optional[bool], income: DeclaredIncome) -> ExemptionReading:
+    """Whether the declaration's limit test is met, on the regime the CA recorded, or why it cannot be said.
+
+    WHAT IS MEASURED (POST-A-936). The Note to s.393(6) sets "the aggregate of amounts of any income or sum of the nature referred to" in the
+    Table against the limit, s.197A(1B) "the aggregate of the amounts of such incomes", and Form No. 121's own declaration (iv) and Note 11
+    say the same of row 12. Until 27-12-2026 one declaration's own income was compared, so a person with Rs 2,00,000 of interest and
+    Rs 2,00,000 of rent was told each was within Rs 2,50,000 when the two together are not, and the payer who relied on it owed the tax."""
+    new_act = is_2025_act_year(fy)
+    law = "the Note to s.393(6)" if new_act else "s.197A(1B)"
+    form_row = " (row 12 of the form)" if new_act else ""
     if aged_sixty_or_more is True:
         return ExemptionReading(None, None, (
             f"A resident individual of sixty or more is outside the limit test in {law}, so the declaration is not measured "
             "against an exemption limit."))
     if regime not in REGIMES:
         return ExemptionReading(None, None, (
-            f"{law[0].upper() + law[1:]} excludes a declaration where the income of that kind exceeds the maximum amount not "
-            "chargeable to tax. The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads that as the basic exemption "
-            "limit, and no source says which regime's: record the regime this declarant follows to have the test applied."))
+            f"{law[0].upper() + law[1:]} excludes a declaration where all the incomes of these kinds in the year, added together, exceed "
+            "the maximum amount not chargeable to tax. The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads that as the "
+            "basic exemption limit, and no source says which regime's: record the regime this declarant follows to have the test applied."))
     limit = _limit_for(fy, regime)
     if limit is None:
         return ExemptionReading(None, None, (
             f"No {regime}-regime exemption limit is held for tax year {fy}, so the test in {law} is not applied here; check the "
-            "declared income against that year's limit."))
-    if declared_amount_paise is None:
-        return ExemptionReading(None, limit, (
-            f"The {regime}-regime basic exemption limit for tax year {fy} is {rupee_whole_text(limit)}; record the income of "
-            f"this kind the declarant expects in the year to have the test in {law} applied."))
+            "total declared for against that year's limit."))
+    known, what = _largest_known(income, form_row)
     gap = statutory_rates.fy_rate_gap(fy)
     tail = f" {gap}" if gap else ""
-    if declared_amount_paise > limit:
+    limit_words = f"the {regime}-regime basic exemption limit for tax year {fy}, {rupee_whole_text(limit)}"
+    if known > limit:
         return ExemptionReading(False, limit, (
-            f"The income of this kind declared, {rupee_whole_text(declared_amount_paise)}, is above the {regime}-regime basic "
-            f"exemption limit for tax year {fy}, {rupee_whole_text(limit)}, so under {law} the declaration does not apply and "
+            f"{rupee_whole_text(known)}, {what}, is above {limit_words}, so under {law} the declaration does not apply and "
             "tax is deducted as usual." + tail))
+    if income.aggregate_paise is None:
+        return ExemptionReading(None, limit, (
+            f"Not tested. {law[0].upper() + law[1:]} measures all the income this person has declared for in the year{form_row}, with "
+            f"every payer, against {limit_words}. Record that total to have the test applied." + tail))
     return ExemptionReading(True, limit, (
-        f"The income of this kind declared, {rupee_whole_text(declared_amount_paise)}, is within the {regime}-regime basic "
-        f"exemption limit for tax year {fy}, {rupee_whole_text(limit)} (the regime as recorded by the CA)." + tail))
+        f"{rupee_whole_text(known)}, {what}, is within {limit_words} (the regime as recorded by the CA)." + tail))
