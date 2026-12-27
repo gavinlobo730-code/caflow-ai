@@ -259,6 +259,7 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
 CHECKED_AS_A_MEMBER: dict[tuple[str, str, str], str] = {
     ("routers/identity.py", "suspend_user", "user_id"): "_get_member(user_id",
     ("routers/identity.py", "force_logout", "user_id"): "_get_member(user_id",
+    ("routers/identity.py", "remove_from_team", "user_id"): "_get_member(user_id",
     ("routers/task_recurring.py", "create_recurring", "body.assignee_id"): "member_is_the_firms(db, firm_id, body.assignee_id)",
     ("routers/compliance_ops.py", "assign_obligation", "body.preparer_id"): "member_is_the_firms(_db, current_user['firm_id'], body.preparer_id)",
     ("routers/compliance_ops.py", "assign_obligation", "body.reviewer_id"): "member_is_the_firms(_db, current_user['firm_id'], body.reviewer_id)",

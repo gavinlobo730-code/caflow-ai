@@ -322,7 +322,7 @@ interface ModalProps {
   onClose: () => void;
   onSave: (lead: Lead) => Promise<void>;
   initial?: Lead | null;
-  /** The firm's members who can sign in; null while the list has not been read. */
+  /** The members a lead can be given to; null while the list has not been read. */
   members: FirmUser[] | null;
 }
 
@@ -970,11 +970,11 @@ export default function PipelinePage() {
     return m ? m.full_name || m.email || "" : "";
   };
 
-  // Who a lead can be assigned to: a member who can sign in. A failed read leaves the list unread, and the form keeps the member it holds.
+  // Whose name a lead shows: anybody who has signed in, somebody who has left included. The form offers who can be given work. A failed read leaves the list unread, and the form keeps the member it holds.
   useEffect(() => {
     let live = true;
     getTeamMembers()
-      .then((rows) => { if (live) setMembers(rows.filter((m) => m.auth_user_id && m.is_active !== false)); })
+      .then((rows) => { if (live) setMembers(rows.filter((m) => m.auth_user_id)); })
       .catch(() => { if (live) setMembers(null); });
     return () => { live = false; };
   }, []);
@@ -1234,7 +1234,7 @@ export default function PipelinePage() {
 
       {/* Modals */}
       <AddLeadModal
-        members={members}
+        members={members && members.filter((m) => m.can_be_given_work)}
         open={modalOpen}
         onClose={() => {
           setModalOpen(false);

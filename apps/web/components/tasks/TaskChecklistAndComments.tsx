@@ -7,6 +7,7 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { formatDateTime } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { FirmUser } from "@/lib/types";
+import { offeredPeople } from "@/lib/team/people";
 import { Button } from "@/components/ui/button";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -173,7 +174,7 @@ export function CommentsSection({ taskId, teamMembers }: { taskId: string; teamM
         className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-xs outline-none focus:border-brand" />
       <div className="flex flex-wrap items-center gap-2">
         <EntityLookup ariaLabel="Mention a team member" className="min-w-0 flex-1" size="sm"
-          items={teamMembers.filter((m) => !mentions.includes(m.id))} value={pick}
+          items={offeredPeople(teamMembers).filter((m) => !mentions.includes(m.id))} value={pick}
           onChange={(id) => { if (id) { setMentions((m) => [...m, id]); setBody((b) => `${b}${b && !b.endsWith(" ") ? " " : ""}@${nameOf(id)} `); } setPick(""); }}
           getId={(m) => m.id} getLabel={(m) => m.full_name ?? m.email ?? m.id}
           placeholder="Mention someone…" searchPlaceholder="Search the team…" clearable />

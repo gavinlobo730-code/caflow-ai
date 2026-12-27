@@ -60,6 +60,13 @@ class AssignmentRepository:
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).execute())
         return bool(res.data)
 
+    def remove_all_for_user(self, firm_id: str, user_id: str) -> None:
+        """Every client this member is assigned to, taken away: a person removed from the team keeps none (POST-A-924)."""
+        if _USE_MOCK:
+            _MOCK_ASSIGNMENTS[:] = [a for a in _MOCK_ASSIGNMENTS if not (a["firm_id"] == firm_id and a["user_id"] == user_id)]
+            return
+        _db().table("user_client_assignments").delete().eq("firm_id", firm_id).eq("user_id", user_id).execute()
+
     def list_for_user(self, firm_id: str, user_id: str) -> list[str]:
         """Client ids assigned to a user."""
         if _USE_MOCK:

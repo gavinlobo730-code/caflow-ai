@@ -103,10 +103,15 @@ def _unmark_closed_accounts(db, auth_user_ids: list[str]) -> None:
 
 
 def _count(db, table: str, **eq) -> int:
+    """How many rows match; a value of None asks for the rows where that column holds nothing."""
     q = db.table(table).select("id", count="exact").limit(1)
     for k, v in eq.items():
-        q = q.eq(k, v)
+        q = q.is_(k, None) if v is None else q.eq(k, v)
     return q.execute().count or 0
+
+
+#: Who is in a firm: somebody removed from its team is not (POST-A-924).
+_IN_THE_FIRM = {"deleted_at": None}
 
 
 def _firm_status(firm: dict) -> str:
@@ -138,7 +143,7 @@ def stats(_admin: dict = Depends(require_platform_admin)):
         "active_firms": active,
         "suspended_firms": len(here) - active,
         "deleted_firms": len(gone),
-        "total_users": _count(db, "users") - sum(_count(db, "users", firm_id=i) for i in gone),
+        "total_users": _count(db, "users", **_IN_THE_FIRM) - sum(_count(db, "users", firm_id=i, **_IN_THE_FIRM) for i in gone),
         "total_clients": _count(db, "clients", is_internal=False) - sum(_count(db, "clients", is_internal=False, firm_id=i) for i in gone),
     })
 
@@ -155,7 +160,7 @@ def list_firms(_admin: dict = Depends(require_platform_admin)):
             "id": f["id"],
             "name": f.get("name"),
             "created_at": f.get("created_at"),
-            "users": _count(db, "users", firm_id=f["id"]),
+            "users": _count(db, "users", firm_id=f["id"], **_IN_THE_FIRM),
             "clients": _count(db, "clients", firm_id=f["id"], is_internal=False),
             "status": _firm_status(f),
         })
@@ -174,7 +179,7 @@ def firm_detail(firm_id: str, _admin: dict = Depends(require_platform_admin)):
         "email": firm.get("email"),
         "created_at": firm.get("created_at"),
         "status": _firm_status(firm),
-        "users": _count(db, "users", firm_id=firm_id),
+        "users": _count(db, "users", firm_id=firm_id, **_IN_THE_FIRM),
         "clients": _count(db, "clients", firm_id=firm_id, is_internal=False),
     })
 
@@ -183,7 +188,7 @@ def firm_detail(firm_id: str, _admin: dict = Depends(require_platform_admin)):
 def firm_users(firm_id: str, _admin: dict = Depends(require_platform_admin)):
     db = get_service_supabase()
     rows = (db.table("users").select("full_name, email, role, is_active")
-            .eq("firm_id", firm_id).order("role").execute().data or [])
+            .eq("firm_id", firm_id).is_("deleted_at", None).order("role").execute().data or [])
     return api_response(True, [{
         "name": r.get("full_name"),
         "email": r.get("email"),

@@ -603,7 +603,7 @@ def list_staff_cost_rates(firm_id: str) -> list[dict]:
     # so read as the caller this listed one person, the Partner asking, as though that were the firm's staff. The route has
     # asked billing:read and the statement is pinned to the caller's firm.
     rows = (db_provider.service_db().table("users").select("id, full_name, role, is_active, cost_rate_paise")
-            .eq("firm_id", firm_id).execute().data or [])
+            .eq("firm_id", firm_id).is_("deleted_at", None).execute().data or [])
     return rows
 
 

@@ -162,7 +162,7 @@ test("the page wears the product's frame: a navy bar, a menu of its four parts a
   assert.equal(parts.length, 4);
   for (const [, href, part] of parts) {
     assert.equal(href, part);
-    assert.match(html, new RegExp(`<h2 id="${part}">`), `${part} names no heading`);
+    assert.match(html, new RegExp(`<h2 id="${part}" tabindex="-1">`), `${part} names no heading`);
   }
   assert.match(html, /<button id="menu-button"[^>]*aria-controls="side"[^>]*aria-expanded="false"/);
   // Below 1024px the menu is a drawer, inert while it is shut, and Escape, the shade or a link shuts it.
@@ -208,11 +208,31 @@ test("signed out, the page wears the product's front-door wash, and its two mess
   assert.match(src("app.js"), /classList\.toggle\("front-door", !inside\)/, "the wash is not switched on for the signed-out steps");
 });
 
-test("a firm's people open right under the firms, and the page moves to them (the owner's phone check, 11-12-2026 IST)", () => {
+test("each menu entry opens a page of its own, and a firm's people open in the firms' place (POST-A-923)", () => {
   const html = src("index.html");
-  assert.ok(html.indexOf('id="people"') > html.indexOf('id="firms"'), "the people list is not after the firms");
-  assert.ok(html.indexOf('id="people"') < html.indexOf('id="part-purges"'), "the people list is still below the deletes waiting");
-  assert.match(src("app.js"), /\$\("people"\)\.scrollIntoView/, "pressing People does not bring the list into view");
+  const app = code(src("app.js"));
+  // Every heading a menu entry names sits in a section of its own, hidden until its address is asked for, and so does the people list.
+  const pages = [...html.matchAll(/<section[^>]*\bdata-page="([^"]+)"[^>]*\bhidden>/g)].map((m) => m[1]);
+  assert.deepEqual(pages, ["part-platform", "part-firms", "firm", "part-purges", "part-activity"]);
+  for (const page of pages.filter((p) => p !== "firm")) {
+    const from = html.indexOf(`data-page="${page}"`);
+    const section = html.slice(from, html.indexOf("</section>", from));
+    assert.match(section, new RegExp(`<h2 id="${page}" tabindex="-1">`), `${page}: its heading cannot take the keyboard`);
+    assert.equal((section.match(/<h2/g) ?? []).length, 1, `${page} holds another part's heading`);
+  }
+  assert.match(html, /<section id="people" data-page="firm"[\s\S]*?<a href="#part-firms">All firms<\/a>/, "a firm's people have no way back");
+  // One part is shown at a time, the address decides which, and the browser's Back is the address changing.
+  assert.match(app, /section\.hidden = section\.dataset\.page !== page;/);
+  assert.match(app, /window\.addEventListener\("hashchange", opened\)/);
+  assert.match(app, /heading\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(app, /setAttribute\("aria-current", "page"\)/);
+  assert.match(app, /window\.location\.hash = `firm-\$\{encodeURIComponent\(f\.id\)\}`/, "pressing People does not open the firm's own address");
+  assert.match(app, /if \(asked !== peopleAsked\) return;/, "a slow answer for one firm could be drawn under another's name");
+  assert.doesNotMatch(app, /scrollIntoView\(\{ block: "start"/, "a part is opened, not scrolled to");
+  // An open permanent delete is seen from every part: beside the menu entry, and on the firm's own row.
+  assert.match(html, /<span id="purges-count" class="count" hidden><\/span>/);
+  assert.match(app, /\$\("purges-count"\)\.textContent = open\.length \? String\(open\.length\) : "";/);
+  assert.match(app, /link\.href = "#part-purges";/);
 });
 
 test("a phone's keyboard: a confirmation sits above it and a box being typed in is moved into view", () => {

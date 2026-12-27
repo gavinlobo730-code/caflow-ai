@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Task, TaskStatus, TaskPriority, Client, FirmUser } from "@/lib/types";
 import { TaskFormModal } from "@/components/TaskFormModal";
+import { assigneeName, offeredPeople } from "@/lib/team/people";
 import {
   getTasksWindow, updateTaskStatus, deleteTask, updateTask, getTeamMembers, getStatusTransitions,
 } from "@/lib/data/tasks";
@@ -246,7 +247,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
   if (!task) return null;
 
   const clientName = clients.find(c => c.id === task.client_id)?.client_name ?? task.client_name ?? "—";
-  const assignee = teamMembers.find(m => m.id === task.assignee_id);
+  const assignee = assigneeName(task.assignee_id, teamMembers);
   const overdue = isOverdue(task.due_date, task.status);
 
   async function handleSave() {
@@ -318,7 +319,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Assign To</label>
                 <EntityLookup ariaLabel="Assign To"
-                  items={teamMembers}
+                  items={offeredPeople(teamMembers, form.assignee_id)}
                   value={form.assignee_id ?? ""}
                   onChange={id => setForm(f => ({ ...f, assignee_id: id }))}
                   getId={m => m.id}
@@ -417,7 +418,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
 
               <div className="space-y-3">
                 <Row label="Client" value={clientName} />
-                <Row label="Assignee" value={assignee ? (assignee.full_name ?? assignee.email ?? "—") : "Unassigned"} />
+                <Row label="Assignee" value={assignee ?? "Unassigned"} />
                 <Row label="Due Date" value={fmt(task.due_date)} highlight={overdue} />
                 <Row label="Created" value={fmt(task.created_at)} />
               </div>
@@ -494,12 +495,10 @@ export default function TasksPage() {
       const taskList = taskWindow.tasks;
       setTasksCapped(taskWindow.hasMore);
       const clientMap = new Map(clientList.map(c => [c.id, c.client_name]));
-      const memberMap = new Map(memberList.map(m => [m.id, m]));
       const enriched = taskList.map(t => ({
         ...t,
         client_name: clientMap.get(t.client_id) ?? t.client_name,
-        assignee_name: t.assignee_id ? (memberMap.get(t.assignee_id)?.full_name ?? memberMap.get(t.assignee_id)?.email) : undefined,
-        assignee_email: t.assignee_id ? memberMap.get(t.assignee_id)?.email : undefined,
+        assignee_name: assigneeName(t.assignee_id, memberList) ?? undefined,
       }));
       setTasks(enriched);
       setClients(clientList);
@@ -536,11 +535,10 @@ export default function TasksPage() {
 
   function handleSaved(task: Task) {
     const client = clients.find(c => c.id === task.client_id);
-    const member = teamMembers.find(m => m.id === task.assignee_id);
     setTasks(prev => [{
       ...task,
       client_name: client?.client_name ?? task.client_name,
-      assignee_name: member?.full_name ?? member?.email,
+      assignee_name: assigneeName(task.assignee_id, teamMembers) ?? undefined,
     }, ...prev]);
   }
 
@@ -695,7 +693,9 @@ export default function TasksPage() {
     if (teamMembers.length > 0) {
       defs.push({
         key: "assignee_id", label: "Assignee", type: "select", accessor: (t) => t.assignee_id ?? "",
-        options: teamMembers.map(m => ({ value: m.id, label: m.full_name ?? m.email ?? m.id })),
+        // Whoever may be given work, and whoever has left with a task here still in their name: those are the ones to find.
+        options: teamMembers.filter(m => m.can_be_given_work || tasks.some(t => t.assignee_id === m.id))
+          .map(m => ({ value: m.id, label: m.full_name ?? m.email ?? m.id })),
       });
     }
     defs.push({
@@ -703,7 +703,7 @@ export default function TasksPage() {
       options: clients.map(c => ({ value: c.id, label: c.client_name })),
     });
     return defs;
-  }, [teamMembers, clients]);
+  }, [teamMembers, clients, tasks]);
 
   // ── DataTable bulk actions ───────────────────────────────────────────────────
   const bulkActions: BulkAction<Task>[] = useMemo(() => [

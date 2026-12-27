@@ -119,6 +119,7 @@ def test_the_year_end_dashboard_names_a_review_actor_by_the_internal_id():
     """POST-A-377 (an independent read): `year_end_review_events.actor_id` is a key to users(id) (migration 315) and the router writes the
     internal id, but the dashboard looked the name up by `users.auth_user_id`, which never equals it, so every event's actor was blank."""
     src = (API.parent / "web" / "app" / "clients" / "[id]" / "year-end" / "[engagementId]" / "dashboard" / "_page.tsx").read_text()
-    assert 'from("users").select("id, full_name")' in src
-    assert "selfNameById.get(e.actor_id)" in src and "auth_user_id" not in src.split('from("year_end_review_events")')[1].split("setData(")[0]
+    # Since POST-A-924 the names are the server's list of the firm's people: the browser's own read of `users` answers with the caller's row alone.
+    assert "getTeamMembers()" in src and "new Map(people.map((p) => [p.id, p.full_name]))" in src
+    assert "nameById.get(e.actor_id)" in src and "auth_user_id" not in src.split('from("year_end_review_events")')[1].split("setData(")[0]
     assert "REFERENCES public.users(id)" in (API / "migrations" / "315_year_end_review_events_actor_fk.sql").read_text().replace("\n", " ")

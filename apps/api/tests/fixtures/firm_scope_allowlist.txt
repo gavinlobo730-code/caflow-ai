@@ -90,7 +90,7 @@ routers/identity.py | accept_invite | call:_already_joined | read | 1 | principa
 routers/identity.py | accept_invite | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=eba3cfce3b
 routers/onboarding.py | create_firm | users | read | 1 | principal-lookup | chain=80fa1b7331
 routers/platform.py | _carry_out | call:_tell_closed_and_remove_sign_ins | read | 1 | platform-admin | chain=9f85935fb1
-routers/platform.py | _count | <dynamic> | read | 1 | platform-admin | chain=aa2acdb6da
+routers/platform.py | _count | <dynamic> | read | 1 | platform-admin | chain=c28397f261
 routers/platform.py | _tell_closed_and_remove_sign_ins | call:sign_ins_to_remove | read | 1 | platform-admin | chain=0a9fbf8f7f
 routers/platform.py | _wait_then_begin | call:_carry_out | read | 1 | platform-admin | chain=cd5a887921
 routers/platform.py | confirm_purge_request | call:_carry_out | read | 1 | platform-admin | chain=4d65be2d4c

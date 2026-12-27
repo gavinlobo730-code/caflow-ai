@@ -230,6 +230,10 @@ export interface FirmUser {
   email?: string;
   role?: string;
   is_active?: boolean;
+  /** Taken off the firm's team (POST-A-924): their name still shows on what they did. */
+  removed?: boolean;
+  /** The server's word for who a screen may offer (lib/team/people). */
+  can_be_given_work?: boolean;
 }
 
 export interface KanbanBoard {

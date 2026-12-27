@@ -38,7 +38,7 @@ from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Mapping, Optional
 
 from core.permission_words import PARTNERS_ALONE, refused_sentence
 from core.permissions import (
@@ -295,7 +295,15 @@ def set_permissions(
     return grid_for(db, firm_id, member)
 
 
-def _invalidate(member: dict) -> None:
+def clear_all(db, firm_id: str, member: Mapping[str, Any]) -> None:
+    """Take away every tick a Partner set for this member, so only their role's template is left: a person removed from the team keeps none
+    of them (POST-A-924). `db` is None in local development, which keeps no ticks; the cached sign-in row is dropped either way."""
+    if db is not None:
+        db.table("user_permissions").delete().eq("firm_id", firm_id).eq("user_id", str(member["id"])).execute()
+    _invalidate(member)
+
+
+def _invalidate(member: Mapping[str, Any]) -> None:
     """Drop this member's cached auth row so the change bites now, not in 30s.
 
     `core.auth._get_user_and_firm` caches the user row — overrides included —

@@ -35,7 +35,7 @@ def world(monkeypatch, dev_header_auth):
     from main import app
     db = FakeDB()
     for uid, role in (("Partner-1", "Partner"), ("Partner-2", "Partner"), ("Executive-1", "Executive")):
-        db.seed("users", {"id": uid, "firm_id": FIRM, "email": f"{uid}@f.in", "role": role})
+        db.seed("users", {"id": uid, "firm_id": FIRM, "email": f"{uid}@f.in", "role": role, "is_active": True})
     monkeypatch.setattr(door, "_reader", lambda: db)
     monkeypatch.setattr(door, "_writer", lambda: db)
     monkeypatch.setattr(door, "can_access_client", lambda user, client: client != UNREACHED)

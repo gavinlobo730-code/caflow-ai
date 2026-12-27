@@ -34,6 +34,8 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
     "services/ai_book_lookups.py": (1, "the note beside a lookup the person may not read: a Partner decides who may see it, on the Team screen"),
     "domain/ai/budget.py": (1, "says what a Partner CAN do (raise or remove the AI limit); the route asks `firm:admin`, which a Partner holds, and the sentence does not say only"),
     "domain/ai_copilot_service.py": (1, "the practice's own fee receivables are My practice's, a Partner's alone by role (guardrail G1), which no tick opens"),
+    "domain/firm/team_removal.py": (2, "the last Partner who can sign in is asked by role in the code (`leaves_no_partner`), and taking somebody off the "
+                                       "team needs `team:write`, which is a Partner's and is not given through a request"),
     "domain/onboarding/first_run.py": (1, "says a Partner invites staff from the Team screen; `team:write` is a Partner's and is not given through a request"),
     "routers/lifecycle.py": (1, "tells the reader whom to ask: a Partner makes assignments"),
     "routers/assignments.py": (1, "a statement about the role itself, which the code asks (`member.get('role') == 'Partner'`): a Partner "

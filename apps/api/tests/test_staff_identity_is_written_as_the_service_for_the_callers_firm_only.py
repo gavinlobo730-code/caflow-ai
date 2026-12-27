@@ -37,6 +37,19 @@ class _OneOf:
         self.values = list(values)
 
 
+_HELD = object()        # "this column holds something": `not_.is_(col, None)`
+
+
+class _Not:
+    def __init__(self, query):
+        self.query = query
+
+    def is_(self, col, val):
+        assert val in (None, "null")
+        self.query.filters.append((col, _HELD))
+        return self.query
+
+
 class _Query:
     def __init__(self, table):
         self.table = table
@@ -55,6 +68,10 @@ class _Query:
     def is_(self, col, val):
         self.filters.append((col, None if val in (None, "null") else val))
         return self
+
+    @property
+    def not_(self):
+        return _Not(self)
 
     def in_(self, col, values):
         self.filters.append((col, _OneOf(values)))
@@ -79,7 +96,8 @@ class _Query:
         return self
 
     def _matches(self, row):
-        return all(row.get(c) in v.values if isinstance(v, _OneOf) else row.get(c) == v for c, v in self.filters)
+        return all(row.get(c) in v.values if isinstance(v, _OneOf) else row.get(c) is not None if v is _HELD else row.get(c) == v
+                   for c, v in self.filters)
 
     def execute(self):
         class R:

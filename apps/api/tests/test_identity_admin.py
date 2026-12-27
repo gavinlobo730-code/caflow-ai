@@ -38,6 +38,9 @@ class _FakeUserRepo:
         values = lookup_values(token)
         return next((u for u in self.users.values()
                      if u.get("invite_token") in values and not u.get("auth_user_id")), None)
+    def find_removed_by_email(self, email, *, firm_id):
+        return next((u for u in self.users.values() if u.get("firm_id") == firm_id and u.get("deleted_at")
+                     and (u.get("email") or "").lower() == email.lower()), None)
     def find_linked_member(self, auth_user_id):
         return next((u for u in self.users.values() if u.get("auth_user_id") == auth_user_id), None)
     def invite_columns(self, uid, *, firm_id):

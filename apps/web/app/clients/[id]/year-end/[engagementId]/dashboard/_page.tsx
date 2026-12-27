@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getTeamMembers } from "@/lib/data/tasks";
 import { yearEndApi, type ChecklistItem, type EngagementStatus, type YearEndEvent } from "@/lib/api/yearEnd";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -155,7 +156,7 @@ export default function YearEndDashboardPage() {
         { data: adjRows, error: adjErr },
         { data: versionRows, error: versionErr },
         { data: eventRows, error: eventErr },
-        { data: selfRows },
+        people,
       ] = await Promise.all([
         // year_end_engagements — firm-scoped RLS (migration 154: yee_firm_isolation).
         // No `version` column exists on this table (grep-confirmed against every
@@ -199,16 +200,10 @@ export default function YearEndDashboardPage() {
           .eq("engagement_id", engagementId)
           .order("created_at", { ascending: false })
           .limit(10),
-        // users — RLS restricts SELECT to the caller's own row (migration 153/
-        // 009: "users_own_row"), so this can only ever resolve the CURRENT
-        // user's display name, never other actors'. Used below to label an
-        // event as performed by name when the viewer is that actor; other
-        // actors' events fall back to actor: null (matches team/page.tsx's
-        // documented workaround for the same RLS limit). Keyed by `id`:
-        // `year_end_review_events.actor_id` is a key to users(id) (migration
-        // 315), so a lookup by the sign-in id never matched and every event's
-        // actor showed blank, the viewer's own included (POST-A-377).
-        supabase.from("users").select("id, full_name"),
+        // Who did each event, by name (POST-A-924). `year_end_review_events.actor_id` is a key to users(id) (migration 315). The browser's own
+        // read of `users` answers with the caller's row alone, so every colleague's event read as nobody's; the server lists the firm's people.
+        // A list that could not be read leaves the names out, as it did.
+        getTeamMembers().catch(() => []),
       ]);
 
       if (engErr) throw new Error(engErr.message);
@@ -228,11 +223,7 @@ export default function YearEndDashboardPage() {
         actor_id: string | null;
         created_at: string;
       }[];
-      const selfNameById = new Map(
-        ((selfRows ?? []) as { id: string; full_name: string | null }[]).map(
-          (r) => [r.id, r.full_name]
-        )
-      );
+      const nameById = new Map(people.map((p) => [p.id, p.full_name]));
 
       const dashboard: DashboardData = {
         engagement: {
@@ -258,7 +249,7 @@ export default function YearEndDashboardPage() {
             description: e.comment
               ? `${describeEvent(e.event_type)} — ${e.comment}`
               : describeEvent(e.event_type),
-            actor: (e.actor_id && selfNameById.get(e.actor_id)) || null,
+            actor: (e.actor_id && nameById.get(e.actor_id)) || null,
             created_at: e.created_at,
           })
         ),

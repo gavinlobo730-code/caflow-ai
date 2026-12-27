@@ -6,6 +6,7 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { Combobox } from "@/components/ui/combobox";
 import type { Client, FirmUser } from "@/lib/types";
+import { offeredPeople } from "@/lib/team/people";
 import type { CreateTaskInput } from "@/lib/data/tasks";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
@@ -121,7 +122,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Assign To</label>
               <EntityLookup<FirmUser>
-                items={teamMembers}
+                items={offeredPeople(teamMembers, form.assignee_id)}
                 value={form.assignee_id ?? ""}
                 onChange={id => set("assignee_id", id)}
                 getId={m => m.id}

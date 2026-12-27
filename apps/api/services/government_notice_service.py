@@ -57,7 +57,7 @@ def tell_partners(db, firm_id: str, notice_id: str, notice: Mapping, *, headline
     not told about it."""
     try:
         # `users`, not `team_members` (which has no user_id): notifications.user_id FKs to users(id), and users.role is CHECKed to capitalised values.
-        partners = db.table("users").select("id,email").eq("firm_id", firm_id).eq("role", "Partner").execute()
+        partners = db.table("users").select("id,email").eq("firm_id", firm_id).eq("role", "Partner").eq("is_active", True).execute()
         for partner in (partners.data or []):
             if except_user_id and str(partner["id"]) == str(except_user_id):
                 continue
