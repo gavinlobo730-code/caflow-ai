@@ -1006,3 +1006,5 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   Chennai did from the second half of 2024-25.
 - `e-way-bill/cbic-e-way-bill-faqs-2019-06-18.txt`, fetched by Claude from cbic-gst.gov.in on 27-12-2026 (IST): how a day of validity is counted (made on 14 March, the first
   day ends at the midnight between 15 and 16 March) and that the validity starts at the first Part-B entry. Its 100 km is the figure before 01-01-2021.
+- `e-invoice/gstn-e-invoice-faqs-1.3-2020-11-11.txt`, brought by the owner on 27-12-2026 (IST): an IRN is cancelled within 24 hours of reporting, whole and not in part, not while its
+  e-way bill is active, and its invoice number can never be used for another IRN. Its turnover figures and its "no time window" for reporting are older than today's rules.
