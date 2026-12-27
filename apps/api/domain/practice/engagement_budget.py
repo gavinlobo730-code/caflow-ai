@@ -54,6 +54,26 @@ def budget_problem(budget_minutes: Optional[int], budget_fee_paise: Optional[int
     return None
 
 
+#: How far a budget has gone, in order. A bell rings when the step rises and never when it is only still there.
+WITHIN, REACHED, OVER = 0, 1, 2
+
+
+def step(answer: dict) -> int:
+    """How far a `burn` answer says the budget has gone."""
+    return OVER if answer.get("over_budget") else (REACHED if answer.get("alert_reached") else WITHIN)
+
+
+def risen(engagement: dict, entries: list[dict], before: Optional[dict], after: Optional[dict]) -> Optional[dict]:
+    """The burn now, when THIS change to one entry carried the engagement past its alert level or past its budget; None when it did not. `entries` are the
+    engagement's entries as they stand after the change. Nothing is stored: what the entries came to before is these, with the one that changed put back."""
+    changed = str((after or before or {}).get("id"))
+    earlier = [e for e in entries if str(e.get("id")) != changed]
+    if before and str(before.get("engagement_id")) == str(engagement.get("id")):
+        earlier.append(before)
+    now = burn(engagement, entries)
+    return now if step(now) > step(burn(engagement, earlier)) else None
+
+
 def burn(engagement: dict, entries: Iterable[dict]) -> dict:
     """The engagement's budget, what of it is used, the share of each, and whether the alert level is reached, with the sentence a
     screen shows. `entries` are its time entries, each with `duration_minutes` and `billable_rate_paise`."""

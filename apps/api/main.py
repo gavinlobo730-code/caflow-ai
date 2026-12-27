@@ -52,7 +52,7 @@ from routers import fx_revaluation  # AS 11 period-end revaluation (its own rout
 from routers import risks, ai_insights, automation, notifications, ai_copilot
 from routers import gst, tds, income_tax
 from routers import task_templates, task_extras, task_recurring
-from routers import time_tracking, workload, analytics, engagements, invoices
+from routers import time_tracking, timesheets, workload, analytics, engagements, invoices
 from routers import hub
 from routers import reports  # unified transaction feed for /reports + /client-portal
 from routers import intelligence
@@ -423,6 +423,7 @@ app.include_router(task_templates.router, dependencies=_STAFF)
 app.include_router(task_extras.router, dependencies=_MFA_GUARD)
 app.include_router(task_recurring.router, dependencies=_STAFF)
 app.include_router(time_tracking.router, dependencies=_STAFF)
+app.include_router(timesheets.router, dependencies=_STAFF)
 app.include_router(workload.router, dependencies=_MFA_GUARD)
 app.include_router(analytics.router, dependencies=_STAFF)
 app.include_router(reports.router, dependencies=_STAFF)

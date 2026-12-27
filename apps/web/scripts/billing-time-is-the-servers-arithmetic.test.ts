@@ -21,13 +21,13 @@ test("the dialog works nothing out: no sum, no multiplication, no rounding of mo
   }
 });
 
-test("a total is shown only for the preview of the ticks and layout on the screen", () => {
+test("a total is shown only for the preview of the ticks, the layout and the write-down on the screen", () => {
   const dialog = code("components/time/BillTimeDialog.tsx");
-  assert.match(dialog, /const key = `\$\{grouping\}\|\$\{ids\.join\(","\)\}`;/);
+  assert.match(dialog, /const key = `\$\{grouping\}\|\$\{less\}\|\$\{ids\.join\(","\)\}`;/);
   assert.match(dialog, /const shown = preview && preview\.forKey === key \? preview\.lines : null;/);
   assert.match(dialog, /setPreview\(\{ forKey: key, lines \}\)/);
   // And the draft cannot be made until that preview is on the screen.
-  assert.match(dialog, /disabled=\{creating \|\| previewing \|\| !work \|\| ids\.length === 0 \|\| !serviceId \|\| !sacCode \|\| rate === null \|\| !shown\}/);
+  assert.match(dialog, /disabled=\{creating \|\| previewing \|\| !work \|\| ids\.length === 0 \|\| !serviceId \|\| !sacCode \|\| rate === null \|\| !readyToMake \|\| !shown\}/);
   // And it cannot be closed while the draft is being made: the person would not learn whether their time was billed.
   assert.match(dialog, /onClose=\{\(\) => \{ if \(!creating\) onClose\(\); \}\}/);
 });
@@ -36,7 +36,7 @@ test("no rate of GST is assumed: the box starts from the service's recorded rate
   const dialog = code("components/time/BillTimeDialog.tsx");
   assert.match(dialog, /const \[gst, setGst\] = useState\(""\);/, "the GST box starts with a figure of the dialog's own");
   assert.match(dialog, /setGst\(service && service\.gstRateBps !== null \? String\(gstRateToPercent\(service\.gstRateBps\)\) : ""\)/);
-  assert.match(dialog, /if \(creating \|\| ids\.length === 0 \|\| !serviceId \|\| !sacCode \|\| rate === null\) return;/);
+  assert.match(dialog, /if \(creating \|\| ids\.length === 0 \|\| !serviceId \|\| !sacCode \|\| rate === null \|\| !readyToMake\) return;/);
   assert.doesNotMatch(dialog, /gst_rate_percent: 18|"18"/, "a rate is written into the dialog");
   // The server holds none either.
   const router = fs.readFileSync(path.join(WEB, "..", "api", "routers", "billing.py"), "utf8");
@@ -44,12 +44,22 @@ test("no rate of GST is assumed: the box starts from the service's recorded rate
   assert.match(model.slice(0, model.indexOf("@router")), /gst_rate_percent: float\n/, "the route gives the rate a default");
 });
 
+test("a write-down is the amount typed, needs a reason, and is taken off by the server and not here", () => {
+  // POST-B-325.
+  const dialog = code("components/time/BillTimeDialog.tsx");
+  assert.match(dialog, /const typedWriteDown = writeDownTyped\(writeDown\);/, "the box is read by something else");
+  assert.match(dialog, /const readyToMake = typedWriteDown !== null && \(less === 0 \|\| reason\.trim\(\) !== ""\);/, "a draft can be made with no reason for what is given up");
+  assert.match(dialog, /write_down_paise: less \|\| null, write_down_reason: less \? reason\.trim\(\) : null/, "what is sent is not what was typed");
+  assert.match(dialog, /data-bill-time-total>\{formatPaise\(shown\.toBillPaise\)\}/, "the total is not the server's");
+  assert.doesNotMatch(dialog, /valuePaise\s*-|\s-\s*less\b/, "the screen takes the write-down off itself");
+});
+
 test("no service code is assumed: the box starts at \"Choose a code\", the list is the server's, and nothing is sent without one", () => {
   // POST-A-606: the code on a fee line is the Partner's choice; the earlier route put 998211 (criminal-law legal advice) on every line.
   const dialog = code("components/time/BillTimeDialog.tsx");
   assert.match(dialog, /const \[sacCode, setSacCode\] = useState\(""\);/, "the code box starts with a code of the dialog's own");
   assert.match(dialog, /readSacOptions\(codes\.data\)/, "the codes are not the server's");
-  assert.match(dialog, /sac_code: sacCode \}\)/, "the chosen code is not what is sent");
+  assert.match(dialog, /sac_code: sacCode,/, "the chosen code is not what is sent");
   assert.doesNotMatch(dialog, /99\d{4}/, "a code is written into the dialog");
   const select = code("components/billing/PracticeSacSelect.tsx");
   assert.match(select, /<option value="">Choose a code<\/option>/, "the select's first choice is a code");

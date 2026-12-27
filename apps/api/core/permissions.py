@@ -50,7 +50,7 @@ _PARTNER_ONLY       = {Role.PARTNER}
 
 
 # Permission matrix — resource -> action -> set of roles allowed
-PERMISSIONS: dict[str, dict[str, set[str]]] = {
+PERMISSIONS: dict[str, dict[str, set[Role]]] = {
     # ── Firm administration ──────────────────────────────────────────────────
     "firm": {
         "read":   _AT_LEAST_MANAGER,
@@ -358,10 +358,12 @@ PERMISSIONS: dict[str, dict[str, set[str]]] = {
         "finalize": _PARTNER_ONLY,
     },
     # Time tracking — staff log/read their own time; firm-level reports Manager+.
+    # approve: a member's week of time is approved or sent back (POST-B-325).
     "time_entry": {
         "read":   _ALL_STAFF,
         "write":  _ALL_STAFF,
         "report": _AT_LEAST_MANAGER,
+        "approve": _AT_LEAST_MANAGER,
         "delete": _AT_LEAST_MANAGER,
     },
     # Team workload / capacity views — Manager+.

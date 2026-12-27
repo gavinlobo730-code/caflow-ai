@@ -9,7 +9,7 @@ from core.authz import assert_client_access, can_access_client, effective_client
 from core.query_day import query_day
 from repositories.time_tracking_repository import time_tracking_repo
 from domain.billing import time_rate
-from services import time_rates_service
+from services import engagement_budget_service, time_rates_service, timesheet_service
 
 router = APIRouter(prefix="/api/time-entries", tags=["time-tracking"])
 
@@ -201,12 +201,14 @@ def start_timer(body: StartTimerBody, current_user: dict = Depends(rbac("time_en
     firm_id = current_user.get("firm_id")
     user_id = current_user.get("id")
     _the_task_is_the_callers(current_user, firm_id, body.client_id, body.task_id)
+    timesheet_service.assert_time_may_change(current_user, user_id, _now())
 
     # Stop any currently running timer first
     running = time_tracking_repo.find_running(firm_id=firm_id, user_id=user_id)
     if running:
         duration = _compute_duration(running["started_at"], _now())
-        time_tracking_repo.update(running["id"], {"ended_at": _now(), "duration_minutes": duration}, firm_id=firm_id)
+        stopped = time_tracking_repo.update(running["id"], {"ended_at": _now(), "duration_minutes": duration}, firm_id=firm_id)
+        engagement_budget_service.tell_when_a_budget_is_reached(firm_id, running, stopped)
 
     # The engagement and the rate are resolved NOW, so the row a running timer
     # lives in already says which engagement it is for and what an hour of it
@@ -238,6 +240,7 @@ def stop_timer(entry_id: str, current_user: dict = Depends(rbac("time_entry", "w
     entry = _assert_entry_scope(current_user, entry)
     if entry.get("ended_at"):
         raise HTTPException(status_code=400, detail="Timer already stopped")
+    timesheet_service.assert_time_may_change(current_user, entry.get("user_id"), entry.get("started_at"))
 
     now = _now()
     duration = _compute_duration(entry["started_at"], now)
@@ -256,6 +259,7 @@ def stop_timer(entry_id: str, current_user: dict = Depends(rbac("time_entry", "w
             fields["billable_rate_paise"] = resolved["billable_rate_paise"]
         answer = _rate_answer(resolved)
     updated = time_tracking_repo.update(entry_id, fields, firm_id=firm_id)
+    engagement_budget_service.tell_when_a_budget_is_reached(firm_id, entry, updated)
     return api_response(True, {"entry": updated, "rate": answer})
 
 
@@ -266,6 +270,7 @@ def create_manual_entry(body: ManualEntryCreate, current_user: dict = Depends(rb
     user_id = current_user.get("id")
     _the_task_is_the_callers(current_user, firm_id, body.client_id, body.task_id)
 
+    timesheet_service.assert_time_may_change(current_user, user_id, body.started_at)
     duration = body.duration_minutes
     if not duration and body.ended_at:
         duration = _compute_duration(body.started_at, body.ended_at)
@@ -292,14 +297,14 @@ def create_manual_entry(body: ManualEntryCreate, current_user: dict = Depends(rb
         "hourly_rate_paise": body.hourly_rate_paise,
         "billable_rate_paise": resolved["billable_rate_paise"],
     })
+    engagement_budget_service.tell_when_a_budget_is_reached(firm_id, None, entry)
     return api_response(True, {"entry": entry, "rate": _rate_answer(resolved)})
 
 
 @router.patch("/{entry_id}")
 def update_entry(entry_id: str, body: EntryUpdate, current_user: dict = Depends(rbac("time_entry", "write"))):
     firm_id = current_user.get("firm_id")
-    entry = time_tracking_repo.find_by_id(entry_id, firm_id=firm_id)
-    _assert_entry_scope(current_user, entry)
+    entry = _assert_entry_scope(current_user, time_tracking_repo.find_by_id(entry_id, firm_id=firm_id))
 
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if "started_at" in updates and "ended_at" in updates:
@@ -311,6 +316,15 @@ def update_entry(entry_id: str, body: EntryUpdate, current_user: dict = Depends(
     # what that invoice billed and changing it here would leave the invoice
     # describing work at a price it was not billed at.
     rate_fields = [f for f in ("billable_rate_paise", "hourly_rate_paise") if f in updates]
+    # In a week that is sent or approved the time is kept. A rate is the price and not the time, so an hour that has none may still be given one
+    # (it cannot be billed without), and one it has is kept with the rest (POST-B-325).
+    if set(updates) - set(rate_fields) or time_rate.entry_rate(entry) is not None:
+        timesheet_service.assert_time_may_change(current_user, entry.get("user_id"), entry.get("started_at"), updates.get("started_at"))
+    # An invoice that bills time adds up to its entries, so their length and whether they are billable are part of it as their rate is.
+    if entry.get("billed_invoice_id") and {"started_at", "ended_at", "duration_minutes", "is_billable"} & set(updates):
+        raise HTTPException(
+            status_code=409,
+            detail="This time is already on an invoice, so how long it was is part of what was billed and cannot be changed here.")
     if rate_fields and entry.get("billed_invoice_id"):
         raise HTTPException(
             status_code=409,
@@ -319,19 +333,20 @@ def update_entry(entry_id: str, body: EntryUpdate, current_user: dict = Depends(
     for f in rate_fields:
         updates[f] = time_rates_service.check_rate(updates[f])
     updated = time_tracking_repo.update(entry_id, updates, firm_id=firm_id)
+    engagement_budget_service.tell_when_a_budget_is_reached(firm_id, entry, updated)
     return api_response(True, {"entry": updated})
 
 
 @router.delete("/{entry_id}")
 def delete_entry(entry_id: str, current_user: dict = Depends(rbac("time_entry", "delete"))):
     firm_id = current_user.get("firm_id")
-    entry = time_tracking_repo.find_by_id(entry_id, firm_id=firm_id)
-    _assert_entry_scope(current_user, entry)
-    if (entry or {}).get("billed_invoice_id"):
+    entry = _assert_entry_scope(current_user, time_tracking_repo.find_by_id(entry_id, firm_id=firm_id))
+    if entry.get("billed_invoice_id"):
         # The invoice that bills this time adds up to its entries (POST-B-194). Deleting one would leave an invoice that
         # bills time nobody recorded, the same reason its rate cannot be changed once billed.
         raise HTTPException(status_code=409, detail="This time is on an invoice and cannot be deleted. Delete the draft "
                                                     "invoice, or cancel the issued one, to release it first.")
+    timesheet_service.assert_time_may_change(current_user, entry.get("user_id"), entry.get("started_at"))
     time_tracking_repo.delete(entry_id, firm_id=firm_id)
     return api_response(True, {"deleted": True})
 

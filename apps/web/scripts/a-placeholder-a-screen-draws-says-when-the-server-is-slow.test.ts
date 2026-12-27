@@ -89,7 +89,7 @@ const NOT_A_READ_WAIT: Record<string, { marks: string[]; why: string }> = {
   "app/portal/employee/activate/page.tsx": { marks: ["EmployeeActivatePage:spinner", "EmployeeActivatePage:words"], why: "the wait (a spinner and \"Checking your invitation…\") includes accepting the invitation, which is a change" },
   "app/settings/security/page.tsx": { marks: Array(2).fill("MfaCard:Skeleton"), why: "two placeholder lines while the sign-in service lists the second factors: it waits on that service, not on this product's server, so the sentence would not be true" },
   "app/tds/returns/page.tsx": { marks: ["TDSReturnsPage:words"], why: "\"Computing a statement from the books needs permission…\": a sentence that tells a member without permission to compute why the button is not shown (POST-A-455); it begins with the step it names, not a wait, and nothing is read" },
-  "app/time/page.tsx": { marks: ["TimeTrackingPage:placeholder"], why: "the running timer's pulsing dot; nothing is loading" },
+  "app/time/page.tsx": { marks: ["TimeTrackingScreen:placeholder"], why: "the running timer's pulsing dot; nothing is loading" },
   "components/banking/AccountsPanel.tsx": { marks: ["BankAccounts:spinner"], why: "a busy mark in the Transactions heading; the region under the heading speaks for the same read (the same `txnsLoading` flag)" },
   "components/banking/EntriesTab.tsx": { marks: ["EntriesTab:spinner"], why: "the progress of a bulk action on bank lines, which is a change" },
   "components/banking/RulesTab.tsx": { marks: ["RulesTab:words"], why: "the rules' count line says \"Loading…\" while the table below draws a TableSkeleton, which speaks for the same read (the same `loading` flag)" },

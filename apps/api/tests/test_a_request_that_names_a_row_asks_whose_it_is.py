@@ -136,6 +136,9 @@ REVIEWED: dict[tuple[str, str, str], str] = {
         "literal table per kind), and a document that is absent and one that is another client's raise the same NotFound, which the route "
         "answers 404 'Document not found.'; nothing is written before the load. There is no `named_row_ownership` helper for a credit or "
         "debit note, and the four kinds are loaded the same way.",
+    ("timesheets", "decide_a_week", "member"):
+        "the member is used only to find their week, read under the caller's own firm: no row of this firm's is a 404 in the words a week nobody sent gets, "
+        "and nothing is written that names them. Asking for a member who is not removed would leave a removed member's sent week waiting for ever",
     ("assignments", "remove_assignment", "member"):
         "a DELETE: it stores no person. The row it removes is matched on the firm, the client AND the person together, so a `user_id` that is "
         "another firm's, or invented, matches nothing and the answer is 'Assignment not found'. (Counted as asked until the first review of the "

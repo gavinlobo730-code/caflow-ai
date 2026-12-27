@@ -185,6 +185,7 @@
       "write"
     ],
     "time_entry": [
+      "approve",
       "delete",
       "read",
       "report",
@@ -371,6 +372,7 @@
       "read"
     ],
     "time_entry": [
+      "approve",
       "delete",
       "read",
       "report",

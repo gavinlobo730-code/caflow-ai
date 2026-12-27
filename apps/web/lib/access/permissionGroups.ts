@@ -100,6 +100,7 @@ const PAIR_WORDS: Readonly<Record<string, string>> = {
   "payroll:enable": "Switch payroll on for a client",
   "payroll:finalize": "Finalise a payroll run",
   "time_entry:report": "See the time reports",
+  "time_entry:approve": "Approve a week of time",
 };
 
 /** Title Case from a snake_case name: the fallback for a permission this file has no words for. */

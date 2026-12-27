@@ -12,7 +12,9 @@
  *   2. the draft cannot be made without a rate of GST (a service with none recorded leaves the box empty), a rate that is
  *      not a number is refused in words and unsent, and a refusal from the server is shown in the server's words;
  *   3. (POST-A-606) nor without a service code: the box starts at "Choose a code", offers the server's codes, and the
- *      request carries the one chosen.
+ *      request carries the one chosen;
+ *   4. (POST-B-325) a write-down is typed, is previewed by the server with the lines, needs a reason, is sent as typed, and what
+ *      was written down for this client before is said; something that is not an amount is said and never sent as none.
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -42,7 +44,8 @@ const ROWS = [
 function serve(env, { services, refuse: refusal } = {}) {
   const seen = { previews: [], created: [] };
   env.stub.route({ method: "GET", re: ENTRIES, reply: () => ok({ client_id: env.clientId, entries: ROWS, billable_count: 2,
-    billable_minutes: 110, billable_value_paise: 275000, groupings: ["single", "by_task", "by_person", "by_entry"], max_lines: 100 }) });
+    billable_minutes: 110, billable_value_paise: 275000, groupings: ["single", "by_task", "by_person", "by_entry"], max_lines: 100,
+    written_down: { total_paise: 40000, invoices: [{ invoice_no: "PS/26-27/0003", worth_paise: 200000, written_down_paise: 40000, reason: "Fee agreed in advance" }] } }) });
   env.stub.route({ method: "GET", re: UNBILLED, reply: () => ok({
     by_client: { [env.clientId]: { minutes: 110, value_paise: 275000, count: 2 } }, by_work_item: {}, total_value_paise: 275000,
     priced_minutes: 110, total_minutes: 140, no_rate: { count: 1, minutes: 30, by_client: {}, entries: [] } }) });
@@ -54,14 +57,17 @@ function serve(env, { services, refuse: refusal } = {}) {
     const sent = JSON.parse(body);
     seen.previews.push(sent);
     const chosen = ROWS.filter((r) => sent.entry_ids.includes(r.id));
-    const total = chosen.reduce((n, r) => n + r.value_paise, 0);
+    const total = chosen.reduce((n, r) => n + r.value_paise, 0), less = sent.write_down_paise ?? 0;
     return ok({ lines: chosen.map((r) => ({ description: `${r.task_title}: ${r.minutes} min`, minutes: r.minutes, value_paise: r.value_paise })),
-      entries: chosen.length, minutes: chosen.reduce((n, r) => n + r.minutes, 0), value_paise: total });
+      entries: chosen.length, minutes: chosen.reduce((n, r) => n + r.minutes, 0), value_paise: total,
+      written_down_paise: less, to_bill_paise: total - less });
   } });
   env.stub.route({ method: "POST", re: CREATE, reply: (req, body) => {
-    seen.created.push(JSON.parse(body));
+    const sent = JSON.parse(body), less = sent.write_down_paise ?? 0;
+    seen.created.push(sent);
     if (refusal) return { success: false, data: null, error: refusal };
-    return ok({ invoice_id: "inv-77", invoice_no: "DRAFT-ABCDEF1234", practice_client_id: "c-practice", entries_billed: 2, minutes: 110, value_paise: 275000, lines: [] });
+    return ok({ invoice_id: "inv-77", invoice_no: "DRAFT-ABCDEF1234", practice_client_id: "c-practice", entries_billed: 2, minutes: 110, value_paise: 275000,
+      written_down_paise: less, to_bill_paise: 275000 - less, lines: [] });
   } });
   return seen;
 }
@@ -94,7 +100,7 @@ export const scenarios = [
       const total = dialog.locator("[data-bill-time-total]");
       await until(async () => (await total.count()) === 1, "the preview");
       assert.match(await total.innerText(), /2,750\.00/);
-      assert.deepEqual(seen.previews.at(-1), { client_id: env.clientId, entry_ids: ["e-1", "e-2"], group_by: "by_task" });
+      assert.deepEqual(seen.previews.at(-1), { client_id: env.clientId, entry_ids: ["e-1", "e-2"], group_by: "by_task", write_down_paise: null });
 
       // Unticking one asks again, and the total that follows is the server's new one.
       await dialog.locator('[data-entry="e-2"] input').uncheck();
@@ -116,10 +122,39 @@ export const scenarios = [
       await dialog.getByRole("button", { name: "Make the draft invoice" }).click();
       await dialog.locator("[data-bill-time-made]").waitFor();
       assert.deepEqual(seen.created, [{ client_id: env.clientId, entry_ids: ["e-1", "e-2"], group_by: "single", service_id: "svc-fees",
-        gst_rate_percent: 18, sac_code: "998222" }]);
+        gst_rate_percent: 18, sac_code: "998222", write_down_paise: null, write_down_reason: null }]);
       assert.match(await dialog.locator("[data-bill-time-made]").innerText(), /A draft invoice was made for ₹2,750\.00 before GST, billing 2 time entries/);
       const link = dialog.getByRole("link", { name: "Open the draft invoice" });
       assert.match(await link.getAttribute("href"), /\/clients\/c-practice\/.*invoice=inv-77/);
+    },
+  },
+  {
+    id: "a-write-down-is-the-servers-to-take-off-and-says-why",
+    title: "Bill this time: a write-down is previewed by the server, needs a reason, is sent as typed; what was written down before is said; a word is not an amount",
+    async run(env) {
+      const seen = serve(env);
+      const dialog = await open(env);
+      const total = dialog.locator("[data-bill-time-total]"), make = dialog.getByRole("button", { name: "Make the draft invoice" });
+      await until(async () => (await total.count()) === 1, "the preview");
+      assert.match(await dialog.locator("[data-written-down]").innerText(), /Written down for this client so far: ₹400\.00 on 1 invoice\./);
+      await dialog.getByLabel("Service code (SAC)").selectOption("998222");
+      const box = dialog.getByLabel(/Write down by/), reason = dialog.getByLabel("Why it is written down");
+      assert.equal(await reason.isDisabled(), true, "a reason is asked for with nothing written down");
+
+      await box.fill("half");
+      await dialog.getByText("Enter the amount in rupees, or leave the box empty.").waitFor();
+      assert.equal(await make.isDisabled(), true, "a word was taken for no write-down");
+
+      await box.fill("750");
+      await until(async () => /2,000\.00/.test(await total.innerText().catch(() => "")), "the total less the write-down");
+      assert.match(await dialog.locator("[data-bill-time-less]").innerText(), /750\.00/);
+      assert.equal(seen.previews.at(-1).write_down_paise, 75000);
+      assert.equal(await make.isDisabled(), true, "a write-down was made with no reason");
+      await reason.fill("  Half was training  ");
+      await make.click();
+      await dialog.locator("[data-bill-time-made]").waitFor();
+      assert.deepEqual([seen.created[0].write_down_paise, seen.created[0].write_down_reason], [75000, "Half was training"]);
+      assert.match(await dialog.locator("[data-bill-time-made]").innerText(), /₹2,000\.00 before GST/);
     },
   },
   {
