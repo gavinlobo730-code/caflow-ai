@@ -199,7 +199,7 @@ ones until those are switched off there. **This product takes either kind in the
 10. Write it up (`docs/operations/post-mortems.md`).
 
 **Moving to the new kind of key, before the old ones are switched off** (read in Supabase's migration guide on
-26-12-2026; steps 1 and 2 were run that day and worked, step 3 the same afternoon, and of step 4 all but the robot's night). Nobody is signed out by it, and each step can be put back while the old keys still work.
+26-12-2026; every step was run and worked: 1 to 4 that day and the night after, and 5 at 12:24 pm IST on 27-12-2026). Nobody was signed out by it, and each step can be put back while the old keys still work.
 
 1. In Supabase: Settings, API Keys, the tab for publishable and secret keys. If it offers to create the new keys, do.
    The old ones keep working.
@@ -214,7 +214,9 @@ ones until those are switched off there. **This product takes either kind in the
    smoke run and the nightly robot read. A web build given the secret key stops.
    Put the new value in the allowlist of `.gitleaks.toml` in the same change, or the secret scan refuses it.
 4. Sign in, open one report, upload one document, run **API smoke** by hand and let one night of the robot pass.
-5. Only then switch the old keys off on the same Supabase page. It can be undone there.
+5. Only then switch the old keys off on the same Supabase page. It can be undone there. An
+   old key is then answered 401 with "Legacy API keys are disabled", which is how to tell a place that was missed. Leave JWT Keys, on the
+   same menu, alone: that is the setting sign-ins are signed with.
 
 Engagement signing links are no longer stored in the clear: since migration 790 (POST-B-021) the database holds only a
 hash of each link's token, so a read of the database does not hand anybody a link that opens a letter. (Before it,
