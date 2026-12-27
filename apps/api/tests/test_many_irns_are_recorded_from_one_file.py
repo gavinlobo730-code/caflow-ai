@@ -115,6 +115,15 @@ def test_a_draft_record_takes_the_irn_and_no_second_record_is_made(db):
     assert [(r["id"], r["status"], r["irn"]) for r in db.rows("einvoice_records")] == [("R1", "generated", _irn())]
 
 
+def test_an_irn_cancelled_here_is_not_brought_back_by_a_file_made_before(db):
+    """POST-A-932: a document has one IRN for ever. A record cancelled before it carried one does not count."""
+    db.seed("einvoice_records", {"id": "R1", "firm_id": FIRM, "client_id": CLIENT, "sales_invoice_id": "I1", "status": "cancelled", "irn": _irn()})
+    out = svc.apply(db, FIRM, CLIENT, "USER-1", _read([_row(_irn())]), treatment_of=lambda _: None)
+    assert (out[0]["state"], out[0]["sentence"]) == ("cancelled", rule.CANCELLED_HERE) and len(db.rows("einvoice_records")) == 1
+    db.rows("einvoice_records")[0]["irn"] = None
+    assert _states(db, [_row(_irn())]) == ["ready"]
+
+
 def test_a_value_the_irn_was_taken_for_that_is_not_the_documents_is_said(db):
     out = svc.preview(db, FIRM, CLIENT, _read([_row(_irn(), SignedQRCode=_qr(1_20_000))]))
     assert out[0]["state"] == "ready" and "₹1,20,000.00" in out[0]["note"] and "₹1,18,000.00" in out[0]["note"]

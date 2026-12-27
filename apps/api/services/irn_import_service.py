@@ -17,7 +17,7 @@ from typing import Callable, Optional
 from core.db_paging import fetch_all, fetch_all_in
 from core.exceptions import _sqlstate
 from core.ist_clock import ist_today
-from domain.gst import irn_import as rule
+from domain.gst import irn_cancellation, irn_import as rule
 from domain.income_tax import einvoice_service
 
 #: How far before the first acknowledgement in the file a document may be dated. A document reported late is dated before its
@@ -86,7 +86,7 @@ def _new_record(firm_id: str, client_id: str, user_id: str, document: dict, trea
 
 
 def _documents_by_irn(db, firm_id: str, client_id: str, imported: list) -> tuple[dict, dict]:
-    """({irn: document}, {(kind, id): its live record}) for the IRNs in the file.
+    """({irn: document}, {(kind, id): its live record, or its cancelled IRN}) for the IRNs in the file.
 
     The IRN of every document in the window is worked out and only the ones the file names are kept. The window is the file's own
     acknowledgement days, so what is read is a few months' numbers and dates and never a client's whole history."""
@@ -133,8 +133,10 @@ def _live_records(db, firm_id: str, documents) -> dict:
         ids.setdefault(d["kind"], []).append(d["id"])
     out: dict = {}
     for kind, named in ids.items():
-        for r in _records_naming(db, firm_id, kind, named):
-            out[(kind, str(r[_LINK[kind]]))] = r
+        rows = _records_naming(db, firm_id, kind, named)
+        spent = [r for r in rows if irn_cancellation.cancelled_irn([r])]
+        for r in spent + [r for r in rows if r.get("status") != "cancelled"]:
+            out[(kind, str(r[_LINK[kind]]))] = r              # a live one, read last, stands before a cancelled one
     return out
 
 
@@ -142,5 +144,5 @@ def _records_naming(db, firm_id: str, kind: str, ids: list) -> list:
     return fetch_all_in(
         lambda: db.table("einvoice_records")
         .select("id, status, irn, sales_invoice_id, sales_credit_note_id, sales_debit_note_id")
-        .eq("firm_id", firm_id).neq("status", "cancelled"),
+        .eq("firm_id", firm_id),
         _LINK[kind], ids, key="id", label="irn_import.records")

@@ -2703,6 +2703,10 @@ export type EInvoiceRecordWindow = {
   has_more: boolean;
   limit: number;
   max_limit: number;
+  /** Set when one document was asked about and its IRN was cancelled: why no other is prepared, and what to do (POST-A-932). */
+  number_is_spent?: string | null;
+  /** What the portal asks of a cancellation, said before one is recorded. */
+  before_you_cancel?: string | null;
 };
 
 /** One IRN of an imported file, and what the server made of it (POST-B-117). `state` "ready" is the only one that will be recorded. */

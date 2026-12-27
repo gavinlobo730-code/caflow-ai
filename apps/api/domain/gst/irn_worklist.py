@@ -82,7 +82,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Iterable, Optional
 
-from domain.gst import irn_scope, treatment as _treatment
+from domain.gst import irn_cancellation, irn_scope, treatment as _treatment
 
 #: The window's three figures were read from GSTN's advisory of 05-11-2024: see the header.
 VERIFIED = True
@@ -207,18 +207,19 @@ def irn_state(records: Iterable[dict]) -> Optional[str]:
     """What the e-invoice records matched to ONE invoice say — None if it has a
     live IRN, otherwise which kind of "no IRN" this is.
 
-    A LIVE IRN is a `generated` record that carries one. A `cancelled` record
-    carried an IRN once and no longer does — the invoice is back to having none,
-    and the CA needs to know it is that case and not a never-attempted one. A
-    `draft` record is a prepared record with nothing obtained from the portal.
+    A LIVE IRN is a `generated` record that carries one. A `cancelled` record that
+    carried one is a document the portal will never take again (POST-A-932), so the
+    CA needs to know it is that case and not a never-attempted one; a record
+    cancelled before it carried an IRN is not. A `draft` record is a prepared record
+    with nothing obtained from the portal.
     """
     rows = list(records or [])
     for r in rows:
         if str(r.get("status") or "").lower() == "generated" and str(r.get("irn") or "").strip():
             return None
-    if any(str(r.get("status") or "").lower() == "cancelled" for r in rows):
+    if irn_cancellation.cancelled_irn(rows):
         return IRN_CANCELLED
-    if rows:
+    if any(str(r.get("status") or "").lower() != "cancelled" for r in rows):
         return IRN_RECORD_PREPARED
     return IRN_NONE
 

@@ -41,6 +41,8 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
   const { can, resolved } = usePermissions();
   const [record, setRecord] = useState<EInvoiceRecord | null>(null);
   const [cancelled, setCancelled] = useState<EInvoiceRecord | null>(null);
+  const [numberIsSpent, setNumberIsSpent] = useState<string | null>(null);
+  const [beforeYouCancel, setBeforeYouCancel] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [typeGap, setTypeGap] = useState<string | null>(null);
@@ -64,6 +66,9 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
       if (!w) throw new Error(failed);
       setRecord(w.rows.find((r) => r.status !== "cancelled") ?? null);
       setCancelled(w.rows.find((r) => r.status === "cancelled") ?? null);
+      const said = Array.isArray(res.data) ? null : res.data;
+      setNumberIsSpent(said?.number_is_spent ?? null);
+      setBeforeYouCancel(said?.before_you_cancel ?? null);
       setLoaded(true);
       setError(null);
     } catch (e) {
@@ -115,10 +120,11 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
           An earlier IRN is recorded as cancelled{cancelled.cancellation_reason ? `: ${cancelled.cancellation_reason}` : "."}
         </p>
       )}
-      {loaded && !record && mayPrepare && (
+      {loaded && !record && numberIsSpent && <Callout tone="attention">{numberIsSpent}</Callout>}
+      {loaded && !record && !numberIsSpent && mayPrepare && (
         <Button variant="plain" size="none" onClick={prepareOne} disabled={busy} className={goldBtn}>Prepare the e-invoice record</Button>
       )}
-      {loaded && !record && !mayPrepare && resolved && (
+      {loaded && !record && !numberIsSpent && !mayPrepare && resolved && (
         <p className="text-2xs text-ps-label">Preparing this record needs permission to compute GST returns, so the button is not shown to you.</p>
       )}
       {record?.status === "generated" && (
@@ -160,7 +166,7 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
       )}
       {record && cancelling && (
         <div className="space-y-2 rounded border border-ps-border p-2">
-          <p className="text-2xs text-ps-label">Cancel the IRN on the IRP first, then record it here.</p>
+          <p className="text-2xs text-ps-label">{beforeYouCancel ?? "Cancel the IRN on the IRP first, then record it here."}</p>
           <label className="block text-xs"><span className="block text-ps-body font-medium mb-1">Cancellation reason</span>
             <input value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} />
           </label>

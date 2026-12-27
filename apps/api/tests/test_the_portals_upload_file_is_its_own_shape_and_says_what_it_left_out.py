@@ -350,6 +350,17 @@ def test_the_file_is_made_from_the_books_one_for_each_gstin():
     assert made["not_proven"] == rule.NOT_PROVEN
 
 
+def test_a_document_whose_irn_was_cancelled_is_left_out_and_told_it_needs_a_new_number():
+    """POST-A-932: the portal refuses the number for ever. A record cancelled before it carried an IRN leaves the document in."""
+    db = _books()
+    _invoice(db, "1")
+    _invoice(db, "2")
+    db.seed("einvoice_records", {"id": "E1", "firm_id": FIRM, "client_id": CLIENT, "sales_invoice_id": "1", "status": "cancelled", "irn": "a" * 64})
+    db.seed("einvoice_records", {"id": "E2", "firm_id": FIRM, "client_id": CLIENT, "sales_invoice_id": "2", "status": "cancelled", "irn": None})
+    said = _said(_made(db, ("invoice", "1"), ("invoice", "2")))
+    assert "raise a new one with a new number" in said["1"][0] and said["2"] == []
+
+
 def test_a_document_that_cannot_go_in_is_named_and_the_others_still_do():
     db = _books()
     _invoice(db, "1")

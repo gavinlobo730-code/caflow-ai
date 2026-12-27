@@ -46,7 +46,7 @@ export function windowText(w: IrnWorklistWindow): string {
 /** The state of the IRN record for this invoice, in words a CA acts on. */
 export function irnStateText(state: IrnWorklistRow["irn_state"]): string {
   switch (state) {
-    case "irn_cancelled": return "IRN cancelled";
+    case "irn_cancelled": return "IRN cancelled: needs a new document number";
     case "record_prepared_not_generated": return "Record prepared — no IRN recorded";
     case "none":
     default: return "No IRN recorded";

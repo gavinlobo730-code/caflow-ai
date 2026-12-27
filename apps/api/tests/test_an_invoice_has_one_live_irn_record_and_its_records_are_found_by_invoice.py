@@ -11,8 +11,8 @@ THE DEFECT
 WHAT IS HELD
     * both list routes accept `sales_invoice_id`, read at most one row more than the window and answer
       `{records, returned, has_more, limit, max_limit}` (the list-window rule), newest first with a tie-break on id;
-    * a second LIVE e-invoice record for one invoice is refused with a 409 that says which record is there, a cancelled record does
-      not count (an IRN cancelled on the portal is prepared again), a record naming no invoice is unconstrained, and the same
+    * a second LIVE e-invoice record for one invoice is refused with a 409 that says which record is there, a record cancelled
+      before it carried an IRN does not count (one cancelled after spends the number: POST-A-932), a record naming no invoice is unconstrained, and the same
       refusal answers the unique index's violation (two requests at the same moment);
     * e-way bills are NOT constrained: an invoice may carry several (a second consignment, a new vehicle);
     * migration 518 says all of this to the database (the real-Postgres half is `test_518_..._pg.py`).
@@ -84,12 +84,35 @@ def test_the_refusal_says_when_the_record_already_carries_its_irn(client):
     assert "recorded with its IRN" in detail
 
 
-def test_a_cancelled_record_does_not_count_and_the_invoice_is_prepared_again(client):
+def test_a_record_cancelled_before_its_irn_does_not_count_and_the_invoice_is_prepared_again(client):
     rid = _irn(client).json()["data"]["id"]
     assert client.post(f"/api/einvoice/records/{rid}/cancel", json={"cancellation_reason": "wrong value"}).status_code == 200
     again = _irn(client)
     assert again.status_code == 200
     assert _irn(client).status_code == 409, "the prepared-again record is live and a third is refused"
+
+
+def test_a_cancelled_irn_spends_the_number_and_no_other_is_prepared(client):
+    """GSTN's e-invoice FAQ, question 80: the number of a cancelled IRN can never be used for another."""
+    rid = _irn(client).json()["data"]["id"]
+    client.post(f"/api/einvoice/records/{rid}/irn-generated", json={"irn": "IRN1", "ack_number": "A1", "ack_date": "2026-07-06"})
+    before = client.get("/api/einvoice/records?client_id=cl-1&sales_invoice_id=si-1").json()["data"]
+    assert before["number_is_spent"] is None and "24 hours" in before["before_you_cancel"]
+    assert client.post(f"/api/einvoice/records/{rid}/cancel", json={"cancellation_reason": "wrong value"}).status_code == 200
+    again = _irn(client)
+    assert again.status_code == 409 and "raise a new one with a new number" in again.json()["detail"]
+    after = client.get("/api/einvoice/records?client_id=cl-1&sales_invoice_id=si-1").json()["data"]
+    assert after["number_is_spent"] == again.json()["detail"]
+    assert client.get("/api/einvoice/records?client_id=cl-1").json()["data"]["number_is_spent"] is None, "a whole client's list is many documents"
+
+
+def test_the_rule_quotes_the_text_it_rests_on():
+    from domain.gst import irn_cancellation
+    faq = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/e-invoice/gstn-e-invoice-faqs-1.3-2020-11-11.txt").read_text(encoding="utf-8").split())
+    said = " ".join(irn_cancellation.__doc__.split())
+    for words in ("the concerned invoice number cannot be used again to generate another e-invoice/IRN (even within the permitted cancellation window)",
+                  "the same will be rejected when it is uploaded on IRP"):
+        assert words in faq and words in said
 
 
 def test_another_invoice_is_unaffected(client):
