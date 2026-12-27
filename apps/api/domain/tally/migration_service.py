@@ -804,7 +804,13 @@ def _delete_parties(sb, firm_id: str, table: str, items: list[dict]) -> tuple[li
     """(the items whose record is gone, the items whose record the database would not delete). A chunk at a time; a chunk that is refused is
     tried one record at a time, so one party something else points at does not hold back the other ninety-nine."""
     def delete(ids: list[str]) -> None:
-        db_provider.privileged_for(sb).table(table).delete().eq("firm_id", firm_id).in_("id", ids).execute()
+        db = db_provider.privileged_for(sb)
+        if table == "customers":
+            db.table("customers").delete().eq("firm_id", firm_id).in_("id", ids).execute()
+        elif table == "vendors":
+            db.table("vendors").delete().eq("firm_id", firm_id).in_("id", ids).execute()
+        else:
+            raise ValueError(f"A rollback does not delete from {table}")
 
     gone: list[dict] = []
     refused: list[dict] = []

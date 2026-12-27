@@ -54,6 +54,8 @@ WRITER_FILES = {
     "services/gstr4_annual_service.py", "services/gstr9c_service.py", "services/ecommerce_operator_service.py",
     "services/rcm_document_service.py", "services/stock_count_service.py",
 }
+#: Files that name one of these tables in a list of what a reader asks, table by table (POST-A-942: does anything name an imported party?).
+READ_LISTS = {"services/party_dependencies.py"}
 API = Path(__file__).resolve().parent.parent
 FIRM, CLIENT, OTHER = "firm-wp-1", "client-wp-1", "client-wp-2"
 
@@ -72,9 +74,17 @@ def _writes() -> tuple[list[tuple[str, str, str, int, str]], list]:
                     found.append((rel, fn, table, line, ast.unparse(receiver)))
                 elif kind == "named" and any(mark in lines[line - 1] for mark in ("label=", "tags=")):
                     continue                  # `fetch_all(..., label="<table>")` and a router's `tags=[...]` are labels, not handles
+                elif kind == "named" and rel in READ_LISTS:
+                    continue                  # a list of tables that is only ever read, held to that below
                 elif kind in {"unchained", "named", "raw_write"}:
                     hidden.append((rel, line, table, kind))
     return found, hidden
+
+
+def test_a_list_of_tables_to_read_is_never_written_through():
+    for rel in READ_LISTS:
+        calls = {n.func.attr for n in ast.walk(ast.parse((API / rel).read_text(encoding="utf-8"))) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        assert "select" in calls and not calls & {"insert", "update", "upsert", "delete", "rpc"}, f"{rel} writes: {sorted(calls)}"
 
 
 def test_only_the_five_services_write_the_twelve_tables_and_no_spelling_hides_a_write():

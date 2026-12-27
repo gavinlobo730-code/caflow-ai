@@ -210,8 +210,9 @@ REPORTED_EXPOSURES: tuple = ()
 #: `ActingClient.from_(name)`; nothing else in the server names a table by the alias, and a query that does is now judged like any other.
 #: 39 -> 41 on 27-12-2026 (POST-A-942): `services/party_dependencies.recorded_against` asks a LIST of tables whether anything names an imported
 #: party, one query for the list and one for the party's own table; each carries `.eq("firm_id", firm_id)` in the same chain, where it can be read.
+#: 41 -> 40 the same day: the rollback's own delete names its two tables outright.
 UNREADABLE_BUDGET = {
-    "table_named_by_a_variable": 41,
+    "table_named_by_a_variable": 40,
     "handed_on_without_a_visible_firm_filter": 10,
     "same_name_calls_not_provably_the_helper": 5,
 }
