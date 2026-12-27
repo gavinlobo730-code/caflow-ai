@@ -231,3 +231,11 @@ test("the platform box is rendered, read back, sent on create and on a draft edi
   assert.doesNotMatch(issuedUpdateBody(), /ecommerce/i);
   assert.match(source, /currentSnapshot = \{[^}]*ecommerceSupply, ecommerceGstin/s);
 });
+
+test("where the goods go is asked, sent on create and on a draft edit, withheld once issued, and counted as a change (POST-A-920)", () => {
+  assert.match(source, /<WhereItGoes value=\{destination\} isExport=\{showsShippingBill\} locked=\{isLocked\}/);
+  assert.match(createBody(), /\.\.\.toDestinationPayload\(destination, showsShippingBill\)/);
+  assert.match(draftUpdateBody(), /\.\.\.toDestinationPayload\(destination, showsShippingBill\)/);
+  assert.doesNotMatch(issuedUpdateBody(), /destination/i);
+  assert.match(source, /currentSnapshot = \{[^}]*\.\.\.destination/s);
+});

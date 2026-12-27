@@ -222,7 +222,9 @@ DRAFT_MODELS = [
     (SalesInvoiceUpdateIn, "client_sales_invoices", {
         "supply_state_code",
         # Whether the sale went through an e-commerce operator, and the number beside it: a draft marked by mistake is un-marked (POST-B-094).
-        "ecommerce_supply", "ecommerce_gstin"}),
+        "ecommerce_supply", "ecommerce_gstin",
+        # Where the goods go: an address or a country put on a draft by mistake comes off it (POST-A-920).
+        "delivery_address", "destination_country"}),
 ]
 
 

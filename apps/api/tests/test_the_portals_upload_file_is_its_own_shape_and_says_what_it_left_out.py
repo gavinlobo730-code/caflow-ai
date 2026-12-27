@@ -149,10 +149,12 @@ def test_a_cess_goes_in_its_own_two_parts_and_they_add_up():
 def test_an_export_is_written_with_the_portals_codes_for_abroad():
     abroad = _party(name="Overseas Inc", gstin=None, address="1 Main Street", place="Austin", pincode="73301", state_code="96")
     entry = rule.entry(_sale(supply_type="EXPWP", party=abroad, place_of_supply="96", shipping_bill_no="1234567", shipping_bill_date="2027-01-11",
-                             port_code="innsa1", currency="USD"), TODAY)
+                             port_code="innsa1", currency="USD", destination_country="US"), TODAY)
     assert _wrong(entry) == []
     assert (entry["BuyerDtls"]["Gstin"], entry["BuyerDtls"]["Pin"], entry["BuyerDtls"]["Stcd"], entry["BuyerDtls"]["Pos"]) == ("URP", 999999, "96", "96")
     assert entry["ExpDtls"]["Port"] == "INNSA1" and entry["ExpDtls"]["ShipBDt"] == "11/01/2027" and entry["ExpDtls"]["ForCur"] == "USD"
+    assert entry["ExpDtls"]["CntCode"] == "US"   # the country of destination (POST-A-920); null where none is recorded
+    assert rule.entry(_sale(supply_type="EXPWP", party=abroad, place_of_supply="96", currency="USD"), TODAY)["ExpDtls"]["CntCode"] is None
 
 
 def test_a_note_names_the_invoice_it_is_against():

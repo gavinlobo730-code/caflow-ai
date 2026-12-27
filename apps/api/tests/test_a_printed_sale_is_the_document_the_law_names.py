@@ -93,7 +93,7 @@ def test_a_client_with_no_gstin_issues_no_tax_invoice():
 def test_an_export_and_a_supply_to_an_sez_carry_the_endorsement(over, words, names_the_country):
     text = re.sub(r"\s+", " ", _pdf_text(build_sales_invoice_pdf(_invoice(**over), CLIENT, CUSTOMER)))
     assert "TAX INVOICE" in text and words in text
-    assert ("country of destination" in text) is names_the_country
+    assert ("Country of destination" in text) is names_the_country
 
 
 def test_a_deemed_export_and_a_reverse_charge_sale_carry_none():
