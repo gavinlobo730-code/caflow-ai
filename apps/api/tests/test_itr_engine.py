@@ -544,7 +544,9 @@ class TestDisallowances:
             use_new_regime=True,
         ))
         base = engine.compute(req(business_income_paise=7_77_777_00, use_new_regime=True))
-        assert r.taxable_income_paise - base.taxable_income_paise == 1_23_456_00
+        # The income BEFORE the total is taken to the nearest ten rupees (s.288A): the add-back itself is exact.
+        exact = [x.taxable_income_paise - x.total_income_rounding_paise for x in (r, base)]
+        assert exact[0] - exact[1] == 1_23_456_00
 
     def test_a_disallowance_is_disclosed_in_the_warnings(self):
         r = engine.compute(req(

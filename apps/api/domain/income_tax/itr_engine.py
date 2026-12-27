@@ -38,6 +38,7 @@ from domain.income_tax.minimum_tax import (
     MatCreditBroughtForward, apply_minimum_tax, compute_amt, compute_mat, set_off_brought_forward_mat_credit)
 from domain.income_tax.chapter_vi_a import (
     ChapterVIAClaims, add_section_80gg, compute as compute_chapter_vi_a)
+from domain.income_tax.rounding import nearest_ten_rupees
 from domain.money_sentence import rupee_whole_text
 
 
@@ -633,7 +634,9 @@ class ITRComputeResult:
     current_year_set_off: list = field(default_factory=list)
     gross_total_income_paise: int = 0
     total_deductions_paise: int = 0
+    #: The TOTAL INCOME, to the nearest ten rupees (s.288A; s.516 of the 2025 Act; `domain/income_tax/rounding`), and what the rounding added or took away.
     taxable_income_paise: int = 0
+    total_income_rounding_paise: int = 0
 
     # Deduction breakdown
     deduction_80c_paise: int = 0
@@ -708,7 +711,8 @@ class ITRComputeResult:
 
     # Payable
     tds_and_advance_paise: int = 0
-    net_payable_paise: int = 0  # negative = refund
+    net_payable_paise: int = 0  # negative = refund; to the nearest ten rupees (s.288B; s.516 of the 2025 Act)
+    net_payable_rounding_paise: int = 0
 
     # Entity assessees (firm / LLP / domestic company). Empty or zero on the
     # individual path, which is why they are separate fields rather than
@@ -764,6 +768,19 @@ def _state_deductions(req: "ITRComputeRequest", result: "ITRComputeResult", dedu
             f"Section 58(4) of the Income-tax Act 2025 says no deduction allowable under the Act is allowed against a presumptive income. "
             f"{rupee_whole_text(result.total_deductions_paise)} of deductions is taken here from the gross total income, as before. "
             "Whether section 58(4) reaches those deductions is not settled by any text read: decide it before filing.")
+
+
+def _state_total_income(result: "ITRComputeResult", computed_paise: int) -> int:
+    """The total income to the nearest ten rupees (s.288A of the 1961 Act; s.516 of the 2025 Act), stated on the result and returned."""
+    result.taxable_income_paise = nearest_ten_rupees(computed_paise)
+    result.total_income_rounding_paise = result.taxable_income_paise - computed_paise
+    return result.taxable_income_paise
+
+
+def _state_net_payable(result: "ITRComputeResult", computed_paise: int) -> None:
+    """What is left to pay, or the refund, to the nearest ten rupees (s.288B of the 1961 Act; s.516 of the 2025 Act)."""
+    result.net_payable_paise = nearest_ten_rupees(computed_paise)
+    result.net_payable_rounding_paise = result.net_payable_paise - computed_paise
 
 
 def _stamp_rate_provenance(result, requested_fy: str, rates) -> None:
@@ -1156,8 +1173,10 @@ class ITREngine:
         # `head_reliefs + deductions` is what the single accumulator used to
         # hold, so this line computes exactly what it computed before.
         ordinary_taxable = max(0, ordinary_income - head_reliefs - deductions)
-        taxable_income = ordinary_taxable + stcg + ltcg + ltcg_other
-        result.taxable_income_paise = taxable_income
+        # The TOTAL is rounded (s.288A) and is the total income for every test below; the gains keep their own figures, so the
+        # rounding falls on "the total income as reduced by such capital gains", which is what the slabs are applied to.
+        taxable_income = _state_total_income(result, ordinary_taxable + stcg + ltcg + ltcg_other)
+        ordinary_taxable = max(0, taxable_income - stcg - ltcg - ltcg_other)
 
         # 5. Tax computation (ordinary/slab income only)
         slabs = self._slabs_for(rates, req.use_new_regime, req.is_senior_citizen, req.is_very_senior_citizen)
@@ -1258,7 +1277,7 @@ class ITREngine:
 
         # 9. Net payable / refund
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        result.net_payable_paise = result.total_tax_paise - result.tds_and_advance_paise
+        _state_net_payable(result, result.total_tax_paise - result.tds_and_advance_paise)
 
         # 10. Warnings
         if req.use_new_regime and (req.s80c.total_paise() > 0 or req.nps_80ccd1b_paise > 0):
@@ -1649,8 +1668,7 @@ class ITREngine:
             result.warnings.extend(warnings_80g)
         _state_deductions(req, result, deductions)
 
-        total_income = max(0, gti - deductions)
-        result.taxable_income_paise = total_income
+        total_income = _state_total_income(result, max(0, gti - deductions))
 
         # ── The charge ─────────────────────────────────────────────────────
         entity = compute_entity_tax(
@@ -1734,8 +1752,7 @@ class ITREngine:
 
         # ── Paid, and left to pay ──────────────────────────────────────────
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        result.net_payable_paise = (result.total_tax_paise - result.mat_credit_set_off_paise
-                                    - result.tds_and_advance_paise)
+        _state_net_payable(result, result.total_tax_paise - result.mat_credit_set_off_paise - result.tds_and_advance_paise)
         return result
 
     @staticmethod

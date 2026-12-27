@@ -373,14 +373,14 @@ def test_the_tax_on_a_salary_is_the_circulars(fy, words, age, salary, eighty_c, 
 @pytest.mark.parametrize("fy", _OLD_REGIME_YEARS)
 def test_the_circulars_salary_with_rent_allowance_and_a_home_loan(fy):
     """Example 4 (Delhi: Rs 89,000 of rent allowance is exempt, Rs 15,288 to pay, "Rounded off to 15290") and Example 9 (a home of one's own:
-    interest stops at Rs 2,00,000, section 80C at Rs 1,50,000, and the rebate takes the whole Rs 4,030). The last step of Example 4, the
-    Rs 10 the amount payable is rounded to (section 288B), is not taken by the engine: POST-A-928."""
+    interest stops at Rs 2,00,000, section 80C at Rs 1,50,000, and the rebate takes the whole Rs 4,030). The last step of Example 4 is
+    section 288B: the sum payable to the nearest Rs 10."""
     published(CIRCULAR_24, "5 Total Income 5,11,000 Tax payable 14700", "Total Income Tax payable 15288 Rounded off to 15290",
               "Interest on HDFC Loan (upto Rs. 2,00,000) 2,00,000 (-) 2,00,000", "Tax payable 4,030 Less : Rebate u/s 87A 4,030")
     # The example's own sum of the salary, 7,40,000, is 50,000 more than its three parts; the figure it goes on with is used here.
     four = _salary_tax(fy, 7_40_000, 90_000, hra=HRADetails(5_50_000 * RS, 1_40_000 * RS, 1_44_000 * RS, is_metro=True))
     assert (four.taxable_income_paise, four.tax_before_cess_paise, four.cess_paise) == (5_11_000 * RS, 14_700 * RS, 588 * RS)
-    assert four.total_tax_paise == 15_288 * RS
+    assert (four.total_tax_paise, four.net_payable_paise) == (15_288 * RS, 15_290 * RS)
     nine = _salary_tax(fy, 7_30_600, 1_77_900, home_loan_interest_24b_paise=2_05_000 * RS)
     assert (nine.taxable_income_paise, nine.rebate_87a_paise, nine.total_tax_paise) == (3_30_600 * RS, 4_030 * RS, 0)
 

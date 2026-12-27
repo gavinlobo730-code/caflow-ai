@@ -14,7 +14,7 @@ import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
 import { formatWhole } from "@/lib/money/format";
-import { ChapterViaLines, type ChapterViaDeductions } from "@/components/tax/ChapterViaLines";
+import { ChapterViaLines, RoundedNote, type ChapterViaDeductions } from "@/components/tax/ChapterViaLines";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
 import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
@@ -128,9 +128,9 @@ interface Disallowance {
 }
 
 interface ComputeResult {
-  income: { taxable_income_paise: number };
+  income: { taxable_income_paise: number; rounding_note?: string };
   tax: { total_tax_paise: number; rebate_87a_paise: number; surcharge_paise?: number; surcharge_basis?: string };
-  payable: { net_payable_paise: number; is_refund: boolean };
+  payable: { net_payable_paise: number; is_refund: boolean; rounding_note?: string };
   warnings: string[];
   validation_errors?: string[];
   /** Where each loss went: the year's own (s.71), then the ones brought forward (IT-10, POST-A-074). */
@@ -2006,7 +2006,7 @@ export default function TaxComputationPage() {
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <p className="text-ps-hint">Taxable Income</p>
-                    <p className="font-medium">{paise(computeResult.income?.taxable_income_paise ?? 0)}</p>
+                    <p className="font-medium">{paise(computeResult.income?.taxable_income_paise ?? 0)}<RoundedNote text={computeResult.income?.rounding_note} /></p>
                   </div>
                   <div>
                     <p className="text-ps-hint">Tax Liability</p>
@@ -2049,7 +2049,7 @@ export default function TaxComputationPage() {
                   <div>
                     <p className="text-ps-hint">{computeResult.payable?.is_refund ? REFUND_LABEL : PAYABLE_LABEL}</p>
                     <p className={`font-medium ${computeResult.payable?.is_refund ? "text-state-ready" : "text-state-problem"}`}>
-                      {paise(Math.abs(computeResult.payable?.net_payable_paise ?? 0))}
+                      {paise(Math.abs(computeResult.payable?.net_payable_paise ?? 0))}<RoundedNote text={computeResult.payable?.rounding_note} />
                     </p>
                   </div>
                 </div>
