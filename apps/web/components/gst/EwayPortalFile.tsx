@@ -7,7 +7,7 @@
  * PREPARE-ONLY: the CA loads the file on the portal. Nothing is sent from here, and a number is recorded on its invoice or challan as it always was.
  * # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type EwayPortalFiles, type EwayVehicleChange } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -29,14 +29,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function EwayPortalFile({ clientId, drafts, numbered }: { clientId: string; drafts: string[]; numbered: string[] }) {
   const { can, resolved } = usePermissions();
-  const [made, setMade] = useState<EwayPortalFiles | null>(null);
+  const [answer, setAnswer] = useState<{ asked: string; made: EwayPortalFiles | null; error: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
 
-  // An answer is about the bills it was asked for: ticking another makes it stale, so it goes.
+  // An answer is about the bills it was asked for, and is shown only beside them: ticking another hides it at once, and one that arrives after the ticks
+  // have moved is never shown beside the new ones.
   const asked = [...drafts, ...numbered].sort().join(",");
-  useEffect(() => { setMade(null); setError(null); }, [asked]);
+  const { made = null, error = null } = answer?.asked === asked ? answer : {};
 
   if (!can("gst", "compute")) {
     return resolved
@@ -44,18 +44,19 @@ export function EwayPortalFile({ clientId, drafts, numbered }: { clientId: strin
       : null;
   }
 
+  const forgetTheRefusal = () => setAnswer((a) => a && { ...a, error: null });
+
   async function ask(send: () => ReturnType<typeof api.ewayBill.uploadFile>) {
     setBusy(true);
-    setError(null);
+    setAnswer(null);
     try {
       const res = await send();
       const got = res.success ? objectWithLists<EwayPortalFiles>(res.data, "documents", "files") : null;
       if (!got) throw new Error(res.error ?? "The file could not be made.");
-      setMade(got);
+      setAnswer({ asked, made: got, error: null });
       setMoving(false);
     } catch (e) {
-      setMade(null);
-      setError(e instanceof Error ? e.message : "The file could not be made.");
+      setAnswer({ asked, made: null, error: e instanceof Error ? e.message : "The file could not be made." });
     } finally {
       setBusy(false);
     }
@@ -68,7 +69,7 @@ export function EwayPortalFile({ clientId, drafts, numbered }: { clientId: strin
         <Button variant="plain" size="none" disabled={busy || drafts.length === 0} onClick={() => ask(() => api.ewayBill.uploadFile(clientId, drafts))} className={primary}>
           Make the upload file
         </Button>
-        <Button variant="plain" size="none" disabled={busy || numbered.length === 0} onClick={() => { setError(null); setMoving(true); }} className={plain}>
+        <Button variant="plain" size="none" disabled={busy || numbered.length === 0} onClick={() => { forgetTheRefusal(); setMoving(true); }} className={plain}>
           Change the vehicle
         </Button>
         <p className="min-w-0 flex-1 basis-64 text-xs text-ps-label">
@@ -84,7 +85,7 @@ export function EwayPortalFile({ clientId, drafts, numbered }: { clientId: strin
         )} />
       )}
       {moving && (
-        <VehicleModal busy={busy} bills={numbered.length} error={error} onClose={() => { setMoving(false); setError(null); }}
+        <VehicleModal busy={busy} bills={numbered.length} error={error} onClose={() => { setMoving(false); forgetTheRefusal(); }}
           onSubmit={(change) => ask(() => api.ewayBill.vehicleFile(clientId, numbered, change))} />
       )}
     </div>
