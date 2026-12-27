@@ -82,6 +82,8 @@ class _Acct:
     }
 
     def __call__(self, db, firm_id, client_id, pattern, system_key=None):
+        if pattern not in self.NAMES:
+            raise ValueError(f"Required account not found: {pattern}.")          # as the kernel's own answers a chart without it
         return self.NAMES[pattern]
 
 

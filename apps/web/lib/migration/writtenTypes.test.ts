@@ -3,8 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { WRITTEN_ITEM_TYPES, WRITTEN_IMPORT_TYPES, writtenInWords, kindInWords, migrationSubtitle } from "./writtenTypes.ts";
 
-test("the written types are the parties, what they owed, the other ledgers with theirs, the stock and the vouchers", () => {
-  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor", "party_balance", "unpaid_bill", "ledger", "opening_balance", "stock_item", "journal"]);
+test("the written types are the parties, what they owed, the other ledgers with theirs, the stock, the vouchers and the year's documents", () => {
+  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor", "party_balance", "unpaid_bill", "ledger", "opening_balance", "stock_item", "journal", "sales_invoice",
+    "purchase_bill"]);
   assert.deepEqual([...WRITTEN_IMPORT_TYPES], WRITTEN_ITEM_TYPES.map(t => `${t}s`));
 });
 
@@ -15,7 +16,7 @@ test("a kind whose own name would mislead has words of its own, in either spelli
   assert.equal(kindInWords("some_new_kind"), "some new kind");
 });
 
-test("the words name exactly the written kinds and nothing else", () => {
+test("the words name exactly the kinds a new job starts with", () => {
   assert.equal(writtenInWords(), "customers, vendors, customer and vendor opening balances, unpaid bills, other ledgers, other ledgers' opening balances, "
     + "stock items with their opening stock and vouchers");
 });
@@ -23,6 +24,6 @@ test("the words name exactly the written kinds and nothing else", () => {
 test("the subtitle says what comes in, and that a voucher goes on no return", () => {
   const s = migrationSubtitle();
   assert.match(s, /stock items with their opening stock and vouchers from Tally/);
-  assert.match(s, /goes on no return prepared here/);
+  assert.match(s, /goes on no return prepared here, unless you bring in the year's sales and purchases as invoices and bills/);
   assert.doesNotMatch(s, /Masters, Ledgers, Journals, Balances|not written/);
 });

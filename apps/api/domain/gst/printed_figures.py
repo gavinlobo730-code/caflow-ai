@@ -48,6 +48,33 @@ def _heads_in_words(totals: dict[str, int]) -> str:
     return " and ".join([", ".join(said[:-1]), said[-1]] if len(said) > 1 else said) or "no tax"
 
 
+def added_up(lines: list[dict]) -> tuple[int, int, int, int, int]:
+    """(value, CGST, SGST, IGST, cess) over these lines."""
+    value, cgst, sgst, igst, cess = (sum(int(ln[c]) for ln in lines) for c in ("taxable_amount_paise", *(column for column, _name in HEADS)))
+    return value, cgst, sgst, igst, cess
+
+
+def line_total(line: dict) -> int:
+    return int(line["taxable_amount_paise"]) + sum(int(line[column]) for column, _name in HEADS)
+
+
+def on_an_invoice(lines: list[dict], printed: Optional[dict], *, may_differ: bool = False) -> bool:
+    """Put the tax an invoice was issued with on its lines, in place: whether it was. For one issued outside this product, and for a draft of one that is
+    edited (`may_differ`): lines that no longer come within a rupee of it are other lines, and are left at our own working."""
+    said = Printed(**{column: int(value) for column, _name in HEADS if (value := (printed or {}).get(column)) is not None})
+    if not said.says_tax:
+        return False
+    try:
+        tax_as_printed(lines, said, paper="the invoice")
+    except NotRounding:
+        if may_differ:
+            return False
+        raise
+    for line in lines:
+        line["line_total_paise"] = line_total(line)
+    return True
+
+
 def tax_as_printed(lines: list[dict], printed: Printed, *, paper: str = "the supplier's bill") -> None:
     """Put the paper's tax on the lines, in place. Each head the paper gives differs from the lines' by less than a rupee, or `NotRounding`."""
     ours = {column: sum(int(ln.get(column) or 0) for ln in lines) for column, _name in HEADS}

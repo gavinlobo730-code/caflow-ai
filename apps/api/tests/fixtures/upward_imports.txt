@@ -38,6 +38,8 @@ a router must not import another router | routers.service_catalogue | routers.pu
 a router must not import another router | routers.service_catalogue | routers.purchase_credit_notes | 1
 a router must not import another router | routers.service_catalogue | routers.sales_debit_notes | 1
 a router must not import another router | routers.service_catalogue | routers.sales_invoices | 1
+a router must not import another router | routers.tally_migration | routers.purchase_bills | 1
+a router must not import another router | routers.tally_migration | routers.sales_invoices | 1
 a router must not import another router | routers.tds_workspace | routers.vendors | 1
 a router must not import another router | routers.year_end_adjustments | routers.year_end | 1
 a router must not import another router | routers.year_end_checklist | routers.year_end | 1

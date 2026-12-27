@@ -20,6 +20,7 @@ from typing import Callable, Optional
 
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
+from domain.tally import documents
 
 #: Tally's own types that move accounts -> the kind of entry this product's ledger knows. A note is a journal here, as the product's own notes are.
 ACCOUNTED = {"contra": "Contra", "credit note": "Credit Note", "debit note": "Debit Note", "journal": "Journal", "payment": "Payment", "payroll": "Payroll",
@@ -62,6 +63,11 @@ class Vouchers:
     unread: list[str] = field(default_factory=list)
     #: Its two sides do not agree in the file, each named with the difference. No entry can be made of it.
     unbalanced: list[str] = field(default_factory=list)
+    #: The sales and purchases of the year made ready as invoices and bills, taken out of `taken` (`documents.make_ready`).
+    invoices: list[dict] = field(default_factory=list)
+    bills: list[dict] = field(default_factory=list)
+    #: Why others cannot be -> which they are, each named. One is not brought in as an entry instead.
+    not_documents: dict[str, list[str]] = field(default_factory=dict)
 
     def count(self, why: str) -> None:
         self.left_out[why] = self.left_out.get(why, 0) + 1
@@ -81,6 +87,9 @@ def _line(name: str, credit_paise: int, entry: Optional[ET.Element], paise: Call
               "credit_period": _text(b, "BILLCREDITPERIOD")} for b in (entry.findall("BILLALLOCATIONS.LIST") if entry is not None else []) if _text(b, "BILLTYPE")]
     if bills:
         line["bills"] = bills
+    moved = next((b for b in (entry.findall("BANKALLOCATIONS.LIST") if entry is not None else []) if _text(b, "TRANSACTIONTYPE")), None)
+    if moved is not None:
+        line["instrument"] = {"how": _text(moved, "TRANSACTIONTYPE"), "number": _text(moved, "INSTRUMENTNUMBER")}
     return line
 
 
@@ -111,7 +120,7 @@ def known_as(kind: str, number: str, on: Optional[str]) -> str:
     return " ".join(p for p in (kind or "Voucher", number, f"of {day_text(on)}" if on else "") if p)
 
 
-def take(node: ET.Element, on: Optional[str], paise: Callable[[str], int], out: Vouchers) -> None:
+def take(node: ET.Element, on: Optional[str], paise: Callable[[str], int], day: Callable[[str], Optional[str]], out: Vouchers) -> None:
     """One voucher, held with its type as the file names it: which of Tally's own it is under is judged once the whole file is read (`settle`)."""
     kind, number = _text(node, "VOUCHERTYPENAME") or (node.get("VCHTYPE") or "").strip(), _text(node, "VOUCHERNUMBER")
     if any(_said_yes(node, tag) for tag in ("ISCANCELLED", "ISDELETED", "ISVOID")):
@@ -126,6 +135,8 @@ def take(node: ET.Element, on: Optional[str], paise: Callable[[str], int], out: 
         "tally_id": _text(node, "GUID") or (node.get("REMOTEID") or "").strip() or known_as(kind, number, on), "name": known_as(kind, number, on),
         "voucher_number": number, "voucher_type": kind, "date": on, "narration": _text(node, "NARRATION"), "reference": _text(node, "REFERENCE"),
         "lines": lines, "moves_stock": any(node.find(tag) is not None for tag in STOCK_LINES), "_holds_money": any((a.text or "").strip() for a in node.iter("AMOUNT")),
+        # What an invoice or a bill needs of it, kept only where it turns out to be a sale or a purchase (POST-B-175).
+        "document": documents.held_by(node, paise, day),
     })
 
 
@@ -152,4 +163,6 @@ def settle(out: Vouchers, types: dict[str, str], *, today: str, year: Optional[t
         elif apart:
             out.unbalanced.append(f"{name} ({rupee_text(abs(apart))} more in {'debits' if apart > 0 else 'credits'})")
         else:
+            if base not in (documents.SALES, documents.PURCHASE):
+                voucher.pop("document")
             out.taken.append({**voucher, "base_type": base})

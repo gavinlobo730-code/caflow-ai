@@ -63,7 +63,7 @@ def chart(db: Any, firm_id: str, client_id: str) -> list[dict]:
     """Every account this client sees, its own and the firm-level ones. Read with the API's own client: the caller's right to the client is asserted
     by the route, and an account they could not see would be proposed again and refused by the database."""
     return fetch_all(lambda: privileged_for(db).table("chart_of_accounts")
-                     .select("id, account_name, account_code, account_type, system_account_key, client_id, is_active").eq("firm_id", firm_id)
+                     .select("id, account_name, account_code, account_type, account_subtype, system_account_key, client_id, is_active").eq("firm_id", firm_id)
                      .or_(f"client_id.eq.{client_id},client_id.is.null"), label="tally_ledgers.chart")
 
 

@@ -23,7 +23,7 @@ from domain.sales import inclusive_price
 from domain.sales import credit_limit
 from domain.accounting import journal_figures, journal_source as JS, opening_documents
 from domain.inventory import stock_effect as stock_effects
-from domain.gst import cess_in_force, compensation_cess
+from domain.gst import cess_in_force, compensation_cess, printed_figures
 from core.authz import assert_client_access, filter_by_client
 from core.db_provider import privileged_for
 from core.permissions import rbac
@@ -49,7 +49,7 @@ from core.query_day import query_day
 from domain.gst import invoice_series
 from services import sales_numbering_service
 from services.line_item_ownership import assert_items_are_the_clients
-from domain.money_sentence import rupee_whole_text
+from domain.money_sentence import rupee_text, rupee_whole_text
 from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -753,6 +753,24 @@ def _refuse_a_contradiction(row: dict) -> None:
         raise HTTPException(status_code=422, detail=said)
 
 
+def _the_tax_it_was_issued_with(lines: list[dict], data: dict) -> bool:
+    """An invoice issued outside this product (POST-B-175) carries the tax it charged, where that is within a rupee of what the lines work out to."""
+    if data.get("printed") and (data.get("currency") or "INR").upper() != "INR":
+        raise HTTPException(status_code=422, detail="The tax an invoice was issued with can be given only for an invoice in rupees.")
+    try:
+        return printed_figures.on_an_invoice(lines, data.get("printed"))
+    except printed_figures.NotRounding as why:
+        raise HTTPException(status_code=422, detail=str(why)) from why
+
+
+def _is_the_total_it_was_issued_for(data: dict, total_paise: int) -> None:
+    there = (data.get("printed") or {}).get("total_paise")
+    if there is not None and int(there) != total_paise:
+        raise HTTPException(status_code=422, detail=(
+            f"This invoice comes to {rupee_text(total_paise)} here and was issued for {rupee_text(int(there))}. What it was rounded by, or a line, is "
+            f"not the same."))
+
+
 def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
     """Shared invoice-creation logic used by both create_invoice and the bulk
     import endpoint below — extracted verbatim (no behavior change for a
@@ -966,14 +984,6 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
 
     # Compute lines — use Decimal for quantity × rate_paise, cast to int immediately
     computed_lines: list[dict] = []
-    total_taxable_paise = 0
-    total_cgst_paise    = 0
-    total_sgst_paise = total_igst_paise = 0   # (one statement, so this function stays within its statement baseline)
-    # GST (Compensation to States) Act 2017 s.8 — its own head, kept apart from
-    # the three above all the way through, because s.11(2)'s proviso ring-fences
-    # its credit ("shall be utilised only towards payment of cess") and
-    # gstr3b_computer's s.49(5) set-off ladder must never see it.
-    total_cess_paise    = 0
 
     # ── §15(3)(a): THE DISCOUNT COMES OFF BEFORE THE TAX ────────────────────
     # "The value of the supply shall not include any discount which is given
@@ -1000,8 +1010,6 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    total_discount_paise = 0
-
     for ln, _d in zip(lines_data, _discounts, strict=False):
         qty        = ln.get("quantity", 1)
         rate_paise = int(ln.get("rate_paise", 0))
@@ -1015,7 +1023,6 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         # journal, GSTR-1, the ledgers and the ageing all already mean by it.
         discount_paise = int(_d["discount_paise"])
         taxable_paise = int(_d["taxable_paise"])
-        total_discount_paise += discount_paise
 
         cgst_paise, sgst_paise, igst_paise = _compute_line_gst(
             taxable_paise, gst_rate_bps, is_interstate
@@ -1031,12 +1038,6 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             cess_specific_paise_per_unit=int(ln.get("cess_specific_paise_per_unit") or 0),
         )
         cess_paise = _cess.cess_paise
-
-        total_taxable_paise += taxable_paise
-        total_cgst_paise    += cgst_paise
-        total_sgst_paise    += sgst_paise
-        total_igst_paise    += igst_paise
-        total_cess_paise    += cess_paise
 
         computed_lines.append({
             "description":    ln.get("description", ""),
@@ -1083,6 +1084,13 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "charge_kind": ln.get("charge_kind"),     # freight, packing or insurance with the supply (POST-B-199)
         })
 
+    # The tax of an invoice already issued elsewhere is the tax it was issued with (POST-B-175), put on the lines before they are added up.
+    tax_as_printed = _the_tax_it_was_issued_with(computed_lines, data)
+    # The cess (GST (Compensation to States) Act 2017 s.8) is its own head, kept apart from the three all the way through, because s.11(2)'s proviso
+    # ring-fences its credit ("shall be utilised only towards payment of cess") and gstr3b_computer's s.49(5) set-off ladder must never see it.
+    total_taxable_paise, total_cgst_paise, total_sgst_paise, total_igst_paise, total_cess_paise = printed_figures.added_up(computed_lines)
+    total_discount_paise = sum(ln["discount_paise"] for ln in computed_lines)
+
     # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
     income_ledger.put_on(
         None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,  # type: ignore[possibly-undefined]
@@ -1125,6 +1133,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     total_igst_paise    = base_igst
     total_cess_paise    = base_cess
     total_paise         = base_total + round_off_paise
+    _is_the_total_it_was_issued_for(data, total_paise)
     if total_paise <= 0:
         raise HTTPException(status_code=422, detail="Invoice total must be positive.")
 
@@ -1225,7 +1234,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "cess_paise":            total_cess_paise,
             "total_paise":           total_paise,
             "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
-            "round_off_paise":       round_off_paise,
+            "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
             "round_off_enabled":     round_off_enabled,
             "paid_paise":            0,
             "status":                "draft",
@@ -1312,7 +1321,10 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         "cess_paise":            total_cess_paise,
         "total_paise":           total_paise,
         "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
-        "round_off_paise":       round_off_paise,
+        "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
+        # The id it had in the books it is imported from (POST-B-175). No request carries one, nor `printed`.
+        "source_key":            data.get("source_key"),
+        "source_bills":          data.get("source_bills"),
         "round_off_enabled":     round_off_enabled,
         "paid_paise":            0,
         "status":                "draft",
@@ -2074,11 +2086,6 @@ def update_invoice(
             dc = document_currency_from_row(db, inv)
 
             computed_lines = []
-            total_taxable = 0
-            total_cgst    = 0
-            total_sgst    = 0
-            total_igst = total_cess = 0   # (one statement, so this function stays within its statement baseline)
-            total_discount = 0
 
             # §15(3)(a), identically to the create path and through the same
             # module — two implementations of a value-of-supply rule is how an
@@ -2124,13 +2131,6 @@ def update_invoice(
                 )
                 cess = _cess.cess_paise
 
-                total_discount += line_discount
-                total_taxable += taxable
-                total_cgst    += cgst
-                total_sgst    += sgst
-                total_igst    += igst
-                total_cess    += cess
-
                 computed_lines.append({
                     # FK column per migration 050 is sales_invoice_id (not invoice_id)
                     "sales_invoice_id":     invoice_id,
@@ -2163,6 +2163,10 @@ def update_invoice(
                     "charge_kind": ln.get("charge_kind"),
                 })
 
+            # An invoice issued elsewhere keeps the tax it was issued with while its lines still come to it (POST-B-175).
+            data["tax_as_printed"] = printed_figures.on_an_invoice(computed_lines, inv if inv.get("tax_as_printed") else None, may_differ=True)
+            total_taxable, total_cgst, total_sgst, total_igst, total_cess = printed_figures.added_up(computed_lines)
+            total_discount = sum(ln["discount_paise"] for ln in computed_lines)
             # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile
             # (POST-A-332): a delete and then an insert, two requests, left an issued invoice with no lines.
             income_ledger.put_on(db, current_user.get("firm_id") or "", inv.get("client_id") or "", computed_lines, data["lines"])

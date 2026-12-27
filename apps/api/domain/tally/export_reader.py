@@ -32,7 +32,8 @@ from typing import Iterator, Optional
 
 from core.ist_clock import ist_today
 from domain.money_sentence import rupee_text
-from domain.tally import ledger_groups, vouchers
+from domain.spreadsheet_cells import fold_name
+from domain.tally import documents, ledger_groups, vouchers
 from domain.tally.ledger_groups import Group
 from domain.tally.vouchers import Vouchers
 
@@ -314,6 +315,8 @@ class TallyExport:
     vouchers: Vouchers = field(default_factory=Vouchers)
     #: Each voucher type the file defines -> the type of Tally's own it is, or the one it is under. A day book read later needs it.
     voucher_types: dict[str, str] = field(default_factory=dict)
+    #: Each tax ledger the file defines -> the tax it holds (`documents.tax_head`). A day book does not say it, so it is kept for one read later.
+    tax_ledgers: dict[str, str] = field(default_factory=dict)
     #: What each customer or supplier owed or was owed when the books began: a customer's debit and a supplier's credit are positive.
     party_balances: list[dict] = field(default_factory=list)
     #: The bills still unpaid then, each with its own number and date.
@@ -415,8 +418,11 @@ def read(xml_text: str, *, on: Optional[date] = None, voucher_types: Optional[di
             groups[name] = group
         elif node.tag == "LEDGER":
             held.append(_party_or_ledger(node, on))
+            head = documents.tax_head(node)
+            if head:
+                out.tax_ledgers[fold_name(_name(node))] = head
         elif node.tag == "VOUCHER":
-            vouchers.take(node, day(node.findtext("DATE") or ""), paise, out.vouchers)
+            vouchers.take(node, day(node.findtext("DATE") or ""), paise, day, out.vouchers)
         elif node.tag == "VOUCHERTYPE":
             out.voucher_types[_name(node).lower()] = (node.get("RESERVEDNAME") or "").strip() or _text(node, "PARENT")
         elif node.tag == "UNIT":

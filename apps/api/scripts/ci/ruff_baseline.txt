@@ -63,8 +63,8 @@ routers/sales_invoices.py :: C901 :: _create_invoice_core :: 23
 routers/sales_invoices.py :: C901 :: bulk_create_invoices :: 18
 routers/sales_invoices.py :: C901 :: list_invoices :: 17
 routers/sales_invoices.py :: C901 :: update_invoice :: 25
-routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 143
-routers/sales_invoices.py :: PLR0915 :: update_invoice :: 135
+routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 136
+routers/sales_invoices.py :: PLR0915 :: update_invoice :: 127
 routers/search.py :: C901 :: global_search :: 26
 routers/service_catalogue.py :: C901 :: bulk_create_services :: 26
 routers/service_catalogue.py :: C901 :: update_service :: 18

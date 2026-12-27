@@ -69,6 +69,7 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
+_BROUGHT_IN = "migration 946 (POST-B-175): the id and the tax a document brought in from Tally had there, and the ledgers its tax was in"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
@@ -84,6 +85,12 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("tally_migration_jobs", "voucher_types"): "migration 944 (POST-C-154): the voucher types a Tally file defines, for a day book read later",
     ("purchase_bills", "round_off_paise"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
     ("purchase_bills", "tax_as_printed"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
+    ("tally_migration_jobs", "tax_ledgers"): _BROUGHT_IN,
+    ("client_sales_invoices", "tax_as_printed"): _BROUGHT_IN,
+    ("client_sales_invoices", "source_key"): _BROUGHT_IN,
+    ("purchase_bills", "source_key"): _BROUGHT_IN,
+    ("client_sales_invoices", "source_bills"): _BROUGHT_IN,
+    ("purchase_bills", "source_bills"): _BROUGHT_IN,
     ("users", "former_auth_user_id"): "migration 941 (POST-A-939): the sign-in a removed person's row held until they joined another practice",
 }
 
