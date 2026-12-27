@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Iterable, Optional
 
-from domain.fixed_assets import schedule_ii
+from domain.fixed_assets import estimate, schedule_ii
 from domain.money_sentence import rupee_text
 
 
@@ -89,7 +89,9 @@ COLUMNS = (
     "id, asset_code, asset_name, purchase_cost_paise, accumulated_depreciation_paise, "
     "salvage_value_paise, journal_entry_id, acquisition_mode, purchase_bill_id, "
     "is_disposed, asset_category, depreciation_method, wdv_rate_percent, "
-    "useful_life_years, opening_position_date, accumulated_account_id"
+    "useful_life_years, opening_position_date, accumulated_account_id, "
+    # POST-B-214, POST-A-953 (migration 949): whether the row is a part of another asset, and whether its life was revised part way.
+    "component_of, purchase_date, estimate_from, estimate_accumulated_paise"
 )
 
 #: Every `kind` `register_findings` can produce. DECLARED here rather than
@@ -139,6 +141,17 @@ class AccumulatedLedgerFacts:
     belongs_asset_ids: frozenset
 
 
+def _is_the_rate_of_a_revised_life(asset: dict, rate: Decimal, classes) -> bool:
+    """Whether a reducing-balance asset revised part way is on a life Part C gives, at the rate that ends it there from what it stood at then (POST-A-953): the
+    rate for a whole life is not the one that takes what is left to its residual over what is left of it."""
+    start, life = estimate.revised_from(asset), asset.get("useful_life_years")
+    if not start or not life or not asset.get("purchase_date") or not any(c["useful_life_years"] == int(life) for c in classes):
+        return False
+    cost = int(asset.get("purchase_cost_paise") or 0)
+    return rate == estimate.reducing_balance_rate(cost, cost - int(asset["estimate_accumulated_paise"]), int(asset.get("salvage_value_paise") or 0),
+                                                  estimate.months_left(asset["purchase_date"], int(life), start))
+
+
 def schedule_ii_departure(asset: dict) -> Optional[dict]:
     """Whether this asset depreciates on a basis Schedule II does not prescribe.
 
@@ -166,9 +179,12 @@ def schedule_ii_departure(asset: dict) -> Optional[dict]:
     Schedule II gives several lives per category — a CA choosing "Plant and
     Machinery used in manufacture" over the category's first entry has picked
     from the table, not departed from it.
+
+    A COMPONENT DEPARTS FROM NOTHING (POST-B-214). Part C Note 4(a): the life in Part C "is for whole of the asset", and that of a
+    significant part "shall be determined separately", so there is no prescribed life for a part to be set against.
     """
     category = asset.get("asset_category")
-    if category in schedule_ii.NOT_DEPRECIABLE:
+    if category in schedule_ii.NOT_DEPRECIABLE or asset.get("component_of"):
         return None
     classes = schedule_ii.CATEGORIES.get(category or "")
     # A category Schedule II prescribes nothing for cannot be departed FROM.
@@ -191,6 +207,8 @@ def schedule_ii_departure(asset: dict) -> Optional[dict]:
         if stored is None:
             return None
         stored_d = Decimal(str(stored)).quantize(Decimal("0.01"))
+        if _is_the_rate_of_a_revised_life(asset, stored_d, classes):
+            return None
         if any(c["wdv_rate_percent"] is not None
                and c["wdv_rate_percent"] == stored_d for c in classes):
             return None

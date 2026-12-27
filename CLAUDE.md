@@ -291,6 +291,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN ASSET'S PLACE AND KEEPER HAVE A DATED HISTORY, WRITTEN WITH THE ASSET IN ONE STEP, AND A TYPO IS AN EDIT, NOT A MOVEMENT
 - A PHYSICAL COUNT OF A CLIENT'S ASSETS IS A DATED WORKING PAPER WITH A FINDING PER ASSET HELD THAT DAY
 - A CATALOGUE ITEM CAN BE A CAPITAL GOOD, NEVER STOCKED
+- A RECORDED ASSET IS SPLIT INTO PARTS WITHOUT AN ENTRY, AND A REVISED LIFE SPREADS WHAT IS LEFT
 - A QUANTITY HAS THE SAME RULE AND ITS OWN GUARD
 
 ### `docs/design-record/frontend.md` (23 entries): Frontend rules: payload shapes, the browser's second data path, money input, loading and recurring screens
