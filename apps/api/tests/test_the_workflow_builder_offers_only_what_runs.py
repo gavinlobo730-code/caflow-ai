@@ -209,3 +209,45 @@ def test_a_deadline_or_upload_workflow_can_be_saved(client):
         r = client.post("/api/workflows/templates", json={"name": f"On {trigger}", "trigger_type": trigger,
                                                           "trigger_config": {"days_before": 5}, "steps": []})
         assert r.status_code == 200, r.text
+
+
+def test_a_copy_is_paused_is_no_starter_and_carries_what_the_workflow_says(client):
+    client.post("/api/workflows/starters/install")
+    original = next(t for t in client.get("/api/workflows/templates").json()["data"]["templates"] if t["trigger_type"] == "compliance_deadline")
+    original = client.get(f"/api/workflows/templates/{original['id']}").json()["data"]
+    made = client.post(f"/api/workflows/templates/{original['id']}/duplicate")
+    assert made.status_code == 200, made.text
+    copy = client.get(f"/api/workflows/templates/{made.json()['data']['id']}").json()["data"]
+    assert copy["name"] == f"Copy of {original['name']}" and copy["is_active"] is False and not copy.get("starter_key")
+    assert (copy["trigger_type"], copy["trigger_config"], copy["conditions"]) == (original["trigger_type"], original["trigger_config"], original["conditions"])
+    assert [(s["name"], s["config"]) for s in copy["steps"]] == [(s["name"], s["config"]) for s in original["steps"]]
+    assert copy["execution_count"] == 0 and not {s["id"] for s in copy["steps"]} & {s["id"] for s in original["steps"]}
+    assert client.post("/api/workflows/templates/nothing/duplicate").status_code == 404
+    # The firm may still install every starter: a copy did not take one's place.
+    assert client.post("/api/workflows/starters/install").json()["data"]["installed"] == 0
+
+
+def test_a_copys_steps_are_wired_to_the_copies_and_a_branch_keeps_both_its_ways():
+    from domain.workflow import step_links
+    ids = iter(["n1", "n2", "n3"])
+    stored = [
+        {"id": "c", "step_order": 2, "step_type": "action", "name": "No", "config": {}, "next_step_id": None},
+        {"id": "a", "step_order": 0, "step_type": "branch", "name": "Large?", "config": {"x": 1}, "true_branch_step_id": "b", "false_branch_step_id": "c"},
+        {"id": "b", "step_order": 1, "step_type": "action", "name": "Yes", "config": {}, "next_step_id": "gone"}]
+    out = step_links.prepare(step_links.copied(stored, lambda: next(ids)))
+    assert [(s["id"], s["name"], s["next_step_id"], s["true_branch_step_id"], s["false_branch_step_id"]) for s in out] == [
+        ("n1", "Large?", None, "n2", "n3"), ("n2", "Yes", None, None, None), ("n3", "No", None, None, None)]
+
+
+def test_a_new_firm_starts_with_the_starters_paused_and_a_failure_does_not_stop_the_sign_up(monkeypatch):
+    """`create_firm` calls the one installer; a sign-up whose starters fail is still a sign-up."""
+    from routers import onboarding
+    tree = ast.parse(pathlib.Path(onboarding.__file__).read_text(encoding="utf-8"))
+    create = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "create_firm")
+    guarded = [t for t in ast.walk(create) if isinstance(t, ast.Try) and "workflow_starters.install" in ast.unparse(t)]
+    assert len(guarded) == 1 and guarded[0].handlers, "the starters are not installed at sign-up, or a failure there would stop it"
+    from repositories import workflow_repository as wr
+    monkeypatch.setattr(wr, "MOCK_TEMPLATES", [])
+    monkeypatch.setattr(wr, "MOCK_STEPS", [])
+    installed = starters.install("firm-new", "u-1")
+    assert len(installed) == 6 and not any(t["is_active"] for t in installed) and starters.install("firm-new", "u-1") == []

@@ -1128,6 +1128,8 @@ EXEMPT: dict[str, str] = {
         "same table: archiving a firm-level definition (POST-A-200).",
     "/api/workflows/templates/{template_id}/restore":
         "same table: restoring a firm-level definition (POST-A-200).",
+    "/api/workflows/templates/{template_id}/duplicate":
+        "same table: a copy of a firm-level definition, in the same firm (POST-A-200).",
     "/api/workflows/builder-options":
         "what the workflow builder may offer, and which of the six starter definitions the firm has installed: "
         "workflow_templates rows with firm_id and no client (POST-A-200).",

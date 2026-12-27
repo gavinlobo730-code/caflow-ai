@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  Play, Pause, CheckCircle2, Search, Zap, RefreshCw, Activity, Plus, Pencil, Archive, RotateCcw,
+  Play, Pause, CheckCircle2, Search, Zap, RefreshCw, Activity, Plus, Pencil, Archive, RotateCcw, Copy,
 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -225,6 +225,18 @@ export default function WorkflowsPage() {
       await load();
     } catch (e) {
       setToggleError(e instanceof Error ? e.message : "The workflow could not be changed. Please try again.");
+    }
+  };
+
+  const duplicate = async (template: WorkflowTemplate) => {
+    setToggleError(null);
+    try {
+      const res = await api.workflowEngine.duplicateTemplate(template.id);
+      if (res?.success === false || !res?.data) throw new Error(res?.error || "The workflow could not be copied.");
+      setNotice(`"${res.data.name}" added, paused. Edit it, then switch it on.`);
+      await load();
+    } catch (e) {
+      setToggleError(e instanceof Error ? e.message : "The workflow could not be copied. Please try again.");
     }
   };
 
@@ -457,6 +469,10 @@ export default function WorkflowsPage() {
                                 <Pencil size={11} /> Edit
                               </Button>
                             )}
+                            <Button variant="plain" size="none" aria-label={`Duplicate ${template.name}`} onClick={() => duplicate(template)}
+                              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
+                              <Copy size={11} /> Duplicate
+                            </Button>
                             <Button variant="plain" size="none" onClick={() => setArchived(template.id, true)}
                               className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
                               <Archive size={11} /> Archive

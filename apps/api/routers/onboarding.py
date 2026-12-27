@@ -123,6 +123,14 @@ def create_firm(
     except Exception as e:  # pragma: no cover - defensive
         _logger.error("Firm CoA seeding failed for firm %s: %s", firm_id, e)
 
+    # The six starter workflows, PAUSED: nothing starts until the firm switches one on (POST-A-200). Non-fatal, and the Workflows screen's Install puts in
+    # whatever is missing later.
+    try:
+        from services import workflow_starters
+        workflow_starters.install(firm_id, auth_user_id)
+    except Exception as e:  # pragma: no cover - defensive
+        _logger.error("Starter workflows could not be installed for firm %s: %s", firm_id, e)
+
     # Amendment v1.1: provision the firm-as-internal-client (idempotent). Reuses
     # the firm's own PAN/GSTIN. Non-fatal — firm creation must still succeed even
     # if provisioning is skipped (it can be re-run later via POST /api/practice/provision).

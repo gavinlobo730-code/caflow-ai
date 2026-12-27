@@ -138,11 +138,7 @@ def install_starters(current_user: dict = Depends(rbac("task", "write"))):
     """Install the CA starter workflows the firm does not have yet, PAUSED: nothing starts until somebody switches one on.
     A second press installs nothing (each starter is held once per firm, migration 481)."""
     from services import workflow_starters as starters
-    installed = _repo().install_starters(
-        current_user["firm_id"],
-        [(starters.template_row(s), starters.steps(s)) for s in starters.STARTERS],
-        user_id=current_user.get("auth_user_id"),
-    )
+    installed = starters.install(current_user["firm_id"], current_user.get("auth_user_id"))
     return api_response(True, {"installed": len(installed),
                                "names": [t.get("name") for t in installed]})
 
@@ -234,6 +230,16 @@ def update_template(
     if not updated:
         raise HTTPException(404, "Workflow template not found")
     return api_response(True, updated)
+
+
+@router.post("/templates/{template_id}/duplicate")
+def duplicate_template(template_id: str, current_user: dict = Depends(rbac("task", "write"))):
+    """A copy of a workflow, paused, to change into another (POST-A-200)."""
+    from services import workflow_starters as starters
+    template = _repo().get_template(current_user["firm_id"], template_id)
+    if not template:
+        raise HTTPException(404, "Workflow template not found")
+    return api_response(True, starters.duplicate(current_user["firm_id"], template, current_user.get("auth_user_id")))
 
 
 @router.delete("/templates/{template_id}")

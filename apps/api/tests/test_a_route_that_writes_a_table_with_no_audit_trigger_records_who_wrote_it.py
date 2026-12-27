@@ -457,6 +457,8 @@ EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
     ("portal", "send_message"): ("mail", "The only table it writes without a trigger is the log of the mail it sent, which names the sender."),
     ("portal_data", "portal_post_message"): ("mail", "The only table it writes without a trigger is the log of the mail it sent, which names the sender."),
     ("reconciliation", "verify_books"): ("derived", "The findings are computed by the product from the books; each finding is later resolved by a person through its own route."),
+    ("workflow_builder", "install_starters"): ("lines", "The steps are the lines of a workflow, whose own row carries the trigger; the workflow installed is the audited act."),
+    ("workflow_builder", "duplicate_template"): ("lines", "The steps are the lines of the copy, whose own row carries the trigger; the copy is the audited act."),
     ("recurring_invoices", "create_recurring"): ("lines", "Writes the lines of a recurring-invoice template, whose header carries the trigger."),
     ("recurring_invoices", "update_recurring"): ("lines", "Rewrites the lines of a recurring-invoice template, whose header carries the trigger."),
     ("recurring_journals", "generate_one"): ("derived", "Records that a template was run; the entry it posted is audited by the ledger's own trigger."),
