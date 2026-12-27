@@ -21,6 +21,7 @@ from typing import Any, Mapping, Optional, Sequence
 from domain.day_text import day_text
 from domain.gst import ecommerce_operator, treatment
 from domain.gst.delivery_challan import NO_TAX_ON_A_NON_SUPPLY
+from domain.gst.irp_master_codes import COUNTRY_NAMES
 from domain.gst.irn_scope import IrnScope, assess
 from domain.gst.registrations import COMPOSITION
 from domain.gst.supply_classification import UNTAXED_SUPPLY_TYPES
@@ -65,7 +66,7 @@ UNREGISTERED = SupplyDocument("INVOICE", "")
 #: A credit or debit note to a customer (POST-A-922). s.34(1) and (3) are about a TAX invoice and the tax on it, so a note that moves no tax cites neither.
 _NOTE_TITLES = {"credit": ("CREDIT NOTE", "Credit Note", "34(1)"), "debit": ("DEBIT NOTE", "Debit Note", "34(3)")}
 
-_WHERE_IT_GOES = "Address of delivery and country of destination — Rule 46, the proviso on the export of goods or services."
+_AN_EXPORT_SAYS = "Rule 46, the proviso on the export of goods or services."
 
 
 #: Rule 46(s), inserted by Notification 14/2022-Central Tax from the day it was published.
@@ -78,7 +79,7 @@ NO_IRN_DECLARATION = (
 def no_irn_declaration(document: SupplyDocument, *, invoice_date: str, scope: IrnScope, has_irn: bool) -> Optional[str]:
     """The declaration of Rule 46(s) (POST-A-921): on an invoice with no IRN, from a client whose RECORDED turnover was over the notified limit, where Rule 48(4) does not
     reach the supply. A turnover nobody recorded prints nothing, and neither does an invoice that needs an IRN and has none: "we are not required" would be untrue of it."""
-    if has_irn or document.label != TAX_INVOICE.label or document is UNREGISTERED or str(invoice_date)[:10] < DECLARATION_FROM:
+    if has_irn or document.label != TAX_INVOICE.label or document.title == UNREGISTERED.title or str(invoice_date)[:10] < DECLARATION_FROM:
         return None
     over = scope.turnover_paise is not None and scope.threshold_paise is not None and scope.turnover_paise > scope.threshold_paise
     return NO_IRN_DECLARATION if over and scope.verdict == "not_required" else None
@@ -118,8 +119,39 @@ def _lines_with_no_tax(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, 
     return [str(i) for i, ln in enumerate(lines, start=1) if ln.get("gst_rate_bps") is not None and int(ln["gst_rate_bps"]) == 0 and _tax(ln) == 0]
 
 
+def country_of_destination(code: Optional[str]) -> Optional[str]:
+    """The two-letter code an export's country is kept as (POST-A-920). A ValueError in words for one the e-invoice portal does not list, and for India: goods that stay
+    here are not exported."""
+    said = (code or "").strip().upper()
+    if not said:
+        return None
+    if said == "IN" or said not in COUNTRY_NAMES:
+        raise ValueError("Choose the country the goods go to from the list. India is not on it, because a supply that stays in India is not an export.")
+    return said
+
+
+def _delivery(invoice: Mapping[str, Any]) -> Optional[str]:
+    where = " ".join(str(invoice.get("delivery_address") or "").split())
+    return f"Address of Delivery: {where}" if where else None
+
+
 def document_for(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]], *, registration_type: Optional[str], supplier_registered: bool,
                  buyer_registered: bool) -> SupplyDocument:
+    """The document a sale is, saying where the goods go (POST-A-920). An export must carry the address of delivery and the country of destination, and each one it does not
+    hold is named; on any other sale an address that was recorded is printed (Rule 46(e), (f) and (o)) and none is asked for."""
+    kind = _kind_for(invoice, lines, registration_type=registration_type, supplier_registered=supplier_registered, buyer_registered=buyer_registered)
+    address, country = _delivery(invoice), None
+    lacks: list[str] = []
+    if _treatment(invoice) in _EXPORTS and kind.title != UNREGISTERED.title:
+        name = COUNTRY_NAMES.get(str(invoice.get("destination_country") or ""))
+        country = f"Country of Destination: {name}" if name else None
+        lacks = [f"{what} — {_AN_EXPORT_SAYS}" for what, held in (("Address of delivery", address), ("Country of destination", country)) if not held]
+    said = tuple(words for words in (address, country) if words)
+    return replace(kind, facts=kind.facts + said, not_held=kind.not_held + tuple(lacks)) if said or lacks else kind
+
+
+def _kind_for(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]], *, registration_type: Optional[str], supplier_registered: bool,
+              buyer_registered: bool) -> SupplyDocument:
     if not supplier_registered:
         return UNREGISTERED
     tax = _tax(invoice)
@@ -129,7 +161,7 @@ def document_for(invoice: Mapping[str, Any], lines: Sequence[Mapping[str, Any]],
         return BILL_OF_SUPPLY
     route = _treatment(invoice)
     if route in _WITH_PAYMENT | _WITHOUT_PAYMENT:
-        return replace(TAX_INVOICE, says=(ON_PAYMENT if route in _WITH_PAYMENT else UNDER_BOND,), not_held=(_WHERE_IT_GOES,) if route in _EXPORTS else ())
+        return replace(TAX_INVOICE, says=(ON_PAYMENT if route in _WITH_PAYMENT else UNDER_BOND,))
     if tax and not buyer_registered and _lines_with_no_tax(invoice, lines):
         return INVOICE_CUM_BILL
     return TAX_INVOICE
@@ -149,7 +181,9 @@ def note_document(kind: str, note: Mapping[str, Any], *, supplier: Mapping[str, 
         (not buyer.get("gstin") and not buyer.get("state_code"), "State of the recipient and its code — Rule 53(1A)(f)."),
         (not (number and day), "Serial number and date of the invoice this note corrects — Rule 53(1A)(g)."),
     ]
-    return SupplyDocument(title, under, label, value_word="Taxable Value" if _tax(note) else "Value", facts=tuple(f"{k}: {v}" for k, v in held if v),
+    where = _delivery(against or {})
+    return SupplyDocument(title, under, label, value_word="Taxable Value" if _tax(note) else "Value",
+                          facts=tuple(f"{k}: {v}" for k, v in held if v) + ((where,) if where else ()),
                           not_held=tuple(words for missing, words in lacks if missing), states_reverse_charge=False, recipient_word="To")
 
 

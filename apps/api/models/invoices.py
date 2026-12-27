@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from domain.attachments import AttachmentError, parse_attachments
 from domain.gst import inward_untaxed as _inward_untaxed
-from domain.gst import other_charges
+from domain.gst import other_charges, supply_document
 from domain.gst import uqc as _uqc
 from typing import ClassVar, FrozenSet, Literal, Optional, Any
 from decimal import Decimal
@@ -468,8 +468,21 @@ class SalesInvoiceIn(_ASalesInvoicesLinesAndDocuments):
     # this client is the operator. None is a sale through nobody. `domain/gst/ecommerce_operator` says what each may carry.
     ecommerce_supply: Optional[EcommerceSupply] = None
     ecommerce_gstin: Optional[str] = None
+    # WHERE THE GOODS GO (POST-A-920, migration 930): Rule 46(e), (f) and (o), and for an export its proviso, which wants the country too. Printed, never judged.
+    delivery_address: Optional[str] = Field(default=None, max_length=500)
+    destination_country: Optional[str] = None
     # WHICH OF THE CLIENT'S GST REGISTRATIONS ISSUES IT (POST-B-091, migration 793). None is the client's main registration.
     registration_gstin: Optional[str] = None
+
+    @field_validator("delivery_address", "destination_country", mode="before")
+    @classmethod
+    def _an_empty_destination_box_is_none(cls, v):
+        return _blank_is_none(v)
+
+    @field_validator("destination_country")
+    @classmethod
+    def _a_country_the_goods_can_go_to(cls, v: Optional[str]) -> Optional[str]:
+        return supply_document.country_of_destination(v)
 
     @field_validator("ecommerce_supply", "ecommerce_gstin", mode="before")
     @classmethod
@@ -570,7 +583,8 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     #: What a DRAFT may take away and an issued invoice may not (POST-A-399, the sixth slice): its place of supply. A draft may be without
     #: one (the server refuses to ISSUE without one and resolves one from the customer when none is stored); once issued it is Rule 46(n)
     #: content, frozen, and a null still reads "not sent". And whether it was sold through an e-commerce operator, which a draft may take back.
-    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code", "ecommerce_supply", "ecommerce_gstin"})
+    #: And where the goods go.
+    CLEARABLE_ON_A_DRAFT: ClassVar[FrozenSet[str]] = frozenset({"supply_state_code", "ecommerce_supply", "ecommerce_gstin", "delivery_address", "destination_country"})
     customer_id: Optional[str] = None
     # Editable only while the invoice is a draft (enforced by the router,
     # which already blocks any update once issued) — same manual, CA-owned
@@ -617,6 +631,19 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     # See SalesInvoiceIn. Draft only: which return row the sale is in is not a thing to change on an issued invoice.
     ecommerce_supply: Optional[EcommerceSupply] = None
     ecommerce_gstin: Optional[str] = None
+    # See SalesInvoiceIn. Draft only: both are Rule 46 particulars of the invoice.
+    delivery_address: Optional[str] = Field(default=None, max_length=500)
+    destination_country: Optional[str] = None
+
+    @field_validator("delivery_address", "destination_country", mode="before")
+    @classmethod
+    def _an_empty_destination_box_is_none(cls, v):
+        return _blank_is_none(v)
+
+    @field_validator("destination_country")
+    @classmethod
+    def _a_country_the_goods_can_go_to(cls, v: Optional[str]) -> Optional[str]:
+        return supply_document.country_of_destination(v)
 
     @field_validator("ecommerce_supply", "ecommerce_gstin", mode="before")
     @classmethod

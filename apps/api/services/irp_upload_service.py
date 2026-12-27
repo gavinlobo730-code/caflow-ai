@@ -128,7 +128,7 @@ def _sale(kind: str, row: dict, lines: list[dict], customer: Optional[dict], cli
         total_paise=int(row.get("total_paise") or 0), round_off_paise=int(row.get("round_off_paise") or 0),
         reverse_charge=bool(supply.get("is_reverse_charge")), client_is_sez=sez,
         shipping_bill_no=supply.get("shipping_bill_no"), shipping_bill_date=str(supply.get("shipping_bill_date") or "")[:10] or None,
-        port_code=supply.get("port_code"), currency=supply.get("txn_currency"),
+        port_code=supply.get("port_code"), destination_country=supply.get("destination_country"), currency=supply.get("txn_currency"),
         ecommerce_supply=supply.get("ecommerce_supply"), ecommerce_gstin=supply.get("ecommerce_gstin"),
         against=(str(against["invoice_no"]), str(against.get("invoice_date") or "")[:10]) if against and against.get("invoice_no") else None)
 
@@ -138,7 +138,7 @@ def _invoice_rows(db, firm_id: str, client_id: str, ids: Iterable[str]) -> list[
         lambda: db.table("client_sales_invoices").select(
             "id, client_id, customer_id, invoice_no, invoice_date, status, is_opening, registration_gstin, supply_type, invoice_type, supply_state_code, "
             "is_reverse_charge, txn_currency, txn_taxable, taxable_amount_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, round_off_paise, "
-            "total_paise, shipping_bill_no, shipping_bill_date, port_code, ecommerce_supply, ecommerce_gstin, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id),
+            "total_paise, shipping_bill_no, shipping_bill_date, port_code, destination_country, ecommerce_supply, ecommerce_gstin, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id),
         "id", ids, key="id", label="irp_upload.invoices")
 
 

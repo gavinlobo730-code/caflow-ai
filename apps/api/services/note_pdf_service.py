@@ -56,7 +56,7 @@ def get_note_pdf(kind: str, note_id: str, firm_id: str) -> tuple[bytes, str]:
         raise missing
     customer = _one(db.table("customers").select("id,name,gstin,pan,address,state_code,city,state,pincode")
                     .eq("id", note.get("customer_id")).eq("firm_id", firm_id).eq("client_id", client_id))
-    against = _one(db.table("client_sales_invoices").select("invoice_no,invoice_date,supply_state_code")
+    against = _one(db.table("client_sales_invoices").select("invoice_no,invoice_date,supply_state_code,delivery_address")
                    .eq("id", note["sales_invoice_id"]).eq("firm_id", firm_id).eq("client_id", client_id)) if note.get("sales_invoice_id") else {}
     supplier = pdf._supplier_under_registration(db, firm_id, client, note.get("registration_gstin"))
     body = pdf.build_note_pdf(kind, {**note, "amount_paise": note.get("taxable_amount_paise", 0), "supply_state_code": against.get("supply_state_code"), "lines": lines},

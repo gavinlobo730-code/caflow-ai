@@ -45,6 +45,7 @@ _SPREADS = {
     "docDiscountPayload": {"discount_percent_bps", "discount_paise"},                        # InvoiceEditor: one of the two, never both
     "toClassificationPayload": {"supply_type", "invoice_type", "is_reverse_charge"},         # lib/invoices/gst.ts
     "toEcommercePayload": {"ecommerce_supply", "ecommerce_gstin"},                           # lib/invoices/classification.ts
+    "toDestinationPayload": {"delivery_address", "destination_country"},                      # lib/invoices/classification.ts: where the goods go (POST-A-920)
     "registrationPayload": {"registration_gstin"},             # lib/invoices/documentRegistration.ts: the registration, when it changes (POST-B-091)
     "registrationSent": {"registration_gstin"},                # the two sales note editors: the same, on a note against no invoice
     "registrationOnCreate": {"registration_gstin"},            # the same, on a new note against no invoice

@@ -51,6 +51,8 @@ export interface InvoiceDraftFields {
   isReverseCharge: boolean;
   ecommerceSupply: EcommerceSupply;
   ecommerceGstin: string;
+  deliveryAddress: string;
+  destinationCountry: string;
   shippingBillNo: string;
   shippingBillDate: string;
   portCode: string;
@@ -154,6 +156,8 @@ export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
     portCode: readField.string(r.portCode, 20), docDiscount: readField.string(r.docDiscount, 40), notes: readField.string(r.notes, 4_000),
     currency: readField.string(r.currency, 8), exchangeRate: readField.string(r.exchangeRate, 40),
     registrationChoice: readField.string(r.registrationChoice, 20), ecommerceGstin: readField.string(r.ecommerceGstin ?? "", 15),
+    // Kept before these two boxes existed: neither was recorded.
+    deliveryAddress: readField.string(r.deliveryAddress ?? "", 500), destinationCountry: readField.string(r.destinationCountry ?? "", 2),
   };
   const ticks = {
     termCustom: readField.boolean(r.termCustom), isInterstate: readField.boolean(r.isInterstate),

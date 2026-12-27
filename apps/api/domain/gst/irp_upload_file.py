@@ -121,6 +121,8 @@ class Document:
     shipping_bill_date: Optional[str] = None
     port_code: Optional[str] = None
     currency: Optional[str] = None
+    #: Where an export goes, two letters (POST-A-920). The portal does not require it.
+    destination_country: Optional[str] = None
     #: A self-invoice for a service from outside India: the supplier's country, two letters.
     origin_country: Optional[str] = None
     #: The invoice a note is against: its number and date.
@@ -418,7 +420,7 @@ def entry(doc: Document, today: str) -> dict:
     }
     if export:
         out["ExpDtls"] = {"ShipBNo": _text(doc.shipping_bill_no) or None, "ShipBDt": _day(doc.shipping_bill_date),
-                          "Port": _text(doc.port_code).upper() or None, "RefClm": None, "ForCur": _text(doc.currency).upper() or None, "CntCode": None,
+                          "Port": _text(doc.port_code).upper() or None, "RefClm": None, "ForCur": _text(doc.currency).upper() or None, "CntCode": _text(doc.destination_country).upper() or None,
                           "ExpDuty": 0}
     if doc.against and _NUMBER.match(doc.against[0]):
         out["RefDtls"] = {"PrecDocDtls": [{"InvNo": doc.against[0], "InvDt": _day(doc.against[1]), "OthRefNo": None}]}

@@ -97,6 +97,11 @@ export function ecommerceFrom(row: { ecommerce_supply?: string | null; ecommerce
   return { ecommerceSupply, ecommerceGstin: ecommerceSupply ? row?.ecommerce_gstin ?? "" : "" };
 }
 
+/** Where the goods go (POST-A-920), as the create and draft-edit endpoints receive it. Both are always sent, so an emptied box is cleared; a country goes only with an export. */
+export function toDestinationPayload(s: { deliveryAddress: string; destinationCountry: string }, isExport: boolean): { delivery_address: string | null; destination_country: string | null } {
+  return { delivery_address: s.deliveryAddress.trim() || null, destination_country: isExport ? s.destinationCountry || null : null };
+}
+
 /** What the create and draft-edit endpoints receive. Both are always sent, so an answer taken back is cleared; "no" is sent as null. */
 export function toEcommercePayload(s: EcommerceState): { ecommerce_supply: string | null; ecommerce_gstin: string | null } {
   return s.ecommerceSupply

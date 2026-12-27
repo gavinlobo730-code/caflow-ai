@@ -106,6 +106,7 @@ CLASSIFIED = {
             'attachments',   # migration 876 (POST-B-202): the documents kept with the invoice stay the ones it was issued with
             # migration 920 (POST-B-094): who pays the tax of a sale through an e-commerce operator, and the other party's GSTIN
             'ecommerce_supply', 'ecommerce_gstin',
+            'delivery_address', 'destination_country',   # migration 930 (POST-A-920): Rule 46 particulars, a draft's to record
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {

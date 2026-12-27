@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE, ECOMMERCE_SUPPLIES, INVOICE_TYPES, SUPPLY_TYPES, classificationQuestion,
-  classificationFrom, ecommerceFrom, isNonStandard, toClassificationPayload, toEcommercePayload,
+  classificationFrom, ecommerceFrom, isNonStandard, toClassificationPayload, toDestinationPayload, toEcommercePayload,
 } from "./classification.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -189,4 +189,9 @@ test("an ordinary sale through a platform is asked about, with the date and whet
   assert.equal(q.get("has_tax"), "true");
   assert.equal(classificationQuestion(plain, "27", { cgst_paise: 0, sgst_paise: 0, cess_paise: 0 },
     { ecommerceSupply: "", ecommerceGstin: "", invoiceDate: "2026-12-27" }), null);
+});
+
+test("an emptied delivery address is sent as null, and a country goes only with an export (POST-A-920)", () => {
+  assert.deepEqual(toDestinationPayload({ deliveryAddress: "  Jebel Ali, Dubai ", destinationCountry: "AE" }, true), { delivery_address: "Jebel Ali, Dubai", destination_country: "AE" });
+  assert.deepEqual(toDestinationPayload({ deliveryAddress: " ", destinationCountry: "AE" }, false), { delivery_address: null, destination_country: null });
 });

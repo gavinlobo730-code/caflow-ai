@@ -290,6 +290,9 @@ export interface InvoiceDetail {
   /** Whose tax it is when sold through an e-commerce operator (migration 920; POST-B-094), and the other side's GSTIN. Null: sold directly. */
   ecommerce_supply?: string | null;
   ecommerce_gstin?: string | null;
+  /** Where the goods go, and the country of an export (migration 930; POST-A-920). Null: not recorded. */
+  delivery_address?: string | null;
+  destination_country?: string | null;
   // The shipping bill an export is refunded against (migration 349) — GSTR-1
   // Table 6A's sbnum / sbdt / sbpcode. Null on everything that is not an
   // export, which is most invoices, and null on an export whose shipping bill

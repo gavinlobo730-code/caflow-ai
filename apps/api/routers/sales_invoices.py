@@ -1203,6 +1203,8 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
             "ecommerce_supply":      data.get("ecommerce_supply"),
             "ecommerce_gstin":       data.get("ecommerce_gstin"),
+            "delivery_address":      data.get("delivery_address"),
+            "destination_country":   data.get("destination_country"),
         # Table 6A's shipping bill (migration 349). Written for every invoice,
         # not only an export: reclassifying a domestic sale to an export later
         # must not have to remember to bring these with it, and NULL is the
@@ -1289,6 +1291,9 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         # Whether an e-commerce operator stands between the client and the customer, and who pays the tax (migration 920).
         "ecommerce_supply":      data.get("ecommerce_supply"),
         "ecommerce_gstin":       data.get("ecommerce_gstin"),
+        # Where the goods go (migration 930).
+        "delivery_address":      data.get("delivery_address"),
+        "destination_country":   data.get("destination_country"),
         # Table 6A's shipping bill (migration 349). Written for every invoice,
         # not only an export: reclassifying a domestic sale to an export later
         # must not have to remember to bring these with it, and NULL is the

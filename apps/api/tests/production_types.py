@@ -84,6 +84,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("eway_bill_records", "ship_to_pincode"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
     ("client_sales_invoices", "ecommerce_supply"): "migration 920 (POST-B-094): a supply through an e-commerce operator, and who pays its tax",
     ("client_sales_invoices", "ecommerce_gstin"): "migration 920 (POST-B-094): a supply through an e-commerce operator, and who pays its tax",
+    ("client_sales_invoices", "delivery_address"): "migration 930 (POST-A-920): where the goods go, on the invoice's face",
+    ("client_sales_invoices", "destination_country"): "migration 930 (POST-A-920): where the goods go, on the invoice's face",
     ("government_notices", "section"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
     ("government_notices", "assessment_year"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
     ("government_notices", "received_on"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
