@@ -131,7 +131,7 @@ answer (the fixtures' README has the proof). The 31 August run's 156 differences
 
 | Columns | Count | Can it reject an insert? |
 |---|---:|---|
-| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | not in production; a NEW environment would lack them, and the server reads and writes four of them (corrected 24 December 2026: this said no code did). Their migrations stop part-way on a database built from scratch: POST-B-307 |
+| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | not in production; a NEW environment would lack them, and the server reads and writes four of them (corrected 24 December 2026: this said no code did). Their migrations stop part-way on a database built from scratch: POST-B-307 (`xbrl_tag_mappings`, which nothing used, was dropped by migration 933 on 27 December 2026, so six are left) |
 | columns only production has, on tables both have | 43 | no: every one that is NOT NULL carries a default |
 | nullability: production stricter than the migrations | 19 | no: each carries a default in production |
 | nullability: production looser (`client_timeline_events.actor_type`, `event_type`, `financial_year`, `financial_statement_versions.trial_balance_hash`, `form_26as_uploads.status`) | 5 | no: the safe direction |

@@ -55,7 +55,7 @@ PEOPLE = {            # name: (users.id, auth id, role)
 INVITEE = "53800000-0000-0000-0000-0000000000d1"
 TOKEN = "t" * 43
 NOTHING_USES = ["ai_trigger_registry", "entity_addresses", "entity_documents", "lead_activities", "lead_contacts", "pending_invites",
-                "permission_grants", "recurring_journal_template_lines", "retainer_logs", "team_members", "xbrl_tag_mappings"]
+                "permission_grants", "recurring_journal_template_lines", "retainer_logs", "team_members"]
 READ_ONLY = ["email_templates", "escalation_rules", "firm_branding", "invoice_settings", "invoice_templates"]
 RI = ["ri_entities", "ri_cross_client_signals", "ri_entity_relationships", "ri_client_entity_links"]
 WRITES = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
@@ -73,12 +73,6 @@ def _rows(dsn: str, sql: str) -> list[list[str]]:
     r = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-F", "\t", "-c", sql], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return [line.split("\t") for line in r.stdout.splitlines() if line.strip()]
-
-
-def _present(dsn: str, table: str) -> None:
-    """`xbrl_tag_mappings` is in production and in no migration, so a database built from them does not have it."""
-    if _rows(dsn, f"SELECT to_regclass('public.{table}') IS NOT NULL") != [["t"]]:
-        pytest.skip(f"public.{table} exists in production only")
 
 
 def _as(dsn: str, who: str, sql: str) -> subprocess.CompletedProcess:
@@ -116,7 +110,6 @@ def dsn(pg_template):
 @pytest.mark.parametrize("table", NOTHING_USES)
 @pytest.mark.parametrize("role", ["authenticated", "anon"])
 def test_the_signed_in_and_anonymous_roles_hold_nothing_on_a_table_nothing_uses(dsn, table, role):
-    _present(dsn, table)
     for priv in ["SELECT"] + WRITES:
         assert _rows(dsn, f"SELECT has_table_privilege('{role}', 'public.{table}', '{priv}')") == [["f"]], (table, role, priv)
     assert _rows(dsn, f"SELECT has_any_column_privilege('{role}', 'public.{table}', 'SELECT, INSERT, UPDATE, REFERENCES')") == [["f"]]
@@ -125,7 +118,6 @@ def test_the_signed_in_and_anonymous_roles_hold_nothing_on_a_table_nothing_uses(
 @pytest.mark.parametrize("table", NOTHING_USES)
 @pytest.mark.parametrize("who", ["partner", "manager", "reviewer"])
 def test_a_signed_in_member_is_refused_a_read_and_a_write_of_a_table_nothing_uses(dsn, table, who):
-    _present(dsn, table)
     read = _as(dsn, who, f"SELECT count(*) FROM {table};")
     assert read.returncode != 0 and "permission denied" in read.stderr, read.stderr
     write = _as(dsn, who, f"DELETE FROM {table};")
@@ -170,7 +162,6 @@ def test_a_member_reads_their_firms_invoice_settings_and_a_reviewer_cannot_chang
 
 @pytest.mark.parametrize("table", NOTHING_USES + READ_ONLY)
 def test_the_service_role_keeps_its_own_privileges(dsn, table):
-    _present(dsn, table)
     for priv in ("SELECT", "INSERT", "UPDATE", "DELETE"):
         assert _rows(dsn, f"SELECT has_table_privilege('service_role', 'public.{table}', '{priv}')") == [["t"]], (table, priv)
 

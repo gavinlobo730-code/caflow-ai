@@ -147,8 +147,8 @@ NOT_FOR_THE_API = {
     # Migration 538 (POST-A-305): ten tables the signed-in role neither reads nor writes (nine that nothing in `apps/api` or
     # `apps/web` uses at all, found by the table-use scanner and a grep of both trees, and one used only on `service_db`), each of
     # which held every privilege for every signed-in member behind a firm policy. 538 took every privilege away from
-    # `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real. (`xbrl_tag_mappings` is closed too,
-    # but is in production only and so is not in this list.)
+    # `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real. (An eleventh,
+    # which only production had, was dropped by migration 933.)
     "ai_trigger_registry",   # nothing reads or writes it
     "entity_addresses",      # nothing reads or writes it (the entities screen reads `entities` alone)
     "entity_documents",      # nothing reads or writes it
