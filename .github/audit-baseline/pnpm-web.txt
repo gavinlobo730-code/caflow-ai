@@ -20,7 +20,8 @@
 # postcss 8.4.31 exactly, a tool that runs while the site is BUILT (it reads stylesheets and their source maps from this
 # repository) and is not served to anyone; they leave when Next moves its pin.
 
+# 27-12-2026 (POST-A-174): the two xlsx 0.18.5 lines left with SheetJS's own fixed release, 0.20.3, which the app installs from
+# apps/web/vendor (its README says why a file and not the registry).
+
 GHSA-6G55-P6WH-862Q      # postcss 8.4.31 [high] — PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMapp (fix: >=8.5.12)
 GHSA-R28C-9Q8G-F849      # postcss 8.4.31 [high] — PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Ar (fix: >=8.5.18)
-GHSA-4R6H-8V6P-XVW6      # xlsx 0.18.5 [high] — Prototype Pollution in sheetJS (fix: <0.0.0)
-GHSA-5PGG-2G8V-P4X9      # xlsx 0.18.5 [high] — SheetJS Regular Expression Denial of Service (ReDoS) (fix: <0.0.0)
