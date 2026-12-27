@@ -341,7 +341,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (8 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (9 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
@@ -351,6 +351,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CARRIED-OVER BILL IS THE OPENING BALANCE SAID AGAIN, SO A STATEMENT AND WHAT A PARTY OWES COUNT IT ONCE
 - WHAT A PARTY OWED WHEN THE BOOKS BEGAN COMES IN FROM TALLY AS ITS BALANCE AND ITS OWN DATED BILLS
 - A TALLY STOCK ITEM COMES IN EVEN WHERE ITS OPENING STOCK CANNOT, AND THE RUN SAYS WHICH AND WHY
+- TALLY'S OTHER LEDGERS BECOME THE CLIENT'S ACCOUNTS BY THEIR GROUP, AND THE BOOKS OPEN WHERE TALLY'S DO
 
 ### `docs/design-record/payroll.md` (30 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 

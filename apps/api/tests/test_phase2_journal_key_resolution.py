@@ -65,8 +65,7 @@ def _name_chain(mock_db, account_id: str):
     chain.execute.return_value = MagicMock(data=[{"id": account_id}])
     mock_db.table.return_value.select.return_value \
         .eq.return_value.or_.return_value \
-        .ilike.return_value.eq.return_value \
-        .limit.return_value = chain
+        .ilike.return_value.eq.return_value = chain
     return chain
 
 
@@ -76,7 +75,7 @@ def _empty_chain(mock_db):
     chain.execute.return_value = MagicMock(data=[])
     tbl = mock_db.table.return_value.select.return_value
     tbl.eq.return_value.eq.return_value.eq.return_value.or_.return_value = chain   # POST-B-174: the scoped key lookup
-    tbl.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = chain
+    tbl.eq.return_value.or_.return_value.ilike.return_value.eq.return_value = chain
     return chain
 
 
@@ -120,12 +119,18 @@ class TestKeyResolutionFallback(unittest.TestCase):
         name_chain.execute.return_value = MagicMock(data=[{"id": "acct-sales-001"}])
         mock_db.table.return_value.select.return_value \
             .eq.return_value.or_.return_value \
-            .ilike.return_value.eq.return_value \
-            .limit.return_value = name_chain
+            .ilike.return_value.eq.return_value = name_chain
 
         result = svc._find_account(mock_db, "firm-1", "client-1", "%Sales%", system_key="revenue")
 
         self.assertEqual(result, "acct-sales-001")
+
+    def test_of_two_that_fit_the_words_the_firms_own_is_met_first(self):
+        """POST-C-155: a client brought over from Tally has a "Sales" of its own beside the firm's, whichever the database hands back first."""
+        mock_db = MagicMock()
+        _empty_chain(mock_db)
+        _name_chain(mock_db, "x").execute.return_value = MagicMock(data=[{"id": "tallys", "client_id": "client-1"}, {"id": "the-firms", "client_id": None}])
+        self.assertEqual(_make_svc()._find_account(mock_db, "firm-1", "client-1", "%Sales%"), "the-firms")
 
 
 # ---------------------------------------------------------------------------
@@ -192,7 +197,7 @@ class TestInterstateInvoicePosting(unittest.TestCase):
             )
             # Wire the entire chain to the result
             inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = result_chain   # POST-B-174: the scoped key lookup
-            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = result_chain
+            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value = result_chain
             return inner
 
         mock_db.table.return_value.select.side_effect = select_side
@@ -235,7 +240,7 @@ class TestInterstateInvoicePosting(unittest.TestCase):
             rc = MagicMock()
             rc.execute.return_value = MagicMock(data=[{"id": account_ids[idx % 3]}])
             inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = rc   # POST-B-174: the scoped key lookup
-            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = rc
+            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value = rc
             return inner
 
         mock_db.table.return_value.select.side_effect = select_se
@@ -326,7 +331,7 @@ class TestIntrastateInvoicePosting(unittest.TestCase):
             rc = MagicMock()
             rc.execute.return_value = MagicMock(data=[{"id": account_ids[idx % 4]}])
             inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = rc   # POST-B-174: the scoped key lookup
-            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = rc
+            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value = rc
             return inner
 
         mock_db.table.return_value.select.side_effect = select_se
@@ -418,7 +423,7 @@ class TestStandardCoAGSTFallback(unittest.TestCase):
             name_chain.execute.return_value = MagicMock(data=[{"id": COMBINED_GST}])
 
             inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = key_chain   # POST-B-174: the scoped key lookup
-            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = name_chain
+            inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value = name_chain
             return inner
 
         mock_db.table.return_value.select.side_effect = select_se

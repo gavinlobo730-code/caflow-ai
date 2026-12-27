@@ -69,6 +69,9 @@ NOT_YET: dict[str, str] = {
     "services/tally_openings_service.py:why_the_day_is_shut":
         "Asks, before a Tally import writes anything, whether the opening day is shut; it posts nothing. It asks the client's own closures too "
         "(`assert_not_closed`), and an opening balance feeds no return, the reason `post_opening_balances` is above.",
+    "services/trial_balance_import_service.py:post_ledger_openings":
+        "The opening balances of the ledgers a Tally import brought in, on the day the books open. They feed no return, the reason `post_opening_balances` "
+        "is above, and the kernel asks the client's own closures.",
     "services/period_validation_service.py:validate_posting_date_cached":
         "This IS the FY check. Not a posting path.",
     "routers/service_catalogue.py:_resolve_opening_balance_date":

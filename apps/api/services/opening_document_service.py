@@ -20,7 +20,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from domain.accounting import opening_documents as od
 
@@ -520,17 +520,14 @@ def _opening_family_net(db, firm_id: str, client_id: str,
         key="id", label=f"opening_family.{source_type}")
     ids = [e["id"] for e in entries if e.get("id")]
     net: dict[str, int] = {}
-    for i in range(0, len(ids), 200):
-        lines = (db.table("journal_lines")
-                 .select("account_id, debit_paise, credit_paise, journal_entry_id")
-                 .in_("journal_entry_id", ids[i:i + 200]).execute().data) or []
-        for l in lines:
-            acc = l.get("account_id")
-            if not acc:
-                continue
-            net[acc] = (net.get(acc, 0)
-                        + int(l.get("debit_paise") or 0)
-                        - int(l.get("credit_paise") or 0))
+    for l in fetch_all_in(lambda: db.table("journal_lines").select("id, account_id, debit_paise, credit_paise, journal_entry_id"),
+                          "journal_entry_id", ids, label=f"opening_family.{source_type}.lines"):
+        acc = l.get("account_id")
+        if not acc:
+            continue
+        net[acc] = (net.get(acc, 0)
+                    + int(l.get("debit_paise") or 0)
+                    - int(l.get("credit_paise") or 0))
     return net
 
 
@@ -542,6 +539,10 @@ def double_openings(db, firm_id: str, client_id: str) -> list[dict]:
     and neither will ever correct the other. A CA who enters the bank opening
     balance on the bank master AND imports a trial balance carrying a Bank row
     opens the account twice, and nothing said so.
+
+    Opening Balance Equity is not such an account: it is what each family is held
+    against, so a client whose customers and ledgers both came from Tally has it
+    in both and nothing twice (POST-C-155).
     """
     master = _opening_family_net(db, firm_id, client_id, od.MASTER_SOURCE)
     tb = _opening_family_net(db, firm_id, client_id, od.TRIAL_BALANCE_SOURCE)
@@ -557,5 +558,6 @@ def double_openings(db, firm_id: str, client_id: str) -> list[dict]:
          "trial_balance_paise": d.trial_balance_paise,
          "sentence": d.sentence}
         for d in od.double_openings(master, tb, names)
+        if "opening balance equity" not in (d.account_name or "").lower()
     ]
 

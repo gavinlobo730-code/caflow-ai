@@ -54,9 +54,11 @@ FIRM = "firm-1"
 PARTNER = {"id": "u-partner", "auth_user_id": "a-partner", "firm_id": FIRM,
            "email": "p@f.test", "role": "Partner"}
 
-ONE_LEDGER = """<ENVELOPE><BODY><DATA>
-<TALLYMESSAGE><LEDGER NAME="Office Rent"><PARENT>Indirect Expenses</PARENT>
-<OPENINGBALANCE>0</OPENINGBALANCE></LEDGER></TALLYMESSAGE>
+#: A voucher, the kind the importer reads and does not write (a ledger was, until POST-C-155).
+ONE_VOUCHER = """<ENVELOPE><BODY><DATA>
+<TALLYMESSAGE><VOUCHER><DATE>20250430</DATE><VOUCHERTYPENAME>Journal</VOUCHERTYPENAME><VOUCHERNUMBER>1</VOUCHERNUMBER>
+<ALLLEDGERENTRIES.LIST><LEDGERNAME>Office Rent</LEDGERNAME><AMOUNT>-10.00</AMOUNT></ALLLEDGERENTRIES.LIST>
+<ALLLEDGERENTRIES.LIST><LEDGERNAME>Cash</LEDGERNAME><AMOUNT>10.00</AMOUNT></ALLLEDGERENTRIES.LIST></VOUCHER></TALLYMESSAGE>
 </DATA></BODY></ENVELOPE>"""
 
 
@@ -84,13 +86,13 @@ def client():
 
 def _job(client, **overrides) -> str:
     body = {"name": "FY26 import", "source_file_name": "tally.xml",
-            "target_financial_year": "2025-26", "import_types": ["ledgers"]}
+            "target_financial_year": "2025-26", "import_types": ["journals"]}
     body.update(overrides)
     r = client.post("/api/tally-migration/jobs", json=body)
     assert r.status_code == 200, r.text
     job_id = r.json()["data"]["id"]
     r = client.post(f"/api/tally-migration/jobs/{job_id}/parse",
-                    json={"xml_content": ONE_LEDGER})
+                    json={"xml_content": ONE_VOUCHER})
     assert r.status_code == 200, r.text
     return job_id
 
@@ -143,7 +145,7 @@ def test_a_firm_level_job_writes_no_timeline_note(client):
     assert not [e for e in tl.MOCK_TIMELINE_EVENTS if e.get("entity_id") == job_id]
 
 
-def test_a_ledger_only_job_does_not_claim_to_have_imported_the_ledger(client):
+def test_a_voucher_only_job_does_not_claim_to_have_imported_the_voucher(client):
     job_id = _job(client)
     client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
 
@@ -156,7 +158,7 @@ def test_a_customer_or_vendor_job_must_name_its_client_before_it_is_created(clie
     r = client.post("/api/tally-migration/jobs", json={
         "name": "Parties", "source_file_name": "tally.xml",
         "target_financial_year": "2025-26",
-        "import_types": ["ledgers", "customers", "vendors"],
+        "import_types": ["journals", "customers", "vendors"],
     })
     assert r.status_code == 422, r.text
     detail = r.json()["detail"]
@@ -243,8 +245,8 @@ def real(monkeypatch):
 
 
 def test_an_item_type_the_importer_does_not_write_is_reported_not_imported(real):
-    st = real([_item(1, "ledger", name="Office Rent"),
-               _item(2, "journal", name="JV-1"),
+    st = real([_item(1, "journal", name="JV-1"),
+               _item(2, "journal", name="JV-2"),
                _item(3, "customer", name="Acme Traders")])
 
     report = svc.execute_import(FIRM, "job-1", "actor", is_dry_run=False)
@@ -254,15 +256,15 @@ def test_an_item_type_the_importer_does_not_write_is_reported_not_imported(real)
     final = st.job_updates()[-1]
     assert final["status"] == "completed"
     assert final["imported_items"] == 1
-    assert "2 items (1 journal, 1 ledger) were not written" in svc.run_message(final)
+    assert "2 items (2 journals) were not written" in svc.run_message(final)
     written = [t for (t, _p) in st.inserts]
     assert written == ["customers"], f"only the customer is a record: {written}"
     items = {r["id"]: r for r in st.rows["tally_migration_items"]}
-    assert items["it-1"]["status"] != "imported", "a ledger nobody wrote is not imported"
+    assert items["it-1"]["status"] != "imported", "a voucher nobody wrote is not imported"
 
 
 def test_the_dry_run_says_up_front_what_a_live_run_will_not_write(real):
-    real([_item(1, "ledger", name="Office Rent")])
+    real([_item(1, "journal", name="JV-1")])
     report = svc.execute_import(FIRM, "job-1", "actor", is_dry_run=True)
     assert report["not_written"] == 1
     assert "not written" in report["message"]

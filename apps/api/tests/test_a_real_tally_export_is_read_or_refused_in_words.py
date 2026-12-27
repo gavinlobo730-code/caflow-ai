@@ -57,7 +57,7 @@ def test_the_parties_are_found_under_a_renamed_group_and_a_group_below_it(master
         "Tally's reserved name for the group decides, at any depth, and a ledger may come before its group")
     assert [v["name"] for v in masters.vendors] == ["Closed Test Works", "Crossed Test Supplies"]
     assert [x["name"] for x in masters.ledgers] == ["Test Bank Current A/c"]
-    assert masters.opening_balances == [{"ledger_name": "Test Bank Current A/c", "amount_paise": -1_25_000_50, "group": "Bank Accounts"}]
+    assert [(o["name"], o["account_type"], o["amount_paise"]) for o in masters.opening_balances] == [("Test Bank Current A/c", "Asset", -1_25_000_50)]
 
 
 def test_a_party_carries_the_details_the_file_gives(masters):
@@ -88,7 +88,7 @@ def test_an_older_release_s_tags_are_still_read():
 
 
 def test_a_group_that_names_itself_as_its_parent_ends():
-    assert export_reader.party_kind("A", {"A": ("B", ""), "B": ("A", "")}) is None
+    assert export_reader.party_kind("A", {"A": export_reader.Group("B", ""), "B": export_reader.Group("A", "")}) is None
 
 
 # ── amounts ─────────────────────────────────────────────────────────────────────────────────

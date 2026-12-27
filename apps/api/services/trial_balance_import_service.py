@@ -58,10 +58,11 @@ from domain.accounting.trial_balance import (
     plan_delta,
     assert_balanced,
 )
+from services.opening_balance_service import OPENING_SOURCE, existing_opening_date
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
 from core import db_provider
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_today
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -74,6 +75,9 @@ TB_ENTRY_TYPE = "Opening"
 # belongs to opening_balance_service — see the module docstring.
 TB_SOURCE = "TrialBalance"
 TB_REFERENCE = "TRIAL-BALANCE"
+# What an opening balance brought in ledger by ledger is held against, as every other opening position is.
+OPENING_EQUITY = "%Opening Balance Equity%"
+LEDGER_OPENINGS_REFERENCE = "LEDGER-OPENINGS"
 
 
 _db = db_provider.request_db
@@ -180,13 +184,53 @@ def _current_tb_net(db, firm_id: str, client_id: str) -> dict[str, int]:
     ids = [e["id"] for e in entries]
     if not ids:
         return {}
-    lines = (db.table("journal_lines").select("account_id, debit_paise, credit_paise")
-             .in_("journal_entry_id", ids).execute().data or [])
+    return _net_of(db, ids)
+
+
+def _net_of(db, entry_ids: list[str]) -> dict[str, int]:
+    """Net (debit − credit) paise per account over these entries. In pages: a trial balance of a whole practice's ledgers is more lines than the
+    gateway hands over at once, and a line it cut read as an account not opened yet, which the next import then opened again."""
     net: dict[str, int] = {}
-    for l in lines:
+    for l in fetch_all_in(lambda: db.table("journal_lines").select("id, account_id, debit_paise, credit_paise"), "journal_entry_id", entry_ids,
+                          label="trial_balance.net"):
         acc = l.get("account_id")
         net[acc] = net.get(acc, 0) + int(l.get("debit_paise") or 0) - int(l.get("credit_paise") or 0)
     return net
+
+
+# ── one ledger's opening balance at a time (POST-C-155) ──
+#
+# A trial balance is the whole position and refuses what does not balance. A client brought over ledger by ledger is not: the customers', suppliers' and
+# stock's openings come in by their own paths, each against Opening Balance Equity, so these stand against it too, in this family, and what is left on
+# that account is what the old books themselves were out by.
+
+def opening_position(db, firm_id: str, client_id: str) -> dict[str, int]:
+    """What each account was opened with, by either family: the masters' (`opening_balance_service`) or this one. Debit positive, nil ones left out."""
+    entries = fetch_all(lambda: db.table("journal_entries").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+                        .in_("source_type", [TB_SOURCE, OPENING_SOURCE]).is_("deleted_at", "null"), label="trial_balance.openings")
+    return {account: net for account, net in _net_of(db, [e["id"] for e in entries]).items() if net}
+
+
+def opening_day(db, firm_id: str, client_id: str) -> Optional[str]:
+    """The day this family carries an amount on, or None where nothing of it stands."""
+    return existing_opening_date(db, firm_id, client_id, source=TB_SOURCE)
+
+
+def post_ledger_openings(db, firm_id: str, client_id: str, target: dict[str, int], contra_id: str, *, on: str, created_by: Optional[str]) -> Optional[str]:
+    """Bring each account in `target` to that opening balance (debit positive), in one entry against Opening Balance Equity: the entry, or None where
+    every one of them already stands there. No other account moves."""
+    held = opening_position(db, firm_id, client_id)
+    lines = [{**line, "narration": "Opening balance"} for line in plan_delta(target, {account: held.get(account, 0) for account in target})]
+    if not lines:
+        return None
+    moved = sum(line["debit_paise"] - line["credit_paise"] for line in lines)
+    if moved:
+        lines.append({"account_id": contra_id, "debit_paise": max(-moved, 0), "credit_paise": max(moved, 0), "narration": "Opening balance"})
+    assert_balanced(lines)
+    period_validation_service.validate_posting_date(firm_id, on)
+    return phase2_journal_service._create_journal(
+        db, firm_id, client_id, on, f"{LEDGER_OPENINGS_REFERENCE}-{uuid.uuid4().hex[:8].upper()}", "Opening balances of the ledgers brought in",
+        TB_ENTRY_TYPE, lines, is_posted=True, source_type=TB_SOURCE, created_by=created_by)
 
 
 def _default_opening_date(db, client_id: str) -> str:

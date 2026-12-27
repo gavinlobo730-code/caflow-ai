@@ -1,7 +1,7 @@
 """
 Client-assignment scope (M2) on tally_migration.py.
 
-tally_migration_jobs.client_id is OPTIONAL (ledgers/journals can be a
+tally_migration_jobs.client_id is OPTIONAL (a job that only checks vouchers can be a
 firm-level migration; customers/vendors need a target client — see
 domain/tally/migration_service.py's _import_single_item). create_job already
 checked a supplied client_id belonged to the caller's FIRM (a bespoke inline
@@ -97,8 +97,8 @@ def test_creating_a_job_for_an_own_client_is_allowed(deny):
 
 
 def test_creating_a_firm_level_job_with_no_client_is_allowed(deny):
-    """ledgers/journals migrations need no target client at all."""
-    resp = tm.create_job(_create_req(), current_user=EXEC_USER)
+    """A job that only checks Tally's vouchers writes nothing, so it needs no target client."""
+    resp = tm.create_job(_create_req(import_types=["journals"]), current_user=EXEC_USER)
     assert resp["success"] is True
     assert resp["data"]["client_id"] is None
     assert deny == [None]

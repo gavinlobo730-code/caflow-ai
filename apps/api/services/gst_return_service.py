@@ -126,10 +126,12 @@ def _gl_gst_movements(db, firm_id: str, client_id: str, start: str, end: str) ->
                 return h
         return "output"
 
-    entries = fetch_all(lambda: db.table("journal_entries").select("id, entry_date, is_posted")
+    entries = fetch_all(lambda: db.table("journal_entries").select("id, entry_date, is_posted, entry_type")
                .eq("firm_id", firm_id).eq("client_id", client_id)
                .gte("entry_date", start).lte("entry_date", end))
-    posted_ids = {e["id"] for e in entries if e.get("is_posted", True)}
+    # An opening balance is what the tax ledgers stood at when the books began, not tax of the month it is dated in: counted, a client brought over
+    # with GST still to pay read as having charged that much more in April than its return said (POST-C-155).
+    posted_ids = {e["id"] for e in entries if e.get("is_posted", True) and e.get("entry_type") != "Opening"}
     if not posted_ids:
         return {"output_paise": 0, "itc_paise": 0, "by_head": {}}
 
