@@ -74,6 +74,7 @@ DEADLINE_KINDS: dict[str, str] = {
     "PT_MH_YEARLY_DEPOSIT": "Yearly professional tax, Maharashtra",
     "PT_KA_RETURN": "Yearly professional tax return, Karnataka",
     "PT_WB_RETURN": "Yearly professional tax return, West Bengal",
+    "LABOUR_ANNUAL_RETURN": "Yearly labour return (Form XXIII)",
 }
 
 #: The days before a deadline a starter starts, unless the firm changes it.
