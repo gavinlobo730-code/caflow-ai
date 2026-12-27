@@ -128,10 +128,10 @@ test("what each role is offered to start with: a Partner everything, a Manager a
   assert.deepEqual(guarded("Manager"), [
     // Invoice Settings is two entries of one page since 11-12-2026 (IST), each showing one part.
     "/settings/branding", "/settings/email-templates", "/settings/firm-hsn-library", "/settings/invoice-settings?part=numbering",
-    "/settings/invoice-settings?part=payment", "/settings/invoice-templates", "/settings/journal-approval", "/settings/multi-currency", "/settings/statutory-values",
+    "/settings/invoice-settings?part=payment", "/settings/invoice-templates", "/settings/journal-approval", "/settings/multi-currency", "/settings/obligation-stages", "/settings/statutory-values",
     "/settings/treaty-rates"]);
-  assert.deepEqual(guarded("Executive"), ["/settings/firm-hsn-library", "/settings/journal-approval", "/settings/treaty-rates"]);
-  assert.deepEqual(guarded("Reviewer"), ["/settings/treaty-rates"]);
+  assert.deepEqual(guarded("Executive"), ["/settings/firm-hsn-library", "/settings/journal-approval", "/settings/obligation-stages", "/settings/treaty-rates"]);
+  assert.deepEqual(guarded("Reviewer"), ["/settings/obligation-stages", "/settings/treaty-rates"]);
   for (const role of ["Executive", "Reviewer"]) assert.ok(offered(role).includes("/settings/security"), `${role} is not offered their own password and authenticator`);
 });
 

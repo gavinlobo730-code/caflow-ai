@@ -229,6 +229,28 @@ def assign_obligation(record_id: str, body: AssignBody,
         reviewer_id=body.reviewer_id, approver_id=body.approver_id, actor=current_user))
 
 
+class StageListIn(BaseModel):
+    """The firm's choice for one kind of obligation. `stages` null keeps the product's own; `make_task_days_before` null makes no task by
+    itself; both null forgets the firm's choice."""
+    stages: Optional[list[str]] = None
+    make_task_days_before: Optional[int] = None
+
+
+@router.get("/obligation-stages")
+def list_obligation_stages(current_user: dict = Depends(rbac("compliance", "read"))):
+    """The stages each kind of obligation is worked in at this firm, and when its task is made by itself (POST-A-206)."""
+    from services import obligation_stage_lists_service
+    return api_response(True, obligation_stage_lists_service.listing(current_user["firm_id"]))
+
+
+@router.put("/obligation-stages/{obligation_type}")
+def save_obligation_stages(obligation_type: str, body: StageListIn, current_user: dict = Depends(rbac("settings", "write"))):
+    """Keep the firm's own stages for a kind of obligation (or `GENERAL`), and the days before the due date its task is made. A firm setting,
+    so `settings` `write`, a Partner's to start with. Tasks already made keep their checklists."""
+    from services import obligation_stage_lists_service
+    return api_response(True, obligation_stage_lists_service.save(current_user, obligation_type, body.stages, body.make_task_days_before))
+
+
 @router.post("/obligations/{record_id}/work")
 @audited("compliance_obligation", "work_as_task", id_in=("task.id",))
 def work_obligation(record_id: str, current_user: dict = Depends(rbac("task", "write"))):

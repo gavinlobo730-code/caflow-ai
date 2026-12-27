@@ -1,5 +1,6 @@
 import type { SameFile } from "@/lib/documents/sameFile";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
+import type { ObligationKind, ObligationStages } from "@/lib/practice/obligationStages";
 import { PAPER_ROUTES, type PaperKind, type RecordPapers } from "@/lib/documents/recordPapers";
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
 import type { AccountingFramework } from "@/lib/accounting/divisionIi";
@@ -229,10 +230,14 @@ export interface TeamPerformanceMember {
   tasks_overdue: number; tasks_open: number;
   filings_due: number; filings_on_time: number; filings_late: number; filings_filed_undated: number;
   filings_not_required: number; filings_overdue: number; filings_open: number;
+  /** Filings a reviewer sent back, and how many times in all (counted from 27 December 2026). */
+  filings_sent_back: number; times_sent_back: number;
   /** Null when nothing was measured: never zero days. */
   wait_median_days: number | null;
   wait_measured: number; wait_unmeasured: number;
   minutes_logged: number;
+  /** Of the minutes logged, those on engagements with an hour budget; how many such engagements, and how many are over it on all their time. */
+  minutes_on_budgets: number; budgets_worked: number; budgets_over: number;
   clients_carried: number;
   client_filings_late: number; client_filings_overdue: number;
 }
@@ -246,6 +251,8 @@ export interface TeamPerformance {
   members: TeamPerformanceMember[];
   /** The owner's measures nothing records yet, each with why. */
   not_counted: { measure: string; why: string }[];
+  /** Said where the year began before work sent back from review was counted. */
+  sent_back_note?: string | null;
 }
 
 /** One entry of the central list of due-date extensions (POST-B-324, migration 803). */
@@ -7724,6 +7731,10 @@ export const api = {
     /** Work an obligation as one task with its stages as a checklist; the open one it already has, if any (POST-A-206). */
     workAsTask: (recordId: string) => request<ApiResp<{ task: { id: string; title: string }; checklist: TaskChecklist; created: boolean }>>(
       `/api/compliance/obligations/${encodeURIComponent(recordId)}/work`, { method: "POST" }),
+    /** The stages each kind of obligation is worked in at this firm, and when its task is made (POST-A-206). */
+    stages: () => request<ApiResp<ObligationStages>>("/api/compliance/obligation-stages"),
+    saveStages: (kind: string, body: { stages: string[] | null; make_task_days_before: number | null }) =>
+      request<ApiResp<ObligationKind>>(`/api/compliance/obligation-stages/${encodeURIComponent(kind)}`, { method: "PUT", body: JSON.stringify(body) }),
   },
   // R3.13c — canonical client health engine (Product Bible Ch.16, routers/health.py).
   // Replaces the frontend's direct-Supabase health-score-compute.ts.

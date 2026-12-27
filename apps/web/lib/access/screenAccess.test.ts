@@ -111,7 +111,7 @@ test("a Settings page is opened by the pair its own read asks, and the Settings 
     ["/settings/data-export", "firm:admin"],
     ["/settings/email-templates", "branding:read"], ["/settings/invoice-settings", "branding:read"],
     ["/settings/invoice-templates", "branding:read"], ["/settings/firm-hsn-library", "accounting:read"],
-    ["/settings/journal-approval", "accounting:read"], ["/settings/multi-currency", "settings:read"],
+    ["/settings/journal-approval", "accounting:read"], ["/settings/multi-currency", "settings:read"], ["/settings/obligation-stages", "compliance:read"],
     ["/settings/statutory-values", "payroll:read"], ["/settings/treaty-rates", "tds:read"]];
   for (const [href, pair] of cases) {
     assert.equal(mayOpen(href, holds(pair)).allowed, true, `${href} is refused to somebody who holds ${pair}`);

@@ -8,8 +8,16 @@ so a reviewer finds it where they always have. There is no second store: the sta
 THE STAGES ARE WORK STEPS, NOT STATUTORY CLAIMS. Each list names what a practice does, in order, with no figure, date, section or form
 detail that would need a primary text; filing is always "on the portal" and "recorded here", because PracticeSync prepares and the CA
 files. No hours are attached: how long a stage takes is the firm's own figure (POST-A-212's estimates), never a seeded one.
+
+A FIRM'S OWN WORDS COME FIRST (POST-A-206, third slice, migration 927). A firm may write its own stages for a kind of obligation, or for
+every kind that has no list (`GENERAL_KEY`), and may have the task made by itself some days before the due date. The order a kind's stages
+are looked for in: the firm's own for that kind, the product's for that kind, the firm's general list, the product's general one. The days
+are the firm's for that kind where it has said anything about the kind, and its general choice where it has not. A task already made keeps
+the checklist it was made with.
 """
 from __future__ import annotations
+
+from typing import Mapping, Optional
 
 #: The obligation's stages by its type (the calendar's `obligation_type`). A type not listed works in the general stages.
 STAGES: dict[str, tuple[str, ...]] = {
@@ -35,9 +43,56 @@ GENERAL: tuple[str, ...] = ("Collect what is needed", "Prepare", "Review", "File
 READY_FOR_REVIEW = "Ready For Review"
 
 
-def stages_for(obligation_type: object) -> tuple[str, ...]:
-    """The stages for an obligation type, or the general ones."""
-    return STAGES.get(str(obligation_type or "").upper(), GENERAL)
+#: The firm's list for every kind of obligation with none of its own.
+GENERAL_KEY = "GENERAL"
+MAX_STAGES, MAX_STAGE_CHARS, MAX_DAYS_BEFORE = 20, 120, 90
+
+
+def _key(obligation_type: object) -> str:
+    return str(obligation_type or "").upper()
+
+
+def stages_for(obligation_type: object, own: Optional[Mapping[str, Mapping]] = None) -> tuple[str, ...]:
+    """The stages for an obligation type, or the general ones. `own` is the firm's lists by kind (`obligation_stage_lists_service.read`)."""
+    key, own = _key(obligation_type), own or {}
+    mine = (own.get(key) or {}).get("stages")
+    if mine:
+        return tuple(mine)
+    if key in STAGES:
+        return STAGES[key]
+    general = (own.get(GENERAL_KEY) or {}).get("stages")
+    return tuple(general) if general else GENERAL
+
+
+def days_before(obligation_type: object, own: Mapping[str, Mapping]) -> Optional[int]:
+    """How many days before the due date this kind's task is made by itself, or None where it is not."""
+    row = own.get(_key(obligation_type))
+    if row is None:
+        row = own.get(GENERAL_KEY) or {}
+    return row.get("make_task_days_before")
+
+
+def clean_stages(stages: Optional[list]) -> tuple[Optional[list[str]], Optional[str]]:
+    """(the stages as they are kept, why they cannot be): one line each, no blank, none twice, at most MAX_STAGES. None stays None."""
+    if stages is None:
+        return None, None
+    kept = [" ".join(str(s or "").split()) for s in stages]
+    if not kept or any(not s for s in kept):
+        return None, "Each stage needs some words. Take out an empty one."
+    if len(kept) > MAX_STAGES:
+        return None, f"Keep it to {MAX_STAGES} stages."
+    if any(len(s) > MAX_STAGE_CHARS for s in kept):
+        return None, f"Keep each stage to {MAX_STAGE_CHARS} characters."
+    seen = {s.casefold() for s in kept}
+    if len(seen) != len(kept):
+        return None, "Two stages say the same thing. Take one out."
+    return kept, None
+
+
+def days_problem(days: Optional[int]) -> Optional[str]:
+    if days is not None and not 1 <= days <= MAX_DAYS_BEFORE:
+        return f"The task can be made from 1 to {MAX_DAYS_BEFORE} days before the due date."
+    return None
 
 
 def task_title(record: dict) -> str:

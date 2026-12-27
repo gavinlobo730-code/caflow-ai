@@ -1074,6 +1074,17 @@
   ]
  },
  {
+  "id": "firm:/settings/obligation-stages",
+  "name": "Obligation stages",
+  "section": "Settings",
+  "words": [
+   "return checklist",
+   "work steps",
+   "make the task by itself",
+   "compliance stages"
+  ]
+ },
+ {
   "id": "firm:/settings/scheduled-reports",
   "name": "Scheduled reports",
   "section": "Settings",
