@@ -21,7 +21,7 @@ import pytest
 from domain.compliance_engine import PT_MONTHLY, professional_tax_date_for_month, tds_deposit_due_date
 from domain.gst.gstr3b_computer import ITCReversal, ImportOfGoods, PurchaseTransaction, SalesTransaction, compute_gstr3b
 from domain.gst.section_18_6 import _remaining_life_months
-from domain.income_tax.itr_engine import HRADetails
+from domain.income_tax.itr_engine import Deductions80C, HRADetails, ITRComputeRequest, ITREngine
 from domain.payroll import perquisites
 from domain.payroll.wage_base import code_wages
 from domain.reporting import Account, InMemoryLedgerSource, JournalEntry, JournalLine, ReportingService
@@ -326,6 +326,93 @@ def test_aprils_salary_is_on_the_return_for_may():
               "This payment shall be shown in the return for May to be furnished on or before the 31st of May")
     assert professional_tax_date_for_month("MH", 2025, 4, PT_MONTHLY)["due_date"] == date(2025, 5, 31)
     assert professional_tax_date_for_month("MH", 2026, 4, PT_MONTHLY)["due_date"] == date(2026, 5, 15)     # the rule as amended on 28-02-2026
+
+
+# ── Salary: the slabs, the rebate, the surcharge and the cess (CBDT Circular 24/2022, Annexure I) ─────────────────────────────────────
+#: The circular is for 2022-23. The old regime's slabs, rebate (section 87A: Rs 12,500 to Rs 5 lakh), first two surcharge steps and cess are the
+#: same in every year held here, so each year's own table is asked for the same answer.
+CIRCULAR_24 = "income-tax/cbdt-circular-24-2022-salary-tds.txt"
+_OLD_REGIME_YEARS = ("2023-24", "2024-25", "2025-26", "2026-27")
+
+
+def _salary_tax(fy: str, salary: int, eighty_c: int, age: str = "", **more):
+    return ITREngine().compute(ITRComputeRequest(
+        fy=fy, use_new_regime=False, gross_salary_paise=salary * RS, s80c=Deductions80C(other_paise=eighty_c * RS),
+        is_senior_citizen=age == "senior", is_very_senior_citizen=age == "very senior", **more))
+
+
+@pytest.mark.parametrize("fy", _OLD_REGIME_YEARS)
+@pytest.mark.parametrize("words, age, salary, eighty_c, income, tax, surcharge, cess, total", [
+    # Example 1: under sixty
+    ("Taxable Income 1,55,000 5,00,000 9,00,000 54,00,000 1,09,00,000", "", 2_50_000, 45_000, 1_55_000, 0, 0, 0, 0),
+    ("* After rebate of Rs 12500 u/s 87A", "", 6_00_000, 50_000, 5_00_000, 0, 0, 0, 0),
+    ("(A) Tax thereon Nil Nil* 92,500 14,32,500 30,82,500", "", 10_50_000, 1_00_000, 9_00_000, 92_500, 0, 3_700, 96_200),
+    ("Surcharge 1,43,250 4,62,375", "", 55_50_000, 1_00_000, 54_00_000, 14_32_500, 1_43_250, 63_030, 16_38_780),
+    ("Total tax payable Nil Nil 96,200 16,38,780 36,86,670", "", 1_10_50_000, 1_00_000, 1_09_00_000, 30_82_500, 4_62_375, 1_41_795, 36_86_670),
+    # Example 7: sixty to eighty
+    ("Taxable Income 3,80,000 7,00,000 11,00,000", "senior", 5_00_000, 70_000, 3_80_000, 0, 0, 0, 0),
+    ("Total tax payable Nil 52,000 1,45,600", "senior", 8_50_000, 1_00_000, 7_00_000, 50_000, 0, 2_000, 52_000),
+    ("Total tax payable Nil 52,000 1,45,600", "senior", 13_00_000, 1_50_000, 11_00_000, 1_40_000, 0, 5_600, 1_45_600),
+    # Example 8: above eighty
+    ("Taxable Income 4,20,000 6,80,000 11,00,000", "very senior", 5_50_000, 80_000, 4_20_000, 0, 0, 0, 0),
+    ("Total tax payable Nil 37,440 1,35,200", "very senior", 8_50_000, 1_20_000, 6_80_000, 36_000, 0, 1_440, 37_440),
+    ("Total tax payable Nil 37,440 1,35,200", "very senior", 13_00_000, 1_50_000, 11_00_000, 1_30_000, 0, 5_200, 1_35_200),
+    # Example 5, from the salary with its perquisites on (they are valued by their own rule, above)
+    ("9 Total Income 8,26,600 10 Tax Payable 77,820", "", 9_78_600, 1_02_000, 8_26_600, 77_820, 0, 3_113, 80_933),
+])
+def test_the_tax_on_a_salary_is_the_circulars(fy, words, age, salary, eighty_c, income, tax, surcharge, cess, total):
+    published(CIRCULAR_24, words)
+    r = _salary_tax(fy, salary, eighty_c, age)
+    assert r.taxable_income_paise == income * RS
+    # The circular prints a cess of 3,112.80 as 3,113; the engine keeps the paise.
+    got = [r.tax_before_cess_paise, r.surcharge_paise, r.cess_paise]
+    assert got[:2] == [tax * RS, surcharge * RS] and abs(got[2] - cess * RS) < RS
+    assert abs(r.total_tax_paise - total * RS) < RS
+
+
+@pytest.mark.parametrize("fy", _OLD_REGIME_YEARS)
+def test_the_circulars_salary_with_rent_allowance_and_a_home_loan(fy):
+    """Example 4 (Delhi: Rs 89,000 of rent allowance is exempt, Rs 15,288 to pay, "Rounded off to 15290") and Example 9 (a home of one's own:
+    interest stops at Rs 2,00,000, section 80C at Rs 1,50,000, and the rebate takes the whole Rs 4,030). The last step of Example 4, the
+    Rs 10 the amount payable is rounded to (section 288B), is not taken by the engine: POST-A-928."""
+    published(CIRCULAR_24, "5 Total Income 5,11,000 Tax payable 14700", "Total Income Tax payable 15288 Rounded off to 15290",
+              "Interest on HDFC Loan (upto Rs. 2,00,000) 2,00,000 (-) 2,00,000", "Tax payable 4,030 Less : Rebate u/s 87A 4,030")
+    # The example's own sum of the salary, 7,40,000, is 50,000 more than its three parts; the figure it goes on with is used here.
+    four = _salary_tax(fy, 7_40_000, 90_000, hra=HRADetails(5_50_000 * RS, 1_40_000 * RS, 1_44_000 * RS, is_metro=True))
+    assert (four.taxable_income_paise, four.tax_before_cess_paise, four.cess_paise) == (5_11_000 * RS, 14_700 * RS, 588 * RS)
+    assert four.total_tax_paise == 15_288 * RS
+    nine = _salary_tax(fy, 7_30_600, 1_77_900, home_loan_interest_24b_paise=2_05_000 * RS)
+    assert (nine.taxable_income_paise, nine.rebate_87a_paise, nine.total_tax_paise) == (3_30_600 * RS, 4_030 * RS, 0)
+
+
+# ── The new regime at nine incomes (the Finance Minister's speech of 01-02-2025, annexure) ────────────────────────────────────────────
+SPEECH_2025 = "income-tax/budget-speech-2025-26-annexure-personal-tax.txt"
+
+
+@pytest.mark.parametrize("words, income, tax_2024_25, tax_2025_26, rebate, after", [
+    ("8 lac 30,000 20,000 10,000 20,000 30,000 0", 8_00_000, 30_000, 20_000, 20_000, 0),
+    ("9 lac 40,000 30,000 10,000 30,000 40,000 0", 9_00_000, 40_000, 30_000, 30_000, 0),
+    ("10 lac 50,000 40,000 10,000 40,000 50,000 0", 10_00_000, 50_000, 40_000, 40_000, 0),
+    ("11 lac 65,000 50,000 15,000 50,000 65,000 0", 11_00_000, 65_000, 50_000, 50_000, 0),
+    ("12 lac 80,000 60,000 20,000 60,000 80,000 0", 12_00_000, 80_000, 60_000, 60_000, 0),
+    ("16 lac 1,70,000 1,20,000 50,000 0 50,000 1,20,000", 16_00_000, 1_70_000, 1_20_000, 0, 1_20_000),
+    ("20 lac 2,90,000 2,00,000 90,000 0 90,000 2,00,000", 20_00_000, 2_90_000, 2_00_000, 0, 2_00_000),
+    ("24 lac 4,10,000 3,00,000 1,10,000 0 1,10,000 3,00,000", 24_00_000, 4_10_000, 3_00_000, 0, 3_00_000),
+    ("50 lac 11,90,000 10,80,000 1,10,000 0 1,10,000 10,80,000", 50_00_000, 11_90_000, 10_80_000, 0, 10_80_000),
+])
+def test_the_new_regimes_tax_is_the_budget_speechs(words, income, tax_2024_25, tax_2025_26, rebate, after):
+    published(SPEECH_2025, words)
+
+    def new_regime(fy):
+        return ITREngine().compute(ITRComputeRequest(fy=fy, use_new_regime=True, other_income_paise=income * RS))
+
+    before = new_regime("2024-25")
+    assert (before.tax_before_cess_paise, before.rebate_87a_paise) == (tax_2024_25 * RS, 0)        # every one of the nine is above Rs 7 lakh
+    # 2026-27 is on the same slabs and the same rebate (sections 202 and 156 of the 2025 Act).
+    for fy in ("2025-26", "2026-27"):
+        r = new_regime(fy)
+        assert (r.rebate_87a_paise, r.tax_before_cess_paise) == (rebate * RS, after * RS)
+        assert r.rebate_87a_paise + r.tax_before_cess_paise == tax_2025_26 * RS
 
 
 # ── The register ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

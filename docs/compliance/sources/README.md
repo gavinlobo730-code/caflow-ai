@@ -837,8 +837,8 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
   30,000; Rs 425 to 45,000; Rs 930 to 60,000; Rs 1,025 to 75,000; Rs 1,250 above; and the older column from 1-4-2018 (135, 315, 690,
   1,025, 1,250). Checked against the page image. It cites rule 277(2) of the Tamil Nadu Urban Local Bodies Rules, 2023 (deducted from
   the salaries of August and January) and rule 277(3) (what is deducted in August 2026 is paid by 30-9-2026 with Form 14). It does NOT
-  say by when January's deduction is paid, and the Rules themselves are not stored. It binds employers within the Corporation's limits
-  only; every other local body in the State fixes its own.
+  say by when January's deduction is paid; rule 277(3) does (31 March), stored below. It binds employers within the Corporation's limits
+  only; every other local body in the State revises its own.
 
 ### Added to `gst-notifications/` on 25-12-2026
 Downloaded by the owner on 25-12-2026 (IST) from CBIC's tax information site (`taxinformation.cbic.gov.in` → GST → Notifications → Central
@@ -990,3 +990,23 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   the code by which each writes its file.
 - `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
   bulk and for changing the vehicle.
+
+**Added on 27-12-2026 (IST)**, downloaded by the owner from incometaxindia.gov.in; `income-tax/SHA256SUMS-2026-12-27.txt` records the original PDF.
+- `income-tax/cbdt-circular-24-2022-salary-tds.txt` (07-12-2022): tax from salaries for 2022-23, with nine worked examples in Annexure I, all in the old regime.
+  The old regime's slabs, rebate and cess have not changed since, so the examples check every year the product holds. Two slips of its own: Example 4 adds
+  Rs 3,50,000, 2,00,000 and 1,40,000 to Rs 7,40,000, and Example 9 takes Rs 34,800 as two thirds of Rs 6,000.
+- `income-tax/cbdt-circular-03-2025-salary-tds.txt` (20-02-2025; a scan, its text layer has small slips, so the page images were read): what the Finance Acts of 2023 and
+  2024 changed for tax from salaries in 2024-25. Its new-regime slabs, the rebate to Rs 7,00,000, the old regime's surcharge, the 10, 7.5 and 5 per cent. for a house, and the
+  Rs 25,00,000 of leave encashment are each what the product holds. It has no worked example. Paragraph 5 prints section 192(2B) as it stands from 01-10-2024 (POST-A-929).
+- `income-tax/budget-speech-2025-26-annexure-personal-tax.txt` (01-02-2025), fetched by Claude from indiabudget.gov.in: the new regime's tax at nine incomes, before and after the
+  rates of 2025-26.
+- `state-professional-tax/tamil-nadu-urban-local-bodies-rules-2023-profession-tax.txt` (G.O. Ms. No. 45 of 12-04-2023, in force 13-04-2023), brought by the owner:
+  rules 274 to 288 with Forms 14 and 15, out of 404 pages. Tax on the average half-yearly income of the PREVIOUS year; deducted from the pay of August and January;
+  paid by 30 September and 31 March; 1% a month simple interest when late. Its table is that of 1-4-2018 and binds each town until its council revises it, as Greater
+  Chennai did from the second half of 2024-25.
+- `e-way-bill/cbic-e-way-bill-faqs-2019-06-18.txt`, fetched by Claude from cbic-gst.gov.in on 27-12-2026 (IST): how a day of validity is counted (made on 14 March, the first
+  day ends at the midnight between 15 and 16 March) and that the validity starts at the first Part-B entry. Its 100 km is the figure before 01-01-2021.
+- `e-invoice/gstn-e-invoice-faqs-1.3-2020-11-11.txt`, brought by the owner on 27-12-2026 (IST): an IRN is cancelled within 24 hours of reporting, whole and not in part, not while its
+  e-way bill is active, and its invoice number can never be used for another IRN. Its turnover figures and its "no time window" for reporting are older than today's rules.
+- `labour-codes/epf-contribution-rate-so-3582e-2026-07-01.txt`, brought by the owner on 27-12-2026 (IST): provident fund at twelve per cent. for every establishment but the jute, beedi,
+  brick, coir (other than spinning) and guar gum industries and one with an approved insolvency plan, from 21-11-2025, in place of S.O. 320(E) of 1997.

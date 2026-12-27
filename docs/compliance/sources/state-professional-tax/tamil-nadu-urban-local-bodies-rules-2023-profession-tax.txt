@@ -1,0 +1,419 @@
+The Tamil Nadu Urban Local Bodies Rules, 2023: G.O. Ms. No. 45, Municipal Administration and Water Supply (Election) Department, 12-04-2023, SRO A-17(a)/2023,
+Tamil Nadu Government Gazette Extraordinary No. 124, Part III, Section 1(a), 12-04-2023 (404 pages, tnurbantree.tn.gov.in). Brought by the owner on 27-12-2026 (IST).
+Only the professional-tax part is kept: rule 1 (page 13), rules 274 to 288 (pages 228 to 231) and Forms 14 and 15 (pages 260 to 262). Pages 228 to 231 were read from
+their images: in rules 277, 278 and 284 the small "th" and "st" lifted above a line belong to "30 September" and "31 March" below them.
+
+=== page 13 ===
+            TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY                                                         13
+
+                                                      RULES.
+
+                                                CHAPTER I.
+
+                                                DEFINITIONS.
+
+     1. Short title, application and commencement.— (1) These rules may be called the Tamil Nadu
+Urban Local Bodies Rules, 2023.
+
+        (2) They shall apply to all the Town Panchayats, Municipal Councils and Municipal Corporations in
+the State.
+                                                 th
+        (3) They shall come into force on the 13 April 2023.
+
+=== page 228 ===
+228          TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY
+
+                      TAX ON PROFESSION, TRADE, CALLING AND EMPLOYMENT.
+
+       274. Definitions.— In this part of this chapter, unless the context otherwise requires,-
+              (a) "average half-yearly income" means the average of the gross income derived by a person
+ during the two half-years of the previous financial year;
+              (b) "drawing and disbursing officer" means an officer in Central or State Government
+ departments, Quasi-Government or private company or organisation who is in-charge of passing of the pay
+ bills and disbursement of pay to the employee;
+              (c) "general revision" means the revision of tax on profession, trade, calling and employment
+ once in five years in a municipality;
+              (d) "place of work" means in relation to a person liable to pay tax, the place where such person
+ ordinarily carries on his profession, trade, calling or employment, and may include residence of a person if
+ the person works from his residence;
+               (e) "salary" or "wage" includes pay or wage, dearness allowance and all other remunerations
+ received by any person on regular basis, whether payable in cash or kind, and also include perquisites and
+ profits in lieu of salary as defined under the Income Tax Act, 1961 (Central Act 43 of 1961) but does not
+ include any form of bonus or gratuity;
+             (f) words and expressions used but not defined in this part shall have the same meanings
+ respectively assigned to them in the Act.
+
+       275. Levy of tax on profession, trade, calling and employment.— (1) A person shall be deemed to
+ have transacted business or exercised a profession, trade, calling or employment within a municipality, if
+ such person has an office or place of work within such municipality.
+
+         (2) Every person who is engaged actively or otherwise in any profession, trade, calling or
+ employment within a municipality, shall be liable to pay the half-yearly tax to the municipality at the rates
+ specified in the Table below, till such time as the next general revision of tax is carried out by the Council:
+
+                                                 THE TABLE.
+
+                            Sl.
+                                  Average Half-Yearly Income       Half-Yearly Tax
+                            No.
+
+                             1    Upto Rs. 21,000/-                       Nil
+
+                             2    From 21,001/- to 30,000/-            Rs. 135/-
+
+                             3    From 30,001/- to 45,000/-            Rs. 315/-
+
+                             4    From 45,001/- to 60,000/-            Rs. 690/-
+
+                             5    From 60,001/- to 75,000/-           Rs. 1025/-
+
+                             6    From 75,001/- and above             Rs. 1250/-
+
+          Explanation.— Schedule outlines an illustrative (but not exhaustive) list of professions, trades,
+ callings and employments liable to pay the said tax under this rule. The municipality may update the list of
+ these classes to include any other profession, trade, calling and employment. All companies or persons
+ engaged in a profession, trade, calling or employment covered in sub-rule (1), whether listed in the Schedule
+ or not, shall be liable to pay profession tax other than those exempted under section 117-H of the Act.
+
+       276. Preparation of Master Register of traders and other professionals.— The Commissioner
+ shall make arrangements for preparation of a master register containing the details relating to the traders,
+ professionals and employers within the municipal limit in accordance with the guidelines issued by the
+ Government or by the Director.
+
+=== page 229 ===
+            TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY                                                         229
+
+      277. Mode of assessment and payment of tax by employers in respect of employees.— (1) Every
+employer liable to pay tax under the Act and these Rules shall file a return to the Commissioner, showing
+therein the salaries paid by him to the employees and the amount of tax deducted by him in respect of such
+employees.
+
+        (2) The tax payable by any person earning a salary or wage shall be deducted by his employer
+through the drawing and disbursing officer of the office concerned from the salary payable to such person
+from the respective pay bill for the month of August and January every year.
+
+        (3) The employer shall, irrespective of whether such deduction has been made or not when the
+salary or wage is paid to such person, be liable to pay the half-yearly tax on behalf of such person to the
+                  th                 st
+municipality by 30 September and 31 March every year along with the details in Form 14.
+
+          (4) The self-drawing officers of the Central or State Government Departments or
+Quasi-Government undertakings and organisations shall pay the tax fixed under rule 275 by way of online
+payment, cheque or demand draft drawn in favour of the Commissioner concerned. While presenting his
+pay-bill, he shall give a certificate for having paid the tax to the municipality indicating the details of payment
+in his pay-bill. The Pay and Accounts Officer or the Treasury or the Sub-Treasury Officer, as the case may
+be, shall honour the pay-bill of the self-drawing officers only if the said certificates are enclosed along with
+the pay-bill. Such receipts for online payments or cheques or demand drafts shall be sent to the municipality
+by the drawing and disbursing officer along with the cheque or demand draft relating to the employees of the
+department, undertaking, company, firm or organisation concerned.
+
+        (5) If the pay of an employee was not drawn during January or August of a year, tax shall be
+deducted when the pay of the individual is drawn subsequently and the challan for payment, cheque,
+demand draft, proof of online payment for the tax due shall be sent to the Commissioner together with Form
+14 within fifteen days of the recovery of such tax.
+
+       (6) Even in instances where the drawing and disbursing officer recovers the half-yearly tax due in
+monthly installments from the employees, he shall make arrangements to remit the half-yearly tax due in one
+lump sum to the municipality within the time prescribed in sub-rule (2) of this rule.
+
+       278. Mode of assessment and payment of tax in respect of other persons.— (1) (a) Every person
+liable to pay tax to the municipality under the Act and these rules other than a person earning salary or
+wage, shall furnish a return to the Commissioner in Form 15 within thirty days from the date of
+commencement of the trade, profession or calling:
+
+       Provided that the Commissioner may extend the time limit for filing of returns for a further period not
+exceeding thirty days.
+
+        (2) The person filing a return under sub-rule (1) shall make a self-assessment on the basis of his
+average half-yearly income. The return shall be accompanied either with a challan for the payment of tax in
+the municipal office or cheque, demand draft or proof of online payment for the tax due for the first half-year
+for which the return is being filed. Any such return not accompanied with such challan, cheque, demand draft
+or proof of online payment shall be deemed to have not been duly filed.
+
+        (3) The Commissioner shall acknowledge receipt of such return and payment of tax.
+                                                                                                 th
+          (4) The tax for the subsequent half-years shall be paid by such persons before 30 September for
+                                 st
+the first half-year and before 31 March for the second half-year, respectively.
+
+        (5) The returns filed under sub-rule (1) shall be valid until the next general revision and if there is a
+change in the average half-yearly income or a change in the place of work, the person concerned shall file a
+fresh return in Form 15 which shall be accompanied with proof of payment along with proof of evidence for
+such changes. Such changes shall take effect from the date of filing of return which shall be valid untill the
+next general revision.
+
+      279. Deemed Assessment: The Commissioner shall not be required to issue a separate assessment
+order in respect of every assessee and the return filed under sub-rule (1) of rule 282 and sub-rule (1) of
+rule 281 shall be deemed to be the assessment by the Commissioner unless altered under rule 281.
+
+=== page 230 ===
+230          TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY
+
+        280. Checking of returns.— (1) The Commissioner shall make arrangements to verify the returns
+ filed by the employers or persons concerned under sub-rule (1) of rule 277 and sub-rule (1) of rule 278 in the
+ following manner:-
+
+         (a) If a person or employer has filed a return for the maximum amount of tax fixed under the rules, or
+ where the return is accompanied by proper evidence as proof for his gross income, such returns shall not
+ need to be verified.
+
+          (b) Out of the remaining returns filed, the Commissioner shall make arrangements for random
+ scrutiny of ten per cent of the total number of such returns under each slab rate fixed under the rules and
+ verify the correctness of the same. Such verification shall be completed within the next half-year period and
+ in case of general revision of tax, within the next half-year period after the general revision is over:
+
+         Provided that the Commissioner may cause such verification by requiring the assessee to furnish
+ copies of income tax returns, Goods and Services Tax returns and any other relevant documents as may be
+ sought by the Commissioner or by visiting the business premises.
+
+          (2) In case the Commissioner, while checking the returns, finds any error relating to the quantum of
+ tax payable in the assessment made by the person or employer concerned, he shall rectify such errors after
+ allowing the person or employer concerned an opportunity to make a representation within fifteen days of
+ intimation of such error.
+
+         (3) In case the Commissioner is satisfied that such person or employer has wilfully filed an incorrect
+ or incomplete return, in addition to the revised tax assessed, the Commissioner may also levy a penalty of a
+ sum which shall be one hundred per cent of the difference in the half-yearly tax actually due and that filed by
+ the assessee:
+
+         Provided that no such penalty shall be imposed unless the person or employer affected has been
+ given an opportunity to file objections, if any, within fifteen days of intimation of such imposition:
+
+         Provided further that no such penalty shall be imposed after the period of three years from the date
+ of assessment.
+
+       281. Rectification, revision of assessment.— (1) The Commissioner may, on his own motion or on
+ an application under sub-rule (5) of rule 278, rectify any error apparent on the face of the record or cancel
+ the assessment or reassess the tax in accordance with these rules:
+
+       Provided that no such reassessment shall be made suo-motu unless the assessee has been given a
+ notice to make any representation with respect to the proposed rectification within fifteen days from the
+ receipt of such notice.
+
+          (2) The Commissioner shall consider any such representation and issue written orders thereof within
+ thirty days of receipt of the representation.
+
+           (3) Any such rectification in the assessment made by the Commissioner under this rule shall be
+ deemed to have taken effect from the date at which the original assessment was carried out in case such
+ rectification has been undertaken by the Commissioner within two years as per section 98 of the Act.
+
+        (4) Where such rectification has the effect of reducing an assessment, the excess amount, if any,
+ paid by a person or employer shall be adjusted towards the tax that may accrue in future and if such
+ adjustment is not feasible, the excess amount shall be refunded to the person or employer by the
+ Commissioner.
+
+        282. Cases of escaped assessments in case of profession tax.— (1) In cases where no return is
+ filed by a person or employer or where the return filed is defective and does not contain all the required
+ particulars, or the assessment has not been made in the half-year in which it should have been made or it is
+ made at a rate which is lower than the rate at which the person or employer is assessable, the
+ Commissioner may, based on the details available in the master register maintained under rule 276 or any
+ other information available, suo-motu authorise an official to visit such person or employer’s place of work
+ and after making such necessary enquiries, prepare the return.
+
+=== page 231 ===
+            TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY                                                         231
+
+         (2) A copy of such return shall be furnished to the person or employer along with a notice of payment
+for the tax assessed:
+
+      Provided that the person or employer concerned shall be given not less than fifteen days from the date
+of receipt of the return to make a representation to the Commissioner, and in case such representation is
+received, the Commissioner shall consider the same and pass written orders thereof within thirty days of its
+receipt.
+
+       283. Assignment of permanent account number and issue of card or certificate.— (1) The
+Commissioner, after receiving the returns filed under sub-rule (1) of rule 277 and sub-rule (1) of rule 278,
+within thirty days from the date of receipt of such return, shall issue a certificate or card valid for five years.
+
+         (2) The Commissioner shall assign a permanent number for a person or employer who files a return
+under sub-rule (1) of rule 277 and sub-rule (1) of rule 278 and the permanent number shall be indicated in
+the certificate or card.
+
+         (3) The certificate or card issued to a person or employer in between two general revisions of tax
+shall be valid upto the period when the next general revision of tax is taken up.
+
+         (4) If the certificate or card is lost or mutilated, the person or employer may apply for a duplicate
+copy to the Commissioner along with a challan for Rs. 500/- as payment to the municipality. In case of
+mutilation, the mutilated certificate or card shall also be enclosed along with the application.
+
+        (5) The Commissioner shall provide the applicant a duplicate certificate or card within fifteen days
+from the date of receipt of such application and such duplicate certificate or card will be valid upto the
+issuance of a new certificate or card after general revision of the tax.
+                                                                                                th
+      284. Time limit for payment of tax.— The half-yearly tax shall be paid before 30 September and
+         st
+before 31 March for the first and second half-year, respectively.
+
+      285. Mode of payment of tax.— The half-yearly tax shall be paid in the municipal office or in any
+place during specified hours on all working days as notified by the Commissioner. The payment shall be
+made either through online payment modes as made available by the municipality, or by cash through
+challan, cheque or demand draft drawn in favour of the Commissioner.
+
+       286. Levy of interest for belated payment.— When a person or employer fails to pay the half-yearly
+tax within the periods prescribed under rules 277 and 278, the Commissioner shall levy interest at the rate of
+one percent simple interest per month of the amount unpaid for the entire period of default and the interest
+shall be levied on the first day of the month.
+
+      287. Maintenance of assessment books for collection of tax.— The assessment book for collection
+of the tax shall be kept in the municipal office which will be used from one general revision to the next
+general revision and the book shall be maintained in accordance with the general instructions issued by the
+Government or the Director.
+
+      288. Disposal of appeal petition by Taxation Appeal Committee in case of tax on profession,
+trade, calling and employment.— (1) Any person or employer aggrieved by any order or decision of the
+Commissioner in relation to the payment of tax (including penalty, fee and interest) may within thirty days
+from the date of receipt of the order or decision, prefer an appeal to the Taxation Appeals Tribunal, in the
+case of Municipal Corporation and to the Taxation Appeals Committee in the case of municipal council or
+town panchayat (hereinafter referred to as the Committee) under section 117-G of the Act:
+
+        Provided that the Tribunal or Committee, as the case may be may condone the delay in filing the
+appeal, subject to the satisfaction of sufficient cause:
+
+        Provided further that no appeal shall be entertained by the Tribunal or Committee, as the case may
+be, unless the appellant deposits with the municipality the entire amount due as per the final assessment
+order by the Commissioner.
+
+=== page 260 ===
+260            TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY
+
+                                                     FORM 14
+
+                                             [See rule 277 (3) and (5)]
+
+          RETURN FOR PAYMENT OF TAX ON PROFESSION, TRADE, CALLING AND EMPLOYMENT
+
+              ……..… TOWN PANCHAYAT/MUNICIPAL COUNCIL/MUNICIPAL CORPORATION*
+
+ Zone Number
+
+ Ward Number
+
+ Bill Number
+
+      1     Name
+            (Individual/Trade/Firm/Company/Organization/         :
+            Professional)
+  (a)       Existing Profession Tax New Account Number
+            (PTNAN)                                              :
+  (b)       If you are an Income Tax Assessee, please
+            provide your PAN Number                              :
+  (c)       Existing Half-year tax
+   2        Address
+            Location                                             :
+            Area
+            Pin Code
+      3     Contact Person’s Name
+            Mobile Number                                        :
+            Email address
+  (a)       GST (TIN No.)                                        :
+   4        Nature of profession (in brief)                      :
+   5        Category:                                            :   Central      Government   (CG),     State
+                                                                     Government (SG), Bank, Private Enterprise
+                                                                     (PE), Individual (IN)
+      6     Drawing Officer Name, Mobile Number and e-mail       :
+            ID
+      7     Date      of      commencement        of    trade/   :
+            business/profession
+      8     Half-yearly gross income (Indicate the average       :
+            six months' gross income of the two half-years
+            under the previous financial year) (Xerox copy of
+            the proof for the gross income to be enclosed)
+      9     Amount of half-year tax to be paid                   :
+
+=== page 261 ===
+              TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY                                                   261
+
+ 10       Whether all the tax amounts due for the previous :
+          half-years have been paid
+
+          If not, whether return has been filed for arrears of
+          tax due
+ 11       Details of Challan, Demand Draft/Cheque, online        :
+          payment for the half-yearly tax relating to the
+          period in which this return is being filed
+ 12       Name and address of employees who have                 :
+          worked in the previous year (A separate list to be
+          attached)
+ 13       Name and address of employers/executives who           :
+          have worked in the previous year (A separate list
+          to be attached)
+
+Table with effect from 01.04.2018
+
+Sl.      Average Half-Yearly Income              Half-Yearly         Number of     Number of      Total tax to
+No.                                                  Tax             Employers     Employees       be paid
+              From                  To
+
+         Both  Employer
+         and Employees
+
+ 1       Upto Rs.21,000/-           --               Nil
+
+ 2       Rs.21,001/-            Rs.30,000/-       Rs.135/-
+
+ 3       Rs.30,001/-            Rs.45,000/-       Rs.315/-
+
+ 4       Rs.45,001/-            Rs.60,000/-       Rs.690/-
+
+ 5       Rs.60,001/-            Rs.75,000/-       Rs.1025/-
+
+ 6       Rs.75,001/- and above                    Rs.1250/-
+
+                        Total
+
+Documents to be enclosed:–
+    1. Copy of proof of gross half-yearly income
+    2. List of employees as per Sl. No.8 above
+    3. List of employers as per Sl. No.9 above
+    Note: Please note that in case there is a change in income, number of employees or any other details,
+the assessee shall be required to furnish a fresh return during the half-year, otherwise tax shall have to be
+remitted each half-year as per details furnished under this return.
+
+                                                  CERTIFICATE
+
+          I………………..certify that the particulars given above are true to the best of my knowledge.
+
+Place:
+
+Date:                                                                 Signature of the assessee
+
+[* strikeout whichever is not applicable.]
+
+=== page 262 ===
+262          TAMIL NADU GOVERNMENT GAZETTE EXTRAORDINARY
+
+                                                       FORM 15
+
+                                              [See rule 278 (1) (a) and (5)]
+
+ RETURN FOR RECOVERY OF PROFESSION TAX FROM THE EMPLOYEES AND OFFICERS
+ WORKING IN ……………..FOR THE HALF-YEAR PERIOD …………..
+
+           .................. TOWN PANCHAYAT/MUNICIPAL COUNCIL/MUNICIPAL CORPORATION*
+
+          (Name of the Company/Organization or Central or State Government Offices with address)
+
+ Existing Profession Tax New Account Number (PTNAN): ..........................
+
+  Sl.          Name and             Gross half-          Amount of tax      Details of challan if paid in cash in the
+  No.       designation of the     yearly Income         deducted and      municipal office or the cheque/ demand
+           employee or officer                               paid          draft number, or proof of online payment
+                                                                               as per which amount is remitted
+
+  (1)              (2)                   (3)                   (4)                            (5)
+
+ Rs.
+ Total
+
+         Number of employees for whom half-yearly tax was deducted and paid in the immediate previous
+ half-year: ……………
+
+ Tax Paid, in Rupees: ……………
+
+ (Enclose copy of receipt for such payment)
+
+ Place:
+
+ Date:                                                                          Signature of the assessee
+
+ [* strikeout whichever is not applicable.]

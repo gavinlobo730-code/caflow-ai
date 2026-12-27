@@ -41,6 +41,9 @@ LATER = [
 #: The owner's group of 14-12-2026 (IST): every item that waits on a document or a file the owner sends. Any letter and phase, ids unchanged,
 #: and COUNTED in the open numbers, as a column of its own, because it is open work that waits only on the document.
 DOCUMENTS = ("documents-to-receive.md", "documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column")
+#: The owner's group of 27-12-2026 (IST): every item that needs somebody signed in to a government portal. Any letter and phase, ids unchanged, and COUNTED in the open
+#: numbers as a column of its own; nobody is asked for one until a login exists.
+LOGINS = ("needs-a-login.md", "official logins: every item that needs somebody signed in to a government portal (a deductor, an employer, a GST-registered business, a company or a taxpayer); nobody is asked until a login exists; counted in the open numbers as its own column")
 PARKED = ("post-demo-parked.md", "after the demo: parked until someone asks or the work is sized down; NOT counted as open")
 OTHERS = [
     ("decisions-and-strategy.md", "the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap"),
@@ -151,8 +154,8 @@ def a_file_problems(ledger: Path = LEDGER) -> list[str]:
 
 def render_block(ledger: Path = LEDGER) -> str:
     waiting = depends_on_something(ledger)
-    zero = lambda: {"alone": 0, "own": 0, "docs": 0, "decide": 0, "yours": 0}  # noqa: E731
-    back, new, before, docs = zero(), zero(), zero(), zero()
+    zero = lambda: {"alone": 0, "own": 0, "docs": 0, "login": 0, "decide": 0, "yours": 0}  # noqa: E731
+    back, new, before, docs, login = zero(), zero(), zero(), zero(), zero()
     alone_ids: set[str] = set()
     rows, total, pre, high, unsure = [], 0, 0, 0, 0
     for name, desc in SECTIONS:
@@ -189,20 +192,20 @@ def render_block(ledger: Path = LEDGER) -> str:
             new_unsure += 1
         if b == "alone" and _ID.match(head):
             new_alone_ids.add(_ID.match(head)[1])
-    docs_total = 0
-    for line, m in read_items(ledger / DOCUMENTS[0]):
-        docs_total += 1
-        docs["docs"] += 1
-        head = line.split(" — **", 1)[0]
-        if " · before demo" in head or head.startswith("- **PRE-"):
-            before["docs"] += 1
+    for group, row, key in ((DOCUMENTS, docs, "docs"), (LOGINS, login, "login")):
+        for line, _m in read_items(ledger / group[0]):
+            row[key] += 1
+            if is_before_demo(group[0], line.split(" — **", 1)[0]):
+                before[key] += 1
+    docs_total, login_total = docs["docs"], login["login"]
     queued, new_queued = len(alone_ids & waiting), len(new_alone_ids & waiting)
     alone = back["alone"] + new["alone"]
     queued_all = queued + new_queued
-    both = {k: back[k] + new[k] + docs[k] for k in back}
-    every = total + new_total + docs_total
+    both = {k: back[k] + new[k] + docs[k] + login[k] for k in back}
+    every = total + new_total + docs_total + login_total
     rows.append(f"| [{NEW_FINDINGS[0]}]({NEW_FINDINGS[0]}) | {new_total} | {NEW_FINDINGS[1]} |")
     rows.append(f"| [{DOCUMENTS[0]}]({DOCUMENTS[0]}) | {docs_total} | {DOCUMENTS[1]} |")
+    rows.append(f"| [{LOGINS[0]}]({LOGINS[0]}) | {login_total} | {LOGINS[1]} |")
     later_counts = {}
     for lname, ldesc in LATER:
         later_counts[lname] = sum(1 for _ in read_items(ledger / lname))
@@ -214,7 +217,7 @@ def render_block(ledger: Path = LEDGER) -> str:
         rows.append(f"| [{name}]({name}) | — | {desc} |")
 
     def table_row(label: str, d: dict) -> str:
-        return f"| {label} | {d['alone']} | {d['own']} | {d['docs']} | {d['decide']} | {d['yours']} | {sum(d.values())} |"
+        return f"| {label} | {d['alone']} | {d['own']} | {d['docs']} | {d['login']} | {d['decide']} | {d['yours']} | {sum(d.values())} |"
 
     lines = [START, "", "| file | items | what it holds |", "|---|---|---|", *rows, "",
              f"**THE BACKLOG: {total} open items** ({pre} before the demo, {total - pre} after); {high} after-demo items are `high` priority; {unsure} are UNSURE. "
@@ -224,13 +227,13 @@ def render_block(ledger: Path = LEDGER) -> str:
              f"**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: {alone} of the {every} open items** ({back['alone']} in the backlog, {new['alone']} in the new findings). "
              f"Only these are in the A files: a line that waits on anyone is not there. {alone - queued_all} can be started today and {queued_all} wait their turn behind something else "
              f"(listed in [depends-on-something.md](depends-on-something.md)). **The other {every - alone} need the owner**: {both['docs']} wait on a document or a file the owner sends "
-             f"(all in [{DOCUMENTS[0]}]({DOCUMENTS[0]})), {both['own']} are Claude's own builds that start the moment "
+             f"(all in [{DOCUMENTS[0]}]({DOCUMENTS[0]})), {both['login']} need somebody signed in to a government portal (all in [{LOGINS[0]}]({LOGINS[0]}), and nobody is asked until a login exists), {both['own']} are Claude's own builds that start the moment "
              f"the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), {both['decide']} wait for the owner to decide "
              f"or approve a spend first, and {both['yours']} only the owner or someone outside this container can do.",
              "",
-             "| open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | the owner decides first | only the owner | all |",
-             "|---|---:|---:|---:|---:|---:|---:|",
-             table_row("backlog", back), table_row("new findings", new), table_row("documents group", docs), table_row("**all**", both), "",
+             "| open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | an official login | the owner decides first | only the owner | all |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|",
+             table_row("backlog", back), table_row("new findings", new), table_row("documents group", docs), table_row("official logins", login), table_row("**all**", both), "",
              "| set aside by the owner, for later, when he says | items |",
              "|---|---:|",
              f"| Money | {later_counts['money-later.md']} |",
@@ -242,11 +245,11 @@ def render_block(ledger: Path = LEDGER) -> str:
              f"**NEW FINDINGS: {new_total} open** ({new_pre} before the demo, {new_total - new_pre} after; {new_high} `high` priority; {new_unsure} UNSURE), counted apart from the backlog "
              f"and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).",
              "",
-             f"**BEFORE THE DEMO (the list to start from).** {pre + new_pre} open items are before the demo ({pre} of the backlog, {new_pre} of the new findings; "
+             f"**BEFORE THE DEMO (the list to start from).** {sum(before.values())} open items are before the demo ({pre} of the backlog, {new_pre} of the new findings, {before['docs'] + before['login']} in the documents and login groups; "
              f"the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). "
-             f"Of these, **{before['alone']} Claude can do alone**, {before['own']} are Claude's own builds waiting on the owner for a reading or a working session, {before['docs']} wait on a document the owner sends, "
+             f"Of these, **{before['alone']} Claude can do alone**, {before['own']} are Claude's own builds waiting on the owner for a reading or a working session, {before['docs']} wait on a document the owner sends, {before['login']} need an official login, "
              f"{before['decide']} need the owner to decide first and {before['yours']} only the owner or someone outside this container can do. "
-             f"To list them: every line of the three `pre-demo-` files, and `grep -n \"· before demo\" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.",
+             f"To list them: every line of the three `pre-demo-` files, and `grep -n \"· before demo\" docs/open-items/post-demo-*.md docs/open-items/new-findings.md docs/open-items/documents-to-receive.md docs/open-items/needs-a-login.md`.",
              "", END]
     return "\n".join(lines)
 

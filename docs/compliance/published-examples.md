@@ -23,6 +23,9 @@ database, and the figure is right for every year since.
 | Shares that would raise the figure are ignored (AS 20) | Illustration VII | the preference shares are anti-dilutive | `test_the_preference_shares_of_illustration_vii_are_found_anti_dilutive` |
 | House rent allowance (section 10(13A), rule 2A) | CBDT Circular 17/2014, Examples 4 and 6, `income-tax/cbdt-circular-17-2014-salary-tds.txt` | Rs 89,000 and Rs 70,000 exempt | `test_the_rent_allowance_exempt_is_the_circulars` |
 | A house the employer leases (rule 3(1), before 01-09-2023) | the same circular, Example 5 | 15 per cent. of ten months' salary, less the rent recovered | `test_a_leased_flat_is_valued_as_example_5_values_it` |
+| Income tax on a salary under the old regime: the three age slabs, the section 87A rebate, surcharge at 10 and 15 per cent. and the cess | CBDT Circular 24/2022, Annexure I, Examples 1, 5, 7 and 8, `income-tax/cbdt-circular-24-2022-salary-tds.txt` | twelve salaries from Rs 2,50,000 to Rs 1,10,50,000, each asked of every year held (the circular is for 2022-23; the old regime's figures have not moved since) | `test_the_tax_on_a_salary_is_the_circulars` |
+| The whole computation of a salary: rent allowance, a home loan's interest, section 80C and the rebate | the same circular, Examples 4 and 9 | Rs 15,288 on Rs 5,11,000; nil on Rs 3,30,600 | `test_the_circulars_salary_with_rent_allowance_and_a_home_loan` |
+| The new regime's slabs and its rebate up to the limit | the Finance Minister's speech of 01-02-2025, annexure, `income-tax/budget-speech-2025-26-annexure-personal-tax.txt` | nine incomes from Rs 8,00,000 to Rs 50,00,000, at the rates of 2024-25 and of 2025-26 | `test_the_new_regimes_tax_is_the_budget_speechs` |
 | Provident fund shares from October 2026 | EPFO's answers, question 13, `labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt` | five columns at Rs 10,000, 20,000, 25,000 and 35,000 | `test_the_provident_fund_shares_are_epfos_table` |
 | Provident fund for September 2026, in two parts | the same answers, questions 7 to 9 | 16 days at one limit and 14 at the other | in `test_pf_follows_the_notified_wage_ceiling_by_wage_month.py` |
 | Wages under the labour codes (the one-half test) | the Labour Ministry's answers of 25-10-2026, question 9, `labour-codes/mole-compilation-of-faqs-four-labour-codes-and-central-rules-2026-10-25.txt` | Rs 10,000 added back, wages Rs 30,000 | `test_ten_thousand_is_added_back_to_wages_as_the_ministry_works_it` |
@@ -42,6 +45,10 @@ database, and the figure is right for every year since.
   valued here.
 - **Tax, cess, surcharge and rebate in the eight examples of CBDT Circular 17/2014**: they are at the rates of 2014-15, a year the product holds
   no rates for.
+- **Rounding to Rs 10** (CBDT Circular 24/2022, Example 4: Rs 15,288 "Rounded off to 15290", and paragraph 9.1 for the income itself; sections 288A
+  and 288B, section 516 of the 2025 Act): the product rounds neither. A finding, POST-A-928.
+- **Example 2 of the same circular** deducts the Rs 60,000 paid for a dependant with a disability; section 80DD, and the circular's own paragraph 5.5.5,
+  give Rs 75,000 whatever was spent, and that is what the product gives. The tax is nil on either.
 - **30 per cent. of a sum paid without deducting tax** (the Income Tax Department's answers, question 17): the CA enters the disallowance.
 - **The Labour Ministry's first answers (30-12-2025), question 7**, count Rs 16,000 of gratuity and retrenchment compensation in all remuneration,
   which lifts the half and leaves Rs 2,000 to add back. A month's payroll here carries no gratuity, so its total never has one. The Ministry's
@@ -55,7 +62,7 @@ the reading of the rule's words, which the `no-assumption-sweep/` pages record.
 
 | Rule | What was looked at |
 |---|---|
-| Income-tax slabs, surcharge, marginal relief and the section 87A rebate, for the years held (2023-24 onwards) | the Finance Acts and section 87A; the Department's ITR-2 workbooks show how they fill the rebate and give no example. CBDT's yearly circular on tax from salaries has worked examples (24/2022, 3/2025) and is not held: asked for in the ledger's documents list |
+| In the new regime: the slabs of 2023-24, the rebate's marginal relief (just above Rs 7 lakh or Rs 12 lakh) and surcharge; in the old regime: surcharge above Rs 2 crore; marginal relief on surcharge in both | the Finance Acts and section 87A; the Department's ITR-2 workbooks show how they fill the rebate and give no example. CBDT Circular 24/2022 works the old regime only and Circular 3/2025 works nothing. Newspapers print an example of marginal relief from CBDT's answers on the Budget of 2025 (Rs 12,10,000 pays Rs 10,000, as this engine has it); the Department's own paper was not found |
 | Capital gains, indexed cost and the two rates of 2024-25 | the Act, the index notifications |
 | Minimum alternate tax and alternate minimum tax | sections 115JB and 115JC |
 | Presumptive income (sections 44AD, 44ADA, 44AE) and the audit limits (section 44AB) | the sections and the Finance Acts |
