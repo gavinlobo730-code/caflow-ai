@@ -51,6 +51,7 @@ import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierVal
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
+import { EmployeePapersSection } from "@/components/payroll/EmployeePapers";
 
 export type DrawerEmployee = {
   id: string;
@@ -81,7 +82,7 @@ export type DrawerEmployee = {
   fixed_term_end_date?: string | null;
 };
 
-type Section = "profile" | "settlement" | "revisions" | "loans" | "voluntary-pf" | "perquisites" | "relief";
+type Section = "profile" | "settlement" | "revisions" | "loans" | "voluntary-pf" | "perquisites" | "relief" | "papers";
 
 const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "profile", label: "Profile",
@@ -98,6 +99,7 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
     hint: "Benefits valued by the year's own rule, then recorded for the year." },
   { key: "relief", label: "§89 arrears relief",
     hint: "Rule 21A(2). Needs a Form 10E acknowledgement before relief is available." },
+  { key: "papers", label: "Papers", hint: "The appointment letter and the proofs of identity and address, for payroll's eyes only." },
 ];
 
 function fmt(paise?: number | null) {
@@ -247,6 +249,7 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
           {section === "relief" && (
             <ReliefSection employee={employee} clientId={clientId} onDirtyChange={setDirty} />
           )}
+          {section === "papers" && <EmployeePapersSection employeeId={employee.id} />}
         </div>
     </Drawer>
   );

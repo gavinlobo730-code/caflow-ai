@@ -74,6 +74,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
         "assert_client_access", "filter_by_client",
         "_assert_row_scope", "_assert_via_parent",
     ),
+    # An employee's own papers (POST-A-736): the service finds the employee under the firm and asks the client before it reads or writes.
+    "/api/payroll/employee-papers": ("can_access_client",),
     "/api/payroll": (
         "assert_client_access", "filter_by_client", "_assert_run_scope",
         "_assert_employee_scope", "_assert_slip_scope",
@@ -912,6 +914,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
 # a whole-program analysis: endpoint → service function → the helper it calls
 # (knowledge's `_load_article_or_404` is exactly that second level).
 FOLLOW: dict[str, str] = {
+    # The routes are a line each over the service, where the employee is found and the client is asked (`service.employee`).
+    "/api/payroll/employee-papers": "services.employee_papers_service",
     # complete_filing is a one-line delegation to update_filing_status IN THE
     # SAME MODULE — the guard lives there, and forcing a second check into the
     # wrapper just to satisfy the sweep would be a check that means nothing.
@@ -1851,7 +1855,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/workflows": 20, "/api/knowledge": 7,
               "/api/clients/{client_id}/instructions": 4,
               "/api/clients/{client_id}/knowledge": 1,
-              "/api/lifecycle": 19, "/api/payroll": 16,
+              "/api/lifecycle": 19, "/api/payroll": 16, "/api/payroll/employee-papers": 4,
               "/api/recurring-invoices": 11,
               "/api/recurring-journals": 9,
               "/api/memory": 13,

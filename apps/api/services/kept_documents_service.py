@@ -18,7 +18,7 @@ WHAT THIS IS
 
 WHAT IS NOT HERE
     The records that had papers before keep their own doors (a sales invoice's are part of its draft). An employee's papers are not here: the client's
-    document store is read by everyone who works on the client, and an identity proof is the payroll tier's alone.
+    document store is read by everyone who works on the client, and an identity proof is the payroll tier's alone (`services/employee_papers_service`).
 """
 from __future__ import annotations
 
