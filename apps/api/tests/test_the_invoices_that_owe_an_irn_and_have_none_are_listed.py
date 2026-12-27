@@ -183,8 +183,10 @@ def test_a_cancelled_irn_is_told_apart_from_one_never_attempted(db):
     prepared = _invoice(db, "INV-PREPARED", 9)
     _record(db, cancelled, status="cancelled")
     _record(db, prepared, status="draft", irn=None)
+    _record(db, _invoice(db, "INV-DROPPED", 9), status="cancelled", irn=None)
     rows = _by_no(_list(db))
     assert rows["INV-NEVER"]["irn_state"] == "none"
+    assert rows["INV-DROPPED"]["irn_state"] == "none", "a record cancelled before it carried an IRN spent no number"
     assert rows["INV-CANCELLED"]["irn_state"] == "irn_cancelled"
     assert rows["INV-PREPARED"]["irn_state"] == "record_prepared_not_generated"
     assert never["id"] and rows["INV-NEVER"]["invoice_id"] == never["id"]

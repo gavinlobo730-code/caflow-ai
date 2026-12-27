@@ -15,14 +15,15 @@ HOW THE ROWS WERE READ
     from, and to the constant. The texts are in docs/compliance/sources/income-tax.
 
 WHAT IS NOT HELD, AND SAYS SO
-    s.194T in either year (it begins on 1 April 2025), and rent under s.194-I: the Finance Act 2025's s.64 substituted the first
-    proviso whole, and no stored text prints the limit it replaced.
+    s.194T in either year (it begins on 1 April 2025). Rent under s.194-I joined on 27-12-2026 (POST-A-873), once two texts gave the
+    limit the Finance Act 2025's s.64 replaced without repeating: Rs 2,40,000 for the year.
 """
 from __future__ import annotations
 
 import re
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -154,7 +155,7 @@ def test_winnings_were_tested_on_the_years_aggregate_until_april_2025():
 def test_the_rows_no_act_of_the_window_touched_are_fy_2025_26s():
     for key in ("192", "194C", "194J(BA)", "194Q", "194R", "194S", "206C"):
         assert Y23.sections[key] == Y25.sections[key] and Y24.sections[key] == Y25.sections[key], key
-    assert sorted(Y23.sections) == sorted(Y24.sections) == sorted(set(Y25.sections) - {"194T", "194I", "194I(A)", "194I(B)"})
+    assert sorted(Y23.sections) == sorted(Y24.sections) == sorted(set(Y25.sections) - {"194T"})
 
 
 # ── "The rates in force": Part II of the First Schedule ──────────────────────────────────────────────
@@ -298,10 +299,28 @@ def test_the_years_tax_is_each_part_at_the_rate_of_its_own_day():
 def test_what_a_year_with_two_rates_cannot_work_out_is_refused_in_words():
     with pytest.raises(ValueError, match="how much of it was credited or paid before that day has to be stated"):
         resolve("194H", 50_000 * RS, fy="2024-25", on="2024-10-15", fy_prior_taxable_paise=1_00_000 * RS)
-    with pytest.raises(ValueError, match="A lower-deduction certificate over such a year is not worked out here"):
-        resolve("194H", 50_000 * RS, fy="2024-25", on="2024-10-15", certified_base_paise=50_000 * RS, certificate_rate_bps=100)
     with pytest.raises(ValueError, match="has no threshold class"):
         resolve("194H", 50_000 * RS, fy="2024-25", on="2024-10-15", threshold_class="bank_deposit")
+
+
+def test_a_certificate_in_a_year_with_two_rates_lowers_the_rate_up_to_its_amount():
+    """POST-A-873: ₹1,00,000 of commission before the day (5%) and ₹1,00,000 after it (2%)."""
+    ask = dict(taxable_paise=1_00_000 * RS, fy="2024-25", on="2024-11-15", fy_prior_taxable_paise=1_00_000 * RS,
+               fy_prior_taxable_before_split_paise=1_00_000 * RS, certificate_rate_bps=100)
+    whole = resolve("194H", certified_base_paise=2_00_000 * RS, **ask)
+    assert whole.tds_paise == 2_000 * RS and whole.certificate_rate_bps == 100 and not whole.uncertified_part_is_a_ceiling
+    # it reached half: the other half is taken at 5% first, which cannot be too low, and the answer says it may be too high
+    half = resolve("194H", certified_base_paise=1_00_000 * RS, **ask)
+    assert half.tds_paise == (1_000 + 5_000) * RS and half.uncertified_part_is_a_ceiling is True
+    cert = SimpleNamespace(certificate_no="CERT1", rate_bps=100, ceiling_paise=1_00_000 * RS)
+    said = vendor_tds._certificate_sentence(half, cert, 2_00_000 * RS, "2024-25")
+    assert "rate changed during the year" in said and "may over-deduct" in said
+    assert "over-deduct" not in vendor_tds._certificate_sentence(whole, cert, 2_00_000 * RS, "2024-25")
+    # a year whose sums are all on one side of the day holds one rate, so the figure is exact
+    one_side = resolve("194H", 1_00_000 * RS, fy="2024-25", on="2024-11-15", certified_base_paise=40_000 * RS, certificate_rate_bps=100)
+    assert one_side.tds_paise == (400 + 1_200) * RS and one_side.uncertified_part_is_a_ceiling is False
+    early = resolve("194H", 1_00_000 * RS, fy="2024-25", on="2024-06-15", certified_base_paise=40_000 * RS, certificate_rate_bps=100)
+    assert early.tds_paise == (400 + 3_000) * RS and early.uncertified_part_is_a_ceiling is False
 
 
 def test_without_a_pan_the_floor_is_taken_on_each_side_of_the_day():
@@ -329,21 +348,22 @@ def test_section_194t_begins_in_april_2025_and_is_refused_with_that_reason_befor
     assert sr.not_held_reason("194T", "2025-26") is None and sr.not_held_reason("194C", "2024-25") is None
 
 
-def test_rent_of_the_two_years_is_not_worked_out_because_its_limit_is_in_no_text_held():
+def test_rent_of_the_two_years_has_one_limit_for_the_year_and_no_month():
     s64 = _between(FA25, "64. In section 194-I of the Income-tax Act", "65. In section 194J of the Income-tax Act")
-    assert "for the first proviso, the following" in s64 and "proviso shall be substituted" in s64
-    assert "does not exceed fifty thousand rupees" in s64
-    assert "lakh" not in s64, "the amending section does not repeat the limit it replaced, so the earlier figure is not read from it"
-    for fy in EARLIER:
-        for key in ("194I", "194I(A)", "194I(B)"):
-            assert key not in sr.TDS_RATES_BY_FY[fy].sections
-            reason = sr.not_held_reason(key, fy)
-            assert reason.startswith(f"Tax on rent of FY {fy} is not worked out here.") and "none is assumed" in reason
-            assert deduction_section_refusal(key, fy) == reason
-            with pytest.raises(ValueError) as refused:
-                resolve(key, 60_000 * RS, fy=fy)
-            assert str(refused.value) == reason
-    assert "194I" in Y25.sections and sr.not_held_reason("194I", "2025-26") is None
+    assert "for the first proviso, the following" in s64 and "does not exceed fifty thousand rupees" in s64 and "lakh" not in s64
+    bill = " ".join((SOURCES / "finance-bill-2019-interim.txt").read_text(encoding="utf-8").split())
+    assert "the words “two hundred and forty thousand rupees” shall be substituted" in bill
+    speech = " ".join((SOURCES / "budget-speech-2025-26-tds-on-rent.txt").read_text(encoding="utf-8").split())
+    assert "annual limit of ` 2.40 lakh for TDS on rent is being increased" in speech and "2,40,000/- during the 50,000/- per month or part 194-I Rent financial year" in speech
+    for fy, year in (("2023-24", Y23), ("2024-25", Y24)):
+        for key, bps in (("194I", 1000), ("194I(A)", 200), ("194I(B)", 1000)):
+            assert _row(year, key) == (2_40_000 * RS, bps, bps, 2_40_000 * RS)
+            assert not sr.is_monthly(key, fy) and sr.is_monthly(key, "2025-26") and sr.not_held_reason(key, fy) is None
+            assert deduction_section_refusal(key, fy) is None
+        # ₹60,000 a month: over the later month's limit from the first, and nothing in either year until the fifth month passes ₹2,40,000
+        assert resolve("194I(B)", 60_000 * RS, fy=fy, fy_prior_taxable_paise=1_80_000 * RS).tds_paise == 0
+        assert resolve("194I(B)", 60_000 * RS, fy=fy, fy_prior_taxable_paise=2_40_000 * RS).tds_paise == 30_000 * RS, "the whole year's rent at 10%"
+        assert resolve("194I(A)", 3_00_000 * RS, fy=fy).tds_paise == 6_000 * RS
 
 
 # ── The years are held, read and say so ──────────────────────────────────────────────────────────────
@@ -441,4 +461,4 @@ def test_the_calculator_takes_the_day_and_refuses_such_a_year_without_it():
     assert unknown.value.detail == "Unknown TDS section: 999Z"
     listed = {s["section"]: s for s in list_tds_sections(fy="2024-25", user=user)["data"]["sections"]}
     assert listed["194H"]["two_rates_note"] == sr.split_note("194H", "2024-25") and listed["194C"]["two_rates_note"] is None
-    assert "194T" not in listed and "194I" not in listed
+    assert "194T" not in listed and "194I" in listed

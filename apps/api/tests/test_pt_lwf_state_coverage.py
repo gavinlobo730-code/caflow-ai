@@ -47,7 +47,7 @@ def test_a_state_that_does_not_levy_pt_is_a_correct_zero(code):
     assert "does not levy" in r.note
 
 
-@pytest.mark.parametrize("code", ["GJ", "TG", "KL", "OD", "PB", "AP"])
+@pytest.mark.parametrize("code", ["GJ", "TG", "KL", "AP"])
 def test_a_levying_state_we_do_not_model_is_a_gap(code):
     """The bug. These states levy PT; nothing was deducted; that must be said."""
     r = pt.classify_state(code)

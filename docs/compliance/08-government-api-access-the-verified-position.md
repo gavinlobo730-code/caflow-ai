@@ -845,12 +845,12 @@ on zero-day filings.
 ### A.10 Professional tax · **NO CONFIRMED PUBLIC API, IN ANY STATE**
 
 No PT API onboarding route was identified for any state, by either document.
-PT is administered **per state**, which means any API would be twenty-two
+PT is administered **per state**, which means any API would be some twenty
 separate integrations, not one.
 
 **Where we actually are, which neither document states:** `domain/payroll/professional_tax.py`
 holds dated PT rates for **three** states, Maharashtra, Karnataka and West Bengal,
-each read off a stored text, of the **twenty-two** it records as levying it.
+each read off a stored text, of the **twenty** it records as levying it today.
 Tamil Nadu and West Bengal were taken out on 17-12-2026, when the no-assumption
 sweep found no text behind their amounts (POST-A-732); West Bengal came back on
 26-12-2026, once its Schedules had been read (POST-A-884). The gap is not silent: creating a payroll run returns
@@ -865,10 +865,11 @@ not compute.
 - The trade circular of **13 March 2026** granted temporary relaxation for
   March 2026 compliances because of portal problems, with registration permitted
   to 30 April 2026. `[S]` A transient measure, not a design constraint.
-- The count of twenty-two levying states is `[S]`-graded and **probably one or
-  two too high** — Odisha is reported to have repealed from 01-04-2026 and
-  Punjab's charge is described as a Development Tax. Deliberately unchanged: the
-  error direction is benign (a false gap warning, never a wrong deduction).
+- **Odisha has charged none since 01-04-2026 and Chhattisgarh none since
+  01-04-2011**, read from their own texts on 27-12-2026 (POST-C-146). Punjab's
+  charge is its own State Development Tax Act 2018, and it is levied. The rest of
+  the list is `[S]`-graded where the state's text is not stored; a wrong entry gives
+  a false gap warning, never a wrong deduction.
 
 ---
 

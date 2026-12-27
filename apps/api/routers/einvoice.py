@@ -127,6 +127,14 @@ def _already_has_a_record(record: dict) -> str:
             f"or cancel that record first if the IRN was cancelled on the portal.")
 
 
+def _refuse_a_spent_number(firm_id: str, client_id: str, word: str, **document: str) -> None:
+    """Refuse a second record for a document whose IRN was obtained and cancelled: the portal takes the number once (`domain/gst/irn_cancellation`)."""
+    from domain.gst import irn_cancellation
+    from domain.income_tax.einvoice_service import list_einvoices
+    if irn_cancellation.cancelled_irn(list_einvoices(firm_id, client_id, "cancelled", **document)):
+        raise HTTPException(409, detail=irn_cancellation.number_is_spent(word))
+
+
 def _invoice_treatment(firm_id: str, client_id: str, sales_invoice_id: Optional[str]) -> Optional[str]:
     """The treatment of the invoice this record NAMES, or None where it names
     none this product holds (SALES-19).
@@ -219,10 +227,11 @@ def create_record(
 
     from domain.income_tax.einvoice_service import create_einvoice_record, live_einvoice_for_invoice
     # AN INVOICE HAS ONE IRN (POST-A-263). A second live record for it is a draft that is never recorded or cancelled,
-    # so the one that is there is named and nothing is created. A cancelled record does not count: after a cancelled
-    # IRN the invoice is prepared again. Asked here so the refusal can say WHICH record; the unique index of migration
+    # so the one that is there is named and nothing is created. A record cancelled before it carried an IRN does not count.
+    # Asked here so the refusal can say WHICH record; the unique index of migration
     # 518 is the same rule held by the database against two requests at the same moment.
     if req.sales_invoice_id:
+        _refuse_a_spent_number(current_user["firm_id"], req.client_id, "invoice", sales_invoice_id=req.sales_invoice_id)
         existing = live_einvoice_for_invoice(current_user["firm_id"], req.sales_invoice_id)
         if existing:
             raise HTTPException(409, detail=_already_has_a_record(existing))
@@ -293,6 +302,7 @@ def _create_note_record(req: "CreateEInvoiceRequest", current_user: dict):
     if (req.invoice_number or "").strip() != str(note["number"] or "").strip() or str(req.invoice_date)[:10] != note["day"]:
         raise HTTPException(422, detail=(
             f"This {word} is numbered {note['number']} and dated {day_text(note['day'])}; the record takes the document's own number and date."))
+    _refuse_a_spent_number(current_user["firm_id"], req.client_id, word, **{"sales_credit_note_id" if kind == "credit_note" else "sales_debit_note_id": note_id})
     existing = live_einvoice_for_note(current_user["firm_id"], kind, note_id)
     if existing:
         raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", f"This {word}").replace("the invoice", f"the {word}"))
@@ -347,6 +357,7 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
         raise HTTPException(422, detail=(
             f"The IRP takes a self-invoice dated 15 December 2026 or later (GSTN advisory 688), and this one is dated {day_text(day)}, "
             "so no IRN can be obtained for it. Rule 48(4) reaches a self-invoice only from 1 January 2027."))
+    _refuse_a_spent_number(current_user["firm_id"], req.client_id, "self-invoice", rcm_document_id=req.rcm_document_id)
     existing = live_einvoice_for_self_invoice(current_user["firm_id"], req.rcm_document_id)
     if existing:
         raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", "This self-invoice"))
@@ -545,6 +556,7 @@ def list_records(
     """A client's e-invoice records, newest first, as a WINDOW: `{records, returned, has_more, limit, max_limit}`
     (core/list_window). `sales_invoice_id` asks for one invoice's own records, which is what the invoice drawer wants;
     the whole list is for the e-invoice screen, which says when it stopped short (POST-A-263)."""
+    from domain.gst import irn_cancellation
     from domain.income_tax.einvoice_service import list_einvoices
     # client_id is a required query param, so main.py's mount-level guard
     # already fired; explicit so the scope check is visible at the read.
@@ -552,9 +564,14 @@ def list_records(
     records, has_more = split(list_einvoices(
         current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, limit=probe(limit),
         rcm_document_id=rcm_document_id, sales_credit_note_id=sales_credit_note_id, sales_debit_note_id=sales_debit_note_id), limit)
+    # One document asked about: say where its number is spent, and what to know before cancelling (POST-A-932). A whole-client list is many documents.
+    word = ("invoice" if sales_invoice_id else "self-invoice" if rcm_document_id else "credit note" if sales_credit_note_id
+            else "debit note" if sales_debit_note_id else None)
+    spent = irn_cancellation.number_is_spent(word) if word and irn_cancellation.cancelled_irn(records) else None
     return api_response(True, {
         "records": records, "returned": len(records), "has_more": has_more,
         "limit": limit, "max_limit": MAX_LIST_LIMIT,
+        "number_is_spent": spent, "before_you_cancel": irn_cancellation.BEFORE_YOU_CANCEL if word else None,
     })
 
 

@@ -2703,6 +2703,10 @@ export type EInvoiceRecordWindow = {
   has_more: boolean;
   limit: number;
   max_limit: number;
+  /** Set when one document was asked about and its IRN was cancelled: why no other is prepared, and what to do (POST-A-932). */
+  number_is_spent?: string | null;
+  /** What the portal asks of a cancellation, said before one is recorded. */
+  before_you_cancel?: string | null;
 };
 
 /** One IRN of an imported file, and what the server made of it (POST-B-117). `state` "ready" is the only one that will be recorded. */
@@ -5089,7 +5093,7 @@ export interface SalesCycleVocabulary {
   quote_statuses: string[];
   order_statuses: string[];
   challan_statuses: string[];
-  challan_reasons: { value: string; label: string; is_a_supply: boolean }[];
+  challan_reasons: { value: string; label: string; is_a_supply: boolean; can_deliver_an_order?: boolean }[];
   goods_kinds: { value: string; label: string }[];
   not_a_tax_invoice: string;
   no_tax_on_a_non_supply: string;
@@ -8264,6 +8268,8 @@ export const api = {
         ok: boolean; problems: string[];
         created?: number; updated?: number;
         would_create?: number; would_update?: number;
+        /** What went in as it stands and is worth a second look, a sentence a row (POST-A-937). */
+        notices?: string[];
       } }>(`/api/payroll/employees/import`, {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun }),

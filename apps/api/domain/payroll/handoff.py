@@ -60,7 +60,7 @@ from domain.money_sentence import rupee_whole_text
 from domain.payroll import ecr_arrears
 from domain.payroll import pf_wage_election as pf_election
 from domain.payroll import voluntary_pf
-from domain.payroll.professional_tax import LEVYING_STATES
+from domain.payroll.professional_tax import LEVYING_STATES, state_name
 from domain.payroll.statutory import admin_charge_caveat
 
 EPF = "epf"
@@ -611,7 +611,7 @@ def professional_tax_obligations(
         code = state.strip().upper()
         reg = ptrc.get(code, {})
         number = (reg.get("ptrc_number") or "").strip() or None
-        name = LEVYING_STATES.get(code, state.title())
+        name = state_name(code) if len(code) == 2 else state.title()
         due_date, due_note, rule = _professional_tax_due(code, wage_month, reg)
         out.append(Obligation(
             scheme=PROFESSIONAL_TAX,

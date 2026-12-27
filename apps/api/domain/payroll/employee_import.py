@@ -82,6 +82,7 @@ from core.validators import validate_pan
 # form or sent over the API was stored unchecked and wedged the ECR months
 # later. Re-exported under their old names because this module's callers and
 # tests use them.
+from domain.payroll import esic                              # noqa: E402
 from domain.payroll.identity import IFSC_RE, UAN_RE            # noqa: E402,F401
 from core.ist_clock import ist_today
 
@@ -181,6 +182,8 @@ class ImportResult:
     #: (row number, employee id, identifiers the row carries as a blank cell) for an UPDATE row: the caller refuses the whole file where the
     #: stored employee has one of them on file (POST-A-472), the way the edit refuses it.
     emptied_identifiers: list[tuple[int, str, list[str]]] = field(default_factory=list)
+    #: What was imported as it stands and is worth a second look, keyed to the row (POST-A-937). It stops nothing.
+    notices: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -192,6 +195,7 @@ class ImportResult:
             "problems": self.problems,
             "would_create": len(self.to_create),
             "would_update": len(self.to_update),
+            "notices": self.notices,
         }
 
 
@@ -474,6 +478,8 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
 
 def _place(result: ImportResult, n: int, existing_id: Optional[str], row: dict, payload: dict) -> None:
     """A row with a code on file updates that employee with what the file says; any other row creates one with the whole payload."""
+    if notice := esic.number_notice(row.get("esi_number")):
+        result.notices.append(f"Row {n}: {notice}")
     if not existing_id:
         result.to_create.append(payload)
         return

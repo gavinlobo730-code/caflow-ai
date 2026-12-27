@@ -732,48 +732,25 @@ def test_only_an_issued_challan_delivers_against_an_order_and_the_set_is_inside_
     assert set(dc_.STATUSES_THAT_DELIVER_AGAINST_AN_ORDER) < set(dc_.GOODS_HAVE_LEFT), "what is delivered is a subset of what has left (a period still runs on a challan whose goods came back)"
 
 
-def _job_work_challan_on_an_order(db, svc):
-    """A job-work challan of the whole of line L1, issued, so that FORM GST ITC-04's lot door can take goods back on it."""
-    made = svc.create_challan(db, "F1", {**_complete_challan("DC/27", "2026-04-05", "L1", 10, "Widget"), "reason": dc.REASON_JOB_WORK, "goods_kind": "inputs"})
-    svc.issue_challan(db, "F1", made["id"], client_id="C1", consigner=_CONSIGNER)
-    line = next(ln for ln in db.store["delivery_challan_lines"] if ln["challan_id"] == made["id"])
-    return made, line
-
-
-def _a_lot(line, quantity):
-    return {"client_id": "C1", "challan_line_id": line["id"], "returned_on": "2026-04-20", "quantity_returned": quantity, "quantity_lost_or_wasted": 0,
-            "job_worker_challan_no": "JW/1", "job_worker_challan_date": None, "nature_of_job_work": "Machining", "notes": None}
-
-
-def test_the_lot_that_brings_a_job_work_challan_wholly_back_puts_its_order_back_too():
-    """The lot door is the SECOND door that makes a challan `received_back` (the amendment door is the first), and it did not derive the order's status again, so the order's list said it was
-    partly delivered while its position said nothing was with the consignee: two screens, two answers, for goods that had come back on FORM GST ITC-04."""
-    from services import itc_04_service, sales_cycle_service as svc
+def test_goods_sent_to_a_job_worker_do_not_deliver_a_sales_order():
+    """POST-A-421, the last question: a job-work movement leaves the goods the client's own and with somebody who is not the customer (CGST s.143(1)), so it
+    is refused against an order where it is made, and where it is issued for a draft that already names one. What a job worker sends straight to the customer is
+    supplied on the client's tax invoice, and the invoice names the order's lines."""
+    from fastapi import HTTPException
+    from services import sales_cycle_service as svc
+    assert set(dc.REASONS_THAT_CAN_DELIVER_AN_ORDER) == set(dc.REASONS) - {dc.REASON_JOB_WORK, dc.REASON_NOT_A_SUPPLY}
     db = _order_db()
-    db.store["delivery_challan_returns"] = []
-    made, line = _job_work_challan_on_an_order(db, svc)
-    assert db.store["sales_orders"][0]["status"] == "partially_delivered"
-    out = itc_04_service.record_return(db, "F1", "C1", made["id"], _a_lot(line, 10), None)
-    assert out["challan_marked_received_back"] is True
-    position = svc.order_open_position(db, "F1", "O1")
-    widget = next(ln for ln in position["lines"] if ln["order_line_id"] == "L1")
-    assert (widget["delivered_qty"], widget["undelivered_qty"]) == ("0.000", "10.000")
-    assert db.store["sales_orders"][0]["status"] == position["status_would_be"] == "confirmed", "the order's stored status disagrees with its own position"
-
-
-def test_goods_returned_in_part_on_a_lot_stay_delivered_against_the_order_until_the_last_lot():
-    """The limit of POST-A-421(a), pinned so that the sentence saying it cannot go stale: a part return leaves the challan `issued`, and it is the challan, not the goods on it, that stops
-    delivering. A person who widens it decides first whether a job-work movement belongs against a sales order at all."""
-    from services import itc_04_service, sales_cycle_service as svc
-    db = _order_db()
-    db.store["delivery_challan_returns"] = []
-    made, line = _job_work_challan_on_an_order(db, svc)
-    out = itc_04_service.record_return(db, "F1", "C1", made["id"], _a_lot(line, 6), None)
-    assert out["challan_marked_received_back"] is False
-    assert next(c for c in db.store["delivery_challans"] if c["id"] == made["id"])["status"] == "issued"
-    widget = next(ln for ln in svc.order_open_position(db, "F1", "O1")["lines"] if ln["order_line_id"] == "L1")
-    assert (widget["delivered_qty"], widget["undelivered_qty"]) == ("10.000", "0.000")
-    assert db.store["sales_orders"][0]["status"] == "partially_delivered"
+    for reason in (dc.REASON_JOB_WORK, dc.REASON_NOT_A_SUPPLY):
+        with pytest.raises(HTTPException) as caught:
+            svc.create_challan(db, "F1", {**_complete_challan("DC/27", "2026-04-05", "L1", 10, "Widget"), "reason": reason, "goods_kind": "inputs"})
+        assert caught.value.status_code == 422 and "cannot deliver a sales order" in str(caught.value.detail)
+    assert not db.store.get("delivery_challans"), "nothing was written"
+    made = svc.create_challan(db, "F1", _complete_challan("DC/28", "2026-04-05", "L1", 10, "Widget"))
+    next(c for c in db.store["delivery_challans"] if c["id"] == made["id"]).update({"reason": dc.REASON_JOB_WORK, "goods_kind": "inputs"})
+    with pytest.raises(HTTPException) as caught:
+        svc.issue_challan(db, "F1", made["id"], client_id="C1", consigner=_CONSIGNER)
+    assert caught.value.status_code == 422 and "cannot deliver a sales order" in str(caught.value.detail)
+    assert db.store["sales_orders"][0]["status"] == "confirmed"
 
 
 def test_an_order_that_was_delivered_is_put_back_by_a_challan_that_is_cancelled():

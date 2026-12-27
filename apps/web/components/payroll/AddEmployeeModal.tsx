@@ -38,6 +38,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { api } from "@/lib/api";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
+import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
 
@@ -599,6 +600,7 @@ export function AddEmployeeModal({
             <input aria-label="ESIC IP number" aria-invalid={removedAt("esi_number") ? true : undefined} className={boxClass("esi_number")} value={form.esi_number}
                    onChange={e => setForm(f => ({ ...f, esi_number: e.target.value }))} />
             {removedAt("esi_number") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("esi_number")}</p>}
+            {esiNumberNotice(form.esi_number) && <p role="status" className="text-3xs text-state-attention mt-0.5">{esiNumberNotice(form.esi_number)}</p>}
             <p className="text-3xs text-ps-hint mt-0.5">Without it this member cannot go in the ESIC return.</p>
           </div>
           <div>

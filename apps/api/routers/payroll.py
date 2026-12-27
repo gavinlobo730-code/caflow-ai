@@ -401,7 +401,7 @@ def _opening_position_gap(emp: dict, month: str, fy: str, tds_ytd: dict) -> list
     return [opening_domain.gap_sentence(emp.get("name") or "An employee", month)]
 
 
-def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None) -> list[str]:
+def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[date] = None) -> list[str]:
     """Statutory deductions this employee's state levies that we did not compute.
 
     A zero PT for Delhi and a zero PT for Gujarat are the same number meaning
@@ -420,7 +420,7 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None) -> list[str]:
         # blank state is "not a gap" as a statement about a state code and is
         # exactly a gap once the CA has ticked pt_applicable: nothing is
         # withheld, month after month, with nothing to show it.
-        pt = classify_pt_for_employee(True, emp.get("pt_state"))
+        pt = classify_pt_for_employee(True, emp.get("pt_state"), on)
         # A state the FIRM has recorded usable slabs for is no longer a gap —
         # the deduction was computed, from a notification somebody read
         # (migration 327). Covered is decided once per run, because whether a
@@ -432,6 +432,13 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None) -> list[str]:
     if lwf.is_gap:
         gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {lwf.note}")
     return gaps
+
+
+def _states_pt_is_deducted_in(emps: list[dict], covered: set[str]) -> set[str]:
+    """The states this run can deduct professional tax in for these employees: the built-in ones and those the firm recorded slabs for. In any other
+    nothing is deducted, so nothing is said there about the certificate a deposit needs."""
+    return {code for e in emps if e.get("pt_applicable")
+            and (code := (e.get("pt_state") or "").strip().upper()) in (_PT_MODELLED_STATES | covered)}
 
 
 def _built_in_pt_gaps(slips: list[dict], emps: dict[str, dict], on: date) -> list[str]:
@@ -2722,7 +2729,7 @@ def import_employees(
         f"{created} added, {updated} updated from a bulk import", "info",
         firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, {"ok": True, "problems": [],
-                               "created": created, "updated": updated})
+                               "created": created, "updated": updated, "notices": result.notices})
 
 
 def _pf_election_conflicts_in_import(db, firm_id: str,
@@ -3233,6 +3240,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # client of this firm.
     statutory_gaps.extend(firm_rates.slabs_recorded_against_a_modelled_state(
         firm_pt_slabs, _PT_MODELLED_STATES))
+    statutory_gaps.extend(firm_rates.slabs_of_a_tax_that_ended(firm_pt_slabs, pt_on))
     # The income-tax rates §192 is withheld at, when the registry has not
     # confirmed them for this year. Once per run: it is a fact about the year.
     statutory_gaps.extend(_withholding_rate_gap(fy))
@@ -3291,7 +3299,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
                                                   fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
         statutory_gaps.extend(voluntary_said)
-        statutory_gaps.extend(_statutory_gaps(emp, pt_covered))
+        statutory_gaps.extend(_statutory_gaps(emp, pt_covered, pt_on))
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
         statutory_gaps.extend(_opening_position_gap(emp, month, fy, tds_ytd))
@@ -3377,9 +3385,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # domain/payroll/identity.py::pt_registration_gaps.
     _, pt_registrations = _read_statutory_identity(db, firm_id, client_id)
     statutory_gaps.extend(identity_domain.pt_registration_gaps(
-        {(e.get("pt_state") or "").strip().upper() for e in emps
-         if e.get("pt_applicable") and (e.get("pt_state") or "").strip()},
-        pt_registrations))
+        _states_pt_is_deducted_in(emps, pt_covered), pt_registrations))
 
     # Returned WITH the run rather than logged: an omitted statutory deduction
     # that only appears in a log is an omitted statutory deduction.
@@ -4100,6 +4106,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps: list[str] = []
     gaps.extend(firm_rates.slabs_recorded_against_a_modelled_state(
         firm_pt_slabs, _PT_MODELLED_STATES))
+    gaps.extend(firm_rates.slabs_of_a_tax_that_ended(firm_pt_slabs, on))
     # The FY of the payroll period, not today's — the same date the run was
     # computed against, so the gap a CA saw on the draft is the gap asked again.
     gaps.extend(_withholding_rate_gap(current_fy(on)))
@@ -4107,11 +4114,9 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_pension_age_gaps(emps, month))
     gaps.extend(_esi_disability_gaps(emps, month))
     gaps.extend(identity_domain.pt_registration_gaps(
-        {(e.get("pt_state") or "").strip().upper() for e in emps
-         if e.get("pt_applicable") and (e.get("pt_state") or "").strip()},
-        _read_statutory_identity(db, firm_id, client_id)[1]))
+        _states_pt_is_deducted_in(emps, covered), _read_statutory_identity(db, firm_id, client_id)[1]))
     for emp in emps:
-        gaps.extend(_statutory_gaps(emp, covered))
+        gaps.extend(_statutory_gaps(emp, covered, on))
 
     # Attendance is read off the SLIPS, not off public.attendance: the slip
     # records what was true when it was computed (migration 324), and an
@@ -5333,11 +5338,11 @@ def get_statutory_values(
     covered = _states_the_firm_covers(slabs, ist_today())
     return api_response(True, {
         "pt_slabs": slabs,
-        "pt_levying_states": pt_domain.LEVYING_STATES,
+        "pt_levying_states": pt_domain.levying_states(ist_today()),
         "pt_modelled_states": sorted(_PT_MODELLED_STATES),
         "pt_recorded_states": sorted(covered),
         "pt_conflicts": firm_rates.slabs_recorded_against_a_modelled_state(
-            slabs, _PT_MODELLED_STATES),
+            slabs, _PT_MODELLED_STATES) + firm_rates.slabs_of_a_tax_that_ended(slabs, ist_today()),
     })
 
 

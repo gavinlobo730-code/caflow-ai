@@ -1361,6 +1361,7 @@ def _certificate_words(number: str, fy: str) -> str:
 
 def _certificate_sentence(resolution, cert, year_total: int, fy: str) -> str:
     """What a s.197 certificate did to a year's aggregate, said on the document: the slice it reached, and what was left outside."""
+    from domain.tds.section_rates import split_for
     said = (f" {_certificate_words(cert.certificate_no, fy)} at "
             f"{cert.rate_bps / 100:g}% on {rupee_whole_text(resolution.certified_base_paise)} "
             f"of that.")
@@ -1369,7 +1370,7 @@ def _certificate_sentence(resolution, cert, year_total: int, fy: str) -> str:
                  f"is used up, so the excess is at the "
                  f"section rate.")
         if resolution.uncertified_part_is_a_ceiling:
-            said += _CEILING_SENTENCE
+            said += _CEILING_SENTENCE_OF_TWO_RATES if split_for(resolution.section, fy) else _CEILING_SENTENCE
     return said
 
 
@@ -1377,6 +1378,10 @@ def _certificate_sentence(resolution, cert, year_total: int, fy: str) -> str:
 _CEILING_SENTENCE = (" The sums it does not reach are under two clauses with different rates, and which clause's sums the certificate "
                      "reached is not worked out here: the part outside it is charged at the higher rate first, which cannot "
                      "under-deduct and may over-deduct. Check it.")
+#: The same where the section's rate changed on a day inside the year (POST-A-873).
+_CEILING_SENTENCE_OF_TWO_RATES = (" The section's rate changed during the year, and which side of that day the certificate reached is not worked out "
+                                  "here: the part outside it is charged at the higher rate first, which cannot under-deduct and may over-deduct. "
+                                  "Check it.")
 
 
 def _year_aggregate_sentence(section: str, fy: Optional[str], on_date: str, own_base: int, fy_prior: int, prior_before: Optional[int],

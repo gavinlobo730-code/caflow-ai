@@ -17,7 +17,7 @@ from typing import Callable, Iterable, Optional
 from core.db_paging import fetch_all_in
 from domain.accounting import opening_documents
 from domain.currency.lines_in_rupees import in_rupees, is_foreign
-from domain.gst import goods_or_services, irn_scope, irp_upload_file as rule, place_of_supply, treatment
+from domain.gst import goods_or_services, irn_cancellation, irn_scope, irp_upload_file as rule, place_of_supply, treatment
 from domain.gst import registrations as reg
 from domain.gst.other_charges import is_charge
 from services.gst_return_service import _BILL_POSTED, _SALES_POSTED
@@ -231,11 +231,18 @@ _READERS: dict[str, Callable[..., dict[str, _Read]]] = {
 }
 
 
-def _with_an_irn(db, firm_id: str, kind: str, ids: list[str]) -> set[str]:
+#: What a sentence calls each kind.
+_WORD = {rule.INVOICE: "invoice", rule.CREDIT_NOTE: "credit note", rule.DEBIT_NOTE: "debit note", rule.SELF_INVOICE: "self-invoice"}
+
+
+def _why_not_again(db, firm_id: str, kind: str, ids: list[str]) -> dict[str, str]:
+    """The documents the portal takes no more: one with a live IRN, and one whose IRN was cancelled (POST-A-932)."""
     column = _RECORD_COLUMN[kind]
-    return {str(r[column]) for r in fetch_all_in(
+    records = fetch_all_in(
         lambda: db.table("einvoice_records").select("id, status, irn, sales_invoice_id, sales_credit_note_id, sales_debit_note_id, rcm_document_id")
-        .eq("firm_id", firm_id), column, ids, key="id", label="irp_upload.records") if r.get("status") == "generated" and str(r.get("irn") or "").strip()}
+        .eq("firm_id", firm_id), column, ids, key="id", label="irp_upload.records")
+    out = {str(r[column]): irn_cancellation.number_is_spent(_WORD[kind]) for r in records if irn_cancellation.cancelled_irn([r])}
+    return out | {str(r[column]): HAS_AN_IRN for r in records if r.get("status") == "generated" and str(r.get("irn") or "").strip()}
 
 
 def make(db, firm_id: str, client_id: str, asked: list[tuple[str, str]], *, today: str) -> dict:
@@ -246,11 +253,11 @@ def make(db, firm_id: str, client_id: str, asked: list[tuple[str, str]], *, toda
         wanted.setdefault(kind, []).append(one)
     reads: list[_Read] = []
     for kind, ids in wanted.items():
-        found, has_one = _READERS[kind](db, firm_id, client_id, ids, client), _with_an_irn(db, firm_id, kind, ids)
+        found, taken = _READERS[kind](db, firm_id, client_id, ids, client), _why_not_again(db, firm_id, kind, ids)
         for one in ids:
             read = found.get(one) or _Read(kind, one, problem=NOT_FOUND)
-            if one in has_one and read.document is not None:
-                read.problem, read.document = HAS_AN_IRN, None
+            if one in taken and read.document is not None:
+                read.problem, read.document = taken[one], None
             reads.append(read)
 
     said, ready = [], defaultdict(list)

@@ -55,6 +55,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from domain.day_text import day_text
+from domain.payroll import professional_tax as pt_domain
 from domain.money_sentence import rupee_text
 
 #: PT slabs may be read against the month, or against six months' pay and
@@ -81,13 +82,30 @@ def in_force(rows: list[dict], on: date) -> list[dict]:
     old rows, so a run for an earlier month keeps computing at the figures that
     applied to it. Editing in place would silently restate a month already
     posted to the general ledger.
+
+    A set recorded for a tax the state has since ended is not in force after it
+    (POST-C-146). One recorded with a later date still is: the firm has read
+    something newer than the text held here.
     """
     dated = [(d, r) for r in (rows or [])
-             if (d := _as_date(r.get("effective_from"))) is not None and d <= on]
+             if (d := _as_date(r.get("effective_from"))) is not None and d <= on and not _spent(r, d, on)]
     if not dated:
         return []
     latest = max(d for d, _ in dated)
     return [r for d, r in dated if d == latest]
+
+
+def _spent(row: dict, effective_from: date, on: date) -> bool:
+    end = pt_domain.ended(row.get("state"), on)
+    return end is not None and effective_from < end.since
+
+
+def slabs_of_a_tax_that_ended(slabs: list[dict], on: date) -> list[str]:
+    """One sentence for each state whose recorded slabs a run on `on` leaves unused because the state ended the tax."""
+    states = {str(s.get("state") or "").strip().upper() for s in (slabs or [])
+              if (d := _as_date(s.get("effective_from"))) is not None and _spent(s, d, on)}
+    return [f"The professional-tax slabs recorded for {end.name} are not used from {day_text(end.since)}, so nothing is deducted: {end.why}."
+            for state in sorted(states) if (end := pt_domain.ended(state, on)) is not None]
 
 
 def bands_cover_every_wage(bands: list[dict]) -> bool:

@@ -249,13 +249,15 @@ WORDS = {"invoice": "invoice", "credit_note": "credit note", "debit_note": "debi
 NO_DOCUMENT = ("No issued invoice, credit note or debit note of this client gives this IRN. It is worked out from the GSTIN, the financial year, "
                "the document type and the number, so check those four, or whether the document is in another client's books.")
 CANCELLED_IN_FILE = "The file says this IRN was cancelled, so it is not recorded as live."
+CANCELLED_HERE = "This IRN is recorded here as cancelled, so it is not recorded as live again. If it was not cancelled on the portal, correct that record first."
 TWICE = "This IRN is in the file more than once. The first is used."
 
 
 def decide(imported: Imported, document: Optional[dict], record: Optional[dict], seen: bool) -> tuple[str, str]:
     """(state, sentence) for one IRN: "ready" is the only state that is recorded.
 
-    `document` is the one whose IRN this is, `record` its live e-invoice record (a draft, or one with an IRN), if any."""
+    `document` is the one whose IRN this is, `record` its live e-invoice record (a draft, or one with an IRN), or where it has none the one whose IRN was
+    cancelled: a document has one IRN for ever, so a file made before the cancellation would bring it back to life (POST-A-932)."""
     if seen:
         return "repeated", TWICE
     if document is None:
@@ -266,6 +268,8 @@ def decide(imported: Imported, document: Optional[dict], record: Optional[dict],
     if document["status"] in ("draft", "cancelled"):
         return "not_issued", f"This {word} is {'a draft' if document['status'] == 'draft' else 'cancelled'} in the books, so no IRN is recorded for it."
     if record and record.get("irn"):
+        if record.get("status") == "cancelled":
+            return "cancelled", CANCELLED_HERE
         if str(record["irn"]).strip().lower() == imported.irn:
             return "already", f"This IRN is already recorded on the {word}."
         return "other_irn", f"The {word} already carries a different IRN. Look at it before anything is changed."

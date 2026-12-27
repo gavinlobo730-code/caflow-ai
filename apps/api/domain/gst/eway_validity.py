@@ -11,8 +11,8 @@ WHAT WAS WRONG (SALES-28)
     That matters because an expired e-way bill is not a paperwork problem: the
     consignment is liable to detention and the goods and conveyance to seizure
     under §129. A CA who cannot see a bill about to expire cannot extend it,
-    and Rule 138(10)'s own proviso allows extension only within eight hours
-    either side of expiry.
+    and Rule 138(10)'s third proviso allows an extension only "within eight
+    hours from the time of its expiry".
 
 THE RULE
     Rule 138(10), as amended by Notification 94/2020-Central Tax with effect
@@ -25,32 +25,25 @@ THE RULE
         or part thereof. Only the ODC half is decided here; the ship half
         cannot be, and SHIP_MULTIMODAL_CAVEAT below says why.
 
-    "One day" is not twenty-four hours. The Explanation to the rule counts a
-    day as the period expiring at MIDNIGHT of the day immediately following the
-    date of generation, so a bill generated at 23:55 has almost none of its
-    first day left. Computing it as `generated + 24h` overstates validity on
-    every bill and understates it on none — the direction that gets a lorry
-    detained.
+    "One day" is not twenty-four hours, and it is not the day of generation
+    either. The Explanation counts each day "as the period expiring at midnight
+    of the day immediately following the date of generation", and CBIC's own FAQ
+    works it twice (cbic-e-way-bill-faqs-2019-06-18.txt, stored 27-12-2026,
+    POST-A-931): a bill made at 00:04 on 14 March and one made at 23:58 on
+    14 March both have their first day end at the midnight between 15 and 16
+    March, the second between 16 and 17 March. So the last day a bill is valid
+    is the day it was made plus the days granted, through to its midnight, and
+    the hour it was made at changes nothing. Until that date this module gave
+    a time of day a whole day early and called the point unsettled; every
+    caller took only the DATE, which was right, so no screen changed.
 
-    ⚠️ READ AGAIN ON 24-12-2026 (POST-A-732), AND NOT SETTLED. The paragraph
-    above, and "23:55 leaves five minutes" in `validity_for`, take "midnight of
-    the day immediately following the date of generation" to be the midnight at
-    which the day of generation ENDS. The same words can mean the midnight at
-    which the FOLLOWING day ends, and NIC's own sample response reads that way
-    if it was a one-day bill (EwbDt 2020-08-05 15:18:00, EwbValidTill
-    2020-08-06 23:59:00, docs/compliance/sources/e-invoice/
-    generate-irn-api-and-validations.txt; the sample does not show its
-    distance, so it settles nothing alone). WHAT IS SERVED follows the second
-    reading: every caller takes the DATE of `valid_upto`, which is the day of
-    generation plus the days granted, and treats the bill as valid through that
-    day, as the recorded `ewb_valid_upto` is ("the last day the bill is valid,
-    as the portal printed it"). So the TIME OF DAY of `valid_upto` is not a
-    moment of expiry and must not be read as one. The document that settles it
-    is the e-way bill portal's FAQ on how a day of validity is counted, which is
-    not stored (the site refuses this container). Until then nothing is changed
-    in the arithmetic and the portal's printed date stays the authority.
-    The extension is "within eight hours from the time of its expiry" (the third
-    proviso, as stored), not "eight hours either side" as the header says.
+    WHEN THE CLOCK STARTS IS NOT ALWAYS THE DAY THE BILL WAS MADE. The same FAQ:
+    "The validity of the e-way bill starts when first entry is made in Part-B
+    i.e. vehicle entry is made first time in case of road transportation or
+    first transport document number entry in case of rail/air/ship". The record
+    holds the bill's own date and not Part-B's, so the working counts from the
+    bill's date (a bill whose Part-B came later runs LONGER than shown, never
+    shorter), and `VALIDITY_SOURCE_COMPUTED` says so beside every answer.
 
 READ ON 30-11-2026 (POST-C-071), in CBIC's own copy of Notification
     94/2020-Central Tax ("in rule 138, in sub-rule (10), with effect from the
@@ -78,7 +71,7 @@ WHAT THIS DELIBERATELY DOES NOT DO
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 #: Rule 138(10) — km covered by the first day, and by each further day.
@@ -96,7 +89,8 @@ ODC_VEHICLE_TYPE = "over_dimensional"
 
 #: What to tell a reader about where the figure came from. Returned on every
 #: answer, so no screen can present a computed date as the portal's own.
-VALIDITY_SOURCE_COMPUTED = "computed from distance under Rule 138(10)"
+VALIDITY_SOURCE_COMPUTED = ("computed from distance under Rule 138(10), counted from the date of the bill (the portal counts from the "
+                            "first vehicle or transport document entry in Part B)")
 
 #: THE SHIP CASE IS NOT DECIDED HERE, AND THE ERROR DIRECTION IS WHY.
 #: The 20 km slab reaches ODC "or multimodal shipment in which at least one leg
@@ -116,7 +110,8 @@ SHIP_MULTIMODAL_CAVEAT = (
 @dataclass(frozen=True)
 class EwayValidity:
     days: int
-    valid_upto: datetime
+    #: The last day the bill is valid, through to its midnight. A day, because that is what the portal prints and every caller compares.
+    valid_upto: date
     slab_km: int
     source: str = VALIDITY_SOURCE_COMPUTED
     caveat: Optional[str] = None
@@ -153,23 +148,19 @@ def days_for(distance_km: int, *, vehicle_type: Optional[str] = None) -> int:
 def validity_for(distance_km: int, generated_at: datetime, *,
                  vehicle_type: Optional[str] = None,
                  transport_mode: Optional[str] = None) -> EwayValidity:
-    """When a bill generated at `generated_at` expires.
+    """The last day a bill generated at `generated_at` is valid.
 
-    MIDNIGHT, per the Explanation, not a rolling 24 hours: the first day ends
-    at 00:00 on the day after generation, and each further day adds another
-    calendar day. Generation at 23:55 therefore leaves five minutes of the
-    first day, which is what the rule says and what the portal does.
+    The day of generation plus the days granted, through to that day's MIDNIGHT
+    and not a rolling 24 hours: 00:04 and 23:58 on 14 March are the same bill,
+    good through 15 March on one day's validity (CBIC's FAQ, header).
     """
     days = days_for(distance_km, vehicle_type=vehicle_type)
     slab = slab_km_for(vehicle_type)
-    # Midnight ENDING the day of generation, then one midnight per day granted.
-    first_midnight = datetime.combine(generated_at.date() + timedelta(days=1),
-                                      datetime.min.time(), tzinfo=generated_at.tzinfo)
     caveat = (SHIP_MULTIMODAL_CAVEAT
               if slab == ORDINARY_SLAB_KM and (transport_mode or "").strip().lower() == "ship"
               else None)
     return EwayValidity(days=days,
-                        valid_upto=first_midnight + timedelta(days=days - 1),
+                        valid_upto=generated_at.date() + timedelta(days=days),
                         slab_km=slab, caveat=caveat)
 
 

@@ -18,7 +18,8 @@ import { openedForHref } from "@/lib/payroll/openedFor";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
-import { EMPLOYEE_IMPORT_COLUMNS, EMPLOYEE_REIMPORT_NOTE } from "@/lib/imports/mappers";
+import { EMPLOYEE_IMPORT_COLUMNS } from "@/lib/imports/mappers";
+import { employeeImportResult } from "@/lib/payroll/employeeImportResult";
 import { downloadCsv } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
 import { api } from "@/lib/api";
@@ -473,23 +474,11 @@ function EmployeesTab({ clientId }: { clientId: string }) {
    *  `employee_code` (migration 333), so "fix the spreadsheet and upload it
    *  again" is actually the answer to a refusal.
    */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[] }> {
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[]; notes?: string[] }> {
     try {
       const res = await api.payroll.importEmployees(clientId, rows);
-      const data = res?.data;
       await load();
-      return {
-        imported: data?.created ?? 0,
-        errors: [],
-        // Updates are not "skipped" — they are the idempotency working — but
-        // this is the field the shared modal has for "something happened that
-        // was not a create", and saying nothing would make a corrected
-        // re-import of twenty people read as importing zero.
-        skipped: data?.updated ?? 0,
-        skippedDetail: (data?.updated ?? 0) > 0
-          ? [`${data?.updated} existing employee(s) updated from their employee code`, EMPLOYEE_REIMPORT_NOTE]
-          : undefined,
-      };
+      return employeeImportResult(res?.data);
     } catch (err) {
       // NOTHING was written — the endpoint refuses the file as a whole. The
       // message carries the offending rows; lib/api's errorMessage keeps them.

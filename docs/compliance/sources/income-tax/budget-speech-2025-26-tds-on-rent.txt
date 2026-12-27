@@ -1,8 +1,76 @@
-SOURCE: the Budget Speech 2025-26 (01-02-2025), indiabudget.gov.in/doc/bspeech/bs2025_26.pdf, the sentences on the limits for deduction. Fetched by Claude on 27-12-2026 (IST); SHA-256 6448cfdea5152338a1134cae3cc98ca8941e8ebc1bfa8479e091e5a803a356b0. It states the limit for rent as it stood before 1-4-2025: Rs 2.40 lakh a year.
+SOURCE: the Budget Speech 2025-26 (01-02-2025), indiabudget.gov.in/doc/bspeech/bs2025_26.pdf, paragraph 137 and the annexure's table of the thresholds for deduction before and after the Finance Act 2025. Fetched by Claude on 27-12-2026 (IST); SHA-256 6448cfdea5152338a1134cae3cc98ca8941e8ebc1bfa8479e091e5a803a356b0. The extract stored earlier the same day held only the speech's opening verse; this one replaces it.
 ====================================================================================================
-வான ாக்கி வாழும் உலககல் லாம் ம                  ்   வ   ்
-னகால் ன ாக்கி வாழுங் குடி.
+TDS/TCS rationalization for easing difficulties
+137. I propose to rationalize Tax Deduction at Source (TDS) by reducing the
+number of rates and thresholds above which TDS is deducted. Further,
+threshold amounts for tax deduction will be increased for better clarity and
+uniformity. The limit for tax deduction on interest for senior citizens is being
+doubled from the present ` 50,000 to ` 1 lakh. Similarly, the annual limit of `
+2.40 lakh for TDS on rent is being increased to ` 6 lakh. This will reduce the
+number of transactions liable to TDS, thus benefitting small tax payers
+receiving small payments.
 
-vaanokki vaalum ulakellaam mannavan
-koalnokki vaalung kuti
-Meaning:
+[...]
+
+             from financial institution
+                                                 48
+
+       •     It is further proposed to increase certain thresholds for requirement
+             to deduct tax at source or collect tax at source under certain sections,
+             as below:
+S.No          Section of the Act        Present     TDS        /TCS    Proposed       TDS       /TCS
+                                        Threshold (Rs)                 Threshold (Rs)
+       1.        193 - Interest on                    Nil                         10,000/-
+                 securities
+       2.                                   (i) 50,000/- for senior
+                                                                            (i) 1,00,000/- for senior
+                                                     citizen;
+                                                                                      citizen
+                                            (ii) 40,000/- in case of
+                 194A - Interest                     others                  (ii) 50,000/- in case of
+                 other      than             when payer is bank,                      others
+                 Interest     on          cooperative society and          when payer is bank, co-
+                 securities                        post office          operative society and post
+                                         (iii) 5,000/- in other                       office
+                                         cases                         (iii) 10,000/- in other cases
+
+       3.        194 – Dividend,
+                 for an individual                5,000/-                         10,000/-
+                 shareholder
+       4.        194K - Income in
+                 respect of units of
+                 a mutual fund or                 5,000/-                         10,000/-
+                 specified company
+                 or undertaking
+       5.        194B - Winnings
+                 from        lottery,      Aggregate of amounts
+                 crossword puzzle           exceeding 10,000/-            10,000/- in respect of a
+                 etc.                     during the financial year         single transaction
+       6.        194BB - Winnings
+                 from horse race
+       7.        194D - Insurance                15,000/-                         20,000/-
+                 commission
+       8.        194G - Income by
+                 way               of
+                 commission, prize               15,000/-                         20,000/-
+                 etc. on lottery
+                 tickets
+       9.        194H               -
+                 Commission       or             15,000/-                         20,000/-
+                 brokerage
+       10.                                 2,40,000/- during the        50,000/- per month or part
+                 194-I Rent                    financial year                  of a month
+                                        49
+
+    11.      194J - Fee for
+             professional     or         30,000/-                  50,000/-
+             technical services
+    12.      194LA - Income by
+             way of enhanced            2,50,000/-                5,00,000/-
+             compensation
+    13.      206C(1G)          –
+             Remittance under
+             LRS and overseas           7,00,000/-               10,00,000/-
+             tour      program
+             package
+(iii) Encouraging voluntary compliance

@@ -13,7 +13,9 @@ What each case pins, with no network (an httpx MockTransport stands in for Supab
     in words, and no line carries the key, the code or a token;
   * a code is never made in the last seconds of its step;
   * main() steps up when the key is set and says which kind of sign-in it ran with either way;
-  * the scheduled workflow hands the key to the smoke step.
+  * the scheduled workflow hands the key to the smoke step;
+  * the run renews the session once and enters a second code, and fails when the sign-in service no longer stamps a session
+    the way `core/auth_time` reads it (POST-A-500), printing the kinds of stamp and their times and nothing else.
 """
 from __future__ import annotations
 
@@ -195,6 +197,73 @@ def test_a_code_made_early_in_its_step_does_not_wait():
     assert auth.slept == []
 
 
+class StampingAuth:
+    """Supabase Auth as this check meets it: one authenticator, and a session whose stamps the test decides."""
+
+    def __init__(self, *, renewed=None, after_code=None, renew_status=200, take_a_second_code=True):
+        self.now = 1_700_000_005.0
+        self.began, self.first_code = 1_700_000_000, 1_700_000_004
+        self.renewed, self.after_code = renewed, after_code
+        self.renew_status, self.take_a_second_code = renew_status, take_a_second_code
+        self.codes: list[str] = []
+
+    def token(self, stamps) -> str:
+        body = {"aal": "aal2", "amr": [{"method": m, "timestamp": t} for m, t in stamps]}
+        return "h." + base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip("=") + ".s"
+
+    def first(self) -> list:
+        return [("totp", self.first_code), ("password", self.began)]
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/auth/v1/token":
+            assert request.url.params["grant_type"] == "refresh_token" and json.loads(request.content) == {"refresh_token": "renewal"}
+            return httpx.Response(self.renew_status, json={"access_token": self.token(self.renewed or self.first())})
+        if path == "/auth/v1/user":
+            return httpx.Response(200, json={"factors": [{"id": "f", "factor_type": "totp", "status": "verified"}]})
+        if path.endswith("/challenge"):
+            return httpx.Response(200, json={"id": "ch"})
+        self.codes.append(json.loads(request.content)["code"])
+        if not self.take_a_second_code:
+            return httpx.Response(422, json={"msg": "Invalid TOTP code entered"})
+        return httpx.Response(200, json={"access_token": self.token(
+            self.after_code or [("password", self.began), ("totp", int(self.now))]), "refresh_token": "next"})
+
+    def read(self) -> tuple[bool, str]:
+        def _sleep(s: float) -> None:
+            self.now += s
+        with httpx.Client(transport=httpx.MockTransport(self.handler)) as client:
+            ok, lines = smoke_api.session_stamps(client, SUPABASE, "anon", {"access_token": self.token(self.first()),
+                                                 "refresh_token": "renewal"}, ROBOT_SECRET, now=lambda: self.now, sleep=_sleep)
+        return ok, "\n".join(lines)
+
+
+def test_a_service_that_stamps_as_the_product_reads_passes_and_prints_only_kinds_and_times():
+    auth = StampingAuth()
+    ok, said = auth.read()
+    assert ok, said
+    assert auth.codes == [smoke_api.totp_code(ROBOT_SECRET, auth.now)] and auth.now > 1_700_000_010, "a code of a later step"
+    assert "after the code: password 22:13:20, totp 22:13:24" in said and "after a renewal: password 22:13:20, totp 22:13:24" in said
+    for secret in (ROBOT_SECRET, "renewal", "h.", auth.codes[0]):
+        assert secret not in said.replace("after a renewal", "")
+    from core.auth_time import last_authenticator_code_epoch, session_began_epoch
+    claims = smoke_api._claims(auth.token(auth.first()))
+    assert session_began_epoch(claims) == smoke_api.stamps_of(auth.token(auth.first()))[0][1], "one reading of the oldest stamp"
+    assert last_authenticator_code_epoch(claims) == auth.first_code
+
+
+@pytest.mark.parametrize("changed, said", [
+    (dict(renewed=[("password", 1_700_000_005), ("totp", 1_700_000_005)]), "does not carry the stamps of the session it renews"),
+    (dict(after_code=[("password", 1_700_000_000), ("totp", 1_700_000_004)]), "did not write a newer totp stamp"),
+    (dict(after_code=[("totp", 1_700_000_040)]), "moved the session's first stamp"),
+    (dict(renew_status=400), "could not be renewed (HTTP 400)"),
+    (dict(take_a_second_code=False), "a second code was not taken"),
+])
+def test_a_service_that_stamps_otherwise_fails_and_says_which(changed, said):
+    ok, lines = StampingAuth(**changed).read()
+    assert ok is False and said in lines and ROBOT_SECRET not in lines
+
+
 def _configured(monkeypatch) -> None:
     for var, val in (("SMOKE_BASE_URL", "http://x"), ("SUPABASE_URL", "http://s"),
                      ("SUPABASE_ANON_KEY", "k"), ("SMOKE_EMAIL", "e"),
@@ -209,8 +278,10 @@ def test_with_the_key_set_every_check_runs_with_the_stepped_up_session(monkeypat
     _configured(monkeypatch)
     monkeypatch.setenv("SMOKE_TOTP_SECRET", ROBOT_SECRET)
     asked: list[tuple] = []
-    monkeypatch.setattr(smoke_api, "step_up", lambda client, url, anon, token, secret: (
-        asked.append((url, anon, token, secret)) or "aal2-token"))
+    monkeypatch.setattr(smoke_api, "step_up_session", lambda client, url, anon, token, secret: (
+        asked.append((url, anon, token, secret)) or {"access_token": "aal2-token", "refresh_token": "renewal-token"}))
+    monkeypatch.setattr(smoke_api, "session_stamps", lambda client, url, anon, session, secret: (
+        (session["refresh_token"] == "renewal-token", ["after the code: totp 08:40:00"])))
     used: list[str] = []
     monkeypatch.setattr(smoke_api, "run_check", lambda client, base, c, token, record=None: (
         used.append(token) or (True, "fine")))
@@ -218,8 +289,18 @@ def test_with_the_key_set_every_check_runs_with_the_stepped_up_session(monkeypat
     assert asked == [("http://s", "k", AAL1, ROBOT_SECRET)]
     assert used and set(used) == {"aal2-token"}
     out = capsys.readouterr().out
-    assert "authenticator code (aal2)" in out
-    assert ROBOT_SECRET not in out and "aal2-token" not in out
+    assert "authenticator code (aal2)" in out and "PASS  session stamps, after the code: totp 08:40:00" in out
+    assert ROBOT_SECRET not in out and "aal2-token" not in out and "renewal-token" not in out
+
+
+def test_a_changed_stamp_fails_the_run(monkeypatch, capsys):
+    _configured(monkeypatch)
+    monkeypatch.setenv("SMOKE_TOTP_SECRET", ROBOT_SECRET)
+    monkeypatch.setattr(smoke_api, "step_up_session", lambda *a, **k: {"access_token": "t", "refresh_token": "r"})
+    monkeypatch.setattr(smoke_api, "run_check", lambda *a, **k: (True, "fine"))
+    monkeypatch.setattr(smoke_api, "session_stamps", lambda *a, **k: (False, ["a", "a renewed token does not carry them"]))
+    assert smoke_api.main() == 1
+    assert "FAIL  session stamps, a renewed token does not carry them" in capsys.readouterr().out
 
 
 def test_without_the_key_the_run_says_it_is_aal1_and_asks_for_no_code(monkeypatch, capsys):
@@ -229,7 +310,8 @@ def test_without_the_key_the_run_says_it_is_aal1_and_asks_for_no_code(monkeypatc
     def must_not_be_called(*a, **k):  # pragma: no cover — the point is it is not
         raise AssertionError("stepped up with no key")
 
-    monkeypatch.setattr(smoke_api, "step_up", must_not_be_called)
+    monkeypatch.setattr(smoke_api, "step_up_session", must_not_be_called)
+    monkeypatch.setattr(smoke_api, "session_stamps", must_not_be_called)
     monkeypatch.setattr(smoke_api, "run_check", lambda *a, **k: (True, "fine"))
     assert smoke_api.main() == 0
     assert "password only (aal1)" in capsys.readouterr().out

@@ -93,6 +93,16 @@ from typing import Optional
 from domain.money_sentence import rupee_whole_text
 
 IP_NUMBER_RE = re.compile(r"^\d{10}$")
+
+#: What is said where a number is typed, imported or listed before a run. A NOTICE and never a refusal (POST-A-937): no text read states the length, and
+#: this is only what `build_esic_return` below does with such a number. The browser's copy is `lib/payroll/esiNumber.ts`.
+NOT_TEN_DIGITS = "This ESIC number is not ten digits, and the monthly ESIC return leaves out a member whose number is not. Check it against the employee's card."
+
+
+def number_notice(number: object) -> Optional[str]:
+    """The notice for a recorded number the monthly return would leave out, or None. A blank one is the return's own, different, problem."""
+    ip = str(number or "").strip()
+    return NOT_TEN_DIGITS if ip and not IP_NUMBER_RE.match(ip) else None
 NOT_APPLICABLE = "0"
 
 

@@ -10,8 +10,8 @@ Rule 138(10) grants at least one day past the date of generation.
 
 That is not a paperwork problem. An expired e-way bill exposes the consignment
 to detention and the goods and conveyance to seizure under §129, and Rule
-138(10)'s proviso allows an extension only within eight hours either side of
-expiry — so a CA who cannot see the expiry cannot act on it.
+138(10)'s proviso allows an extension only within eight hours from the time of
+its expiry — so a CA who cannot see the expiry cannot act on it.
 
 WHAT IT DOES NOW. `domain/gst/eway_validity.py` computes the rule; the Prepare
 modal asks for the distance, vehicle type and transport mode; `GET /records/
@@ -26,7 +26,8 @@ and the midnight Explanation were read on 30-11-2026 in Notification
 figure matched. These tests pin the ARITHMETIC and the WIRING, and the two
 slabs exactly, so changing one is a deliberate act.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -95,20 +96,29 @@ def test_a_zero_or_missing_distance_still_grants_one_day():
     assert days_for(0) == 1 and days_for(-5) == 1
 
 
-def test_validity_ends_at_MIDNIGHT_not_twenty_four_hours_later():
-    # The Explanation counts a day as the period expiring at midnight of the
-    # day immediately following generation. A bill raised at 23:55 therefore has
-    # five minutes of its first day left — computing `generated + 24h` would
-    # overstate validity on every bill and understate it on none.
-    late = datetime(2026, 4, 10, 23, 55, tzinfo=timezone.utc)
-    v = validity_for(150, late)
-    assert v.days == 1
-    assert v.valid_upto == datetime(2026, 4, 11, 0, 0, tzinfo=timezone.utc)
+def test_a_day_ends_at_the_midnight_cbics_own_examples_give():
+    """POST-A-931: the FAQ's two bills of 14 March, and the hour changes nothing."""
+    faq = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/e-way-bill/cbic-e-way-bill-faqs-2019-06-18.txt")
+                   .read_text(encoding="utf-8").split())
+    for hour in ("00:04", "23:58"):
+        assert (f"generated at {hour} hrs. on 14th March. Then first day would end on 12:00 midnight of 15 -16 March. Second day will end "
+                "on 12:00 midnight of 16 -17 March") in faq
+    for made in (datetime(2026, 3, 14, 0, 4, tzinfo=timezone.utc), datetime(2026, 3, 14, 23, 58, tzinfo=timezone.utc)):
+        assert validity_for(150, made).valid_upto == date(2026, 3, 15), "good through 15 March, to the midnight between 15 and 16"
+        assert validity_for(400, made).valid_upto == date(2026, 3, 16)
 
 
-def test_each_further_day_adds_one_more_midnight():
+def test_each_further_day_adds_one_more_day():
     g = datetime(2026, 4, 10, 6, 0, tzinfo=timezone.utc)
-    assert validity_for(600, g).valid_upto == datetime(2026, 4, 13, 0, 0, tzinfo=timezone.utc)
+    assert validity_for(600, g).valid_upto == date(2026, 4, 13)
+
+
+def test_a_computed_date_says_what_the_portals_clock_starts_from():
+    faq = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/e-way-bill/cbic-e-way-bill-faqs-2019-06-18.txt")
+                   .read_text(encoding="utf-8").split())
+    assert "The validity of the e-way bill starts when first entry is made in Part-B" in faq
+    said = validity_for(150, datetime(2026, 4, 10, tzinfo=timezone.utc)).source
+    assert "counted from the date of the bill" in said and "first vehicle or transport document entry in Part B" in said
 
 
 def test_a_ship_movement_takes_the_ordinary_slab_and_says_so():
