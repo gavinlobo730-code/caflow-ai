@@ -998,3 +998,5 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
 - `income-tax/cbdt-circular-03-2025-salary-tds.txt` (20-02-2025; a scan, its text layer has small slips, so the page images were read): what the Finance Acts of 2023 and
   2024 changed for tax from salaries in 2024-25. Its new-regime slabs, the rebate to Rs 7,00,000, the old regime's surcharge, the 10, 7.5 and 5 per cent. for a house, and the
   Rs 25,00,000 of leave encashment are each what the product holds. It has no worked example. Paragraph 5 prints section 192(2B) as it stands from 01-10-2024 (POST-A-929).
+- `income-tax/budget-speech-2025-26-annexure-personal-tax.txt` (01-02-2025), fetched by Claude from indiabudget.gov.in: the new regime's tax at nine incomes, before and after the
+  rates of 2025-26.

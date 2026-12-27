@@ -385,6 +385,36 @@ def test_the_circulars_salary_with_rent_allowance_and_a_home_loan(fy):
     assert (nine.taxable_income_paise, nine.rebate_87a_paise, nine.total_tax_paise) == (3_30_600 * RS, 4_030 * RS, 0)
 
 
+# ── The new regime at nine incomes (the Finance Minister's speech of 01-02-2025, annexure) ────────────────────────────────────────────
+SPEECH_2025 = "income-tax/budget-speech-2025-26-annexure-personal-tax.txt"
+
+
+@pytest.mark.parametrize("words, income, tax_2024_25, tax_2025_26, rebate, after", [
+    ("8 lac 30,000 20,000 10,000 20,000 30,000 0", 8_00_000, 30_000, 20_000, 20_000, 0),
+    ("9 lac 40,000 30,000 10,000 30,000 40,000 0", 9_00_000, 40_000, 30_000, 30_000, 0),
+    ("10 lac 50,000 40,000 10,000 40,000 50,000 0", 10_00_000, 50_000, 40_000, 40_000, 0),
+    ("11 lac 65,000 50,000 15,000 50,000 65,000 0", 11_00_000, 65_000, 50_000, 50_000, 0),
+    ("12 lac 80,000 60,000 20,000 60,000 80,000 0", 12_00_000, 80_000, 60_000, 60_000, 0),
+    ("16 lac 1,70,000 1,20,000 50,000 0 50,000 1,20,000", 16_00_000, 1_70_000, 1_20_000, 0, 1_20_000),
+    ("20 lac 2,90,000 2,00,000 90,000 0 90,000 2,00,000", 20_00_000, 2_90_000, 2_00_000, 0, 2_00_000),
+    ("24 lac 4,10,000 3,00,000 1,10,000 0 1,10,000 3,00,000", 24_00_000, 4_10_000, 3_00_000, 0, 3_00_000),
+    ("50 lac 11,90,000 10,80,000 1,10,000 0 1,10,000 10,80,000", 50_00_000, 11_90_000, 10_80_000, 0, 10_80_000),
+])
+def test_the_new_regimes_tax_is_the_budget_speechs(words, income, tax_2024_25, tax_2025_26, rebate, after):
+    published(SPEECH_2025, words)
+
+    def new_regime(fy):
+        return ITREngine().compute(ITRComputeRequest(fy=fy, use_new_regime=True, other_income_paise=income * RS))
+
+    before = new_regime("2024-25")
+    assert (before.tax_before_cess_paise, before.rebate_87a_paise) == (tax_2024_25 * RS, 0)        # every one of the nine is above Rs 7 lakh
+    # 2026-27 is on the same slabs and the same rebate (sections 202 and 156 of the 2025 Act).
+    for fy in ("2025-26", "2026-27"):
+        r = new_regime(fy)
+        assert (r.rebate_87a_paise, r.tax_before_cess_paise) == (rebate * RS, after * RS)
+        assert r.rebate_87a_paise + r.tax_before_cess_paise == tax_2025_26 * RS
+
+
 # ── The register ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_register_names_every_case_and_every_file_it_names_is_held():
     register = REGISTER.read_text(encoding="utf-8")
