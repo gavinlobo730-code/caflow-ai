@@ -8626,6 +8626,11 @@ export const api = {
   invoices: {
     downloadPdf: (id: string) => downloadFile(`/api/invoices/${id}/pdf`, `invoice-${id}.pdf`),
   },
+  /** The credit note or debit note a client gives its customer, as a PDF (POST-A-922). An issued note only. */
+  notePdf: {
+    credit: (id: string) => downloadFile(`/api/credit-notes/${id}/pdf`, "credit-note.pdf"),
+    debit: (id: string) => downloadFile(`/api/sales-debit-notes/${id}/pdf`, "debit-note.pdf"),
+  },
   /** Weeks of time (POST-B-325): the caller's own, and the team's for whoever may approve time. Read through `lib/time/timesheets`. */
   timesheets: {
     mine: (week: string | null) => request<ApiResp<unknown>>(`/api/timesheets/mine${week ? `?week=${encodeURIComponent(week)}` : ""}`),
@@ -10444,6 +10449,9 @@ export const api = {
     challan: (id: string, clientId: string) =>
       request<ApiResp<ChallanParticulars>>(
         `/api/sales-cycle/challans/${id}?client_id=${encodeURIComponent(clientId)}`),
+    /** The issued challan in the three marked copies of CGST Rule 55(2) (POST-A-922). */
+    challanPdf: (id: string, clientId: string) =>
+      downloadFile(`/api/sales-cycle/challans/${id}/pdf?client_id=${encodeURIComponent(clientId)}`, "delivery-challan.pdf"),
     createChallan: (body: Record<string, unknown>) =>
       request<ApiResp<DeliveryChallan>>("/api/sales-cycle/challans",
         { method: "POST", body: JSON.stringify(body) }),

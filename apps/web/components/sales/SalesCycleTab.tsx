@@ -37,6 +37,7 @@ import { PapersButton } from "@/components/documents/RecordPapers";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DraftChallanEditor } from "@/components/sales/DraftChallanEditor";
 import { ChallanEwayBill } from "@/components/sales/ChallanEwayBill";
+import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
 import { JobWorkerStateBox } from "@/components/sales/JobWorkerStateBox";
 import { jobWorkerHasNoGstin, owesItsBackDay } from "@/lib/sales/challanOffers";
 import { DateInput } from "@/components/ui/date-input";
@@ -1164,6 +1165,12 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   {cancelAnswer && cancelAnswer.id === detail.challan.id && (
                     <p role="alert" className="mt-2 text-xs text-state-problem">{cancelAnswer.text}</p>
                   )}
+                </div>
+              )}
+              {detail.challan && (detail.challan.status === "issued" || detail.challan.status === "received_back") && (
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <PaperPdfButton label="PDF, three copies" save={() => api.salesCycle.challanPdf((detail.challan as DeliveryChallan).id, clientId)} />
+                  <span className="text-xs text-ps-label">For the consignee, the transporter and the client&apos;s file. A copy travels with the goods.</span>
                 </div>
               )}
               {detail.challan && jobWorkerHasNoGstin(detail.challan) && (

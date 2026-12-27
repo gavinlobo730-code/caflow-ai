@@ -44,6 +44,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from domain.gst import gstr1_operator_tables as operator_tables
+from domain.gst import operator_amendments
 from domain.gst.gstr1_items import item_detail
 
 # ── Where a correction has to be declared (CGST Act §37) ─────────────────────
@@ -435,7 +436,12 @@ def compare_payloads(filed: Optional[dict], books: Optional[dict]) -> dict:
                 + len(amount_changed) + len(reclassified) + len(particulars_changed) + len(b2cs_changed))
     # Table 14(a) repeats what Tables 4 to 7 hold, so a change there is one of the findings above, and is listed and not counted again.
     operator_changed = _operator_changes(filed, books)
-    findings += sum(1 for r in operator_changed if r["table"] != "14(a)")
+    operator_drift = operator_amendments.changes(filed, books)
+    in_14a = sum(1 for e in operator_drift["entries"] if e["group"] == "clttxa")
+    of_their_own = sum(len(rows) for rows in operator_drift.values()) - in_14a
+    findings += of_their_own
+    # An operator recorded on an invoice after the return moves nothing but 14(a), which is then the whole of what moved.
+    findings = findings or in_14a
 
     return {
         "clean": findings == 0,
@@ -457,8 +463,9 @@ def compare_payloads(filed: Optional[dict], books: Optional[dict]) -> dict:
                     "can only be shown at that grain — which is also the grain "
                     "amendment table 10 corrects it at.",
         },
-        # Supplies through e-commerce operators. Their amendment tables (14A and 15A) are not built, so each is said and none is drafted.
+        # Supplies through e-commerce operators: what moved, by the other party, and what Tables 14A and 15A can carry of it.
         "operator_tables": operator_changed,
+        "operator_drift": operator_drift,
         "totals": {
             "filed": filed_totals,
             "books": books_totals,

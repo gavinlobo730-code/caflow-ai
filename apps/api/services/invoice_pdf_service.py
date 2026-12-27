@@ -58,7 +58,7 @@ points and are likewise formatted by integer arithmetic.
 from domain.day_text import day_text
 from domain.firm import identity as firm_identity
 from domain.accounting import opening_documents as _opening
-from domain.gst import ecommerce_operator
+from domain.gst import ecommerce_operator, supply_document
 import io
 import logging
 import re
@@ -82,6 +82,7 @@ from domain.branding.invoice_layout import DEFAULT_LAYOUT, InvoiceLayout, layout
 from domain.currency.document_currency import document_currency_from_row
 from domain.currency.lines_in_rupees import in_rupees, is_foreign
 from domain.money_text import minor_units_text
+from services.client_gst_turnover_service import highest_turnover_within_rule_48_4
 
 logger = logging.getLogger("caflow.services")
 
@@ -669,14 +670,41 @@ def _particulars_not_held(invoice: dict, supplier: dict, missing_hsn: list[str],
     return gaps
 
 
+def _gaps_to_print(document: supply_document.SupplyDocument, invoice: dict, supplier: dict, missing_hsn: list[str], no_lines: bool, **kw) -> list[str]:
+    """What the document must hold and does not. A note's list is Rule 53(1A)'s, already on `document`, and an invoice's is Rule 46's with anything its kind adds."""
+    if not document.states_reverse_charge:
+        return list(document.not_held)
+    return [*_particulars_not_held(invoice, supplier, missing_hsn, no_lines, **kw), *document.not_held]
+
+
 def _who_pays_the_tax(invoice: dict) -> list[str]:
     """Rule 46(p), and an e-commerce operator who pays the tax (CGST s.9(5), POST-B-094).
 
     The reverse-charge statement is a fact about THIS supply (CGST §9(3)/(4)), not a constant. client_sales_invoices.is_reverse_charge carries it;
     a document that does not hold the flag reads as "No", which is what it has always printed."""
+    if invoice.get("states_reverse_charge") is False:
+        return []
     said = [f"Whether tax is payable on reverse charge basis: {'Yes' if invoice.get('is_reverse_charge') else 'No'}"]
     operator = ecommerce_operator.printed_statement(invoice.get("ecommerce_supply"), invoice.get("ecommerce_gstin"))
     return [*said, operator] if operator else said
+
+
+def _title_block(document: supply_document.SupplyDocument, brand: dict, lay: InvoiceLayout, accent, styles, small) -> list:
+    """What the document is, the provision it is issued under, and the words the law puts on its face."""
+    out: list = [Paragraph(document.title, ParagraphStyle(
+        "title", parent=styles["Title"], fontSize=16, spaceAfter=2,
+        # The firm's OWN branding colour wins here and must: this is a document
+        # the firm issues to its customer. `ps.ink` is only the fallback.
+        textColor=accent or pdf_style.C_INK))]
+    if document.issued_under:
+        out.append(Paragraph(document.issued_under, small))
+    # Rule 5(1)(f) at the top of a composition person's bill of supply, Rule 46's endorsement on an export or SEZ supply.
+    out.extend(Paragraph(f"<b>{escape(words)}</b>", small) for words in document.says)
+    # The tagline is the one thing a header style removes, and it is not a
+    # Rule 46 particular — see LAYOUT_NEVER_CHANGES_PARTICULARS.
+    if brand.get("tagline") and lay.prints_tagline:
+        out.append(Paragraph(escape(str(brand["tagline"])), small))
+    return out
 
 
 def _render_tax_invoice(
@@ -690,8 +718,10 @@ def _render_tax_invoice(
     report_gaps: bool,
     branding: Optional[dict] = None,
     layout: Optional["InvoiceLayout"] = None,
+    document: supply_document.SupplyDocument = supply_document.TAX_INVOICE,
+    declaration: Optional[str] = None,
 ) -> bytes:
-    """Render a Rule 46 tax invoice. `supplier` and `recipient` are already
+    """Render a sale's document: a Rule 46 tax invoice, or what `document` says it is instead (`domain/gst/supply_document`). `supplier` and `recipient` are already
     normalised party dicts — this function never decides who the supplier is.
 
     `branding` IS THE SUPPLIER'S OWN, and it is optional for a reason. The
@@ -716,7 +746,7 @@ def _render_tax_invoice(
     doc = SimpleDocTemplate(
         buf, pagesize=A4,
         leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm, bottomMargin=15 * mm,
-        title=f"Tax Invoice {invoice.get('invoice_no', '')}",
+        title=f"{document.title.title()} {invoice.get('invoice_no', '')}",
     )
     styles = getSampleStyleSheet()
     # `ps.label`, not reportlab's stock grey. #808080 at 8pt is 3.95:1 on
@@ -740,25 +770,17 @@ def _render_tax_invoice(
         logo.hAlign = lay.logo_alignment
         story.append(logo)
         story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph("TAX INVOICE", ParagraphStyle(
-        "title", parent=styles["Title"], fontSize=16, spaceAfter=2,
-        # The firm's OWN branding colour wins here and must: this is a document
-        # the firm issues to its customer. `ps.ink` is only the fallback.
-        textColor=accent or pdf_style.C_INK)))
-    story.append(Paragraph("(Issued under Section 31, CGST Act 2017 read with Rule 46, CGST Rules 2017)", small))
-    # The tagline is the one thing a header style removes, and it is not a
-    # Rule 46 particular — see LAYOUT_NEVER_CHANGES_PARTICULARS.
-    if brand.get("tagline") and lay.prints_tagline:
-        story.append(Paragraph(escape(str(brand["tagline"])), small))
+    story.extend(_title_block(document, brand, lay, accent, styles, small))
     story.append(Spacer(1, lay.header_space_mm * mm))
 
     meta_lines = [
-        f"<b>Invoice No:</b> {escape(str(invoice.get('invoice_no') or ''))}",
-        f"<b>Invoice Date:</b> {day_text(invoice['invoice_date']) if invoice.get('invoice_date') else ''}",
+        f"<b>{document.label} No:</b> {escape(str(invoice.get('invoice_no') or ''))}",
+        f"<b>{document.label} Date:</b> {day_text(invoice['invoice_date']) if invoice.get('invoice_date') else ''}",
     ]
     if invoice.get("due_date"):
         meta_lines.append(f"<b>Due Date:</b> {day_text(invoice['due_date'])}")
-    meta_lines.append(f"<b>Status:</b> {str(invoice.get('status') or '').replace('_', ' ')}")
+    meta_lines.extend([f"<b>Status:</b> {str(invoice.get('status') or '').replace('_', ' ')}",
+                       *("<b>{}:</b> {}".format(*map(escape, fact.split(": ", 1))) for fact in document.facts)])
     # Rule 46(n): place of supply, with the name of the State, on an inter-State
     # supply. Printed whenever it is recorded; flagged below when it is not.
     place_of_supply = _place_of_supply_label(invoice.get("supply_state_code"))
@@ -779,7 +801,7 @@ def _render_tax_invoice(
         [[Paragraph("<br/>".join(_party_lines(supplier)), styles["Normal"]),
           Paragraph("<br/>".join(meta_lines), styles["Normal"]),
           qr_drawing or ""],
-         [Paragraph("<b>Bill To:</b><br/>" + "<br/>".join(_party_lines(recipient)), styles["Normal"]), "", ""]],
+         [Paragraph(f"<b>{document.recipient_word}:</b><br/>" + "<br/>".join(_party_lines(recipient)), styles["Normal"]), "", ""]],
         colWidths=[80 * mm, 68 * mm, 32 * mm],
     )
     header.setStyle(TableStyle([
@@ -798,7 +820,7 @@ def _render_tax_invoice(
     missing_hsn: list[str] = []
     no_lines = False
 
-    header_row = list(_DETAIL_HEADER if line_detail else _PLAIN_HEADER)
+    header_row = [h.replace("Taxable Value", document.value_word) for h in (_DETAIL_HEADER if line_detail else _PLAIN_HEADER)]
     widths = _DETAIL_WIDTHS if line_detail else _PLAIN_WIDTHS
     n_cols = len(header_row)
     rows: list[list] = [header_row]
@@ -853,7 +875,7 @@ def _render_tax_invoice(
     summary_from = len(rows)
     for label, value in summary_lines(invoice, lines, amount_paise, gst_paise,
                                       cgst_paise, sgst_paise, igst_paise, total_paise):
-        rows.append(_summary_row(n_cols, label, value))
+        rows.append(_summary_row(n_cols, label.replace("Taxable Value", document.value_word), value))
 
     style = [
         ("BACKGROUND", (0, 0), (-1, 0), pdf_style.C_INK),
@@ -889,11 +911,10 @@ def _render_tax_invoice(
     story.append(Spacer(1, 4 * mm))
     story.append(Paragraph(_total_in_words(invoice, total_paise), styles["Normal"]))
     story.append(Spacer(1, 10 * mm))
-    story.extend(Paragraph(said, styles["Normal"]) for said in _who_pays_the_tax(invoice))
+    story.extend(Paragraph(said, styles["Normal"]) for said in [*_who_pays_the_tax(invoice), *([declaration] if declaration else [])])
 
     if report_gaps:
-        gaps = _particulars_not_held(invoice, supplier, missing_hsn, no_lines,
-                                     place_of_supply=place_of_supply, igst_paise=igst_paise)
+        gaps = _gaps_to_print(document, invoice, supplier, missing_hsn, no_lines, place_of_supply=place_of_supply, igst_paise=igst_paise)
         if gaps:
             story.append(Spacer(1, 4 * mm))
             story.append(Paragraph(
@@ -1012,7 +1033,14 @@ def build_sales_invoice_pdf(invoice: dict, client: dict, customer: dict) -> byte
     employer each had. A client's own branding would be a different store —
     `clients` has no logo, bank, UPI or footer column at all — and adding one is
     a migration, not a wiring job.
+
+    WHAT THE DOCUMENT IS follows what was sold and how the client is registered (POST-A-919): a tax invoice, a bill of supply, one paper for both, or a plain
+    invoice where the client has no GSTIN.
     """
+    buyer_gstin = (customer or {}).get("gstin")
+    document = supply_document.document_for(
+        invoice, invoice.get("lines") or [], registration_type=client.get("gst_registration_type"),
+        supplier_registered=bool(client.get("gstin")), buyer_registered=bool(buyer_gstin))
     return _render_tax_invoice(
         invoice,
         _client_party(client, legal_name_first=True),
@@ -1023,7 +1051,33 @@ def build_sales_invoice_pdf(invoice: dict, client: dict, customer: dict) -> byte
         hsn_sac_fallback=None,
         fallback_line_label=None,
         report_gaps=True,
+        document=document,
+        declaration=supply_document.no_irn_declaration(
+            document, invoice_date=str(invoice.get("invoice_date") or ""), has_irn=bool(invoice.get("irn")),
+            scope=supply_document.irn_scope_of(invoice, buyer_gstin=buyer_gstin, highest_turnover_paise=invoice.get("highest_turnover_paise"))),
     )
+
+
+def build_note_pdf(kind: str, note: dict, client: dict, customer: dict, against: Optional[dict]) -> bytes:
+    """Render a CLIENT's credit note (`kind` "credit") or debit note ("debit") to its customer, with Rule 53(1A)'s particulars (POST-A-922).
+
+    The same page as the client's invoice, for the same reason: the client supplies and the CA practice appears nowhere on it. An unregistered recipient's State and its
+    code are on the page (Rule 53(1A)(f)); a registered one's GSTIN says it."""
+    supplier, buyer = _client_party(client, legal_name_first=True), _customer_party(customer or {})
+    code = str((customer or {}).get("state_code") or "").strip()
+    document = supply_document.note_document(kind, note, supplier=supplier, buyer={**buyer, "state_code": code}, against=against)
+    if code and not buyer.get("gstin"):
+        buyer["address"] = [*buyer["address"], f"State: {_place_of_supply_label(code)}"]
+    return _render_tax_invoice({**note, "states_reverse_charge": False}, supplier, buyer, line_detail=True, hsn_sac_fallback=None, fallback_line_label=None,
+                               report_gaps=True, document=document)
+
+
+def render_challan_copy(challan: dict, consigner: dict, document: supply_document.SupplyDocument) -> bytes:
+    """One marked copy of a delivery challan, on the client's own page. The consignee is whoever the challan itself names, never the customer master's address."""
+    consignee = _customer_party({"name": challan.get("consignee_name"), "address": challan.get("consignee_address"), "gstin": challan.get("consignee_gstin")})
+    supplier = {"name": consigner.get("legal_name") or "Client", "address": [consigner["address"]] if consigner.get("address") else [], "gstin": consigner.get("gstin")}
+    return _render_tax_invoice({**challan, "states_reverse_charge": False}, supplier, consignee, line_detail=True, hsn_sac_fallback=None, fallback_line_label=None,
+                               report_gaps=True, document=document)
 
 
 def get_invoice_pdf(invoice_id: str) -> tuple[bytes, str]:
@@ -1130,7 +1184,7 @@ def _load_firm(firm_id: Optional[str]) -> dict:
 # GST registration is held in; state_code backs the place-of-supply label.
 _SUPPLIER_COLUMNS = (
     "id,client_name,legal_name,trade_name,gstin,pan,"
-    "address_line1,address_line2,city,state,pincode,state_code"
+    "address_line1,address_line2,city,state,pincode,state_code,gst_registration_type"
 )
 
 
@@ -1180,12 +1234,12 @@ def _supplier_under_registration(db, firm_id: str, client: dict, registration_gs
     if not stored:
         return client
     rows = (db.table("client_gst_registrations")
-            .select("gstin, state_code, trade_name, address_line1, address_line2, city, pincode")
+            .select("gstin, state_code, registration_type, trade_name, address_line1, address_line2, city, pincode")
             .eq("firm_id", firm_id).eq("client_id", client.get("id")).eq("gstin", stored)
             .limit(1).execute().data or [])
     reg = rows[0] if rows else {}
     code = reg.get("state_code") or stored[:2]
-    return {**client, "gstin": stored, "state_code": code, "state": _state_name(code), "address": None,
+    return {**client, "gstin": stored, "gst_registration_type": reg.get("registration_type"), "state_code": code, "state": _state_name(code), "address": None,
             "address_line1": reg.get("address_line1"), "address_line2": reg.get("address_line2"),
             "city": reg.get("city"), "pincode": reg.get("pincode")}
 
@@ -1291,11 +1345,16 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         "supply_state_code": data.get("supply_state_code"),
         "is_interstate": data.get("is_interstate"),
         "is_reverse_charge": data.get("is_reverse_charge"),
+        # What the document is, and the endorsement an export or a supply to an SEZ carries (`domain/gst/supply_document`).
+        "supply_type": data.get("supply_type"),
+        "invoice_type": data.get("invoice_type"),
         "ecommerce_supply": data.get("ecommerce_supply"),
         "ecommerce_gstin": data.get("ecommerce_gstin"),
         # In rupees, like the totals. An invoice billed in another currency keeps its lines in that currency.
         "lines":        in_rupees(data, lines_resp.data or []),
         "billed_in":    _billed_in(rest, data),
+        # The highest turnover recorded for a year Rule 48(4) looks at, or None: Rule 46(s)'s declaration turns on it (POST-A-921).
+        "highest_turnover_paise": highest_turnover_within_rule_48_4(rest, firm_id, str(data.get("client_id")), str(data.get("invoice_date") or "")[:10]),
         # Rule 46(r) — the IRN and the IRP's own signed QR, where the CA has
         # recorded one. einvoice_records is read here rather than joined above
         # because a missing record is the normal case (e-invoicing applies by

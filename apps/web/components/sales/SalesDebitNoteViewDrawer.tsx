@@ -12,6 +12,8 @@ import { useState, useEffect, useCallback } from "react";
 import { Pencil, Trash2, CheckCircle, BookOpen, Clock, ChevronDown, ChevronUp, AlertCircle, Copy } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { RecordPapers } from "@/components/documents/RecordPapers";
+import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton, TableSkeleton, TimelineSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -204,6 +206,7 @@ export function SalesDebitNoteViewDrawer({
             <Action onClick={() => onEdit(dn.id)} icon={<Pencil size={12} />}>Edit</Action>
             {isDraft && <Action primary onClick={() => onIssue(dn)} icon={<CheckCircle size={12} />}>Issue</Action>}
             <Action onClick={() => onDuplicate(dn)} icon={<Copy size={12} />}>Duplicate</Action>
+            {!isDraft && <PaperPdfButton save={() => api.notePdf.debit(dn.id)} />}
             {isDraft && <Action danger onClick={() => onDelete(dn)} icon={<Trash2 size={12} />}>Delete</Action>}
           </div>
 

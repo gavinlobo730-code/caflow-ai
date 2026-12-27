@@ -20,6 +20,7 @@ WHICH TABLES THIS BUILDS
         cdnura amended credit/debit notes to unregistered persons
     10  b2csa  amended B2C-others, one entry for each month and place of supply
                with every rate in it
+    14A supecoa and 15A ecoma, supplies through e-commerce operators: `domain/gst/operator_amendments`
 
 WHICH IT DOES NOT
     Table 11 is advances received and adjusted (`at` / `txpd`). It is not an
@@ -51,6 +52,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from domain.gst import operator_amendments
 from domain.gst.gstr1_items import FLAT_ROW_SECTIONS, as_flat_rows, as_wrapped_rows, heads
 from domain.gst.money import paise_to_rupees_2dp as _rupees
 
@@ -69,6 +71,7 @@ SECTION_TABLE = {
     "b2ba": "9A", "b2cla": "9A", "expa": "9A",
     "cdnra": "9C", "cdnura": "9C",
     "b2csa": "10",
+    **operator_amendments.SECTION_TABLE,
 }
 
 #: The two whose entries are notes, keyed on the note's own number.
@@ -152,6 +155,9 @@ def group_amendments(entries: list[dict]) -> dict:
         section = entry["section"]
         node = entry["node"]
 
+        if section in operator_amendments.SECTION_TABLE:
+            operator_amendments.add_to_section(grouped, entry)
+            continue
         if section in ("cdnura", "b2csa"):
             grouped.setdefault(section, []).append(node)
             continue

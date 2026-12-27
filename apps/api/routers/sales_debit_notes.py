@@ -46,6 +46,7 @@ from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import idempotency
+from services import note_pdf_service
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
@@ -356,6 +357,15 @@ def get_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("account
     except Exception as e:
         _logger.error("get_sales_debit_note: %s", e)
         raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
+
+
+@router.get("/{sdn_id}/pdf")
+def download_sales_debit_note_pdf(sdn_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
+    """The debit note as the paper its customer is given: CGST s.34(3), with the particulars of Rule 53(1A) (POST-A-922)."""
+    _assert_sdn_scope(current_user, sdn_id)
+    if _USE_MOCK:
+        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
+    return note_pdf_service.note_pdf_response("debit", sdn_id, current_user.get("firm_id", ""))
 
 
 @router.patch("/{sdn_id}")

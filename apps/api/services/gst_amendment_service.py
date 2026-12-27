@@ -35,6 +35,7 @@ from typing import Optional
 
 from core.ist_clock import ist_date_of, ist_today
 from domain.gst.amendment_proposal import propose
+from domain.gst import operator_amendments
 from domain.gst.amendments import SECTION_TABLE, group_amendments, merge_into_payload
 from domain.gst.correction_window import fy_label, is_actionable, window_for
 from services import gst_read_memo
@@ -267,7 +268,7 @@ _FLAT_SECTIONS = ("cdnura", "b2csa")
 def declared_entries(payload: Optional[dict]) -> list[dict]:
     """Every amendment entry a stored GSTR-1 payload declares, as the same
     {section, group, node} triples `group_amendments` was built from."""
-    out: list[dict] = []
+    out: list[dict] = list(operator_amendments.entries_of(payload))
     for section, rows in (payload or {}).items():
         if section in _FLAT_SECTIONS:
             for node in rows or []:

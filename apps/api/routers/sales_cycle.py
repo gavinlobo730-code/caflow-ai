@@ -27,6 +27,7 @@ from models.sales_cycle import (
 from domain.gst import delivery_challan as dc
 from domain.sales import inclusive_price
 from domain.sales import order_cycle as oc
+from services import challan_pdf_service
 from services import sales_cycle_service as svc
 from core import db_provider
 
@@ -284,6 +285,18 @@ def challan_particulars(
     consigner = svc.consigner_of(db, current_user.get("firm_id"), client_id)
     return api_response(True, svc.challan_particulars(
         db, current_user.get("firm_id"), challan_id, consigner=consigner))
+
+
+@router.get("/challans/{challan_id}/pdf")
+def download_challan_pdf(challan_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
+    """The issued challan in the three marked copies of CGST Rule 55(2), for the vehicle, the transporter and the client's file (POST-A-922). Transmits nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
+    db, firm_id = _db(), current_user.get("firm_id")
+    svc.row_of_client(db, "delivery_challans", firm_id, challan_id, client_id, "delivery challan")
+    consigner = svc.consigner_of(db, firm_id, client_id)
+    return challan_pdf_service.challan_pdf_response(svc.challan_particulars(db, firm_id, challan_id, consigner=consigner), consigner)
 
 
 @router.post("/challans")

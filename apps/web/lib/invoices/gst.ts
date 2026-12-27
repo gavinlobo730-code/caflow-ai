@@ -344,6 +344,8 @@ export interface InvoiceDetail {
   cess_notice?: string | null;
   /** Set where the supply type, invoice type and place of supply disagree. */
   classification_notice?: string | null;
+  /** What to look at before the document is sent: a tax invoice where the law wants a bill of supply, or the other way round (POST-A-919). */
+  document_notice?: string | null;
   /** What to know of an invoice through an e-commerce operator who pays its tax (POST-B-094): where it is declared, and the services covered. */
   operator_notice?: string | null;
   /** The supply's treatment, DERIVED server-side from supply_type +

@@ -183,7 +183,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A BROAD HANDLER ON A MONEY OR LEDGER PATH REPORTS WHAT IT SWALLOWS, AND A ROLLBACK THAT DID NOT RUN IS A POSTING FAILURE
 - THE HEALTH ANSWER NAMES THE BUILD THE API RUNS, SO A DEPLOY THAT LAGS THE WEBSITE IS VISIBLE FROM OUTSIDE
 
-### `docs/design-record/documents-sales-purchase.md` (30 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
+### `docs/design-record/documents-sales-purchase.md` (32 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
 - A RECEIPT RECORDED THROUGH THE DATABASE FUNCTION KEEPS THE ID ITS LEDGER ENTRY NAMES, THE BANK ACCOUNT IT WAS
 - A CREDIT OR DEBIT NOTE LINE RECORDED THROUGH THE NUMBERING FUNCTION KEEPS ITS UNIT AND ITS CATALOGUE ITEM,
 
@@ -215,6 +215,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13
 - EVERY PDF COLOUR IS DECIDED IN ONE MODULE, FROM THE PRODUCT'S OWN PALETTE
 - THE PAPER BEHIND A RECORD IS KEPT WITH IT, BY ONE DOOR FOR EVERY KIND OF RECORD
+- A PRINTED SALE IS THE DOCUMENT THE LAW NAMES, AND ONE THAT CHARGES TAX IS NEVER CALLED A BILL OF SUPPLY
+- A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 
 ### `docs/design-record/engineering-and-ci.md` (23 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 

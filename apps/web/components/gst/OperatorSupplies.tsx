@@ -64,7 +64,7 @@ export function OperatorTableChanges({ changes }: { changes: { table: string; pa
   return (
     <div className="rounded-xl border border-ps-border p-3">
       <p className="text-xs font-semibold text-ps-ink">Supplies through an e-commerce operator <span className="font-normal text-ps-hint">· {changes.length}</span></p>
-      <p className="text-3xs text-ps-hint mt-0.5 max-w-[80ch]">Tables 14 and 15 list these by the other party. Their amendment tables are entered on the portal.</p>
+      <p className="text-3xs text-ps-hint mt-0.5 max-w-[80ch]">Tables 14 and 15 list these by the other party. They are corrected in Tables 14A and 15A.</p>
       <div className="ps-table-scroll">
         <table className="w-full text-2xs mt-2">
           <thead>

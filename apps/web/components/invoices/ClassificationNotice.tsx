@@ -45,3 +45,9 @@ export function SavedClassificationNotice({ notice }: { notice: string | null | 
   if (!notice) return null;
   return <div className="mt-3" data-classification-notice><Callout tone="attention" title="Check the supply type">{notice}</Callout></div>;
 }
+
+/** Whether this sale should print as a tax invoice or a bill of supply, where what is recorded disagrees with itself (POST-A-919): the server's sentence. */
+export function SavedDocumentNotice({ notice }: { notice: string | null | undefined }) {
+  if (!notice) return null;
+  return <div className="mt-3" data-document-notice><Callout tone="attention" title="Tax invoice or bill of supply">{notice}</Callout></div>;
+}

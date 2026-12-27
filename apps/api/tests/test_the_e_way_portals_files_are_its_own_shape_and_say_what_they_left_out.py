@@ -421,6 +421,14 @@ def test_a_composition_clients_invoice_is_a_bill_of_supply():
     assert json.loads(_made(db, "R1")["files"][0]["content"])["billLists"][0]["docType"] == "BIL"
 
 
+def test_an_exempt_sale_moves_under_a_bill_of_supply_too():
+    """CGST s.31(3)(c) names it beside the composition levy, and the file called it a tax invoice (POST-A-919)."""
+    db = _books()
+    _invoice(db, "1", supply_type="exempt", igst_paise=0, total_paise=60_000_00)
+    _record(db, "R1", sales_invoice_id="1")
+    assert json.loads(_made(db, "R1")["files"][0]["content"])["billLists"][0]["docType"] == "BIL"
+
+
 def test_a_record_that_cannot_go_in_is_named_and_the_others_still_do():
     db = _books()
     _invoice(db, "1")
