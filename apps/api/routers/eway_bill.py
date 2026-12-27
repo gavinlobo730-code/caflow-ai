@@ -303,7 +303,7 @@ def _computed_validity(rec: dict, ewb_date: Optional[str]) -> dict:
         datetime.combine(generated_on, time.min, tzinfo=timezone.utc),
         vehicle_type=rec.get("vehicle_type"),
         transport_mode=rec.get("transport_mode"))
-    return {"valid_upto": v.valid_upto.date().isoformat(), "days": v.days,
+    return {"valid_upto": v.valid_upto.isoformat(), "days": v.days,
             "slab_km": v.slab_km, "source": v.source, "caveat": v.caveat, "gap": None}
 
 

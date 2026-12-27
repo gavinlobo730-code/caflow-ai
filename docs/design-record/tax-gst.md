@@ -1355,13 +1355,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   transport by ship" (inserted by 31/2019-CT) — and "one day" expires "at midnight of the day
   immediately following the date of generation" (Explanation 1), not after a rolling 24 hours.
   **What is served is the day of generation plus the days granted, valid through that day**,
-  which is how NIC's own sample reads if it was a one-day bill (generated 05-08-2020 15:18,
-  valid till 06-08-2020 23:59). This said "a bill raised at 23:55 has five minutes of its
-  first day left" until 24-12-2026 (POST-A-732): the other reading of the same words, a day
-  shorter than the date the product itself shows, and what the filing walk-through told a CA.
-  No stored text settles which midnight, and the e-way bill portal's FAQ on counting a day is
-  the document that would; the walk-through now quotes the Explanation and defers to the
-  portal's printed date. `domain/gst/eway_validity.py`
+  and CBIC's own FAQ settles it (stored 27-12-2026, POST-A-931): a bill made at 00:04 or at
+  23:58 on 14 March has its first day end at the midnight between 15 and 16 March.
+  `EwayValidity.valid_upto` is a `date` for that reason; it was a time of day one day early
+  that every caller cut to its date. **The portal's clock starts at the first entry in Part B**,
+  which the record does not hold, so the answer says it is counted from the date of the bill
+  (never longer than the truth). `domain/gst/eway_validity.py`
   computes it; the Prepare screen now asks for distance, vehicle type and transport
   mode; `GET /api/eway-bill/records/{id}/validity` pre-fills the expiry, which used
   to default to TODAY. **The portal stays authoritative** — every answer carries
