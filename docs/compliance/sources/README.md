@@ -837,8 +837,8 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
   30,000; Rs 425 to 45,000; Rs 930 to 60,000; Rs 1,025 to 75,000; Rs 1,250 above; and the older column from 1-4-2018 (135, 315, 690,
   1,025, 1,250). Checked against the page image. It cites rule 277(2) of the Tamil Nadu Urban Local Bodies Rules, 2023 (deducted from
   the salaries of August and January) and rule 277(3) (what is deducted in August 2026 is paid by 30-9-2026 with Form 14). It does NOT
-  say by when January's deduction is paid, and the Rules themselves are not stored. It binds employers within the Corporation's limits
-  only; every other local body in the State fixes its own.
+  say by when January's deduction is paid; rule 277(3) does (31 March), stored below. It binds employers within the Corporation's limits
+  only; every other local body in the State revises its own.
 
 ### Added to `gst-notifications/` on 25-12-2026
 Downloaded by the owner on 25-12-2026 (IST) from CBIC's tax information site (`taxinformation.cbic.gov.in` → GST → Notifications → Central
@@ -1000,3 +1000,7 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   Rs 25,00,000 of leave encashment are each what the product holds. It has no worked example. Paragraph 5 prints section 192(2B) as it stands from 01-10-2024 (POST-A-929).
 - `income-tax/budget-speech-2025-26-annexure-personal-tax.txt` (01-02-2025), fetched by Claude from indiabudget.gov.in: the new regime's tax at nine incomes, before and after the
   rates of 2025-26.
+- `state-professional-tax/tamil-nadu-urban-local-bodies-rules-2023-profession-tax.txt` (G.O. Ms. No. 45 of 12-04-2023, in force 13-04-2023), brought by the owner:
+  rules 274 to 288 with Forms 14 and 15, out of 404 pages. Tax on the average half-yearly income of the PREVIOUS year; deducted from the pay of August and January;
+  paid by 30 September and 31 March; 1% a month simple interest when late. Its table is that of 1-4-2018 and binds each town until its council revises it, as Greater
+  Chennai did from the second half of 2024-25.

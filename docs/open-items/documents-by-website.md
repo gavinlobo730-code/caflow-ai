@@ -22,7 +22,7 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 9 | 2 |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 7 |  |
 | EPFO: epfo.gov.in | 3 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
@@ -35,7 +35,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **31** | **4** |
+| **All** | **30** | **2** |
 
 ## Your own files (not a website) (9)
 
@@ -53,14 +53,13 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | The cheque layouts of the banks your clients use | POST-C-159 |
 |  | Real statement files from more banks | POST-C-164 |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (8)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (7)
 
-Each state's own commercial-tax or labour department site. Start with Maharashtra.
+Each state's own commercial-tax or labour department site. Maharashtra, Karnataka, West Bengal and Greater Chennai are done; nothing here is urgent.
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | Each state's professional tax notification with its due dates: Greater Chennai's pay date for the January deduction, then the States where a client has staff (Maharashtra's and West Bengal's are held) | POST-C-129 |
-|  | The PT slabs of the other 18 states that levy it, and of another Tamil Nadu town's local body: when a client has staff there | POST-C-134 |
+|  | The PT slabs and due dates of the other 18 states that levy it, or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
 |  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
