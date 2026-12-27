@@ -208,8 +208,10 @@ REPORTED_EXPOSURES: tuple = ()
 #: 38 -> 39 and 9 -> 10 on 22-11-2026 (POST-A-019, first slice): the reader now sees `.from_("t")`, the alias supabase-py offers for
 #: `.table("t")`, which it used to read as no query at all. The one use in the server is the same pass-through's twin,
 #: `ActingClient.from_(name)`; nothing else in the server names a table by the alias, and a query that does is now judged like any other.
+#: 39 -> 41 on 27-12-2026 (POST-A-942): `services/party_dependencies.recorded_against` asks a LIST of tables whether anything names an imported
+#: party, one query for the list and one for the party's own table; each carries `.eq("firm_id", firm_id)` in the same chain, where it can be read.
 UNREADABLE_BUDGET = {
-    "table_named_by_a_variable": 39,
+    "table_named_by_a_variable": 41,
     "handed_on_without_a_visible_firm_filter": 10,
     "same_name_calls_not_provably_the_helper": 5,
 }

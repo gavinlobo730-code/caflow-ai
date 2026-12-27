@@ -23,7 +23,7 @@ from core.authz import assert_client_access, can_access_client, row_refusals
 from core.db_provider import privileged_for
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import can_user, rbac
-from services import party_erasure
+from services import party_dependencies, party_erasure
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
@@ -126,44 +126,10 @@ def _match_existing_vendor(candidates: list[dict], gstin: str, pan: str) -> Opti
     return None
 
 
-# Tables that hold a vendor's accounting history — mirrors customers.py's
-# _DEPENDENCY_TABLES exactly (same CGST Act §35/36 / IT Act §44AA rationale).
-# purchase_bills/purchase_payments are FK ON DELETE CASCADE to vendors; a raw
-# hard-delete would silently wipe them. debit_notes/purchase_credit_notes
-# carry a vendor_id column with NO enforced FK (added later, never backfilled
-# with one) — a hard-delete would leave those rows pointing at a vendor that
-# no longer exists instead of cascading, which is worse than data loss, so
-# they must be guarded here at the application layer regardless.
-# (label, table, date column) — mirrors customers.py. The DATE is what lets the
-# refusal name a statute AND the day the duty lapses instead of only "records
-# exist"; each table names its own column because they differ, and reading the
-# wrong one silently anchors retention to the wrong year.
-_VENDOR_DEPENDENCY_TABLES: list[tuple[str, str, str | None]] = [
-    ("bills", "purchase_bills", "bill_date"),
-    ("payments", "purchase_payments", "payment_date"),
-    ("debit_notes", "debit_notes", "debit_note_date"),
-    ("credit_notes", "purchase_credit_notes", "credit_note_date"),
-    # A schedule and not an accounting record, so it carries no date (the customer side's recurring template is the same). Its
-    # vendor_id is ON DELETE CASCADE, so a hard delete of the vendor would remove the schedule without a word.
-    ("recurring_templates", "recurring_purchase_bill_templates", None),
-    # A memorandum of a cheque issued, until it is converted to a payment, and a section 197 certificate held on this payee that the
-    # withholding reads (services/vendor_tds) (POST-A-334). Both vendor_id columns are ON DELETE CASCADE, so a hard delete removed them
-    # without a word. UNDATED on purpose, as the recurring template is: they block on referential grounds and claim no statutory clock.
-    ("cheques", "post_dated_cheques", None),
-    ("certificates", "tds_lower_deduction_certificates", None),
-    # A deduction typed on the TDS screen that names this supplier (POST-A-078, migration 594). Its vendor_id is ON DELETE RESTRICT, so
-    # without this line a permanent delete would reach the database's refusal and come back as a general failure. DATED: it is a statutory
-    # register row (s.200, the 26Q), kept as the rest of the register is.
-    ("tds_register", "tds_deductions", None),
-    # What the supplier was credited earlier in the year than the client's books came here (POST-B-139, migration 874): typed by a person,
-    # ON DELETE CASCADE, and counted toward the payee's yearly limit. UNDATED: it is a figure about documents kept elsewhere.
-    ("earlier_in_the_year", "vendor_tds_carried_in", None),
-]
-#: A table no signed-in session may read (migration 874): counted with the API's own client, for a supplier the route has already vouched for.
-_PRIVILEGED_VENDOR_DEPENDENCY_TABLES = {"vendor_tds_carried_in"}
-# Tables with a deleted_at (soft-delete) column — a deleted row is no longer
-# a live accounting record and must not block a vendor's permanent delete.
-_SOFT_DELETE_VENDOR_DEPENDENCY_TABLES = {"purchase_bills", "debit_notes", "purchase_credit_notes"}
+# What blocks a permanent delete, and why, is one list in `services/party_dependencies` since undoing a Tally import asks it too (POST-A-942).
+_VENDOR_DEPENDENCY_TABLES = party_dependencies.SUPPLIER_TABLES
+_PRIVILEGED_VENDOR_DEPENDENCY_TABLES = party_dependencies.SUPPLIER_PRIVILEGED
+_SOFT_DELETE_VENDOR_DEPENDENCY_TABLES = party_dependencies.SUPPLIER_SOFT_DELETED
 
 
 def _vendor_dependencies(db, vendor_id: str, opening_balance_paise: int) -> dict:

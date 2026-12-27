@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 from uuid import uuid4
 
 from domain.tally import export_reader, party_identifiers
@@ -786,8 +786,56 @@ def _import_single_item(
     return None, None
 
 
-def rollback_migration(firm_id: str, job_id: str, actor_id: str) -> dict:
-    """Delete all records created by this import job."""
+#: The tables the importer writes, and so the only ones a rollback deletes from — never a caller-influenced name (defence in depth around the
+#: dynamic .table()).
+_ROLLBACK_TABLES = ("customers", "vendors")
+_ROLLBACK_CHUNK = 100
+
+
+def _kept_sentence(deleted: int, kept: list[tuple[str, list[str]]]) -> str:
+    total, n = deleted + len(kept), len(kept)
+    shown = "; ".join(f"{name} ({', '.join(why)})" for name, why in kept[:20]) + (f"; and {n - 20} more" if n > 20 else "")
+    return (f"{deleted} of the {total} records this import created {'was' if deleted == 1 else 'were'} deleted. "
+            f"{n} {'was' if n == 1 else 'were'} kept, because something has been recorded against {'it' if n == 1 else 'them'} since and would have gone "
+            f"with {'it' if n == 1 else 'them'}: {shown}.")
+
+
+def _delete_parties(sb, firm_id: str, table: str, items: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(the items whose record is gone, the items whose record the database would not delete). A chunk at a time; a chunk that is refused is
+    tried one record at a time, so one party something else points at does not hold back the other ninety-nine."""
+    def delete(ids: list[str]) -> None:
+        db_provider.privileged_for(sb).table(table).delete().eq("firm_id", firm_id).in_("id", ids).execute()
+
+    gone: list[dict] = []
+    refused: list[dict] = []
+    for at in range(0, len(items), _ROLLBACK_CHUNK):
+        chunk = items[at:at + _ROLLBACK_CHUNK]
+        try:
+            delete([i["created_record_id"] for i in chunk])
+            gone.extend(chunk)
+        except Exception as e:                                                      # noqa: BLE001 - each is tried alone below
+            _logger.warning("Rollback of %d %s together was refused, trying each: %s", len(chunk), table, e)
+            for item in chunk:
+                try:
+                    delete([item["created_record_id"]])
+                    gone.append(item)
+                except Exception as one:                                            # noqa: BLE001 - kept, and named to the CA
+                    _logger.warning("Rollback kept %s %s: %s", table, item["created_record_id"], one)
+                    refused.append(item)
+    return gone, refused
+
+
+def rollback_migration(firm_id: str, job_id: str, actor_id: str,
+                       recorded_against: Callable[[Any, str, list[str]], dict[str, list[str]]]) -> dict:
+    """Delete the records this import job created, except one that something has been recorded against since.
+
+    ⚠️ EVERY KEY THAT POINTS AT A PARTY IS `ON DELETE CASCADE` (POST-A-942). This used to delete every party the job created and ask nothing, so a
+    customer invoiced after the import took its invoices, receipts and notes with it while their journal entries stayed posted, and the screen
+    promised that they were not touched. `recorded_against(db, table, ids)` says which parties have something, in words (the router binds it to
+    the two lists a permanent delete asks); one it cannot answer for raises, and nothing is deleted.
+
+    What is deleted goes back to `validated` with no record named, so a second rollback asks only about what is left and a later import can
+    create it again; the job stays `completed`, with the sentence, until nothing of it is left."""
     if _USE_MOCK:
         job = _MOCK_JOBS.get(job_id, {})
         job["status"] = "rolled_back"
@@ -812,28 +860,39 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str) -> dict:
     # leaving the remainder of a bad import in the books permanently.
     created = _all_items(
         sb, job_id, firm_id,
-        columns="created_record_id, created_record_type", status="imported",
+        columns="id, tally_id, created_record_id, created_record_type", status="imported",
     )
+    by_table = {t: [i for i in created if i.get("created_record_type") == t and i.get("created_record_id")] for t in _ROLLBACK_TABLES}
+    # Asked of BOTH kinds before anything is deleted, so a table that cannot be read stops the whole rollback and not half of it.
+    against = {t: recorded_against(sb, t, [i["created_record_id"] for i in rows]) if rows else {} for t, rows in by_table.items()}
 
-    # Deleting only from the tables the importer writes — never a
-    # caller-influenced name (defence in depth around the dynamic .table()).
-    _ROLLBACK_TABLES = {"customers", "vendors"}
+    deleted = 0
+    kept: list[tuple[str, list[str]]] = []
+    for table, rows in by_table.items():
+        held = against[table]
+        gone, refused = _delete_parties(sb, firm_id, table, [i for i in rows if str(i["created_record_id"]) not in held])
+        deleted += len(gone)
+        kept += [(i.get("tally_id") or "one without a name", held[str(i["created_record_id"])]) for i in rows if str(i["created_record_id"]) in held]
+        kept += [(i.get("tally_id") or "one without a name", ["another record that names it"]) for i in refused]
+        for at in range(0, len(gone), _ROLLBACK_CHUNK):
+            sb.table("tally_migration_items").update({
+                "status": "validated", "created_record_id": None, "created_record_type": None,
+            }).eq("firm_id", firm_id).in_("id", [i["id"] for i in gone[at:at + _ROLLBACK_CHUNK]]).execute()
 
-    rolled_back = 0
-    for item in created:
-        rec_id = item.get("created_record_id")
-        rec_type = item.get("created_record_type")
-        if rec_id and rec_type in _ROLLBACK_TABLES:
-            try:
-                db_provider.privileged_for(sb).table(rec_type).delete().eq("id", rec_id).eq("firm_id", firm_id).execute()
-                rolled_back += 1
-            except Exception as e:
-                _logger.warning("Rollback failed for %s %s: %s", rec_type, rec_id, e)
+    now = datetime.now(timezone.utc).isoformat()
+    if kept:
+        message = _kept_sentence(deleted, sorted(kept))
+        sb.table("tally_migration_jobs").update({
+            "imported_items": len(kept),
+            "import_audit_log": _summary_entry("completed", message),
+            "updated_at": now,
+        }).eq("id", job_id).eq("firm_id", firm_id).execute()
+        return {"rolled_back": False, "records_deleted": deleted, "records_kept": len(kept), "message": message}
 
     sb.table("tally_migration_jobs").update({
         "status": "rolled_back",
-        "rolled_back_at": datetime.now(timezone.utc).isoformat(),
+        "rolled_back_at": now,
         "rolled_back_by": actor_id,
     }).eq("id", job_id).eq("firm_id", firm_id).execute()
 
-    return {"rolled_back": True, "records_deleted": rolled_back}
+    return {"rolled_back": True, "records_deleted": deleted, "records_kept": 0}

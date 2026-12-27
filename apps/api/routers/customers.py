@@ -18,7 +18,7 @@ from models.parties import CUSTOMER_IDENTIFIERS, CustomerIn, CustomerUpdateIn
 from core.authz import assert_client_access, can_access_client, row_refusals
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import rbac
-from services import party_erasure
+from services import party_dependencies, party_erasure
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
@@ -135,40 +135,9 @@ def _match_existing(candidates: list[dict], gstin: str, pan: str) -> Optional[di
     return None
 
 
-# Tables that hold a customer's accounting history. EVERY FK that references
-# customers is ON DELETE CASCADE, so a raw hard-delete would silently wipe these
-# rows. CGST Act §35/36 (and IT Act §44AA) require books & records to be
-# preserved, so we BLOCK a permanent delete at the application layer whenever any
-# of these exist and steer the user to deactivation instead.
-# (label, table, date column). The DATE is what lets the refusal name a
-# statute AND the day the duty lapses instead of only "records exist" — see
-# domain/dpdp/retention.py. Each table names its own column because they differ,
-# and reading the wrong one silently anchors retention to the wrong year.
-#
-# recurring_invoice_templates carries None deliberately: a template is a
-# SCHEDULE, not an accounting record. Its start_date says when billing begins,
-# not when a transaction happened, so using it as a retention anchor would date
-# a statutory duty from a diary entry. It still blocks the delete — a live
-# template pointing at a deleted customer is a bug — but on referential
-# grounds, which is the honest reason for it.
-_DEPENDENCY_TABLES: list[tuple[str, str, str | None]] = [
-    ("invoices", "client_sales_invoices", "invoice_date"),
-    ("receipts", "receipts", "receipt_date"),
-    ("credit_notes", "credit_notes", "credit_note_date"),
-    # A CGST §34(3) debit note. Its customer_id is ON DELETE CASCADE like the rest, and it was the one document table that cascades
-    # from customers and was not listed here (migration 210 added it long after this list was written), so a customer whose only
-    # record was an issued debit note could be hard-deleted and the document would go with it.
-    ("debit_notes", "sales_debit_notes", "debit_note_date"),
-    ("recurring_templates", "recurring_invoice_templates", None),
-    # A memorandum of a cheque the practice holds or has presented, until it is converted to a receipt (POST-A-334). Its customer_id
-    # is ON DELETE CASCADE, so a hard delete removed the memorandum of money held without a word. UNDATED on purpose: it blocks on
-    # referential grounds and says no statutory clock, because whether a memorandum is a book of account is not something this list
-    # decides.
-    ("cheques", "post_dated_cheques", None),
-]
-# Tables with a deleted_at (soft-delete) column — a deleted row is no longer
-# a live accounting record and must not block a customer's permanent delete.
-_SOFT_DELETE_DEPENDENCY_TABLES = {"client_sales_invoices", "credit_notes", "sales_debit_notes"}
+# What blocks a permanent delete, and why, is one list in `services/party_dependencies` since undoing a Tally import asks it too (POST-A-942).
+_DEPENDENCY_TABLES = party_dependencies.CUSTOMER_TABLES
+_SOFT_DELETE_DEPENDENCY_TABLES = party_dependencies.CUSTOMER_SOFT_DELETED
 
 
 def _customer_dependencies(db, customer_id: str, opening_balance_paise: int) -> dict:

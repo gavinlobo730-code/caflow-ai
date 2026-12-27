@@ -123,6 +123,10 @@ class _DeleteQuery:
         self._rows = [r for r in self._rows if r.get(col) == val]
         return self
 
+    def in_(self, col, vals):
+        self._rows = [r for r in self._rows if r.get(col) in vals]
+        return self
+
     def execute(self):
         self._store.deletes.append((self._table, len(self._rows)))
         return _Result(self._rows)
@@ -134,6 +138,10 @@ class _UpdateQuery:
 
     def eq(self, col, val):
         self._rows = [r for r in self._rows if r.get(col) == val]
+        return self
+
+    def in_(self, col, vals):
+        self._rows = [r for r in self._rows if r.get(col) in vals]
         return self
 
     def execute(self):
@@ -287,12 +295,12 @@ def test_rollback_reaches_every_created_record(monkeypatch):
     monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: st)
 
-    report = svc.rollback_migration(FIRM, JOB, "actor-1")
+    report = svc.rollback_migration(FIRM, JOB, "actor-1", lambda _db, _table, _ids: {})
 
     assert report["records_deleted"] == 2500, (
         f"deleted {report['records_deleted']} of 2500 — the unpaged read capped it")
     assert report["rolled_back"] is True
-    assert len([t for (t, _n) in st.deletes if t == "customers"]) == 2500
+    assert sum(n for (t, n) in st.deletes if t == "customers") == 2500
 
 
 # ── The write side ───────────────────────────────────────────────────────────
