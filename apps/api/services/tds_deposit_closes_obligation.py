@@ -108,7 +108,7 @@ class Decision:
 def decide_month(*, today: date, due: date, month_end: date, what: str, month_name: str, tax_paise: int,
                  outstanding_paise: int, salary_rows: bool, before_deduction: bool = False, paid_dates: list[date],
                  challans: list[dict], touched: bool, covering_ids: frozenset = frozenset(),
-                 closed_on_before: Optional[frozenset] = None) -> Decision:
+                 closed_on_before: Optional[frozenset] = None, old_books: bool = False) -> Decision:
     """The rule, as a pure function of what the worksheet says about one month. Checked in this order, and a month is closed
     only if it passes every one:
 
@@ -124,7 +124,8 @@ def decide_month(*, today: date, due: date, month_end: date, what: str, month_na
          left for a person to mark, with the date it really went;
       7. it is not a month a PERSON REOPENED whose covering challans are all among those it was closed on (`closed_on_before`, the
          ids recorded when it was closed): the register's order may have paired the wrong challans to it, and closing it again on
-         them undoes the correction. A month with no record of what closed it (`closed_on_before` empty or None) is not held back.
+         them undoes the correction. A month with no record of what closed it (`closed_on_before` empty or None) is not held back;
+      8. none of its tax was deducted in the client's old books (`old_books`), which the worksheet does not hold (POST-A-945).
     A sentence is returned only when the recorded challan paid some of the month (`touched`): a month it did not touch that
     stays open is not its business. What the rule CANNOT settle, and says so in the design record: two challans that are both
     on time can be swapped between two months (July's paid late on 20 August and August's paid on 5 August are matched the
@@ -163,6 +164,8 @@ def decide_month(*, today: date, due: date, month_end: date, what: str, month_na
     if closed_on_before and covering_ids and covering_ids <= closed_on_before:
         return leave("it was closed on these same challans and a person reopened it, and they still cover it.",
                      "It is looked at again when a different challan covers it, or it can be marked filed from Compliance.")
+    if old_books:
+        return leave("some of the month's tax was deducted in the client's old books, so what is recorded here is not all of it.", FROM_COMPLIANCE)
     same_day = [c for c in challans if challan_mapping.as_date((c or {}).get("payment_date")) == last]
     last_challan = max(same_day, key=lambda c: str(c.get("challan_no") or ""), default=None)
     return Decision(filed_on=last, reference=str((last_challan or {}).get("challan_no") or "") or None)
@@ -262,7 +265,8 @@ def _close(
             # fully and punctually deposited is closed whichever challan made it so, which is also how a quarter's earlier
             # challans, recorded before the calendar was asked, are caught up the next time one is recorded.
             touched=any(str((c or {}).get("id")) == str(challan_id) for c, _ in parts),
-            covering_ids=covering, closed_on_before=closed_on(record))
+            covering_ids=covering, closed_on_before=closed_on(record),
+            old_books=worksheet.old_books_note(db, firm_id, client_id, window) is not None)
         month = f"{year:04d}-{mon:02d}"
         if decision.filed_on is None:
             if decision.sentence:

@@ -348,7 +348,9 @@ def _clause_34(db, firm_id: str, client_id: str,
              "challans_read": len(challans), "salary_rows_left_out": len(salary_rows),
              "register_warnings": warnings, "measured_at": measured_at.isoformat(), "measured_at_basis": measured_basis,
              "challans_paid_after_the_measure_date": after}
-    return value, (
+    old = carried_over_voucher_service.tds_deducted(db, firm_id, client_id, *_fy_window(financial_year)).sentence(
+        "It is NOT in this summary: add it from the old books.")
+    return value, (f"{old} " if old else "") + (
         "tds_deductions, grouped by section for the financial year — a "
         "SIMPLIFIED summary (total payment, total tax deducted, total "
         "deposited, the shortfall). DEPOSITED is what the CHALLAN REGISTER covers: "

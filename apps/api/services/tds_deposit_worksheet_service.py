@@ -18,6 +18,7 @@ because `tests/test_backend_columns_exist_pg.py` parses a literal select list an
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_fy_label, ist_today
@@ -25,6 +26,7 @@ from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.tds import deposit_due as deposit_due_rules
 from domain.tds.section_rates import quarter_dates
+from services import carried_over_voucher_service
 from services.compliance_engine import tds_quarter_of_month
 
 
@@ -63,6 +65,12 @@ def read_register(db, firm_id: str, client_id: str, window: dict) -> tuple[list,
                  .eq("financial_year", fy).eq("quarter", quarter)),
         label="tds.deposit_due.challans")
     return quarter_rows, challans
+
+
+def old_books_note(db, firm_id: str, client_id: str, window: dict) -> Optional[str]:
+    """What the client's old books deducted in the month, which has no row in the register this worksheet reads (POST-A-945)."""
+    return carried_over_voucher_service.tds_deducted(db, firm_id, client_id, window["month_start"].isoformat(), window["month_end"].isoformat()).sentence(
+        "It is not in this worksheet, which reads the deductions recorded here: take what was due on it, and whether it was paid, from the old books.")
 
 
 def build_sheet(year: int, mon: int, window: dict, quarter_rows: list, challans: list):

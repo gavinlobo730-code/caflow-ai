@@ -48,6 +48,7 @@ from core.db_paging import fetch_all
 from domain.accounting import opening_documents as _opening
 from domain.gst import itc_time_bar as bar
 from domain.gst import rule_36_4
+from services import carried_over_voucher_service
 from services import gst_2b_reconciliation_service as recon
 from services import gst_amendment_service
 from services import gst_return_service as returns
@@ -233,11 +234,15 @@ def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
         rows, _unbooked_documents(db, firm_id, client_id, reconciled), bill_keys)
     rows += bar.not_booked_rows(unbooked, as_of=as_of, filed_by_fy=filed)
 
+    note = carried_over_voucher_service.bills_left_out(
+        db, firm_id, client_id, recon._period_bounds(window.months[0])[0], recon._period_bounds(window.months[-1])[1],
+        "A supplier's invoice for one is listed as having no bill, though the credit may already have been taken there: check those against the old books.")
     return bar.radar(
         rows,
         unreconciled=bar.unreconciled_rows(unreconciled, as_of=as_of, filed_by_fy=filed),
         blocked=blocked, unexamined=not_assessed, as_of=as_of,
-        scanned_fys=[f"{y - 1}-{str(y)[2:]}" for y in window.fy_ends])
+        scanned_fys=[f"{y - 1}-{str(y)[2:]}" for y in window.fy_ends],
+        also_said=[note] if note else [])
 
 
 def _month_key(bill: dict) -> str:

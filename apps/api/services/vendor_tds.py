@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
@@ -892,6 +892,19 @@ def _above_the_limit(section: Optional[str], fy: str, year_paise: int, limit_pai
     return f", charged on the {rupee_whole_text(max(0, year_paise - limit_paise))} above {rupee_whole_text(limit_paise)}"
 
 
+def _old_books_sentence(db, firm_id: str, client_id: Optional[str], vendor: dict, section: str, fy: str, on_date: str, agg: "Aggregate") -> str:
+    """POST-A-945: what the client's old books credited the supplier in the year, after the day the CA's recorded figure runs to, is not in the total the limit was
+    tested on. Asked only where the section adds the year up."""
+    from services import carried_over_voucher_service
+    from services.vendor_tds_carried_in_service import section_problem
+    if db is None or not client_id or not vendor.get("id") or section_problem(section, fy) is not None:
+        return ""
+    first = str(_fy_bounds_from_label(fy)[0])
+    if agg.carried_in_up_to:
+        first = max(first, (date.fromisoformat(agg.carried_in_up_to) + timedelta(days=1)).isoformat())
+    return carried_over_voucher_service.supplier_sentence(db, firm_id, client_id, str(vendor["id"]), first, str(on_date)[:10])
+
+
 def _other_records_sentence(agg: "Aggregate", vendor: dict) -> str:
     """POST-A-444: the year is the person's, across every record of this client holding the same PAN, and the bill says so."""
     if not agg.other_records:
@@ -1085,6 +1098,7 @@ def resolve_resident_tds(
     else:
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}{above}."
     why += _other_records_sentence(agg, vendor) + _carried_in_sentence(agg, cert.certificate_no if cert else None)
+    why += _old_books_sentence(db, firm_id, client_id, vendor, tds_section, event_fy, on_date, agg)
     if _tds.applies and _tds.threshold_class:
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
                 f"the supplier is recorded under "

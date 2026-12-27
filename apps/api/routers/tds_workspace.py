@@ -1492,7 +1492,8 @@ def deposit_due(
             from core.supabase_client import get_supabase
             quarter_rows, challans = worksheet.read_register(get_supabase(), firm_id, client_id, window)
         sheet, _mapping, _rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans)
-        return api_response(True, {"client_id": client_id, **sheet.as_dict()})
+        note = None if _USE_MOCK else worksheet.old_books_note(get_supabase(), firm_id, client_id, window)
+        return api_response(True, {"client_id": client_id, **sheet.as_dict(), "old_books_note": note})
     except HTTPException:
         raise
     except Exception as e:

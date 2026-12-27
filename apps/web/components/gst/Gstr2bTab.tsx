@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GstReadOnly, apiFetch, rupees } from "@/components/gst/gstWorkspaceShared";
 import { formatDate } from "@/lib/dates/format";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 
 interface Recon2BSummary {
   matched_count: number;
@@ -76,6 +77,7 @@ interface Recon2BResult {
   problems: string[];
   persisted: boolean;
   book_bill_count?: number;
+  old_books_note?: string | null;
   portal_document_count?: number;
   summary: Recon2BSummary | null;
   matches: Recon2BMatch[];
@@ -310,6 +312,8 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
           ))}
         </div>
       )}
+
+      <OldBooksNote note={result?.old_books_note} />
 
       {result && !result.persisted && (
         <p className="text-sm text-state-problem">

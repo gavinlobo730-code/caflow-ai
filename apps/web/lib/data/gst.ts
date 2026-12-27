@@ -830,6 +830,8 @@ export interface Rule37Report {
   interest_totals: { from_invoice_date_paise: number; from_reversal_due_date_paise: number | null };
   /** The sentence naming the substitution that removed the clock. */
   interest_caveats: string[];
+  /** POST-A-945: purchases of the client's old books past the 180 days, which are not worked out here. */
+  old_books_note?: string | null;
   ca_review_required: true;
 }
 

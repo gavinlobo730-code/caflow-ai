@@ -438,7 +438,7 @@ def _sort_period(period: str) -> tuple[int, int]:
 
 
 def radar(items: list[dict], *, unreconciled: list[dict], blocked: int,
-          unexamined: int, as_of: date, scanned_fys: Iterable[str]) -> dict:
+          unexamined: int, as_of: date, scanned_fys: Iterable[str], also_said: Iterable[str] = ()) -> dict:
     """The answer: the rows nearest-lapse first, and the figures that summarise them.
 
     Sorted by the date credit lapses, then the larger credit first, then the
@@ -464,7 +464,7 @@ def radar(items: list[dict], *, unreconciled: list[dict], blocked: int,
         y["count"] += 1
         y["credit_at_risk_paise"] += int(r["credit_at_risk_paise"])
 
-    notes = [MATCHING_IS_PER_MONTH]
+    notes = [MATCHING_IS_PER_MONTH, *also_said]
     if blocked:
         notes.append(f"{blocked} bill(s): " + BLOCKED_IS_NOT_A_DEADLINE)
     if unexamined:

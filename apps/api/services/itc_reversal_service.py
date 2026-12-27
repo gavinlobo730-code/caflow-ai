@@ -25,6 +25,7 @@ WHAT THIS DOES AND DOES NOT DO
 from __future__ import annotations
 
 import logging
+from datetime import date, timedelta
 from typing import Optional
 
 from core.db_paging import fetch_all
@@ -34,9 +35,9 @@ from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
 from domain.day_text import day_text
-from services import itc_register_service
+from services import carried_over_voucher_service, itc_register_service
 from domain.gst.itc_reversal import (
-    days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
+    RULE37_DAYS, days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
     reversal_period,
 )
 
@@ -208,6 +209,18 @@ def _say_what_is_reversed_already(db, firm_id: str, items: list[dict]) -> None:
                                          for h in ("igst", "cgst", "sgst"))
 
 
+#: The day GST began: no purchase before it carries this credit.
+GST_BEGAN = "2017-07-01"
+
+
+def _old_books_note(db, firm_id: str, client_id: Optional[str], as_at: date) -> Optional[str]:
+    """The purchases of the client's old books that are past the 180 days (POST-A-945). Asked of one client; the firm's own list reads every client's bills."""
+    last_day = as_at - timedelta(days=RULE37_DAYS + 1)
+    return None if not client_id else carried_over_voucher_service.bills_left_out(
+        db, firm_id, client_id, GST_BEGAN, last_day.isoformat(), "Whether the supplier was paid within 180 days is not worked out for them here: take a reversal still owed on one from the "
+        "old books.")
+
+
 def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
                   as_of: Optional[str] = None) -> dict:
     """Bills past the 180-day mark with credit still to reverse.
@@ -340,4 +353,5 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         # CA REVIEW REQUIRED — this reports what the rule requires; it posts
         # nothing and files nothing.
         "ca_review_required": True,
+        "old_books_note": _old_books_note(db, firm_id, client_id, today),
     }
