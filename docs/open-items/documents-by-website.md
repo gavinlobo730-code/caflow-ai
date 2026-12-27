@@ -71,7 +71,7 @@ The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
+|  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) | POST-A-731 |
 
 ## ESIC: esic.gov.in (2)
 

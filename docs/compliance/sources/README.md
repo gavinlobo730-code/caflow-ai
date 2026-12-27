@@ -954,6 +954,8 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.
 - `income-tax/faqs-on-permanent-account-number.txt`: how a PAN is made up; its four digits run from 0001 to 9999.
 - `income-tax/cbdt-circular-09-2025-inoperative-pan-relief.txt`: no liability at the higher rate where the PAN is made operative in time.
+- `income-tax/form-121-faqs-2026-04-23.txt`, brought by the owner on 27-12-2026 (IST): who may give a Form 121. For anybody but a resident of sixty or more, the limit is on the
+  AGGREGATE of the incomes it covers; which regime's limit is meant is not said.
 - `income-tax/cpc-tds-notification-01-2026-form-121-number.txt`: the number of a Form 121 declaration. The scan's text layer prints the leading D as a
   zero; the page shows D000000001.
 - `income-tax/cbdt-circular-17-2014-salary-tds.txt`: paragraph 4.8.1, no cess on salary tax taken at 20% for want of a PAN.
