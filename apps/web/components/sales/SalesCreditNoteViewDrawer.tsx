@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Pencil, Trash2, CheckCircle, BookOpen, Clock, ChevronDown, ChevronUp, AlertCircle, Copy } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
+import { RecordPapers } from "@/components/documents/RecordPapers";
 import { Button } from "@/components/ui/button";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
 import { formatDateTime } from "@/lib/services/formatting";
@@ -310,6 +311,11 @@ export function SalesCreditNoteViewDrawer({
                 )}
               </div>
             )}
+          </section>
+
+          {/* ── Papers kept with the note (POST-A-736) ─────────────────── */}
+          <section className="space-y-2">
+            <RecordPapers kind="credit-note" recordId={cn.id} />
           </section>
 
           {/* ── Activity timeline ───────────────────────────────────────── */}

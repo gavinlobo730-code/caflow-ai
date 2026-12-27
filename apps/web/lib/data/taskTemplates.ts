@@ -42,6 +42,7 @@ export async function createTaskTemplate(payload: {
   estimated_hours?: number;
   tags?: string[];
   default_assignee_role?: string;
+  checklist?: string[];
 }): Promise<TaskTemplate> {
   const resp = await apiFetch<{ template: TaskTemplate }>("/api/task-templates", {
     method: "POST",
@@ -59,6 +60,7 @@ export async function updateTaskTemplate(id: string, payload: Partial<{
   estimated_hours: number | null;
   tags: string[];
   default_assignee_role: string | null;
+  checklist: string[];
 }>): Promise<TaskTemplate> {
   const resp = await apiFetch<{ template: TaskTemplate }>(`/api/task-templates/${id}`, {
     method: "PUT",
@@ -78,11 +80,11 @@ export async function instantiateTemplate(id: string, payload: {
   assigned_to?: string;
   due_date?: string;
   title?: string;
-}): Promise<Task> {
-  const resp = await apiFetch<{ task: Task }>(`/api/task-templates/${id}/instantiate`, {
+}): Promise<{ task: Task; checklist_steps?: number; checklist_written?: number }> {
+  const resp = await apiFetch<{ task: Task; checklist_steps?: number; checklist_written?: number }>(`/api/task-templates/${id}/instantiate`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
   if (!resp.success) throw new Error(resp.error ?? "Failed to instantiate template");
-  return resp.data.task;
+  return resp.data;
 }

@@ -30,6 +30,7 @@ import { ReversedMark } from "@/components/banking/ReversedMark";
 import { ChequeReturnedModal, mayBeReturned } from "@/components/banking/ChequeReturnedModal";
 import { postingAccountNotice } from "@/lib/accounting/postingAccountNotice";
 import { Button } from "@/components/ui/button";
+import { PapersButton } from "@/components/documents/RecordPapers";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -789,6 +790,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
               className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
               Payment voucher
             </button>
+            <PapersButton kind="supplier-payment" recordId={p.id} label={p.payment_no} />
             {unallocatedOf(p) > 0 && mayWriteBooks && (
               <button onClick={() => setAllocateFor(p)}
                 className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">

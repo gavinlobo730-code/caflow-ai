@@ -17,6 +17,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import { sameFileNotice } from "@/lib/documents/sameFile";
+import { PAPER_KINDS, type PaperKind } from "@/lib/documents/recordPapers";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -39,18 +40,35 @@ const WORDS = {
   },
 } as const;
 
-export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, draft, record = "invoice" }: {
-  clientId: string;
+/** The words for a record whose papers are saved one at a time (`RecordPapers`): nothing is frozen with a draft, so what is said is what may be done. */
+function wordsFor(kind: PaperKind, canRemove: boolean, readOnly: boolean) {
+  const { what, hint, example } = PAPER_KINDS[kind];
+  return {
+    heading: `Papers kept with this ${what}`, file: `File to keep with this ${what}`, example,
+    frozen: readOnly ? "Changing these needs a permission you do not have." : "", none: "None are kept with it.", full: `One ${what}`,
+    hint: `${hint} A file is also in the client's documents. ${canRemove
+      ? "Each one is saved as you add it."
+      : "This note has been issued: a paper can be added and none can be taken off."}`,
+  };
+}
+
+export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, draft, record = "invoice", kept }: {
+  /** Null for a record that is not about one client (a task of the firm's own): a link can be kept and there is no store to take a file from. */
+  clientId: string | null;
   value: KeptDocument[];
-  onChange: (next: KeptDocument[]) => void;
+  /** Answers its promise where the change is a save of its own, so a button holds a second click until it is done. */
+  onChange: (next: KeptDocument[]) => unknown;
   readOnly: boolean;
   onUnadded: (typed: boolean) => void;
   /** Shown read-only for a draft (the drawer): nothing has been issued, so nothing is said to be frozen. */
   draft?: boolean;
   /** What the documents are kept with: it chooses the words. */
   record?: keyof typeof WORDS;
+  /** A record whose papers are saved the moment they are added (`RecordPapers`). */
+  kept?: { kind: PaperKind; canRemove: boolean; saving: boolean; heading: boolean };
 }) {
-  const say = WORDS[record];
+  const say = kept ? wordsFor(kept.kind, kept.canRemove, readOnly) : WORDS[record];
+  const mayTakeOff = !readOnly && (kept?.canRemove ?? true);
   const pickerId = useId();
   /** The client's stored documents, read when somebody asks to choose one: null until then. */
   const [stored, setStored] = useState<ClientDocumentRow[] | null>(null);
@@ -73,6 +91,7 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
   }
 
   async function keepFile(file: File) {
+    if (!clientId) return;
     setUploading(true);
     setError(null);
     setNotice(null);
@@ -98,6 +117,7 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
   }
 
   async function readStored() {
+    if (!clientId) return;
     setReading(true);
     setError(null);
     try {
@@ -128,7 +148,7 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
 
   return (
     <div>
-      <p className="block text-xs font-medium text-ps-label mb-1">{say.heading}</p>
+      {kept?.heading !== false && <p className="block text-xs font-medium text-ps-label mb-1">{say.heading}</p>}
       {value.length > 0 && (
         <ul className="mb-2 space-y-1">
           {value.map((d, i) => (
@@ -138,8 +158,8 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
                 <span className="truncate">{d.name}</span>
                 <ExternalLink size={10} className="shrink-0 text-ps-hint" aria-hidden />
               </button>
-              {!readOnly && (
-                <button type="button" aria-label={`Remove ${d.name}`} onClick={() => onChange(value.filter((_, j) => j !== i))}
+              {mayTakeOff && (
+                <button type="button" aria-label={`Remove ${d.name}`} disabled={kept?.saving} onClick={() => onChange(value.filter((_, j) => j !== i))}
                   className="shrink-0 text-ps-hint hover:text-state-problem">×</button>
               )}
             </li>
@@ -150,16 +170,18 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
         <div className="flex flex-wrap items-center gap-2">
           <input value={name} aria-label="Document name" placeholder={say.example} onChange={(e) => typed(e.target.value, url)} className={box} />
           <input value={url} aria-label="Document link" placeholder="https://…" onChange={(e) => typed(name, e.target.value)} className={box} />
-          <Button variant="outline" size="sm" className="text-xs" disabled={!name.trim() || !url.trim()}
+          <Button variant="outline" size="sm" className="text-xs" disabled={!name.trim() || !url.trim() || !!kept?.saving}
             onClick={() => { onChange([...value, { name: name.trim(), url: url.trim() }]); typed("", ""); }}>
             Add link
           </Button>
           <input ref={fileRef} type="file" className="hidden" aria-label={say.file}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void keepFile(f); }} />
-          <Button variant="outline" size="sm" className="gap-1.5 text-xs" disabled={uploading} onClick={() => fileRef.current?.click()}>
-            <Paperclip size={13} aria-hidden /> {uploading ? "Uploading…" : "Upload a file"}
-          </Button>
-          {stored === null && (
+          {clientId && (
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs" disabled={uploading || !!kept?.saving} onClick={() => fileRef.current?.click()}>
+              <Paperclip size={13} aria-hidden /> {uploading ? "Uploading…" : "Upload a file"}
+            </Button>
+          )}
+          {clientId && stored === null && (
             <Button variant="outline" size="sm" className="text-xs" disabled={reading} onClick={readStored}>
               {reading ? "Reading the documents…" : "Choose a stored document"}
             </Button>

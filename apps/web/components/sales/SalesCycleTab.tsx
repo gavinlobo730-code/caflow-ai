@@ -16,7 +16,7 @@
  * `domain/gst/delivery_challan.py`'s answers, served through
  * `GET /api/sales-cycle/vocabulary` so no label lives here.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { AlertTriangle, Clock, FileText, Info, Plus, Truck, X } from "lucide-react";
 import {
@@ -33,6 +33,7 @@ import { paiseFromRupeeInput, parseQuantity, unreadableBoxesSentence, type Typed
 import { Itc04Panel } from "@/components/gst/Itc04Panel";
 import { StateLookup } from "@/components/lookups/StateLookup";
 import { Button } from "@/components/ui/button";
+import { PapersButton } from "@/components/documents/RecordPapers";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DraftChallanEditor } from "@/components/sales/DraftChallanEditor";
 import { ChallanEwayBill } from "@/components/sales/ChallanEwayBill";
@@ -923,7 +924,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
 
       {tab === "quotations" && (
         <Table
-          head={["Kind", "Number", "Date", "Valid until", "Status", "Total"]}
+          head={["Kind", "Number", "Date", "Valid until", "Status", "Total", "Papers"]}
           rows={quotations.map((q) => [
             q.title || q.kind,
             q.document_no,
@@ -933,6 +934,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               : q.valid_until || "—",
             q.status,
             rupees(q.total_paise),
+            <PapersButton key="papers" kind="quotation" recordId={q.id} label={q.document_no} />,
           ])}
           empty="No quotations or proforma invoices yet."
         />
@@ -941,10 +943,11 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
       {tab === "orders" && (
         <div className="space-y-3">
           <Table
-            head={["Number", "Date", "Customer PO", "Expected", "Status", "Total"]}
+            head={["Number", "Date", "Customer PO", "Expected", "Status", "Total", "Papers"]}
             rows={orders.map((o) => [
               o.document_no, o.document_date, o.customer_po_no || "—",
               o.expected_delivery_date || "—", o.status, rupees(o.total_paise),
+              <PapersButton key="papers" kind="sales-order" recordId={o.id} label={o.document_no} />,
             ])}
             empty="No sales orders yet."
             onRow={(i) => {
@@ -1219,7 +1222,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
 
 function Table({ head, rows, empty, onRow }: {
   head: string[];
-  rows: (string | number)[][];
+  rows: ReactNode[][];
   empty: string;
   onRow?: (index: number) => void;
 }) {

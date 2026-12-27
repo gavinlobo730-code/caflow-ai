@@ -8,7 +8,7 @@ import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
-import { Plus, Upload, AlertCircle, CheckCircle, Trash2, X, MoreHorizontal, Ban, RotateCcw, Pencil } from "lucide-react";
+import { Plus, Upload, AlertCircle, CheckCircle, Trash2, X, MoreHorizontal, Ban, RotateCcw, Pencil, Paperclip } from "lucide-react";
 import { api } from "@/lib/api";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -28,6 +28,7 @@ import { buildVendors, VENDOR_IMPORT_COLUMNS } from "@/lib/imports/mappers";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { PossibleDuplicatesNotice, type PossibleDuplicate } from "@/components/parties/PossibleDuplicatesNotice";
 import { RowMenu } from "@/components/ui/row-menu";
+import { RecordPapersDialog } from "@/components/documents/RecordPapers";
 import { Modal } from "@/components/ui/modal";
 import { gstinProblem } from "@/lib/gst/gstin";
 import { Button } from "@/components/ui/button";
@@ -227,6 +228,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
   const [deactivateTarget, setDeactivateTarget] = useState<VendorRow | null>(null);
   const [deactivating, setDeactivating] = useState(false);
   const [menu, setMenu] = useState<({ id: string } & RowMenuPlace) | null>(null);
+  /** The supplier whose papers are open (POST-A-736): the Udyam certificate behind an MSME status is the one a year end asks for. */
+  const [papersOf, setPapersOf] = useState<{ id: string; name: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VendorRow | null>(null);
   const [deleteDeps, setDeleteDeps] = useState<VendorDependencies | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -938,6 +941,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
         </Modal>
       )}
 
+      {papersOf && <RecordPapersDialog kind="supplier" recordId={papersOf.id} label={papersOf.name} onClose={() => setPapersOf(null)} />}
       {/* Row actions overflow menu (viewport-anchored to dodge table clipping) */}
       {menu && (() => {
         const v = vendors.find((x) => x.id === menu.id);
@@ -965,6 +969,10 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   <RotateCcw size={13} /> Reactivate
                 </Button>
               ) : null}
+              <button onClick={() => { setMenu(null); setPapersOf({ id: v.id, name: v.name }); }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-ps-body">
+                <Paperclip size={13} /> Papers
+              </button>
               {mayRemoveParty && (
                 <button onClick={() => { setMenu(null); startDelete(v); }}
                   className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">

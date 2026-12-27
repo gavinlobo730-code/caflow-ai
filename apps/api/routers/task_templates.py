@@ -1,10 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+import uuid
+
+from pydantic import BaseModel, field_validator
 from typing import ClassVar, FrozenSet, Optional
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access
 from services import named_row_ownership
+from domain import task_checklist
 from domain.practice import task_estimate
 from repositories.task_template_repository import task_template_repo
 from models.iso_date import OptionalIsoDate
@@ -21,6 +24,13 @@ class TemplateCreate(BaseModel):
     estimated_hours: Optional[int] = None
     tags: list[str] = []
     default_assignee_role: Optional[str] = None
+    #: The steps each task made from the template begins with (POST-A-199, migration 922).
+    checklist: list[str] = []
+
+    @field_validator("checklist")
+    @classmethod
+    def _steps_are_steps(cls, v: list[str]) -> list[str]:
+        return task_checklist.template_lines(v)
 
 
 class TemplateUpdate(BaseModel):
@@ -35,6 +45,12 @@ class TemplateUpdate(BaseModel):
     estimated_hours: Optional[int] = None
     tags: Optional[list[str]] = None
     default_assignee_role: Optional[str] = None
+    checklist: Optional[list[str]] = None
+
+    @field_validator("checklist")
+    @classmethod
+    def _steps_are_steps(cls, v: Optional[list[str]]) -> Optional[list[str]]:
+        return None if v is None else task_checklist.template_lines(v)
 
 
 class InstantiateRequest(BaseModel):
@@ -71,6 +87,7 @@ def create_template(body: TemplateCreate, current_user: dict = Depends(rbac("tas
         "estimated_hours": body.estimated_hours,
         "tags": body.tags,
         "default_assignee_role": body.default_assignee_role,
+        "checklist": body.checklist,
     })
     return api_response(True, {"template": tpl})
 
@@ -104,6 +121,23 @@ def delete_template(template_id: str, current_user: dict = Depends(rbac("task", 
     if not task_template_repo.delete(template_id, firm_id=firm_id):
         raise HTTPException(status_code=404, detail="Template not found")
     return api_response(True, {"deleted": True})
+
+
+def _begin_the_checklist(current_user: dict, task_id: str, steps: list[str]) -> int:
+    """Write the template's steps as the task's own checklist, in order, and say how many were written. The task then owns them: a later change to the
+    template does not reach it, as with its hours. One that could not be written stops there and is reported, so the steps never stand out of order."""
+    from repositories.task_extras_repository import task_extras_repo
+    written = 0
+    for step in steps:
+        try:
+            task_extras_repo.log_event(task_id=task_id, event_type=task_checklist.ADDED, firm_id=current_user["firm_id"], actor_id=current_user.get("id"),
+                                       actor_name=current_user.get("full_name") or current_user.get("email"),
+                                       new_value={"item_id": str(uuid.uuid4()), "title": step})
+        except Exception as swallowed:
+            capture_soft_failure(swallowed, operation="task_templates.checklist", firm_id=current_user["firm_id"], task_id=task_id)
+            break
+        written += 1
+    return written
 
 
 @router.post("/{template_id}/instantiate")
@@ -192,4 +226,5 @@ def instantiate_template(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="task_templates.created_timeline", firm_id=firm_id, task_id=task["id"])
 
-    return api_response(True, {"task": task})
+    steps = [str(s) for s in tpl.get("checklist") or []]
+    return api_response(True, {"task": task, "checklist_steps": len(steps), "checklist_written": _begin_the_checklist(current_user, task["id"], steps)})

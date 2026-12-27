@@ -11,6 +11,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Pencil, Trash2, CheckCircle, BookOpen, Clock, ChevronDown, ChevronUp, AlertCircle, Copy } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
+import { RecordPapers } from "@/components/documents/RecordPapers";
 import { Button } from "@/components/ui/button";
 import { Skeleton, TableSkeleton, TimelineSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -294,6 +295,11 @@ export function SalesDebitNoteViewDrawer({
                 )}
               </div>
             )}
+          </section>
+
+          {/* ── Papers kept with the note (POST-A-736) ─────────────────── */}
+          <section className="space-y-2">
+            <RecordPapers kind="debit-note" recordId={dn.id} />
           </section>
 
           {/* ── Activity timeline ───────────────────────────────────────── */}

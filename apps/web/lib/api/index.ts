@@ -1,5 +1,6 @@
 import type { SameFile } from "@/lib/documents/sameFile";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
+import { PAPER_ROUTES, type PaperKind, type RecordPapers } from "@/lib/documents/recordPapers";
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
 import type { AccountingFramework } from "@/lib/accounting/divisionIi";
 import type { EquityShareFacts, EquitySharesView } from "@/lib/accounting/earningsPerShare";
@@ -6369,6 +6370,14 @@ export const api = {
       request<ApiResp<DocumentAcceptanceRequest>>(`/api/document-acceptance/${encodeURIComponent(requestId)}/withdraw`, { method: "POST" }),
     signedCopy: (requestId: string) =>
       request<ApiResp<{ url: string | null }>>(`/api/document-acceptance/${encodeURIComponent(requestId)}/signed-copy`),
+  },
+  /** The papers kept behind a record (POST-A-736). Every answer is the whole list as it now stands. */
+  keptDocuments: {
+    of: (kind: PaperKind, recordId: string) => request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].papers(recordId)),
+    keep: (kind: PaperKind, recordId: string, paper: KeptDocument) =>
+      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].papers(recordId), { method: "POST", body: JSON.stringify(paper) }),
+    takeOff: (kind: PaperKind, recordId: string, paper: KeptDocument) =>
+      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].takeOff(recordId), { method: "POST", body: JSON.stringify({ url: paper.url ?? null, document_id: paper.document_id ?? null }) }),
   },
   clientDocuments: {
     /** Newest first. `withLinks` signs a link for every document in one request (the vault shows them all). */
