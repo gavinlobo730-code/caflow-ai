@@ -92,6 +92,7 @@ from domain.tds.provisions import provision
 from domain.dpdp import retention as dpdp_retention
 from services import epfo_ecr_filing_service as ecr_filings
 from services import statutory_remittance_service as remittances
+from services import greater_chennai_tax_service
 # The deposit dates in force, a recorded extension included (POST-A-624).
 from domain.compliance import dates_in_force
 from domain.payroll.esic import build_esic_return
@@ -108,6 +109,7 @@ from domain.payroll import remittance_match
 from domain.payroll import age as age_domain
 from domain.payroll import attendance as attendance_domain
 from domain.payroll import firm_rates
+from domain.payroll import greater_chennai
 from domain.payroll import salary_structure as structure_domain
 from domain.payroll import professional_tax as pt_domain
 from domain.payroll.form24q import (
@@ -318,7 +320,7 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
     monthly slab (Karnataka before 01-04-2025, or a firm's recorded slab). It is
     wrong otherwise, in both directions:
 
-      * A HALF-YEARLY levy (Tamil Nadu's, when this file still computed it) is
+      * A HALF-YEARLY levy (Tamil Nadu's; Greater Chennai's is `_pt_of_the_year`'s own case) is
         deducted in two months and nil in ten, so `pt * 12` in a deduction
         month claimed six times the year's §16(iii) and in the other months
         nothing at all.
@@ -352,6 +354,29 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
         total += _compute_pt(gross, state, month=m, gender=gender,
                              firm_slabs=firm_slabs, on=_month_end_in_the_fy_of(on, m))
     return total
+
+
+def _pt_of_the_month(emp: dict, gross_paise: int, *, month: Optional[int], firm_slabs: Optional[list[dict]], on: Optional[date],
+                     chennai: Optional["greater_chennai.Position"]) -> int:
+    """One employee's professional tax for the month: Greater Chennai's half-yearly tax for somebody who works inside its limits, else the
+    state's (`_compute_pt`). Nil for an employee it does not apply to."""
+    if not emp.get("pt_applicable"):
+        return 0
+    if greater_chennai.is_inside(emp):
+        return chennai.deducted_in(on, gross_paise) if chennai is not None and on is not None else 0
+    return _compute_pt(gross_paise, emp.get("pt_state"), month=month, gender=emp.get("gender"), firm_slabs=firm_slabs, on=on)
+
+
+def _pt_of_the_year(emp: dict, monthly_gross_paise: int, run_month_gross_paise: int, *, month: Optional[int], firm_slabs: Optional[list[dict]],
+                    on: Optional[date], chennai: Optional["greater_chennai.Position"], months_employed: int) -> int:
+    """The year's professional tax on this employer's pay, for the section 16(iii) deduction (`_annual_pt_paise`; Greater Chennai's two halves)."""
+    if not emp.get("pt_applicable"):
+        return 0
+    if greater_chennai.is_inside(emp):
+        return chennai.of_the_year(on, months_employed) if chennai is not None and on is not None else 0
+    return _annual_pt_paise(
+        monthly_gross_paise=monthly_gross_paise, run_month_gross_paise=run_month_gross_paise, state=emp.get("pt_state"), gender=emp.get("gender"),
+        firm_slabs=firm_slabs, on=on, run_month=month, months_employed_in_fy=months_employed)
 
 
 def _attendance_gap(emp: dict, attendance_entered: bool) -> list[str]:
@@ -420,7 +445,7 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
         # blank state is "not a gap" as a statement about a state code and is
         # exactly a gap once the CA has ticked pt_applicable: nothing is
         # withheld, month after month, with nothing to show it.
-        pt = classify_pt_for_employee(True, emp.get("pt_state"), on)
+        pt = classify_pt_for_employee(True, emp.get("pt_state"), on, emp.get("pt_local_body"))
         # A state the FIRM has recorded usable slabs for is no longer a gap —
         # the deduction was computed, from a notification somebody read
         # (migration 327). Covered is decided once per run, because whether a
@@ -436,8 +461,9 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
 
 def _states_pt_is_deducted_in(emps: list[dict], covered: set[str]) -> set[str]:
     """The states this run can deduct professional tax in for these employees: the built-in ones and those the firm recorded slabs for. In any other
-    nothing is deducted, so nothing is said there about the certificate a deposit needs."""
-    return {code for e in emps if e.get("pt_applicable")
+    nothing is deducted, so nothing is said there about the certificate a deposit needs. Greater Chennai's tax is paid under the Corporation's own account
+    number and not a State's certificate, which the hand-off asks for."""
+    return {code for e in emps if e.get("pt_applicable") and not greater_chennai.is_inside(e)
             and (code := (e.get("pt_state") or "").strip().upper()) in (_PT_MODELLED_STATES | covered)}
 
 
@@ -1931,7 +1957,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                   perquisites_paise: int = 0,
                   one_time: Optional["one_time_domain.Bundle"] = None,
                   employer_pf_counted: bool = False,
-                  other_employer: Optional["other_employer_domain.Reported"] = None) -> dict:
+                  other_employer: Optional["other_employer_domain.Reported"] = None,
+                  chennai: Optional["greater_chennai.Position"] = None) -> dict:
     """
     Compute a single payroll slip in integer paise. No floating point on final values.
     IT Act Section 192: TDS on salary — simplified monthly deduction (annual
@@ -1957,6 +1984,9 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     `other_employer` is what the employee furnished of salary from another employer
     in the same year and the tax deducted from it (s.192(2), Form 12B; s.392(4) of
     the 2025 Act, Form 122), added up over the records that count for this month.
+    `chennai` is what Greater Chennai's half-yearly professional tax is read against, for an employee
+    recorded as working inside its limits (domain/payroll/greater_chennai): last year's income, which
+    nothing in the month being paid holds.
     See domain/payroll/other_employer.py, which also says what is done where the
     particulars would LOWER the month's tax in a year under the 2025 Act.
     """
@@ -2039,8 +2069,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # Professional tax is on the whole of what is earned in the month. The state
     # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
     # carry, so gross here is gross — one-time earnings included.
-    pt   = _compute_pt(gross, emp.get("pt_state"), month=pt_month, gender=emp.get("gender"),
-                       firm_slabs=firm_pt_slabs, on=pt_on) if emp.get("pt_applicable") else 0
+    pt   = _pt_of_the_month(emp, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai)
 
     # IT Act §192: TDS on salary, on the year's PROJECTED income. What the
     # employee declared decides the regime and the deductions; §192(3) decides
@@ -2122,16 +2151,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # NOT `pt * months_in_year`. Professional tax is not the same amount in
     # every month of the year in two of the four states this file models —
     # see _annual_pt_paise, which is where the whole argument is written.
-    own_annual_pt = _annual_pt_paise(
-        monthly_gross_paise=recurring,
-        run_month_gross_paise=gross,
-        state=emp.get("pt_state"),
-        gender=emp.get("gender"),
-        firm_slabs=firm_pt_slabs,
-        on=pt_on,
-        run_month=pt_month,
-        months_employed_in_fy=months_in_year,
-    ) if emp.get("pt_applicable") else 0
+    own_annual_pt = _pt_of_the_year(
+        emp, recurring, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, months_employed=months_in_year)
     tds_on_own_salary = _monthly_tds(
         declaration=declaration,
         annual_gross_paise=annual_gross,
@@ -2525,6 +2546,10 @@ def create_employee(
     # The same for fixed-term employment (migration 770): an employee created without it never names its columns, so the insert is the
     # one it always was, and a deploy that reaches production a few minutes before the migration does cannot break an ordinary create.
     for key in ("fixed_term_employment", "fixed_term_end_date"):
+        if payload.get(key) is None:
+            payload.pop(key, None)
+    # And for what Greater Chennai's professional tax reads (migration 939), which only an employee in Tamil Nadu has.
+    for key in greater_chennai.EMPLOYEE_FIELDS:
         if payload.get(key) is None:
             payload.pop(key, None)
     # The same again for the link to a team member (migration 776): an employee created without one never names the column. One created
@@ -3273,6 +3298,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # query for the whole run.
     one_time_by_emp = _one_time_for(db, firm_id, client_id, month)
     employer_pf_reading = _employer_pf_reading(db, firm_id, client_id)
+    chennai = greater_chennai_tax_service.positions(db, firm_id=firm_id, client_id=client_id, month=month, employees=emps)
 
     for emp in emps:
         # None means NOT ENTERED, and that is now recorded on the slip rather
@@ -3298,7 +3324,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              perquisites_paise=perquisites.get(emp["id"], 0),
                              one_time=one_time_by_emp.get(str(emp["id"])),
                              employer_pf_counted=bool(employer_pf_reading),
-                             other_employer=other_reported.get(str(emp["id"])))
+                             other_employer=other_reported.get(str(emp["id"])),
+                             chennai=chennai.get(str(emp["id"])))
         slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
                                                   fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
         statutory_gaps.extend(voluntary_said)
@@ -3330,6 +3357,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
 
     statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
+    statutory_gaps.extend(greater_chennai_tax_service.gaps(chennai, emps, slips, month))
     statutory_gaps.extend(_wage_ceiling_gap(slips, {str(e["id"]): e for e in emps}, month))
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
     statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
@@ -4091,7 +4119,8 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     month = str(run.get("month") or "")
 
     emps = (db.table("payroll_employees")
-            .select("id, name, joining_date, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
+            .select("id, name, joining_date, pt_applicable, pt_state, pt_local_body, pt_half_yearly_income_paise, pt_half_yearly_income_fy, "
+                    "pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
                     "esi_applicable, esi_disability_relief_from, person_with_disability")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
@@ -4136,6 +4165,8 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
     gaps.extend(_built_in_pt_gaps(slips, by_id, on))
+    gaps.extend(greater_chennai_tax_service.gaps(greater_chennai_tax_service.positions(
+        db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, month))
     gaps.extend(_wage_ceiling_gap(slips, by_id, month))
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
     # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
@@ -6745,7 +6776,7 @@ def payroll_employee_exceptions(
     employees = (db.table("payroll_employees")
                  .select("id, client_id, name, pan, uan, esi_number, date_of_birth, "
                          "bank_account_no, bank_ifsc, pf_applicable, esi_applicable, "
-                         "pt_applicable, pt_state, status")
+                         "pt_applicable, pt_state, pt_local_body, status")
                  .eq("firm_id", firm_id).execute().data) or []
     # A leaver is not an exception. They are off the roster, their history stays
     # readable, and chasing a resigned employee for a UAN is noise.
@@ -7184,7 +7215,7 @@ def _finalised_run_inputs(db, current_user: dict, run_id: str, *, what: str):
         employees = (db.table("payroll_employees")
                      .select("id, name, uan, pf_applicable, eps_eligible, "
                              "pf_on_actual_wages, "
-                             "esi_number, esi_applicable, pt_applicable, pt_state")
+                             "esi_number, esi_applicable, pt_applicable, pt_state, pt_local_body")
                      .eq("firm_id", current_user["firm_id"])
                      .in_("id", emp_ids).execute().data) or []
     by_id = {e["id"]: e for e in employees}
@@ -8109,6 +8140,7 @@ def run_handoff(
     # _compute_pt reads it from too.
     pt_by_state: dict[str, int] = {}
     pt_heads: dict[str, int] = {}
+    chennai_paise = chennai_heads = 0
     unattributed = 0
     for slip in slips:
         pt = int(slip.get("pt_paise") or 0)
@@ -8125,6 +8157,8 @@ def run_handoff(
             continue
         pt_by_state[state] = pt_by_state.get(state, 0) + pt
         pt_heads[state] = pt_heads.get(state, 0) + 1
+        if greater_chennai.is_inside(emp):
+            chennai_paise, chennai_heads = chennai_paise + pt, chennai_heads + 1
 
     obligations = [
         handoff_domain.epf_obligation(
@@ -8171,6 +8205,7 @@ def run_handoff(
         headcount_by_state=pt_heads,
         registrations=pt_registrations,
         recorded_by_state=pt_recorded,
+        greater_chennai=(chennai_heads, chennai_paise),
     )
 
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
@@ -9180,6 +9215,8 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
             one_time=None,
             employer_pf_counted=bool(_employer_pf_reading(db, firm_id, client_id)),
             other_employer=reported[0].get(str(employee_id)),
+            chennai=greater_chennai_tax_service.positions(
+                db, firm_id=firm_id, client_id=client_id, month=next_month, employees=[emp]).get(str(employee_id)),
         )
         other_employer = _other_employer_in_projection(slip, reported, str(employee_id), emp.get("name"), next_month, fy, gaps)
         projected_monthly = int(slip.get("tds_paise") or 0)

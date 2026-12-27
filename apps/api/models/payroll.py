@@ -13,6 +13,7 @@ import re
 
 from core.validators import validate_pan
 from domain.pan import NOT_THE_SHAPE, pan_problem
+from domain.payroll import greater_chennai
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from models.fy import FYLabel, OptionalFYLabel
@@ -28,6 +29,14 @@ def _relief_date_records_the_disability(row):
             raise ValueError("The employer's ESI share is relieved only for an employee with a disability: tick that they are one, or "
                              "leave the date out.")
         row.person_with_disability = True
+    return row
+
+
+def _stated_income_has_its_year(row):
+    """The income stated for Greater Chennai's professional tax is of one financial year, so the two are given and removed together (POST-A-885)."""
+    sent = {"pt_half_yearly_income_paise", "pt_half_yearly_income_fy"} & row.model_fields_set
+    if sent and (row.pt_half_yearly_income_paise is None) != (row.pt_half_yearly_income_fy is None):
+        raise ValueError("Give the average half-yearly income and the financial year it is of, together.")
     return row
 
 
@@ -79,6 +88,11 @@ class EmployeeIn(BaseModel):
     esi_applicable: bool = True
     pt_applicable: bool = False
     pt_state: Optional[str] = None
+    #: POST-A-885, migration 939: for an employee in Tamil Nadu, whose professional tax it is, and the income the Corporation's is read against where
+    #: this client's payslips do not hold it (`domain/payroll/greater_chennai`). None: not recorded.
+    pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
+    pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
+    pt_half_yearly_income_fy: OptionalFYLabel = None
     uan: Optional[str] = None
     esi_number: Optional[str] = None
     bank_account_no: Optional[str] = None
@@ -169,6 +183,10 @@ class EmployeeIn(BaseModel):
     @model_validator(mode="after")
     def the_relief_date_and_the_disability_agree(self):
         return _relief_date_records_the_disability(self)
+
+    @model_validator(mode="after")
+    def the_stated_income_has_its_year(self):
+        return _stated_income_has_its_year(self)
 
     @model_validator(mode="after")
     def election_is_consistent(self):
@@ -317,7 +335,8 @@ EMPLOYEE_KEPT_FACTS = {
 class EmployeeUpdateIn(BaseModel):
     # POST-A-399, third slice. A designation, a department and a bank name are soft particulars a person typed, so an emptied box clears them
     # (written NULL); every other field still reads a null as "not sent", and the identifiers above are refused when emptied over a stored value.
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from"})
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from", "pt_local_body",
+                                                 "pt_half_yearly_income_paise", "pt_half_yearly_income_fy"})
 
     name: Optional[str] = None
     employee_code: Optional[str] = None
@@ -338,6 +357,9 @@ class EmployeeUpdateIn(BaseModel):
     esi_applicable: Optional[bool] = None
     pt_applicable: Optional[bool] = None
     pt_state: Optional[str] = None
+    pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
+    pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
+    pt_half_yearly_income_fy: OptionalFYLabel = None
     bank_account_no: Optional[str] = None
     bank_ifsc: Optional[str] = None
     bank_name: Optional[str] = None
@@ -427,6 +449,10 @@ class EmployeeUpdateIn(BaseModel):
     @model_validator(mode="after")
     def the_relief_date_and_the_disability_agree(self):
         return _relief_date_records_the_disability(self)
+
+    @model_validator(mode="after")
+    def the_stated_income_has_its_year(self):
+        return _stated_income_has_its_year(self)
 
     @model_validator(mode="after")
     def election_is_consistent_within_the_request(self):

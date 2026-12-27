@@ -426,6 +426,7 @@ MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
     "credit_days",         # on a vendor: "no payment terms confirmed", against 0 which is due on receipt (migration 202); NOT NULL on a customer
     "treaty_rate_bps",     # unset: the s.195 engine refuses rather than assume a rate
     "purchase_price_paise",  # on a product or service: "no purchase price recorded", so a bill line picked from it starts blank (a hint, never a posting)
+    "pt_half_yearly_income_paise",  # Greater Chennai: "the payslips here say what was earned last year", against a figure the CA typed (POST-A-885)
 }
 
 #: A model's field and its column are not always one name; none of the six differ today.
@@ -442,6 +443,9 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("purchase_bills", "tds_exchange_rate_date"):
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
+    ("payroll_employees", "pt_local_body"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
+    ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
+    ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("vendors", "treaty_rate_condition"): "migration 918 adds it without NOT NULL and test_917_918_..._pg.py keeps a supplier with none",
 }
 

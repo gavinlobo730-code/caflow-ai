@@ -188,6 +188,11 @@ def professional_tax_for_month(state: str, wage_year: int, wage_month: int, how_
                                                 clock=clock)}
 
 
+def greater_chennai_deposit(half_year_start: date, *, clock: str = CLOCK_DEADLINE) -> date:
+    """The day the Greater Chennai Corporation's professional tax for one half-year is paid by (`ce.greater_chennai_pt_due_date`)."""
+    return in_force(ce.GREATER_CHENNAI_PT_TYPE, half_year_start, ce.greater_chennai_pt_due_date(half_year_start), clock=clock)
+
+
 def advance_tax_due_dates(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> list[dict]:
     """Each instalment's period start is its own rule date, as the generator writes it. The engine gives the dates as ISO text,
     and so does this, so a reader that showed them shows them unchanged."""

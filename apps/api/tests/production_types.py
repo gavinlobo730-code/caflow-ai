@@ -72,6 +72,9 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
+    ("payroll_employees", "pt_local_body"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
+    ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
+    ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
 }
 
 

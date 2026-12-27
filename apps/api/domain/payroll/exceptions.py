@@ -129,7 +129,7 @@ def for_employee(emp: dict, *, fy: str | None = None,
     if emp.get("pt_applicable"):
         # PAY-05: the employee-level question. A tick with no state withheld
         # nothing and raised nothing, which is the silence this list exists for.
-        pt = classify_pt_for_employee(True, emp.get("pt_state"))
+        pt = classify_pt_for_employee(True, emp.get("pt_state"), local_body=emp.get("pt_local_body"))
         if pt.is_gap:
             out.append({
                 "kind": "pt_state", "employee_id": emp.get("id"), "employee": who,

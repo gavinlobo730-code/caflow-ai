@@ -40,7 +40,8 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 #: the calendar line would leave the two disagreeing, so those are refused in words.
 REOPENABLE_OBLIGATION_TYPES = frozenset({
     "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
-    "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "ESI_FORM_8B",
+    "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
+    "ESI_FORM_8B",
     "LABOUR_ANNUAL_RETURN",
 })
 
@@ -97,6 +98,7 @@ _PT_AFTERMATH = "Nothing closes it again by itself: record it as filed when it i
 REOPEN_AFTERMATH: dict[str, str] = {
     "PT_MH_DEPOSIT": _PT_AFTERMATH, "PT_MH_YEARLY_DEPOSIT": _PT_AFTERMATH, "PT_KA_DEPOSIT": _PT_AFTERMATH,
     "PT_KA_RETURN": _PT_AFTERMATH, "PT_WB_DEPOSIT": _PT_AFTERMATH, "PT_WB_RETURN": _PT_AFTERMATH,
+    "PT_TN_CHENNAI_DEPOSIT": _PT_AFTERMATH,
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",
     "EPF_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
