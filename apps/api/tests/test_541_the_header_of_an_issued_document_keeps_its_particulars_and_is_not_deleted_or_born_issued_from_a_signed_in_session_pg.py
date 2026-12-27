@@ -130,6 +130,8 @@ CLASSIFIED = {
             # recorded with it, frozen with `tds_paise` once the bill is received
             'rent_month_from', 'rent_month_count', 'tds_by_month',
             'disallowed_43b_h_paise',   # migration 871 (POST-B-124): a tax fact the API records on a carried-over bill
+            # migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's printed figure
+            'round_off_paise', 'tax_as_printed',
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {
@@ -659,7 +661,7 @@ _OPENING_LOADS = ["taxable_amount_paise", "cgst_paise", "sgst_paise", "igst_pais
                   "discount_percent_bps", "round_off_paise", "paid_paise", "paid_txn", "credited_paise", "debit_note_paise",
                   "debited_paise", "credit_note_paise"]
 # what each opening-capable table really carries of them, so a column dropped from the function's list fails the table that has it
-_OPENING_LOADS_PRESENT = {"client_sales_invoices": 13, "purchase_bills": 19}
+_OPENING_LOADS_PRESENT = {"client_sales_invoices": 13, "purchase_bills": 20}
 
 
 @pytest.mark.parametrize("table", OPENING_TABLES)

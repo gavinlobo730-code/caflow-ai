@@ -24,12 +24,13 @@ WHAT IT CHECKS, AND WHAT IT DELIBERATELY DOES NOT
 
       * the carried-over flag is clear (an invoice and a bill: the four notes have no such column);
       * the total is the sum of its parts, in the way the document's own create path adds them (an invoice: taxable + the three
-        tax heads + cess + round-off; a bill: the same without round-off, but the taxable value alone on a reverse-charge bill, where
+        tax heads + cess + round-off; a bill: the same, but the taxable value and the round-off alone on a reverse-charge bill, where
         the supplier charged no tax; a note: taxable + the three tax heads + cess, since migration 615); `total_gst_paise` is the three
         heads;
       * an invoice's round-off is EXACTLY what rounding to the nearest rupee gives (half up), and nil unless the invoice is marked
         for rounding and is in rupees: round-off is the one term of the total the lines say nothing about, so without this a
-        forged round-off with a matching total passed;
+        forged round-off with a matching total passed. A bill's is the supplier's own, so it is under a rupee and in rupees, and nothing
+        here can say more of it;
       * a bill's net payable is its total less what was withheld;
       * the header's taxable value and tax heads are the sums over the lines (an invoice's discount too, and a bill's blocked-credit
         columns over the lines that carry `itc_eligible` false). In a foreign currency the lines are in the document's currency and
@@ -47,6 +48,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, Mapping, NamedTuple, Optional
 
+from domain.gst.printed_figures import MOST_PAISE
 from domain.money_sentence import amount_text, rupee_text
 
 SALES_INVOICE = "sales_invoice"
@@ -82,7 +84,7 @@ NAME_OF = {
 #: The kinds whose header carries a compensation-cess column, a rupee round-off and a foreign-currency pair. The four notes carry the
 #: cess since migration 615 (POST-A-058): their create and edit paths add it into the total, as the invoice's and the bill's do.
 _HAS_CESS = frozenset(KINDS)
-_HAS_ROUND_OFF = frozenset({SALES_INVOICE})
+_HAS_ROUND_OFF = frozenset({SALES_INVOICE, PURCHASE_BILL})
 _HAS_FOREIGN = frozenset({SALES_INVOICE, PURCHASE_BILL})
 #: `is_opening` exists on two tables only (migration 391: the invoice and the bill). The four notes have no such column, so there is
 #: nothing for a member to set on them and nothing to ask.
@@ -140,6 +142,10 @@ def _round_off_problems(kind: str, header: Mapping[str, Any], before_rounding: i
     rounding and is in rupees (`_create_invoice_core` and the edit path both: `round_off_enabled and currency == INR`)."""
     if kind not in _HAS_ROUND_OFF:
         return []
+    if kind == PURCHASE_BILL:
+        if abs(round_off) <= MOST_PAISE and not (round_off and is_foreign(kind, header)):
+            return []
+        return [Problem(ARITHMETIC, f"its round-off is {_rupees(round_off)}, and a supplier's round-off is under a rupee and on a bill in rupees")]
     enabled = bool(header.get("round_off_enabled")) and not is_foreign(kind, header)
     expected = nearest_rupee_delta(before_rounding) if enabled else 0
     if round_off == expected:
@@ -158,8 +164,9 @@ def _header_problems(kind: str, header: Mapping[str, Any]) -> list[Problem]:
     cess = _paise(header, "cess_paise") if kind in _HAS_CESS else 0
     round_off = _paise(header, "round_off_paise") if kind in _HAS_ROUND_OFF else 0
     if kind == PURCHASE_BILL and header.get("is_reverse_charge"):
-        parts = taxable          # the supplier charged no tax: what is owed to them is the taxable value alone
-        parts_say = "the taxable value alone, because the supplier charged no tax on a reverse-charge bill"
+        parts = taxable + round_off          # the supplier charged no tax: what is owed to them is the taxable value and their round-off
+        parts_say = ("the taxable value" + (" and the round-off" if round_off else "") + " alone, because the supplier charged no tax on a "
+                     "reverse-charge bill")
     else:
         parts = taxable + gst + cess + round_off
         parts_say = _says((["cess"] if kind in _HAS_CESS else []) + (["round-off"] if kind in _HAS_ROUND_OFF else []))

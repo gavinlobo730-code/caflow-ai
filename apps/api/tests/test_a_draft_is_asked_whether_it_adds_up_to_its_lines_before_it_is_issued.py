@@ -137,11 +137,12 @@ def test_a_notes_cess_enters_its_total_and_a_round_off_does_not(kind):
     assert rule.problems(kind, _header(kind, cess_paise=999, round_off_paise=7), _lines(kind, cess_paise=999))
 
 
-def test_a_bill_has_no_round_off_and_no_discount_so_neither_enters_its_figures():
-    """Round-off is an invoice's opt-in and a discount is an invoice line's (CGST s.15(3)(a)); a bill's total is not adjusted by a
-    stray key of either name, and its lines' discount column (a sales-side column) is not compared."""
-    h = _header(rule.PURCHASE_BILL, round_off_paise=7)
-    assert rule.problems(rule.PURCHASE_BILL, h, _lines(rule.PURCHASE_BILL, discount_paise=5)) == []
+def test_a_bills_total_carries_the_suppliers_round_off_and_its_lines_have_no_discount():
+    """The supplier rounds the bill, so its total is the lines, the tax and that round-off (migration 945, POST-A-948), and one that leaves it out does not add
+    up. A discount is an invoice line's (CGST s.15(3)(a)): the lines' discount column (a sales-side column) is not compared."""
+    lines = _lines(rule.PURCHASE_BILL, discount_paise=5)
+    assert rule.problems(rule.PURCHASE_BILL, _header(rule.PURCHASE_BILL, round_off_paise=7, total_paise=118_007, net_payable_paise=118_007), lines) == []
+    assert _codes(rule.problems(rule.PURCHASE_BILL, _header(rule.PURCHASE_BILL, round_off_paise=7), lines)) == {rule.ARITHMETIC}
 
 
 def test_an_invoice_marked_reverse_charge_still_totals_its_tax():
@@ -390,7 +391,7 @@ def test_the_refusal_reads_as_a_sentence_whatever_the_document_carries():
         return rule.refusal(kind, rule.problems(kind, _header(kind, total_paise=118_001, **over), _lines(kind)))
 
     assert "the taxable value plus the tax, cess and round-off come to ₹1,180.00" in said(rule.SALES_INVOICE)
-    assert "the taxable value plus the tax and cess come to ₹1,180.00" in said(rule.PURCHASE_BILL, net_payable_paise=118_001)
+    assert "the taxable value plus the tax, cess and round-off come to ₹1,180.00" in said(rule.PURCHASE_BILL, net_payable_paise=118_001)
     assert "the taxable value plus the tax and cess come to ₹1,180.00" in said(rule.CREDIT_NOTE)
 
 

@@ -338,6 +338,16 @@ def test_cess_is_carried_as_the_amount_the_file_states(live):
     assert any("cess" in c and "lump sum" in c for c in out["caveats"])
 
 
+def test_a_few_paise_of_the_suppliers_own_rounding_are_recorded_as_filed_and_the_next_reconciliation_agrees(live):
+    """POST-A-948: 1,001.00 at 5% is 25.03 each to a supplier who rounds the bill and 25.02 and 25.03 to a floor on each line."""
+    store, _db, _data = _setup(live, _raw([_inv(items=[{"num": 1, "txval": 1001.00, "rt": 5, "igst": 0, "cgst": 25.03, "sgst": 25.03, "cess": 0}])]))
+    out = _draft()["data"]
+    assert out["agrees_with_2b"] is True and out["differences"] == []
+    (bill,) = store["purchase_bills"]
+    assert (bill["cgst_paise"], bill["sgst_paise"], bill["tax_as_printed"]) == (2503, 2503, True)
+    assert sum(ln["cgst_paise"] for ln in store["purchase_bill_lines"]) == 2503
+
+
 def test_a_disagreement_between_the_engine_and_the_supplier_is_reported_never_corrected(live):
     """A vendor recorded in another State: the engine computes IGST, the supplier
     filed CGST + SGST. The draft keeps the engine's figure and says so."""

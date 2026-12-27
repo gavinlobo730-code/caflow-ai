@@ -82,6 +82,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("vendors", "tds_opts_out_of_new_regime"): "migration 942 (POST-B-132): what the non-residents' statement asks of a supplier",
     ("vendors", "tds_grossed_up"): "migration 942 (POST-B-132): what the non-residents' statement asks of a supplier",
     ("tally_migration_jobs", "voucher_types"): "migration 944 (POST-C-154): the voucher types a Tally file defines, for a day book read later",
+    ("purchase_bills", "round_off_paise"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
+    ("purchase_bills", "tax_as_printed"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
     ("users", "former_auth_user_id"): "migration 941 (POST-A-939): the sign-in a removed person's row held until they joined another practice",
 }
 
