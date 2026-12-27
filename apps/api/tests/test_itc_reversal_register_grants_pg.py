@@ -300,6 +300,12 @@ NOT_FOR_THE_API = {
     # Migration 924 (POST-B-325): a member's week of time sent for approval, and an invoice of time that asks for less than the time was worth. Read and
     # written by `services/timesheet_service` and `services/time_billing_service` with the service-role client only; 924 grants nobody else anything.
     "timesheet_weeks", "time_write_downs",
+    # Migration 927 (POST-A-206): a firm's own stages for a kind of obligation. Read and written by `services/obligation_stage_lists_service` with the
+    # service-role client only; 927 grants nobody else anything.
+    "obligation_stage_lists",
+    # Migration 929 (POST-A-068): the day a client's income-tax papers for a year were in hand. Read and written by `services/filing_season_service`
+    # with the privileged client, naming the firm and the client.
+    "itr_papers_received",
     # Migration 878 (POST-B-086): a monthly AI limit for one person or one feature. Read by the budget gate and written by
     # `services/ai_usage_service` with the service-role client only; 878 grants nobody else anything.
     "ai_usage_limits",
