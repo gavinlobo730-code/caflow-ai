@@ -22,8 +22,8 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 8 |  |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 7 |  |
-| EPFO: epfo.gov.in | 2 |  |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 6 |  |
+| EPFO: epfo.gov.in | 1 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
 | CBIC: cbic.gov.in | 1 |  |
@@ -35,7 +35,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **26** |  |
+| **All** | **24** |  |
 
 ## Your own files (not a website) (8)
 
@@ -52,27 +52,25 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | The cheque layouts of the banks your clients use | POST-C-159 |
 |  | Real statement files from more banks | POST-C-164 |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (7)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (6)
 
 Each state's own commercial-tax or labour department site. Maharashtra, Karnataka, West Bengal and Greater Chennai are done; nothing here is urgent.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The PT slabs and due dates of the other 18 states that levy it, or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
-|  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
+|  | The PT slabs and due dates of the States still unread (Gujarat's notified rate first; then Madhya Pradesh, Assam, Bihar's Rules, Kerala, Meghalaya, Mizoram, Sikkim, Puducherry), or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
-|  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
+|  | The Labour Welfare Fund amounts of the States still unread (Tamil Nadu, Gujarat, Kerala, West Bengal, Delhi, Punjab, Odisha, Madhya Pradesh, Chhattisgarh) | POST-C-147 |
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
-## EPFO: epfo.gov.in (2)
+## EPFO: epfo.gov.in (1)
 
 The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
 
 ## ESIC: esic.gov.in (2)
