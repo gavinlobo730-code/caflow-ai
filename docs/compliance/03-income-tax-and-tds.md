@@ -448,29 +448,15 @@ engine's summary, is the exact "low-confidence guess dressed up as a
 specification" this codebase's own house style refuses to ship elsewhere — a
 wrong field position gets the WHOLE statement rejected by the FVU.
 
-**Decision: no FVU/RPU file writer is built.** `domain/tds/keying_sheet.py`
-is what TDS-16 became instead — the same posture IT-17's ITR keying sheet
-already takes: it groups the figures `tds_26q_from_books` /
-`tds_27q_from_books` / `tds_24q_from_books` already compute under the RPU's
-own confirmed record hierarchy (so a CA keys them into the real RPU screens
-in the right order), and says so on the sheet in as many words — it is never
-represented as, and never becomes, the government's own upload file. Item 7
-above stays open rather than closed by this (the paragraph after this one says what
-of the specification was read): closing it for real needs a
-human to download `tinpan.proteantech.in`'s current XLS/PDF specs for Forms
-138/140/143/144 with an ordinary browser (that domain is not blocked for a
-human, only for this sandbox), after which a real writer could be built and
-round-tripped through an actual FVU run before being trusted — exactly the
-"a human downloads them" posture CLAUDE.md already takes for the ITR JSON
-schemas.
+**That decision was reversed on 27-12-2026 (IST, POST-B-132).** The owner asked for the file on 29-11-2026, and Protean's formats for both Acts have
+been stored under `docs/compliance/sources/protean/` since 19-12-2026. The residents' statement (26Q, and Form 140 from FY 2026-27) and the
+salary statement of the first three quarters (Form 138) now have their file: `domain/tds/statement_file`, held field by field to the stored formats. The government's checker was run here: FVU 1.2 and FVU 9.5 accepted our
+statements with no tax in them. A statement with a challan needs the deductor's list of paid challans (the CSI file) before the checker will read
+it, which waits on a TAN login (POST-C-925), and the screen says so. `domain/tds/keying_sheet.py` stays for the statements with no file yet.
 
-**What was read of the Protean specification, and what was not.** On 25-09-2026 the
-owner fetched Protean's file-format specification for the renumbered statements
-(Forms 138/140/144, Tax Year 2026-27), and its Annexure 2, the payment-code table,
-was read directly: `domain/tds/vocabulary.py` records it and is the authority for
-what was taken. The files are stored under `docs/compliance/sources/protean/` since
-19-12-2026, record layouts included; no FVU run or CSI is held, so the decision above
-stands.
+**How it is uploaded** is read from the e-filing portal's own manuals of Forms 138, 140, 143 and 144 (stored under `sources/income-tax/`): the FVU's
+file in a .zip, under the TAN login, at e-File, Income Tax Forms, File Income Tax Forms, then e-verified. The same portal's e-Pay Tax questions
+say where a TAN user downloads the CSI file, signed in or not.
 
 ### ⚠️ The highest-value lead in this whole document
 

@@ -177,6 +177,7 @@ REVIEWED_NOT_POSTING: dict[str, str] = {
     "scheduler_trigger": "triggers the scheduler, which runs as the service role",
     "tasks": "task management; the scheduler it imports runs as the service role",
     "tds": "TDS statements and the deposit worksheet; posts nothing",
+    "tds_statement_file": "the statement file built from the books, and who signs it; posts nothing",
     "year_end": "engagement, checklist and statements; the adjustments that post are year_end_adjustments (year_end:approve)",
 }
 

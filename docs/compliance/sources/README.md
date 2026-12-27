@@ -1037,3 +1037,7 @@ a rate that a State notifies apart from its Act is NOT in it.
   carries its invoice's serial number and its own, a quantity, a three-letter unit code, the eight-digit tariff item, a description and a unit price; Customs works the duty.
 - `jnch-public-notice-57-2024-exchange-rates.txt` (27-06-2024; transcribed from a scan): the customs exchange rate since 4-7-2024. The rate is the one in force on the day the bill of entry
   or shipping bill is presented (Customs Act s.14), published on ICEGATE on the first and third Thursdays and in force from the next midnight; it is no longer notified.
+
+### `income-tax/`: the e-filing portal's own pages on TDS statements, fetched by Claude on 27-12-2026 (IST)
+
+The Form 138, 140, 143 and 144 user manuals say how each statement is uploaded: the FVU's file in a .zip, under the TAN login, at e-File, Income Tax Forms, File Income Tax Forms. The e-Pay Tax questions say where a TAN user downloads the list of paid challans (the CSI file), before signing in or after. The older manual, "TDS Statement Upload/View", is of 2016 in its own properties and 2020 in its address, and is the only one found for a quarter up to March 2026.

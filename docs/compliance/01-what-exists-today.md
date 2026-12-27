@@ -90,8 +90,8 @@ The last column is the honest last mile.
 | GSTR-9 | `routers/gst_workspace.py` | CA files at gst.gov.in |
 | GSTR-2A/2B recon | `POST /gstr2b/upload` | CA **downloads** 2B from the portal and uploads it here |
 | ITR JSON | `domain/income_tax/itr_json.py` | refuses to emit — see §5 |
-| Form 24Q source + Annexure II | `GET /24q-source`, `/24q-annexure-ii` | working paper; RPU/FVU and the portal are outside |
-| Form 26Q / 24Q computation | `routers/tds.py` | same |
+| Form 24Q source + Annexure II | `GET /24q-source`, `/24q-annexure-ii` | working paper; the FVU and the portal are outside |
+| Form 26Q / 24Q computation | `routers/tds.py`, `routers/tds_statement_file.py` | the statement file for 26Q / 140 and the first three quarters of 138; the CA runs it through the FVU and uploads it |
 | EPFO ECR | `GET /runs/{id}/ecr` | CA uploads at the EPFO Unified Portal |
 | ESIC return | `GET /runs/{id}/esic` | CA uploads at esic.gov.in |
 | XBRL package | `routers/xbrl_engine.py` | CA validates and files at MCA21 |

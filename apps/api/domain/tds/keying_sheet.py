@@ -1,47 +1,12 @@
 """The TDS keying sheet — every already-computed figure, grouped the way the
 government's own Return Preparation Utility (RPU) groups them (TDS-16).
 
-WHY THIS EXISTS RATHER THAN AN FVU/RPU FILE WRITER
+WHY THIS EXISTS BESIDE THE FILE
 
-    The natural next step after `tds_26q_from_books` / `tds_27q_from_books` /
-    `tds_24q_from_books` compute a quarter's statement is to hand the CA a
-    *file* they can run through NSDL/Protean's File Validation Utility (FVU)
-    and upload. This module deliberately does NOT do that, and the reason is
-    not laziness — it is the same "refuse and name the gap" discipline this
-    codebase applies to every other statutory rate or format it cannot verify.
-
-    A dedicated research pass (25-09-2026) tried to reach the primary
-    specification — `tinpan.proteantech.in`'s own published "Data
-    Structure"/"File Format" documents per form — and could not: this
-    environment's egress is blocked broadly enough that even a general web
-    search summarizer's own referenced pages (`incometaxindia.gov.in`,
-    `docs.oracle.com`, `en.wikipedia.org`) all failed with `EGRESS_BLOCKED`.
-    Every fact that pass recovered is therefore `[S]`-graded at best (a search
-    engine's summary of somebody else's summary), and it recovered evidence
-    that the format is UNDER ACTIVE REVISION for the very filing period this
-    product would target first: RPU/FVU version 1.1 (for the renumbered Forms
-    138/140/143/144, Tax Year 2026-27) is reported to have REMOVED three
-    Challan Detail fields (Surcharge, Education Cess, Penalty/Others) that
-    version 1.2, released weeks later, partially reinstated under different
-    names. Writing a byte-exact serializer against a format that is
-    demonstrably moving under our feet, from sources no better than a search
-    summary, is exactly the "low-confidence guess dressed up as a
-    specification" this codebase's own house style refuses to ship — a wrong
-    field position gets the WHOLE statement rejected by the FVU, which is a
-    worse outcome for a CA than an honestly incomplete keying sheet.
-
-    What the same research DID corroborate with reasonable confidence — from
-    three independently converging descriptions, and consistent with what
-    `domain/tds/challan_mapping.py` and `domain/tds/deductor_26as.py` already
-    assumed — is the STRUCTURE: one physical text line per logical record, a
-    caret (`^`)-delimited (not comma-separated, not fixed-width) format, with
-    a strict hierarchy: File Header, then one Batch Header per statement (the
-    deductor's own identity), then one Challan Detail row per deposit, then
-    one Deductee Detail row per deductee UNDER its own challan. That hierarchy
-    is what this module organises the already-computed figures into — nothing
-    about the file's bytes, only the grouping a CA keying into the real RPU
-    screens (which follow the very same hierarchy) will need in the same
-    order the RPU asks for it.
+    Built on 25-09-2026, when the government's file format could not be read from here and a wrong field position gets a whole statement rejected.
+    The formats have been read since, and the residents' statement has its file (`domain/tds/statement_file`, POST-B-132). The sheet stays for the
+    statements whose file is not built and for a CA who keys: it groups the figures the way the utility's screens ask for them, one Challan Detail
+    row per deposit with its Deductee Detail rows underneath.
 
 WHAT THIS MODULE DOES NOT DO
 
@@ -51,10 +16,8 @@ WHAT THIS MODULE DOES NOT DO
     only job is grouping deductee rows under the challan that paid them
     (`bsr_code` + `challan_no` + `challan_date`, already stamped on every
     deductee row by `domain/tds/challan_mapping.py`) and naming what still
-    needs a human's own judgement — the FVU "Remarks" reason code for a
-    lower/nil deduction, which is a published closed list this product does
-    not hold (`tds_computer.py`'s own docstring already refuses to invent one,
-    for the same reason).
+    needs a human's own judgement, such as the FVU "Remarks" letter for a nil
+    deduction whose reason the books hold only in words.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
 """
@@ -74,35 +37,26 @@ RECORD_DEDUCTEE_DETAIL = "Deductee Detail (DD)"
 #: a file writer is that a CA must not mistake this for the government's own
 #: upload file.
 NO_FVU_FILE_IS_PRODUCED = (
-    "This is a keying sheet, not the government's own statement file. Key "
-    "these figures into NSDL/Protean's free Return Preparation Utility (RPU) "
-    "yourself, in the order below — File Header and Batch Header once, then "
-    "one Challan Detail block per deposit with its own Deductee Detail rows "
-    "underneath — and validate the RPU's own output through the File "
-    "Validation Utility before uploading. The exact field-by-field layout of "
-    "the current RPU version is not held here: it has not been read from "
-    "the primary specification (tinpan.proteantech.in), and independent "
-    "evidence gathered 25-09-2026 shows the Challan Detail "
-    "field list itself changed between RPU versions 1.1 and 1.2 for the "
-    "current filing period. A wrong field position gets the return rejected "
-    "by the FVU, so this sheet deliberately stops at grouping the figures "
-    "rather than guessing their positions."
+    "This is a keying sheet, not the government's own statement file, and this statement's file is not built here yet. Key these figures into the "
+    "Department's free Return Preparation Utility (RPU) yourself, in the order below: File Header and Batch Header once, then one Challan Detail block "
+    "per deposit with its own Deductee Detail rows underneath. Validate the RPU's own output through the File Validation Utility (FVU) before you "
+    "furnish it."
 )
 
-#: The FVU "Remarks" column is a published closed list of single-letter codes
-#: (A/B/C/T/Y/... — see the module docstring) that says WHY a deduction was
-#: nil or below the section's rate. This product records the STATUTORY REASON
-#: in plain English (a §197 certificate number, or — on 27Q — a sentence
-#: naming why §195 did not reach the payment) and never the FVU letter itself,
-#: because guessing a letter from a list this codebase cannot confirm in full
-#: would put a wrong code in a filed return.
+#: A statement with a file of its own (POST-B-132) sends the CA there.
+THE_FILE_IS_UNDER_THE_FIGURES = (
+    "This is a keying sheet, not the government's own statement file. The file itself is prepared on this screen, under the figures. Run it through the Department's File Validation Utility (FVU) before you furnish it."
+)
+_STATEMENTS_WITH_A_FILE = ("26Q", "140")
+#: The salary statement has one for the first three quarters of a 2025-Act year (`statement_pack.no_file_because`).
+_SALARY_WITH_A_FILE = ("138", ("Q1", "Q2", "Q3"))
+
+#: The "Remarks" column is a published list of letters that say WHY a deduction was nil or below the section's rate (Annexure 6 of each statement's
+#: file format, stored in `docs/compliance/sources/protean/`). A certificate is A in every one of them; the rest turn on a reason in words that the
+#: books do not sort into the list's own entries, so the letter is the CA's.
 REMARK_CODE_NOT_HELD = (
-    "{count} deductee row(s) recorded a lower or nil deduction. The RPU's "
-    "own 'Remarks' column needs one of its published single-letter reason "
-    "codes (certificate under §197, threshold, transporter declaration, "
-    "grossing-up, and others) — this product records WHY in plain English "
-    "but does not hold the FVU's own code table, so pick the matching letter "
-    "in the RPU yourself for each such row."
+    "{count} deductee row(s) recorded a lower or nil deduction. In the RPU's 'Remarks' column a row under a lower-deduction certificate is A; for "
+    "any other row choose the letter for its reason from the utility's own list."
 )
 
 PAYMENT_CODE_NOT_HELD = (
@@ -150,6 +104,11 @@ TYPED_DEDUCTIONS_NOT_ON_THIS_SHEET_NO_REASON = "The statement's note of the type
 def _challan_key(bsr_code: Any, challan_no: Any, challan_date: Any) -> tuple:
     return (str(bsr_code or "").strip(), str(challan_no or "").strip(),
             str(challan_date or "").strip())
+
+
+def _has_a_file(data: dict) -> bool:
+    form, quarter = data.get("form"), data.get("quarter")
+    return form in _STATEMENTS_WITH_A_FILE or (form == _SALARY_WITH_A_FILE[0] and quarter in _SALARY_WITH_A_FILE[1])
 
 
 def build(data: dict) -> dict[str, Any]:
@@ -241,7 +200,7 @@ def build(data: dict) -> dict[str, Any]:
             count=int(typed["count"]), tds=rupee_text(int(typed.get("tds_paise") or 0)),
             why=why.strip() if isinstance(why, str) and why.strip() else TYPED_DEDUCTIONS_NOT_ON_THIS_SHEET_NO_REASON))
 
-    gaps.append(NO_FVU_FILE_IS_PRODUCED)
+    gaps.append(THE_FILE_IS_UNDER_THE_FIGURES if _has_a_file(data) else NO_FVU_FILE_IS_PRODUCED)
 
     return {
         "form": data.get("form"),

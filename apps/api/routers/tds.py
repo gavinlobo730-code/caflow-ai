@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from core.permissions import rbac
 from services.audit_service import audited
+from services.tds_deductor_service import deductor_sources as _deductor_sources
 from core.authz import assert_client_access
 from domain.tds import TDSComputer
 from domain.tds import deductor as tds_deductor
-from core.observability import capture_soft_failure
 from domain.tds.section_rates import fy_rate_gap, rates_are_verified, split_note, tds_rates_for
 from domain.tds.tds_computer import is_company_pan, pan_is_a_companys, has_pan as pan_on_file
 from repositories.tds_repository import tds_repo
@@ -130,37 +130,6 @@ class TDSAmountRequest(BaseModel):
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
-
-def _deductor_sources(db, firm_id: str, client_id: str) -> tuple[dict, dict]:
-    """The two rows `tds_deductor.resolve` reads: the client's statutory
-    identity (migration 325, created for exactly this) and the client itself.
-
-    A FAILED read produces gaps rather than an exception — the caller then sees
-    "no TAN recorded", which is the safe direction. It is never treated as
-    "the identifiers are fine".
-    """
-    identity: dict = {}
-    client: dict = {}
-    if db is None:
-        return identity, client
-    try:
-        identity = (db.table("client_statutory_identity")
-                    .select("tan")
-                    .eq("firm_id", firm_id).eq("client_id", client_id)
-                    .maybe_single().execute().data) or {}
-    except Exception as exc:                                       # noqa: BLE001
-        capture_soft_failure(exc, operation="tds_deductor_identity_read",
-                             client_id=client_id)
-    try:
-        client = (db.table("clients")
-                  .select("client_name, legal_name, pan, address_line1, "
-                          "address_line2, city, state, pincode")
-                  .eq("firm_id", firm_id).eq("id", client_id)
-                  .maybe_single().execute().data) or {}
-    except Exception as exc:                                       # noqa: BLE001
-        capture_soft_failure(exc, operation="tds_deductor_client_read",
-                             client_id=client_id)
-    return identity, client
 
 
 @router.get("/deductor")
