@@ -8136,6 +8136,7 @@ def run_handoff(
             recorded=epf_recorded,
             # The rate the payslips (and so the file) were built at, for the upload form's rate box (POST-A-520).
             employee_rate_bps=pf_rates_for_month(_fy_for_month(month), int(month[5:7])).employee_rate_bps,
+            one_time_pf_wages=ecr.one_time_pf_wages(),
         ),
         handoff_domain.esic_obligation(
             wage_month=month,

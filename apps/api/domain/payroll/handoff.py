@@ -50,13 +50,14 @@ from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Sequence
 
 from domain.compliance_engine import (
     ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
 )
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
+from domain.payroll import ecr_arrears
 from domain.payroll import pf_wage_election as pf_election
 from domain.payroll import voluntary_pf
 from domain.payroll.professional_tax import LEVYING_STATES
@@ -304,6 +305,7 @@ def epf_obligation(
     interest_note: Optional[str],
     recorded: Optional[dict] = None,
     employee_rate_bps: Optional[int] = None,
+    one_time_pf_wages: Sequence[tuple[str, int]] = (),
 ) -> Obligation:
     """The EPFO ECR panel.
 
@@ -404,6 +406,11 @@ def epf_obligation(
         warnings.append(voluntary_pf.FILE_WARNING.format(
             n=int(file_totals.get("members_with_a_voluntary_contribution") or 0), amount=rupee_whole_text(voluntary * 100),
             wages=rupee_whole_text(int(file_totals.get("voluntary_wages") or 0) * 100)))
+    # Arrears go through a file of their own on EPFO's account, and the product makes only the monthly one (POST-A-927). Said only when there
+    # is a file to upload, like the three below.
+    arrears = ecr_arrears.warning(one_time_pf_wages) if filable else None
+    if arrears:
+        warnings.append(arrears)
     # What the product cannot see at the portal (POST-A-520): the exits, the portal's own record of the members, and the rate box.
     # THREE SENTENCES ABOUT UPLOADING A FILE, so they are said only when there is a file: a run in which nobody carries a PF
     # contribution has none, and "this file was built at 12%" beside "there is no ECR to build" is a panel that contradicts itself.
