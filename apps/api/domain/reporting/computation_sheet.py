@@ -49,7 +49,7 @@ def document(snapshot: dict) -> ReportDocument:
     if not isinstance(c, dict) or not isinstance(c.get("income"), dict) or not isinstance(c.get("tax"), dict):
         raise ExportRefused("This computation was saved without its working, so there is nothing to print. Compute the year again and save it.")
     fy = str(snapshot.get("financial_year") or c.get("fy") or "")
-    tables = [_income(c, fy), *_losses(c), _tax(c), *_minimum_tax(c)]
+    tables = [_income(c, fy), *_losses(c), _tax(c, fy), *_minimum_tax(c)]
     version, reviewed = _n(snapshot.get("version")) or 1, snapshot.get("status") == "reviewed"
     kind = str((c.get("assessee") or {}).get("kind") or "").replace("_", " ")
     meta = [("Computation", f"Version {version}, {'reviewed' if reviewed else 'a draft nobody has reviewed yet'}"), ("Saved", day_text(snapshot.get("created_at")) or ""),
@@ -82,7 +82,11 @@ def _income(c: dict, fy: str) -> Table:
         rows.append(Row(("Less: other deductions", -other)))
     elif other < 0:
         _must_foot("deductions", total - other, total)
-    _must_foot("total income", max(0, gross - total), taxable)
+    # The total to the nearest ten rupees (s.288A; s.516 of the 2025 Act). A computation saved before 27-12-2026 was not rounded and carries none.
+    rounding = _n(income.get("rounding_paise"))
+    if rounding:
+        rows.append(Row((f"Rounded to the nearest ten rupees ({act_2025.section_label('288A', fy)})", rounding)))
+    _must_foot("total income", max(0, gross - total) + rounding, taxable)
     rows.append(Row(("Total income", taxable), EMPHASIS))
     return Table(columns=_COLUMNS, rows=tuple(rows), heading="Income")
 
@@ -102,7 +106,7 @@ def _losses(c: dict) -> list[Table]:
     return [Table(columns=_COLUMNS, rows=tuple(rows), heading="Losses")] if rows else []
 
 
-def _tax(c: dict) -> Table:
+def _tax(c: dict, fy: str) -> Table:
     tax, payable = c["tax"], c.get("payable") or {}
     before, surcharge, cess, total = (_n(tax.get(k)) for k in ("tax_before_cess_paise", "surcharge_paise", "cess_paise", "total_tax_paise"))
     _must_foot("tax", before + surcharge + cess, total)
@@ -122,8 +126,12 @@ def _tax(c: dict) -> Table:
     if credit:
         rows.append(Row(("Less: minimum tax credit brought forward and set off", -credit)))
     paid, net = _n(payable.get("tds_and_advance_paise")), _n(payable.get("net_payable_paise"))
-    rows += [Row(("Less: tax deducted and advance tax paid", -paid)), Row(("Refund due" if net < 0 else "Left to pay, before interest and any late fee", abs(net)), EMPHASIS)]
-    _must_foot("tax payable", total - credit - paid, net)
+    rounding = _n(payable.get("rounding_paise"))
+    rows.append(Row(("Less: tax deducted and advance tax paid", -paid)))
+    if rounding:
+        rows.append(Row((f"Rounded to the nearest ten rupees ({act_2025.section_label('288B', fy)})", rounding)))
+    rows.append(Row(("Refund due" if net < 0 else "Left to pay, before interest and any late fee", abs(net)), EMPHASIS))
+    _must_foot("tax payable", total - credit - paid + rounding, net)
     return Table(columns=_COLUMNS, rows=tuple(rows), heading="Tax")
 
 

@@ -25,7 +25,7 @@ WHAT THE WALK SEES, AND WHAT IT DOES NOT
     A chain split over statements is read too since 28-11-2026 (`t = db.table("x")` and then `t.update(...)`, or `q = q.eq(...)` on the way): a
     name bound to a table is that table where it is written. Only one function in the tree had that shape (`relationships.create_loan`, whose
     table carries the trigger), so nothing new was flagged; it is held so the next one is. A write whose table name is a variable of the
-    function cannot be followed by name, and the two the tree has are on `WRITES_THROUGH_A_VARIABLE` below with what bounds each, so a third
+    function cannot be followed by name, and the one the tree has is on `WRITES_THROUGH_A_VARIABLE` below with what bounds it, so another
     fails the test that counts them.
     Four more shapes are read since 28-11-2026 (the last part of the finding):
       - a RELATIVE import (`from .x import f`, `from . import x`; 63 of them, all in `domain/`) is read against the importer's own package;
@@ -510,10 +510,9 @@ EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
 }
 
 
-#: A write whose TABLE is a variable of the function, which the walk cannot read: {(module, function): what bounds the table}. The tree has two; a
-#: third (or one that stops being one) fails `test_a_write_through_a_variable_table_is_on_the_list`, so the blind spot is counted and not silent.
+#: A write whose TABLE is a variable of the function, which the walk cannot read: {(module, function): what bounds the table}. The tree has one (the
+#: Tally rollback named its table by a variable until 27-12-2026); another (or one that stops being one) fails `test_a_write_through_a_variable_table_is_on_the_list`, so the blind spot is counted and not silent.
 WRITES_THROUGH_A_VARIABLE: dict[tuple[str, str], str] = {
-    ("domain.tally.migration_service", "rollback_migration"): "deletes only from `_ROLLBACK_TABLES`, customers and vendors, which carry the audit trigger.",
     ("services.numbering", "insert_with_number"): "inserts into the table its caller names; no product code calls it today (only tests do), so nothing reaches it from a route.",
 }
 
@@ -707,7 +706,7 @@ def test_a_chain_split_over_statements_that_audits_is_not_flagged():
 def test_a_write_through_a_variable_table_is_on_the_list(walk):
     found = _variable_table_writers(_sources())
     assert found == set(WRITES_THROUGH_A_VARIABLE), (
-        "A write whose table is a variable of the function is invisible to the walk by name. The tree has the two on WRITES_THROUGH_A_VARIABLE; "
+        "A write whose table is a variable of the function is invisible to the walk by name. The tree has the one on WRITES_THROUGH_A_VARIABLE; "
         f"new: {sorted(found - set(WRITES_THROUGH_A_VARIABLE))}, no longer such a write: {sorted(set(WRITES_THROUGH_A_VARIABLE) - found)}. "
         "Either write the table as a literal or a module constant, or add the function with what bounds the table.")
 

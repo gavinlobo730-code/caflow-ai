@@ -61,6 +61,8 @@ web_modules/
 
 # Output of 'npm pack'
 *.tgz
+# The one library the web app installs from a file kept here (apps/web/vendor/README.md)
+!apps/web/vendor/*.tgz
 
 # Yarn Integrity file
 .yarn-integrity

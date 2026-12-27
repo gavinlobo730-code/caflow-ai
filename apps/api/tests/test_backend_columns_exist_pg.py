@@ -461,7 +461,9 @@ UNFIXED: dict[str, str] = {}
 #
 # 462 (27-12-2026, POST-A-924): DOWN by twenty-nine. The parser reads an `or_()` written as an f-string now (`_or_expression`): the columns
 # are plain text and only the values are filled in, so every `or_(f"client_id.eq.{client_id},client_id.is.null")` above is checked.
-MAX_UNREADABLE = 462
+# 466 (27-12-2026, POST-A-942): four more, all `services/party_dependencies.recorded_against`, which asks a list of tables one question. The list's
+# own tables and columns are asked of the schema by tests/test_undoing_a_tally_import_asks_every_table_that_names_a_party_pg.py.
+MAX_UNREADABLE = 466
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

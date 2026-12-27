@@ -45,8 +45,6 @@ database, and the figure is right for every year since.
   valued here.
 - **Tax, cess, surcharge and rebate in the eight examples of CBDT Circular 17/2014**: they are at the rates of 2014-15, a year the product holds
   no rates for.
-- **Rounding to Rs 10** (CBDT Circular 24/2022, Example 4: Rs 15,288 "Rounded off to 15290", and paragraph 9.1 for the income itself; sections 288A
-  and 288B, section 516 of the 2025 Act): the product rounds neither. A finding, POST-A-928.
 - **Example 2 of the same circular** deducts the Rs 60,000 paid for a dependant with a disability; section 80DD, and the circular's own paragraph 5.5.5,
   give Rs 75,000 whatever was spent, and that is what the product gives. The tax is nil on either.
 - **30 per cent. of a sum paid without deducting tax** (the Income Tax Department's answers, question 17): the CA enters the disallowance.

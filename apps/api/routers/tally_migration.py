@@ -346,11 +346,14 @@ def rollback_import(
     job_id: str,
     current_user: dict = Depends(rbac("accounting", "approve")),
 ):
-    """Rollback: delete all records created by this import job."""
+    """Rollback: delete the records this import job created, keeping and naming any that something was recorded against since (POST-A-942)."""
     from domain.tally.migration_service import rollback_migration
+    from services.party_dependencies import imported_parties_with_records
     _assert_job_scope(current_user, job_id)
     try:
-        result = rollback_migration(current_user["firm_id"], job_id, current_user["id"])
+        result = rollback_migration(
+            current_user["firm_id"], job_id, current_user["id"],
+            lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids))
         return api_response(True, result)
     except ValueError as e:
         # Job not found for THIS firm — cross-firm ids must 404, not 500.

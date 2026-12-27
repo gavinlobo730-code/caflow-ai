@@ -33,6 +33,7 @@ from domain.income_tax.assessee import (
 from domain.income_tax.relief_reach import unavailable_for
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
+from domain.income_tax import rounding
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
 from services import income_tax_block_names, personal_data_access
@@ -573,6 +574,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "standard_deduction_paise": result.standard_deduction_paise,
             "total_deductions_paise": result.total_deductions_paise,
             "taxable_income_paise": result.taxable_income_paise,
+            # s.288A (s.516 of the 2025 Act): what taking the total to the nearest ten rupees added or took away, and the sentence for it.
+            "rounding_paise": result.total_income_rounding_paise,
+            "rounding_note": rounding.note(result.taxable_income_paise - result.total_income_rounding_paise, result.taxable_income_paise,
+                                           rounding.SECTION_TOTAL_INCOME, result.fy),
         },
         # WHAT EACH HEAD CAME TO (IT-17). These are the figures a CA keys into
         # Part B-TI, and they are NOT the request's own inputs: salary is after
@@ -647,6 +652,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "tds_and_advance_paise": result.tds_and_advance_paise,
             "net_payable_paise": result.net_payable_paise,
             "is_refund": result.net_payable_paise < 0,
+            # s.288B (s.516 of the 2025 Act): the same of the one figure that is paid or refunded.
+            "rounding_paise": result.net_payable_rounding_paise,
+            "rounding_note": rounding.note(result.net_payable_paise - result.net_payable_rounding_paise, result.net_payable_paise,
+                                           rounding.SECTION_AMOUNT_PAYABLE, result.fy),
         },
         # A loss of the YEAR ITSELF against the other heads (s.71): where it
         # went, and what is left of it.

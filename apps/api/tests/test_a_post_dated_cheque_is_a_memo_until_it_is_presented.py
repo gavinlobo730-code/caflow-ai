@@ -989,7 +989,8 @@ def test_the_reconciling_of_receipts_is_unchanged_by_the_register():
     offenders = [p.name for p in (API / "services").glob("*.py")
                  if "post_dated_cheques" in p.read_text()
                  # The books export (POST-A-205, slice 3) copies the register to CSV as rows and reconciles nothing.
-                 and p.name not in ("post_dated_cheque_service.py", "client_books_export_service.py")]
+                 # The two lists of what may be recorded against a party name it to ask whether one is there, and reconcile nothing (POST-A-942).
+                 and p.name not in ("post_dated_cheque_service.py", "client_books_export_service.py", "party_dependencies.py")]
     assert offenders == []
 
 

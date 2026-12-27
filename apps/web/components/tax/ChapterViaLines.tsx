@@ -44,3 +44,8 @@ export function ChapterViaLines({ deductions }: { deductions?: ChapterViaDeducti
     </div>
   );
 }
+
+/** The server's own sentence under a figure the Act rounds to the nearest ten rupees (POST-A-928). Nothing where the rounding changed nothing. */
+export function RoundedNote({ text }: { text?: string }) {
+  return text ? <span className="block text-3xs font-normal text-ps-hint">{text}</span> : null;
+}

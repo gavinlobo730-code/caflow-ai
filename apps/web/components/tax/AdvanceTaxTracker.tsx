@@ -868,13 +868,15 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
             </span>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <SaFigure label="Recorded challans"
                       value={saPosition ? String((saPosition.challans ?? []).length) : "—"} />
             <SaFigure label="Total paid"
                       value={saPosition ? formatPaise(saPosition.total_paid_paise) : "—"} />
             <SaFigure label="§140A tax due"
                       value={section140aTaxDuePaise === null ? "—" : formatPaise(section140aTaxDuePaise)} />
+            <SaFigure label="To pay with the return, to the nearest ₹10"
+                      value={saPosition?.amount_payable_paise == null ? "—" : formatPaise(saPosition.amount_payable_paise)} />
             <SaFigure label="Tax still outstanding"
                       value={saPosition?.appropriation
                         ? formatPaise(saPosition.appropriation.tax_outstanding_paise) : "—"}

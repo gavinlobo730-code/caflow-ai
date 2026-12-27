@@ -71,6 +71,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Optional
+from domain.income_tax.rounding import nearest_ten_rupees
 from domain.money_sentence import rupee_text
 
 #: Read on 17-12-2026 (POST-A-732): the Explanation to §140A(1) of the 1961 Act
@@ -192,6 +193,20 @@ def appropriate(
     )
 
 
+def to_the_amount_payable(*, tax_due_paise: int, interest_due_paise: int = 0, fee_due_paise: int = 0) -> tuple[int, int, int]:
+    """(tax, interest, fee) that add up to the AMOUNT PAYABLE: their total to the nearest ten rupees (s.288B of the 1961 Act; s.516 of the
+    2025 Act, `domain/income_tax/rounding`), POST-A-928.
+
+    One payment is made with the return, of all three together, so it is the total the sections round and not each head. The difference is
+    put on the TAX, the head the Explanation settles last, so that a challan of the rounded sum leaves nothing owing. Where the total was
+    taken down and the tax is less than the difference, the rest comes off the interest and then the fee."""
+    tax, interest, fee = (max(0, int(v or 0)) for v in (tax_due_paise, interest_due_paise, fee_due_paise))
+    tax += nearest_ten_rupees(tax + interest + fee) - (tax + interest + fee)
+    interest += min(0, tax)
+    fee += min(0, interest)
+    return max(0, tax), max(0, interest), max(0, fee)
+
+
 def total_paise_of(challans) -> int:
     """What a set of challans has paid towards §140A.
 
@@ -261,6 +276,8 @@ class SelfAssessmentPosition:
     financial_year: str
     challans: list = field(default_factory=list)
     total_paid_paise: int = 0
+    #: Tax, interest and fee together to the nearest ten rupees: what the challan is for. None while no tax due is stated.
+    amount_payable_paise: Optional[int] = None
     appropriation: Optional[Appropriation] = None
     gaps: list = field(default_factory=list)
     caveats: list = field(default_factory=list)
@@ -270,6 +287,7 @@ class SelfAssessmentPosition:
             "financial_year": self.financial_year,
             "challans": list(self.challans),
             "total_paid_paise": self.total_paid_paise,
+            "amount_payable_paise": self.amount_payable_paise,
             "appropriation": (self.appropriation.to_dict()
                               if self.appropriation else None),
             "gaps": list(self.gaps),
@@ -337,11 +355,10 @@ def position(
         return out
 
     out.caveats.append(INTEREST_IS_NOT_DERIVED_HERE)
-    out.appropriation = appropriate(
-        paid_paise=out.total_paid_paise,
-        tax_due_paise=tax_due_paise,
-        interest_due_paise=interest_due_paise or 0,
-        fee_due_paise=fee_due_paise or 0)
+    tax, interest, fee = to_the_amount_payable(
+        tax_due_paise=tax_due_paise, interest_due_paise=interest_due_paise or 0, fee_due_paise=fee_due_paise or 0)
+    out.amount_payable_paise = tax + interest + fee
+    out.appropriation = appropriate(paid_paise=out.total_paid_paise, tax_due_paise=tax, interest_due_paise=interest, fee_due_paise=fee)
     if not out.appropriation.is_fully_paid:
         out.gaps.append(SECTION_140A_3_DEFAULT)
     return out

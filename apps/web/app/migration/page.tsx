@@ -256,9 +256,10 @@ export default function MigrationPage() {
    *  row by row — which is precisely the situation somebody migrating from
    *  Tally is least equipped for.
    *
-   *  It deletes only the `customers` and `vendors` rows THIS job created —
-   *  the service holds that set explicitly rather than trusting a
-   *  caller-supplied table name — checks the job belongs to this firm before
+   *  It deletes only the `customers` and `vendors` rows THIS job created, and
+   *  keeps any that something has been recorded against since, because a
+   *  party's invoices go with it (POST-A-942): the server names each it kept
+   *  and the job stays rollable. It checks the job belongs to this firm before
    *  touching anything, and pages the item read, because an unpaged one
    *  stopped after 1000 deletions and reported done.
    *
@@ -271,10 +272,10 @@ export default function MigrationPage() {
     const ok = await confirmDialog({
       title: `Roll back ${j.name}?`,
       message:
-        `This permanently deletes the ${j.imported_items} customer and vendor ` +
-        `records this import created. Anything you have since posted against ` +
-        `them is not touched and will be left pointing at nothing. It cannot ` +
-        `be undone.`,
+        `This permanently deletes the customer and vendor records this import ` +
+        `created (${j.imported_items}). One that an invoice, a bill or anything ` +
+        `else has been recorded against since is kept, and you are told which. ` +
+        `It cannot be undone.`,
       confirmLabel: "Roll back import",
       danger: true,
     });

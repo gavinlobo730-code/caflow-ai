@@ -876,6 +876,8 @@ export interface SelfAssessmentPosition {
   financial_year: string;
   challans: SelfAssessmentChallan[];
   total_paid_paise: number;
+  /** Tax, interest and fee together to the nearest ten rupees (section 288B): what the challan is for. `null` where no tax due is stated. */
+  amount_payable_paise?: number | null;
   appropriation: SelfAssessmentAppropriation | null;
   /** Actionable — a mis-headed challan, a split that does not foot, §140A(3). */
   gaps: string[];
