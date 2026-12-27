@@ -4145,14 +4145,18 @@ export type Gstr4AnnualWorking = {
 export type BillUploadItem = {
   id: string;
   file_name: string;
-  status: "waiting" | "reading" | "drafted" | "needs_vendor" | "failed";
+  status: "waiting" | "reading" | "drafted" | "needs_vendor" | "failed" | "looks_entered" | "set_aside";
   reading: { extracted?: Record<string, unknown>; confidence?: number | null } | null;
   warnings: string[];
   error: string | null;
   bill_id: string | null;
+  /** The draft's own status now (absent once it is deleted): it may have been received since. */
+  bill_status?: string | null;
   created_at: string;
   may_read_again?: boolean;
 };
+/** How many uploaded bills of a client wait for a person, and for what, counted over every upload and not only the ones listed. */
+export type BillUploadWaiting = { drafts: number; needs_vendor: number; looks_entered: number; failed: number };
 /** A fee proposal as the server stores it (POST-A-201). Only what the screens read is typed. */
 export type Proposal = {
   id: string;
@@ -6358,11 +6362,16 @@ export const api = {
       if (!res.ok) throw new Error(await errorMessage(res));
       return jsonPlain<UntypedJson>(res, "write");
     },
-    list: (clientId: string) => request<ApiResp<{ items: BillUploadItem[] }>>(`/api/purchase-bills/uploads?${new URLSearchParams({ client_id: clientId })}`),
+    list: (clientId: string) => request<ApiResp<{ items: BillUploadItem[]; waiting: BillUploadWaiting }>>(`/api/purchase-bills/uploads?${new URLSearchParams({ client_id: clientId })}`),
     pickVendor: (itemId: string, vendorId: string) => request<ApiResp<BillUploadItem>>(
       `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/vendor`, { method: "POST", body: JSON.stringify({ vendor_id: vendorId }) }),
     readAgain: (itemId: string) => request<ApiResp<BillUploadItem>>(
       `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/read-again`, { method: "POST" }),
+    /** A person's answer about a bill that looks already entered: another bill (its draft is made), or the same one (it is set aside). */
+    differentBill: (itemId: string) => request<ApiResp<BillUploadItem>>(
+      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/different-bill`, { method: "POST" }),
+    sameBill: (itemId: string) => request<ApiResp<BillUploadItem>>(
+      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/same-bill`, { method: "POST" }),
   },
   /** A client's documents: the vault, the Documents tab and the files shared to the portal (`/api/client-documents`).
    *  The server stores the file, names it, bounds it and writes the record; the browser holds neither the bucket nor the table. */
