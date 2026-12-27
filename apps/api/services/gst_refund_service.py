@@ -7,13 +7,14 @@ WHERE EACH FIGURE COMES FROM
   * Net ITC: Table 4(C) of the GSTR-3B saved for each month, less the credit on capital goods. The form's own instruction makes 4(C) the ceiling. A month with no
     saved return is named and nothing is worked out, because a missing return is not a month without credit.
   * What the books do not hold, the CA says: how much to take off the goods where the shipping bill's FOB value is lower (89(4), Explanation), the credit on
-    capital goods (suggested from the bills booked to an asset or an item kept as a capital good), and for an inverted claim, which rates of tax are inverted.
+    capital goods and on services availed before 1 November 2026 (both suggested from the bills, `services/gst_refund_credit`), and for an inverted claim, which
+    rates of tax are inverted.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. A working and its list of invoices. It stores nothing, posts nothing and files nothing.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Mapping, Optional, Sequence
 
@@ -22,40 +23,35 @@ from domain.currency.lines_in_rupees import in_rupees
 from domain.day_text import day_text
 from domain.gst import goods_or_services, refund_rule_89 as rule, return_period
 from domain.gst.gstr3b_computer import compute_gstr3b
-from domain.inventory.capital_goods import is_capital_good
 from domain.money_sentence import rupee_text
-from domain.reporting import schedule_iii
 from services import gst_registration_scope, gst_return_service as grs
+from services.gst_refund_credit import CreditInTheBills
 
 EXPORTS, SEZ, INVERTED = "exports", "sez", "inverted"
 CLAIMS = {EXPORTS: "Exports made without paying tax", SEZ: "Supplies to a SEZ made without paying tax", INVERTED: "Inputs taxed at a higher rate than the sales"}
 #: A claim covers whole return periods. A year at once is as long as the screen offers.
 LONGEST_MONTHS = 12
 _SEZ_TYPES = frozenset({"SEZ_with_payment", "SEZ_without_payment"})
-_CAPITAL_CAPTIONS = frozenset({"Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress", "Intangible assets under development"})
 _HEAD_KEYS = (("igst", "iamt"), ("cgst", "camt"), ("sgst", "samt"), ("cess", "csamt"))
 
 
 def working(db, firm_id: str, client_id: str, *, claim: str, from_month: str, to_month: str, gstin: Optional[str] = None, take_off_goods_paise: int = 0, not_claimed_goods_paise: int = 0,
-            capital_goods: Optional[Mapping[str, int]] = None, inverted_rates_bps: Sequence[int] = ()) -> dict:
-    """The working for one claim over whole months ('MMYYYY' to 'MMYYYY'), or `RefundRefused` with the reason in words."""
+            capital_goods: Optional[Mapping[str, int]] = None, services_before_november_2026: Optional[Mapping[str, int]] = None,
+            capital_goods_share: Optional[Mapping[str, int]] = None, inverted_rates_bps: Sequence[int] = ()) -> dict:
+    """The working for one claim over whole months ('MMYYYY' to 'MMYYYY'), or `RefundRefused` with the reason in words. Each of the three credit figures
+    left out is what the books suggest."""
     if claim not in CLAIMS:
         raise rule.RefundRefused("Choose what the refund is for.")
     with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin) as registration:
         frequency = registration.filing_frequency if registration else return_period.MONTHLY
         months, start, end = _window(from_month, to_month, frequency)
-        refusal = rule.refuse_a_period(date.fromisoformat(start), date.fromisoformat(end), inverted=claim == INVERTED)
-        if refusal:
-            raise rule.RefundRefused(refusal)
         books = _Books(db, firm_id, client_id, start, end)
         returns = _returns(db, firm_id, client_id, months, frequency, registration)
-        suggested = _capital_goods_in_the_bills(db, firm_id, client_id, start, end)
-        on_capital = {h: int((capital_goods if capital_goods is not None else suggested).get(h) or 0) for h in rule.HEADS}
-        credit = rule.net_itc(returns["credit"], on_capital)
-        return _answer(books, claim, returns, credit, on_capital, suggested, capital_goods is not None, take_off_goods_paise,
-                       not_claimed_goods_paise, inverted_rates_bps,
-                       {"from_month": from_month, "to_month": to_month, "months": months, "start": start, "end": end, "frequency": frequency,
-                        "gstin": registration.gstin if registration else gstin})
+        window = {"from_month": from_month, "to_month": to_month, "months": months, "start": start, "end": end, "frequency": frequency,
+                  "gstin": registration.gstin if registration else gstin}
+        credit = _Credit(db, firm_id, client_id, claim, returns["credit"], window,
+                         {"capital_goods": capital_goods, "services": services_before_november_2026, "capital_share": capital_goods_share})
+        return _answer(books, claim, returns, credit, take_off_goods_paise, not_claimed_goods_paise, inverted_rates_bps, window)
 
 
 def _window(from_month: str, to_month: str, frequency: str) -> tuple[list[str], str, str]:
@@ -222,30 +218,45 @@ def _month_words(period: str) -> str:
     return date.fromisoformat(return_period.month_bounds(period)[0]).strftime("%b %Y")
 
 
-def _capital_goods_in_the_bills(db, firm_id: str, client_id: str, start: str, end: str) -> dict[str, int]:
-    """The credit on bill lines booked to a fixed-asset ledger or to an item kept as a capital good: what the books suggest, for the CA to correct."""
-    bills = [str(b["id"]) for b in grs._posted_bills(db, firm_id, client_id, start, end)]
-    out = dict.fromkeys(rule.HEADS, 0)
-    lines = fetch_all_in(lambda: db.table("purchase_bill_lines").select("id, bill_id, expense_account_id, service_catalogue_id, itc_eligible, igst_paise, cgst_paise, "
-                                                                        "sgst_paise, cess_paise"), "bill_id", bills, label="gst_refund.bill_lines") if bills else []
-    if not lines:
-        return out
-    accounts = {str(a["id"]) for a in fetch_all_in(
-        lambda: db.table("chart_of_accounts").select("id, account_type, account_subtype, schedule_iii_mapping").eq("firm_id", firm_id), "id",
-        sorted({str(ln["expense_account_id"]) for ln in lines if ln.get("expense_account_id")}), label="gst_refund.accounts")
-        if str(a.get("account_type")) == "Asset" and schedule_iii.bs_bucket("Asset", a.get("account_subtype"), a.get("schedule_iii_mapping")) in _CAPITAL_CAPTIONS}
-    items = {str(i["id"]) for i in fetch_all_in(
-        lambda: db.table("service_catalogue").select("id, kind").eq("firm_id", firm_id), "id",
-        sorted({str(ln["service_catalogue_id"]) for ln in lines if ln.get("service_catalogue_id")}), label="gst_refund.items") if is_capital_good(i.get("kind"))}
-    for ln in lines:
-        if ln.get("itc_eligible") is not False and (str(ln.get("expense_account_id")) in accounts or str(ln.get("service_catalogue_id")) in items):
-            for head in rule.HEADS:
-                out[head] += int(ln.get(f"{head}_paise") or 0)
-    return out
+class _Credit:
+    """The credit of the claim, piece by piece: what the returns gave, what comes off it and what joins it, each with what the books suggest beside it."""
+
+    def __init__(self, db, firm_id: str, client_id: str, claim: str, returned: dict, window: dict, said: Mapping[str, Optional[Mapping[str, int]]]):
+        first, last = window["start"][:7], window["end"][:7]
+        joins = rule.first_month_of_capital_goods(last)
+        bills = CreditInTheBills(db, firm_id, client_id, min(window["start"], f"{joins}-01") if joins else window["start"], window["end"])
+        self.returned = returned
+        self.suggested = {"capital_goods": bills.capital_goods(window["start"], window["end"]),
+                          "capital_share": rule.capital_goods_share(bills.capital_goods_by_month(), first, last) if joins else dict.fromkeys(rule.HEADS, 0)}
+        self.said = {k: v is not None for k, v in said.items()}
+        self.services_apply = claim == INVERTED and date.fromisoformat(window["start"]) < rule.CHANGED_ON
+        self.capital_goods_count = joins is not None
+        if self.services_apply:
+            until = min(date.fromisoformat(window["end"]), rule.CHANGED_ON - timedelta(days=1)).isoformat()
+            self.suggested["services"], unknown = bills.services(window["start"], until)
+            if unknown and not self.said["services"]:
+                raise rule.RefundRefused(
+                    "Credit on services from before 1 November 2026 does not count in this claim, and these documents have a line with no HSN or SAC code to tell goods from "
+                    "services: " + ", ".join(unknown[:5]) + (f" and {len(unknown) - 5} more" if len(unknown) > 5 else "") + ". Put the code on the line, or enter the credit on "
+                    "services yourself.")
+        else:
+            self.suggested["services"] = dict.fromkeys(rule.HEADS, 0)
+        for piece, applies in (("capital_goods", True), ("services", self.services_apply), ("capital_share", self.capital_goods_count)):
+            given = said[piece] if self.said[piece] and applies else self.suggested[piece]
+            setattr(self, piece, {h: int(given.get(h) or 0) for h in rule.HEADS})
+        self.on_inputs = rule.net_itc(returned, self.capital_goods, self.services)
+        self.on_inputs_and_services = rule.net_itc(returned, self.capital_goods)
+        self.net, self.held_to_the_returns = rule.with_capital_goods(self.on_inputs, self.capital_share, None if claim == INVERTED else returned)
+
+    def figures(self) -> dict:
+        return {"credit_4c": self.returned, "capital_goods": self.capital_goods, "capital_goods_suggested": self.suggested["capital_goods"],
+                "capital_goods_said": self.said["capital_goods"], "services": self.services, "services_suggested": self.suggested["services"],
+                "services_said": self.said["services"] and self.services_apply, "services_apply": self.services_apply, "capital_share": self.capital_share,
+                "capital_share_suggested": self.suggested["capital_share"], "capital_share_said": self.said["capital_share"] and self.capital_goods_count,
+                "capital_goods_count": self.capital_goods_count}
 
 
-def _answer(books: _Books, claim: str, returns: dict, credit: dict, on_capital: dict, suggested: dict, capital_said: bool, take_off: int, not_claimed: int,
-            rates: Sequence[int], window: dict) -> dict:
+def _answer(books: _Books, claim: str, returns: dict, credit: _Credit, take_off: int, not_claimed: int, rates: Sequence[int], window: dict) -> dict:
     docs = books.documents
     mine = [d for d in docs if d["sez"] == (claim == SEZ) and not d["tax_paid"]] if claim != INVERTED else []
     unknown = [d for d in docs if d["unknown_paise"]]
@@ -268,20 +279,22 @@ def _answer(books: _Books, claim: str, returns: dict, credit: dict, on_capital: 
             return {**_head(claim, window, by_rate), "result": None, "asks_for_rates": True}
         turnover = rule.Turnover(claimed_goods_paise=sum(r["taxable_paise"] for r in chosen), claimed_services_paise=0, other_supplies_paise=turnover.other_supplies_paise,
                                  zero_rated_goods_paise=turnover.zero_rated_goods_paise, zero_rated_services_paise=turnover.zero_rated_services_paise)
-        refund = rule.inverted(turnover, {**credit, "cess": 0}, sum(r["tax_paise"] for r in chosen))
-        cess_left_out = bool(credit["cess"] or any(r["cess_paise"] for r in chosen))
+        tax = sum(r["tax_paise"] for r in chosen)
+        refund = rule.inverted(turnover, {**credit.net, "cess": 0}, tax)
+        cess_left_out = bool(credit.net["cess"] or any(r["cess_paise"] for r in chosen))
+        older = _under_the_older_formula(turnover, credit, tax, refund.total_paise, window)
     else:
-        refund, cess_left_out = rule.zero_rated(turnover, credit), False
+        refund, cess_left_out, older = rule.zero_rated(turnover, credit.net), False, []
     return {**_head(claim, window, by_rate), "asks_for_rates": False, "result": {
         "claimed_goods_paise": turnover.claimed_goods_paise, "claimed_services_paise": turnover.claimed_services_paise,
         "goods_before_take_off_paise": goods, "take_off_goods_paise": take_off, "not_claimed_goods_paise": not_claimed,
         "other_supplies_paise": turnover.other_supplies_paise, "zero_rated_goods_paise": turnover.zero_rated_goods_paise,
         "zero_rated_services_paise": turnover.zero_rated_services_paise, "adjusted_total_paise": turnover.adjusted_total_paise,
-        "credit_4c": returns["credit"], "capital_goods": on_capital, "capital_goods_suggested": suggested, "capital_goods_said": capital_said,
+        **credit.figures(),
         "net_itc": dict(refund.net_itc), "net_itc_total_paise": refund.net_itc_total_paise, "refund_by_head": dict(refund.by_head),
         "before_tax_payable_paise": refund.before_tax_payable_paise, "tax_payable_paise": refund.tax_payable_paise, "refund_paise": refund.total_paise},
         "goods": [d for d in mine if d["goods_paise"]], "payments": paid_for_this_claim, "apply_by": _apply_by(claim, mine, paid_for_this_claim, window),
-        "to_check": _to_check(books, claim, mine, paid_for_this_claim, returns, window, refund.total_paise, capital_said, suggested)
+        "to_check": older + _credit_to_check(credit, window) + _to_check(books, claim, mine, paid_for_this_claim, returns, window, refund.total_paise)
         + (["Compensation cess is left out of this working: its credit pays cess and nothing else. Work a refund of cess separately."] if cess_left_out else [])}
 
 
@@ -312,7 +325,40 @@ def _apply_by(claim: str, mine: list[dict], paid: list[dict], window: dict) -> d
     return {"day": rule.two_years_after(due).isoformat(), "why": f"Two years from {day_text(due.isoformat())}, when the first return of the claim was due."}
 
 
-def _to_check(books: _Books, claim: str, mine: list[dict], paid: list[dict], returns: dict, window: dict, refund_paise: int, capital_said: bool, suggested: dict) -> list[str]:
+def _under_the_older_formula(turnover: "rule.Turnover", credit: _Credit, tax: int, refund_paise: int, window: dict) -> list[str]:
+    """For a claim of months before 1 November 2026: which rule it is worked under, and what the one before it would give."""
+    if not credit.services_apply or window["end"] >= rule.CHANGED_ON.isoformat() or window["start"] < rule.OLDER_FORMULA_FROM.isoformat():
+        return []
+    total = [sum(v for h, v in of.items() if h != "cess") for of in (credit.on_inputs, credit.on_inputs_and_services)]
+    before = rule.inverted_before_the_change(turnover, total[0], total[1], tax)
+    if before == refund_paise:
+        return []
+    return ["This is worked under Rule 89(5) as it stands for a claim applied for from 1 November 2026: credit on services from before that day does not count, and the whole tax "
+            f"on the sales comes off. The rule before it took off only a part of that tax, which would give {rupee_text(before)}. The notification does not say in so many words which "
+            "one an older month is under, so settle it before you file."]
+
+
+def _credit_to_check(credit: _Credit, window: dict) -> list[str]:
+    said = []
+    suggested = sum(credit.suggested["capital_goods"].values())
+    if not credit.said["capital_goods"] and suggested:
+        said.append(f"The credit on capital goods, {rupee_text(suggested)}, is what the bills booked to an asset or a capital good carry. Correct it if any is missing.")
+    elif not credit.said["capital_goods"]:
+        said.append("No bill in these months is booked to an asset or a capital good. If the credit includes any, enter it: "
+                    + ("only a sixtieth of it counts for each month." if credit.capital_goods_count else "it does not count for a refund yet."))
+    if credit.services_apply and not credit.said["services"]:
+        said.append(f"The credit on services before 1 November 2026, {rupee_text(sum(credit.services.values()))}, is what the bills with a SAC code, returns to suppliers and bank charges "
+                    "carry. Correct it where the returns claimed more, or where some of it was reversed.")
+    if credit.capital_goods_count:
+        said.append(f"From April 2027 a sixtieth of the credit on capital goods counts for each month, for sixty months from the one it was claimed in: {rupee_text(sum(credit.capital_share.values()))} "
+                    "here. Leave out goods since sold, disposed of or taken out of the business: the claim carries a declaration that there are none. Credit already reversed on them is off "
+                    "Table 4(C), so it is not taken off twice.")
+    if credit.held_to_the_returns:
+        said.append("The net credit is held to Table 4(C) of the returns: the form does not let it be more.")
+    return said
+
+
+def _to_check(books: _Books, claim: str, mine: list[dict], paid: list[dict], returns: dict, window: dict, refund_paise: int) -> list[str]:
     said = []
     if returns["not_filed"]:
         said.append("A claim is made after the returns are filed, and these are not recorded as filed here: " + ", ".join(_month_words(p) for p in returns["not_filed"]) + ".")
@@ -320,10 +366,6 @@ def _to_check(books: _Books, claim: str, mine: list[dict], paid: list[dict], ret
     if abs(gap) >= 100:
         said.append(f"The books hold {rupee_text(books.zero_rated_in_3_1b)} of zero-rated supplies in these months and the saved returns declare "
                     f"{rupee_text(returns['zero_rated_declared_paise'])}. The portal goes by the returns, so settle the difference first.")
-    if not capital_said and any(suggested.values()):
-        said.append(f"The credit on capital goods, {rupee_text(sum(suggested.values()))}, is what the bills booked to an asset or a capital good carry. Correct it if any is missing.")
-    elif not capital_said:
-        said.append("No bill in these months is booked to an asset or a capital good. If the credit includes any, enter it: it does not count for a refund yet.")
     if claim == EXPORTS and any(d["goods_paise"] for d in mine):
         said.append("Exported goods count at the lower of the invoice value and the FOB value on the shipping bill. The books hold only the invoice value: where a shipping "
                     "bill is lower, enter the difference to take off.")
