@@ -321,3 +321,7 @@ government_notices
 # 924 creates timesheet_weeks and time_write_downs (POST-B-325) with no signed-in privilege at all: the API's privileged client is their one reader and writer.
 timesheet_weeks
 time_write_downs
+# 927 creates obligation_stage_lists (POST-A-206) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+obligation_stage_lists
+# 929 creates itr_papers_received (POST-A-068) with no signed-in privilege at all: the API's privileged client reads and writes it.
+itr_papers_received
