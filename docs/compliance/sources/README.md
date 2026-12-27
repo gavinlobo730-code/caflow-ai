@@ -954,6 +954,8 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.
 - `income-tax/faqs-on-permanent-account-number.txt`: how a PAN is made up; its four digits run from 0001 to 9999.
 - `income-tax/cbdt-circular-09-2025-inoperative-pan-relief.txt`: no liability at the higher rate where the PAN is made operative in time.
+- `income-tax/form-121-faqs-2026-04-23.txt`, brought by the owner on 27-12-2026 (IST): who may give a Form 121. For anybody but a resident of sixty or more, the limit is on the
+  AGGREGATE of the incomes it covers; which regime's limit is meant is not said.
 - `income-tax/cpc-tds-notification-01-2026-form-121-number.txt`: the number of a Form 121 declaration. The scan's text layer prints the leading D as a
   zero; the page shows D000000001.
 - `income-tax/cbdt-circular-17-2014-salary-tds.txt`: paragraph 4.8.1, no cess on salary tax taken at 20% for want of a PAN.
@@ -1010,3 +1012,23 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   e-way bill is active, and its invoice number can never be used for another IRN. Its turnover figures and its "no time window" for reporting are older than today's rules.
 - `labour-codes/epf-contribution-rate-so-3582e-2026-07-01.txt`, brought by the owner on 27-12-2026 (IST): provident fund at twelve per cent. for every establishment but the jute, beedi,
   brick, coir (other than spinning) and guar gum industries and one with an approved insolvency plan, from 21-11-2025, in place of S.O. 320(E) of 1997.
+
+### Professional tax and Labour Welfare Fund of more States, fetched by Claude from India Code on 27-12-2026 (IST)
+
+Each file opens with its India Code number and the PDF's SHA-256. A State's Act on India Code is as current as its last amendment note, which the file's first line names;
+a rate that a State notifies apart from its Act is NOT in it.
+
+- `state-professional-tax/`: Chhattisgarh's exemption of everybody from 01-04-2011; Odisha's Repeal Bill of 22-09-2026 (from prsindia.org), which recites the Repeal Ordinance
+  of 21-04-2026; Jharkhand's Act, Rules of 2012 and S.O. 31 of 2020; Punjab's State Development Tax Act and Rules of 2018; Tripura's rates of 25-07-2018, their corrigendum
+  and the Rules of 1998; Madhya Pradesh's Act and Rules of 1995 with the Schedule of Act 20 of 2018 (transcribed from PRS's copy); the Acts of Telangana, Andhra Pradesh (to Act 42 of 2020), Bihar (2011) and Gujarat (to 2021, maximum rates only); the amending Acts of 2012 of
+  Manipur and Nagaland, whose dates of commencement are not held.
+
+### `state-labour-welfare-fund/`: eight States and Chandigarh, fetched by Claude from India Code on 27-12-2026 (IST)
+
+- Karnataka (to 07-01-2026), Maharashtra (to Mah. 25 of 2024), Goa (to February 2026), Andhra Pradesh (to Act 7 of 2015), Telangana, Gujarat,
+  the Punjab Act as Haryana amended it to 2019, its extension to Chandigarh (2009), and West Bengal's amending Acts of 2017 and 2023.
+
+### `customs/`: ICEGATE, fetched by Claude on 27-12-2026 (IST)
+
+- `icegate-bill-of-entry-message-format-2.27-extract.txt` (04-09-2026): the parts of the Bill of Entry message that describe an invoice, an item and its duties. Every item
+  carries its invoice's serial number and its own, a quantity, a three-letter unit code, the eight-digit tariff item, a description and a unit price; Customs works the duty.

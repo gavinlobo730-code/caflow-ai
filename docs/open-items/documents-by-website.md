@@ -22,11 +22,11 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 8 |  |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 7 |  |
-| EPFO: epfo.gov.in | 2 |  |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 6 |  |
+| EPFO: epfo.gov.in | 1 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
-| CBIC: cbic.gov.in | 1 |  |
+| CBIC: cbic.gov.in | 0 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 2 |  |
 | The e-filing portal: incometax.gov.in | 1 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 0 |  |
@@ -35,7 +35,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **26** |  |
+| **All** | **23** |  |
 
 ## Your own files (not a website) (8)
 
@@ -52,28 +52,26 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | The cheque layouts of the banks your clients use | POST-C-159 |
 |  | Real statement files from more banks | POST-C-164 |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (7)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (6)
 
 Each state's own commercial-tax or labour department site. Maharashtra, Karnataka, West Bengal and Greater Chennai are done; nothing here is urgent.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The PT slabs and due dates of the other 18 states that levy it, or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
-|  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
+|  | The PT slabs and due dates of the States still unread (Gujarat's notified rate first; then Assam, Bihar's Rules, Kerala, Meghalaya, Mizoram, Sikkim, Puducherry), or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
-|  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
+|  | The Labour Welfare Fund amounts of the States still unread (Tamil Nadu, Gujarat, Kerala, West Bengal, Delhi, Punjab, Odisha, Madhya Pradesh, Chhattisgarh) | POST-C-147 |
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
-## EPFO: epfo.gov.in (2)
+## EPFO: epfo.gov.in (1)
 
 The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
-|  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
+|  | Two documents that may settle open points: S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) | POST-A-731 |
 
 ## ESIC: esic.gov.in (2)
 
@@ -87,7 +85,7 @@ The same circulars page you used today, plus the revamped ECR page.
 Nothing is left here: you brought the guides to LLP Forms 8 and 11, AOC-4 and MGT-7 and the XBRL files on 26-12-2026 (IST). The site refuses me
 completely.
 
-## CBIC: cbic.gov.in (1)
+## CBIC: cbic.gov.in (0)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -100,11 +98,7 @@ central, integrated and Union Territory tax; the compensation cess tables in ful
 notification (searched). What each settled is on the ledger: POST-C-047, POST-C-050, POST-C-055 and POST-C-199 are closed, POST-A-059,
 POST-A-064 is back on my list. The code the documents correct was built on 22-12-2026 (POST-A-415, POST-A-432, POST-A-762, POST-A-763, POST-A-764 and POST-A-765, closed).
 
-Added on 24-12-2026 (IST), from the re-check of the owner's list and from reading the GST and TDS sentences against the law. Everything else was fetched by 25-12-2026 (IST). This row waits until a client actually imports goods:
-
-| | What to fetch | Item |
-|---|---|---|
-|  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
+**Nothing is left here (27-12-2026 IST).** The Bill of Entry's line format was fetched from ICEGATE that day (POST-B-197).
 
 ## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (2)
 

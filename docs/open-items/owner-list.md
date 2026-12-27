@@ -811,7 +811,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S23. The EPF deposit: its due date, and what counts as paid in time
 
-- **PARTLY ANSWERED (sweep of 17-12-2026, POST-A-732):** the EPF Scheme 2026 (stored), para 20(1), requires payment "within fifteen days of the close of every month"; no grace period is stated there.
+- **ANSWERED 27-12-2026 (IST), from the stored texts:** the EPF Scheme 2026, paragraph 20(1), requires both shares and the administrative charges "within fifteen days of the close of every month" and states no grace; EPFO's circular of 13-10-2026 moved September 2026 alone to 31-10-2026. The proof is the challan and the day it was paid. POST-A-267 is Claude's to build.
 - **Question:** By what date must a wage month's provident-fund contribution (both shares and the administrative charges) be deposited, and does the Code on Social Security 2020, which the product already applies to the PF wage base from 21-11-2025, change the date the EPF Scheme 1952 gave? The product has the Scheme's "15th of the next month, with a short grace" only as a recollection and has not read it from a primary text. And what is the record that proves the deposit was made (the challan or TRRN and its date)?
 - **Needed:** The EPF Scheme 1952 paragraph on payment of contributions and the Code's corresponding provision, with the notification that brings it into force; EPFO's circular on the due date and on any grace.
 - **Who can supply it:** Claude once the government sites are reachable (section 1); a practising CA or payroll consultant for the reading.

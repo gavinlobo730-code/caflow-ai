@@ -1,0 +1,317 @@
+SOURCE: BE Message Exchange Version 2.27 (ICES/IMPORTS 1.5), 4 September 2026, 74 pages, from www.icegate.gov.in (Message Filing Guidelines), fetched by Claude on 27-12-2026 (IST); the PDF's SHA-256 is 8cd30033d31f88fe01e3a0d208259ab336f7ea611abe80e033bc83705703f913.
+EXTRACT: Part 4 (Invoice), Part 6 (Item), Part 13 and Part 14 (Duty) of message CACHI01, the Bill of Entry as an importer files it. In the 'Final' column M is mandatory, O optional, K key, X not sent.
+====================================================================================================
+
+                                 Message ID                        CACHI01 (Part 4/24)
+                                 Message Description               Invoice
+                                 From                              Customs House Agent/ Importer
+                                 To                                Customs
+                                 Segment Tag                       <TABLE>INVOICE
+
+Sr. No. Field Description         Field Type     Length Final    Amend/ Suppl./ Delete/ Ex-Bond SEZ
+                                                                  18A-A 18A-S 18A-D        BE
+1.      Message type              C                1         F      A     S       D      F      F
+2.      Custom House Code         C                6         K     K      K       K      K      K
+3.      User Job No.              N                7         K      X     X       X      K      K
+4.      User Job Date             Date                       K      X     X       X      K      K
+5.      BE Number                 N                    7     X     K      K       K      X      X
+6.      BE Date                   Date                       X      K     K       K      X      X
+7.      Invoice Serial Number     N                5         K     K      K       K      K      X
+8.      Invoice Date              Date                       O      O     M       X      X      O
+9.      Purchase Order            C                20        O     O      O       X      X      O
+        Number
+10.     Purchase Order Date       Date                       O     O       O       X        X      O
+11.     Contract Number           C                20        O     O       O       X        X      O
+12.     Contract Date             Date                       O     O       O       X        X      O
+13.     LC Number                 C                    20    O     O       O       X        X      O
+14.      LC Date                  Date                       O     O       O       X        X      O
+15.     SVB Reference             C                    20    O     O       O       X        X      O
+        Number
+16.     SVB Reference Date        Date                       O     O       O       X        X      O
+
+17.     SVB load Assessable       N                10,5      O     O       O       X        X      O
+        Value
+18.     SVB load on duty          N                10,5      O     O       O       X        X      O
+19.     SVB flag                  C                1         O     O       O       X        X      O
+20.     Whether load Final /      C                1         O     O       O       X        X      O
+        Provisional on Ass.
+        Value
+21.     Whether load Final /      C                1         O     O       O       X        X      O
+        Provisional on duty
+22.      Custom House Code        C                6         O     O       O       X        X      O
+        which has imposed load
+23.     Supplier(Exporter)        C                    100   M     O       M       X        X      M
+        Name
+24.     Supplier                  C                    100   O     O       M       X        X      O
+        Address 1
+25.     Address 2                 C                100       O     O       O       X        X      O
+26.     Address 3                 C                100       O     O       O       X        X      O
+27.     Supplier Country Name     C                25        O     O       O       X        X      O
+28.     PIN/ZIP                   C                10        O     O       O       X        X      O
+29.     Seller Name               C                100       O     O       O       X        X      O
+30.     Seller Address 1          C                100       O     O       O       X        X      O
+31.     Seller Address 2          C                100       O     O       O       X        X      O
+32.     Seller Address 3          C                100       O     O       O       X        X      O
+33.     Seller Country Name       C                35        O     O       O       X        X      O
+
+                                                                                                       20
+
+BE Message Exchange
+                                                Version 2.27
+
+Sr. No. Field Description          Field Type   Length   Final   Amend/ Supple/ Delete/ Ex-Bond SEZ
+                                                                  18A-A 18A-S 18A-D BE
+34.     Seller Pin                 C              10      O       O     O       X        X      O
+35.     Broker Name                C              50      O       O     O       X        X      O
+36.     Broker Address 1           C              35      O       O     O       X        X      O
+37.     Broker Address 2           C              35      O       O     O       X        X      O
+38.     Broker Address 3           C              35      O       O     O       X        X      O
+39.     Broker Country             C              35      O       O     O       X        X      O
+40.     Broker Pin                 C              10      O       O     O       X        X      O
+41.     Invoice value              N              16,2    M       O     M       X       X       M
+42.     Terms of invoice           C              3       M       O     M       X       X       M*
+43.     Invoice currency           C              3       M       O     M       X       X       M*
+44.     Nature of Discount         C              35      O       O     O       X       X       O
+45.     Discount rate              N              6,4     O       O     O       X        X      O
+46.     Discount Amount            N              16,2    O       O     O       X        X      O
+47.     HSS load rate              N              6,2     O       O     O       X        X      O
+48.     HSS load amount            N              16,2    O       O     O       X       X       O
+49.     Freight value              N              16,2    O       O     O       X        X      O
+50.     Freight rate in %age       N              7,4     O       O     O       X        X      O
+51.     Whthr freight is actual?   C              1       O       O     O       X       X       O
+52.     Freight Currency           C              3       O       O     O       X        X      O
+53.     Insurance value            N              16,2    O       O     O       X       X       O
+54.     Insurance Rate             N              7,4     O       O     O       X        X      O
+55.     Insurance currency         C              3       O       O     O       X        X      O
+56.     Misc. charges              N              16,2    O       O     O       X        X      O
+57.     Misc. currency             C              3       O       O     O       X        X      O
+58.     Misc. charges as rate %    N              7,4     O       O     O       X       X       O
+59.     Landing rate               N              7,4     O       O     O       X        X      O
+60.     Loading charges            N              16,2    O       O     O       X        X      O
+61.     Loading currency           C              3       O       O     O       X        X      O
+62.     Load rate                  N              7,4     O       O     O       X        X      O
+63.     Agency commission          N              16,2    O       O     O       X       X       O
+64.     Agency commission          C              3       O       O     O       X        X      O
+        currency
+65.     Agency Commissn rate       N              7,4     O      O       O      X       X       O
+66.     Nature of transaction      C              1       M      O       M      X       X       M
+67.     Payment terms              C              3       M      O       M      X       X       M
+68.     Conditions attached        C              40      O      O       O      X       X       O
+        with sale 1
+69.     Conditions attached        C              40      O      O       O      X       X       O
+        with sale 2
+70.     Conditions attached        C              40      O      O       O      X       X       O
+        with sale 3
+71.     Conditions attached        C              40      O      O       O      X       X       O
+        with sale 4
+72.     Conditions attached        C              40      O      O       O      X       X       O
+        with sale 5
+73.     Valuation method           C              40      O      O       O      X       X       O
+        Applicable
+74.     Actual invoice Number      C              16      M      O       M      X       M       M
+75.     Other relevant inform      C              100     O      O       O      X       X       O
+76.     Terms Place                C              35      O      O       O      X       X       O
+77.     Third party name           C              70      O      O       O      X       X       O
+
+                                                                                                      21
+
+BE Message Exchange
+                                                       Version 2.27
+
+Sr. No. Field Description             Field Type         Length Final         Amend/ Supple/ Delete/ Ex-Bond SEZ
+                                                                              18A-A  18A-S 18A-D BE
+78.        Third party address 1     C                   70         O          O     O       O       O       O
+79.        Third party address 2     C                   50         O          O     O       O       O       O
+80.        Third party city          C                   35         O          O     O       O       O       O
+81.        Thrd party cntry sub dvsn C                   35         O          O     O       O       O       O
+82.        Third party country code C                    2          O          O     O       O       O       O
+83.        Third party pin           C                   10         O          O     O       O       O       O
+84.        Authorized Economic       C                   17         O          O     O       O       O       O
+           OperatorCode@@
+85.        Authorized Economic
+           Operator Country@@        C                   2          O          O       O         O   O       O
+86.        Authorized Economic       C                   3          O          O       O         O   O       O
+           Operator Role@@
+87.        Whether buyer and         C                   1          M          O       O         O   O       O
+           seller are Related (Y/N)
+
+SVB Flag                        -                  A          : SVB load on assessable value
+                                                   D          : SVB load on duty
+                                                   B          : on both
+             Whether load
+             final or provisional -                F          : Final;
+                                                   P          : Provisional
+
+             Terms of invoice -          CIF     CF      CI        FOB
+                                         For M Type SEZ BE it should be CIF
+
+             Invoice Currency -          M Type SEZ BE – it should be INR only
+
+             Payment terms -             DP/DA Delivery against payment/
+             Acceptance
+                                                   FoC                  Free of charge
+                                                   LC                   Letter of credit
+                                                   OTH                  Others
+                      Valuation method
+                      applicable                              -         Rule 4 - Transaction Value
+                                                                        Rule 5 - Identical Goods
+                                                                        Rule 6 - Similar Goods
+                                                                        Rule 7 - Deductive Value
+                                                                        Rule 7A Computed Value
+                                                                        Rule 8 - Residual Method
+                                                                        Others
+                  Payment Terms                    -          LC                 Letter of Credit
+                                                              FC                 Free of Charge
+                                                              DP                 Document Presentation
+                                                              SD                 SITE DRAFT
+                                                              OTH                OTHERS
+
+                  Nature of Transaction                       S                    Sale
+                                                              C                    Consignment
+                                                              H                    Hire
+
+                                                                                                                   22
+
+BE Message Exchange
+                                                 Version 2.27
+
+                                                      F                Free of Cost
+                                                      O                Others
+                                                      R                Rent
+                                                      P                Replacement
+                                                      G                Gift
+                                                      M                Sample
+                SVB Load                     -        P                Provisional
+                                                      F                Final
+                Nature of discount -                  Enter description of discount.
+
+                Currency Code                -        Refer Currency Code Directory
+                                                      at Annexure C
+
+HSS load rate/ Amount                        -        If 'High sea sale flag' is declared as 'Y'
+                                                      HSS load rate or amount has to be specified in the table.
+
+             Third Party Country Code         -       The country code being entered needs to be a
+        FATF (Financial Action Task Force) country.
+
+SEZ Z type BE : if Clinet details to be declared, then declare supplier name and address in columns supplier name and
+supplier address1. Client details to be declared in Supplier address2 and Supplier address3.
+
+    NIC-ICES-SC-BE                     Version 1.12             Release Date : 10 July, 2014                      Page | 22   23
+
+BE Message Exchange
+                                                   Version 2.27
+
+                   Message ID                           CACHI01 (Part 13/24)
+                   Message Description                  Re-import
+                   From                                 Customs House Agent/ Importer
+                   To                                   Customs
+                   Segment Tag                          <TABLE>REIMPORT
+
+Sr. No. Field Description                     Field Type     Length   Final Supple/           Ex-Bond SEZ
+                                                                            18A-S              BE
+1.      Message type                          C                  1       F     S               F      F
+2.      Custom House Code                     C                  6       K     K               K      K
+3.      User Job No.                          N                  7       K     X               K      K
+4.      User Job Date                         Date                       K     X               K      K
+5.      BE Number                             N                  7       X     K               X      X
+6.      BE Date                               Date                       X     K               X      X
+7.      Invoice Serial Number                 N                  5       K     K               K      K
+8.      Item Sr. No. in invoice               N                  4       K     K               K      K
+9.      *Shipping Bill No.                    N                  7       M     M               M      M
+10.     *Shipping Bill Date                   Date                       M     M               M      M
+11.     *Port of Export                       C                  6       M     M               M      M
+12.     *Invoice No. (SB)                     N                  2       O     O               O      O
+13.     *Item No. (SB)                        N                  4       O     O               O      O
+14.     Notification No.                      C                  10      M     M               M      M
+15.     Notification Sr. No.                  C                  10      M     M               M      M
+16.     **Export freight                      N                  16,2    O     O               O      O
+17.     **Export Insurance                    N                  16,2    O     O               O      O
+18.     ***Customs duty                       N                  16,2    O     O               O      O
+19.     ***Excise duty                        N                  16,2    O     O               O      O
+
+          Entry in this table is mandatory, if 'Re-Import' is chosen as 'Y' in item detail entry.
+
+          *               Shipping Bill Information through which the goods were exported.
+
+          **              Actual freight and insurance paid during export has to be provided
+
+          ***             Duties equivalent to export incentives received needs to be provided
+
+                                                                                                            36
+
+BE Message Exchange
+                                                     Version 2.27
+
+                    Message ID                          CACHI01 (Part 14/24)
+                    Message Description                 Duty
+                    From                                Customs House Agent/ Importer
+                    To                                  Customs
+                    Segment Tag                         <TABLE>SBEDUTY
+
+Sr. No. Field Description                     Field Type      Length       Final Ex-Bond SEZ          18-S   18-D
+                                                                           BE
+1.     Message type                           C                   1         F     F      F            S      D
+2.     Custom House Code                      C                   6         K     K      K            K      K
+3.     User Job No.                           N                   7         K     K      K            X      X
+4.     User Job Date                          Date                          K     K      K            X      X
+5.     BE Number                              N                   7         X     X      X            K      K
+6.     BE Date                                Date                          X     X      X            K      K
+7.     Invoice Serial Number                  N                   5         K     K      K            K      K
+8.     Item Sr. No. in invoice                N                   4         K     K      K            K      K
+9.     Notification No.                       C                   10        M     M      M            M      M
+10.    Notification Sr. No.                   C                   10        M     M      M            M      M
+11.    Duty Type                              C                   1         M     M      M            M      M
+12.    Addl. Duty Flag                        C                   1         M     M      M            M      M
+13.    Exmp Notification No                   C                   10        O     O      O            O      O
+14.    Exmp Notification Sr. No.              C                   10        O     O      O            O      O
+15.    Customs Notn exempting                 C                   1         O     O      O            O      O
+       IGSTflag(G/C)
+16.    Item Slno@@                            C                   10       O         O         O      O      O
+17.    Supplier Slno@@                        C                   10       O         O         O      O      O
+18.    Nou@@                                  N                   16,6     O         O         O      O      O
+
+         Entry in this table is mandatory, if 'Other duties' is chosen as 'Y' in item detail entry.
+
+         Duty Type:
+
+         Duty type has to entered
+         For Excise Duty Type as ‘E’
+         For GST Duty Type as ‘G’
+         For Customs Duty Type as ‘C’
+
+         Addl. Duty Flag:
+         For Duty type ‘E’ :
+         It is to be provided as ‘X’ only since the duty is calculated as excise duty.
+         Presently it is used for notn. 190/78 (Duty type ‘E’ and addl. Duty flag ‘X’)
+         The duty is calculated as excise duty.
+         This table is modified for entering any new duty comes in future whether it is General exemption or levy.
+         In case of Levy, the addl. Duty flag should be entered as ‘L’.
+
+         For Duty Type ‘G’ (IGST):
+          The Addl. Duty flag for IGST is ‘I’
+          The Addl. Duty flag for State ComPensationcess is: ‘P’
+
+         For Duty Type ‘C’ (Customs)
+         The Addl. Duty flag for Customs Health Cess : ‘+’
+
+                                                                                                                     37
+
+BE Message Exchange
+                                              Version 2.27
+
+        The Addl. Duty flag for CAIDC : ‘A’
+
+        For Duty Type ‘E’ (Excise)
+        The Addl. Duty flag for EAIDC : ‘A’
+
+        For CVD Levy notn the impoter has to declare the following details.
+        Duty Type               : ‘C’
+        Addl. Duty Flag        :‘C’
+        Item Slno              : Item Slno of CVD Levy Notn
+        Supplier Slno          : Supplier Slno of CVD Levy Notn
+
+                                                                              38
+
+BE Message Exchange
+                                                      Version 2.27
