@@ -8,6 +8,7 @@ import type { EquityShareFacts, EquitySharesView } from "@/lib/accounting/earnin
 import { supabase } from "@/lib/supabase/client";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { LOCAL_ONLY_REASONS, closedAccountPath, closedAccountReason, isAlreadyOutside, type ClosedAccountReason } from "@/lib/auth/closedAccount";
+import { signupStartedHere } from "@/lib/auth/signupStash";
 import { withReference } from "@/lib/api/requestReference";
 import { doingOf, errorPageSentence, fetchPlain, LONG_REQUEST_BOUND_MS, REQUEST_BOUND_MS, jsonPlain, looksLikeMarkup, modelSentence, plainFailure, stillNoAnswerSentence, timedOutSentence, type UntypedJson } from "@/lib/api/failureSentence";
 import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
@@ -4580,7 +4581,7 @@ let endingSession = false;
  *  sign-in, and never twice. A hard navigation, so nothing the closed account loaded stays on screen. */
 async function endSessionBecause(reason: ClosedAccountReason): Promise<void> {
   if (endingSession || typeof window === "undefined") return;
-  if (isAlreadyOutside(window.location.pathname)) return;
+  if (isAlreadyOutside(window.location.pathname, signupStartedHere())) return;
   endingSession = true;
   try {
     // A person who signed out their OTHER sessions keeps the one that asked: this device ends itself and nothing else.

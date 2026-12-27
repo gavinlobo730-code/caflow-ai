@@ -65,6 +65,11 @@ test("the page path carries the reason, and the page and the sign-in are not sen
   assert.equal(isAlreadyOutside("/login/forgot-password"), true);
   assert.equal(isAlreadyOutside("/clients/abc/overview/"), false);
   assert.equal(isAlreadyOutside("/auth/reset-password"), false);
+  // Somebody who has left one practice may be joining another, or starting their own (POST-A-939).
+  assert.equal(isAlreadyOutside("/join/"), true);
+  assert.equal(isAlreadyOutside("/joined"), false);
+  assert.equal(isAlreadyOutside("/onboarding"), false);
+  assert.equal(isAlreadyOutside("/onboarding/", true), true);
 });
 
 test("the sign-out for 'signed out from another device' ends this device only, because the session that asked stays (POST-A-486)", async () => {

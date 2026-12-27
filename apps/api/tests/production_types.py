@@ -78,6 +78,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("client_payroll_settings", "pf_reduced_class"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
     ("client_payroll_settings", "pf_reduced_from"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
     ("client_payroll_settings", "pf_reduced_to"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
+    ("users", "former_auth_user_id"): "migration 941 (POST-A-939): the sign-in a removed person's row held until they joined another practice",
 }
 
 

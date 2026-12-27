@@ -59,9 +59,10 @@ def firm_people(current_user: dict = Depends(rbac("task", "read"))):
     else: the Team screen's own list, with addresses and states, stays `GET /api/identity/users` and a Manager's.
 
     Somebody switched off or removed from the team is in the list, marked, because their name is still on what they did; `can_be_given_work`
-    is the server's word for who a screen may offer."""
+    is the server's word for who a screen may offer. `auth_user_id` is the sign-in they worked here with, whether or not they have since joined
+    another practice with it (POST-A-939): it only names them on what they did."""
     return api_response(True, {"people": [
-        {"id": u.get("id"), "auth_user_id": u.get("auth_user_id"), "full_name": u.get("full_name") or u.get("email") or "",
+        {"id": u.get("id"), "auth_user_id": u.get("auth_user_id") or u.get("former_auth_user_id"), "full_name": u.get("full_name") or u.get("email") or "",
          "role": u.get("role"), "is_active": u.get("is_active") is not False, "removed": bool(u.get("deleted_at")),
          "can_be_given_work": u.get("is_active") is not False and not u.get("deleted_at") and u.get("role") != "Client"}
         for u in user_repo.find_all(firm_id=current_user.get("firm_id"), include_removed=True)]})

@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from middleware.public_rate_limit import public_limit
 from models.common import api_response
-from core.auth import get_current_user, get_jwt_user, refuse_a_member_whose_session_has_ended
+from core.auth import _user_lookup_cache, get_current_user, get_jwt_user, refuse_a_member_whose_session_has_ended
 from core.client_ip import client_ip
 from core.list_window import probe, split
 from core.permissions import rbac, Role, canonical_role, get_accessible_resources
@@ -26,7 +26,7 @@ from domain.firm.invite_token import is_stored_form, opens_a_sign_in
 from domain.identity import devices
 from domain.firm import team_removal
 from domain.firm.member_state import member_state
-from repositories.user_repository import user_repo
+from repositories.user_repository import INVITATION_IS_SHUT, SIGN_IN_IS_HELD, user_repo
 from repositories.login_events_repository import login_events_repo
 from services import login_devices_service, staff_invite_service, team_removal_service
 from services.audit_service import log_event
@@ -49,7 +49,8 @@ _INVALID_INVITE = "Invalid or expired invite."
 
 #: Why a sign-in that already belongs to a practice cannot accept another invitation (POST-A-445).
 ALREADY_A_MEMBER = (f"This sign-in already belongs to a member of a practice on {PRODUCT_NAME}, and one sign-in can "
-                    "belong to one practice. Ask the practice that invited you to send the invitation to another "
+                    "belong to one practice. If you have left that practice, ask it to remove you from its team and then "
+                    "open this link again. Otherwise ask the practice that invited you to send the invitation to another "
                     "email address.")
 
 
@@ -86,7 +87,8 @@ def _refuse_leaving_no_partner(member: dict, firm_id: str) -> None:
 
 
 #: Keys of a member row that name a session of the sign-in service: never sent to a screen (devices.present says the same of the lists).
-_SESSION_KEYS = ("other_sessions_kept_session_id", "other_sessions_revoked_at")
+#: `former_auth_user_id` is set only when somebody removed here joined another practice, which is not this practice's to know (POST-A-939).
+_SESSION_KEYS = ("other_sessions_kept_session_id", "other_sessions_revoked_at", "former_auth_user_id")
 
 
 def _without_session_keys(row):
@@ -293,12 +295,13 @@ def accept_invite(body: AcceptInviteBody, jwt_user: dict = Depends(get_jwt_user)
         # here means the wrong mailbox somehow held the link — refuse rather than
         # silently link the wrong identity.
         raise HTTPException(status_code=404, detail=_INVALID_INVITE)
-    if user_repo.find_linked_member(jwt_user["auth_user_id"]):
+    linked = user_repo.find_linked_member(jwt_user["auth_user_id"])
+    if linked and not linked.get("deleted_at"):
         # One sign-in, one practice: `core/auth` reads a sign-in's member row with `maybe_single`, so a second row
         # linked to the same sign-in would lock its owner out of both practices (POST-A-445).
         raise HTTPException(status_code=409, detail=ALREADY_A_MEMBER)
 
-    updated = user_repo.update(invite["id"], {
+    updated = _join_with_a_sign_in_they_left(jwt_user["auth_user_id"], invite) if linked else user_repo.update(invite["id"], {
         "auth_user_id": jwt_user["auth_user_id"],
         "status": "active",
         "invite_token": None,
@@ -309,6 +312,23 @@ def accept_invite(body: AcceptInviteBody, jwt_user: dict = Depends(get_jwt_user)
     return api_response(True, {
         "firm_id": invite["firm_id"], "role": invite["role"], "full_name": invite.get("full_name"),
     } if updated else None)
+
+
+def _join_with_a_sign_in_they_left(auth_user_id: str, invite: dict) -> dict:
+    """The person was REMOVED from another practice, whose row keeps their name on what they did (POST-A-939): their sign-in moves to this
+    invitation, in one database transaction. Someone only switched off is still that practice's member and is refused above."""
+    try:
+        user_repo.move_a_removed_members_sign_in(auth_user_id, invite_id=str(invite["id"]), firm_id=str(invite["firm_id"]))
+    except Exception as exc:
+        code = error_code(exc)
+        if code == SIGN_IN_IS_HELD:               # brought back by the practice they left between the read and this
+            raise HTTPException(status_code=409, detail=ALREADY_A_MEMBER) from exc
+        if code == INVITATION_IS_SHUT:
+            raise HTTPException(status_code=404, detail=_INVALID_INVITE) from exc
+        raise
+    # What the sign-in was refused for a moment ago ("Account disabled") must not answer the next request.
+    _user_lookup_cache.pop(auth_user_id, None)
+    return invite
 
 
 @router.patch("/users/{user_id}/role")
@@ -357,7 +377,12 @@ def before_removal(user_id: str, current_user: dict = Depends(rbac("team", "writ
     member = _get_member(user_id, firm_id)
     refused = _why_not_removable(member, current_user)
     left = team_removal_service.still_with(firm_id, member)
-    return api_response(True, {"id": user_id, "has_signed_in": bool(member.get("auth_user_id")), "refused": refused, **left})
+    return api_response(True, {"id": user_id, "has_signed_in": _has_ever_signed_in(member), "refused": refused, **left})
+
+
+def _has_ever_signed_in(member: dict) -> bool:
+    """Whether they joined here once: a sign-in linked now, or one that has since moved to another practice (POST-A-939)."""
+    return bool(member.get("auth_user_id") or member.get("former_auth_user_id"))
 
 
 def _why_not_removable(member: dict, current_user: dict) -> Optional[str]:
@@ -388,7 +413,7 @@ def remove_from_team(user_id: str, current_user: dict = Depends(rbac("team", "wr
     refused = _why_not_removable(member, current_user)
     if refused:
         raise HTTPException(409, refused)
-    deleted = None if member.get("auth_user_id") else _delete_one_who_never_joined(user_id, firm_id)
+    deleted = None if _has_ever_signed_in(member) else _delete_one_who_never_joined(user_id, firm_id)
     if not deleted:
         if not team_removal_service.remove(firm_id, member):
             raise HTTPException(404, "User not found in firm")

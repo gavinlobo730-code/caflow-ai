@@ -14,8 +14,10 @@
  *   2. Signed out, the page WAITS FOR A PRESS before it signs anybody in. A mail scanner that opens links and runs
  *      their scripts would otherwise sign in, accept and use the invitation up before its owner saw it. The press asks
  *      the server for a sign-in for the invitation's OWN address (`POST /api/identity/accept-invite/session`, opened
- *      only for a live invitation the server mailed, and never for an address that already has a sign-in: that person
- *      is told to sign in as usual and open the link again), redeems it with `verifyOtp`, and accepts.
+ *      only for a live invitation the server mailed, and never for an address that already has a sign-in), redeems it
+ *      with `verifyOtp`, and accepts. Somebody whose address already has a sign-in is asked for its password HERE
+ *      (POST-A-939): one who has left another practice is signed out again by every other page, which can only tell
+ *      them that their access there has ended, so "sign in first, then open the link again" was a door that never opened.
  *   3. If the browser is signed in as somebody else, it says so (learning the invited address without opening a
  *      sign-in, so merely looking creates nothing at Supabase) and asks before signing them out; it never swaps one
  *      person's session for another's silently, and it opens the sign-in only after the sign-out. (The owner, inviting himself on the live site, opened the link in
@@ -46,6 +48,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { FrontDoor } from "@/components/FrontDoor";
+import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { PasswordRules } from "@/components/auth/PasswordRules";
@@ -55,7 +58,7 @@ import { isSamePasswordError } from "@/lib/auth/reauth";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
 import { PRODUCT_NAME } from "@/lib/brand";
 
-type Status = "checking" | "ready" | "other_account" | "done" | "error";
+type Status = "checking" | "ready" | "other_account" | "existing_sign_in" | "done" | "error";
 
 /** A sign-in the server opened for the invitation's own address. */
 interface OpenedSignIn {
@@ -69,6 +72,7 @@ type Outcome =
   | { kind: "done"; role?: string; full_name?: string; alreadyJoined?: boolean }
   | { kind: "ready" }
   | { kind: "other_account"; signedInAs: string; invitedAs: string }
+  | { kind: "existing_sign_in"; invitedAs: string; problem?: string }
   | { kind: "error"; message: string };
 
 /** An older invitation's link brings its session in the URL's fragment, a moment after load: wait this long for it. */
@@ -77,6 +81,9 @@ const OLDER_LINK_WAIT_MS = 750;
 
 /** The server's one refusal for an invitation that cannot be accepted (routers/identity._live_invitation). */
 const REFUSED = /Invalid or expired invite/;
+
+/** The server's answer when the invitation's own address already has a sign-in (services/staff_invite_service.EXISTING_ACCOUNT). */
+const HAS_A_SIGN_IN = /^This email address already has a .* sign-in\b/;
 
 const CANNOT_BE_USED =
   "This invitation can no longer be used. It may have expired, been replaced by a newer one, been withdrawn, or " +
@@ -156,6 +163,13 @@ async function joinSignedOut(token: string): Promise<Outcome> {
     await signInWith(await openSignIn(token));
     return await accept(token);
   } catch (e) {
+    if (!HAS_A_SIGN_IN.test(e instanceof Error ? e.message : "")) return { kind: "error", message: sentenceFor(e) };
+  }
+  try {
+    const res = await api.identity.inviteAddress(token);
+    if (!res.success || !res.data) throw new Error(res.error ?? "Invalid or expired invite.");
+    return { kind: "existing_sign_in", invitedAs: res.data.email };
+  } catch (e) {
     return { kind: "error", message: sentenceFor(e) };
   }
 }
@@ -163,7 +177,7 @@ async function joinSignedOut(token: string): Promise<Outcome> {
 export default function JoinPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { signOut, refreshUserContext, user } = useAuth();
+  const { signIn, signOut, refreshUserContext, user } = useAuth();
 
   const token = searchParams.get("token") ?? "";
 
@@ -186,6 +200,10 @@ export default function JoinPage() {
       setSignedInAs(outcome.signedInAs);
       setInvitedAs(outcome.invitedAs);
       setStatus("other_account");
+    } else if (outcome.kind === "existing_sign_in") {
+      setInvitedAs(outcome.invitedAs);
+      setErrorMsg(outcome.problem ?? null);
+      setStatus("existing_sign_in");
     } else {
       setErrorMsg(outcome.message);
       setStatus("error");
@@ -237,6 +255,25 @@ export default function JoinPage() {
         return { kind: "error", message: sentenceFor(e) };
       }
       return joinSignedOut(token);
+    });
+  }
+
+  // The invited address's own password, typed here and used once. A wrong one keeps the box and says so.
+  const [ownPassword, setOwnPassword] = useState("");
+  function signInAndJoin(address: string) {
+    return run(async (): Promise<Outcome> => {
+      const { error } = await signIn(address, ownPassword);
+      if (error) return { kind: "existing_sign_in", invitedAs: address, problem: error };
+      setOwnPassword("");
+      try {
+        const joined = await accept(token);
+        // They have just typed the password they have, so the page does not ask for one.
+        const id = (await getSupabaseClient().auth.getSession()).data?.session?.user?.id;
+        if (id) onboardingProgress.markPasswordSet(id);
+        return joined;
+      } catch (e) {
+        return { kind: "error", message: sentenceFor(e) };
+      }
     });
   }
 
@@ -300,7 +337,7 @@ export default function JoinPage() {
             <h2 className="text-lg font-semibold text-ps-ink">You have been invited to join a practice</h2>
             <p className="text-sm text-ps-label">
               Press the button to sign in as the invited email address and join. If that address already has a
-              {PRODUCT_NAME} sign-in, sign in with it first and then open this link again.
+              {PRODUCT_NAME} sign-in, you will be asked for its password.
             </p>
             <Button
               variant="plain"
@@ -339,6 +376,31 @@ export default function JoinPage() {
               Stay signed in as {signedInAs}
             </button>
           </div>
+        )}
+
+        {status === "existing_sign_in" && invitedAs && (
+          <form data-join-existing="" className="space-y-4" onSubmit={(e) => { e.preventDefault(); void signInAndJoin(invitedAs); }}>
+            <h2 className="text-lg font-semibold text-ps-ink">Sign in to join</h2>
+            <p className="text-sm text-ps-label">
+              <strong>{invitedAs}</strong> already has a {PRODUCT_NAME} sign-in. Type its password to join the practice that invited you.
+            </p>
+            <PasswordField
+              label="password" ariaLabel={`Password for ${invitedAs}`} autoComplete="current-password" value={ownPassword} onChange={setOwnPassword}
+              placeholder="Your password"
+              inputClassName="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+            />
+            {errorMsg && <p role="alert" className="text-xs text-state-problem">{errorMsg}</p>}
+            <Button
+              variant="plain" size="none" type="submit" disabled={busy || !ownPassword}
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
+            >
+              {busy ? "Signing you in…" : "Sign in and join"}
+            </Button>
+            <p className="text-xs text-ps-hint">
+              Never set one, or forgotten it? <Link href="/login/forgot-password" className="text-brand underline">Set a new password</Link>, then
+              open this invitation&apos;s link again.
+            </p>
+          </form>
         )}
 
         {status === "done" && (
