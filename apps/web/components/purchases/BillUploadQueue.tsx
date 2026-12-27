@@ -3,14 +3,16 @@
 /**
  * Upload a batch of supplier bills (POST-B-083): each file is read in the background and becomes a DRAFT bill for a person to
  * check and receive. Nothing here posts. The server holds every rule (how many files, which kinds, what a near duplicate is);
- * this screen sends the files, lists what became of each, and offers the two things a person can do: pick the supplier for a
- * bill no vendor matched, and read again a file that failed or that the server stopped reading.
+ * this screen sends the files, lists what became of each, and offers the things a person can do: pick the supplier for a bill
+ * no vendor matched, say whether a bill that looks already entered is another one or the same, and read again a file that failed
+ * or that the server stopped reading.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Upload } from "lucide-react";
-import { api, type BillUploadItem, type Vendor } from "@/lib/api";
-import { arrayOrEmpty } from "@/lib/api/shape";
+import { api, type BillUploadItem, type BillUploadWaiting, type Vendor } from "@/lib/api";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
+import { uploadedBillWords, waitingWords } from "@/lib/purchases/billUploads";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
@@ -23,20 +25,14 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 /** The kinds of file a supplier's bill arrives as; the server checks each file's own bytes. */
 const BILL_FILE_TYPES = ".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.tif,.tiff";
 
-const STATUS_WORDS: Record<BillUploadItem["status"], string> = {
-  waiting: "Waiting to be read",
-  reading: "Being read",
-  drafted: "Draft bill made",
-  needs_vendor: "Pick the supplier",
-  failed: "Not read",
-};
-
 const STATUS_CLASS: Record<BillUploadItem["status"], string> = {
   waiting: "bg-ps-muted text-ps-label",
   reading: "bg-ps-muted text-ps-label",
   drafted: "bg-state-ready-surface text-state-ready",
   needs_vendor: "bg-state-attention-surface text-state-attention",
   failed: "bg-state-problem-surface text-state-problem",
+  looks_entered: "bg-state-attention-surface text-state-attention",
+  set_aside: "bg-ps-muted text-ps-label",
 };
 
 function confidenceWords(item: BillUploadItem): string | null {
@@ -46,6 +42,7 @@ function confidenceWords(item: BillUploadItem): string | null {
 
 export function BillUploadQueue({ clientId }: { clientId: string }) {
   const [items, setItems] = useState<BillUploadItem[]>([]);
+  const [waiting, setWaiting] = useState<BillUploadWaiting | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -60,6 +57,7 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
       const res = await api.billUploads.list(clientId);
       if (res && res.success === false) throw new Error(res.error || "The uploaded bills could not be read.");
       setItems(arrayOrEmpty<BillUploadItem>(res?.data?.items));
+      setWaiting(objectOrNull<BillUploadWaiting>(res?.data?.waiting));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The uploaded bills could not be read.");
@@ -119,6 +117,17 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
     }
   };
 
+  const answer = async (item: BillUploadItem, send: (id: string) => ReturnType<typeof api.billUploads.sameBill>) => {
+    setError(null);
+    try {
+      const res = await send(item.id);
+      if (res && res.success === false) throw new Error(res.error || "The answer was not saved.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The answer was not saved.");
+    }
+  };
+
   const readAgain = async (item: BillUploadItem) => {
     setError(null);
     try {
@@ -154,7 +163,10 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
 
       <div className="rounded-xl border border-ps-border bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-ps-border px-4 py-2">
-          <p className="text-xs font-semibold text-ps-label">Uploaded bills{busy ? " — reading…" : ""}</p>
+          <div>
+            <p className="text-xs font-semibold text-ps-label">Uploaded bills{busy ? " — reading…" : ""}</p>
+            {waitingWords(waiting).length > 0 && <p className="mt-0.5 text-xs text-ps-body" data-bills-waiting="">Waiting for you: {waitingWords(waiting).join(", ")}.</p>}
+          </div>
           <Button variant="ghost" size="sm" onClick={() => load()} className="gap-1"><RefreshCw size={12} /> Refresh</Button>
         </div>
         {loading ? (
@@ -169,7 +181,7 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
                   <p className="break-words text-sm font-medium text-ps-ink">{item.file_name}</p>
                   <p className="text-3xs text-ps-hint">Uploaded {formatDateTime(item.created_at)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-3xs font-semibold ${STATUS_CLASS[item.status]}`}>{STATUS_WORDS[item.status]}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-3xs font-semibold ${STATUS_CLASS[item.status]}`}>{uploadedBillWords(item)}</span>
                     {confidenceWords(item) && <span className="text-3xs text-ps-label">{confidenceWords(item)}</span>}
                   </div>
                   {item.error && <p className="mt-1 text-xs text-state-problem">{item.error}</p>}
@@ -179,7 +191,7 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
                   {item.status === "drafted" && item.bill_id && (
                     <Link href={`?tab=bills&doc=${encodeURIComponent(item.bill_id)}`}
                       className="rounded-lg border border-ps-border bg-white px-3 py-1.5 text-xs text-link hover:bg-ps-bg">
-                      Open the draft
+                      {item.bill_status && item.bill_status !== "draft" ? "Open the bill" : "Open the draft"}
                     </Link>
                   )}
                   {item.status === "needs_vendor" && (
@@ -189,6 +201,16 @@ export function BillUploadQueue({ clientId }: { clientId: string }) {
                         onChange={(id) => setPicked((p) => ({ ...p, [item.id]: id }))} className="min-w-[12rem]" />
                       <Button size="sm" variant="outline" onClick={() => pickVendor(item)}>Make the draft</Button>
                     </>
+                  )}
+                  {(item.status === "looks_entered" || item.status === "set_aside") && (
+                    <Button size="sm" variant="outline" aria-label={`${item.file_name} is a different bill`} onClick={() => answer(item, api.billUploads.differentBill)}>
+                      It is a different bill
+                    </Button>
+                  )}
+                  {item.status === "looks_entered" && (
+                    <Button size="sm" variant="outline" aria-label={`${item.file_name} is the same bill`} onClick={() => answer(item, api.billUploads.sameBill)}>
+                      It is the same bill
+                    </Button>
                   )}
                   {item.may_read_again && (
                     <Button size="sm" variant="outline" onClick={() => readAgain(item)}>Read again</Button>

@@ -766,6 +766,8 @@ def start_scheduler() -> None:
     # A books export asked for in the background (POST-A-205): the request starts its own builder, and this tick builds what a
     # restart left queued, marks a job a vanished server left running as failed, and removes files whose seven days are up.
     _scheduler.add_job(tick_data_exports, CronTrigger(minute="*"), id="data_exports", max_instances=1, coalesce=True)
+    # Uploaded bills whose reading a restart stopped are taken up again, once each (POST-B-083). A no-op when none is waiting.
+    _scheduler.add_job(tick_bill_uploads, CronTrigger(minute="*/5"), id="bill_uploads", max_instances=1, coalesce=True)
     _scheduler.start()
     logger.info("Background scheduler started (daily automation at 06:00 IST; "
                 "workflow schedule tick and mail outbox drain every minute)")
@@ -788,6 +790,15 @@ def tick_data_exports() -> None:
         data_export_job.tick()
     except Exception as e:  # pragma: no cover - defensive
         logger.error(f"Data export tick failed: {e}", exc_info=True)
+
+
+def tick_bill_uploads() -> None:
+    """Every five minutes: read the uploaded bills a restart left unread. Never raises."""
+    try:
+        from jobs import bill_upload_job
+        bill_upload_job.tick()
+    except Exception as e:  # pragma: no cover - defensive
+        logger.error(f"Bill upload tick failed: {e}", exc_info=True)
 
 
 def stop_scheduler() -> None:

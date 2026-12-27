@@ -67,7 +67,8 @@ def list_uploads(
     """The client's most recent uploaded bills and what became of each."""
     from services import bill_upload_service as svc
     assert_client_access(current_user, client_id)
-    return api_response(True, {"items": svc.list_items(current_user["firm_id"], client_id)})
+    firm_id = current_user["firm_id"]
+    return api_response(True, {"items": svc.list_items(firm_id, client_id), "waiting": svc.waiting_counts(firm_id, client_id)})
 
 
 def _item_for(current_user: dict, item_id: str) -> dict:
@@ -90,10 +91,34 @@ def pick_vendor(item_id: str, body: PickVendorIn, current_user: dict = Depends(r
     from services import bill_upload_service as svc
     item = _item_for(current_user, item_id)
     assert_client_access(current_user, item.get("client_id"), detail="Uploaded bill not found")
-    if item.get("status") != "needs_vendor":
+    if item.get("status") != "needs_vendor" or not svc.claim(item):
         raise HTTPException(status_code=409, detail="This bill is not waiting for a supplier.")
     row = svc.pick_vendor(current_user, item, body.vendor_id)
     return api_response(True, row)
+
+
+@router.post("/{item_id}/different-bill")
+@audited("bill_upload", "different_bill", id_in=("id",))
+def different_bill(item_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
+    """A person says a bill that looks already entered is another one: make its draft. A file set aside can be taken up this way too."""
+    from services import bill_upload_service as svc
+    item = _item_for(current_user, item_id)
+    assert_client_access(current_user, item.get("client_id"), detail="Uploaded bill not found")
+    if item.get("status") not in ("looks_entered", "set_aside") or not svc.claim(item):
+        raise HTTPException(status_code=409, detail="This bill is not waiting for that answer.")
+    return api_response(True, svc.it_is_different(current_user, item))
+
+
+@router.post("/{item_id}/same-bill")
+@audited("bill_upload", "same_bill", id_in=("id",))
+def same_bill(item_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
+    """A person says it is the bill already entered: no draft is made, and the file and its reading are kept."""
+    from services import bill_upload_service as svc
+    item = _item_for(current_user, item_id)
+    assert_client_access(current_user, item.get("client_id"), detail="Uploaded bill not found")
+    if item.get("status") != "looks_entered" or not svc.claim(item, to="set_aside"):
+        raise HTTPException(status_code=409, detail="This bill is not waiting for that answer.")
+    return api_response(True, svc.get_item(current_user["firm_id"], item_id) or item)
 
 
 @router.post("/{item_id}/read-again")
@@ -108,7 +133,7 @@ def read_again(
     from services import bill_upload_service as svc
     item = _item_for(current_user, item_id)
     assert_client_access(current_user, item.get("client_id"), detail="Uploaded bill not found")
-    if not svc.may_read_again(item):
+    if not svc.may_read_again(item, batch=svc.batch_of(item)) or not svc.claim(item):
         raise HTTPException(status_code=409, detail="This bill is still being read or has been read.")
     background.add_task(svc.read_one, current_user, item)
-    return api_response(True, {**item, "status": "waiting"})
+    return api_response(True, {**item, "status": "reading", "error": None})
