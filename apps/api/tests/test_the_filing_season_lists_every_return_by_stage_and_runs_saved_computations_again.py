@@ -7,7 +7,8 @@ WHAT WAS MISSING
 WHAT THIS HOLDS
     * the list gives each in-scope client one row with a stage read from the records (not started, computed, then the return's own
       status), the counts for the whole year and a window of rows; a client outside the caller's scope is absent from both;
-    * documents received is NOT a stage and the answer says so; whether a filed return was verified is not one either, and is on its row;
+    * whether the client's papers are in hand is NOT a stage: it is a person's word on the client's row, absent until said, taken back the
+      same way; whether a filed return was verified is not one either, and is on its row;
     * 300 clients are listed in one read and a 100-client batch runs in one request; 101 is refused in a sentence;
     * the bulk run takes only RECORDED inputs: a client with no saved computation, or one saved before inputs were kept, is answered in
       words and nothing is computed or saved for it; the engine's refusal is passed on; a client outside scope is not run;
@@ -77,10 +78,40 @@ def test_a_stage_is_read_from_the_records():
     assert rule.stage_of({"status": "something new"}, None) == "draft"     # an unknown status is not drawn as filed
 
 
-def test_the_answer_says_what_the_records_cannot(world):
+def test_papers_in_hand_are_a_persons_word_and_not_a_stage(world, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(svc, "privileged_for", lambda db: db)
+    said = []
+    monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: said.append(k))
+    a, b, c = (_client(world, i) for i in range(3))
+    _filing(world, c, "filed")
+    before = svc.season(world, PARTNER, FY)
+    assert [r["papers"] for r in before["rows"]] == [None] * 3 and before["papers_not_in_hand"] == 2      # the filed one waits for nothing
+    assert "e_verified" not in before["counts"] and "papers" not in before["counts"]
+
+    day = date(2026, 6, 10)
+    assert svc.record_papers(world, PARTNER, a, FY, day, "  Form 16   came late ") == {"received_on": "2026-06-10", "note": "Form 16 came late"}
+    assert svc.record_papers(world, PARTNER, a, FY, day, "Form 16 came late") and len(said) == 1           # saying it again changes nothing
     got = svc.season(world, PARTNER, FY)
-    assert got["not_tracked"] and any("documents" in t for t in got["not_tracked"])
-    assert "e_verified" not in got["counts"] and "documents_received" not in got["counts"]
+    assert {r["client_id"]: r["papers"] for r in got["rows"]}[a] == {"received_on": "2026-06-10", "note": "Form 16 came late"}
+    assert got["counts"] == before["counts"] and got["papers_not_in_hand"] == 1
+    assert [r["client_id"] for r in svc.season(world, PARTNER, FY, papers="waiting")["rows"]] == [b]
+    assert svc.season(world, PARTNER, "2024-25")["papers_not_in_hand"] == 3                                 # another year is another answer
+
+    assert svc.record_papers(world, PARTNER, a, FY, None, None) is None
+    assert svc.season(world, PARTNER, FY)["papers_not_in_hand"] == 2 and len(said) == 2
+    assert not world.table("itr_papers_received").select("*").execute().data
+
+
+def test_papers_cannot_come_in_tomorrow(world, monkeypatch):
+    from datetime import timedelta
+
+    from core.ist_clock import ist_today
+    monkeypatch.setattr(svc, "privileged_for", lambda db: db)
+    with pytest.raises(ValidationError) as refused:
+        svc.record_papers(world, PARTNER, _client(world, 1), FY, ist_today() + timedelta(days=1), None)
+    assert "later than today" in refused.value.message
+    assert rule.papers_problem(ist_today(), "x" * 501, ist_today()) and rule.papers_problem(ist_today(), "x" * 500, ist_today()) is None
 
 
 # ── the list ─────────────────────────────────────────────────────────────────

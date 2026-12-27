@@ -7,9 +7,10 @@ IT Act 1961 — Sections 139, 140, 40A(3), 43B, 72, 74, 80C–80JJAA.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.exceptions import _sqlstate, unhandled_failure
@@ -428,18 +429,41 @@ class SeasonComputeRequest(BaseModel):
 def filing_season(
     financial_year: Annotated[FYLabel, Query(...)],
     stage: Optional[str] = Query(None, description="Only the clients at this stage"),
+    papers: Optional[Literal["waiting"]] = Query(None, description="Only the clients whose papers nobody has said are in hand"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """Every client of the caller's own book with the stage of their return for the year (POST-A-068): not started, computed, and the
-    return's own status up to filed. The counts are the whole year's; the rows are a window. Documents received and e-verification are
-    NOT stages (nothing records them) and the answer says so. Read-only."""
+    return's own status up to filed. The counts are the whole year's; the rows are a window. Whether the client's papers are in hand and
+    whether a filed return is verified are said beside the stage. Read-only."""
     from services import filing_season_service
     from core.exceptions import ValidationError
     try:
         return api_response(True, filing_season_service.season(
-            db_provider.service_db(), current_user, financial_year, stage=stage, limit=limit, offset=offset))
+            db_provider.service_db(), current_user, financial_year, stage=stage, papers=papers, limit=limit, offset=offset))
+    except ValidationError as refusal:
+        raise HTTPException(422, detail=refusal.message) from None
+
+
+class SeasonPapersIn(BaseModel):
+    client_id: str
+    financial_year: FYLabel
+    #: The Indian day everything needed for the return was in hand. Null takes the statement back.
+    received_on: Optional[date] = None
+    note: Optional[str] = Field(default=None, max_length=1000)
+
+
+@router.put("/season/papers")
+def filing_season_papers(req: SeasonPapersIn, current_user: dict = Depends(rbac("income_tax", "write"))):
+    """Say the day a client's papers for the year were all in hand, or take it back (POST-A-068, migration 929). It moves no return."""
+    from core.exceptions import ValidationError
+    from services import filing_season_service
+    assert_client_access(current_user, req.client_id)
+    try:
+        return api_response(True, {"client_id": req.client_id, "papers": filing_season_service.record_papers(
+            db_provider.service_db_or_503("This needs the live books, which could not be reached just now."), current_user, req.client_id, req.financial_year,
+            req.received_on, req.note)})
     except ValidationError as refusal:
         raise HTTPException(422, detail=refusal.message) from None
 
@@ -478,6 +502,28 @@ def list_snapshots(
     # of the computation a return is built on) does not compare the stored status text itself (POST-A-073).
     return api_response(True, [{**s, "is_reviewed": s.get("status") == "reviewed"}
                                for s in _list(current_user["firm_id"], client_id, financial_year)])
+
+
+@router.get("/snapshots/{snapshot_id}/sheet")
+def computation_sheet(
+    snapshot_id: str,
+    format: Literal["pdf", "xlsx"] = Query("pdf"),
+    current_user: dict = Depends(rbac("income_tax", "read")),
+):
+    """One saved computation as the sheet a client approves, a PDF or a spreadsheet (POST-A-068). It is drawn from what was saved and computes nothing.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. A working for the client's approval; it files nothing.
+    """
+    from domain.reporting import computation_sheet as sheet
+    from domain.reporting.export_document import ExportRefused
+    from services import report_export_service as exports
+    saved = _assert_snapshot_scope(current_user, snapshot_id)
+    db = db_provider.request_db_or_503("Exports are built from the live books and are unavailable without the database.")
+    try:
+        out = exports.export_built(sheet.document(saved), format, db=db, firm_id=current_user["firm_id"], client_id=saved["client_id"])
+    except ExportRefused as refusal:
+        raise HTTPException(status_code=422, detail=str(refusal)) from refusal
+    return Response(content=out.content, media_type=out.media_type, headers={"Content-Disposition": f'attachment; filename="{out.filename}"'})
 
 
 @router.post("/snapshots/{snapshot_id}/review")

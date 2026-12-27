@@ -858,6 +858,9 @@ export default function IncomeTaxPage() {
       >
         {/* Sub-navigation */}
         <div className="flex gap-2 mt-3 max-md:flex-wrap">
+          <a href="/income-tax/season" className="text-xs font-medium text-ps-label hover:text-ps-body border border-ps-border px-2.5 py-1 rounded-lg hover:bg-ps-bg transition-colors">
+            Filing season
+          </a>
           <a href="/income-tax/capital-gains" className="text-xs font-medium text-brand hover:text-brand-dark border border-brand-light bg-brand-surface px-2.5 py-1 rounded-lg hover:bg-brand-light transition-colors">
             Capital Gains Calculator
           </a>

@@ -180,5 +180,5 @@ def test_a_calendar_that_cannot_be_written_does_not_undo_the_filing(monkeypatch)
 
 # ── the season's list ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-def test_the_season_no_longer_says_nothing_records_it():
-    assert not any("verified" in line for line in filing_season.NOT_TRACKED)
+def test_a_verification_is_not_a_stage():
+    assert "filed" in filing_season.STAGE_LABELS and not any("verif" in stage for stage in filing_season.STAGE_LABELS)

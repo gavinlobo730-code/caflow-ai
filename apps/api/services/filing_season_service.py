@@ -3,8 +3,8 @@ computations that can be run again.
 
 THE LIST reads three firm-scoped, paged sets (the firm's live clients, its return records for the year, its saved computations for the
 year, the last without their bodies), narrows them to the caller's clients, and hands them to `domain/income_tax/filing_season`, which
-names the stage. It never claims a step the records cannot answer (documents received: `NOT_TRACKED`). A filed return says whether its
-verification is recorded and how many days are left (`domain/income_tax/return_verification`, POST-A-908).
+names the stage. Beside it each client says the day their papers were all in hand, once a person has said so (`itr_papers_received`,
+migration 929), and the list can be asked for the clients nobody has said that of. A filed return says whether its verification is recorded and how many days are left (`domain/income_tax/return_verification`, POST-A-908).
 
 THE BULK RUN computes only what the engine can compute from RECORDED inputs. A computation's inputs (salary, deductions, regime, the CA's
 choices) are typed by the CA on the client's computation screen and are not held anywhere else: the books give no salary and no
@@ -19,12 +19,14 @@ own refusal, a brought-forward loss record that is gone, a client outside the ca
 from __future__ import annotations
 
 import logging
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException
 
 from core.authz import effective_client_ids, filter_by_client
 from core.db_paging import fetch_all, fetch_all_in
+from core.db_provider import privileged_for
 from core.exceptions import ValidationError
 from core.observability import capture_soft_failure
 from core.ist_clock import ist_today
@@ -35,6 +37,8 @@ _logger = logging.getLogger("caflow.itr.season")
 #: Rows a screen asks for at once. The counts are always the whole year's.
 DEFAULT_PAGE = 100
 MAX_PAGE = 500
+#: The filter that asks for the clients whose papers nobody has said are in hand.
+PAPERS_WAITING = "waiting"
 
 
 def _clients(db, firm_id: str) -> list[dict]:
@@ -43,7 +47,44 @@ def _clients(db, firm_id: str) -> list[dict]:
                      .neq("status", "archived"), label="filing_season.clients")
 
 
-def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] = None,
+def _papers(db, firm_id: str, financial_year: str) -> dict[str, dict]:
+    """{client id: the day their papers for the year were in hand, and a note} for every client somebody has said it of."""
+    rows = fetch_all(lambda: privileged_for(db).table("itr_papers_received").select("id, client_id, received_on, note")
+                     .eq("firm_id", firm_id).eq("financial_year", financial_year), label="filing_season.papers")
+    return {str(r["client_id"]): {"received_on": r["received_on"], "note": r.get("note")} for r in rows}
+
+
+def record_papers(db, current_user: dict, client_id: str, financial_year: str, received_on: Optional[date], note: Optional[str]) -> Optional[dict]:
+    """Say the day a client's papers for the year were all in hand, or take it back (`received_on` None). Moves no return."""
+    from services.audit_service import log_event
+    firm_id, words = current_user["firm_id"], " ".join((note or "").split()) or None
+    problem = rule.papers_problem(received_on, words, ist_today()) if received_on else None
+    if problem:
+        raise ValidationError("received_on", problem)
+    table = privileged_for(db)
+    was = _papers_of(table, firm_id, client_id, financial_year)
+    if received_on is None:
+        table.table("itr_papers_received").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", financial_year).execute()
+        now = None
+    else:
+        table.table("itr_papers_received").upsert({
+            "firm_id": firm_id, "client_id": client_id, "financial_year": financial_year, "received_on": received_on.isoformat(), "note": words,
+            "recorded_by": current_user.get("id"), "updated_at": datetime.now(timezone.utc).isoformat()},
+            on_conflict="firm_id,client_id,financial_year").execute()
+        now = {"received_on": received_on.isoformat(), "note": words}
+    if was != now:
+        log_event(firm_id, "itr_papers", client_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+                  old_data={"financial_year": financial_year, "papers": was}, new_data={"financial_year": financial_year, "papers": now})
+    return now
+
+
+def _papers_of(db, firm_id: str, client_id: str, financial_year: str) -> Optional[dict]:
+    row = (db.table("itr_papers_received").select("received_on, note").eq("firm_id", firm_id).eq("client_id", client_id)
+           .eq("financial_year", financial_year).maybe_single().execute())
+    return row.data if row and row.data else None
+
+
+def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] = None, papers: Optional[str] = None,
            limit: int = DEFAULT_PAGE, offset: int = 0) -> dict:
     """Every in-scope client's return for `financial_year`, one row each, with the counts by stage for the whole set."""
     firm_id = current_user["firm_id"]
@@ -57,6 +98,7 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
     snaps = fetch_all(lambda: db.table("tax_computation_snapshots")
                       .select("id, client_id, version, status, regime, net_payable_paise, is_refund, created_at")
                       .eq("firm_id", firm_id).eq("financial_year", financial_year), label="filing_season.snapshots")
+    in_hand = _papers(db, firm_id, financial_year)
     latest_filing = rule.latest_by_client(filings, "created_at")
     latest_snap = rule.latest_by_client(snaps, "version")
 
@@ -74,11 +116,13 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
             "stage": st, "stage_label": rule.STAGE_LABELS[st],
             "itr_form": (f or {}).get("itr_form"), "filing_status": (f or {}).get("status"),
             "acknowledgement_number": (f or {}).get("acknowledgement_number"), "filing_date": (f or {}).get("filing_date"),
-            "verification": verification,
-            "computation_version": (s or {}).get("version"), "computation_status": (s or {}).get("status"),
+            "verification": verification, "papers": in_hand.get(cid),
+            "computation_id": (s or {}).get("id"), "computation_version": (s or {}).get("version"), "computation_status": (s or {}).get("status"),
             "net_payable_paise": (s or {}).get("net_payable_paise"), "is_refund": (s or {}).get("is_refund"),
         })
-    shown = [r for r in rows if stage is None or r["stage"] == stage]
+    # A return already filed is not waiting for papers, whatever was or was not said of them.
+    wanting = [r for r in rows if r["papers"] is None and r["stage"] != "filed"]
+    shown = [r for r in (wanting if papers == PAPERS_WAITING else rows) if stage is None or r["stage"] == stage]
     limit = max(1, min(int(limit), MAX_PAGE))
     return {
         "financial_year": financial_year,
@@ -89,7 +133,7 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
         "limit": limit, "offset": max(0, int(offset)),
         "rows": shown[max(0, int(offset)):max(0, int(offset)) + limit],
         "filed_without_a_verification": waiting,
-        "not_tracked": list(rule.NOT_TRACKED),
+        "papers_not_in_hand": len(wanting),
         "max_bulk_clients": rule.MAX_BULK_CLIENTS,
     }
 

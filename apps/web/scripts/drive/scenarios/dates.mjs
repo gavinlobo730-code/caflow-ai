@@ -1270,6 +1270,22 @@ async function openRecordItrVerification(env) {
   await page.locator("#itr-verified-on").waitFor();
 }
 
+/** Income Tax > Filing season with "Papers in hand" open on a client nobody has said it of, so the day is all there is to give. */
+async function openPapersInHand(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
+  stub.route({ method: "GET", re: /api\/itr\/season\?/, reply: () => ok({
+    financial_year: "2026-27", total_clients: 1, counts: { not_started: 1 }, stage_labels: { not_started: "Not started" }, matching: 1, offset: 0, limit: 100,
+    papers_not_in_hand: 1, filed_without_a_verification: 0, max_bulk_clients: 100, rows: [{
+      client_id: CLIENT_ID, client_name: "Acme Traders Pvt Ltd", entity_type: "Private Limited", stage: "not_started", stage_label: "Not started", itr_form: null,
+      filing_status: null, acknowledgement_number: null, filing_date: null, verification: null, papers: null, computation_id: null, computation_version: null,
+      computation_status: null, net_payable_paise: null, is_refund: null }] }) });
+  stub.route({ method: "PUT", re: /api\/itr\/season\/papers$/, reply: () => ok({ client_id: CLIENT_ID, papers: { received_on: "2026-07-24", note: null } }) });
+  await page.goto(`${env.base}/income-tax/season/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Record the day the papers of Acme Traders Pvt Ltd came in" }).click();
+  await page.locator("#papers-in-hand-on").waitFor();
+}
+
 /** Income Tax > Tax Audit with "Add Audit" open on a client, so only the audit and filing dates are left. */
 export async function openAddTaxAudit(env) {
   const { page, stub } = env;
@@ -2988,6 +3004,11 @@ const EDITORS = [
     id: "itr-verification", shortForm: "15/01/2026", title: "Income Tax > Filing: the day a filed return was e-verified", open: openRecordItrVerification, heldWhileUnreadable: true, cleared: "held",
     fields: [{ box: (p) => p.locator("#itr-verified-on"), label: "The day it was e-verified", key: "verified_on", full: "24/07/2026", iso: "2026-07-24" }],
     save: (p) => p.getByRole("button", { name: "Record verification", exact: true }), write: /api\/itr\/filings\/itr-f1\/verification$/,
+  },
+  {
+    id: "itr-papers-in-hand", shortForm: "15/01/2026", title: "Income Tax > Filing season: the day a client's papers were in hand", open: openPapersInHand, heldWhileUnreadable: true, cleared: "held",
+    fields: [{ box: (p) => p.locator("#papers-in-hand-on"), label: "Papers in hand on", key: "received_on", full: "24/07/2026", iso: "2026-07-24" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save", exact: true }), write: /api\/itr\/season\/papers$/,
   },
   {
     id: "tax-audit-dates", title: "Income Tax > Tax Audit > Add Audit: the audit date and the filing date", open: openAddTaxAudit, eachField: true,

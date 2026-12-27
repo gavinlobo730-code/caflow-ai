@@ -355,6 +355,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/TaxAuditTracker.tsx": ["#tax-audit-date", "#tax-audit-filing-date"],
   "app/clients/[id]/tax/filing/page.tsx": ["#itr-ack-filing-date", "#itr-original-filing-date"],
   "components/tax/ItrVerificationPanel.tsx": ["#itr-verified-on"],
+  "components/tax/PapersReceivedDialog.tsx": ["#papers-in-hand-on"],
   "components/tax/ItNoticesTracker.tsx": ["#notice-date-received", "#notice-response-due"],
   "components/compliance/EditNoticeReadingModal.tsx": ["#notice-issued", "#notice-due"],
   "components/tds/TdsWorkspace.tsx": ["[Valid from]", "[Valid to]", "#tds-client-challan-date"],

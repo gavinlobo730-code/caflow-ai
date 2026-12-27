@@ -6295,6 +6295,9 @@ export const api = {
         `/api/income-tax/msme-43bh?client_id=${encodeURIComponent(client_id)}` +
         `&fy=${encodeURIComponent(fy)}` +
         (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`)),
+    /** A saved computation as the sheet a client approves (POST-A-068). */
+    computationSheet: (snapshotId: string, format: "pdf" | "xlsx") =>
+      downloadFile(`/api/itr/snapshots/${encodeURIComponent(snapshotId)}/sheet?format=${format}`, `computation.${format}`),
     /** State what an earlier return disallowed on a carried-over bill; null takes the statement back. */
     stateEarlierDisallowance: (body: { client_id: string; bill_id: string; disallowed_paise: number | null }) =>
       request<ApiResp<{ bill_id: string; disallowed_paise: number | null }>>(
@@ -8686,15 +8689,19 @@ export const api = {
   /* POST-A-068. The income-tax filing season at firm level: every client's return for a year by stage, and a bulk re-run of the
      saved computations. Read-only list; the run saves DRAFT computations only and moves no return. */
   itrSeason: {
-    list: (params: { financial_year: string; stage?: string; limit?: number; offset?: number }) => {
+    list: (params: { financial_year: string; stage?: string; papers?: "waiting"; limit?: number; offset?: number }) => {
       const q = new URLSearchParams({ financial_year: params.financial_year });
       if (params.stage) q.set("stage", params.stage);
+      if (params.papers) q.set("papers", params.papers);
       if (params.limit != null) q.set("limit", String(params.limit));
       if (params.offset != null) q.set("offset", String(params.offset));
       return request<ApiResp<ItrSeasonPayload>>(`/api/itr/season?${q.toString()}`);
     },
     compute: (body: { financial_year: string; chosen_clients: string[] }) =>
       request<ApiResp<ItrSeasonComputePayload>>(`/api/itr/season/compute`, { method: "POST", body: JSON.stringify(body) }),
+    /** Say the day a client's papers were all in hand; a null day takes the statement back. */
+    papers: (body: { client_id: string; financial_year: string; received_on: string | null; note: string | null }) =>
+      request<ApiResp<{ client_id: string; papers: ItrSeasonRow["papers"] }>>(`/api/itr/season/papers`, { method: "PUT", body: JSON.stringify(body) }),
   },
   workload: {
     capacityList: () => request("/api/workload/capacity"),
@@ -12025,6 +12032,9 @@ export interface ItrSeasonRow {
   acknowledgement_number: string | null;
   filing_date: string | null;
   verification: ItrVerification | null;
+  /** The day somebody said the client's papers were all in hand; null when nobody has said so. */
+  papers: { received_on: string; note: string | null } | null;
+  computation_id: string | null;
   computation_version: number | null;
   computation_status: string | null;
   net_payable_paise: number | null;
@@ -12058,7 +12068,8 @@ export interface ItrSeasonPayload {
   offset: number;
   rows: ItrSeasonRow[];
   filed_without_a_verification: number;
-  not_tracked: string[];
+  /** Clients nobody has said that of, the filed ones left out: a filed return waits for no papers. */
+  papers_not_in_hand: number;
   max_bulk_clients: number;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { request } from "@/lib/api";
+import { api, request } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
@@ -9,6 +9,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { failureSentence } from "@/lib/api/failureSentence";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 
 /** One saved computation (tax_computation_snapshots, migration 156), as `GET /api/itr/snapshots` serves it. */
 interface Snapshot {
@@ -89,6 +90,7 @@ export default function SavedComputations({ clientId }: { clientId: string }) {
                 <th className="px-3 py-2 text-right font-semibold">Advance tax</th>
                 <th className="px-3 py-2 text-right font-semibold">Payable or refund</th>
                 <th className="px-3 py-2 text-left font-semibold">Review</th>
+                <th className="px-3 py-2 text-left font-semibold">Sheet</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
@@ -102,9 +104,13 @@ export default function SavedComputations({ clientId }: { clientId: string }) {
                   <td className="px-3 py-2 text-right font-mono">{money(s.tds_deducted_paise)}</td>
                   <td className="px-3 py-2 text-right font-mono">{money(s.advance_tax_paid_paise)}</td>
                   <td className="px-3 py-2 text-right font-mono">
-                    {s.is_refund ? `Refund ${money(s.net_payable_paise)}` : money(s.net_payable_paise)}
+                    {s.is_refund ? `Refund ${money(Math.abs(s.net_payable_paise ?? 0))}` : money(s.net_payable_paise)}
                   </td>
                   <td className="px-3 py-2">{s.is_reviewed ? "Reviewed" : "Not yet reviewed"}</td>
+                  <td className="px-3 py-2">
+                    <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="computation sheet"
+                      download={(format) => api.incomeTax.computationSheet(s.id, format)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
