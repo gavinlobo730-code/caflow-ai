@@ -473,7 +473,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
    *  `employee_code` (migration 333), so "fix the spreadsheet and upload it
    *  again" is actually the answer to a refusal.
    */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[] }> {
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[]; notes?: string[] }> {
     try {
       const res = await api.payroll.importEmployees(clientId, rows);
       const data = res?.data;
@@ -489,6 +489,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
         skippedDetail: (data?.updated ?? 0) > 0
           ? [`${data?.updated} existing employee(s) updated from their employee code`, EMPLOYEE_REIMPORT_NOTE]
           : undefined,
+        notes: data?.notices ?? [],
       };
     } catch (err) {
       // NOTHING was written — the endpoint refuses the file as a whole. The

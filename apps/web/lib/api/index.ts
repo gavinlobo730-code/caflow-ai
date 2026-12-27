@@ -8268,6 +8268,8 @@ export const api = {
         ok: boolean; problems: string[];
         created?: number; updated?: number;
         would_create?: number; would_update?: number;
+        /** What went in as it stands and is worth a second look, a sentence a row (POST-A-937). */
+        notices?: string[];
       } }>(`/api/payroll/employees/import`, {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun }),

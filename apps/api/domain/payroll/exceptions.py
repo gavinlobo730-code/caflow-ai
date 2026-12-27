@@ -40,7 +40,7 @@ from __future__ import annotations
 import re
 
 from domain.pan import is_pan
-from domain.payroll import age as age_domain
+from domain.payroll import age as age_domain, esic
 from domain.payroll.professional_tax import (
     classify_for_employee as classify_pt_for_employee,
 )
@@ -93,6 +93,8 @@ def for_employee(emp: dict, *, fy: str | None = None,
                 "note": "No ESIC insurance number. The return identifies every "
                         "employee by IP number and cannot carry this one.",
             })
+        elif notice := esic.number_notice(emp.get("esi_number")):
+            out.append({"kind": "esic_ip", "employee_id": emp.get("id"), "employee": who, "blocks": "ESIC contribution return", "note": notice})
 
     pan = _s(emp, "pan").upper()
     if not is_pan(pan):

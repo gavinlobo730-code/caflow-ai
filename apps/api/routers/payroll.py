@@ -2729,7 +2729,7 @@ def import_employees(
         f"{created} added, {updated} updated from a bulk import", "info",
         firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, {"ok": True, "problems": [],
-                               "created": created, "updated": updated})
+                               "created": created, "updated": updated, "notices": result.notices})
 
 
 def _pf_election_conflicts_in_import(db, firm_id: str,

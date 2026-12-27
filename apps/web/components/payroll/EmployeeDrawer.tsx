@@ -48,6 +48,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { useDirtyFields, useReportDirty } from "@/lib/forms/useDirtyFields";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierValues } from "@/lib/payroll/employeeIdentifiers";
+import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
@@ -374,6 +375,7 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
             aria-invalid={removedAt("esi_number") ? true : undefined}
             className={`${FIELD} mt-1${removedAt("esi_number") ? " border-state-problem" : ""}`} />
           {removedAt("esi_number") && <span role="alert" className="text-3xs text-state-problem">{removedAt("esi_number")}</span>}
+          {esiNumberNotice(esiNumber) && <span role="status" className="text-3xs text-state-attention">{esiNumberNotice(esiNumber)}</span>}
         </label>
         <label className={LABEL}>Joining date
           <DateInput id="drawer-joining-date" value={joiningDate} onChange={setJoiningDate} onStateChange={dates.watch("joining", "Joining date")}
