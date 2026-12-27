@@ -294,7 +294,7 @@ def test_a_quotation_and_a_sales_order_name_a_customer_of_their_own_client_only(
 
 def test_a_delivery_challan_names_only_rows_of_its_own_client():
     db = _world()
-    base = {"client_id": A, "document_no": "DC/1", "document_date": "2026-04-05", "reason": "invoice_to_follow", "lines": [_LINE]}
+    base = {"client_id": A, "document_no": "DC/1", "document_date": "2026-04-05", "reason": "supply_invoice_to_follow", "lines": [_LINE]}
     for extra, words in (({"customer_id": "customer-b"}, "That customer was not found."),
                          ({"vendor_id": "vendor-b"}, "That vendor was not found."),
                          ({"sales_invoice_id": "invoice-b"}, "That invoice was not found."),
@@ -310,7 +310,7 @@ def test_a_delivery_challan_names_only_rows_of_its_own_client():
 def test_a_challan_cannot_be_re_pointed_at_a_sibling_clients_invoice():
     db = _world()
     challan = scs.create_challan(db, FIRM, {"client_id": A, "document_no": "DC/2", "document_date": "2026-04-05",
-                                            "reason": "invoice_to_follow", "lines": [_LINE]})
+                                            "reason": "supply_invoice_to_follow", "lines": [_LINE]})
     with pytest.raises(HTTPException) as e:
         scs.update_challan(db, FIRM, challan["id"], {"sales_invoice_id": "invoice-b"})
     assert (e.value.status_code, e.value.detail) == (404, "That invoice was not found.")
@@ -579,7 +579,7 @@ def test_a_line_cannot_name_an_order_line_when_the_document_names_no_order():
         pcs.create_receipt(db, FIRM, receipt)
     assert e.value.status_code == 422 and "names an order line but the receipt names no order" in e.value.detail
     assert db.rows("goods_receipt_notes") == []
-    challan = {"client_id": A, "document_no": "DC/7", "document_date": "2026-04-05", "reason": "invoice_to_follow",
+    challan = {"client_id": A, "document_no": "DC/7", "document_date": "2026-04-05", "reason": "supply_invoice_to_follow",
                "lines": [{**_LINE, "order_line_id": "sol-b"}]}
     with pytest.raises(HTTPException) as e:
         scs.create_challan(db, FIRM, challan)
