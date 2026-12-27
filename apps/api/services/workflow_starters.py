@@ -18,7 +18,7 @@ WHAT THE BUILDER OFFERS IS WHAT RUNS. A workflow the screen lets a Partner save 
 
 THE STARTERS are the six CA workflows that lived only in `services/workflow_service.WORKFLOW_TEMPLATES` (read by the mock
 data and nothing else). Each step becomes a task step with the step's own words, the hours it was given and who it suits.
-They are installed PAUSED, by an explicit press, once per firm (`workflow_templates.starter_key` is unique per firm,
+They are installed PAUSED, when a firm signs up or by an explicit press, once per firm (`workflow_templates.starter_key` is unique per firm,
 migration 481): nothing a firm did not switch on starts by itself. Five start from the deadline of their own return, a
 week before it unless the firm changes it; the monthly GST one covers two returns and is started by hand for a client.
 """
@@ -26,6 +26,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional
+
+from domain.workflow import step_links
 
 #: The triggers the builder offers, each with the words a Partner chooses by. Order is the order shown.
 LIVE_TRIGGERS: dict[str, str] = {
@@ -167,3 +169,24 @@ def steps(starter: Starter) -> list[dict]:
             "false_branch_step_id": None,
         })
     return out
+
+
+def install(firm_id: str, user_id: Optional[str]) -> list[dict]:
+    """The starters the firm does not have yet, installed paused with their steps; answers the ones installed now. A second call installs nothing."""
+    from repositories.workflow_repository import workflow_repo
+    return workflow_repo.install_starters(firm_id, [(template_row(s), steps(s)) for s in STARTERS], user_id=user_id)
+
+
+#: The most a workflow's name holds (`models.workflow.WorkflowTemplateIn`).
+NAME_LIMIT = 200
+
+
+def duplicate(firm_id: str, template: dict, user_id: Optional[str]) -> dict:
+    """A copy of one workflow in the firm's own list, PAUSED: two switched on would do everything twice. It carries what the workflow says (its trigger,
+    its conditions and its steps, each step wired to the copy of the step it was wired to) and nothing of what it is or did: not a starter, no runs, version 1."""
+    from repositories.workflow_repository import workflow_repo
+    return workflow_repo.create_template(firm_id, {
+        "name": f"Copy of {template['name']}"[:NAME_LIMIT], "description": template.get("description"), "category": template.get("category") or "general",
+        "trigger_type": template["trigger_type"], "trigger_config": template.get("trigger_config") or {}, "conditions": template.get("conditions") or {},
+        "is_active": False, "steps": step_links.copied(template.get("steps") or []),
+    }, user_id)

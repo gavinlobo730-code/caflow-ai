@@ -55,6 +55,15 @@ def _new_id() -> str:
     return str(uuid.uuid4())
 
 
+def copied(steps: Iterable[dict], new_id: Callable[[], str] = _new_id) -> list[dict]:
+    """A template's stored steps as the steps of ANOTHER template: every one with a new id, and every link, a branch's two included, naming the
+    copy of the step it named. `prepare` keeps the ids and links it is given here, so a copy runs the path the original does."""
+    listed = sorted(steps, key=lambda step: step.get("step_order") or 0)
+    ids = {step["id"]: new_id() for step in listed}
+    return [{**{column: step.get(column) for column in COLUMNS}, "id": ids[step["id"]],
+             **{link: ids.get(step.get(link)) for link in LINK_FIELDS}} for step in listed]
+
+
 def prepare(steps: Iterable[dict], new_id: Callable[[], str] = _new_id) -> list[dict]:
     """The rows to store for an ordered list of steps: ids, order and links.
 

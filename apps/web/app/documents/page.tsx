@@ -15,6 +15,7 @@ import {
 import { api } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import type { ClientDocumentList, ClientDocumentRow } from "@/lib/api";
+import { foldersByClient, foldersInUse } from "@/lib/documents/folders";
 import { getClients } from "@/lib/data/clients";
 import { sameFileNotice } from "@/lib/documents/sameFile";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -63,17 +64,20 @@ interface UploadModalProps {
   clients: Client[];
   /** The types a document may be filed under, as the server serves them: the six built in, then the firm's own. */
   categories: string[];
+  /** The folders each client's documents are already in, by client. */
+  folders: Record<string, string[]>;
   onClose: () => void;
   onUploaded: () => void;
 }
 
-function UploadModal({ clients, categories, onClose, onUploaded }: UploadModalProps) {
+function UploadModal({ clients, categories, folders, onClose, onUploaded }: UploadModalProps) {
   const [clientId, setClientId] = useState("");
   const [docType, setDocType] = useState("Other");
   // FROM THE CLOCK, NOT A LITERAL — FINANCIAL_YEARS[0] is the current FY
   // (financialYearChoicesAround sorts newest first); a hardcoded year goes
   // stale every 1 April with nothing saying so.
   const [financialYear, setFinancialYear] = useState<FinancialYear>(FINANCIAL_YEARS[0]);
+  const [folder, setFolder] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState<BytesSent | null>(null);
@@ -101,6 +105,7 @@ function UploadModal({ clients, categories, onClose, onUploaded }: UploadModalPr
       form.append("client_id", clientId);
       form.append("doc_type", docType);
       form.append("financial_year", financialYear);
+      if (folder.trim()) form.append("folder", folder.trim());
       const same = sameFileNotice((await api.clientDocuments.upload(form, setSent)).data?.same_file_as);
       if (same) toast(same);
 
@@ -186,6 +191,15 @@ function UploadModal({ clients, categories, onClose, onUploaded }: UploadModalPr
         </label>
         <YearPicker value={financialYear} onChange={v => setFinancialYear(v as FinancialYear)}
         disabled={uploading} />
+      </div>
+
+      {/* Folder: a label on the record within the client, as on the client's own Documents tab (POST-A-203) */}
+      <div>
+        <label htmlFor="upload-folder" className="mb-1 block text-sm font-medium text-ps-body">Folder</label>
+        <input id="upload-folder" type="text" value={folder} maxLength={200} onChange={(e) => setFolder(e.target.value)} disabled={uploading}
+          list="upload-folders" placeholder="Top level, or e.g. Audit 2025-26/Bank"
+          className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand" />
+        <datalist id="upload-folders">{(folders[clientId] ?? []).map((f) => <option key={f} value={f} />)}</datalist>
       </div>
 
       {/* File picker */}
@@ -381,6 +395,11 @@ export default function DocumentsPage() {
       ),
     },
     {
+      key: "folder", header: "Folder", accessor: (d) => d.folder ?? "",
+      searchable: true, sortable: true,
+      render: (d) => <span className="text-ps-label">{d.folder || "—"}</span>,
+    },
+    {
       key: "financial_year", header: "Financial Year", accessor: (d) => d.financial_year ?? "",
       sortable: true,
       render: (d) => <span className="text-ps-label">{d.financial_year ?? "—"}</span>,
@@ -407,13 +426,17 @@ export default function DocumentsPage() {
       options: categories.map((c) => ({ value: c, label: c })),
     },
     {
+      key: "folder", label: "Folder", type: "select", accessor: (d) => d.folder ?? "",
+      options: foldersInUse(documents).map((f) => ({ value: f, label: f })),
+    },
+    {
       key: "financial_year", label: "Financial Year", type: "select", accessor: (d) => d.financial_year ?? "",
       options: FINANCIAL_YEARS.map((fy) => ({ value: fy, label: fy })),
     },
     {
       key: "created_at", label: "Uploaded", type: "dateRange", accessor: (d) => d.created_at,
     },
-  ], [clients, categories]);
+  ], [clients, categories, documents]);
 
   // ── DataTable bulk actions ───────────────────────────────────────────────────
   const bulkActions: BulkAction<ClientDocumentRow>[] = useMemo(() => [
@@ -455,7 +478,7 @@ export default function DocumentsPage() {
         error={pageError}
         onRetry={loadData}
         onRefresh={loadData}
-        searchPlaceholder="Search by name, file or client…"
+        searchPlaceholder="Search by name, file, folder or client…"
         initialSort={{ key: "created_at", dir: "desc" }}
         bulkActions={bulkActions}
         exportFilename="documents"
@@ -501,6 +524,7 @@ export default function DocumentsPage() {
         <UploadModal
           clients={clients}
           categories={categories}
+          folders={foldersByClient(documents)}
           onClose={() => setShowUploadModal(false)}
           onUploaded={loadData}
         />

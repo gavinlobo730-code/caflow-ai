@@ -8789,6 +8789,8 @@ export const api = {
     // POST-A-200: what the builder may offer, the six starters, archive and restore.
     builderOptions: () => request("/api/workflows/builder-options"),
     installStarters: () => request("/api/workflows/starters/install", { method: "POST" }),
+    /** A copy of a workflow, paused, to change into another (POST-A-200). */
+    duplicateTemplate: (id: string) => request<ApiResp<{ id: string; name: string }>>(`/api/workflows/templates/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
     archiveTemplate: (id: string) => request(`/api/workflows/templates/${id}/archive`, { method: "POST" }),
     restoreTemplate: (id: string) => request(`/api/workflows/templates/${id}/restore`, { method: "POST" }),
     listInstances: (params?: Record<string, string>) =>
