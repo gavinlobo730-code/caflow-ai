@@ -59,10 +59,11 @@ EVERY YEAR FROM FY 2019-20 IS READ, AND A PRESUMPTIVE DECLARER IS OUTSIDE THE SE
     proviso was narrower. As the Finance Act 2017's s.20 inserted it (finance-act-2017-s20-section-44AB.txt, in force 1-4-2017 by
     that Act's s.1(2), read 25-12-2026): "this section shall not apply to the person, who declares profits and gains for the previous
     year in accordance with the provisions of sub-section (1) of section 44AD and his total sales, turnover or gross receipts, as the
-    case may be, in business does not exceed two crore rupees in such previous year"; s.44ADA is not named. The Finance Act 2018 and
-    the Finance (No. 2) Act 2019 (read on India Code the same day) and the held s.44AB amendments of 2020 and 2021 leave it alone,
-    but the Finance Act 2019 (7 of 2019) and the Taxation Laws Acts of 2019 to 2021 are not held, so that it still stood in a given
-    year is not confirmed: for those years the fact is not decided on, and the answer gives the 2017 wording and says so.
+    case may be, in business does not exceed two crore rupees in such previous year"; s.44ADA is not named. It stood for every year
+    from FY 2019-20 to FY 2022-23 (POST-A-866, 27-12-2026): the Finance Act 2018, the Finance (No. 2) Act 2019 and the s.44AB
+    amendments of 2020 and 2021 leave it alone, and none of the four texts then missing names s.44AB at all: the Bill that became the
+    Finance Act 2019 (finance-bill-2019-interim.txt; the Act's own print is not held) and Acts 46 of 2019, 38 of 2020 and 34 of 2021.
+    So a stated s.44AD(1) declaration up to two crore takes those years' business out, and a s.44ADA(1) one does not.
 
 FROM TAX YEAR 2026-27 THE REPORT IS FORM NO. 26 AND A MISSED AUDIT IS A FEE (POST-A-732)
     Rule 47 of the Income-tax Rules 2026 (stored, read 25-12-2026) puts the report "in Part A of Form No. 26" for a person "required
@@ -156,9 +157,9 @@ THRESHOLDS_BY_FY: dict[str, TaxAuditThresholds] = {
 LATEST_VERIFIED_FY: Optional[str] = "2026-27"
 
 #: The first year the substituted first proviso (the Finance Act 2023's s.15, w.e.f. 1-4-2024) takes a s.44AD(1) or s.44ADA(1)
-#: declarer out of the section. Before it the proviso (the Finance Act 2017's s.20) named s.44AD(1) alone, up to two crore rupees;
-#: that it stood unamended in each earlier year is not confirmed, so it is said and not applied (the module docstring).
+#: declarer out of the section. Before it the proviso (the Finance Act 2017's s.20) named s.44AD(1) alone, up to the figure below.
 PRESUMPTIVE_PROVISO_FROM_FY = "2023-24"
+PROVISO_OF_2017_LIMIT_PAISE = 2 * CRORE_PAISE
 #: The first year taxed under the Income-tax Act 2025, whose s.63(2) excludes a declaration as per s.58(2) or s.61(2).
 ACT_2025_FROM_FY = "2026-27"
 
@@ -553,7 +554,7 @@ def answer(
     # it: "exceed one crore rupees". A turnover of exactly the limit is out.
     required = turnover_paise > limit
     label = "gross receipts" if n == PROFESSION else "sales, turnover or gross receipts"
-    open_question = _presumptive_question_open(t.fy, declares_presumptive) if required else None
+    open_question = _presumptive_question_open(t.fy, declares_presumptive, n, turnover_paise) if required else None
     if open_question:
         caveats.insert(0, open_question)
 
@@ -649,8 +650,10 @@ def _presumptive_exclusion(nature: str, turnover_paise: int, fy: str, declares: 
     HUF or a partnership firm and never a company, and only up to their receipts limits (s.44AD two crore, three crore where cash
     receipts are within 5%; s.44ADA fifty lakh, seventy-five lakh likewise, the Finance Act 2023's ss.16 and 17, from FY 2023-24,
     held in `presumptive`). Where it is not, the clauses are tested as usual and the answer says why."""
-    if fy < PRESUMPTIVE_PROVISO_FROM_FY or declares is not True:
+    if declares is not True:
         return None   # the question still open is said beside a "required" answer only (`_presumptive_question_open`)
+    if fy < PRESUMPTIVE_PROVISO_FROM_FY:
+        return _exclusion_of_2017(nature, turnover_paise, fy, is_company, caveats)
     act_2025 = fy >= ACT_2025_FROM_FY
     provision = "s.63(2) of the Income-tax Act 2025" if act_2025 else "the first proviso to §44AB"
     scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"
@@ -702,19 +705,33 @@ def _presumptive_exclusion(nature: str, turnover_paise: int, fy: str, declares: 
                                    f"tax audit section does not apply for FY {fy}.")
 
 
-def _presumptive_question_open(fy: str, declares: Optional[bool]) -> Optional[str]:
+def _exclusion_of_2017(nature: str, turnover_paise: int, fy: str, is_company: bool, caveats: list[str]) -> Optional[tuple[str, str]]:
+    """The first proviso as the Finance Act 2017's s.20 wrote it, for FY 2022-23 and earlier: a declaration under s.44AD(1) with turnover up to two
+    crore rupees, and no other (POST-A-866)."""
+    why_not = ("those schemes do not reach a company" if is_company
+               else f"for FY {fy} the first proviso to §44AB named §44AD(1) alone, not §44ADA" if nature == PROFESSION
+               else f"for FY {fy} the first proviso to §44AB stopped at turnover of {_rupees(PROVISO_OF_2017_LIMIT_PAISE)}"
+               if turnover_paise > PROVISO_OF_2017_LIMIT_PAISE else None)
+    if why_not:
+        caveats.append(f"A presumptive declaration was stated, but {why_not}, so it does not take the client out of the audit and the clauses are "
+                       "tested as usual.")
+        return None
+    return ("44AB first proviso", "The first proviso to §44AB, as the Finance Act 2017 inserted it — the client declares its profits under §44AD(1) and "
+                                  f"its turnover is within {_rupees(PROVISO_OF_2017_LIMIT_PAISE)}, so the tax audit section does not apply for FY {fy}.")
+
+
+def _presumptive_question_open(fy: str, declares: Optional[bool], nature: str, turnover_paise: int) -> Optional[str]:
     """What a "required" answer must still say about a presumptive declaration, or None (POST-A-720). Said only beside an answer
     that requires an audit, because that is the answer the declaration would change."""
-    if declares is False:
+    if declares is not None:
         return None
     if fy < PRESUMPTIVE_PROVISO_FROM_FY:
-        return (f"As the Finance Act 2017 inserted it, the first proviso to §44AB took out of the section a person who declares "
-                f"under §44AD(1) with turnover up to ₹2,00,00,000, and did not name §44ADA. That this wording still stood for FY "
-                f"{fy} is not confirmed here, so it is not applied: confirm it before relying on this answer.")
-    if declares is None:
-        act_2025 = fy >= ACT_2025_FROM_FY
-        scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"
-        provision = "s.63(2) of the Income-tax Act 2025" if act_2025 else "the first proviso to §44AB"
-        return (f"Whether the client declares its profits {scheme} is not stated. If it does, {provision} says the audit section "
-                f"does not apply at all; say whether it does.")
-    return None
+        if nature == PROFESSION or turnover_paise > PROVISO_OF_2017_LIMIT_PAISE:
+            return None                                     # the proviso of those years reaches neither, so the answer turns on nothing here
+        return ("Whether the client declares its profits under §44AD(1) is not stated. If it does, the first proviso to §44AB says the audit "
+                "section does not apply at all; say whether it does.")
+    act_2025 = fy >= ACT_2025_FROM_FY
+    scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"
+    provision = "s.63(2) of the Income-tax Act 2025" if act_2025 else "the first proviso to §44AB"
+    return (f"Whether the client declares its profits {scheme} is not stated. If it does, {provision} says the audit section "
+            f"does not apply at all; say whether it does.")
