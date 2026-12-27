@@ -18,7 +18,7 @@ question; the audit documents that used to answer it were deleted on 8 October
   payroll, and the spreadsheets between them. The aim is to become the standard platform of the Indian market by being
   better, not by forcing anyone. It is well past MVP (see Scope).
 - **Where it stands today.** The goal is the direction, not yet a fact about the product. Today it runs beside Tally,
-  the Tally importer brings in parties, their opening bills and stock but no vouchers, and the production footprint is about 7 clients, with no
+  the Tally importer brings in the ledgers, opening balances, stock and old vouchers, and the production footprint is about 7 clients, with no
   paying firm and no reference firm yet (the strategy note of 30 September 2026 in
   `docs/open-items/decisions-and-strategy.md`). It is **not released to the public and will not be until it is fully
   complete**. What the product says about itself follows what it does today, and moves up only as it earns each claim.
@@ -263,7 +263,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN INCOME-TAX NOTICE A CA TYPES IS A ROW OF THE ONE REGISTER OF NOTICES, AND NO SCREEN WRITES A ROW ITSELF
 - A MONTH'S PF PAYMENT IS A RECORD OF ITS OWN BESIDE THE RETURN, AND IT IS WHAT CLOSES THE EPF DEPOSIT
 
-### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
+### `docs/design-record/fixed-assets-and-inventory.md` (26 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
 - AN ASSET UNDER CONSTRUCTION IS NOT IN THE REGISTER, AND THAT IS THE FIX
 - AN ASSET CATEGORY IS BOOKED TO A LEDGER BY ONE TABLE, AND THE CHART A FIRM GETS MUST HOLD EVERY LEDGER IT NAMES
@@ -290,6 +290,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN ASSET'S PLACE AND KEEPER HAVE A DATED HISTORY, WRITTEN WITH THE ASSET IN ONE STEP, AND A TYPO IS AN EDIT, NOT A MOVEMENT
 - A PHYSICAL COUNT OF A CLIENT'S ASSETS IS A DATED WORKING PAPER WITH A FINDING PER ASSET HELD THAT DAY
 - A CATALOGUE ITEM CAN BE A CAPITAL GOOD, NEVER STOCKED
+- A QUANTITY HAS THE SAME RULE AND ITS OWN GUARD
 
 ### `docs/design-record/frontend.md` (23 entries): Frontend rules: payload shapes, the browser's second data path, money input, loading and recurring screens
 
@@ -317,7 +318,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A DIALOG WHOSE OPENER HAS LEFT THE PAGE HANDS THE KEYBOARD TO THE MAIN REGION, NEVER TO THE TOP OF THE DOCUMENT
 - A DIALOG THAT CHANGES WHAT IT SHOWS KEEPS THE KEYBOARD
 
-### `docs/design-record/identifiers.md` (6 entries): Identifiers: GSTIN, UAN, IFSC, party identifiers in imports, the firm's own GSTIN, FY and AY labels, ITR forms
+### `docs/design-record/identifiers.md` (7 entries): Identifiers: GSTIN, UAN, IFSC, party identifiers in imports, the firm's own GSTIN, FY and AY labels, ITR forms
 
 - A TALLY IMPORT IS A BULK IMPORT OF AN IDENTIFIER SOMEBODY TYPED, AND IT WITHHOLDS RATHER THAN REFUSES
 - THE FIRM'S OWN GSTIN LIVES IN TWO COLUMNS AND ONLY ONE IS READ
@@ -325,6 +326,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A REQUIRED YEAR PARAMETER IS DECLARED WITH NO DEFAULT, AND `= ...` IS NOT A WAY TO SAY REQUIRED
 - A DATE ON A REQUEST MODEL IS A TYPE, THE WAY A FINANCIAL-YEAR LABEL IS
 - WHAT CAN BE A PAN IS ONE MODULE, AND ONE THAT CAN BE NOBODY'S IS NOT A PAN
+- A STATE CODE HAS THREE LISTS AND A PICKER, AND A PARTY'S OWN STATE IS CHECKED AT EVERY DOOR
 
 ### `docs/design-record/ledger-and-money.md` (12 entries): The general ledger, posting kernel, period locks, money columns, reports and interest/cheque/price-list features
 
@@ -341,7 +343,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (9 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (10 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
@@ -352,6 +354,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - WHAT A PARTY OWED WHEN THE BOOKS BEGAN COMES IN FROM TALLY AS ITS BALANCE AND ITS OWN DATED BILLS
 - A TALLY STOCK ITEM COMES IN EVEN WHERE ITS OPENING STOCK CANNOT, AND THE RUN SAYS WHICH AND WHY
 - TALLY'S OTHER LEDGERS BECOME THE CLIENT'S ACCOUNTS BY THEIR GROUP, AND THE BOOKS OPEN WHERE TALLY'S DO
+- A VOUCHER OF THE OLD BOOKS IS POSTED AS IT STOOD THERE, NAMES WHO IT MOVED, AND DECLARES NOTHING HERE
 
 ### `docs/design-record/payroll.md` (30 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
@@ -2360,28 +2363,11 @@ exports one of those, which COERCES to 0 and is the parity-pinned payload
 builder. Two functions with one name in one directory is how the wrong one gets
 called.
 
-**A QUANTITY HAS THE SAME RULE AND ITS OWN GUARD, and the guard is the RULE
-rather than a list of doors** (INV-09). Every quantity column in this schema is
-`NUMERIC(10,3)` (migrations 050, 188, 210), so a fourth decimal is accepted,
-rounded by Postgres, and the money computed from what was TYPED no longer
-matches what was stored — which is the Inventory-control tie-out this file makes
-load-bearing. `domain/quantity.quantity_violation` is the one rule; the
-OPENING-STOCK door did not ask it while five others did, so
-`opening_qty_units=1.2345` was accepted where the identical figure on a stock
-adjustment was refused. `tests/test_a_quantity_door_asks_the_column_how_many_
-decimals.py` derives the door list from the AST — every Pydantic field whose
-name says quantity and whose annotation is NUMERIC, so a bool like
-`quantity_is_provisional` is not one — checks **per class** (a module-level walk
-passes when only one of a create/PATCH pair is guarded, which is exactly what
-these two were), and follows **one level of indirection**, because
-`models/invoices.py` legitimately factors the check into `_validate_quantity`
-and a scan seeing only the direct call would push the next author into copying
-it back. On the browser side the importer goes through `toQty`, the helper the
-invoice and bill line importers already use, and **`num()` — a bare `parseFloat`
-— is deleted**: its last call site gated a receipt's amount on a value it did
-not parse, so `"1200abc"` passed at 1200 while `toPaise` returned NaN, and
-`NaN <= 0` is FALSE, so the row was built with `amount_paise: NaN`, which
-`JSON.stringify` sends as **null**.
+**A QUANTITY HAS AT MOST THREE DECIMALS, because every quantity column is
+`NUMERIC(10,3)`**: `domain/quantity.quantity_violation` is the one rule and every
+door asks it (`tests/test_a_quantity_door_asks_the_column_how_many_decimals.py`
+finds the doors itself, per class); the browser's importers use `toQty`. The
+record is in `docs/design-record/fixed-assets-and-inventory.md`.
 
 ## Identifiers
 
@@ -2418,41 +2404,15 @@ not parse, so `"1200abc"` passed at 1200 while `toPaise` returned NaN, and
   check digits and were used in 77 files, including two frontend
   placeholders that taught a CA an example their own keystroke validator
   rejects.
-  **THREE STATE LISTS, DELIBERATELY DIFFERENT, AND A FOURTH THAT IS A PICKER.**
-  `domain/gst/validator.VALID_STATE_CODES` is for a PLACE OF SUPPLY and
-  includes **96** (outside India, where an export goes) and not 99;
-  `domain/gst/gstin.VALID_STATE_CODES` is for the first two characters of a
-  GSTIN and is the other way round, because a GSTIN is a registration in a
-  state and nobody is registered outside India;
-  `core/validators._VALID_STATE_CODES` is a REGISTRATION's state for the firm's
-  own profile and an internal client, so it holds both. Collapsing any pair
-  would either refuse every export or accept a GSTIN that cannot exist. **The
-  third was reported as dead and is not** — `validate_state_code` and
-  `derive_state_code` read it, and `routers/practice` and
-  `internal_client_service` read them — so `core/validators` now NAMES all
-  three beside the one it declares, which is where a fourth would be added.
-  `apps/web/lib/constants/indianStates.ts` is not a validator at all: it is the
-  PICKER, and it deliberately omits the DEAD codes 25 and 28, because they may
-  not be chosen for a NEW document while a historical one must still parse.
-  **A PARTY'S OWN `state_code` IS THE SECOND LINK OF THE PLACE-OF-SUPPLY CHAIN
-  AND HAD NO RULE ON IT AT ALL.** Both halves of the resolver returned it as
-  stored, while the GSTIN branch four lines below has always been gated with a
-  comment saying "so a truncated or garbage value cannot become a place of
-  supply" — and no door refused one, although the identical value typed into
-  `SalesInvoiceIn.place_of_supply` has been refused for months. So an invoice's
-  CGST+SGST-against-IGST split ran off an unvalidated field.
-  `models/parties._state_code_problem` refuses it at all FOUR doors (create and
-  PATCH, customer and vendor — a validator on one door is one PATCH from being
-  none) against the PLACE-OF-SUPPLY list, because an export customer's state IS
-  96. The RESOLVER falls through instead of raising: it is a fallback chain, an
-  unusable link is what the next one is for, and that also repairs rows written
-  before the door existed or straight over PostgREST.
-  `models.client.validate_gstin` asks the check digit too since 29-10-2026
-  (POST-A-060); the 512-fixture carve-out it was kept for measured as one test.
-  Closing the bulk door showed how load-bearing the rule is:
-  `test_customer_bulk_create`'s own fixtures both ended in `5`, so the import
-  path had only ever been exercised with GSTINs the portal would reject. The
-  fixtures were corrected, not the guard relaxed.
+  **A state code has THREE lists, each for its own question, and a PICKER**
+  (the reasons are in `docs/design-record/identifiers.md`):
+  `domain/gst/validator` for a PLACE OF SUPPLY (holds 96, not 99),
+  `domain/gst/gstin` for a GSTIN's first two characters (99, not 96),
+  `core/validators` for a registration's own state (both).
+  `lib/constants/indianStates.ts` is what a person picks from and leaves out
+  the dead 25 and 28. Never collapse any two. A party's own `state_code` is
+  refused at all four doors (`models/parties._state_code_problem`), and the
+  place-of-supply resolver falls through one it cannot use.
 
 - **A UAN and an IFSC are format-checked at every door; an ESIC number is
   not, and that is a decision.** Both patterns live once, in
@@ -2551,7 +2511,7 @@ than the code does.**
   with a client's data (five named routes excepted), not "every sign-in", and the site still names Partners and Managers only until
   POST-A-618, by the owner's decision to change the website at once later; the audit log records changes, not views;
   the database is in Mumbai, the API in Singapore, and AI calls leave India; the Tally
-  importer writes parties, their opening bills and stock (the site still says masters only; the Migration Center's copy is built
+  importer writes masters, opening balances and old vouchers (the site still says masters only; the Migration Center's copy is built
   from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON
   is produced (a TDS statement file is, POST-B-132; the site does not say so); a client cannot upload to the portal; TDS return dates are
   Q1 31 Jul · Q2 31 Oct · Q3 31 Jan · Q4 31 May, asserted against `compliance_engine`. The

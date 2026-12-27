@@ -13,6 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from core.permissions import rbac
 from services.audit_service import audited
+from core.ist_clock import fy_bounds
 from core.authz import assert_client_access, can_access_client, filter_by_client
 from models.common import api_response
 from services.timeline_service import timeline_service
@@ -24,8 +25,8 @@ _logger = logging.getLogger("caflow.tally.router")
 
 def _assert_job_scope(current_user: dict, job_id: str) -> dict:
     """Fetch the job (firm-scoped) and 404 unless the caller may also access
-    its client — jobs are optionally client_id-scoped (a job that only
-    checks vouchers can be firm-level; what is written needs a client), and
+    its client — an older job may name no client (everything written now needs
+    one), and
     can_access_client(user, None) is always True, so a client-less job is
     unaffected. ONE fixed message for both the missing-row and
     hidden-client branches.
@@ -50,13 +51,13 @@ class CreateJobRequest(BaseModel):
     source_file_name: str
     target_financial_year: FYLabel
     import_types: list[str] = Field(
-        default=["customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "opening_balances", "stock_items"],
+        default=["customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "opening_balances", "stock_items", "journals"],
         description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|stock_items|opening_balances",
     )
     description: Optional[str] = None
     source_file_size_bytes: Optional[int] = None
     # Target client whose books these are. Required for everything the importer
-    # writes; a job that only reads and checks Tally's vouchers needs none.
+    # writes, which is everything it reads.
     client_id: Optional[str] = None
 
 
@@ -137,6 +138,21 @@ def get_job(
     return api_response(True, job)
 
 
+def _year_of(job: dict) -> Optional[tuple[str, str]]:
+    label = job.get("target_financial_year")
+    return fy_bounds(label) if label else None
+
+
+def _not_in_the_books(firm_id: str, job: dict, parsed: dict[str, list[dict]]) -> Optional[str]:
+    """The ledgers the vouchers use that the client has not got and this job does not bring in, said while the CA can still do something about it."""
+    from domain.tally import migration_service
+    from services.tally_vouchers_service import not_in_the_books
+    if not parsed["journals"] or not job.get("client_id") or migration_service._USE_MOCK:
+        return None
+    coming = [row["name"] for kind in ("customers", "vendors", "ledgers") if kind in job.get("import_types", []) for row in parsed[kind]]
+    return not_in_the_books(migration_service._supabase(), firm_id, job["client_id"], parsed["journals"], coming)
+
+
 @router.post("/jobs/{job_id}/parse")
 @audited("tally_migration_job", "parse")
 def parse_xml(
@@ -147,25 +163,28 @@ def parse_xml(
     """Parse uploaded Tally XML export."""
     from domain.tally import export_reader
     from domain.tally.migration_service import (
-        reading_notes, save_migration_items, validate_migration_data, vars_of,
+        keep_voucher_types, known_voucher_types, reading_notes, save_migration_items, validate_migration_data, vars_of,
     )
     job = _assert_job_scope(current_user, job_id)
+    firm_id, types = current_user["firm_id"], job.get("import_types", [])
 
     try:
-        export = export_reader.read(req.xml_content)
+        export = export_reader.read(req.xml_content, voucher_types=known_voucher_types(firm_id, job.get("client_id")), year=_year_of(job))
     except export_reader.UnreadableExport as e:
         # Before anything is saved: an export that cannot be read is refused in words, never answered with nought rows (POST-A-930).
         raise HTTPException(422, detail=str(e)) from e
     try:
-        parsed, types = vars_of(export), job.get("import_types", [])
+        parsed = vars_of(export)
         items, errors = validate_migration_data(parsed, types, job.get("target_financial_year"))
-        save_migration_items(current_user["firm_id"], job_id, items)
+        save_migration_items(firm_id, job_id, items)
+        keep_voucher_types(firm_id, job_id, export.voucher_types)
+        missing = _not_in_the_books(firm_id, job, parsed) if "journals" in types else None
         return api_response(True, {
             "job_id": job_id,
             "parsed_counts": {k: len(v) for k, v in parsed.items()},
             "total_items": len(items),
             "validation_errors": errors,
-            "notes": reading_notes(export, types, items),
+            "notes": reading_notes(export, types, items) + ([missing] if missing else []),
             "can_proceed": bool(items) and not errors,
         })
     except Exception as e:

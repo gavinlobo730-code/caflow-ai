@@ -52,6 +52,11 @@ def _is_manual(entry: dict) -> bool:
     return (entry.get("source_type") or "") == MANUAL_SOURCE
 
 
+#: Why an entry of the client's old books is not changed on its own: the customer or supplier it moved is kept beside it, and a statement reads that.
+OLD_BOOKS_ENTRY = ("This entry is a voucher brought in from the client's old books as it stood there. Pass a journal of your own for a correction, or undo "
+                   "the import that brought it in.")
+
+
 def _not_manual_message(entry: dict) -> str:
     """Migration 338's sentence, so the screen and the database say the same
     thing whichever of them refuses first.
@@ -61,6 +66,8 @@ def _not_manual_message(entry: dict) -> str:
     journal_source sweep, and echoing a column value at a CA was only ever
     tolerable while most entries had none to echo. `label_for` still falls back
     to "source document" for an entry posted before its path stamped one."""
+    if entry.get("source_type") == JS.CARRIED_OVER_VOUCHER:
+        return OLD_BOOKS_ENTRY
     return (f"This entry was posted automatically from a {JS.label_for(entry.get('source_type'))}. "
             "Correct the document itself — editing its journal would leave the "
             "document and the ledger saying different things.")

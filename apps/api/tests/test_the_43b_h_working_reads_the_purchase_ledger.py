@@ -31,6 +31,7 @@ class _Q:
         self.store, self.table, self.calls = store, table, calls
         self.f, self.isnull, self.ins, self.notnull = {}, {}, {}, set()
         self.gt = None
+        self.span = []
 
     def select(self, cols="*", **k):
         self.calls.append({"table": self.table, "select": cols})
@@ -40,6 +41,8 @@ class _Q:
     def is_(self, k, v): self.isnull[k] = v; return self
     def in_(self, k, v): self.ins[k] = [str(x) for x in v]; return self
     def gt(self, k, v): self.gt = (k, v); return self
+    def gte(self, k, v): self.span.append((k, str(v), "")); return self
+    def lte(self, k, v): self.span.append((k, "", str(v))); return self
     def order(self, *a, **k): return self
     def limit(self, n): return self
 
@@ -64,6 +67,8 @@ class _Q:
             rows = [r for r in rows if str(r.get(k)) in vals]
         if self.gt:
             rows = [r for r in rows if str(r.get(self.gt[0])) > str(self.gt[1])]
+        for k, low, high in self.span:
+            rows = [r for r in rows if str(r.get(k)) >= low and (not high or str(r.get(k)) <= high)]
         rows = sorted(rows, key=lambda r: str(r.get("id")))
         self.calls[-1]["filters"] = dict(self.f)
         return type("R", (), {"data": rows})()

@@ -46,6 +46,8 @@ class Outcome:
     record_id: Optional[str] = None
     record_type: Optional[str] = None
     problem: Optional[str] = None
+    #: Written on the import's item already, in the step that made the record.
+    marked: bool = False
 
 
 def why_the_day_is_shut(db: Any, firm_id: str, client_id: str, on: str) -> Optional[str]:
@@ -58,7 +60,7 @@ def why_the_day_is_shut(db: Any, firm_id: str, client_id: str, on: str) -> Optio
     return None
 
 
-def _parties(db: Any, firm_id: str, client_id: str, party_type: str) -> list[dict]:
+def active_parties(db: Any, firm_id: str, client_id: str, party_type: str) -> list[dict]:
     if party_type == "customer":
         rows = fetch_all(lambda: db.table("customers").select("id, name, gstin, opening_balance_paise, is_active")
                          .eq("firm_id", firm_id).eq("client_id", client_id), label="tally_openings.customers")
@@ -84,7 +86,7 @@ class _Openings:
         self.db, self.firm_id, self.client_id, self.on, self.items = db, firm_id, client_id, on, items
         self.outcomes: dict[str, Outcome] = {}
         self.said: list[str] = []
-        self.parties = {t: _parties(db, firm_id, client_id, t) for t in ("customer", "vendor")}
+        self.parties = {t: active_parties(db, firm_id, client_id, t) for t in ("customer", "vendor")}
 
     def refuse(self, items: Iterable[dict], reason: str) -> None:
         for item in items:
@@ -204,7 +206,7 @@ def undo_openings(db: Any, *, firm_id: str, client_id: str, items: list[dict], u
                 still_billed.add((data["party_type"], fold_name(data["party"])))
                 continue
         undone.add(item["id"])
-    held = {t: {str(p["id"]): int(p.get("opening_balance_paise") or 0) for p in _parties(db, firm_id, client_id, t)} for t in ("customer", "vendor")}
+    held = {t: {str(p["id"]): int(p.get("opening_balance_paise") or 0) for p in active_parties(db, firm_id, client_id, t)} for t in ("customer", "vendor")}
     reset = False
     for item in (i for i in items if i["item_type"] == "party_balance"):
         data = item["tally_data"]

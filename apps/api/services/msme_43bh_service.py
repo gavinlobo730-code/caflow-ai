@@ -43,11 +43,12 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
-from core.ist_clock import ist_today
+from core.ist_clock import fy_bounds, ist_today
 from domain.accounting import opening_documents as _opening
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
 from domain.money_sentence import rupee_text
+from services import carried_over_voucher_service
 from services.bill_payments import iso_day, paid_by_bill
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
@@ -282,5 +283,10 @@ def for_financial_year(db, firm_id: str, client_id: str,
         out["earlier_disallowance_unpaid_paise"] += sum(r.get("left_paise") or 0 for r in carried_over
                                                         if out["applicable"] and r["bill_financial_year"] < financial_year)
         out["gaps"] = [*out["gaps"], *gaps]
+    old = carried_over_voucher_service.of_the_period(db, firm_id, client_id, *fy_bounds(financial_year), ("Purchase",)) if out["applicable"] else 0
+    if old:
+        out["gaps"] = [*out["gaps"], f"{old} purchase voucher{'' if old == 1 else 's'} of FY {financial_year} came from the client's old books as "
+                                     f"{'an entry' if old == 1 else 'entries'}, and which payment settled which bill is not kept for "
+                                     f"{'it' if old == 1 else 'them'}. A small supplier paid late there is not in this working: take it from the old books."]
     out["ca_review_required"] = True
     return out

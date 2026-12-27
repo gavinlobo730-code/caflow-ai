@@ -96,11 +96,12 @@ def test_creating_a_job_for_an_own_client_is_allowed(deny):
     assert resp["data"]["client_id"] == MINE
 
 
-def test_creating_a_firm_level_job_with_no_client_is_allowed(deny):
-    """A job that only checks Tally's vouchers writes nothing, so it needs no target client."""
-    resp = tm.create_job(_create_req(import_types=["journals"]), current_user=EXEC_USER)
-    assert resp["success"] is True
-    assert resp["data"]["client_id"] is None
+@pytest.mark.parametrize("kind", sorted(svc._CLIENT_SCOPED_IMPORT_TYPES))
+def test_a_job_that_names_no_client_is_refused_whatever_it_brings_in(deny, kind):
+    """Everything the importer writes is one client's own, the vouchers too since POST-C-154, so no job is the firm's."""
+    with pytest.raises(HTTPException) as refused:
+        tm.create_job(_create_req(import_types=[kind]), current_user=EXEC_USER)
+    assert refused.value.status_code == 422 and "must name the client" in refused.value.detail
     assert deny == [None]
 
 

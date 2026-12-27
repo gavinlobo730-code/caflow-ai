@@ -144,6 +144,8 @@ HELPERS = {
     # database with the six triggers off, through this one helper, and two modules that roll a table back to an older column shape drop
     # them first. It names only the six trigger names 565 creates; the triggers themselves are measured by test_565_*_pg.py.
     "_cross_tenant_rows.py",
+    # Takes a guard off the tables later migrations put it on, for a test that runs an old migration's own rollback (944 guarded the old books' vouchers).
+    "_later_guards.py",
     # POST-A-033. A refusal is an error status with its sentence; the GST workspace's tests read a route's refusal and its success into
     # one envelope through this, so they keep their wording checks and gain the status.
     "_route_answer.py",

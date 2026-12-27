@@ -107,6 +107,9 @@ FOREIGN_BANK_ENTRY = "foreign_bank_entry"
 OPENING = "Opening"
 TRIAL_BALANCE_IMPORT = "TrialBalance"
 YEAR_END_ADJUSTMENT = "year_end_adjustment"
+#: A voucher of the books the client came from, posted as it stood there (POST-C-154, migration 944). It is no document of ours, so no return and no
+#: register reads it, and the entry is the record. The customers and suppliers it moved are on `carried_over_voucher_parties`.
+CARRIED_OVER_VOUCHER = "carried_over_voucher"
 
 #: Every value this codebase writes. A test asserts that nothing is stamped
 #: that is not in here, so a fifteenth spelling cannot appear quietly.
@@ -120,7 +123,7 @@ ALL_SOURCES = frozenset({
     CWIP_ADDITION, CWIP_CAPITALISATION,
     PRODUCTION_VOUCHER,
     BANK_TRANSACTION, BANK_OVERPAYMENT, FOREIGN_BANK_ENTRY,
-    OPENING, TRIAL_BALANCE_IMPORT, YEAR_END_ADJUSTMENT,
+    OPENING, TRIAL_BALANCE_IMPORT, YEAR_END_ADJUSTMENT, CARRIED_OVER_VOUCHER,
 })
 
 #: The sources where the ENTRY IS THE RECORD — there is no separate row to
@@ -136,7 +139,7 @@ ALL_SOURCES = frozenset({
 #: Every OTHER source names a row — an invoice, a bill, a note, a payroll run,
 #: an asset, a bank line — and a source_type without its source_id there is a
 #: breadcrumb leading nowhere, which is what the guard test refuses.
-ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT, FOREIGN_BANK_ENTRY})
+ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT, FOREIGN_BANK_ENTRY, CARRIED_OVER_VOUCHER})
 
 #: What to call each one when telling a CA where to go. Used by the refusal in
 #: manual_journal_service, so the sentence names the document rather than
@@ -168,6 +171,7 @@ SOURCE_LABEL = {
     OPENING: "opening balance",
     TRIAL_BALANCE_IMPORT: "trial balance import",
     YEAR_END_ADJUSTMENT: "year-end adjustment",
+    CARRIED_OVER_VOUCHER: "voucher of the client's old books",
 }
 
 

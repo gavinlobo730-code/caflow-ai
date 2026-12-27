@@ -54,11 +54,8 @@ FIRM = "firm-1"
 PARTNER = {"id": "u-partner", "auth_user_id": "a-partner", "firm_id": FIRM,
            "email": "p@f.test", "role": "Partner"}
 
-#: A voucher, the kind the importer reads and does not write (a ledger was, until POST-C-155).
-ONE_VOUCHER = """<ENVELOPE><BODY><DATA>
-<TALLYMESSAGE><VOUCHER><DATE>20250430</DATE><VOUCHERTYPENAME>Journal</VOUCHERTYPENAME><VOUCHERNUMBER>1</VOUCHERNUMBER>
-<ALLLEDGERENTRIES.LIST><LEDGERNAME>Office Rent</LEDGERNAME><AMOUNT>-10.00</AMOUNT></ALLLEDGERENTRIES.LIST>
-<ALLLEDGERENTRIES.LIST><LEDGERNAME>Cash</LEDGERNAME><AMOUNT>10.00</AMOUNT></ALLLEDGERENTRIES.LIST></VOUCHER></TALLYMESSAGE>
+ONE_CUSTOMER = """<ENVELOPE><BODY><DATA>
+<TALLYMESSAGE><LEDGER NAME="Asha Traders"><PARENT>Sundry Debtors</PARENT></LEDGER></TALLYMESSAGE>
 </DATA></BODY></ENVELOPE>"""
 
 
@@ -67,6 +64,8 @@ def _clean_mock_store(monkeypatch):
     # Mock mode, whatever the environment says: these tests exercise the
     # router, and the service's real branch is covered below on a fake.
     monkeypatch.setattr(svc, "_USE_MOCK", True)
+    monkeypatch.setattr(tm, "assert_client_access", lambda user, cid: None)
+    monkeypatch.setattr(tm, "can_access_client", lambda user, cid: True)
     svc._MOCK_JOBS.clear()
     svc._MOCK_ITEMS.clear()
     yield
@@ -86,13 +85,16 @@ def client():
 
 def _job(client, **overrides) -> str:
     body = {"name": "FY26 import", "source_file_name": "tally.xml",
-            "target_financial_year": "2025-26", "import_types": ["journals"]}
+            "target_financial_year": "2025-26", "import_types": ["customers"], "client_id": "client-1"}
     body.update(overrides)
     r = client.post("/api/tally-migration/jobs", json=body)
     assert r.status_code == 200, r.text
-    job_id = r.json()["data"]["id"]
+    return _parsed(client, r.json()["data"]["id"])
+
+
+def _parsed(client, job_id: str) -> str:
     r = client.post(f"/api/tally-migration/jobs/{job_id}/parse",
-                    json={"xml_content": ONE_VOUCHER})
+                    json={"xml_content": ONE_CUSTOMER})
     assert r.status_code == 200, r.text
     return job_id
 
@@ -118,14 +120,12 @@ def test_a_live_import_answers_200_and_its_background_import_actually_runs(clien
         f"job is {job['status']!r} — the background import did not run")
 
 
-def test_a_client_job_records_its_start_on_that_clients_timeline(client, monkeypatch):
+def test_a_client_job_records_its_start_on_that_clients_timeline(client):
     """The timeline note is written in the shape log() accepts, onto the
     client's timeline, naming the job — and only where there IS a client."""
-    monkeypatch.setattr(tm, "assert_client_access", lambda user, cid: None)
-    monkeypatch.setattr(tm, "can_access_client", lambda user, cid: True)
     tl.MOCK_TIMELINE_EVENTS.clear()
 
-    job_id = _job(client, client_id="client-1")
+    job_id = _job(client)
     r = client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
 
     assert r.status_code == 200, r.text
@@ -138,15 +138,18 @@ def test_a_client_job_records_its_start_on_that_clients_timeline(client, monkeyp
 
 def test_a_firm_level_job_writes_no_timeline_note(client):
     """client_timeline_events.client_id is a NOT NULL uuid, so a job with no
-    client has nowhere to put one — the old call sent client_id=""."""
+    client has nowhere to put one — the old call sent client_id="". No such job
+    can be made any more; one made earlier can still be run."""
     tl.MOCK_TIMELINE_EVENTS.clear()
-    job_id = _job(client)
+    job_id = _parsed(client, svc.create_migration_job(FIRM, "Old", "tally.xml", "2025-26", "u-partner", ["customers"])["id"])
     client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
     assert not [e for e in tl.MOCK_TIMELINE_EVENTS if e.get("entity_id") == job_id]
 
 
-def test_a_voucher_only_job_does_not_claim_to_have_imported_the_voucher(client):
+def test_a_job_does_not_claim_to_have_imported_a_kind_nothing_writes(client):
+    """Every kind the reader makes is written since POST-C-154. The rule stays for the next kind that is read before it is written."""
     job_id = _job(client)
+    svc._MOCK_ITEMS[job_id][0]["item_type"] = "cost_centre"
     client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
 
     job = client.get(f"/api/tally-migration/jobs/{job_id}").json()["data"]
@@ -158,7 +161,7 @@ def test_a_customer_or_vendor_job_must_name_its_client_before_it_is_created(clie
     r = client.post("/api/tally-migration/jobs", json={
         "name": "Parties", "source_file_name": "tally.xml",
         "target_financial_year": "2025-26",
-        "import_types": ["journals", "customers", "vendors"],
+        "import_types": ["customers", "vendors"],
     })
     assert r.status_code == 422, r.text
     detail = r.json()["detail"]
@@ -245,8 +248,8 @@ def real(monkeypatch):
 
 
 def test_an_item_type_the_importer_does_not_write_is_reported_not_imported(real):
-    st = real([_item(1, "journal", name="JV-1"),
-               _item(2, "journal", name="JV-2"),
+    st = real([_item(1, "cost_centre", name="CC-1"),
+               _item(2, "cost_centre", name="CC-2"),
                _item(3, "customer", name="Acme Traders")])
 
     report = svc.execute_import(FIRM, "job-1", "actor", is_dry_run=False)
@@ -256,15 +259,15 @@ def test_an_item_type_the_importer_does_not_write_is_reported_not_imported(real)
     final = st.job_updates()[-1]
     assert final["status"] == "completed"
     assert final["imported_items"] == 1
-    assert "2 items (2 journals) were not written" in svc.run_message(final)
+    assert "2 items (2 cost centres) were not written" in svc.run_message(final)
     written = [t for (t, _p) in st.inserts]
     assert written == ["customers"], f"only the customer is a record: {written}"
     items = {r["id"]: r for r in st.rows["tally_migration_items"]}
-    assert items["it-1"]["status"] != "imported", "a voucher nobody wrote is not imported"
+    assert items["it-1"]["status"] != "imported", "an item nobody wrote is not imported"
 
 
 def test_the_dry_run_says_up_front_what_a_live_run_will_not_write(real):
-    real([_item(1, "journal", name="JV-1")])
+    real([_item(1, "cost_centre", name="CC-1")])
     report = svc.execute_import(FIRM, "job-1", "actor", is_dry_run=True)
     assert report["not_written"] == 1
     assert "not written" in report["message"]

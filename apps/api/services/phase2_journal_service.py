@@ -20,7 +20,7 @@ from fastapi import HTTPException
 from core.ist_clock import _as_ist_date, month_end_date, ist_today
 from domain.day_text import day_text
 from services import income_ledger
-from services.ledger_door import ledger_rpc
+from services.ledger_door import carry_over_rpc, ledger_rpc
 from core.observability import capture_posting_failure
 from domain.currency.lines_in_rupees import in_rupees
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
@@ -2941,6 +2941,31 @@ class Phase2JournalService:
         if not entry_id:
             raise RuntimeError(f"Failed to post journal for ref={reference_no}")
         return entry_id
+
+    def carry_over_vouchers(self, db, firm_id: str, client_id: str, job_id: Optional[str], vouchers: list[dict], *, created_by: Optional[str]) -> list[dict]:
+        """Post a batch of vouchers of the books a client came from, each whole or not at all, and answer what became of each (POST-C-154).
+
+        A voucher is `{item_id, voucher, reference_no, narration, entry_type, lines, parties}`: `voucher` is what is kept of it as it stood there, and
+        `parties` say which line moved which customer or supplier. The entries are the kernel's own shape, in rupees, and `carry_over_vouchers`
+        (migration 944) posts each through `post_journal_atomic`, which asks the balance and the closure of every one."""
+        now = datetime.now(timezone.utc).isoformat()
+        batch = []
+        for v in vouchers:
+            debit, credit = (sum(ln[side] for ln in v["lines"]) for side in ("debit_paise", "credit_paise"))
+            if debit != credit or debit <= 0:
+                raise ValueError(f"Voucher {v['reference_no']} does not balance: debit={debit} credit={credit}")
+            on = v["voucher"]["voucher_date"]
+            batch.append({
+                "item_id": v.get("item_id"), "voucher": {**v["voucher"], "total_paise": debit}, "parties": v["parties"],
+                "entry": {"firm_id": firm_id, "client_id": client_id, "entry_date": on, "reference_no": v["reference_no"], "narration": v["narration"],
+                          "entry_type": v["entry_type"], "is_posted": True, "status": "posted", "posted_at": now, "posted_by": created_by,
+                          "created_by": created_by, "is_reversed": False},
+                "lines": [{"account_id": ln["account_id"], "debit_paise": ln["debit_paise"], "credit_paise": ln["credit_paise"], "narration": "",
+                           "line_order": at, "txn_currency": BASE_CURRENCY, "base_currency": BASE_CURRENCY, "exchange_rate": "1",
+                           "txn_debit": ln["debit_paise"], "txn_credit": ln["credit_paise"], "rate_source": "identity", "rate_type": DEFAULT_RATE_TYPE,
+                           "rate_date": on} for at, ln in enumerate(v["lines"])],
+            })
+        return carry_over_rpc(db, batch, firm_id=firm_id, client_id=client_id, job_id=job_id).execute().data or []
 
     def reverse_entry(
         self,

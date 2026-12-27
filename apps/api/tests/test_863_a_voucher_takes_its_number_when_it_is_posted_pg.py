@@ -119,8 +119,12 @@ def test_a_document_with_its_own_number_and_an_opening_entry_take_none(db):
 
 def test_every_other_source_the_product_writes_is_numbered(db):
     own_number = {JS.SALES_INVOICE, JS.CREDIT_NOTE, JS.SALES_DEBIT_NOTE, JS.PURCHASE_BILL, JS.DEBIT_NOTE, JS.PURCHASE_CREDIT_NOTE}
-    for source in sorted(JS.ALL_SOURCES - own_number):
+    # A voucher of the client's old books keeps the number it had there (POST-C-154, migration 944).
+    old_number = {JS.CARRIED_OVER_VOUCHER}
+    for source in sorted(JS.ALL_SOURCES - own_number - old_number):
         assert _one(db, f"SELECT voucher_series_of('Journal', '{source}', '2026-06-15')") == "JV/26-27", source
+    for source in sorted(old_number):
+        assert _one(db, f"SELECT voucher_series_of('Journal', '{source}', '2026-06-15')") == "", source
 
 
 def test_a_draft_has_none_and_takes_the_next_when_it_is_posted_not_when_it_was_made(db):

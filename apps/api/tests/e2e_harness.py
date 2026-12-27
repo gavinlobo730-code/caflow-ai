@@ -889,6 +889,51 @@ class _Rpc:
                     r["is_reversed"] = True
         return entry["id"]
 
+    def _fn_carry_over_vouchers(self):
+        """Mirror migration 944 carry_over_vouchers: each voucher whole or not at all, known by its own id in the old books. Proven against Postgres in
+        test_944_a_voucher_of_the_old_books_is_posted_whole_or_not_at_all_pg.py."""
+        p, out = self.params, []
+        held = self.db._tables.setdefault("carried_over_vouchers", [])
+        for v in p["p_vouchers"]:
+            doc, entry, answer = v["voucher"], v["entry"], {"item_id": v.get("item_id"), "id": None}
+            one = next((h for h in held if h["client_id"] == p["p_client"] and h["source_key"] == doc["source_key"]), None)
+            if one:
+                answer.update(state="already" if one["fingerprint"] == doc["fingerprint"] else "differs", held_paise=one["total_paise"],
+                              held_date=one["voucher_date"])
+            elif any(e.get("client_id") == p["p_client"] and e.get("reference_no") == entry["reference_no"] and e.get("entry_date") == entry["entry_date"]
+                     and not e.get("deleted_at") for e in self.db.rows("journal_entries")):
+                answer["state"] = "number_taken"
+            else:
+                entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": {**entry, "source_type": "carried_over_voucher"}, "p_lines": v["lines"]}
+                                )._fn_post_journal_atomic()
+                row = {**doc, "id": str(uuid.uuid4()), "firm_id": p["p_firm"], "client_id": p["p_client"], "job_id": p["p_job"], "journal_entry_id": entry_id}
+                held.append(row)
+                for w in v["parties"]:
+                    line = v["lines"][w["line_order"]]
+                    self.db._tables.setdefault("carried_over_voucher_parties", []).append({
+                        "id": str(uuid.uuid4()), "firm_id": p["p_firm"], "client_id": p["p_client"], "voucher_id": row["id"], "line_order": w["line_order"],
+                        "customer_id": w.get("customer_id"), "vendor_id": w.get("vendor_id"), "voucher_date": doc["voucher_date"],
+                        "debit_paise": line["debit_paise"], "credit_paise": line["credit_paise"], "bills": w.get("bills"), "carried_over_vouchers": row})
+                answer.update(state="posted", id=row["id"])
+            if answer["state"] in ("posted", "already"):
+                for item in self.db.rows("tally_migration_items"):
+                    if item["id"] == v.get("item_id"):
+                        item.update(status="imported", created_record_id=answer["id"], error_message=None,
+                                    created_record_type="carried_over_vouchers" if answer["id"] else None)
+            out.append(answer)
+        return out
+
+    def _fn_take_back_carried_over_vouchers(self):
+        """Mirror migration 944 take_back_carried_over_vouchers, for a voucher nothing names."""
+        ids = set(self.params["p_voucher_ids"])
+        gone = [v for v in self.db.rows("carried_over_vouchers") if v["id"] in ids]
+        for entry in self.db.rows("journal_entries"):
+            if entry["id"] in {v["journal_entry_id"] for v in gone}:
+                entry["deleted_at"] = "2026-12-28T00:00:00+00:00"
+        for table, key in (("carried_over_vouchers", "id"), ("carried_over_voucher_parties", "voucher_id")):
+            self.db._tables[table] = [r for r in self.db.rows(table) if r[key] not in ids]
+        return {"gone": sorted(v["id"] for v in gone), "kept": {}}
+
     def _fn_issue_sales_invoice_atomic(self):
         """Mirror migration 577 issue_sales_invoice_atomic: the draft invoice must belong to the payload's firm and client and still be a
         draft with no entry linked; the entry must be its own; the entry is posted (with the kernel's duplicate handling) and the

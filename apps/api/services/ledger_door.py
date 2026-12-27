@@ -45,6 +45,10 @@ audit trigger needs the sign-in id where `created_by` holds the internal one.
 A POSTING NAMES ITS FIRM AND ITS CLIENT. This refuses an empty one before the privileged client is used at all: `can_access_client`
 answers True for no client (a firm-level resource has none to check), which is the one value a scope check must not be handed here.
 
+VOUCHERS OF THE BOOKS A CLIENT CAME FROM (POST-C-154) go through the same door in batches: `carry_over_rpc` calls `carry_over_vouchers`
+(migration 944), which posts each through `post_journal_atomic`, and `take_back_rpc` calls the function that undoes them. Every entry of the
+batch is held to the firm and client the route proved and carries the person, as a single one does.
+
 Where there is no database configured (mock mode, local development, the in-memory test doubles) the client the caller already
 holds is returned and the payload is left exactly as it was: it IS the double.
 
@@ -114,6 +118,26 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
     if fn == "settle_payment_atomic":
         return client.rpc("settle_payment_atomic", params)
     return client.rpc("settle_receipt_atomic", params)
+
+
+def carry_over_rpc(db, vouchers: list[dict], *, firm_id: str, client_id: str, job_id: str | None):
+    """`carry_over_vouchers` over a batch: each voucher is `{item_id, voucher, entry, lines, parties}`. The request builder is returned."""
+    client = ledger_client(db, firm_id=firm_id, client_id=client_id)
+    from core.request_actor import current_auth_user_id
+    actor = current_auth_user_id() if db_provider.service_db_or_none() is not None else None
+    batch = []
+    for voucher in vouchers:
+        entry = {k: v for k, v in voucher["entry"].items() if k != AUDIT_ACTOR_KEY}
+        if str(entry.get("firm_id") or "") != str(firm_id) or str(entry.get("client_id") or "") != str(client_id):
+            raise ValueError("The ledger door was told one firm and client and a voucher names another: refusing to post.")
+        batch.append({**voucher, "entry": {**entry, AUDIT_ACTOR_KEY: actor} if actor else entry})
+    return client.rpc("carry_over_vouchers", {"p_firm": firm_id, "p_client": client_id, "p_job": job_id, "p_vouchers": batch})
+
+
+def take_back_rpc(db, voucher_ids: list[str], *, firm_id: str, client_id: str, user_id: str | None):
+    """`take_back_carried_over_vouchers` over a batch: what is gone, and what was kept with what names it."""
+    return ledger_client(db, firm_id=firm_id, client_id=client_id).rpc(
+        "take_back_carried_over_vouchers", {"p_firm": firm_id, "p_client": client_id, "p_actor": user_id, "p_voucher_ids": voucher_ids})
 
 
 def stored_answer(db, *, kind: str, row_id: str, firm_id: str, client_id: str):

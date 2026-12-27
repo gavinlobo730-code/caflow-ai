@@ -28,7 +28,7 @@ from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.day_text import day_text
 from domain.income_tax import form_3cd as f3cd
-from services import clause_40_service
+from services import carried_over_voucher_service, clause_40_service
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
 
 _logger = logging.getLogger("caflow.form_3cd")
@@ -438,7 +438,9 @@ def _clause_44(db, firm_id: str, client_id: str,
              "registered_paise": buckets["registered"],
              "unregistered_paise": buckets["unregistered"],
              "unrecorded_paise": buckets["unrecorded"]}
-    return value, (
+    old = carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, ("Purchase",))
+    left_out = f"{old} purchase voucher(s) of the year came from the client's old books and are NOT in these figures: add them from there. " if old else ""
+    return value, left_out + (
         "purchase_bills joined to vendors.gst_registration_status "
         "(PUR-19), excluding opening/carried-over bills and cancelled ones. "
         "A THREE-WAY split only — registered / unregistered / unrecorded — "

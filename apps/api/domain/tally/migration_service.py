@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 from uuid import uuid4
 
 from domain.tally import export_reader, party_identifiers
@@ -51,13 +51,13 @@ _service_supabase = db_provider.service_db
 # are written together, once every party exists, by the function the
 # caller hands in (`services/tally_import_writer.write`: this layer may not
 # import that one).
-OPENING_ITEM_TYPES = frozenset({"ledger", "opening_balance", "party_balance", "unpaid_bill", "stock_item"})
+OPENING_ITEM_TYPES = frozenset({"ledger", "opening_balance", "party_balance", "unpaid_bill", "stock_item", "journal"})
 WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"}) | OPENING_ITEM_TYPES
 
 # The job's import_types are plural and the items' item_type singular; every
 # kind written is a CLIENT's own (client_id is NOT NULL on each table).
 _CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill",
-                                "stock_items": "stock_item", "ledgers": "ledger", "opening_balances": "opening_balance"}
+                                "stock_items": "stock_item", "ledgers": "ledger", "opening_balances": "opening_balance", "journals": "journal"}
 
 
 def client_required_for(import_types: list[str] | None) -> list[str]:
@@ -105,8 +105,7 @@ def _not_written_sentence(by_type: dict[str, int]) -> str:
         f"{total} item{'' if total == 1 else 's'} ({kinds}) "
         f"{'was' if total == 1 else 'were'} not written: this importer brings in "
         "customers, vendors, the other ledgers, every opening balance, the unpaid "
-        "bills and the stock items, and does not post Tally's vouchers into the "
-        "books. Record those as journals or through the voucher import."
+        "bills, the stock items and the vouchers."
     )
 
 
@@ -123,6 +122,8 @@ _INSERT_CHUNK = 500
 # enough that the UI moves, large enough that the heartbeat is a rounding error
 # against the work itself.
 _PROGRESS_EVERY = 25
+#: Vouchers brought in between two looks at the progress.
+_VOUCHERS_AT_ONCE = 300
 
 
 def _all_items(sb, job_id: str, firm_id: str, columns: str = "*",
@@ -257,8 +258,36 @@ def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
 
 
 def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
-    return {kind: getattr(export, kind)
-            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances")}
+    return {**{kind: getattr(export, kind)
+               for kind in ("ledgers", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances")},
+            "journals": export.vouchers.taken}
+
+
+#: What a kind is called where "journals" would be read as Tally's own Journal type.
+_CALLED = {"journals": "vouchers"}
+
+
+def _voucher_notes(export: "export_reader.TallyExport") -> list[str]:
+    """Every voucher of the file that will not come in, and why, so that what comes in and what does not add up to the day book."""
+    read, notes = export.vouchers, []
+    if read.taken:
+        notes.append(f"{len(read.taken)} voucher{' comes' if len(read.taken) == 1 else 's come'} in as {'an entry' if len(read.taken) == 1 else 'entries'} in the "
+                     f"books and {'goes' if len(read.taken) == 1 else 'go'} on no return prepared here, for months whose returns were made from the old books.")
+    if read.left_out:
+        total = sum(read.left_out.values())
+        kinds = ", ".join(f"{n} {why}" for why, n in sorted(read.left_out.items()))
+        notes.append(f"{total} voucher{'' if total == 1 else 's'} in this file {'is' if total == 1 else 'are'} not brought in: {kinds}. Orders, deliveries, "
+                     f"stock movements and attendance move no account in Tally either.")
+    if read.unknown_types:
+        n = sum(read.unknown_types.values())
+        kinds = ", ".join(f"{count} of type {name}" for name, count in sorted(read.unknown_types.items()))
+        notes.append(f"{n} voucher{'' if n == 1 else 's'} {'is' if n == 1 else 'are'} of a type your firm made in Tally, and nothing read so far says what kind "
+                     f"it is, so {'it is' if n == 1 else 'they are'} not brought in: {kinds}. Read the All Masters file for this client first, then this one.")
+    if read.unbalanced:
+        n = len(read.unbalanced)
+        notes.append(f"{n} voucher{'' if n == 1 else 's'} {'does' if n == 1 else 'do'} not balance in the file, so {'it is' if n == 1 else 'they are'} not brought "
+                     f"in: {_some(read.unbalanced)}. Put {'it' if n == 1 else 'them'} right in Tally and export again.")
+    return notes
 
 
 def _some(names: list[str], show: int = 20) -> str:
@@ -305,19 +334,20 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
     """What the CA is told about a file that was read: nothing in it is of the kinds they chose, and what in it was not read."""
     notes = []
     if not items:
-        held = ", ".join(f"{len(rows)} {kind.replace('_', ' ')[:-1 if len(rows) == 1 else None]}" for kind, rows in vars_of(export).items() if rows)
+        held = ", ".join(f"{len(rows)} {_CALLED.get(kind, kind).replace('_', ' ')[:-1 if len(rows) == 1 else None]}" for kind, rows in vars_of(export).items() if rows)
         held = held or "none of the kinds that can be imported"
-        chosen = " and ".join(t.replace("_", " ") for t in import_types) or "nothing"
+        chosen = " and ".join(_CALLED.get(t, t).replace("_", " ") for t in import_types) or "nothing"
         notes.append(f"Nothing in this file can be imported for this job. The job brings in {chosen}; the file holds {held}.")
     if "unpaid_bills" in import_types:
         notes.extend(_bill_notes(export))
     if "opening_balances" in import_types:
         notes.extend(_ledger_notes(export))
-    if export.unread_vouchers:
-        n = len(export.unread_vouchers)
-        shown = ", ".join(export.unread_vouchers[:10]) + (f" and {n - 10} more" if n > 10 else "")
+    if "journals" in import_types:
+        notes.extend(_voucher_notes(export))
+    if export.vouchers.unread:
+        n = len(export.vouchers.unread)
         notes.append(f"{n} voucher{'' if n == 1 else 's'} in this file {'is' if n == 1 else 'are'} laid out in a way that is not read yet, so "
-                     f"{'it is' if n == 1 else 'they are'} not in the counts here: {shown}.")
+                     f"{'it is' if n == 1 else 'they are'} not in the counts here: {_some(export.vouchers.unread, 10)}.")
     return notes
 
 
@@ -395,25 +425,9 @@ def validate_migration_data(
             item["validation_errors"].extend([*resolved.withheld, *([left_out] if left_out else [])])
             items.append(item)
 
-    if "journals" in import_types:
-        for j in parsed.get("journals", []):
-            lines = j.get("lines", [])
-            total_debit = sum(l["amount_paise"] for l in lines if l["is_debit"])
-            total_credit = sum(l["amount_paise"] for l in lines if not l["is_debit"])
-            item = {
-                "item_type": "journal",
-                "tally_id": j.get("tally_id"),
-                "tally_data": j,
-                "status": "validated",
-                "validation_errors": [],
-            }
-            if abs(total_debit - total_credit) > 1:  # 1 paise tolerance
-                item["status"] = "failed"
-                item["validation_errors"].append(
-                    f"Journal not balanced: Dr={rupee_text(total_debit)} Cr={rupee_text(total_credit)}"
-                )
-                errors.append(f"Unbalanced journal {j.get('tally_id')}")
-            items.append(item)
+    # The reader has judged each already: of a type that moves accounts, of the job's year, and its two sides agree to the paisa.
+    items.extend({"item_type": "journal", "tally_id": v["tally_id"], "tally_data": v, "status": "validated", "validation_errors": []}
+                 for v in (parsed.get("journals", []) if "journals" in import_types else []))
 
     for read in (_ledger_items(parsed, import_types), _opening_items(parsed, import_types, financial_year)):
         items.extend(read[0])
@@ -446,6 +460,21 @@ def save_migration_items(
         "status": "previewing",
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }).eq("id", job_id).eq("firm_id", firm_id).execute()
+
+
+def known_voucher_types(firm_id: str, client_id: str | None) -> dict[str, str]:
+    """What the client's masters files said of the voucher types the firm made in Tally, the latest file's word last. A day book does not say it itself."""
+    if _USE_MOCK or not client_id:
+        return {}
+    rows = fetch_all(lambda: _supabase().table("tally_migration_jobs").select("id, created_at, voucher_types").eq("firm_id", firm_id)
+                     .eq("client_id", client_id).not_.is_("voucher_types", "null"), label="tally.voucher_types")
+    return {kind: above for row in sorted(rows, key=lambda r: str(r.get("created_at"))) for kind, above in (row.get("voucher_types") or {}).items()}
+
+
+def keep_voucher_types(firm_id: str, job_id: str, types: dict[str, str]) -> None:
+    """Hold what this file defines on its job, for the day book that is read after it."""
+    if types and not _USE_MOCK:
+        _supabase().table("tally_migration_jobs").update({"voucher_types": types}).eq("id", job_id).eq("firm_id", firm_id).execute()
 
 
 def get_migration_preview(firm_id: str, job_id: str) -> dict:
@@ -511,6 +540,9 @@ def _mark_outcomes(sb: Any, firm_id: str, items: list[dict], outcomes: dict[str,
     for item in items:
         outcome = outcomes[item["id"]]
         name = (item.get("tally_data") or {}).get("name") or item.get("tally_id")
+        if outcome.marked:
+            wrote += 1
+            continue
         if outcome.problem is not None:
             sb.table("tally_migration_items").update({"status": "failed", "error_message": outcome.problem}).eq("id", item["id"]).eq("firm_id", firm_id).execute()
             problems.append(f"{name}: {outcome.problem}")
@@ -522,6 +554,27 @@ def _mark_outcomes(sb: Any, firm_id: str, items: list[dict], outcomes: dict[str,
         wrote += 1
         audit_log.append({"item_id": item["id"], "status": "imported", "record_id": outcome.record_id})
     return wrote, problems
+
+
+def _heartbeat(sb: Any, firm_id: str, job_id: str, imported: int, failed: int) -> None:
+    try:
+        sb.table("tally_migration_jobs").update({
+            "imported_items": imported,
+            "failed_items": failed,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }).eq("id", job_id).eq("firm_id", firm_id).execute()
+    except Exception as e:  # progress is not the job — never fail on it
+        _logger.warning("Import progress update failed (job %s): %s", job_id, e)
+
+
+def _in_turns(waiting: list[dict]) -> Iterator[list[dict]]:
+    """What waits for the parties, a part at a time: everything the books open with, then the vouchers, which name all of it, some hundreds at once."""
+    vouchers = sorted((i for i in waiting if i["item_type"] == "journal"), key=lambda i: (i["tally_data"]["date"], str(i["tally_id"])))
+    opening = [i for i in waiting if i["item_type"] != "journal"]
+    if opening:
+        yield opening
+    for at in range(0, len(vouchers), _VOUCHERS_AT_ONCE):
+        yield vouchers[at:at + _VOUCHERS_AT_ONCE]
 
 
 def _mock_import(job_id: str, is_dry_run: bool) -> dict:
@@ -697,25 +750,20 @@ def execute_import(
         # so does anyone debugging it. Every _PROGRESS_EVERY items, not every
         # item, so progress reporting cannot itself double the round trips.
         if not is_dry_run and processed % _PROGRESS_EVERY == 0:
-            try:
-                sb.table("tally_migration_jobs").update({
-                    "imported_items": imported,
-                    "failed_items": failed,
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
-                }).eq("id", job_id).eq("firm_id", firm_id).execute()
-            except Exception as e:  # progress is not the job — never fail on it
-                _logger.warning("Import progress update failed (job %s): %s", job_id, e)
+            _heartbeat(sb, firm_id, job_id, imported, failed)
 
     said: list[str] = []
-    if waiting:
+    for part in _in_turns(waiting):
         if openings is None:
-            raise ValueError("This job holds opening balances, unpaid bills or stock and was run without a way to write them.")
-        outcomes, said = openings(sb, job_client_id, job_res[0].get("target_financial_year"), waiting)
-        wrote, went_wrong = _mark_outcomes(sb, firm_id, waiting, outcomes, audit_log)
+            raise ValueError("This job holds opening balances, unpaid bills, stock or vouchers and was run without a way to write them.")
+        outcomes, more = openings(sb, job_client_id, job_res[0].get("target_financial_year"), part)
+        said.extend(s for s in more if s not in said)
+        wrote, went_wrong = _mark_outcomes(sb, firm_id, part, outcomes, audit_log)
         imported += wrote
         failed += len(went_wrong)
         failed_now += len(went_wrong)
         first_failure = first_failure or (went_wrong[0] if went_wrong else None)
+        _heartbeat(sb, firm_id, job_id, imported, failed)
 
     message = _run_sentence(failed_now, first_failure, failed - failed_now, not_written, said)
 

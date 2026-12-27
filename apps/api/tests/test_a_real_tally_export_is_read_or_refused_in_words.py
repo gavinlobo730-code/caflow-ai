@@ -117,19 +117,20 @@ INVOICE_VIEW = """<VOUCHER><VOUCHERTYPENAME>Sales</VOUCHERTYPENAME><DATE>2025043
 
 
 def test_an_invoice_keeps_its_sales_ledger_inside_the_item_lines_and_balances():
-    journal, = export_reader.read(f"<ENVELOPE>{INVOICE_VIEW}</ENVELOPE>").journals
+    journal, = export_reader.read(f"<ENVELOPE>{INVOICE_VIEW}</ENVELOPE>").vouchers.taken
     assert [(x["ledger_name"], x["amount_paise"], x["is_debit"]) for x in journal["lines"]] == [
         ("Kaveri Test Stores", 1_180_00, True), ("CGST", 90_00, False), ("SGST", 90_00, False), ("Sales", 1_000_00, False)]
     assert journal["date"] == "2025-04-30"
 
 
-def test_a_voucher_whose_money_is_not_read_is_named_and_one_with_no_money_is_not():
+def test_a_voucher_whose_money_is_not_read_is_named_and_one_that_moves_no_account_is_counted():
     x = export_reader.read("""<ENVELOPE><VOUCHER><VOUCHERTYPENAME>Payroll</VOUCHERTYPENAME><DATE>20250831</DATE><VOUCHERNUMBER>1</VOUCHERNUMBER>
 <CATEGORYENTRY.LIST><EMPLOYEEENTRIES.LIST><AMOUNT>-7338.71</AMOUNT></EMPLOYEEENTRIES.LIST></CATEGORYENTRY.LIST></VOUCHER>
 <VOUCHER><VOUCHERTYPENAME>Attendance</VOUCHERTYPENAME><DATE>20250830</DATE></VOUCHER></ENVELOPE>""")
-    assert x.journals == [] and x.unread_vouchers == ["Payroll 1 of 31 Aug 2025"]
+    assert x.vouchers.taken == [] and x.vouchers.unread == ["Payroll 1 of 31 Aug 2025"]
     said = migration_service.reading_notes(x, ["journals"], [{"item_type": "journal"}])
-    assert said == ["1 voucher in this file is laid out in a way that is not read yet, so it is not in the counts here: Payroll 1 of 31 Aug 2025."]
+    assert said == ["1 voucher in this file is not brought in: 1 Attendance. Orders, deliveries, stock movements and attendance move no account in Tally "
+                    "either.", "1 voucher in this file is laid out in a way that is not read yet, so it is not in the counts here: Payroll 1 of 31 Aug 2025."]
 
 
 # ── refused, in words, and nothing saved ────────────────────────────────────────────────────
@@ -178,7 +179,7 @@ def test_a_file_with_nothing_of_the_chosen_kind_is_not_ready_to_import(api):
     job = _job()
     data = api.post(f"/api/tally-migration/jobs/{job}/parse", json={"xml_content": f"<ENVELOPE>{INVOICE_VIEW}</ENVELOPE>"}).json()["data"]
     assert data["can_proceed"] is False and data["total_items"] == 0
-    assert data["notes"] == ["Nothing in this file can be imported for this job. The job brings in customers and vendors; the file holds 1 journal."]
+    assert data["notes"] == ["Nothing in this file can be imported for this job. The job brings in customers and vendors; the file holds 1 voucher."]
 
 
 # ── the State ───────────────────────────────────────────────────────────────────────────────

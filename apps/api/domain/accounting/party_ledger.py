@@ -117,6 +117,10 @@ NO_PARTY_REASON: dict[str, str] = {
     ),
 }
 
+#: A voucher of the client's old books names its parties line by line (`carried_over_voucher_parties`, POST-C-154), so its source is in neither map
+#: and a line of one that names nobody is an entry the old books themselves made against the account.
+NO_PARTY_REASON["carried_over_voucher"] = "A voucher of the client's old books that moved this account and names no customer or supplier."
+
 #: Recorded so the absence reads as a decision. See the module docstring.
 BILL_OF_ENTRY_IS_NOT_A_PARTY = (
     "A bill of entry records tax assessed and collected by customs, not a sum "

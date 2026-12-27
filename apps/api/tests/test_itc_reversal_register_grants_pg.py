@@ -295,6 +295,9 @@ NOT_FOR_THE_API = {
     # (and read by `supplier_reliability`) with the service-role client only; 873 grants `authenticated` and `anon` nothing.
     "supplier_return_checks",
     # Migration 874 (POST-B-139): what a supplier was credited earlier in the year than the client's books came here. Read and written by
+    # An old voucher and the parties it moved (944): written by the import's own database functions and read by `services/carried_over_voucher_service` with
+    # the service-role client only.
+    "carried_over_vouchers", "carried_over_voucher_parties",
     # `services/vendor_tds_carried_in_service` (and read by `vendor_tds`) with the service-role client only; 874 grants nobody else anything.
     "vendor_tds_carried_in",
     # Migration 924 (POST-B-325): a member's week of time sent for approval, and an invoice of time that asks for less than the time was worth. Read and

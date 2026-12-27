@@ -138,7 +138,7 @@ domain/sales/late_interest.py | arg-type | 9
 domain/sales/late_interest.py | operator | 1
 domain/tally/migration_service.py | index | 2
 domain/tally/migration_service.py | misc | 2
-domain/tally/migration_service.py | union-attr | 6
+domain/tally/migration_service.py | union-attr | 3
 domain/tally/migration_service.py | var-annotated | 1
 domain/task_service.py | arg-type | 2
 domain/tds/deposit_state.py | arg-type | 2

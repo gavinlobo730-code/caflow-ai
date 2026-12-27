@@ -180,7 +180,8 @@ def test_the_exempt_sources_really_are_the_ones_with_no_document():
     """Pins the exemption to its reason, so it cannot quietly grow to cover a
     path that simply forgot its id."""
     # A transaction recorded by hand on a foreign-currency account (POST-A-617) is typed as an entry: no statement line or voucher stands behind it.
-    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT, JS.FOREIGN_BANK_ENTRY}
+    # A voucher of the client's old books (POST-C-154) is posted as it stood there: the row kept beside it names its parties, and is no document of ours.
+    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT, JS.FOREIGN_BANK_ENTRY, JS.CARRIED_OVER_VOUCHER}
     for src in JS.ENTRY_IS_THE_RECORD:
         assert src in JS.ALL_SOURCES
 

@@ -17,6 +17,8 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_provider import privileged_for
+from domain.day_text import day_text
+from services import carried_over_voucher_service
 
 DEFAULT = "accrual"
 BASES = ("accrual", "cash")
@@ -28,10 +30,18 @@ AUDIT_NOTE = ("This client has an audit engagement. A tax audit report states th
               "(Income-tax Act 1961, section 145(1); 2025 Act, section 276(1)). Use cash only if that is the method.")
 
 
-def cash_notes(entity_type: Optional[str], has_audit: bool) -> list[str]:
-    """What a CA is told when this client is shown, or set to open, on cash."""
+def cash_notes(entity_type: Optional[str], has_audit: bool, old_books: Optional[tuple[str, str]] = None) -> list[str]:
+    """What a CA is told when this client is shown, or set to open, on cash. `old_books`: the days the vouchers brought in from Tally run between."""
     from services.compliance_obligation_service import is_companies_act_company
-    return ([COMPANY_NOTE] if is_companies_act_company(entity_type) else []) + ([AUDIT_NOTE] if has_audit else [])
+    said = [COMPANY_NOTE] if is_companies_act_company(entity_type) else []
+    if has_audit:
+        said.append(AUDIT_NOTE)
+    if old_books:
+        first, last = (day_text(d) for d in old_books)
+        said.append(f"The vouchers of {first} to {last} came from the client's old books, and which receipt or payment settled which bill is not worked out "
+                    f"for them. On this view a sale or purchase of those on credit counts on the day it was made, and what was still to be paid shows as "
+                    f"an advance.")
+    return said
 
 
 def _client(db, firm_id: str, client_id: str) -> dict:
@@ -49,7 +59,8 @@ def read(db, *, firm_id: str, client_id: str) -> dict:
         "default_basis": row.get("report_basis") or DEFAULT,
         # Whether somebody chose it, or it is the product's own starting point.
         "is_chosen": bool(row.get("report_basis")),
-        "cash_notes": cash_notes(row.get("entity_type"), has_active_audit_engagement(client_id, firm_id)),
+        "cash_notes": cash_notes(row.get("entity_type"), has_active_audit_engagement(client_id, firm_id),
+                                 carried_over_voucher_service.span(db, firm_id, client_id)),
     }
 
 

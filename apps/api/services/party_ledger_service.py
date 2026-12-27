@@ -22,8 +22,11 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from core.db_provider import privileged_for
 from core.ist_clock import ist_today
+from domain.accounting import journal_source as JS
 from domain.accounting import party_ledger as rule
+from services.carried_over_voucher_service import parties_of
 
 _logger = logging.getLogger("caflow.party_ledger")
 
@@ -39,7 +42,7 @@ def _fetch_lines(db, firm_id: str, client_id: str, account_id: str, at: str) -> 
     short and still claims to foot."""
     def one_page():
         return (db.table("journal_lines")
-                .select("id, account_id, debit_paise, credit_paise, "
+                .select("id, account_id, debit_paise, credit_paise, line_order, "
                         "journal_entries!inner(id, firm_id, client_id, entry_date, "
                         "is_posted, deleted_at, source_type, source_id)")
                 .eq("account_id", account_id)
@@ -168,6 +171,16 @@ def _resolve_parties(db, firm_id: str, client_id: str, lines: list[dict]) -> dic
             for sid, (pid, kind) in by_source.items()}
 
 
+def _old_books_parties(db, firm_id: str, client_id: str, lines: list[dict]) -> dict:
+    """(entry, line) -> (party_id, kind, name), for a voucher of the client's old books: it can name several parties, so each line is asked for."""
+    entries = [str(je["id"]) for ln in lines if (je := ln.get("journal_entries") or {}).get("source_type") == JS.CARRIED_OVER_VOUCHER]
+    if not entries:
+        return {}
+    found = parties_of(db, firm_id, client_id, entries)
+    names = _names(db, firm_id, {p for p, kind in found.values() if kind == rule.CUSTOMER}, {p for p, kind in found.values() if kind == rule.VENDOR})
+    return {at: (party, kind, names.get(party, "(unnamed)")) for at, (party, kind) in found.items()}
+
+
 def breakdown(db, firm_id: str, client_id: str, account_id: str,
               as_of: Optional[str] = None) -> dict:
     """One row per party, plus one per unattributable source kind."""
@@ -183,7 +196,7 @@ def breakdown(db, firm_id: str, client_id: str, account_id: str,
 
     if hasattr(db, "rpc"):
         try:
-            res = db.rpc("party_ledger_as_at", {
+            res = privileged_for(db).rpc("party_ledger_as_at", {
                 "p_firm": firm_id, "p_client": client_id,
                 "p_account": account_id, "p_as_of": at,
             }).execute()
@@ -198,10 +211,12 @@ def breakdown(db, firm_id: str, client_id: str, account_id: str,
 
     lines = _fetch_lines(db, firm_id, client_id, account_id, at)
     parties = _resolve_parties(db, firm_id, client_id, lines)
+    of_old_books = _old_books_parties(db, firm_id, client_id, lines)
     resolved = []
     for ln in lines:
         je = ln.get("journal_entries") or {}
-        pid, kind, name = parties.get(str(je.get("source_id") or ""), (None, None, None))
+        pid, kind, name = (of_old_books.get((str(je.get("id")), int(ln.get("line_order") or 0))) or parties.get(str(je.get("source_id") or ""))
+                           or (None, None, None))
         resolved.append({
             "source_type": je.get("source_type"),
             "party_id": pid, "party_kind": kind, "party_name": name,
