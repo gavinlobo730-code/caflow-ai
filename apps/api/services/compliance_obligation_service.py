@@ -89,7 +89,7 @@ RETURN_OBLIGATION_TYPES = frozenset({
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
-    "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN",
+    "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN", "LABOUR_ANNUAL_RETURN",
 })
 
 
@@ -670,6 +670,58 @@ def _esi_form_8b_obligations(financial_year: str, in_esi: Optional[bool]) -> tup
     rows = ce.esi_form_8b_returns(fy_end_year(financial_year)) if in_esi else []
     return [_spec(ce.ESI_FORM_8B_TYPE, "Payroll", f"{r['label']} {month_name[r['period_start'].month]} {r['period_start'].year}",
                   r["period_start"], r["period_end"], r["due_date"]) for r in rows], []
+
+
+#: Said when the staff or the registrations could not be read, so whether the labour annual return is the Central rules' could not be decided.
+LABOUR_RETURN_NOT_READ = ("The staff or the registrations of this client could not be read, so whether it owes the yearly labour return in Form "
+                          f"XXIII was not decided. Generate the calendar again; if this stays, tell {PRODUCT_NAME}.")
+
+
+def _labour_return_reason(financial_year: str, employees: int, places: str) -> str:
+    due = ce.labour_annual_return(fy_end_year(financial_year))["due_date"]
+    return (f"The yearly labour return in Form XXIII was added, due {day_text(due)}: this client has {employees} staff on its payroll and {places}. "
+            "The Central rules ask it of an employer with branches in more than one State (Social Security (Central) Rules, 2026, rule 53(5)). If this "
+            "client has none, its own State's rules apply, which are not held here: record this one as not required and check the State's.")
+
+
+def labour_annual_return_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Optional[tuple[int, str]]:
+    """(how many active staff, the words for where) when the client's own records show an employer the Central labour rules reach (POST-C-143):
+    ten or more active employees, and more than one State among its professional tax and its GST registrations. (0, "") when they do not, and
+    None when they could not be read.
+
+    The rules are the Central Government's only for an establishment it is the appropriate Government of, which section 2(3) of the Code on
+    Social Security, 2020 makes, for an ordinary business, one "having departments or branches in more than one State"; the Ministry's FAQ of
+    16-03-2026 says the State's rules apply to the rest, and no State's rules are held here."""
+    s = (service_type or "").lower()
+    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+        return 0, ""
+    try:
+        from core import db_provider
+        from services import client_gst_registration_service as registrations
+        db = db_provider.service_db()
+        staff = fetch_all(lambda: db.table("payroll_employees").select("id, pt_state").eq("firm_id", firm_id)
+                          .eq("client_id", client_id).eq("is_active", True), label="labour_annual_return.staff")
+        if len(staff) < ce.LABOUR_ANNUAL_RETURN_EMPLOYEES:
+            return 0, ""
+        states = {str(e.get("pt_state") or "").strip().upper() for e in staff} - {""}
+        if len(states) > 1:
+            return len(staff), f"they work in {_names_of_states(sorted(states))}"
+        gst = {r.gstin[:2] for r in registrations.held(db, firm_id, client_id) if r.gstin}
+        return (len(staff), f"it is registered for GST in {len(gst)} States") if len(gst) > 1 else (0, "")
+    except Exception as exc:  # noqa: BLE001 - an unreadable record must not stop the other dates; it is reported and said
+        capture_soft_failure(exc, operation="compliance.labour_annual_return", firm_id=firm_id, client_id=client_id)
+        return None
+
+
+def _labour_annual_return_obligation(financial_year: str, found: Optional[tuple[int, str]]) -> tuple[list[dict], list[str]]:
+    """(the year's Form XXIII, the sentence that says why it is there or why it could not be decided)."""
+    row = ce.labour_annual_return(fy_end_year(financial_year))
+    if row is None or found == (0, ""):
+        return [], []
+    if found is None:
+        return [], [LABOUR_RETURN_NOT_READ]
+    return [_spec(ce.LABOUR_ANNUAL_RETURN_TYPE, "Payroll", row["label"], row["period_start"], row["period_end"], row["due_date"])], [
+        _labour_return_reason(financial_year, *found)]
 
 
 def _names_of_states(codes: list[str]) -> str:
@@ -1897,8 +1949,10 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
         financial_year, professional_tax_states_for(engagement.get("service_type", ""), client_id, firm_id))
     esi_specs, esi_gaps = _esi_form_8b_obligations(
         financial_year, in_esi_for(engagement.get("service_type", ""), client_id, firm_id))
-    specs = owed_since(specs + pt_specs + esi_specs, client_began_on(client_id, firm_id))
-    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | set(esi_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
+    labour_specs, labour_said = _labour_annual_return_obligation(
+        financial_year, labour_annual_return_for(engagement.get("service_type", ""), client_id, firm_id))
+    specs = owed_since(specs + pt_specs + esi_specs + labour_specs, client_began_on(client_id, firm_id))
+    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | set(esi_gaps) | set(labour_said) | ({gstr9c_gap} if gstr9c_gap else set())
     final_return = final_gst_return_note(financial_year, registered_until) if gst_leg else None
     return specs, pt_specs, said | ({final_return} if final_return else set())
 
@@ -2103,8 +2157,8 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     (`TDS24Q`, the same row `_tds_obligations` gives a TDS engagement, with the same date from `compliance_engine`). The
     statement is here because the practice has no TDS engagement to bring it and it is owed by whoever deducts under
     section 192; a practice that deducted nothing in a quarter records the row as not required, as a client would.
-    And its professional tax dates and its Form 8B returns to ESIC, by the rules a client's follow (`_professional_tax_obligations`,
-    `_esi_form_8b_obligations`).
+    And its professional tax dates, its Form 8B returns to ESIC and its yearly labour return, by the rules a client's follow
+    (`_professional_tax_obligations`, `_esi_form_8b_obligations`, `_labour_annual_return_obligation`).
     NOT GENERATED: 26Q and the non-salary deposit (the practice's own payments to contractors are its books' matter and no
     fact held here says it makes any), GST, income tax and ROC dates of the practice (no fact held here says what it is
     registered for).
@@ -2118,7 +2172,8 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         s for s in _tds_obligations(financial_year) if s["obligation_type"] == "TDS24Q"]
     pt_specs, pt_gaps = _professional_tax_obligations(financial_year, professional_tax_states_for("payroll", practice, firm_id))
     esi_specs, esi_gaps = _esi_form_8b_obligations(financial_year, in_esi_for("payroll", practice, firm_id))
-    specs += pt_specs + esi_specs
+    labour_specs, labour_said = _labour_annual_return_obligation(financial_year, labour_annual_return_for("payroll", practice, firm_id))
+    specs += pt_specs + esi_specs + labour_specs
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=practice)
     stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
     for r in stale_pt:
@@ -2142,7 +2197,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left) | set(esi_gaps))
+    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left) | set(esi_gaps) | set(labour_said))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, practice) if generated else None)

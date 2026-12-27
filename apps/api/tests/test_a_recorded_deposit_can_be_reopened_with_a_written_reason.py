@@ -161,7 +161,7 @@ def _emitted_types() -> set:
     out |= {s["obligation_type"] for s in obligations._advance_tax_obligations("2026-27")}
     out |= {s["obligation_type"] for s in obligations._gst_obligations("2026-27", "monthly")} if _gst_takes_two() else set()
     out |= {s["obligation_type"] for s in obligations._roc_obligations("2026-27")}
-    return out | _professional_tax_types() | _form_8b_types()
+    return out | _professional_tax_types() | _form_8b_types() | _labour_return_types()
 
 
 def _professional_tax_types() -> set:
@@ -174,6 +174,11 @@ def _professional_tax_types() -> set:
 def _form_8b_types() -> set:
     """What the generator emits for a client in ESI (POST-A-905)."""
     return {s["obligation_type"] for s in obligations._esi_form_8b_obligations("2026-27", True)[0]}
+
+
+def _labour_return_types() -> set:
+    """What the generator emits for an employer of ten or more in more than one State (POST-C-143)."""
+    return {s["obligation_type"] for s in obligations._labour_annual_return_obligation("2026-27", (10, "they work in two States"))[0]}
 
 
 def _gst_takes_two() -> bool:
@@ -277,7 +282,7 @@ def test_every_reopenable_type_is_a_type_the_generator_really_emits():
     emitted = {s["obligation_type"] for s in obligations._payroll_obligations("2026-27")}
     emitted |= {s["obligation_type"] for s in obligations._tds_obligations("2026-27", True)}
     emitted |= {s["obligation_type"] for s in obligations._advance_tax_obligations("2026-27")}
-    emitted |= _professional_tax_types() | _form_8b_types()
+    emitted |= _professional_tax_types() | _form_8b_types() | _labour_return_types()
     assert crs.REOPENABLE_OBLIGATION_TYPES <= emitted, crs.REOPENABLE_OBLIGATION_TYPES - emitted
 
 

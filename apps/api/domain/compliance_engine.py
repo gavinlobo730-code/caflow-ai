@@ -524,6 +524,27 @@ ESI_FORM_8B_NOTE = (
     "give no day, so the last day of the month is shown. They were published on 21 November 2026 and do not say whether November owed one.")
 
 
+#: The one return the four labour codes ask for in a year: Form XXIII under rule 53(5)(a) of the Social Security (Central) Rules, 2026
+#: (G.S.R. 344(E), in force 08-05-2026; stored, read 27-12-2026), "on or before the 28th or 29th day of February in each year ... in
+#: respect of the preceding year", the Form's own year ending on 31 December.
+LABOUR_ANNUAL_RETURN_TYPE = "LABOUR_ANNUAL_RETURN"
+LABOUR_RULES_2026_FROM = date(2026, 5, 8)
+#: Chapters V and VI (gratuity and maternity benefit) reach a shop or establishment "in which ten or more employees are employed, or were
+#: employed, on any day of the preceding twelve months" (First Schedule to the Code on Social Security, 2020); a factory whatever its number.
+LABOUR_ANNUAL_RETURN_EMPLOYEES = 10
+
+
+def labour_annual_return(financial_year_end: int) -> Optional[dict]:
+    """The Form XXIII that falls due in the financial year ending in `financial_year_end`: the calendar year before that February, or None for
+    one that ended before the rules began."""
+    start, end = date(financial_year_end - 1, 1, 1), date(financial_year_end - 1, 12, 31)
+    if end < LABOUR_RULES_2026_FROM:
+        return None
+    return {"label": f"Labour annual return, Form XXIII, {start.year}", "period_start": start, "period_end": end,
+            "due_date": last_day_of_month(financial_year_end, 2), "authority": "Ministry of Labour and Employment",
+            "statute": "Social Security (Central) Rules, 2026, rule 53(5)(a)"}
+
+
 def esi_form_8b_due_date(period_year: int, period_month: int) -> Optional[date]:
     """The last day a month's Form 8B can still be "at least once in every month", or None for a month before the first whole one."""
     return last_day_of_month(period_year, period_month) if (period_year, period_month) >= ESI_FORM_8B_FROM else None

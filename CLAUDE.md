@@ -244,7 +244,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
 - AN ENGINE IS HELD TO THE PUBLISHER'S OWN WORKED EXAMPLE, AND A RULE WITH NONE IS LISTED AS UNCHECKED
 
-### `docs/design-record/filing-and-compliance.md` (14 entries): Filing to government portals, trackers and the period lock
+### `docs/design-record/filing-and-compliance.md` (15 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
 - AND THE PRODUCT WORDS THAT POSITION ONCE
@@ -259,6 +259,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE FIRM'S OWN PAYROLL HAS ITS DATES ON THE PRACTICE'S OWN RECORD, AND NO LIST ACROSS THE FIRM'S CLIENTS CARRIES THEM
 - THE CALENDAR HOLDS THE MONTHLY RETURN OF A REGISTRATION THAT FILES NEITHER GSTR-1 NOR GSTR-3B
 - THE ESI DATES ARE THE REGULATIONS OF THEIR OWN MONTH, AND FORM 8B HAS A ROW FOR A CLIENT IN ESI
+- THE YEARLY LABOUR RETURN IS ON THE CALENDAR WHERE THE CLIENT'S OWN RECORDS SHOW MORE THAN ONE STATE
 - AN INCOME-TAX NOTICE A CA TYPES IS A ROW OF THE ONE REGISTER OF NOTICES, AND NO SCREEN WRITES A ROW ITSELF
 
 ### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
@@ -2271,13 +2272,9 @@ _Longer design records for this area were moved to `docs/design-record/filing-an
   not see a stored stamp that is passed through a call or unpacked from a tuple before it is cut (POST-A-251)
   or SQL's `CURRENT_DATE` (POST-A-252).
 - **A METRIC AND THE GUARD THAT ENFORCES IT MUST COUNT THE SAME POPULATION.**
-  `docs/plan/THE-PLAN.md`'s hex metric is a coarse `grep` over `app/` and
-  `components/`; the guard splits three populations, strips comments and honours
-  an allowlist. The coarse count read 170 against a recorded 116 and the 19
-  September checkpoint wrote that up as a regression — of 54 literals nobody had
-  added. An overnight run starting from it would have spent its first hour
-  hunting them. When the two disagree, the guard is the authority and the metric
-  is the thing to fix.
+  A coarse `grep` once read 170 hex literals against a recorded 116 and was
+  written up as a regression nobody had made. When the two disagree, the guard
+  is the authority and the metric is the thing to fix.
 - **AND A DATE TOLD TO A PERSON OR TO A MODEL IS THE SAME RULE.** `domain/
   ai_copilot_service` opened the copilot's system prompt with
   `f"DATE: {datetime.utcnow().strftime('%d %B %Y')}"`, and four more places told

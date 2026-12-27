@@ -746,8 +746,8 @@ Tracked as task #121.
 3. Whether the MCA V3 offline workbook can be populated programmatically.
 4. The current MCA XBRL tool version and schema URLs.
 5. Whether the ₹500 A/c-2 minimum survived the June 2018 rate cut.
-6. Whether the Shram Suvidha unified EPFO/ESIC monthly return is live and usable
-   — **the only place in this landscape where a "one file, two agencies" idea
-   exists**, and worth a look. `[U]`
+6. ANSWERED 27-12-2026 (POST-C-143): what the rules ask on the Labour Ministry's
+   portal is one return a YEAR, Form XXIII (rule 53(5)), not a monthly file for
+   EPFO and ESIC, whose monthly returns stay their own. `[P]`
 7. The MCA 15-day/7-day SRN windows, and who signs what.
 8. Whether anything in the product still points at MCA V2 URLs.

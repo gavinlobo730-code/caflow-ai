@@ -33,7 +33,7 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 
 
 #: The obligations that can be reopened after they were recorded as filed (POST-A-267, item 3): the statutory DEPOSITS, and the
-#: professional tax returns and ESI's Form 8B, which leave no filing record either (POST-B-152, POST-A-905). A deposit
+#: professional tax returns, ESI's Form 8B and the labour annual return, which leave no filing record either (POST-B-152, POST-A-905). A deposit
 #: closes no period and has no filing record behind it (a payment register entry at most, and that entry stays where it is), so
 #: taking the calendar line back contradicts nothing. Every other obligation that can reach Filed has a record behind it (a GST
 #: return's `filings` row is what locks the period, an ITR's acknowledgement, a TDS statement, an MCA filing), and reopening only
@@ -41,6 +41,7 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 REOPENABLE_OBLIGATION_TYPES = frozenset({
     "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "ESI_FORM_8B",
+    "LABOUR_ANNUAL_RETURN",
 })
 
 #: A reopened obligation goes back to the step before Filed, from which the ordinary mark-filed move records it again.
@@ -67,8 +68,11 @@ MAX_REOPEN_REASON_CHARS = 500
 #: And GSTR-8 and GSTR-5 (POST-A-852): section 52(4) asks the first of an operator "who collects the amount", so a month in which nothing was
 #: collected owes none; and the second is listed for the longest a non-resident's registration can last (section 27(1)), so a month after it
 #: ended owes none. Neither fact is in the books, so there is no door to ask: the CA states it.
+#:
+#: And the labour annual return (POST-C-143): it is listed where the client's records show ten or more staff and more than one State, and the
+#: Central rules ask it of an establishment "having departments or branches in more than one State", which only the CA can confirm.
 NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT",
-                                             "TDS24Q", "TDS26Q", "TDS27Q", "GSTR5", "GSTR8"})
+                                             "TDS24Q", "TDS26Q", "TDS27Q", "GSTR5", "GSTR8", "LABOUR_ANNUAL_RETURN"})
 
 #: The monthly TDS deposits among them, whose door reads the books before it records.
 NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q"})
@@ -97,6 +101,7 @@ REOPEN_AFTERMATH: dict[str, str] = {
                    "wrong. Nothing closes it again by itself.",
     "EPF_DEPOSIT": "Nothing closes it again by itself: record it as filed when it is.",
     "ESI_FORM_8B": "Nothing closes it again by itself: record it as filed when it is.",
+    "LABOUR_ANNUAL_RETURN": "Nothing closes it again by itself: record it as filed when it is.",
     "TDS_SALARY_DEPOSIT": "The salary challans that closed it are remembered on the month, so while only those same challans name "
                           "it, recording another salary challan for the month does not close it again; a different one that pays "
                           "it on time does, or you can mark it filed from Compliance with the date it really went. If a challan "
@@ -694,7 +699,8 @@ class ComplianceRecordService:
                 "obligation_type",
                 f"{record.get('period_label') or otype or 'This obligation'} cannot be recorded as not required from here. Only an "
                 "advance-tax instalment, a monthly TDS deposit or quarterly TDS statement in which no tax was deducted, a GSTR-8 for a month in which "
-                "nothing was collected, or a GSTR-5 for a month after the registration ended can be: every other obligation the "
+                "nothing was collected, a GSTR-5 for a month after the registration ended, or a labour annual return its State's rules ask for "
+                "instead can be: every other obligation the "
                 "calendar generates follows from the client's own registrations and engagements, so one that does not apply is "
                 "corrected there.")
         if record["status"] == NOT_REQUIRED:

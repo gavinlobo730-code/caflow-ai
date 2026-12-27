@@ -38,6 +38,7 @@ OBLIGATION_NAMES: dict[str, str] = {
     "EPF_DEPOSIT": "EPF contribution",
     "ESI_DEPOSIT": "ESI contribution",
     "ESI_FORM_8B": "ESI Form 8B return",
+    "LABOUR_ANNUAL_RETURN": "Labour annual return (Form XXIII)",
     "PT_MH_DEPOSIT": "Professional tax, Maharashtra (monthly)",
     "PT_MH_YEARLY_DEPOSIT": "Professional tax, Maharashtra (yearly)",
     "PT_KA_DEPOSIT": "Professional tax, Karnataka",
