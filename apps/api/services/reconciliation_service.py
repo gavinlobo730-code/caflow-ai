@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from domain.accounting import journal_exceptions, journal_source, ledger_anomalies
+from domain.tds import nothing_withheld
 from domain.money_sentence import rupee_text
 from domain.reporting.sources import SupabaseLedgerSource
 from core.db_paging import fetch_all, fetch_all_in
@@ -827,6 +828,18 @@ def check_receipts_against_output_tax(db, firm_id: str, client_id: str, entries)
     ]
 
 
+def check_tds_limits_with_nothing_withheld(db, firm_id: str, client_id: str, entries) -> list[dict]:
+    """A supplier nobody marked for TDS, nearing or past the limit of the section its bills read as (POST-A-090).
+    `domain/tds/nothing_withheld` is the rule and `services/tds_nothing_withheld_service` the reads; the ledger is not needed."""
+    from core.ist_clock import ist_today
+    from services import tds_nothing_withheld_service
+    return [
+        _finding("expense_near_a_tds_limit_with_nothing_withheld", "warning", f"{x.summary} {x.also_could_be}", amount_paise=x.amount_paise,
+                 section=x.section, financial_year=x.fy, level=x.level, innocent_reading=x.also_could_be)
+        for x in tds_nothing_withheld_service.find(db, firm_id=firm_id, client_id=client_id, as_of=ist_today())
+    ]
+
+
 # ── What this engine checks, in the CA's words ───────────────────────────────
 #
 # THE BROWSER USED TO KEEP THIS AND HAD DRIFTED BOTH WAYS. `CHECK_LABEL` in
@@ -957,6 +970,13 @@ CHECK_CATALOGUE: dict[str, dict[str, str]] = {
             "(and by at least ₹1,00,000) while the output tax charged on sales fell by a "
             "quarter or more, against the three months before."),
     },
+    nothing_withheld.KIND: {
+        "label": "Near a TDS Limit, No TDS",
+        "looks_for": (
+            f"A supplier not marked for TDS whose bills have reached {nothing_withheld.NEAR_PERCENT}% of a TDS limit or passed it, for rent, "
+            "professional fees, commission, interest or contract work, with no TDS deducted from them. The kind of payment is read from "
+            "the supplier's record or the name of the expense ledger."),
+    },
     ledger_anomalies.OUTLIER_MONTH: {
         "label": "Month Far Above the Usual",
         "looks_for": (
@@ -967,10 +987,10 @@ CHECK_CATALOGUE: dict[str, dict[str, str]] = {
     },
 }
 
-#: The last three are judgement calls, not invariants. Said out loud on the
+#: These are judgement calls, not invariants. Said out loud on the
 #: screen, because a CA reading sixteen chips of equal weight will treat the
 #: heuristic ones as defects and the invariants as noise.
-HEURISTIC_CHECKS: frozenset[str] = frozenset(ledger_anomalies.ALL_KINDS) | frozenset(journal_exceptions.ALL_KINDS)
+HEURISTIC_CHECKS: frozenset[str] = frozenset(ledger_anomalies.ALL_KINDS) | frozenset(journal_exceptions.ALL_KINDS) | {nothing_withheld.KIND}
 
 
 def check_catalogue() -> dict:
@@ -989,7 +1009,7 @@ def check_catalogue() -> dict:
         "not_checked": [
             sentence.format(other_checks=other_checks)
             for sentence in ledger_anomalies.NOT_CHECKED
-        ] + list(journal_exceptions.NOT_CHECKED),
+        ] + list(journal_exceptions.NOT_CHECKED) + list(nothing_withheld.NOT_CHECKED),
     }
 
 
@@ -1008,6 +1028,7 @@ _CHECKS = [
     check_sunday_journals,
     check_entries_after_their_maker_was_suspended,
     check_receipts_against_output_tax,
+    check_tds_limits_with_nothing_withheld,
 ]
 
 

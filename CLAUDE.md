@@ -520,7 +520,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 - A FILED RETURN SAYS WHETHER IT IS VERIFIED AND COUNTS THE DAYS LEFT, AND A TICK DOES NOT END THE COUNT
 
-### `docs/design-record/tax-tds.md` (38 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (39 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -560,6 +560,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FORM 121 DECLARATION'S NUMBER IS CHECKED AGAINST THE NOTIFICATION THAT SPECIFIES IT
 - A TREATY CLAIM ON A GAIN NAMES FORM 41A BESIDE FORM 41 FROM 4-12-2026
 - A TREATY ARTICLE WITH TWO RATES HOLDS BOTH, AND THE SUPPLIER SAYS WHICH IT MEETS
+- A SUPPLIER NOBODY MARKED FOR TDS WHO NEARS A LIMIT WITH NOTHING WITHHELD IS A FINDING
 
 ### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
