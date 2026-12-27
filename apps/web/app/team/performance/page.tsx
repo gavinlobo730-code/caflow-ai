@@ -40,10 +40,24 @@ function tasksCell(m: TeamPerformanceMember) {
                sub={m.tasks_due ? `${m.tasks_due} due${extra.length ? `; ${extra.join(", ")}` : ""}` : "none due"} />;
 }
 
+/** What a reviewer sent back, and how many times in all where one came back more than once. */
+function sentBack(m: TeamPerformanceMember): string {
+  if (!m.filings_sent_back) return "";
+  const more = m.times_sent_back > m.filings_sent_back ? `, ${m.times_sent_back} times in all` : "";
+  return `${m.filings_sent_back} sent back from review${more}`;
+}
+
+/** The member's hours on engagements that have an hour budget, and how many of those are over it. */
+function budgetText(m: TeamPerformanceMember): string {
+  if (!m.budgets_worked) return m.minutes_logged ? "none on an engagement with an hour budget" : "";
+  const over = m.budgets_over ? `${m.budgets_over} over budget` : "none over budget";
+  return `${hoursText(m.minutes_on_budgets)} on ${m.budgets_worked} with an hour budget; ${over}`;
+}
+
 function filingsCell(m: TeamPerformanceMember) {
   const extra = [m.filings_overdue ? `${m.filings_overdue} overdue` : "", m.filings_open ? `${m.filings_open} open` : "",
                  m.filings_filed_undated ? `${m.filings_filed_undated} filed, date not recorded` : "",
-                 m.filings_not_required ? `${m.filings_not_required} not required` : ""].filter(Boolean);
+                 m.filings_not_required ? `${m.filings_not_required} not required` : "", sentBack(m)].filter(Boolean);
   return <Cell main={m.filings_due ? `${m.filings_on_time} on time · ${m.filings_late} late` : "—"}
                sub={m.filings_due ? `${m.filings_due} prepared or due${extra.length ? `; ${extra.join(", ")}` : ""}` : "none due"} />;
 }
@@ -135,7 +149,7 @@ export default function TeamPerformancePage() {
                         sub={m.wait_measured || m.wait_unmeasured
                           ? `median of ${m.wait_measured}${m.wait_unmeasured ? `; ${m.wait_unmeasured} with no start recorded` : ""}`
                           : "nothing completed"} />
-                  <Cell main={hoursText(m.minutes_logged)} />
+                  <Cell main={hoursText(m.minutes_logged)} sub={budgetText(m) || undefined} />
                   <Cell main={String(m.clients_carried)} />
                   <Cell main={`${m.client_filings_late} late`}
                         sub={m.client_filings_overdue ? `${m.client_filings_overdue} still overdue` : undefined} />
@@ -158,6 +172,7 @@ export default function TeamPerformancePage() {
           onClose={() => setAppraising(null)}
           onSaved={(a) => { setAppraisals((all) => ({ ...all, [a.member_id]: a })); setAppraising(null); }} />
       )}
+      {data?.sent_back_note && <p className="text-xs text-ps-label">{data.sent_back_note}</p>}
       {data && (data.not_counted ?? []).length > 0 && (
         <div className="text-xs text-ps-label">
           <p className="font-medium text-ps-body">Not counted yet</p>

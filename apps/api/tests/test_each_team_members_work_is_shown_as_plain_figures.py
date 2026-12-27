@@ -5,6 +5,7 @@ THE RULES UNDER TEST
     * a caller scoped to some clients asks for those clients only, and a firm-wide caller narrows nothing;
     * a member who has left is listed only where the year holds something of theirs;
     * the measures nothing records are named with why, never shown as a zero, and there is no combined score;
+    * a move from Ready For Review back to In Progress is counted on the obligation, and a year that began before the count says so;
     * whoever may manage the team reads it (`team` `write`, a Partner's to start with), and with no database it says so.
 """
 from __future__ import annotations
@@ -79,11 +80,49 @@ def test_what_nothing_records_is_named_with_why_and_never_a_zero(monkeypatch):
     monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
     out = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]
     measures = {n["measure"] for n in out["not_counted"]}
-    assert measures == {"Returns that came back from review", "Hours against the engagement's budget",
-                        "What late filings cost in fee and interest"}
+    assert measures == {"What late filings cost in fee and interest"}
     assert all(n["why"] for n in out["not_counted"])
-    for absent in ("review_returns", "budget_hours", "late_fee_paise", "interest_paise"):
+    for absent in ("late_fee_paise", "interest_paise"):
         assert absent not in out["members"][0]
+
+
+def test_a_year_that_began_before_the_count_says_from_when_work_sent_back_is_counted(monkeypatch):
+    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: _Db([_member("a")]))
+    monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
+    note = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]["sent_back_note"]
+    assert note.startswith("Work sent back from review is counted from 27 Dec 2026.")
+    assert T.team_performance(financial_year="2027-28", current_user=PARTNER)["data"]["sent_back_note"] is None
+
+
+@pytest.fixture
+def obligation(monkeypatch):
+    """One obligation in memory, moved by the one door that moves one."""
+    from domain import compliance_record_service as crs
+    row = {"id": "o1", "firm_id": FIRM, "client_id": "c1", "status": "Ready For Review", "obligation_type": "MCA_AOC4", "due_date": "2026-12-30",
+           "created_at": "2026-10-01T00:00:00+00:00"}
+
+    def update(record_id, values, **_kw):
+        row.update(values)
+        return dict(row)
+    monkeypatch.setattr(crs.compliance_records_repo, "find_by_id", lambda i, **_kw: dict(row) if i == "o1" else None)
+    monkeypatch.setattr(crs.compliance_records_repo, "update", update)
+    monkeypatch.setattr(crs, "_audit_transition", lambda *a, **k: None)
+    return row, lambda status: crs.compliance_record_service.update_record("o1", {"status": status}, firm_id=FIRM, actor=PARTNER)
+
+
+def test_an_obligation_sent_back_from_review_is_counted_each_time_and_no_other_move_is(obligation):
+    row, move = obligation
+    move("In Progress")
+    assert row["review_returns"] == 1
+    move("Awaiting Documents")
+    move("In Progress")
+    assert row["review_returns"] == 1, "documents asked for is not work sent back by a reviewer"
+    move("Ready For Review")
+    move("In Progress")
+    assert row["review_returns"] == 2
+    move("Ready For Review")
+    move("Ready To File")
+    assert row["review_returns"] == 2
 
 
 def test_with_no_database_it_says_so_in_words(monkeypatch):

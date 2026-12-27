@@ -229,6 +229,14 @@ def _closes_a_gst_period(record: dict) -> bool:
     return str(record.get("obligation_type") or "") in _gst_filings().FILING_TYPE_FOR_RETURN
 
 
+def _sent_back(record: dict, new_status: str) -> dict:
+    """The count on the row where this move sends work back from its reviewer, the one that goes from Ready For Review to In Progress, so the preparer's
+    year can say it (POST-B-344, migration 926)."""
+    if record["status"] == "Ready For Review" and new_status == "In Progress":
+        return {"review_returns": int(record.get("review_returns") or 0) + 1}
+    return {}
+
+
 def _filed_date_for(record: dict, data: dict) -> Optional[str]:
     """The date this obligation was filed on, as the CA said it.
 
@@ -527,6 +535,7 @@ class ComplianceRecordService:
                 _assert_its_verification_is_recorded(record)
                 filing_date = _filed_date_for(record, data)
             updates["status"] = new_status
+            updates.update(_sent_back(record, new_status))
             if new_status == "Filed":
                 if filing_date:
                     updates["filed_date"] = filing_date

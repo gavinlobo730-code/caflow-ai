@@ -161,6 +161,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["settings","invoice-templates"],
   ["settings","journal-approval"],
   ["settings","multi-currency"],
+  ["settings","obligation-stages"],
   ["settings","scheduled-reports"],
   ["settings","security"],
   ["settings","statutory-values"],

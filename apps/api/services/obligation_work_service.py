@@ -13,6 +13,7 @@ import uuid
 from typing import Optional
 
 from domain.practice import obligation_stages as stages
+from services import obligation_stage_lists_service as lists
 
 _logger = logging.getLogger("caflow.obligation_work")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -81,7 +82,7 @@ def work(current_user: dict, record: dict) -> dict:
         "completed_at": None,
     })
     actor = {"actor_id": current_user.get("id"), "actor_name": current_user.get("full_name") or current_user.get("email")}
-    for title in stages.stages_for(record.get("obligation_type")):
+    for title in stages.stages_for(record.get("obligation_type"), lists.read(firm_id)):
         task_extras_repo.log_event(task_id=task["id"], event_type=tc.ADDED, firm_id=firm_id, **actor,
                                    new_value={"item_id": str(uuid.uuid4()), "title": title})
     events = task_extras_repo.get_events(task["id"], firm_id=firm_id, event_types=tc.CHECKLIST_EVENTS)

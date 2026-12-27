@@ -138,6 +138,7 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/settings/firm-hsn-library", { all: [read("accounting")] }],
   ["/settings/journal-approval", { all: [read("accounting")] }],
   ["/settings/multi-currency", { all: [read("settings")] }],
+  ["/settings/obligation-stages", { all: [read("compliance")] }],
   ["/settings/statutory-values", { all: [read("payroll")] }],
   ["/settings/treaty-rates", { all: [read("tds")] }],
 ];

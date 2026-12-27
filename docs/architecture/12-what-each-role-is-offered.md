@@ -215,6 +215,7 @@ Who is offered each link, which is who may open the page. Changing what is on a 
 | Team and roles | `/team` | `team` `read` or `assignment` `read` or `approval` `read` or `workload` `read` or `team` `write` and `team` `read` | yes | yes | - | - |
 | Foreign currency | `/settings/multi-currency` | `settings` `read` | yes | yes | - | - |
 | Journal approval | `/settings/journal-approval` | `accounting` `read` | yes | yes | yes | - |
+| Obligation stages | `/settings/obligation-stages` | `compliance` `read` | yes | yes | yes | yes |
 | Your authenticator app and password | `/settings/security` | nothing: every member's | yes | yes | yes | yes |
 | Team access | `/team` | `team` `read` or `assignment` `read` or `approval` `read` or `workload` `read` or `team` `write` and `team` `read` | yes | yes | - | - |
 | Audit log | `/settings/audit-log` | `audit` `read` | yes | - | - | - |

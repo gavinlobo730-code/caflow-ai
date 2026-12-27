@@ -16,8 +16,10 @@ Two write paths for one fact is the shape this codebase refuses everywhere
 else (one posting kernel, one supplier master, one filing demo). The one that
 no screen could reach is the one that goes.
 """
+from datetime import date
 from typing import Annotated, Optional
 
+from domain.day_text import day_text
 from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from models.fy import FYLabel
@@ -49,12 +51,11 @@ def list_team(current_user: dict = Depends(rbac("team", "read"))):
 
 # ── each member's work for a financial year (POST-B-344, migration 802) ─────────────────────────────────────────────────
 
+#: The day the product began to count an obligation sent back from review (migration 926). A year that began before it holds moves nobody counted.
+SENT_BACK_COUNTED_FROM = date(2026, 12, 27)
+
 #: The measures the owner chose that nothing in the product records yet, each with why. Shown beside the figures, never as a zero.
 NOT_COUNTED = (
-    {"measure": "Returns that came back from review",
-     "why": "Nothing records a return sent back by its reviewer, so it cannot be counted."},
-    {"measure": "Hours against the engagement's budget",
-     "why": "An engagement has no hour budget yet (it is being built), so only the hours logged are shown."},
     {"measure": "What late filings cost in fee and interest",
      "why": "The late fee and interest are not yet worked out filing by filing, so only the number of late filings is shown."},
 )
@@ -66,9 +67,9 @@ def team_performance(
     current_user: dict = Depends(rbac("team", "write")),
 ):
     """Each member's work for a financial year, as plain figures with no combined score (POST-B-344): tasks and filings due in
-    the year (on time, late, overdue, open, and the ones whose moment was not recorded, kept apart), how long work waited with
-    them, the hours they logged, the clients they carry and the late filings on those clients. Counted in the database
-    (`public.team_performance`, migration 802) for the caller's own clients; the measures nothing records are named in
+    the year (on time, late, overdue, open, sent back from review, and the ones whose moment was not recorded, kept apart), how long
+    work waited with them, the hours they logged and how many of them on engagements with an hour budget, the clients they carry and
+    the late filings on those clients. Counted in the database (`public.team_performance`, migrations 802 and 926) for the caller's own clients; the measures nothing records are named in
     `not_counted`. Whoever may manage the team reads it (`team` `write`, a Partner's to start with)."""
     db = db_provider.service_db_or_none()
     if db is None:
@@ -81,7 +82,16 @@ def team_performance(
     }).execute().data
     members = [m for m in (rows if isinstance(rows, list) else []) if m.get("is_active") or _has_any_figure(m)]
     return api_response(True, {"financial_year": financial_year, "from": start, "to": end, "as_of": ist_today().isoformat(),
-                               "scoped": scope is not None, "members": members, "not_counted": list(NOT_COUNTED)})
+                               "scoped": scope is not None, "members": members, "not_counted": list(NOT_COUNTED),
+                               "sent_back_note": _sent_back_note(start)})
+
+
+def _sent_back_note(start: str) -> str | None:
+    """What a year that began before the count did must say beside it, or None."""
+    if start >= SENT_BACK_COUNTED_FROM.isoformat():
+        return None
+    return (f"Work sent back from review is counted from {day_text(SENT_BACK_COUNTED_FROM)}. Anything sent back earlier in this year was not recorded, so "
+            "it is not in the figure.")
 
 
 _FIGURES = ("tasks_due", "filings_due", "wait_measured", "wait_unmeasured", "minutes_logged", "clients_carried")

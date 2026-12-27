@@ -69,7 +69,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
     id: "firm",
     label: "The firm",
-    says: "The practice's own details, its financial year, its team, the currencies it records and who approves manual journals.",
+    says: "The practice's own details, its financial year, its team, the currencies it records, who approves manual journals and how a return is worked.",
     inline: ["firm-profile", "financial-year"],
     links: [
       {
@@ -86,6 +86,11 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         href: "/settings/journal-approval",
         label: "Journal approval",
         says: "Whether every manual journal waits for someone who may approve journal entries before it reaches a client's books. Off unless it is switched on.",
+      },
+      {
+        href: "/settings/obligation-stages",
+        label: "Obligation stages",
+        says: "The steps your team works each return or deposit through, and whether its task is made by itself before the due date.",
       },
     ],
   },

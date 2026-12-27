@@ -971,6 +971,12 @@ EXEMPT: dict[str, str] = {
         "imports into the FIRM's shared chart only (client_id NULL), as the import screen always did: the request names "
         "no client and none could be checked. It asks rbac('accounting', 'write'), the pair the single firm-level account "
         "create asks; the doors that write a client's own accounts are client-guarded where they belong.",
+    # ── /api/compliance: the firm's own stages for each kind of obligation (POST-A-206) ──
+    "/api/compliance/obligation-stages":
+        "obligation_stage_lists holds the FIRM's words for a kind of obligation (migration 927) and has no client column; the service names "
+        "`current_user['firm_id']` on every read and write. The request names no client. The PUT is rbac('settings', 'write').",
+    "/api/compliance/obligation-stages/{obligation_type}":
+        "the PUT of the same firm-level list, for one kind of obligation.",
     "/api/accounting/schedule-iii/captions":
         "a statutory vocabulary, not data: no table, no client_id, and the same "
         "captions for every firm. The PATCH that stores one is guarded.",

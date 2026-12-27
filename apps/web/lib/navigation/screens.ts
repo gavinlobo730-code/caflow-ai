@@ -228,6 +228,7 @@ export const SCREENS: Screen[] = [
   firm("/settings/invoice-templates", "Invoice templates", "Settings", ["layout", "pdf design"]),
   firm("/settings/journal-approval", "Journal approval", "Settings", ["manual journal", "maker checker", "approve journals"]),
   firm("/settings/multi-currency", "Multi-currency", "Settings", ["fx", "foreign currency", "as-11"]),
+  firm("/settings/obligation-stages", "Obligation stages", "Settings", ["return checklist", "work steps", "make the task by itself", "compliance stages"]),
   firm("/settings/scheduled-reports", "Scheduled reports", "Settings", ["email reports", "subscriptions"]),
   firm("/settings/client-reminders", "Client reminders", "Settings", ["document reminders", "chase documents", "automatic emails"]),
   firm("/settings/data-export", "Data export", "Settings", ["export the firm", "take my data", "download everything"]),
