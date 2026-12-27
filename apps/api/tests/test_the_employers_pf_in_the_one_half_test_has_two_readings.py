@@ -19,7 +19,7 @@ EMP = {"id": "e1", "name": "Asha", "basic_paise": 10_000_00, "hra_percent": 90, 
 
 
 def _slip(counted=False, emp=EMP, fy="2026-27", month=6, **kw):
-    return payroll._compute_slip(emp, None, fy=fy, pt_month=month, employer_pf_counted=counted, **kw)
+    return payroll._compute_slip(emp, None, fy=fy, pt_month=month, client_pf=payroll.ClientPf(counted), **kw)
 
 
 def test_the_contribution_raises_the_wage_by_half_of_it_past_the_half():

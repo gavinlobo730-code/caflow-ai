@@ -41,7 +41,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import payslip_email_service, personal_data_access, voluntary_pf_service
+from services import payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 from domain.payroll import voluntary_pf as voluntary_pf_domain
 
@@ -116,7 +116,9 @@ from domain.payroll.form24q import (
     build_24q_from_payroll, months_in_quarter, QUARTER_MONTHS, months_before as form24q_months_before)
 from domain.tds.tds_computer import TDSDeducteeRecord
 from domain.payroll.statutory import esi_contribution_period
-from domain.payroll.statutory import rates_for as payroll_rates_for, pf_rates_for_month
+from domain.payroll import contribution_rate
+from domain.payroll.contribution_rate import ClientPf, Reduced
+from domain.payroll.statutory import rates_for as payroll_rates_for
 from domain.payroll.statutory import admin_charge_for_establishment as payroll_admin_charge
 from domain.payroll import declarations as decl_domain
 from domain.payroll import gratuity as gratuity_domain
@@ -1355,9 +1357,10 @@ def _voluntary_pf_chosen(db, firm_id: str, client_id: str, month: str) -> tuple[
         return {}, True
 
 
-def _with_voluntary_pf(slip: dict, choice, *, who: str, month: str, fy: str, pf_applicable: bool) -> tuple[dict, list[str]]:
+def _with_voluntary_pf(slip: dict, choice, *, who: str, month: str, fy: str, pf_applicable: bool,
+                       reduced: Optional[Reduced] = None) -> tuple[dict, list[str]]:
     """The slip with the employee's voluntary contribution in it, and what the run says about it (POST-A-806; the rule is `domain/payroll/voluntary_pf`)."""
-    r = pf_rates_for_month(fy, int(month[5:7]))
+    r = contribution_rate.rates(fy, int(month[5:7]), reduced)
     ceiling = r.ceiling_for(voluntary_pf_domain.pf_wages_of(slip))
     worked = voluntary_pf_domain.of_slip(choice, slip, who=who, month=month, pf_applicable=pf_applicable, ceiling_paise=ceiling,
                                          statutory_rate_bps=r.employee_rate_bps)
@@ -1373,21 +1376,22 @@ def _voluntary_pf_to_project(db, firm_id: str, client_id: str, month: str, gaps:
 
 
 def _pf_with_voluntary_projected(pf: dict, emp: dict, choice, *, gross: int, wages: int, esi_employee: int, elected: bool, month: str, fy: str,
-                                 gaps: list[str]) -> tuple[dict, int]:
+                                 gaps: list[str], reduced: Optional[Reduced] = None) -> tuple[dict, int]:
     """(the projected provident fund with the voluntary part in it, that part). The run's own rule on what a projection knows: no tax and no loan recovery,
     so more is left of the wages here than the run will find, and a limit the run meets may not show."""
     slip = {"gross_paise": gross, "pf_wages_paise": wages, "pf_employee_paise": pf["employee"], "esi_employee_paise": esi_employee,
             "pf_admin_paise": pf["admin"], "net_paise": gross, "pf_on_actual_wages": elected}
-    slip, said = _with_voluntary_pf(slip, choice, who=emp.get("name") or "An employee", month=month, fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
+    slip, said = _with_voluntary_pf(slip, choice, who=emp.get("name") or "An employee", month=month, fy=fy, pf_applicable=bool(emp.get("pf_applicable")),
+                                    reduced=reduced)
     gaps.extend(said)
     return {**pf, "employee": slip["pf_employee_paise"], "admin": slip["pf_admin_paise"]}, slip["pf_voluntary_paise"]
 
 
-def _voluntary_pf_gaps(slips: list[dict], by_id: dict, month: str, fy: str, chosen: dict) -> list[str]:
+def _voluntary_pf_gaps(slips: list[dict], by_id: dict, month: str, fy: str, chosen: dict, reduced: Optional[Reduced] = None) -> list[str]:
     """The same sentences asked of the STORED slips at the release, and a record that changed after a slip was computed."""
     if not chosen and not any(slip.get("pf_voluntary_paise") for slip in slips):
         return []
-    r = pf_rates_for_month(fy, int(month[5:7]))
+    r = contribution_rate.rates(fy, int(month[5:7]), reduced)
     out: list[str] = []
     for slip in slips:
         i = str(slip.get("employee_id"))
@@ -1421,7 +1425,8 @@ def _other_employer_gaps(slips: list[dict], names: dict, month: str, fy: str, re
 def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
                 eps_eligible: bool = True,
                 on_actual_wages: bool = False,
-                month: Optional[int] = None) -> dict:
+                month: Optional[int] = None,
+                reduced: Optional[Reduced] = None) -> dict:
     """
     PF per the Employees' Provident Funds Scheme, 2026 para 18 (G.S.R. 525(E), in force from 29-06-2026, replacing §6 of the 1952 Act and
     the 1952 Scheme), SPLIT as the Employees' Pension Scheme, 2026 requires.
@@ -1468,12 +1473,15 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
     and its Rs 1,250 diversion, and the EDLI wage, keep their OWN ceilings —
     they are separate figures in the statute — and the rounding is the same
     line it always was. With the flag False nothing below differs from before.
+
+    `reduced` (POST-A-933) is the client's recorded place among the employers S.O. 3582(E) leaves at ten per cent.: both contributions are
+    then ten and not twelve, and the pension share still comes out of the employer's (`domain/payroll/contribution_rate`).
     """
     # The ceilings for the WAGE MONTH, not the year: the wage ceiling moves by notification (Rs 25,000 from 17-09-2026) and all three
     # 2026 schemes follow it, so EPF wages, the employer's EPS wages and EDLI wages are capped at one figure that changes inside a
     # financial year (POST-A-516, domain/payroll/statutory.pf_rates_for_month). `month` is the calendar month number inside `fy`;
     # without it the year's own figures are used, as before.
-    r = pf_rates_for_month(fy, month)
+    r = contribution_rate.rates(fy, month, reduced)
     # The wage the EPF contributions and the administrative charge are computed
     # on. Everything that follows reads this and not `capped`, so the election
     # cannot reach EPS or EDLI by a stray use of the uncapped figure.
@@ -1521,7 +1529,7 @@ _NO_PF = {"employee": 0, "employer": 0, "employer_eps": 0,
 
 
 def _pf_for_slip(emp: dict, pf_wages_paise: int, fy: Optional[str],
-                 month: Optional[int]) -> tuple[dict, bool]:
+                 month: Optional[int], reduced: Optional[Reduced] = None) -> tuple[dict, bool]:
     """(PF figures, whether they are on ACTUAL wages by the employer's election).
 
     ONE place that turns an employee row and a PF wage into contributions, for
@@ -1537,7 +1545,7 @@ def _pf_for_slip(emp: dict, pf_wages_paise: int, fy: Optional[str],
     elected = pf_election.applies(emp, fy_label=fy, month=month)
     return _compute_pf(pf_wages_paise, fy,
                        eps_eligible=emp.get("eps_eligible", True) and _pension_share_due(emp, fy, month),
-                       on_actual_wages=elected, month=month), elected
+                       on_actual_wages=elected, month=month, reduced=reduced), elected
 
 
 def _pension_share_due(emp: dict, fy: Optional[str], month: Optional[int]) -> bool:
@@ -1871,25 +1879,25 @@ class _PfWage(NamedTuple):
     other_wages_paise: Optional[int]
 
 
-def _pf_wage(emp: dict, components: dict, *, employer_pf_counted: bool, one_time_excluded_paise: int = 0,
+def _pf_wage(emp: dict, components: dict, *, client_pf: ClientPf, one_time_excluded_paise: int = 0,
              one_time_pf_wages_paise: int = 0) -> _PfWage:
     """The PF wage on the reading the employer follows, for the run and for the Statutory Deductions projection alike.
 
     The contribution counted is the one the wage bears with it left out, taken once: `wage_base` says why there is no closed answer."""
     fy, month = components["fy"], components["month"]
     left_out = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise)
-    pf, elected = _pf_for_slip(emp, left_out.wages_paise + one_time_pf_wages_paise, fy, month)
+    pf, elected = _pf_for_slip(emp, left_out.wages_paise + one_time_pf_wages_paise, fy, month, client_pf.reduced)
     share = int(pf["employer"] or 0)
     counted = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share)
     if counted.wages_paise == left_out.wages_paise:
         return _PfWage(left_out, pf, elected, 0, None)
-    if not employer_pf_counted:
+    if not client_pf.employer_pf_counted:
         return _PfWage(left_out, pf, elected, 0, counted.wages_paise)
-    pf, elected = _pf_for_slip(emp, counted.wages_paise + one_time_pf_wages_paise, fy, month)
+    pf, elected = _pf_for_slip(emp, counted.wages_paise + one_time_pf_wages_paise, fy, month, client_pf.reduced)
     return _PfWage(counted, pf, elected, share, left_out.wages_paise)
 
 
-def _gratuity_wages(emp: dict, on: date, employer_pf_reading: Optional[bool]) -> dict:
+def _gratuity_wages(emp: dict, on: date, client_pf: ClientPf) -> dict:
     """The monthly wages `gratuity.compute` works on for an employment ending on `on`, at the RATE of pay in force (POST-C-132).
 
     Section 53(2): "based on the rate of wages last drawn". So the components are the employee's standing pay, never a month's payslip,
@@ -1905,20 +1913,17 @@ def _gratuity_wages(emp: dict, on: date, employer_pf_reading: Optional[bool]) ->
         basic_paise=basic, da_paise=da, hra_paise=_percent_of(basic, emp.get("hra_percent", 0)), lta_paise=int(emp.get("lta_paise") or 0),
         medical_paise=int(emp.get("medical_paise") or 0), special_allowance_paise=int(emp.get("special_allowance_paise") or 0),
         other_allowances_paise=int(emp.get("other_allowances_paise") or 0), fy=_fy_for_month(on.isoformat()[:7]), month=on.month,
-    ), employer_pf_counted=bool(employer_pf_reading))
+    ), client_pf=client_pf)
     return {**out, "code_wages_paise": wage.base.wages_paise,
-            "code_wages_other_reading_paise": wage.other_wages_paise if employer_pf_reading is None else None}
+            "code_wages_other_reading_paise": wage.other_wages_paise if client_pf.employer_pf_counted is None else None}
 
 
-def _employer_pf_reading(db, firm_id: str, client_id: str) -> Optional[bool]:
-    """Which reading of the one-half test this client's employer follows, or None where nobody has recorded one.
-
-    Raises on a failed read, unlike `_payroll_settings`: a deduction must not be worked on "not recorded" because Postgres was away."""
+def _client_pf(db, firm_id: str, client_id: str) -> ClientPf:
+    """Which reading of the one-half test this client's employer follows (None where nobody has recorded one), and whether the client is one of the
+    employers who pay at ten per cent. Raises on a failed read, unlike `_payroll_settings`: see `pf_rate_service.of_client`."""
     if not db:
-        return _MOCK_PAYROLL_SETTINGS.get((firm_id, client_id), {}).get("employer_pf_in_half_test")
-    rows = (db.table("client_payroll_settings").select("employer_pf_in_half_test")
-            .eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
-    return rows[0].get("employer_pf_in_half_test") if rows else None
+        return ClientPf(_MOCK_PAYROLL_SETTINGS.get((firm_id, client_id), {}).get("employer_pf_in_half_test"))
+    return pf_rate_service.of_client(db, firm_id, client_id)
 
 
 def _half_test_gap(slips: list[dict], names: dict, recorded: Optional[bool]) -> list[str]:
@@ -1956,7 +1961,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                   pt_on: Optional[date] = None,
                   perquisites_paise: int = 0,
                   one_time: Optional["one_time_domain.Bundle"] = None,
-                  employer_pf_counted: bool = False,
+                  client_pf: ClientPf = contribution_rate.NOTHING_RECORDED,
                   other_employer: Optional["other_employer_domain.Reported"] = None,
                   chennai: Optional["greater_chennai.Position"] = None) -> dict:
     """
@@ -2037,7 +2042,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # classification rather than the two that had drifted apart.
     components = dict(basic_paise=basic, da_paise=da, hra_paise=hra, lta_paise=lta, medical_paise=medical,
                       special_allowance_paise=special, other_allowances_paise=other, fy=fy, month=pt_month)
-    _pw = _pf_wage(emp, components, employer_pf_counted=employer_pf_counted,
+    _pw = _pf_wage(emp, components, client_pf=client_pf,
                    one_time_excluded_paise=ot.pf_excluded_paise, one_time_pf_wages_paise=ot.pf_wages_paise)
     _wb, pf, pf_elected = _pw.base, _pw.pf, _pw.elected
     # One-time earnings that ARE wages stay outside the §2(88) test and are added after it: putting them in the total
@@ -2254,7 +2259,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         "pf_wages_addback_paise":      _wb.deemed_addback_paise,
         "pf_wages_rule_applied":       _wb.rule_applied,
         # The other reading of the one-half test, and which one this slip followed; both None where the two agree (migration 861).
-        "pf_wages_employer_pf_counted": None if _pw.other_wages_paise is None else bool(employer_pf_counted),
+        "pf_wages_employer_pf_counted": None if _pw.other_wages_paise is None else bool(client_pf.employer_pf_counted),
         "pf_wages_other_reading_paise": _pw.other_wages_paise,
         # THE ELECTION THAT WAS APPLIED, stored with the contribution it
         # produced (migration 477). The ECR reads THIS and not the employee row:
@@ -3297,7 +3302,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # One-time and variable earnings for the month (migration 331), also one
     # query for the whole run.
     one_time_by_emp = _one_time_for(db, firm_id, client_id, month)
-    employer_pf_reading = _employer_pf_reading(db, firm_id, client_id)
+    client_pf = _client_pf(db, firm_id, client_id)
     chennai = greater_chennai_tax_service.positions(db, firm_id=firm_id, client_id=client_id, month=month, employees=emps)
 
     for emp in emps:
@@ -3323,11 +3328,11 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              firm_pt_slabs=firm_pt_slabs, pt_on=pt_on,
                              perquisites_paise=perquisites.get(emp["id"], 0),
                              one_time=one_time_by_emp.get(str(emp["id"])),
-                             employer_pf_counted=bool(employer_pf_reading),
+                             client_pf=client_pf,
                              other_employer=other_reported.get(str(emp["id"])),
                              chennai=chennai.get(str(emp["id"])))
         slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
-                                                  fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
+                                                  fy=fy, pf_applicable=bool(emp.get("pf_applicable")), reduced=client_pf.reduced)
         statutory_gaps.extend(voluntary_said)
         statutory_gaps.extend(_statutory_gaps(emp, pt_covered, pt_on))
         statutory_gaps.extend(
@@ -3359,7 +3364,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
     statutory_gaps.extend(greater_chennai_tax_service.gaps(chennai, emps, slips, month))
     statutory_gaps.extend(_wage_ceiling_gap(slips, {str(e["id"]): e for e in emps}, month))
-    statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
+    statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, client_pf.employer_pf_counted))
+    statutory_gaps.extend(contribution_rate.gaps(slips, month, fy, client_pf.reduced))
     statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
 
     # THE HEADER ROW IS THE CALLER'S, so a failure here simply propagates.
@@ -4164,18 +4170,21 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
                                               "tds_with_other_employer_paise, tds_on_own_salary_alone_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
+    client_pf = _client_pf(db, firm_id, client_id)
     gaps.extend(_built_in_pt_gaps(slips, by_id, on))
     gaps.extend(greater_chennai_tax_service.gaps(greater_chennai_tax_service.positions(
         db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, month))
     gaps.extend(_wage_ceiling_gap(slips, by_id, month))
-    gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
+    gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, client_pf.employer_pf_counted))
+    gaps.extend(contribution_rate.gaps(slips, month, _fy_for_month(month), client_pf.reduced))
     # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
     # back raises, because the release door does not let a run through on a read it could not make.
     run_fy = current_fy(on)
     gaps.extend(_other_employer_gaps(
         slips, {i: e.get("name") for i, e in by_id.items()}, month, run_fy,
         other_employer_domain.reported_for(_other_employer_records(db, firm_id, client_id, run_fy), month)))
-    gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month)))
+    gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month),
+                                   client_pf.reduced))
     contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
@@ -6622,7 +6631,7 @@ def payroll_wage_definition(
     assert_client_access(current_user, client_id)
     return api_response(True, {
         "client_id": client_id,
-        "employer_pf_in_half_test": _employer_pf_reading(_db(), current_user["firm_id"], client_id),
+        "employer_pf_in_half_test": _client_pf(_db(), current_user["firm_id"], client_id).employer_pf_counted,
         "question": wage_base.EMPLOYER_PF_QUESTION,
         "readings": list(wage_base.EMPLOYER_PF_READINGS),
         "note": wage_base.EMPLOYER_PF_NOTE,
@@ -7249,7 +7258,7 @@ def _build_run_ecr(db, current_user: dict, run_id: str, inputs=None):
 
     # The ceiling of the wage month the run is FOR (a run for August keeps Rs 15,000, one for October takes Rs 25,000, and September 2026
     # works each wage in two parts), the same rule the slips were computed on, so the file's wage columns and its contributions agree.
-    pf_rates = pf_rates_for_month(_fy_for_month(month), int(month[5:7]))
+    pf_rates = contribution_rate.rates(_fy_for_month(month), int(month[5:7]), _client_pf(db, current_user["firm_id"], run["client_id"]).reduced)
     return run, month, build_ecr(slips=slips, employees_by_id=by_id,
                                  days_in_month=days_in_month,
                                  wage_ceiling_for=pf_rates.ceiling_for,
@@ -8179,7 +8188,8 @@ def run_handoff(
             interest_note=ecr_sequence.INTEREST_AND_DAMAGES_NOTE,
             recorded=epf_recorded,
             # The rate the payslips (and so the file) were built at, for the upload form's rate box (POST-A-520).
-            employee_rate_bps=pf_rates_for_month(_fy_for_month(month), int(month[5:7])).employee_rate_bps,
+            employee_rate_bps=contribution_rate.rates(
+                _fy_for_month(month), int(month[5:7]), _client_pf(db, firm_id, client_id).reduced).employee_rate_bps,
             one_time_pf_wages=ecr.one_time_pf_wages(),
             payment_recorded=epf_paid,
         ),
@@ -9213,7 +9223,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
             pt_on=date(y, m, calendar.monthrange(y, m)[1]),
             perquisites_paise=_perquisites_for_run(db, firm_id, client_id, fy).get(employee_id, 0),
             one_time=None,
-            employer_pf_counted=bool(_employer_pf_reading(db, firm_id, client_id)),
+            client_pf=_client_pf(db, firm_id, client_id),
             other_employer=reported[0].get(str(employee_id)),
             chennai=greater_chennai_tax_service.positions(
                 db, firm_id=firm_id, client_id=client_id, month=next_month, employees=[emp]).get(str(employee_id)),
@@ -9402,7 +9412,7 @@ def statutory_position(
                     .eq("run_id", run_rows[0]["id"]).execute().data) or []
         slips_by_emp = {str(s["employee_id"]): s for s in slip_rows}
 
-    employer_pf_reading = _employer_pf_reading(db, current_user["firm_id"], client_id)
+    client_pf = _client_pf(db, current_user["firm_id"], client_id)
 
     rows: list[dict] = []
     gaps: list[str] = []
@@ -9469,10 +9479,10 @@ def statutory_position(
                 medical_paise=medical, special_allowance_paise=special,
                 other_allowances_paise=other,
                 fy=fy, month=m,
-            ), employer_pf_counted=bool(employer_pf_reading))
+            ), client_pf=client_pf)
             _wb, pf, pf_elected = _pw.base, _pw.pf, _pw.elected
             wb_other = _pw.other_wages_paise
-            wb_counted = None if wb_other is None else bool(employer_pf_reading)
+            wb_counted = None if wb_other is None else bool(client_pf.employer_pf_counted)
             # The run's own ESI wage (POST-A-751): s.2(88) for a month the Code governs, gross before it.
             esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier, wage_limit_paise=_esi_wage_limit(emp, fy))
@@ -9483,11 +9493,11 @@ def statutory_position(
             wb_rule_applied = _wb.rule_applied
             pf, voluntary_paise = _pf_with_voluntary_projected(
                 pf, emp, voluntary_chosen.get(str(emp["id"])), gross=gross, wages=wb_wages_paise, esi_employee=esi["employee"], elected=pf_elected,
-                month=month, fy=fy or current_fy(as_at), gaps=gaps)
+                month=month, fy=fy or current_fy(as_at), gaps=gaps, reduced=client_pf.reduced)
 
         joining = emp.get("joining_date")
         grat = gratuity_domain.compute(
-            **_gratuity_wages(emp, as_at, employer_pf_reading),
+            **_gratuity_wages(emp, as_at, client_pf),
             joining=date.fromisoformat(str(joining)) if joining else None,
             leaving=as_at,
             covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
@@ -9660,18 +9670,18 @@ def _fixed_term_for_gratuity(emp: dict, on: date, stated_expired: bool = False) 
     }
 
 
-def _leaver_on_the_pay_in_force(db, current_user: dict, emp: dict, body: "SettlementIn") -> tuple[dict, Optional[bool]]:
-    """(the employee at the pay in force in the month they leave, the client's reading of the one-half test).
+def _leaver_on_the_pay_in_force(db, current_user: dict, emp: dict, body: "SettlementIn") -> tuple[dict, ClientPf]:
+    """(the employee at the pay in force in the month they leave, what the client's settings decide of its provident fund).
 
     A salary revision is a row of its own and does not touch the employee's row, so reading the row alone settled a leaver on the pay they
     were FIRST given: gratuity, leave encashment and bonus all short after a raise (POST-A-805). The payroll run has read the revisions
     since migration 300, and this is the same merge for the same month. A failed read raises: see `_salary_in_force`."""
     month = _parse_leaving_date(body.leaving_date).isoformat()[:7]
     revisions = _salary_in_force(db, current_user["firm_id"], body.client_id, month, strict=True)
-    return _pay_in_force(emp, revisions), _employer_pf_reading(db, current_user["firm_id"], body.client_id)
+    return _pay_in_force(emp, revisions), _client_pf(db, current_user["firm_id"], body.client_id)
 
 
-def _compose_settlement(emp: dict, body: "SettlementIn", employer_pf_reading: Optional[bool] = None):
+def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = contribution_rate.NOTHING_RECORDED):
     """(settlement, gratuity result, leaving date) from an employee and the facts.
 
     ONE computation path, shared by the preview and the recording. A second copy
@@ -9685,7 +9695,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn", employer_pf_reading: Op
     joining = emp.get("joining_date")
 
     grat = gratuity_domain.compute(
-        **_gratuity_wages(emp, leaving, employer_pf_reading),
+        **_gratuity_wages(emp, leaving, client_pf),
         joining=date.fromisoformat(str(joining)) if joining else None,
         leaving=leaving,
         covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
@@ -9845,9 +9855,9 @@ def preview_settlement(
                                    "problems": []})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
-    emp, employer_pf_reading = _leaver_on_the_pay_in_force(db, current_user, emp, body)
+    emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, _ = _compose_settlement(emp, body, employer_pf_reading)
+    s, grat, _ = _compose_settlement(emp, body, client_pf)
     payload = _settlement_payload(employee_id, emp, s, grat, body)
     payload["disclaimer"] = ("CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing "
                              "here is written, paid or filed.")
@@ -9919,9 +9929,9 @@ def record_settlement(
         return api_response(True, {"employee_id": employee_id, "recorded": False})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
-    emp, employer_pf_reading = _leaver_on_the_pay_in_force(db, current_user, emp, body)
+    emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, leaving = _compose_settlement(emp, body, employer_pf_reading)
+    s, grat, leaving = _compose_settlement(emp, body, client_pf)
 
     if s.problems:
         raise HTTPException(status_code=409, detail={"problems": s.problems})

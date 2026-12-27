@@ -8183,6 +8183,10 @@ export const api = {
     /** The one point the definition of wages leaves to the employer (POST-A-768): the question, the two answers and what each rests on. */
     wageDefinition: (clientId: string) =>
       request<ApiResp<WageDefinition>>(`/api/payroll/wage-definition?client_id=${encodeURIComponent(clientId)}`),
+    /** Whether the client pays provident fund at 12% or is one of the few at 10%, and from which salary month (POST-A-933). */
+    pfRate: (clientId: string) => request<ApiResp<PfRate>>(`/api/payroll/pf-rate?client_id=${encodeURIComponent(clientId)}`),
+    savePfRate: (body: { client_id: string; kind: string | null; first_month: string | null; last_month: string | null }) =>
+      request<ApiResp<PfRate>>("/api/payroll/pf-rate", { method: "PUT", body: JSON.stringify(body) }),
     updateRunStatus: (runId: string, status: string) =>
       request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
     finalizeRun: (runId: string) =>
@@ -11943,6 +11947,15 @@ export interface WageDefinition {
   question: string;
   readings: { value: boolean; label: string; source: string }[];
   note: string;
+}
+
+/** Which of the employers left at 10% a client was recorded as, if any. The list and every sentence are the server's. */
+export interface PfRate {
+  recorded: { kind: string; first_month: string; last_month: string | null } | null;
+  kinds: { value: string; label: string }[];
+  question: string;
+  note: string;
+  from_month: string;
 }
 
 /** The order EPFO takes a client's PF returns in (POST-B-165 adds the declared months). Every sentence is the server's. */
