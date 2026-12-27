@@ -75,13 +75,13 @@ def _i(n: int) -> str:
 # ── document builders ────────────────────────────────────────────────────────
 
 def inv(n, when, total, *, status="issued", deleted=False, cur="INR", txn_total=None,
-        customer=CUST):
+        customer=CUST, opening=False):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "customer_id": customer,
             "invoice_no": f"INV-{n}", "invoice_date": when, "total_paise": total,
             "paid_paise": 0, "credited_paise": 0, "debit_note_paise": 0,
             "status": status, "deleted_at": "2026-01-01T00:00:00+00:00" if deleted else None,
             "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_total": txn_total if txn_total is not None else total, "paid_txn": 0}
+            "txn_total": txn_total if txn_total is not None else total, "paid_txn": 0, "is_opening": opening}
 
 
 def rcpt(n, when, amount, *, unallocated=0, reversed_=False, cur="INR", txn_amount=None,
@@ -113,13 +113,13 @@ def sdnote(n, when, total, *, status="issued", customer=CUST):
 
 
 def bill(n, when, net, *, status="received", deleted=False, cur="INR", txn_net=None,
-         vendor=VEND):
+         vendor=VEND, opening=False):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor,
             "bill_no": f"BILL-{n}", "bill_date": when, "net_payable_paise": net,
             "paid_paise": 0, "debited_paise": 0, "credit_note_paise": 0, "status": status,
             "deleted_at": "2026-01-01T00:00:00+00:00" if deleted else None,
             "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_net_payable": txn_net if txn_net is not None else net, "paid_txn": 0}
+            "txn_net_payable": txn_net if txn_net is not None else net, "paid_txn": 0, "is_opening": opening}
 
 
 def pay(n, when, amount, *, reversed_=False, cur="INR", txn_amount=None, vendor=VEND):
@@ -237,6 +237,13 @@ def _customer_scenarios() -> list[tuple[str, dict, int]]:
         client_sales_invoices=[inv(1, "2026-03-31", 10_000), inv(2, START, 20_000),
                                inv(3, END, 40_000), inv(4, "2027-04-01", 80_000)]), 0))
 
+    # The balance typed on the customer and the bills that make it up are one amount (POST-A-943).
+    out.append(("carried_over_invoices_are_the_balance_already", _store(
+        client_sales_invoices=[inv(1, BEFORE, 45_000, opening=True), inv(2, "2026-05-01", 25_000, opening=True),
+                               inv(3, "2026-06-01", 10_000)],
+        receipts=[rcpt(10, "2026-07-01", 45_000)],
+        receipt_allocations=[alloc(20, 10, 45_000)]), 70_000))
+
     out.append(("another_customers_documents_excluded", _store(
         client_sales_invoices=[inv(1, BEFORE, 100_000),
                                inv(2, BEFORE, 999_000, customer=OTHER_CUST),
@@ -302,6 +309,11 @@ def _vendor_scenarios() -> list[tuple[str, dict, int]]:
         purchase_bills=[bill(1, "2026-03-31", 10_000), bill(2, START, 20_000),
                         bill(3, END, 40_000), bill(4, "2027-04-01", 80_000)]), 0))
 
+    out.append(("carried_over_bills_are_the_balance_already", _store(
+        purchase_bills=[bill(1, BEFORE, 45_000, opening=True), bill(2, "2026-05-01", 25_000, opening=True),
+                        bill(3, "2026-06-01", 10_000)],
+        purchase_payments=[pay(10, "2026-07-01", 45_000)]), 70_000))
+
     out.append(("another_vendors_documents_excluded", _store(
         purchase_bills=[bill(1, BEFORE, 100_000),
                         bill(2, BEFORE, 999_000, vendor=OTHER_VEND)],
@@ -355,7 +367,7 @@ _COLUMNS = {
     "client_sales_invoices": ["id", "firm_id", "client_id", "customer_id", "invoice_no",
                               "invoice_date", "total_paise", "paid_paise", "credited_paise",
                               "debit_note_paise", "status", "deleted_at", "txn_currency",
-                              "exchange_rate", "txn_total", "paid_txn"],
+                              "exchange_rate", "txn_total", "paid_txn", "is_opening"],
     "receipts": ["id", "firm_id", "client_id", "customer_id", "receipt_no", "receipt_date",
                  "amount_paise", "tds_paise", "allocated_paise", "unallocated_paise",
                  "is_reversed", "txn_currency", "exchange_rate", "txn_amount"],
@@ -368,7 +380,7 @@ _COLUMNS = {
     "purchase_bills": ["id", "firm_id", "client_id", "vendor_id", "bill_no", "bill_date",
                        "net_payable_paise", "paid_paise", "debited_paise",
                        "credit_note_paise", "status", "deleted_at", "txn_currency",
-                       "exchange_rate", "txn_net_payable", "paid_txn"],
+                       "exchange_rate", "txn_net_payable", "paid_txn", "is_opening"],
     "purchase_payments": ["id", "firm_id", "client_id", "vendor_id", "payment_no",
                           "payment_date", "amount_paise", "is_reversed", "txn_currency",
                           "exchange_rate", "txn_amount", "unallocated_paise"],

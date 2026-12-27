@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 
 from core.ist_clock import ist_today
+from domain.accounting.opening_documents import without_carried_over
 from domain.reporting.age_of_document import days_old
 from datetime import date
 from typing import Optional
@@ -208,10 +209,11 @@ class VendorStatementService:
             return q.gte(col, _d(start_date)).lte(col, _d(end_date))
 
         b = fetch_all(lambda: _window(db.table("purchase_bills")
-             .select("id, bill_no, bill_date, net_payable_paise, status, txn_currency, exchange_rate, txn_net_payable")
+             .select("id, bill_no, bill_date, net_payable_paise, status, txn_currency, exchange_rate, txn_net_payable, is_opening")
              .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id)
              .is_("deleted_at", "null"), "bill_date"))
-        bills = [x for x in b if (x.get("status") or "") not in _DEAD_BILL]
+        # A carried-over bill is part of the opening balance the statement starts from: see customer_statement_service (POST-A-943).
+        bills = [x for x in without_carried_over(b) if (x.get("status") or "") not in _DEAD_BILL]
 
         _pay = fetch_all(lambda: _window(db.table("purchase_payments")
                 .select("id, payment_no, payment_date, amount_paise, is_reversed, "

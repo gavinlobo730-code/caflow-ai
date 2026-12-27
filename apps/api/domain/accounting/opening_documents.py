@@ -290,6 +290,16 @@ def without_carried_over(rows: list[dict]) -> list[dict]:
     return [r for r in (rows or []) if not carried_over(r)]
 
 
+def not_itemised_paise(opening_balance_paise: Any, documents: list[dict]) -> int:
+    """The part of a party's opening balance that no carried-over document makes up.
+
+    The balance typed on the party and the opening documents are ONE amount said twice, so whoever adds what is open on every document to the
+    balance adds only this part of it (POST-A-943). `documents` must hold the settled ones as well: a carried-over invoice that has been paid
+    still says that much of the balance was its.
+    """
+    return int(opening_balance_paise or 0) - sum(int(d.get("total_paise") or 0) for d in (documents or []) if carried_over(d))
+
+
 #: ⚠️ WHAT AN OPENING DOCUMENT CANNOT TELL A §194 AGGREGATE, and why nothing
 #: here tries. Most of the §194 series charges on "the aggregate of the amounts
 #: ... credited or paid during the financial year" (§194C(5) and the same limb

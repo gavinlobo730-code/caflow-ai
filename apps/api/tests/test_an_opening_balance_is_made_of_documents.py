@@ -226,8 +226,8 @@ EXCLUDES: dict[str, str] = {
 #: Readers that are CORRECT to see a carried-over document, recorded so the
 #: absence of the filter reads as a decision rather than an oversight.
 INCLUDES_ON_PURPOSE: dict[str, str] = {
-    "services/customer_statement_service.py": "AR ageing — the whole point",
-    "services/vendor_statement_service.py": "AP ageing — the whole point",
+    "services/customer_statement_service.py": "AR ageing — the whole point. (The STATEMENT in the same file leaves it out: POST-A-943)",
+    "services/vendor_statement_service.py": "AP ageing — the whole point. (The STATEMENT in the same file leaves it out: POST-A-943)",
     "services/ageing_schedule_service.py": "the Schedule III ageing note",
     "services/collections_service.py": "an opening invoice is still collectable",
     "services/receipt_service.py": "a receipt settles one, unchanged",
