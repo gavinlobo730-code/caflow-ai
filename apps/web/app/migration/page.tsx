@@ -15,6 +15,7 @@ import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { pageFrameClass } from "@/components/ui/page-frame";
+import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
 import {
   ALL_IMPORT_TYPES, importTypeNote, migrationSubtitle, noClientOptionLabel,
 } from "@/lib/migration/writtenTypes";
@@ -121,6 +122,8 @@ interface MigrationJob {
 
 interface ParseResult {
   parsed_counts: Record<string, number>;
+  /** The server's sentences about the file: nothing in it is of the kinds chosen, and what in it was not read. Rendered as given. */
+  notes?: string[];
 }
 
 interface ClientOption {
@@ -180,6 +183,8 @@ export default function MigrationPage() {
   const [fileName, setFileName] = useState("");
   const [fy, setFy] = useState(FY_OPTIONS[0]);
   const [xmlContent, setXmlContent] = useState("");
+  /** The file chosen, once it has been read, named beside the box so the person can see which one it was. */
+  const [chosenFile, setChosenFile] = useState<string | null>(null);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["ledgers", "journals"]);
   const [step, setStep] = useState<"create" | "parse" | "preview" | "import">("create");
   const [jobId, setJobId] = useState<string | null>(null);
@@ -426,6 +431,20 @@ export default function MigrationPage() {
     }
   }
 
+  /** Read the file in the browser; its text is what is sent. */
+  async function chooseFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setChosenFile(null);
+    setXmlContent("");
+    try {
+      setXmlContent(await readTallyFile(file));
+      setChosenFile(file.name);
+    } catch (e) {
+      setError(e instanceof TallyFileError ? e.message : "That file could not be opened. Choose it again.");
+    }
+  }
+
   async function handleParse() {
     if (!jobId) return;
     setWorking(true);
@@ -537,6 +556,8 @@ export default function MigrationPage() {
   // every category the parser found whether or not this job selected it
   // (sweep-clients-admin-06).
   const previewByType = objectOrNull<Record<string, MigrationPreviewCount>>(preview?.by_type) ?? {};
+  // The saved items are what an import would write: with none of them there is nothing to run, dry or live.
+  const nothingToImport = preview !== null && Object.keys(previewByType).length === 0;
   const notImportedCategories = notSelectedForImport(parseResult?.parsed_counts, selectedTypes);
 
   return (
@@ -631,13 +652,25 @@ export default function MigrationPage() {
 
           {step === "parse" && (
             <div className="space-y-3">
-              <p className="text-xs font-medium text-ps-body">Paste Tally XML Export</p>
+              <p className="text-xs font-medium text-ps-body">Choose the file Tally exported</p>
               <p className="text-2xs text-ps-label">
-                In Tally: Gateway of Tally → Export → XML. Paste the exported XML content below.
+                In TallyPrime: press Alt+G, choose Chart of Accounts, then Ledgers. Press Alt+E and choose Current. Press C, set File Format to
+                XML and Type of Masters to All Masters, then export. Choose that file here, or paste its text below.
               </p>
-              <textarea aria-label="Tally XML export" value={xmlContent} onChange={e => setXmlContent(e.target.value)} rows={12}
-                className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
-                placeholder='<?xml version="1.0"?><ENVELOPE>...</ENVELOPE>' />
+              <input aria-label="Tally export file" type="file" accept=".xml,text/xml,application/xml"
+                onChange={e => { void chooseFile(e.target.files?.[0]); }}
+                className="block w-full text-xs text-ps-label file:mr-3 file:rounded-lg file:border file:border-ps-border file:bg-white file:px-3 file:py-1.5 file:text-xs file:text-ps-body" />
+              {chosenFile ? (
+                // Not put in the box: a practice's own masters run to tens of megabytes, and a box holding them stops the page answering.
+                <p role="status" className="text-2xs text-ps-label">
+                  {chosenFile} is ready to read.{" "}
+                  <button type="button" onClick={() => { setChosenFile(null); setXmlContent(""); }} className="text-brand hover:underline">Paste text instead</button>
+                </p>
+              ) : (
+                <textarea aria-label="Tally XML export" value={xmlContent} onChange={e => setXmlContent(e.target.value)} rows={12}
+                  className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
+                  placeholder='<?xml version="1.0"?><ENVELOPE>...</ENVELOPE>' />
+              )}
               <button onClick={handleParse} disabled={working || !xmlContent.trim()}
                 className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1">
                 {working && <Loader2 size={10} className="animate-spin" />} Parse XML →
@@ -673,6 +706,9 @@ export default function MigrationPage() {
                   ))}
                 </div>
               )}
+              {arrayOrEmpty<string>(parseResult?.notes).map((note, i) => (
+                <p key={i} role="status" className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg p-3">{note}</p>
+              ))}
               {preview.error_count > 0 && (
                 <div className="flex items-center gap-2 bg-state-problem-surface p-3 rounded-lg">
                   <XCircle size={14} className="text-state-problem" />
@@ -693,7 +729,7 @@ export default function MigrationPage() {
                     <p className="text-xs font-medium text-ps-ink">
                       {preview.withheld_identifiers!.length} part
                       {preview.withheld_identifiers!.length === 1 ? "y" : "ies"} will
-                      be imported without an identifier
+                      be imported with a detail left out
                     </p>
                   </div>
                   <ul className="space-y-1.5 max-h-56 overflow-y-auto">
@@ -730,7 +766,7 @@ export default function MigrationPage() {
                   The job is saved; ask a Partner to run it from this screen.
                 </p>
               }>
-                <button onClick={handleImport} disabled={working || (preview.error_count > 0 && !isDryRun)}
+                <button onClick={handleImport} disabled={working || nothingToImport || (preview.error_count > 0 && !isDryRun)}
                   className={`text-xs px-4 py-2 rounded-lg disabled:opacity-50 flex items-center gap-1 ${isDryRun ? "bg-gold text-brand-dark hover:bg-gold-hover" : "bg-state-problem text-white hover:bg-state-problem/90"}`}>
                   {working && <Loader2 size={10} className="animate-spin" />}
                   {isDryRun ? "Run Dry Run →" : "Execute Import →"}

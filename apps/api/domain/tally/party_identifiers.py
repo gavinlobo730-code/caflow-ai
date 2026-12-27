@@ -62,12 +62,12 @@ THE CHECK DIGIT, NOT A SHAPE
 
 WHAT THIS DOES NOT DO
 
-    It does not compare the GSTIN's state code against the party's own
-    recorded state, as `models/parties` does: a Tally LEDGER carries no state
-    field, so there is nothing to compare against and inventing one would be a
-    guess about where the customer is. The first two characters are still
-    tested against the GST state list, because `problem_with` does that on the
-    GSTIN's own account.
+    It does not decide which of two answers is right. TallyPrime keeps a
+    party's State with its mailing address (`LEDMAILINGDETAILS.LIST`), and
+    where that State and a GSTIN that passes its check digit disagree, the
+    State is left out of the place-of-supply code and named (`state_code_for`):
+    the GSTIN then answers, as it does for a party with no State recorded, and
+    `models/parties` refuses the same pair on a form.
 """
 from __future__ import annotations
 
@@ -75,7 +75,33 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from core.validators import validate_pan
+from domain.gst.eway_upload_file import STATES
 from domain.gst.gstin import problem_with as gstin_problem
+
+#: A State's name, "&" read as "and", to its GST code. Tally writes some of them longer, older or otherwise than the portal's list does.
+_STATE_CODES = {name.lower(): code for code, name in STATES.items()} | {
+    "andaman and nicobar islands": "35", "dadra and nagar haveli and daman and diu": "26", "daman and diu": "26",
+    "pondicherry": "34", "orissa": "21", "uttaranchal": "05",
+}
+
+
+def state_code_for(state: Optional[str], gstin: Optional[str], country: Optional[str] = None) -> tuple[Optional[str], Optional[str]]:
+    """(the GST code of a State Tally names, or None; why it was left out, or None). `gstin` is one that may be imported. A party Tally has in
+    another country is given no State and is named, because what a foreign party's bills need (the country, the residence) is not read from Tally."""
+    abroad = " ".join((country or "").split())
+    if abroad and abroad.lower() != "india":
+        return None, (f"Tally has them in {abroad}, so no GST State was recorded. If they are outside India, record that on their record before "
+                      "their first bill or invoice.")
+    said = " ".join((state or "").replace("&", " and ").lower().split())
+    if not said:
+        return None, None
+    code = _STATE_CODES.get(said)
+    if code is None:
+        return None, f"The State {state!r} was not recorded as their GST State, because it is not on GST's list of States. Choose it on their record."
+    if gstin and gstin[:2] != code:
+        return None, (f"The State {state} was not recorded as their GST State, because GSTIN {gstin} is a registration in "
+                      f"{STATES.get(gstin[:2], 'another State')}. Check which is right on their record.")
+    return code, None
 
 
 @dataclass(frozen=True)

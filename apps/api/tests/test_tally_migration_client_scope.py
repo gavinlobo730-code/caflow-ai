@@ -148,7 +148,7 @@ def test_parsing_xml_for_a_hidden_clients_job_is_refused(deny):
 
 def test_parsing_xml_for_an_own_clients_job_is_allowed(deny):
     _job(MINE, "J1")
-    resp = tm.parse_xml("J1", tm.ParseXMLRequest(xml_content="<ENVELOPE></ENVELOPE>"), current_user=MANAGER_USER)
+    resp = tm.parse_xml("J1", tm.ParseXMLRequest(xml_content="<ENVELOPE><LEDGER NAME='Test'><PARENT>Sundry Debtors</PARENT></LEDGER></ENVELOPE>"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
 

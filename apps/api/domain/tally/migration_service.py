@@ -12,20 +12,14 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from domain.tally import party_identifiers
+from domain.tally import export_reader, party_identifiers
 from core import db_provider
 from core.db_paging import fetch_all
 from domain.money_sentence import rupee_text
-
-try:
-    import xml.etree.ElementTree as ET
-except ImportError:
-    ET = None  # type: ignore
 
 _logger = logging.getLogger("caflow.tally.migration")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -247,110 +241,31 @@ def get_migration_job(firm_id: str, job_id: str) -> dict | None:
 # ── Tally XML Parsing ─────────────────────────────────────────────────────────
 
 def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
-    """
-    Parse Tally XML export (TALLYMESSAGE or ENVELOPE format).
-    Returns categorized items: ledgers, journals, customers, vendors.
-    """
-    result: dict[str, list[dict]] = {
-        "ledgers": [],
-        "journals": [],
-        "customers": [],
-        "vendors": [],
-        "opening_balances": [],
-        "masters": [],
-    }
+    """What a Tally XML export holds, by kind: ledgers, journals, customers, vendors, opening_balances, masters.
 
-    if not ET:
-        _logger.error("xml.etree.ElementTree not available")
-        return result
-
-    try:
-        root = ET.fromstring(xml_content)
-    except ET.ParseError as e:
-        _logger.error("Tally XML parse error: %s", e)
-        return result
-
-    # Parse LEDGER entries
-    for ledger in root.iter("LEDGER"):
-        name = ledger.get("NAME") or (ledger.find("NAME") and ledger.find("NAME").text) or ""  # type: ignore
-        group = ledger.findtext("PARENT") or ""
-        opening_balance = _parse_tally_amount(ledger.findtext("OPENINGBALANCE") or "0")
-        address = ledger.findtext("ADDRESS") or ""
-        email = ledger.findtext("EMAIL") or ""
-        pan = ledger.findtext("INCOMETAXNUMBER") or ""
-        gstin = ledger.findtext("GSTREGISTRATIONNUMBER") or ""
-
-        ledger_data = {
-            "tally_id": name,
-            "name": name,
-            "group": group,
-            "opening_balance_paise": opening_balance,
-            "address": address,
-            "email": email,
-            "pan": pan,
-            "gstin": gstin,
-        }
-
-        # Classify as customer/vendor/ledger
-        group_lower = group.lower()
-        if "sundry debtors" in group_lower or "trade receivable" in group_lower:
-            result["customers"].append(ledger_data)
-        elif "sundry creditors" in group_lower or "trade payable" in group_lower:
-            result["vendors"].append(ledger_data)
-        else:
-            result["ledgers"].append(ledger_data)
-            if opening_balance != 0:
-                result["opening_balances"].append({
-                    "ledger_name": name,
-                    "amount_paise": opening_balance,
-                    "group": group,
-                })
-
-    # Parse VOUCHER entries (journal entries)
-    for voucher in root.iter("VOUCHER"):
-        vtype = voucher.findtext("VOUCHERTYPENAME") or ""
-        date_str = voucher.findtext("DATE") or ""
-        narration = voucher.findtext("NARRATION") or ""
-        vno = voucher.findtext("VOUCHERNUMBER") or ""
-
-        lines = []
-        for entry in voucher.iter("ALLLEDGERENTRIES.LIST"):
-            ledger_name = entry.findtext("LEDGERNAME") or ""
-            amount = _parse_tally_amount(entry.findtext("AMOUNT") or "0")
-            is_debit = amount < 0  # Tally uses negative for debit
-            lines.append({
-                "ledger_name": ledger_name,
-                "amount_paise": abs(amount),
-                "is_debit": is_debit,
-            })
-
-        if lines:
-            result["journals"].append({
-                "tally_id": vno,
-                "voucher_type": vtype,
-                "date": _parse_tally_date(date_str),
-                "narration": narration,
-                "voucher_number": vno,
-                "lines": lines,
-            })
-
-    return result
+    Raises `export_reader.UnreadableExport`, whose text is a sentence for the CA, for a file that is not one. It used to log the parser's error and
+    return empty lists, so a file nothing could be read from came back as nought rows and no error (POST-A-930)."""
+    return vars_of(export_reader.read(xml_content))
 
 
-def _parse_tally_amount(s: str) -> int:
-    """Convert Tally amount string to paise. Tally uses space-separated format."""
-    cleaned = re.sub(r"[^\d.\-]", "", s.strip().replace(",", ""))
-    if not cleaned:
-        return 0
-    return round(float(cleaned) * 100)
+def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
+    return {kind: getattr(export, kind) for kind in ("ledgers", "journals", "customers", "vendors", "opening_balances", "masters")}
 
 
-def _parse_tally_date(s: str) -> str | None:
-    """Parse Tally date YYYYMMDD to YYYY-MM-DD."""
-    s = s.strip()
-    if re.match(r"\d{8}", s):
-        return f"{s[:4]}-{s[4:6]}-{s[6:]}"
-    return None
+def reading_notes(export: "export_reader.TallyExport", import_types: list[str], items: list[dict]) -> list[str]:
+    """What the CA is told about a file that was read: nothing in it is of the kinds they chose, and what in it was not read."""
+    notes = []
+    if not items:
+        held = ", ".join(f"{len(rows)} {kind.replace('_', ' ')[:-1 if len(rows) == 1 else None]}" for kind, rows in vars_of(export).items() if rows)
+        held = held or "none of the kinds that can be imported"
+        chosen = " and ".join(t.replace("_", " ") for t in import_types) or "nothing"
+        notes.append(f"Nothing in this file can be imported for this job. The job brings in {chosen}; the file holds {held}.")
+    if export.unread_vouchers:
+        n = len(export.unread_vouchers)
+        shown = ", ".join(export.unread_vouchers[:10]) + (f" and {n - 10} more" if n > 10 else "")
+        notes.append(f"{n} voucher{'' if n == 1 else 's'} in this file {'is' if n == 1 else 'are'} laid out in a way that is not read yet, so "
+                     f"{'it is' if n == 1 else 'they are'} not in the counts here: {shown}.")
+    return notes
 
 
 # ── Validation ────────────────────────────────────────────────────────────────
@@ -402,6 +317,9 @@ def validate_migration_data(
                 party.get("gstin"), party.get("pan")
             )
             item["validation_errors"].extend(resolved.withheld)
+            _code, left_out = party_identifiers.state_code_for(party.get("state"), resolved.gstin, party.get("country"))
+            if left_out:
+                item["validation_errors"].append(left_out)
             items.append(item)
 
     if "journals" in import_types:
@@ -839,7 +757,11 @@ def _import_single_item(
             "gstin": resolved.gstin,
             "pan": resolved.pan,
             "email": data.get("email"),
+            "phone": data.get("phone") or None,
             "address": data.get("address"),
+            "state": data.get("state") or None,
+            "state_code": party_identifiers.state_code_for(data.get("state"), resolved.gstin, data.get("country"))[0],
+            "pincode": data.get("pincode") or None,
         }).execute()
         return (res.data[0]["id"] if res.data else None), "customers"
 
@@ -852,7 +774,11 @@ def _import_single_item(
             "gstin": resolved.gstin,
             "pan": resolved.pan,
             "email": data.get("email"),
+            "phone": data.get("phone") or None,
             "address": data.get("address"),
+            "state": data.get("state") or None,
+            "state_code": party_identifiers.state_code_for(data.get("state"), resolved.gstin, data.get("country"))[0],
+            "pincode": data.get("pincode") or None,
         }).execute()
         return (res.data[0]["id"] if res.data else None), "vendors"
 
