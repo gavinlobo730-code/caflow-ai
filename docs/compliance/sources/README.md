@@ -1032,3 +1032,5 @@ a rate that a State notifies apart from its Act is NOT in it.
 
 - `icegate-bill-of-entry-message-format-2.27-extract.txt` (04-09-2026): the parts of the Bill of Entry message that describe an invoice, an item and its duties. Every item
   carries its invoice's serial number and its own, a quantity, a three-letter unit code, the eight-digit tariff item, a description and a unit price; Customs works the duty.
+- `jnch-public-notice-57-2024-exchange-rates.txt` (27-06-2024; transcribed from a scan): the customs exchange rate since 4-7-2024. The rate is the one in force on the day the bill of entry
+  or shipping bill is presented (Customs Act s.14), published on ICEGATE on the first and third Thursdays and in force from the next midnight; it is no longer notified.
