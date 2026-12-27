@@ -569,7 +569,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A TREATY ARTICLE WITH TWO RATES HOLDS BOTH, AND THE SUPPLIER SAYS WHICH IT MEETS
 - A SUPPLIER NOBODY MARKED FOR TDS WHO NEARS A LIMIT WITH NOTHING WITHHELD IS A FINDING
 
-### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
+### `docs/design-record/tenancy-and-security.md` (140 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
 - EVERY QUERY ON A FIRM TABLE CARRIES ITS FIRM'S SCOPE OR IS NAMED ON A FROZEN LIST, THE TABLE SET IS THE SNAPSHOT'S, AND HOW LITTLE
 - ACCESS IS DECIDED PER PERSON, AND A ROLE IS THE TEMPLATE IT FALLS BACK TO
@@ -710,6 +710,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE LINES AND THE RUN HISTORIES OF THE RECURRING DOCUMENTS ARE WRITTEN WITH THE PRIVILEGED CLIENT, AND A TABLE WHOSE POLICY
 - THE LINES AND THE RUN HISTORIES OF THE RECURRING DOCUMENTS ARE WRITTEN BY THE API ONLY
 - THE PRACTICE'S OWN BILLING IS A PARTNER'S BY THE ROLE, AND THE RESOLVER, THE TEAM SCREEN AND THE DATABASE SAY THE SAME
+- NO ROW RULE IS WRITTEN TWICE ON A TABLE, EVERY DATABASE FUNCTION SAYS WHERE IT LOOKS
 
 ### `docs/design-record/workflow-and-team.md` (8 entries): Workflow engine slices and the Team screen's permission notice
 
@@ -1769,19 +1770,8 @@ page**. Measured on the Journal tab, 12,836 entries with lines embedded: 1,342 m
 and 54,180 buffers per page against 32 ms and 15,758. Embed → keyset; no embed →
 `selectAll`, whose waves the sequential cursor cannot match.
 
-⚠️ **THE FIRST ATTEMPT AT THIS WROTE A THIRD PAGER**, `lib/data/pageAll.ts`,
-because nothing grepped for what already existed — the mistake this file records
-at `/accounting/retainer` and warns about at `/gst/reconciliation`. It was the
-guard that found it, on its own first run. Two more spellings of that guard were
-tried and both fired on correct code: matching the NAME collides with
-`useDataTable.selectAllFiltered`, which ticks checkboxes and pages nothing, and
-matching a `.range(` near any loop collides with `lib/data/tasks.ts`, which
-pages by a CALLER-supplied offset. What distinguishes a hand-rolled pager is
-that the same code decides the offset AND loops over it, so
-`scripts/an-export-reads-every-row.test.ts` finds a loop's body by brace depth
-and looks for the paging call INSIDE it. Its two pager-invariant assertions are
-COUNTS rather than matches for the same reason: the module holds two pagers, and
-a negative control that broke one stayed green on the other's copy of the line.
+⚠️ **Do not write a third pager** (one was, because nobody grepped): `scripts/an-export-reads-every-row.test.ts`
+finds a loop that decides its own offset and pages inside it. How the guard tells one apart is in the design record.
 
 **Closing stock as at a date is the same shape, and it also carries a rule about
 WHICH COLUMN answers a dated question.** `public.stock_position_as_at`

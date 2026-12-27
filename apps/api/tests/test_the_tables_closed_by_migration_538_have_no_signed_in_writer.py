@@ -1,5 +1,5 @@
-"""The sixteen tables migration 538 closes to the signed-in role have no signed-in writer: ten are used by nothing, one is used only
-through the privileged client, four are written only through it, and one had write methods nobody called (POST-A-305's dead-table half).
+"""The sixteen tables migration 538 closes to the signed-in role have no signed-in writer: ten were used by nothing (one of them, which
+only production had, was dropped by migration 933), one is used only through the privileged client, four are written only through it, and one had write methods nobody called (POST-A-305's dead-table half).
 
 THE DEFECT
     `authenticated` held every privilege on these tables behind a firm policy and no role tier, so any member of the firm, a
@@ -39,7 +39,7 @@ ESCALATION = "repositories/escalation_rule_repository.py"
 RECURRING = "services/recurring_journal_service.py"
 
 NOTHING_USES = ["ai_trigger_registry", "entity_addresses", "entity_documents", "lead_activities", "lead_contacts", "pending_invites",
-                "permission_grants", "retainer_logs", "team_members", "xbrl_tag_mappings"]
+                "permission_grants", "retainer_logs", "team_members"]
 # table -> {file: the functions that write it}; an empty dict is a table nothing writes
 EXPECTED_WRITERS = {
     "email_templates": {BRANDING: {"upsert_email_template", "update_email_template", "delete_email_template"}},

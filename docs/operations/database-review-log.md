@@ -19,7 +19,7 @@ intentional, see BETA_OPERATIONS §3"), and keep the detail in the private track
   path, none of which runs as its owner. 1 is leaked-password protection, which needs the paid plan (POST-B-347). Performance: 1,117 rows. 521 foreign keys
   with no index of their own and 242 unused indexes: not now, on a database of 139 MB. 353 rows for tables with two permissive policies: about half are the
   staff's rule beside the portal's, on purpose, and the others are two copies of one rule, which cost a little and change nothing. 1 table with no
-  primary key. Decided: the copies, the search paths and the callable trigger functions are tidied in one migration (POST-A-941).
+  primary key. Decided: the copies, the search paths and the callable trigger functions are tidied in one migration (done the same day, migration 933).
 - **Size:** 139 MB, about 28% of the free plan's 500 MB. The largest by far is the edit log, 64 MB for 54,192 rows; the ledger is 4 MB.
 - **Connections:** 10 of 60, none idle in a transaction, none open for over a minute.
 - **Slow statements.** `pg_stat_statements` is installed, in `extensions`. Its totals run from 1 June 2026, and the top of the list is reads of the
