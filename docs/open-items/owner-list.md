@@ -825,7 +825,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Needed:** The Rule of the 1961 Rules that sets the TCS statement's due date (the product cites Rule 31A(2) for the TDS statements) and the corresponding section and rule of the 2025 Act and Rules, with the form number.
 - **Who can supply it:** Claude once the government sites are reachable (section 1); a practising CA for the reading.
 - **Stays unbuilt meanwhile:** A Form 27EQ obligation on the compliance calendar. A 27EQ statement recorded as filed answers that nothing was closed, in words.
-- **Ledger:** POST-A-267
+- **Ledger:** POST-A-267 (built 27-12-2026)
 
 
 ### S25. Capital gains on both sides of 23 July 2024 in one return: how the exemption and the rates are applied

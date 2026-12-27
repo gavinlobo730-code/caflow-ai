@@ -221,6 +221,10 @@ class Obligation:
     #: to Regular whatever the month actually needed.
     record_options: list[str] = field(default_factory=list)
     recorded: Optional[dict] = None
+    #: Where the return and the payment are two records (EPF; POST-A-267): what to write down of the PAYMENT, and the payment recorded. For a
+    #: scheme with one record both are None and `recorded` says all there is.
+    payment_record_back: Optional[str] = None
+    payment_recorded: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return {
@@ -244,6 +248,8 @@ class Obligation:
             "record_back": self.record_back,
             "record_options": list(self.record_options),
             "recorded": self.recorded,
+            "payment_record_back": self.payment_record_back,
+            "payment_recorded": self.payment_recorded,
         }
 
 
@@ -306,6 +312,7 @@ def epf_obligation(
     recorded: Optional[dict] = None,
     employee_rate_bps: Optional[int] = None,
     one_time_pf_wages: Sequence[tuple[str, int]] = (),
+    payment_recorded: Optional[dict] = None,
 ) -> Obligation:
     """The EPFO ECR panel.
 
@@ -372,6 +379,10 @@ def epf_obligation(
                    "it; a month with no contributory member carries a ₹75 minimum, paid by direct challan "
                    "entry, which nothing here posts.",
                    admin_charge_caveat(wage_month))))),
+        Figure("Total to pay", amount_paise=100 * (int(file_totals.get("epf_contribution") or 0) + _employer_pf_column(file_totals)
+                                                   + int(file_totals.get("eps_contribution") or 0)) + int(edli_paise or 0) + int(admin_paise or 0),
+               note="every line above that is money, added up. The challan can differ by a few rupees: EDLI and the administrative charge "
+                    "are rounded for each employee here and on the whole wage at the portal."),
     ]
 
     if on_actual:
@@ -422,11 +433,11 @@ def epf_obligation(
     # THE RETURN AND THE PAYMENT ARE TWO ACTS WITH TWO REFERENCES (POST-A-518). On EPFO's revamped system the return gets a Return
     # File ID when the file passes, the employer approves the return statement, and only then does the portal prepare the challan,
     # which gets its TRRN when it is finalised and is paid through a bank. The Employees' Provident Funds Scheme, 2026 puts them
-    # in two steps as well (paras 24(2)(ix) and 28(3)). The panel records the RETURN; the payment's TRRN, bank and receipt are not
-    # recorded here, and the sentence says so rather than leaving a CA to think a recorded return means the dues are paid.
+    # in two steps as well (paras 24(2)(ix) and 28(3)). The panel records the two apart (POST-A-267), so a recorded return never reads as
+    # the dues having been paid.
     warnings.append(
         "Paying is a second act. After the return is approved the portal prepares the challan, issues its TRRN when you "
-        f"finalise it, and takes the payment through your bank. {PRODUCT_NAME} records the return here and not the payment: "
+        "finalise it, and takes the payment through your bank. Record the return and then the payment below, each on its own: "
         "keep the TRRN and the receipt from View/Pay Challan.")
     # The 2026 Scheme's late fee (POST-A-523): paragraph 29(2), stored and read, "a late fee of five hundred rupees per day for delay
     # in filing any return required to be filed under this Scheme", the proviso capping the total at the administrative charges for
@@ -466,6 +477,8 @@ def epf_obligation(
                      "statement on the portal, which is what clears the month"),
         record_options=list(required_returns) or ["regular"],
         recorded=recorded,
+        payment_record_back="the payment: the TRRN from the challan, the day the money left, and the amount on the challan",
+        payment_recorded=payment_recorded,
     )
 
 

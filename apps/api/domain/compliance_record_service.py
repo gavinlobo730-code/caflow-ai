@@ -99,7 +99,8 @@ REOPEN_AFTERMATH: dict[str, str] = {
     "PT_KA_RETURN": _PT_AFTERMATH, "PT_WB_DEPOSIT": _PT_AFTERMATH, "PT_WB_RETURN": _PT_AFTERMATH,
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",
-    "EPF_DEPOSIT": "Nothing closes it again by itself: record it as filed when it is.",
+    "EPF_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
+                   "wrong. Nothing closes it again by itself.",
     "ESI_FORM_8B": "Nothing closes it again by itself: record it as filed when it is.",
     "LABOUR_ANNUAL_RETURN": "Nothing closes it again by itself: record it as filed when it is.",
     "TDS_SALARY_DEPOSIT": "The salary challans that closed it are remembered on the month, so while only those same challans name "

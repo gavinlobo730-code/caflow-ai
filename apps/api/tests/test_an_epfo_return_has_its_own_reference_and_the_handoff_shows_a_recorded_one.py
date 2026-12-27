@@ -181,10 +181,11 @@ def test_a_retracted_return_is_not_shown_as_recorded(db):
 def test_the_panel_asks_for_the_return_and_says_the_payment_is_a_second_act(db):
     panel = _epf_panel(_finalised_run(db))
     assert "Return File ID" in panel["record_back"]
-    assert "TRRN" not in panel["record_back"], "the TRRN belongs to the challan, which this panel does not record"
+    assert "TRRN" not in panel["record_back"], "the TRRN belongs to the challan, which is the payment's record"
+    assert "TRRN" in panel["payment_record_back"] and panel["payment_recorded"] is None
     second = [w for w in panel["warnings"] if w.startswith("Paying is a second act")]
     assert len(second) == 1
-    assert "TRRN" in second[0] and "records the return here and not the payment" in second[0]
+    assert "TRRN" in second[0] and "Record the return and then the payment below" in second[0]
 
 
 def test_the_panel_cites_the_2026_scheme_and_not_the_replaced_one(db):

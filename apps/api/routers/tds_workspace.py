@@ -147,16 +147,20 @@ def _could_not(exc: Exception, action: str):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def _tds_return_due_date(quarter: str, fy: str) -> str:
-    """24Q/26Q filing due date per IT Rules Rule 31A: Q1 → 31 Jul, Q2 → 31 Oct,
+def _tds_return_due_date(quarter: str, fy: str, return_type: Optional[str] = None) -> str:
+    """The statement of tax collected (27EQ) has dates of its own up to FY 2025-26 (`compliance_engine.tcs_statement_due_date`, Rule 31AA(2)).
+    24Q/26Q filing due date per IT Rules Rule 31A: Q1 → 31 Jul, Q2 → 31 Oct,
     Q3 → 31 Jan, Q4 → 31 May. F17 fix: this used to compute Q4 as
     "{fy_start_year}-04-31" — a date that does not exist (April has 30 days),
     in the wrong month (Rule 31A gives Q4 until 31 May, not "the month after
     quarter end" like Q1-Q3) and the wrong year (the FY's START year instead
     of the year Q4 actually ends in). Delegates to the shared FY-aware
     calendar in domain/tds/section_rates.py."""
+    from domain.compliance_engine import tcs_statement_due_date
     from domain.tds.section_rates import quarter_dates
     try:
+        if return_type == "27EQ":
+            return tcs_statement_due_date(quarter, int(fy[:4]) + 1).isoformat()
         return quarter_dates(fy, quarter)[2]
     except ValueError:
         return quarter_dates(fy, "Q1")[2]  # preserve old .get(quarter, Q1) fallback
@@ -2034,7 +2038,7 @@ def _revise_tds_return(existing: dict, body: CreateReturnRequest,
         return sent if sent is not None else existing.get(column, default)
 
     quarter_end = _tds_quarter_end(body.quarter, body.financial_year)
-    due_date = _tds_return_due_date(body.quarter, body.financial_year)
+    due_date = _tds_return_due_date(body.quarter, body.financial_year, body.return_type)
     fvu_json = {"deductees": body.deductee_details}
     deductions = _sent_or_kept(body.total_deductions_paise, "total_deductions_paise", 0)
     deposits = _sent_or_kept(body.total_deposits_paise, "total_deposits_paise", 0)
@@ -2139,7 +2143,7 @@ def create_return(
             # has no NOT NULL. Same source as the due date, so the two cannot
             # disagree about which quarter this is.
             "quarter_end": _tds_quarter_end(body.quarter, body.financial_year),
-            "due_date": _tds_return_due_date(body.quarter, body.financial_year),
+            "due_date": _tds_return_due_date(body.quarter, body.financial_year, body.return_type),
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         # tds_returns has no deductee_details column (migration 037) — fvu_json

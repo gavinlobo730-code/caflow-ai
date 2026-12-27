@@ -7418,7 +7418,7 @@ def record_ecr_filed(
 
 
 class RemittanceIn(BaseModel):
-    """What the CA did at the ESIC or professional-tax portal, after they did it.
+    """What the CA did at the ESIC, EPFO or professional-tax portal, after they did it.
 
     NO CREDENTIAL FIELD AND NO OTP FIELD, and that is not an oversight. This
     product never signs in to a portal on anybody's behalf — an OTP box here
@@ -7454,7 +7454,7 @@ def list_remittances(
     wage_month: Optional[str] = None,
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
-    """Every ESI and professional-tax remittance recorded for a client.
+    """Every ESI, professional-tax and provident fund payment recorded for a client.
 
     `unlinked` is the one a CA acts on at month end: a remittance marked paid
     with no journal entry tied to it. Without that distinction a statutory
@@ -7476,13 +7476,14 @@ def list_remittances(
 
 
 def _obligation_closer(remittance: dict):
-    """The module that closes the calendar's month for this remittance: ESI's, or professional tax's, which asks one state's month."""
-    from services import esi_deposit_closes_obligation, pt_payment_closes_obligation
-    return pt_payment_closes_obligation if remittance.get("scheme") == remittances.PROFESSIONAL_TAX else esi_deposit_closes_obligation
+    """The module that closes the calendar's month for this remittance: ESI's, provident fund's, or professional tax's, which asks one state's month."""
+    from services import epf_payment_closes_obligation, esi_deposit_closes_obligation, pt_payment_closes_obligation
+    return {remittances.PROFESSIONAL_TAX: pt_payment_closes_obligation,
+            remittances.EPF: epf_payment_closes_obligation}.get(remittance.get("scheme"), esi_deposit_closes_obligation)
 
 
 def _close_the_deposit_obligation(db, current_user: dict, client_id: str, remittance: dict) -> list[dict]:
-    """Close the wage month's ESI or professional tax obligation when the remittance just recorded paid it on time and in full, and say
+    """Close the wage month's ESI, EPF or professional tax obligation when the remittance just recorded paid it on time and in full, and say
     what became of it (POST-A-267, POST-A-894). NEVER FAILS THE RECORDING: the remittance is stored. Whatever stops the obligation closing comes
     back in the answer for the screen to show and goes to the error reporter."""
     from core.observability import capture_soft_failure
@@ -7505,7 +7506,7 @@ def _close_the_deposit_obligation(db, current_user: dict, client_id: str, remitt
 
 
 def _calendar_note_after_retraction(db, firm_id: str, client_id: str, row: Optional[dict]) -> Optional[str]:
-    """Say that a retraction leaves a closed ESI or professional tax obligation closed (reopening is its own door, with a reason). NEVER FAILS
+    """Say that a retraction leaves a closed ESI, EPF or professional tax obligation closed (reopening is its own door, with a reason). NEVER FAILS
     THE RETRACTION: the sentence is a courtesy and the entry is already gone."""
     if not row:
         return None
@@ -7524,10 +7525,10 @@ def record_remittance(
     body: RemittanceIn,
     current_user: dict = Depends(rbac("payroll", "write")),
 ):
-    """Record an ESI or PT remittance the CA made at the portal.
+    """Record an ESI, EPF or PT payment the CA made at the portal.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here reaches any portal;
-    this writes down what a human already did on esic.gov.in or the state's own
+    this writes down what a human already did on the scheme's or the state's own
     site, because there is no API to observe it with.
 
     Recording the payment UPDATES the filing rather than adding a row: filing
@@ -8094,6 +8095,7 @@ def run_handoff(
                                 wage_month=month)
     esic_recorded = next((r for r in recorded
                           if r.get("scheme") == remittances.ESIC), None)
+    epf_paid = next((r for r in recorded if r.get("scheme") == remittances.EPF), None)
     pt_recorded = {(r.get("state") or "").strip().upper(): r for r in recorded
                    if r.get("scheme") == remittances.PROFESSIONAL_TAX}
 
@@ -8142,6 +8144,7 @@ def run_handoff(
             # The rate the payslips (and so the file) were built at, for the upload form's rate box (POST-A-520).
             employee_rate_bps=pf_rates_for_month(_fy_for_month(month), int(month[5:7])).employee_rate_bps,
             one_time_pf_wages=ecr.one_time_pf_wages(),
+            payment_recorded=epf_paid,
         ),
         handoff_domain.esic_obligation(
             wage_month=month,

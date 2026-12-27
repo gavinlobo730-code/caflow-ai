@@ -1,4 +1,4 @@
-"""Recording that an ESI or professional-tax remittance was made (migration 365).
+"""Recording that an ESI, professional-tax or provident fund payment was made (migrations 365 and 935).
 
 WHAT THIS IS AND IS NOT
 
@@ -33,7 +33,9 @@ from core.db_provider import privileged_for
 
 ESIC = "esic"
 PROFESSIONAL_TAX = "professional_tax"
-SCHEMES = (ESIC, PROFESSIONAL_TAX)
+#: The month's PAYMENT to EPFO. Its RETURN is another act with its own record and sequence (`epfo_ecr_filing_service`, migration 335).
+EPF = "epf"
+SCHEMES = (ESIC, PROFESSIONAL_TAX, EPF)
 
 SUBMITTED = "submitted"
 PAID = "paid"
@@ -69,9 +71,8 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
               status: str, submitted_on: str, paid_on: Optional[str]) -> None:
     if scheme not in SCHEMES:
         raise RemittanceError(
-            f"{scheme!r} is not a scheme this records. It is {ESIC} or "
-            f"{PROFESSIONAL_TAX} — EPF has its own record (migration 335), with "
-            f"a return-type sequence this table does not carry.")
+            f"{scheme!r} is not a scheme this records. It is {ESIC}, "
+            f"{PROFESSIONAL_TAX} or {EPF}.")
     if not _MONTH.match(wage_month or ""):
         raise RemittanceError(
             f"{wage_month!r} is not a wage month. Use YYYY-MM — the month whose "
@@ -81,14 +82,18 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
             f"{status!r} is not a state. A remittance is {SUBMITTED} when the "
             f"return is filed and {PAID} when the money has gone; ESIC separates "
             f"them, and month end is spent on the gap between.")
+    if scheme == EPF and status != PAID:
+        raise RemittanceError(
+            "This records the month's PF payment. The PF return is recorded on its own, with its Return File ID and "
+            "whether it was approved, so an entry here has to say the money has gone.")
     if scheme == PROFESSIONAL_TAX and not (state or "").strip():
         raise RemittanceError(
             "Professional tax is levied by the STATE, so the remittance has to "
             "say which one. A client with staff in two states owes two "
             "authorities for the same month, on two due dates.")
-    if scheme == ESIC and (state or "").strip():
+    if scheme in (ESIC, EPF) and (state or "").strip():
         raise RemittanceError(
-            "ESI is a central levy and carries no state. A state here is a row "
+            f"{'ESI' if scheme == ESIC else 'EPF'} is a central levy and carries no state. A state here is a row "
             "filled in from the professional-tax screen.")
     if paid_on and paid_on < submitted_on:
         raise RemittanceError("A remittance cannot be paid before it was filed.")
@@ -109,7 +114,8 @@ def record(
     and migration 365's partial unique index would reject the second anyway.
     Recording a correction is therefore the same call, not a different one.
     """
-    submitted = submitted_on or ist_today().isoformat()
+    # The provident fund's return has a date of its own on its own record, so a payment asks for one day: the day it was paid.
+    submitted = submitted_on or (paid_on if scheme == EPF else None) or ist_today().isoformat()
     state = (state or "").strip() or None
     _validate(scheme, wage_month, state, status, submitted, paid_on)
 
@@ -205,8 +211,7 @@ def link_payment(db, *, firm_id: str, client_id: str, remittance_id: str,
     when the CA passes the bank statement line, and it is the one path for money
     movement. Posting from here as well would debit the statutory liability
     twice — once from the bank line they passed, once from the challan they
-    typed off the portal. `public.epfo_ecr_filings` carries no journal reference
-    for the same reason.
+    typed off the portal.
     """
     # The entry must be an entry of THIS client: the link is what the reconciliation reads to say a liability was paid, and an
     # entry of another client of the firm would clear it. Read first, so a refusal changes nothing.
@@ -269,7 +274,7 @@ def not_debiting_view(account: str, what: str, why_it_stays: str = "it was paid"
     """The server's words for a live entry that does not debit `account`. `what` is the register's own noun ("remittance", "challan") and
     `why_it_stays` the register's own reason the document is kept ("it was paid", "the tax was deposited"). `door_checked` is whether the
     door that made the link refused an entry with no debit to the account: the challan's does, so for a challan the entry DID debit it once and
-    "no longer" is true; the ESI and professional-tax remittance's door asks only that the entry is this client's and live, so for a remittance
+    "no longer" is true; the payroll remittance's door asks only that the entry is this client's and live, so for a remittance
     the entry may never have debited it, and the words say "does not" and do not claim a history they cannot know."""
     if door_checked:
         label = f"Tied to an entry that no longer debits {account}"
@@ -376,7 +381,7 @@ def stale_links(db, *, firm_id: str, client_id: str) -> list:
 
 
 #: The names the screen shows for each scheme's liability account.
-_ACCOUNT_SHOWN = {ESIC: payroll_ledgers.ESI_PAYABLE.name, PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE.name}
+_ACCOUNT_SHOWN = {ESIC: payroll_ledgers.ESI_PAYABLE.name, PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE.name, EPF: payroll_ledgers.PF_PAYABLE.name}
 
 
 def _that_stopped_debiting(db, *, firm_id: str, client_id: str, live: list) -> list:
@@ -443,11 +448,12 @@ def retract(db, *, firm_id: str, client_id: str, remittance_id: str,
 # different account from the one the accrual credited would find nothing and report every remittance as unmatched, which is
 # a worse answer than no matcher at all, and two spellings of one lookup is how that happens after a rename.
 #
-# EPF is absent on purpose. It has its own record (migration 335) with EPFO's
-# own sequencing, this table does not carry it, and `record` refuses it.
+# PF Payable carries the whole of what goes on EPFO's challan, both shares with EDLI and the administrative charge
+# (`phase2_journal_service._build_payroll_lines`), so one payment clears one account.
 _LIABILITY_LEDGER = {
     ESIC: payroll_ledgers.ESI_PAYABLE,
     PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE,
+    EPF: payroll_ledgers.PF_PAYABLE,
 }
 
 
@@ -506,7 +512,7 @@ def entries_clearing_account(db, *, firm_id: str, client_id: str, account_id: st
     obligation, whatever the client's transaction volume. See CLAUDE.md's
     reporting rule; apps/api is in Singapore and Postgres is in Mumbai.
 
-    Shared by the ESI / professional-tax remittance and the TDS challan
+    Shared by the payroll remittances and the TDS challan
     (POST-A-272): each names its own liability account and its own figure, and
     the question asked of the ledger is the same.
     """

@@ -2,7 +2,7 @@
 
 WHAT WAS WRONG
     The TDS workspace records a statement (`tds_returns`: one row per client, form and quarter) and the compliance calendar
-    holds the obligation to furnish it (`compliance_records`, obligation type TDS24Q, TDS26Q or TDS27Q, one per client per
+    holds the obligation to furnish it (`compliance_records`, obligation type TDS24Q, TDS26Q, TDS27Q or TDS27EQ, one per client per
     quarter). Recording the PRN in the workspace moved the first and left the second at Not Started, so a quarter filed on
     28 October read Filed on the TDS screen and Overdue on Deadlines, the Compliance tab and the firm dashboard. It is the
     split the GST workspace (POST-A-264) and the ITR workspace had, found the same way; it is the third workspace closed,
@@ -24,7 +24,8 @@ WHAT THIS DOES
     FY 2025-26, 140 from FY 2026-27), so a CA reading "TDS 140 Q1 FY 2026-27" is told about the obligation they see.
 
     Things it deliberately does not do, each said in the answer rather than silently:
-      * Form 27EQ (tax collected at source) has no obligation on the calendar, so nothing is closed for it;
+      * Form 27EQ (tax collected at source) is on the calendar only of a client whose workspace already holds one
+        (`compliance_obligation_service.collects_tax_at_source`), so the first quarter's may find nothing to close and says so;
       * the monthly DEPOSIT obligations (`TDS_NON_SALARY_DEPOSIT`, `TDS_SALARY_DEPOSIT`) are not closed by a statement: a
         statement reports the deposits, it is not one, and a month can carry several challans under several sections;
       * it does not touch an obligation already Filed or Completed (its PRN and date are the CA's);
@@ -52,10 +53,9 @@ COMPLIANCE_TYPE = "TDS"
 
 #: The statement's routing key (`tds_returns.return_type`) to the obligation's stable type code. Pinned to the generator by
 #: a test, so a code renamed there cannot leave this closing nothing.
-OBLIGATION_FOR_STATEMENT = {"24Q": "TDS24Q", "26Q": "TDS26Q", "27Q": "TDS27Q"}
+OBLIGATION_FOR_STATEMENT = {"24Q": "TDS24Q", "26Q": "TDS26Q", "27Q": "TDS27Q", "27EQ": "TDS27EQ"}
 
-#: The statement's routing key to the vocabulary's kind, which names the form the PERIOD's Act uses. 27EQ is here for the
-#: sentence that says it has no obligation; it is not in `OBLIGATION_FOR_STATEMENT`.
+#: The statement's routing key to the vocabulary's kind, which names the form the PERIOD's Act uses.
 _KIND = {"24Q": vocabulary.SALARY, "26Q": vocabulary.RESIDENT_NON_SALARY, "27Q": vocabulary.NON_RESIDENT,
          "27EQ": vocabulary.TCS}
 
@@ -93,7 +93,7 @@ def close_for_filed_return(
     except (ValueError, TypeError):
         return answer(NOT_CLOSED, f"The return's period ({quarter!r}, FY {financial_year!r}) is not one this can match to "
                                   f"the calendar, so the TDS obligation was left open. {FROM_COMPLIANCE}")
-    what = f"TDS {_form(statement, financial_year)} {quarter} FY {financial_year} obligation"
+    what = f"{'TCS' if statement == '27EQ' else 'TDS'} {_form(statement, financial_year)} {quarter} FY {financial_year} obligation"
     kind = OBLIGATION_FOR_STATEMENT[statement]
 
     matches = [r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id,
