@@ -5,9 +5,9 @@ connections, disk growth or slow statements, and nothing made anyone look at Sup
 a schedule. This is the routine, the queries that support it and the alerts to set.
 
 **What is and is not done.** The routine and the review queries are in the repository and the queries
-are tested against a real Postgres. The alerts, the first review and the compute-size decision are
-**not done** — each is a dashboard or an account the repository cannot reach — and are listed in §5.
-`docs/operations/database-review-log.md` is where a review is written down; it records none yet, and says so.
+are tested against a real Postgres. The first review was held on 27-12-2026 and is in
+`docs/operations/database-review-log.md`. The alerts and the compute-size decision are **not done**: each
+is a dashboard or an account the repository cannot reach, and they are listed in §5.
 
 Supabase's documentation was read for the labels below on 26-12-2026 (POST-C-022): it names the Health, Security and
 Performance advisors, the Database report and Database, Backups. It gives no menu path for the alerts in §3, so that
@@ -53,7 +53,7 @@ replace the figure with a measured one the first time a review has a month of da
 **`pg_stat_statements`.** Block 3 says whether it is installed and in which schema. Supabase installs it
 in `extensions`, which is where block 4 reads it; if block 3 shows it elsewhere, change the schema name
 in block 4; if it shows nothing, enable it (Database → Extensions) and review again after a few days of
-traffic. I could not confirm its state on the live project from here.
+traffic. Read on the live project on 27-12-2026: it is installed there, in `extensions`.
 
 ## 3. Alerts to set (dashboard — a person must do this)
 
@@ -75,9 +75,10 @@ below 99%, connections above 70%. One of them alone is a fluctuation.
 
 ## 5. Steps that need a person
 
-1. Run the first review now and write it in the log (§1).
+1. Done 27-12-2026 (the log). A Claude session with the Supabase connection can hold the next ones: the
+   advisors and every block of §2 are readable through it, and nothing is written.
 2. Set the dashboard alerts (§3) and record which the plan allowed.
-3. Confirm block 3 shows `pg_stat_statements`; enable it if not.
+3. Done 27-12-2026: `pg_stat_statements` is installed.
 4. Put the next review in a calendar. This repository does not schedule it: a scheduled job would need a
    production database credential in CI, which is the owner's decision (`deploy-migrations` holds one
    already, for migrations only), and a monthly human read is what the routine is for.
