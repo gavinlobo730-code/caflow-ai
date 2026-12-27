@@ -9,7 +9,9 @@ import subprocess
 
 import pytest
 
-from services.party_dependencies import ALSO_NAMES_A_CUSTOMER, ALSO_NAMES_A_SUPPLIER, CUSTOMER_TABLES, SUPPLIER_TABLES
+from services.party_dependencies import (
+    ALSO_NAMES_A_CUSTOMER, ALSO_NAMES_A_SUPPLIER, CUSTOMER_SOFT_DELETED, CUSTOMER_TABLES, SUPPLIER_SOFT_DELETED, SUPPLIER_TABLES,
+)
 from tests.test_the_party_delete_guard_names_every_table_that_cascades_from_a_party_pg import CUSTOMER_NOT_YET_GUARDED
 
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None,
@@ -19,12 +21,25 @@ pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which
 NOT_ASKED = {"client_firm_customer_links", "customer_statement_deliveries", "late_interest_charges"}
 
 
-def _naming(pg_template, party: str) -> set[str]:
-    done = subprocess.run(["psql", f"{os.environ['HARNESS_PG'].strip()} dbname={pg_template.name}", "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-c",
-                           f"SELECT DISTINCT conrelid::regclass::text FROM pg_constraint WHERE contype='f' AND confrelid='public.{party}'::regclass"],
+def _ask(pg_template, sql: str) -> set[str]:
+    done = subprocess.run(["psql", f"{os.environ['HARNESS_PG'].strip()} dbname={pg_template.name}", "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-c", sql],
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     return {line.removeprefix("public.") for line in done.stdout.split() if line}
+
+
+def _naming(pg_template, party: str) -> set[str]:
+    return _ask(pg_template, f"SELECT DISTINCT conrelid::regclass::text FROM pg_constraint WHERE contype='f' AND confrelid='public.{party}'::regclass")
+
+
+@pytest.mark.parametrize("column,asked,soft_deleted", [
+    ("customer_id", CUSTOMER_TABLES + ALSO_NAMES_A_CUSTOMER, CUSTOMER_SOFT_DELETED),
+    ("vendor_id", SUPPLIER_TABLES + ALSO_NAMES_A_SUPPLIER, SUPPLIER_SOFT_DELETED)])
+def test_every_column_the_question_names_is_in_the_schema(pg_template, column, asked, soft_deleted):
+    """The query is built from the list, so no reader of the source can check it: the schema is asked for each table's columns here."""
+    held = _ask(pg_template, "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema='public'")
+    wanted = {f"{t}.{c}" for _label, t, _date in asked for c in ("id", "firm_id", column)} | {f"{t}.deleted_at" for t in soft_deleted}
+    assert not wanted - held
 
 
 @pytest.mark.parametrize("party,asked", [

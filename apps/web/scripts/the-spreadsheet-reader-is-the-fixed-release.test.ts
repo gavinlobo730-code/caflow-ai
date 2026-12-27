@@ -35,10 +35,10 @@ test("a workbook that names __proto__ as a comment's cell changes nothing outsid
   XLSX.utils.book_append_sheet(wb, ws, "S");
   const zip = XLSX.CFB.read(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }), { type: "buffer" });
   let poisoned = 0;
-  zip.FileIndex.forEach((f) => {
+  zip.FileIndex.forEach((f: { content?: unknown }) => {
     const text = Buffer.from((f.content ?? []) as Uint8Array).toString("utf8");
     if (!text.includes('ref="A1"') || !text.includes("<comment")) return;
-    f.content = Buffer.from(text.replace(/<comment ref="A1"/, '<comment ref="__proto__"')) as unknown as typeof f.content;
+    f.content = Buffer.from(text.replace(/<comment ref="A1"/, '<comment ref="__proto__"'));
     poisoned += 1;
   });
   assert.equal(poisoned, 1, "the comment part was not found, so nothing was tried");
