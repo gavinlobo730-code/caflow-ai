@@ -11,6 +11,8 @@ first and hand them to you only if I cannot.
 **What it comes to (25-12-2026 IST, counted from the rows below; one added and twenty-eight fetched, let go or moved to my list 26-12-2026):** 23 rows to fetch from websites, in them a few I try myself first
 and one customs row that waits, and some that repeat another download; 15 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
+**27-12-2026 (IST): the twelve rows that need somebody signed in to a government portal were taken out**, on the owner's instruction, and are in `needs-a-login.md`;
+the table below and the headings are counted without them.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
 container and holds many central notifications beside the Acts (found 25-12-2026): search it before a row is handed to the owner.
 
@@ -19,10 +21,10 @@ once, with no limit of five uploads.
 
 | Website | Items | First |
 |---|---:|---:|
-| Your own files (not a website) | 15 | 2 |
+| Your own files (not a website) | 9 | 2 |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
-| EPFO: epfo.gov.in | 4 | 1 |
-| ESIC: esic.gov.in | 3 | 1 |
+| EPFO: epfo.gov.in | 3 |  |
+| ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 3 |  |
@@ -32,10 +34,10 @@ once, with no limit of five uploads.
 | Court judgments and GST Council papers | 0 |  |
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
-| Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **44** | **6** |
+| Not a download: an enquiry, a login, a test or a contract | 1 |  |
+| **All** | **32** | **4** |
 
-## Your own files (not a website) (15)
+## Your own files (not a website) (9)
 
 From a client's books or a login you hold. Nothing here can be found on a public site. **No real client's data goes in before the portal integrations are tested (your rule of 7-12-2026)**, so for each of these use your own firm's books, a demo company (Tally ships one), or a copy with the names, PANs and account numbers blanked out.
 
@@ -43,18 +45,12 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |---|---|---|
 | **First** | A real Tally export (vouchers with GST detail) from a client's books. The one export serves the four other Tally builds too: ledgers and opening balances, unpaid bills, old vouchers, stock | POST-B-175, POST-C-153, POST-C-154, POST-C-155, POST-C-157 |
 | **First** | The same Tally export (to import more than customers and vendors) | POST-B-298 |
-|  | An EPFO Active Member List downloaded from an employer login | POST-A-520 |
-|  | One real AIS download (JSON) from a taxpayer's login | POST-C-074 |
-|  | One real Form 26AS export from TRACES | POST-C-080 |
 |  | A few real Form 16 PDFs | POST-C-086 |
 |  | The names of your payroll clients' banks and each bank's salary-upload file format | POST-C-126 |
-|  | One Form 26AS as a PDF (to read a pasted or PDF copy) | POST-B-138 |
 |  | A real MT940 bank statement file | POST-B-241 |
 |  | Broker and registrar capital-gains statements | POST-C-102 |
 |  | Sample exports from a biometric or punch-card attendance machine | POST-C-142 |
 |  | The cheque layouts of the banks your clients use | POST-C-159 |
-|  | One GSTR-2B Excel file downloaded from the GST portal, blanked | POST-C-056 |
-|  | One prefilled return file (JSON) from the e-filing portal, blanked | POST-C-079 |
 |  | Real statement files from more banks | POST-C-164 |
 
 ## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (8)
@@ -72,22 +68,20 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
-## EPFO: epfo.gov.in (4)
+## EPFO: epfo.gov.in (3)
 
 The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | How arrears of wages are filed on the revamped portal: a screenshot of its "File Arrear Return" page or its Help page, from an employer login, or an EPFO note dated after September 2025. (The User Manual v3.0 was sent and read in full on 19-11-2026 and has no arrears section, so it is not needed again) | POST-A-522 |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Two documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge; only June to August 2026 turn on it now) and CBDT's FAQ on Form 121 | POST-A-731 |
 |  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
 
-## ESIC: esic.gov.in (3)
+## ESIC: esic.gov.in (2)
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | ESIC's numeric reason codes for a member leaving (the monthly contribution file), from esic.gov.in | POST-C-127 |
 |  | ESIC's current filing manual for the monthly contribution | POST-A-743 (69) |
 |  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
 
@@ -162,15 +156,11 @@ Done 26-12-2026 (IST): both money-laundering notifications of 2023 came from the
 |  | The customs exchange-rate notifications and FBIL's reference-rate publication (RBI's part is fetched: FBIL has published the reference rates since 10-07-2018) | POST-B-179 |
 |  | NPCI's NACH credit file format (salary paid by mandate): ask the client's bank for it, NPCI's own page is gone | POST-C-141 |
 
-## Not a download: an enquiry, a login, a test or a contract (5)
+## Not a download: an enquiry, a login, a test or a contract (1)
 
 | | What it is | Item |
 |---|---|---|
 |  | Protean's written answer on hosting the FVU (an enquiry; the file formats are fetched) | POST-C-107 |
-|  | A sample consolidated (Conso) file, from TRACES under a deductor's login (the correction formats are fetched) | POST-B-137 |
-|  | A test: whether ESIC's portal still refuses .xlsx and CSV uploads (needs an employer login) | POST-C-149 |
-|  | One real V3 offline annual-form workbook (AOC-4 or MGT-7), downloaded from the MCA portal under a login | POST-C-186 |
-|  | The current GSTN API specification (only under a GSP or ASP contract) | POST-C-185 |
 
 ## Fetched by Claude on 19-12-2026: nothing to bring
 
