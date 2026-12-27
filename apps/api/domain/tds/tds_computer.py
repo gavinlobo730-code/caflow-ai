@@ -53,6 +53,8 @@ class TDSDeducteeRecord:
     # What the payment is, where the section's payment code hangs on it (`domain/tds/payment_kind.py`): as the CA stated it on the
     # deduction or on the supplier, None where nobody has.
     payment_kind: Optional[str] = None
+    # Why nothing was deducted (`domain/tds/nothing_deducted.Reason`), on a nil row alone (POST-A-940).
+    nothing_deducted: Optional[object] = None
 
 
 @dataclass

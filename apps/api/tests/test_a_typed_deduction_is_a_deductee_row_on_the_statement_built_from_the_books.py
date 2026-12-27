@@ -365,6 +365,6 @@ def test_the_27q_carries_a_row_recorded_for_it_and_leaves_a_resident_supplier_an
 def test_the_typed_read_asks_for_everything_the_row_is_built_from():
     import inspect
     from services import tds_return_service as m
-    src = inspect.getsource(m._typed_deductions_in_quarter)
+    src = inspect.getsource(m._typed_rows_in_quarter)
     for column in ("tds_rate_pct", "is_lower_deduction", "lower_deduction_cert", "nature_of_payment", "vendor_id", "return_type"):
         assert column in src, column

@@ -17,6 +17,7 @@ from core.ist_clock import ist_now, ist_today
 from core.observability import capture_soft_failure
 from domain.pan import is_pan
 from domain.tds import no_deduction_declaration as rules
+from domain.tds.nothing_deducted import Declared
 
 MOCK: dict[str, dict] = {}
 
@@ -49,6 +50,10 @@ def present(row: dict, of_the_year: list[dict]) -> dict:
     limit reading, and the sentences the screen shows. `of_the_year` is every declaration the client holds for the row's year, which the
     limit test needs because it adds up all of one person's."""
     received = date.fromisoformat(str(row["received_on"])[:10])
+    if row["form"] == rules.FORM_TRANSPORTER:
+        out = {**row, "quarter": rules.quarter_of(received), "statement_year": rules.fy_of(received), "copy_due_on": None, "copy_overdue": False,
+               "limit_applies": None, "limit_paise": None, "limit_sentence": rules.transporter_sentence(row["financial_year"])}
+        return _with_the_year_note(out)
     reading = rules.exemption_reading(fy=row["financial_year"], regime=row.get("exemption_regime"),
                                       aged_sixty_or_more=row.get("aged_sixty_or_more"),
                                       income=_declared_income(row, of_the_year))
@@ -57,8 +62,12 @@ def present(row: dict, of_the_year: list[dict]) -> dict:
            "copy_due_on": copy_due.isoformat(),
            "copy_overdue": row.get("copy_delivered_on") is None and copy_due < ist_today(),
            "limit_applies": reading.applies, "limit_paise": reading.limit_paise, "limit_sentence": reading.sentence}
-    if out["statement_year"] != row["financial_year"]:
-        out["year_note"] = (f"Received in tax year {out['statement_year']} for tax year {row['financial_year']}: the rules report a "
+    return _with_the_year_note(out)
+
+
+def _with_the_year_note(out: dict) -> dict:
+    if out["statement_year"] != out["financial_year"]:
+        out["year_note"] = (f"Received in tax year {out['statement_year']} for tax year {out['financial_year']}: the rules report a "
                             "declaration in the statement of the quarter it was received in.")
     return out
 
@@ -73,6 +82,8 @@ def _check_fields(fields: dict) -> None:
                 "without a valid PAN is not valid (s.206AA(2) of the 1961 Act; s.397(2)(f) of the 2025 Act).")
     if not fields["declarant_name"].strip():
         _refuse("Say who made the declaration.")
+    if fields["form"] == rules.FORM_TRANSPORTER and (fields.get("identification_number") or "").strip():
+        _refuse("A transporter's declaration has no identification number: the number is a Form 15G, 15H or 121's (rule 29C(3); rule 211(3)).")
     if fields["manner"] not in rules.MANNERS:
         _refuse("Say whether the declaration came on paper or electronically (rule 29C(2); rule 211(2)).")
     if fields.get("exemption_regime") not in (None, *rules.REGIMES):
@@ -162,7 +173,14 @@ def _check(firm_id: str, client_id: str, fields: dict, *, current_id: Optional[s
     _check_return(db, firm_id, client_id, fields.get("tds_return_id"))
 
 
+#: What belongs to the forms a declaration of income is made in, and to no transporter's: the incomes, the age, the regime and the copy.
+_OF_A_FORM = ("income_nature", "declared_amount_paise", "aggregate_income_paise", "estimated_total_income_paise", "aged_sixty_or_more", "exemption_regime",
+              "copy_delivered_on")
+
+
 def _row(firm_id: str, client_id: str, fields: dict) -> dict:
+    if fields["form"] == rules.FORM_TRANSPORTER:
+        fields = {**fields, **dict.fromkeys(_OF_A_FORM)}
     return {
         "firm_id": firm_id, "client_id": client_id, "vendor_id": fields.get("vendor_id"),
         "declarant_name": fields["declarant_name"].strip(), "declarant_pan": fields["declarant_pan"],
@@ -270,6 +288,14 @@ def _of_the_year(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
                                   .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy)),
                          label="no_deduction_declarations")
     return sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
+
+
+def in_force_for(firm_id: str, client_id: str, fy: str) -> list[Declared]:
+    """The client's declarations for a tax year that were not withdrawn, for the statement built from the books (POST-A-940). Read with the
+    privileged client like everything here: a signed-in session has no grant on the table."""
+    return [Declared(form=r["form"], pan=str(r["declarant_pan"] or "").upper(), financial_year=r["financial_year"],
+                     received_on=str(r["received_on"])[:10], number=r.get("identification_number") or None)
+            for r in _of_the_year(_db(), firm_id, client_id, fy) if not r.get("withdrawn_at")]
 
 
 def _shown(db, row: dict) -> dict:

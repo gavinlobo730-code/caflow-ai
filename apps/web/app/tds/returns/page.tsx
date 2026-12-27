@@ -38,6 +38,7 @@ import { Modal } from "@/components/ui/modal";
 import { TypedDeductionsNote } from "@/components/tds/TypedDeductionsNote";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { TypedDeductionsOnStatementNote } from "@/components/tds/TypedDeductionsOnStatementNote";
+import { NothingDeducted, NothingDeductedNote } from "@/components/tds/NothingDeducted";
 import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
 function r(paise: number) {
   return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
@@ -471,6 +472,7 @@ export default function TDSReturnsPage() {
                       statement. The server names both; this draws what it said and adds nothing to the totals above. */}
                   <TypedDeductionsOnStatementNote raw={result.typed_on_statement} />
                   <TypedDeductionsNote raw={result.excluded_typed} />
+                  <NothingDeductedNote raw={result.nothing_deducted} />
 
                   <div className="text-xs text-ps-label space-y-1">
                     <p>Form: <strong>{result.form}</strong>{result.act ? ` (${result.act})` : ""}</p>
@@ -531,6 +533,7 @@ export default function TDSReturnsPage() {
                               <span className="ml-1.5 text-3xs text-ps-label border border-ps-border rounded px-1 py-0.5 whitespace-nowrap"
                                 title="Typed on the TDS screen: no journal stands behind this deduction.">typed on the TDS screen</span>
                             )}
+                            <NothingDeducted d={d} />
                           </td>
                           <td className="px-3 py-2 font-mono">{d.deductee_pan}</td>
                           <td className="px-3 py-2">
@@ -618,7 +621,7 @@ export default function TDSReturnsPage() {
                     {result.keying_sheet.challan_sections.map((section, i) => (
                       <div key={i} className="border border-ps-border rounded-lg overflow-hidden">
                         <div className="bg-ps-bg px-3 py-2 text-xs font-semibold text-ps-body">
-                          {section.record_type} — BSR{" "}
+                          {section.nil_challan ? section.nil_challan : <>{section.record_type} — BSR{" "}
                           <span className="font-mono">
                             {section.challan?.bsr_code ?? section.challan_reference?.bsr_code ?? "—"}
                           </span>{" "}
@@ -630,7 +633,7 @@ export default function TDSReturnsPage() {
                           {section.challan && <> · {r(section.challan.tds_paise)}</>}
                           {!section.challan && (
                             <span className="ml-2 text-state-attention">not in this quarter&apos;s challan list</span>
-                          )}
+                          )}</>}
                         </div>
                         <table className="w-full text-xs">
                           <thead className="border-b border-ps-border">
@@ -651,7 +654,7 @@ export default function TDSReturnsPage() {
                           <tbody className="divide-y divide-ps-border">
                             {section.deductees.map((d, j) => (
                               <tr key={j}>
-                                <td className="px-3 py-1.5">{d.deductee_name}</td>
+                                <td className="px-3 py-1.5">{d.deductee_name}<NothingDeducted d={d} /></td>
                                 <td className="px-3 py-1.5 font-mono">{d.deductee_pan}</td>
                                 <td className="px-3 py-1.5">{d.section}</td>
                                 {asksForPaymentCode(result.deductees) && (

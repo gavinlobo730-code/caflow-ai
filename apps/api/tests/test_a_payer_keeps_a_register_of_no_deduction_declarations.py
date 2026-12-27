@@ -156,7 +156,7 @@ def test_a_declaration_is_recorded_listed_corrected_and_withdrawn(client):
     assert d["declarant_pan"] == "ABCCE1234F" and d["quarter"] == "Q1" and d["copy_due_on"] == "2026-07-07"
     assert d["limit_applies"] is True
     listed = client.get("/api/tds-workspace/declarations", params={"client_id": "C1", "financial_year": "2026-27"}).json()["data"]
-    assert [x["id"] for x in listed["declarations"]] == [d["id"]] and listed["forms"] == ["121"]
+    assert [x["id"] for x in listed["declarations"]] == [d["id"]] and listed["forms"] == ["121", "TRANSPORTER"]
     assert "26 characters" in listed["number_format_note"] and "No TAN is recorded for this client" in listed["number_format_note"]
     fixed = client.put(f"/api/tds-workspace/declarations/{d['id']}", json={**BODY, "exemption_regime": "old"}).json()["data"]
     assert fixed["limit_applies"] is False

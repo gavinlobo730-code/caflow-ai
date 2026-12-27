@@ -67,6 +67,9 @@ PAYMENT_CODE_NOT_HELD = (
     "row of a Form 138/140/144 statement."
 )
 
+#: The heading of the block the rows with nothing deducted go under: both formats take them under a challan of nil, whose rows must each carry a letter.
+NIL_CHALLAN = "Nil challan (no tax deducted)"
+
 UNMATCHED_DEDUCTEES = (
     "{count} deductee row(s) carry no matching challan (no BSR code or "
     "challan number recorded against them) and are listed separately below, "
@@ -127,7 +130,10 @@ def build(data: dict) -> dict[str, Any]:
 
     grouped: dict[tuple, list[dict]] = {}
     unmatched: list[dict] = []
+    untaxed = [d for d in deductees if d.get("remark_flag")]
     for d in deductees:
+        if d.get("remark_flag"):
+            continue
         key = _challan_key(d.get("bsr_code"), d.get("challan_no"), d.get("challan_date"))
         if not key[0] and not key[1]:
             unmatched.append(d)
@@ -162,12 +168,15 @@ def build(data: dict) -> dict[str, Any]:
         gaps.append(ORPHAN_CHALLAN_ROWS.format(
             count=len(rows), bsr_code=key[0] or "—", challan_no=key[1] or "—"))
 
+    if untaxed:
+        challan_sections.append({"record_type": RECORD_CHALLAN_DETAIL, "challan": None, "nil_challan": NIL_CHALLAN, "deductees": untaxed})
+
     if unmatched:
         gaps.append(UNMATCHED_DEDUCTEES.format(count=len(unmatched)))
 
     lower_or_nil = sum(
         1 for d in deductees
-        if d.get("is_lower_deduction") or d.get("non_deduction_reason"))
+        if not d.get("remark_flag") and (d.get("is_lower_deduction") or d.get("non_deduction_reason")))
     if lower_or_nil:
         gaps.append(REMARK_CODE_NOT_HELD.format(count=lower_or_nil))
 

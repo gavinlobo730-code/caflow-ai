@@ -48,7 +48,11 @@ from domain.money_sentence import rupee_whole_text
 #: The first tax year the 2025 Act's Form No. 121 governs.
 FORM_121_FROM_FY = "2026-27"
 
-FORMS = ("15G", "15H", "121")
+#: A transporter's declaration (POST-A-940): s.194C(6) of the 1961 Act, s.393(4) Table Sl. No. 8 of the 2025 Act. No form is prescribed for it, so it has
+#: no number, no copy to deliver and no limit to be measured against. Kept in the same register because it does the same thing: no tax is deducted.
+FORM_TRANSPORTER = "TRANSPORTER"
+
+FORMS = ("15G", "15H", "121", FORM_TRANSPORTER)
 MANNERS = ("paper", "electronic")
 REGIMES = ("old", "new")
 
@@ -62,7 +66,8 @@ REPORTING = (
     "Each declaration received in a quarter is reported, with its number, in that quarter's TDS statement whether or not tax "
     "was deducted (rule 29C(4) and (5); rule 211(4) from tax year 2026-27), and is kept for seven years from the end of the "
     "year it was received in (rule 29C(6); rule 211(5)). The statement itself is prepared on the Returns tab and filed on the "
-    "portal.")
+    "portal. The payments nothing was deducted from go on it with their reason. They are found by the PAN, so the supplier's record must "
+    "carry the same PAN: turn TDS off there while the declaration holds, and leave the section, which the statement asks for.")
 
 
 def _fy_start_year(fy: str) -> int:
@@ -74,14 +79,27 @@ def is_2025_act_year(fy: str) -> bool:
 
 
 def forms_for_year(fy: str) -> tuple[str, ...]:
-    """The forms a declaration for this tax year is made in."""
-    return ("121",) if is_2025_act_year(fy) else ("15G", "15H")
+    """The kinds of declaration a payer may receive for this tax year."""
+    return ("121", FORM_TRANSPORTER) if is_2025_act_year(fy) else ("15G", "15H", FORM_TRANSPORTER)
+
+
+def transporter_law(fy: str) -> str:
+    return ("section 393(4), Table Sl. No. 8, of the Income-tax Act 2025" if is_2025_act_year(fy)
+            else "section 194C(6) of the Income-tax Act 1961")
+
+
+def transporter_sentence(fy: str) -> str:
+    """What a transporter's declaration does, beside it on the register."""
+    return (f"Not measured against an exemption limit. The supplier says it owns ten or fewer goods carriages, so no tax is deducted from what it is paid "
+            f"for plying, hiring or leasing them ({transporter_law(fy)}).")
 
 
 def form_problem(form: str, fy: str, aged_sixty_or_more: Optional[bool]) -> Optional[str]:
     """Why this form cannot be right for this year and declarant, or None."""
     if form not in FORMS:
-        return f"The form is one of {', '.join(FORMS)}."
+        return "The form is 15G, 15H, 121 or a transporter's declaration."
+    if form == FORM_TRANSPORTER:
+        return None
     if is_2025_act_year(fy) and form != "121":
         return (f"From tax year 2026-27 the declaration is made in Form No. 121 (rule 211(1) of the 2026 Rules); Form {form} "
                 "is the 1962 Rules' form for a year before it.")

@@ -21,7 +21,7 @@ interface DeclarationRow {
   vendor_id: string | null;
   declarant_name: string;
   declarant_pan: string;
-  form: "15G" | "15H" | "121";
+  form: "15G" | "15H" | "121" | "TRANSPORTER";
   financial_year: string;
   received_on: string;
   manner: "paper" | "electronic";
@@ -38,7 +38,8 @@ interface DeclarationRow {
   note: string | null;
   withdrawn_at: string | null;
   quarter: string;
-  copy_due_on: string;
+  /** Null for a transporter's declaration, which has no copy to deliver. */
+  copy_due_on: string | null;
   copy_overdue: boolean;
   limit_applies: boolean | null;
   limit_sentence: string;
@@ -53,6 +54,12 @@ interface DeclarationsAnswer {
   /** The next number of the client's own series (POST-A-903); null where none can be offered, and the note says why. */
   next_number?: string | null;
   reporting_note: string;
+}
+
+/** What each kind of declaration is called. A transporter's has no form number (s.194C(6); POST-A-940). */
+function formName(form: string): string {
+  if (form === "TRANSPORTER") return "Transporter's declaration";
+  return form === "121" ? "Form No. 121" : `Form ${form}`;
 }
 
 const BLANK_DECLARATION = {
@@ -131,7 +138,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           vendor_id: editing?.vendor_id ?? null, tds_return_id: editing?.tds_return_id ?? null, note: editing?.note ?? null,
           client_id: clientId, declarant_name: form.declarant_name.trim(), declarant_pan: form.declarant_pan.trim(),
           form: form.form, financial_year: fy, received_on: form.received_on, manner: form.manner,
-          identification_number: form.identification_number.trim() || null, income_nature: form.income_nature.trim() || null,
+          identification_number: form.form === "TRANSPORTER" ? null : form.identification_number.trim() || null, income_nature: form.income_nature.trim() || null,
           declared_amount_paise: declared, aggregate_income_paise: total, estimated_total_income_paise: estimated,
           aged_sixty_or_more: form.aged === "" ? null : form.aged === "yes",
           exemption_regime: form.regime === "" ? null : form.regime,
@@ -198,7 +205,8 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           <h3 className="font-medium">No-deduction declarations received</h3>
           <p className="text-xs text-ps-label mt-0.5 max-w-3xl">
             A payee&apos;s declaration that the tax on their estimated income is nil: Form 15G, or 15H for a resident individual of
-            sixty or more (s.197A, rule 29C), and from tax year 2026-27 Form No. 121 (s.393(6), rule 211).
+            sixty or more (s.197A, rule 29C), and from tax year 2026-27 Form No. 121 (s.393(6), rule 211). And a transporter&apos;s, that they
+            own ten or fewer goods carriages (s.194C(6); s.393(4), Table Sl. No. 8, from 2026-27).
           </p>
         </div>
         <div className="flex items-end gap-2">
@@ -224,7 +232,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
             <label className="text-xs font-medium text-ps-body">Form
               <select aria-label="Form" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.form}
                       onChange={(e) => setForm({ ...form, form: e.target.value })}>
-                {answer.forms.map((f) => <option key={f} value={f}>{f === "121" ? "Form No. 121" : `Form ${f}`}</option>)}
+                {answer.forms.map((f) => <option key={f} value={f}>{formName(f)}</option>)}
               </select>
             </label>
             <div className="text-xs font-medium text-ps-body">
@@ -239,6 +247,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
                 <option value="electronic">Electronically</option>
               </select>
             </label>
+            {form.form !== "TRANSPORTER" && <>
             <label className="text-xs font-medium text-ps-body">Identification number
               <input aria-label="Identification number" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" maxLength={40}
                      value={form.identification_number} onChange={(e) => setForm({ ...form, identification_number: e.target.value })} />
@@ -287,11 +296,19 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
               <DateInput id="ndd-copy" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.copy_delivered_on}
                          onChange={(v) => setForm({ ...form, copy_delivered_on: v })} onStateChange={dates.watch("copy", "Copy delivered on")} />
             </div>
+            </>}
           </div>
+          {form.form === "TRANSPORTER" ? (
+            <p className="text-2xs text-ps-label">
+              The supplier says in it that they own ten or fewer goods carriages, and gives their PAN. It has no form number and no copy goes to the
+              Department. Record one for each year.
+            </p>
+          ) : <>
           <p className="text-2xs text-ps-label">{answer.number_format_note}</p>
           <p className="text-2xs text-ps-label">
             Which regime&apos;s exemption limit the test uses is settled by no source, so it is asked here and nothing is assumed.
           </p>
+          </>}
           <div className="flex gap-2 justify-end">
             <Button size="sm" variant="outline" onClick={closeForm} disabled={saving}>Cancel</Button>
             <Button size="sm" onClick={saveNew} disabled={saving}>{saving ? "Saving…" : editing ? "Save correction" : "Save declaration"}</Button>
@@ -303,7 +320,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
         <Callout tone="problem">{loadError}</Callout>
       ) : rows.length === 0 ? (
         <EmptyState title={`No declarations recorded for tax year ${fy}`}
-                    description="Record each Form 15G, 15H or 121 the client receives, so its number goes on the quarter's statement." />
+                    description="Record each Form 15G, 15H or 121 and each transporter's declaration the client receives, so the payments go on the quarter's statement with their reason." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -325,15 +342,17 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
                     <div className="font-medium">{d.declarant_name}</div>
                     <div className="text-2xs text-ps-label">{d.declarant_pan}{d.withdrawn_at ? " · withdrawn" : ""}</div>
                   </td>
-                  <td className="py-2 px-3">{d.form === "121" ? "121" : d.form}</td>
+                  <td className="py-2 px-3">{d.form === "TRANSPORTER" ? "Transporter" : d.form}</td>
                   <td className="py-2 px-3">
                     <div>{formatDate(d.received_on)}</div>
                     <div className="text-2xs text-ps-label">{d.quarter} statement</div>
                     {d.year_note && <div className="text-2xs text-ps-label mt-1">{d.year_note}</div>}
                   </td>
-                  <td className="py-2 px-3">{d.identification_number ?? <span className="text-ps-label">Not recorded</span>}</td>
+                  <td className="py-2 px-3">{d.identification_number ?? <span className="text-ps-label">{d.form === "TRANSPORTER" ? "None" : "Not recorded"}</span>}</td>
                   <td className="py-2 px-3">
-                    {d.copy_delivered_on
+                    {d.copy_due_on === null
+                      ? <span className="text-ps-label">None</span>
+                      : d.copy_delivered_on
                       ? <span>Delivered {formatDate(d.copy_delivered_on)}</span>
                       : <span className={d.copy_overdue ? "text-state-problem" : ""}>{formatDate(d.copy_due_on)}{d.copy_overdue ? " (passed)" : ""}</span>}
                   </td>

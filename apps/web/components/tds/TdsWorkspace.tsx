@@ -16,6 +16,7 @@ import { Callout } from "@/components/ui/callout";
 import { RecordAnywayAsk } from "@/components/tds/RecordAnywayAsk";
 import { TypedDeductionsNote } from "@/components/tds/TypedDeductionsNote";
 import { TypedDeductionsOnStatementNote } from "@/components/tds/TypedDeductionsOnStatementNote";
+import { NothingDeductedNote } from "@/components/tds/NothingDeducted";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { YearPicker } from "@/components/ui/year-picker";
@@ -927,6 +928,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     for another statement. The server names both (a 26Q only; a 24Q or 27Q sends no key and gets no note). */}
                 <TypedDeductionsOnStatementNote raw={computeResult.typed_on_statement} />
                 <TypedDeductionsNote raw={computeResult.excluded_typed} />
+                <NothingDeductedNote raw={computeResult.nothing_deducted} />
                 {((computeResult.challan_gaps as ChallanGap[]) ?? []).length > 0 && (
                   <div className="space-y-1 bg-state-attention-surface border border-state-attention-border rounded px-3 py-2">
                     {(computeResult.challan_gaps as ChallanGap[]).map((g, i) => (

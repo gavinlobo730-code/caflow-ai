@@ -603,7 +603,7 @@ def test_a_sheet_built_without_the_key_says_nothing_either_way():
 def test_the_read_is_scoped_to_the_firm_and_the_client_and_pages():
     import inspect
     from services import tds_return_service as m
-    src = inspect.getsource(m._typed_deductions_in_quarter)
+    src = inspect.getsource(m._typed_rows_in_quarter)
     assert '.eq("firm_id", firm_id).eq("client_id", client_id)' in src
     assert "fetch_all(" in src
     assert '.gte("transaction_date", start).lte("transaction_date", end)' in src
