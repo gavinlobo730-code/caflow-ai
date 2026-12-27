@@ -1374,16 +1374,13 @@ otherwise carry the liability, which is why they differ.
 **Partly a gap: professional tax and the Labour Welfare Fund.** PT rates are
 dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for
 **Maharashtra, Karnataka and West Bengal** only, read off stored texts — three of
-the twenty-two states that file records as levying it. LWF has no amounts.
+the twenty states that file records as levying it today. LWF has no amounts.
 
-⚠️ **That count of twenty-two is `[S]`-graded and probably one or two too high.**
-The 7 September 2026 research pass found Odisha reported as having repealed its
-levy from 01-04-2026 and Punjab's charge described as a Development Tax rather
-than professional tax. Neither was confirmable — egress is blocked, see
-`docs/audits/2026-09-07-market-research/` — and the list is deliberately NOT
-changed on that evidence, because the error direction is benign: naming a state
-that no longer levies produces a false GAP warning, never a wrong deduction.
-Settle it against the state notifications before removing either.
+**That list is `[S]`-graded but for the states whose own text is stored**
+(`docs/compliance/sources/state-professional-tax/`). A state that ended its tax is
+in `ENDED_STATES` with the day (Chhattisgarh 01-04-2011, Odisha 01-04-2026,
+POST-C-146): a nil from then, a gap before. The error direction of a wrong entry is
+a false GAP warning, never a wrong deduction; settle it against the state's text.
 
 What is no longer a gap is the SILENCE. `domain/payroll/professional_tax.py` and
 `domain/payroll/lwf.py` carry which states levy each, so an unmodelled state now

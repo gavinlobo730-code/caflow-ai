@@ -53,7 +53,7 @@ from domain.day_text import day_text
 
 LEVYING_STATES: dict[str, str] = {
     "AP": "Andhra Pradesh", "AS": "Assam", "BR": "Bihar",
-    "CG": "Chhattisgarh", "GJ": "Gujarat", "JH": "Jharkhand",
+    "GJ": "Gujarat", "JH": "Jharkhand",
     "KA": "Karnataka", "KL": "Kerala", "MP": "Madhya Pradesh",
     "MH": "Maharashtra", "MN": "Manipur", "ML": "Meghalaya",
     "MZ": "Mizoram", "NL": "Nagaland", "OD": "Odisha",
@@ -69,6 +69,51 @@ NON_LEVYING_STATES: dict[str, str] = {
     "AN": "Andaman & Nicobar Islands", "LD": "Lakshadweep",
     "AR": "Arunachal Pradesh",
 }
+
+
+@dataclass(frozen=True)
+class PTEnded:
+    """A state that charged the tax and stopped: `since` is the first day nothing is charged, `why` the text that says so (POST-C-146)."""
+    name: str
+    since: date
+    why: str
+    text: str
+
+
+#: Read off each state's own text, stored under docs/compliance/sources/state-professional-tax/. Odisha stays in LEVYING_STATES because a wage month
+#: before April 2026 is charged. Its Repeal Bill of 22-09-2026 carries the Ordinance on from the same day; whether it is an Act yet is not held, so the
+#: sentence names the Ordinance.
+ENDED_STATES: dict[str, PTEnded] = {
+    "CG": PTEnded("Chhattisgarh", date(2011, 4, 1), "the State exempted everyone from its Act (Notification F-10/22/2011)",
+                  "chhattisgarh-pt-exemption-notification-f-10-22-2011.txt"),
+    "OD": PTEnded("Odisha", date(2026, 4, 1), "the State repealed its Act of 2000 (Odisha Ordinance 2 of 2026)",
+                  "odisha-pt-repeal-bill-2026-09-22.txt"),
+}
+
+#: What a levying state with no rates built in charges, where its own text is read and a slab of wages cannot say it.
+READ_AND_NOT_A_SLAB = {
+    "PB": ("Punjab charges ₹200 a month under its State Development Tax Act 2018, only from a person whose taxable income for the year is above the "
+           "income-tax free limit, and not from a senior citizen (section 4). That test is not built in, so NOTHING has been deducted. That is a gap in "
+           "this run, not a finding that nothing is due. A slab recorded in Settings goes by the wage alone and cannot make the test."),
+}
+
+
+def ended(state: str | None, on: date | None = None) -> PTEnded | None:
+    """The state's tax if it had ended by `on` (no date is current law), or None."""
+    end = ENDED_STATES.get((state or "").strip().upper())
+    return end if end is not None and (on is None or end.since <= on) else None
+
+
+def state_name(code: str) -> str:
+    """The state's name in a sentence, whether or not it still charges the tax."""
+    end = ENDED_STATES.get(code)
+    return LEVYING_STATES.get(code) or (end.name if end else NON_LEVYING_STATES.get(code, code))
+
+
+def levying_states(on: date | None = None) -> dict[str, str]:
+    """The states that charge the tax on `on`; no date is current law."""
+    return {code: name for code, name in LEVYING_STATES.items() if ended(code, on) is None}
+
 
 # ── The built-in rates, as data with the day each began ─────────────────────
 # Read off the state's own text, stored under
@@ -212,7 +257,7 @@ class PTResult:
         return not self.modelled and self.amount_paise == 0
 
 
-def classify_for_employee(pt_applicable, state: str | None) -> PTResult:
+def classify_for_employee(pt_applicable, state: str | None, on: date | None = None) -> PTResult:
     """The EMPLOYEE-level question, which is not the state-level one.
 
     `classify_state("")` answers "no state set, nothing withheld, not a gap",
@@ -246,11 +291,11 @@ def classify_for_employee(pt_applicable, state: str | None) -> PTResult:
                   "Professional tax is set by each STATE, so which one decides both "
                   "the slab and whether anything is due at all. "
                   "Set the employee's professional tax state, or untick it."))
-    return classify_state(state)
+    return classify_state(state, on)
 
 
-def classify_state(state: str | None) -> PTResult:
-    """Decide which of the three answers a state code deserves.
+def classify_state(state: str | None, on: date | None = None) -> PTResult:
+    """Decide which of the three answers a state code deserves, on the wage month's last day (no date is current law).
 
     Returns the amount as 0 in every case — the caller computes the real figure
     for a modelled state. This exists to separate a correct zero from a
@@ -263,12 +308,18 @@ def classify_state(state: str | None) -> PTResult:
         # has said which state's law applies, and saying nothing is a choice.
         return PTResult(0, modelled=True, note="No state set; no professional tax withheld.")
 
+    if (end := ended(code, on)) is not None:
+        return PTResult(0, modelled=True, note=f"{end.name} has charged no professional tax since {day_text(end.since)}: {end.why}.")
+
     if code in NON_LEVYING_STATES:
         return PTResult(0, modelled=True,
                         note=f"{NON_LEVYING_STATES[code]} does not levy professional tax.")
 
     if code in MODELLED_STATES:
         return PTResult(0, modelled=True, note="")
+
+    if code in READ_AND_NOT_A_SLAB:
+        return PTResult(0, modelled=False, note=READ_AND_NOT_A_SLAB[code])
 
     if code in LEVYING_STATES:
         return PTResult(0, modelled=False, note=(

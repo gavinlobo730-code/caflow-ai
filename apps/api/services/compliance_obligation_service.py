@@ -673,8 +673,8 @@ def _esi_form_8b_obligations(financial_year: str, in_esi: Optional[bool]) -> tup
 
 
 def _names_of_states(codes: list[str]) -> str:
-    from domain.payroll.professional_tax import LEVYING_STATES
-    names = [LEVYING_STATES.get(c, c) for c in codes]
+    from domain.payroll.professional_tax import state_name
+    names = [state_name(c) for c in codes]
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
@@ -684,13 +684,14 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
     cannot be told apart from a client that owes none."""
     if states is None:
         return [], [PT_NOT_READ]
-    from domain.payroll.professional_tax import LEVYING_STATES
+    from domain.payroll.professional_tax import levying_states
+    charging = levying_states(date(fy_end_year(financial_year) - 1, 4, 1))
     specs: list[dict] = []
     gaps: list[str] = []
     unread: list[str] = []
     for st in states:
         if st.state not in ce.PT_DATED_STATES:
-            if st.state in LEVYING_STATES:
+            if st.state in charging:
                 unread.append(st.state)
             continue
         name = ce.PT_DATED_STATES[st.state]
