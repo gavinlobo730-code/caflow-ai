@@ -19,6 +19,8 @@ from uuid import uuid4
 from domain.tally import export_reader, party_identifiers
 from core import db_provider
 from core.db_paging import fetch_all
+from core.ist_clock import fy_bounds
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.tally.migration")
@@ -38,18 +40,23 @@ _service_supabase = db_provider.service_db
 
 # ── What this importer actually writes ───────────────────────────────────────
 #
-# The parser recognises six kinds of Tally item and validates all of them, but
-# _import_single_item WRITES exactly two: customer and vendor masters. Every
-# other kind used to fall through to `return None, None` and was then marked
-# `imported` and counted in `imported_items` — so a job of one plain ledger
-# finished `completed · 1 imported` with nothing created anywhere, which a CA
-# reads as "my ledger is in". It is counted as NOT WRITTEN now, and the job
-# says so in words.
-WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"})
+# The parser recognises more kinds of Tally item than are written, and validates
+# all of them. A kind that is not written used to fall through to
+# `return None, None` and was then marked `imported` and counted in
+# `imported_items` — so a job of one plain ledger finished `completed · 1
+# imported` with nothing created anywhere, which a CA reads as "my ledger is
+# in". It is counted as NOT WRITTEN now, and the job says so in words.
+#
+# The two masters are written one at a time by `_import_single_item`. The next
+# two are written together, once every party exists, by the function the caller
+# hands in (`services/tally_openings_service.import_openings`: this layer may
+# not import that one).
+OPENING_ITEM_TYPES = frozenset({"party_balance", "unpaid_bill"})
+WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"}) | OPENING_ITEM_TYPES
 
-# The job's import_types are plural and the items' item_type singular; these
-# two are the per-CLIENT masters (client_id is NOT NULL on both tables).
-_CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor"}
+# The job's import_types are plural and the items' item_type singular; every
+# kind written is a CLIENT's own (client_id is NOT NULL on each table).
+_CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill"}
 
 
 def client_required_for(import_types: list[str] | None) -> list[str]:
@@ -95,10 +102,11 @@ def _not_written_sentence(by_type: dict[str, int]) -> str:
                       for t, n in sorted(by_type.items()))
     return (
         f"{total} item{'' if total == 1 else 's'} ({kinds}) "
-        f"{'was' if total == 1 else 'were'} not written: this importer creates "
-        "customer and vendor masters only, and does not post Tally ledgers, "
-        "journals or opening balances into the books. Record those through the "
-        "chart of accounts, a journal or the opening-balance screens."
+        f"{'was' if total == 1 else 'were'} not written: this importer brings in "
+        "customers, vendors, their opening balances and their unpaid bills, and "
+        "does not post Tally's other ledgers, their opening balances or its "
+        "journals into the books. Record those through the chart of accounts, a "
+        "journal or a trial-balance import."
     )
 
 
@@ -249,7 +257,31 @@ def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
 
 
 def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
-    return {kind: getattr(export, kind) for kind in ("ledgers", "journals", "customers", "vendors", "opening_balances", "masters")}
+    return {kind: getattr(export, kind)
+            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "opening_balances", "masters")}
+
+
+def _some(names: list[str], show: int = 20) -> str:
+    return ", ".join(names[:show]) + (f" and {len(names) - show} more" if len(names) > show else "")
+
+
+def _bill_notes(export: "export_reader.TallyExport") -> list[str]:
+    """What the CA has to know about the bills before they come in: the ones that cannot, and the ones that come in without a due date."""
+    notes = []
+    if export.advances:
+        n = len(export.advances)
+        notes.append(f"{n} bill{' is an advance or a credit' if n == 1 else 's are advances or credits'} and not an amount still owed, so "
+                     f"{'it is' if n == 1 else 'they are'} not carried in as {'a bill' if n == 1 else 'bills'}. "
+                     f"{'It stays' if n == 1 else 'Each stays'} in the party's opening balance: {_some(export.advances)}.")
+    if export.undated_bills:
+        n = len(export.undated_bills)
+        notes.append(f"{n} bill{' has' if n == 1 else 's have'} no number or no date in the file, so {'it is' if n == 1 else 'they are'} not carried in "
+                     f"one by one: {_some(export.undated_bills)}.")
+    if export.unread_credit_periods:
+        n = len(export.unread_credit_periods)
+        notes.append(f"The credit period of {n} bill{'' if n == 1 else 's'} is written in a way that is not read, so {'it comes' if n == 1 else 'they come'} "
+                     f"in with no due date and {'ages' if n == 1 else 'age'} from the bill's own date: {_some(export.unread_credit_periods)}.")
+    return notes
 
 
 def reading_notes(export: "export_reader.TallyExport", import_types: list[str], items: list[dict]) -> list[str]:
@@ -260,6 +292,8 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
         held = held or "none of the kinds that can be imported"
         chosen = " and ".join(t.replace("_", " ") for t in import_types) or "nothing"
         notes.append(f"Nothing in this file can be imported for this job. The job brings in {chosen}; the file holds {held}.")
+    if "unpaid_bills" in import_types:
+        notes.extend(_bill_notes(export))
     if export.unread_vouchers:
         n = len(export.unread_vouchers)
         shown = ", ".join(export.unread_vouchers[:10]) + (f" and {n - 10} more" if n > 10 else "")
@@ -270,9 +304,27 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
 
 # ── Validation ────────────────────────────────────────────────────────────────
 
+def _opening_items(parsed: dict[str, list[dict]], import_types: list[str], financial_year: str | None) -> tuple[list[dict], list[str]]:
+    """The parties' balances and their unpaid bills. A bill dated on or after the day the books open cannot be part of what was owed on that day: the
+    job names the wrong year, or the file is of another one, so it stops the import where it can still be put right."""
+    opens = fy_bounds(financial_year)[0] if financial_year else None
+    items: list[dict] = []
+    errors: list[str] = []
+    for item_type, key in (("party_balance", "party_balances"), ("unpaid_bill", "unpaid_bills")):
+        for row in parsed.get(key, []) if key in import_types else []:
+            late = item_type == "unpaid_bill" and opens is not None and row["document_date"] >= opens
+            why = [f"This bill is dated {day_text(row['document_date'])} and the books of this job open on {day_text(opens)}. Choose the year that begins "
+                   f"after the last of these bills, or export the balances of the year before."] if late else []
+            items.append({"item_type": item_type, "tally_id": row.get("tally_id"), "tally_data": row, "status": "failed" if late else "validated",
+                          "validation_errors": why})
+            errors.extend(f"{row['name']}: {w}" for w in why)
+    return items, errors
+
+
 def validate_migration_data(
     parsed: dict[str, list[dict]],
     import_types: list[str],
+    financial_year: str | None = None,
 ) -> tuple[list[dict], list[str]]:
     """
     Validate parsed Tally data before import.
@@ -340,6 +392,10 @@ def validate_migration_data(
                 errors.append(f"Unbalanced journal {j.get('tally_id')}")
             items.append(item)
 
+    opening_items, opening_errors = _opening_items(parsed, import_types, financial_year)
+    items.extend(opening_items)
+    errors.extend(opening_errors)
+
     if "opening_balances" in import_types:
         for ob in parsed.get("opening_balances", []):
             items.append({
@@ -392,11 +448,17 @@ def get_migration_preview(firm_id: str, job_id: str) -> dict:
     by_type: dict[str, list] = {}
     errors_count = 0
     withheld: list[dict] = []
+    problems: list[dict] = []
     for item in items:
         t = item["item_type"]
         by_type.setdefault(t, []).append(item)
         if item.get("status") == "failed":
             errors_count += 1
+            problems.append({
+                "item_type": t,
+                "name": (item.get("tally_data") or {}).get("name") or item.get("tally_id"),
+                "reasons": list(item.get("validation_errors") or ([item["error_message"]] if item.get("error_message") else [])),
+            })
         # Every party whose GSTIN or PAN will not be imported, IN FULL and not
         # sliced to ten like `by_type`: the list is proportional to the answer
         # (the identifiers that are wrong) rather than to the export, and each
@@ -415,6 +477,8 @@ def get_migration_preview(firm_id: str, job_id: str) -> dict:
         "total": len(items),
         "by_type": {k: {"count": len(v), "items": v[:10]} for k, v in by_type.items()},
         "error_count": errors_count,
+        # What stops the import, by name. "3 items have errors, fix before importing" said nothing about which or why.
+        "problems": problems,
         "can_import": errors_count == 0,
         # NOT counted in error_count and deliberately not blocking: the party
         # is imported without the identifier, so there is nothing to fix before
@@ -423,51 +487,103 @@ def get_migration_preview(firm_id: str, job_id: str) -> dict:
     }
 
 
+#: `openings(db, client_id, financial_year, items)` -> ({item id: its outcome}, the sentences the run ends with). An outcome has `record_id`,
+#: `record_type` and `problem` (`services/tally_openings_service.Outcome`).
+ImportOpenings = Callable[[Any, "str | None", "str | None", list[dict]], "tuple[dict[str, Any], list[str]]"]
+
+
+def _mark_outcomes(sb: Any, firm_id: str, items: list[dict], outcomes: dict[str, Any], audit_log: list[dict]) -> tuple[int, list[str]]:
+    """Record on each item what became of it: (how many were brought in, why each of the others was not)."""
+    wrote, problems = 0, []
+    for item in items:
+        outcome = outcomes[item["id"]]
+        name = (item.get("tally_data") or {}).get("name") or item.get("tally_id")
+        if outcome.problem is not None:
+            sb.table("tally_migration_items").update({"status": "failed", "error_message": outcome.problem}).eq("id", item["id"]).eq("firm_id", firm_id).execute()
+            problems.append(f"{name}: {outcome.problem}")
+            audit_log.append({"item_id": item["id"], "status": "failed", "error": outcome.problem})
+            continue
+        sb.table("tally_migration_items").update({
+            "status": "imported", "created_record_id": outcome.record_id, "created_record_type": outcome.record_type,
+        }).eq("id", item["id"]).eq("firm_id", firm_id).execute()
+        wrote += 1
+        audit_log.append({"item_id": item["id"], "status": "imported", "record_id": outcome.record_id})
+    return wrote, problems
+
+
+def _mock_import(job_id: str, is_dry_run: bool) -> dict:
+    job = _MOCK_JOBS.get(job_id, {})
+    items = _MOCK_ITEMS.get(job_id, [])
+    total = len(items)
+    # The same WRITTEN_ITEM_TYPES rule as the real branch, so a dev run of
+    # a ledger-only job does not claim to have imported it either.
+    failed = sum(1 for i in items if i.get("status") == "failed")
+    not_written: dict[str, int] = {}
+    for i in items:
+        if i.get("status") != "failed" and i.get("item_type") not in WRITTEN_ITEM_TYPES:
+            t = i.get("item_type") or "item"
+            not_written[t] = not_written.get(t, 0) + 1
+    writable = total - failed - sum(not_written.values())
+    message = _not_written_sentence(not_written) if not_written else None
+    report = {
+        "total": total,
+        "imported": writable if not is_dry_run else 0,
+        "failed": failed,
+        "skipped": (total - failed) if is_dry_run else sum(not_written.values()),
+        "not_written": sum(not_written.values()),
+        "is_dry_run": is_dry_run,
+        "message": message,
+    }
+    job["status"] = "completed" if not is_dry_run else "previewing"
+    job["imported_items"] = report["imported"]
+    job["failed_items"] = failed
+    job["is_dry_run"] = is_dry_run
+    job["import_audit_log"] = _summary_entry(job["status"], message)
+    job["dry_run_report"] = report if is_dry_run else None
+    return report
+
+
+def _run_sentence(failed_now: int, first_failure: str | None, invalid: int, not_written: dict[str, int], said: list[str]) -> str | None:
+    # What the CA is told about this run, in words. The counts alone cannot
+    # say WHY, and "3 failed" with no reason sends somebody to the logs they
+    # cannot read. Each part is a different fact with a different remedy.
+    parts: list[str] = []
+    if failed_now:
+        parts.append(
+            f"{failed_now} item{'' if failed_now == 1 else 's'} could not be "
+            f"imported. The first — {first_failure}")
+    if invalid:
+        parts.append(
+            f"{invalid} item{'' if invalid == 1 else 's'} failed validation when "
+            "the export was parsed and "
+            f"{'was' if invalid == 1 else 'were'} not attempted.")
+    if not_written:
+        parts.append(_not_written_sentence(not_written))
+    parts.extend(said)
+    return " ".join(parts) or None
+
+
 def execute_import(
     firm_id: str,
     job_id: str,
     actor_id: str,
     is_dry_run: bool = True,
+    openings: "ImportOpenings | None" = None,
 ) -> dict:
     """
     Execute the import. If is_dry_run=True, validates but does not write.
     Returns import report.
+
+    `openings(db, client_id, financial_year, items)` brings in the parties' balances and unpaid bills once every party of the job exists, and answers
+    what became of each item. A live job that holds one and is given no way to write it is refused, never reported as done.
     """
     if _USE_MOCK:
-        job = _MOCK_JOBS.get(job_id, {})
-        items = _MOCK_ITEMS.get(job_id, [])
-        total = len(items)
-        # The same WRITTEN_ITEM_TYPES rule as the real branch, so a dev run of
-        # a ledger-only job does not claim to have imported it either.
-        failed = sum(1 for i in items if i.get("status") == "failed")
-        not_written: dict[str, int] = {}
-        for i in items:
-            if i.get("status") != "failed" and i.get("item_type") not in WRITTEN_ITEM_TYPES:
-                t = i.get("item_type") or "item"
-                not_written[t] = not_written.get(t, 0) + 1
-        writable = total - failed - sum(not_written.values())
-        message = _not_written_sentence(not_written) if not_written else None
-        report = {
-            "total": total,
-            "imported": writable if not is_dry_run else 0,
-            "failed": failed,
-            "skipped": (total - failed) if is_dry_run else sum(not_written.values()),
-            "not_written": sum(not_written.values()),
-            "is_dry_run": is_dry_run,
-            "message": message,
-        }
-        job["status"] = "completed" if not is_dry_run else "previewing"
-        job["imported_items"] = report["imported"]
-        job["failed_items"] = failed
-        job["is_dry_run"] = is_dry_run
-        job["import_audit_log"] = _summary_entry(job["status"], message)
-        job["dry_run_report"] = report if is_dry_run else None
-        return report
+        return _mock_import(job_id, is_dry_run)
 
     sb = _supabase()
     # Firm-scoped job fetch: gives the importer the job's target client_id
     # (customers/vendors need it) and doubles as the ownership check.
-    job_res = sb.table("tally_migration_jobs").select("id, client_id").eq(
+    job_res = sb.table("tally_migration_jobs").select("id, client_id, target_financial_year").eq(
         "id", job_id
     ).eq("firm_id", firm_id).execute().data
     if not job_res:
@@ -475,6 +591,7 @@ def execute_import(
     job_client_id = job_res[0].get("client_id")
 
     items = _all_items(sb, job_id, firm_id)
+    waiting: list[dict] = []        # what is written once every party exists
 
     from core.exceptions import document_failure_detail
 
@@ -530,6 +647,10 @@ def execute_import(
             imported += 1
             continue
 
+        if item["item_type"] in OPENING_ITEM_TYPES:
+            waiting.append(item)
+            continue
+
         try:
             created_id, created_type = _import_single_item(firm_id, job_client_id, item, sb)
             # created_record_type is what rollback_migration deletes from —
@@ -572,23 +693,18 @@ def execute_import(
             except Exception as e:  # progress is not the job — never fail on it
                 _logger.warning("Import progress update failed (job %s): %s", job_id, e)
 
-    # What the CA is told about this run, in words. The counts alone cannot
-    # say WHY, and "3 failed" with no reason sends somebody to the logs they
-    # cannot read. Each part is a different fact with a different remedy.
-    parts: list[str] = []
-    if failed_now:
-        parts.append(
-            f"{failed_now} item{'' if failed_now == 1 else 's'} could not be "
-            f"imported. The first — {first_failure}")
-    invalid = failed - failed_now
-    if invalid:
-        parts.append(
-            f"{invalid} item{'' if invalid == 1 else 's'} failed validation when "
-            "the export was parsed and "
-            f"{'was' if invalid == 1 else 'were'} not attempted.")
-    if not_written:
-        parts.append(_not_written_sentence(not_written))
-    message = " ".join(parts) or None
+    said: list[str] = []
+    if waiting:
+        if openings is None:
+            raise ValueError("This job holds opening balances or unpaid bills and was run without a way to write them.")
+        outcomes, said = openings(sb, job_client_id, job_res[0].get("target_financial_year"), waiting)
+        wrote, went_wrong = _mark_outcomes(sb, firm_id, waiting, outcomes, audit_log)
+        imported += wrote
+        failed += len(went_wrong)
+        failed_now += len(went_wrong)
+        first_failure = first_failure or (went_wrong[0] if went_wrong else None)
+
+    message = _run_sentence(failed_now, first_failure, failed - failed_now, not_written, said)
 
     if is_dry_run:
         final_status = "previewing"
@@ -626,7 +742,7 @@ def execute_import(
     }
 
 
-def run_import_detached(firm_id: str, job_id: str, actor_id: str) -> None:
+def run_import_detached(firm_id: str, job_id: str, actor_id: str, openings: "ImportOpenings | None" = None) -> None:
     """execute_import for a caller that is no longer waiting — the background
     entry point.
 
@@ -677,7 +793,7 @@ def run_import_detached(firm_id: str, job_id: str, actor_id: str) -> None:
     """
     try:
         execute_import(firm_id=firm_id, job_id=job_id, actor_id=actor_id,
-                       is_dry_run=False)
+                       is_dry_run=False, openings=openings)
     except Exception as e:
         _logger.exception("Detached import failed (job %s)", job_id)
         from core.exceptions import document_failure_detail
@@ -832,13 +948,17 @@ def _delete_parties(sb, firm_id: str, table: str, items: list[dict]) -> tuple[li
 
 
 def rollback_migration(firm_id: str, job_id: str, actor_id: str,
-                       recorded_against: Callable[[Any, str, list[str]], dict[str, list[str]]]) -> dict:
+                       recorded_against: Callable[[Any, str, list[str]], dict[str, list[str]]],
+                       take_back: Callable[[Any, "str | None", list[dict]], tuple[set[str], list[tuple[str, list[str]]]]] | None = None) -> dict:
     """Delete the records this import job created, except one that something has been recorded against since.
 
     ⚠️ EVERY KEY THAT POINTS AT A PARTY IS `ON DELETE CASCADE` (POST-A-942). This used to delete every party the job created and ask nothing, so a
     customer invoiced after the import took its invoices, receipts and notes with it while their journal entries stayed posted, and the screen
     promised that they were not touched. `recorded_against(db, table, ids)` says which parties have something, in words (the router binds it to
     the two lists a permanent delete asks); one it cannot answer for raises, and nothing is deleted.
+
+    The opening balances and unpaid bills the job brought in are taken back first (`take_back(db, client_id, items)`), or every party would be
+    kept for the very records this job gave it. A bill something was settled against since is kept, with its balance and its party.
 
     What is deleted goes back to `validated` with no record named, so a second rollback asks only about what is left and a later import can
     create it again; the job stays `completed`, with the sentence, until nothing of it is left."""
@@ -855,7 +975,7 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
     # job id could delete another firm's imported customers/vendors and flip
     # their job to rolled_back (R2.2 investigation finding — cross-tenant
     # destructive action; RLS is the backstop, this is the primary guard).
-    job = sb.table("tally_migration_jobs").select("id").eq("id", job_id).eq(
+    job = sb.table("tally_migration_jobs").select("id, client_id").eq("id", job_id).eq(
         "firm_id", firm_id
     ).execute().data
     if not job:
@@ -866,24 +986,38 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
     # leaving the remainder of a bad import in the books permanently.
     created = _all_items(
         sb, job_id, firm_id,
-        columns="id, tally_id, created_record_id, created_record_type", status="imported",
+        columns="id, item_type, tally_id, tally_data, created_record_id, created_record_type", status="imported",
     )
     by_table = {t: [i for i in created if i.get("created_record_type") == t and i.get("created_record_id")] for t in _ROLLBACK_TABLES}
-    # Asked of BOTH kinds before anything is deleted, so a table that cannot be read stops the whole rollback and not half of it.
-    against = {t: recorded_against(sb, t, [i["created_record_id"] for i in rows]) if rows else {} for t, rows in by_table.items()}
 
+    def ask() -> dict[str, dict[str, list[str]]]:
+        return {t: recorded_against(sb, t, [i["created_record_id"] for i in rows]) if rows else {} for t, rows in by_table.items()}
+
+    def give_back(items: list[dict]) -> None:
+        for at in range(0, len(items), _ROLLBACK_CHUNK):
+            sb.table("tally_migration_items").update({
+                "status": "validated", "created_record_id": None, "created_record_type": None,
+            }).eq("firm_id", firm_id).in_("id", [i["id"] for i in items[at:at + _ROLLBACK_CHUNK]]).execute()
+
+    # Asked of BOTH kinds before anything is changed, so a table that cannot be read stops the whole rollback and not half of it.
+    against = ask()
     deleted = 0
     kept: list[tuple[str, list[str]]] = []
+    opened = [i for i in created if i["item_type"] in OPENING_ITEM_TYPES and i.get("created_record_id")]
+    if opened:
+        if take_back is None:
+            raise ValueError("This import brought in opening balances or unpaid bills, and no way to take them back was given.")
+        undone, kept = take_back(sb, job[0].get("client_id"), opened)
+        give_back([i for i in opened if i["id"] in undone])
+        deleted = len(undone)
+        against = ask()             # the bills and balances just taken back no longer hold their party
     for table, rows in by_table.items():
         held = against[table]
         gone, refused = _delete_parties(sb, firm_id, table, [i for i in rows if str(i["created_record_id"]) not in held])
         deleted += len(gone)
         kept += [(i.get("tally_id") or "one without a name", held[str(i["created_record_id"])]) for i in rows if str(i["created_record_id"]) in held]
         kept += [(i.get("tally_id") or "one without a name", ["another record that names it"]) for i in refused]
-        for at in range(0, len(gone), _ROLLBACK_CHUNK):
-            sb.table("tally_migration_items").update({
-                "status": "validated", "created_record_id": None, "created_record_type": None,
-            }).eq("firm_id", firm_id).in_("id", [i["id"] for i in gone[at:at + _ROLLBACK_CHUNK]]).execute()
+        give_back(gone)
 
     now = datetime.now(timezone.utc).isoformat()
     if kept:

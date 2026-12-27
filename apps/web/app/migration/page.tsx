@@ -17,7 +17,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
 import {
-  ALL_IMPORT_TYPES, importTypeNote, migrationSubtitle, noClientOptionLabel,
+  ALL_IMPORT_TYPES, WRITTEN_IMPORT_TYPES, importTypeNote, kindInWords, migrationSubtitle, noClientOptionLabel,
 } from "@/lib/migration/writtenTypes";
 
 /**
@@ -148,6 +148,8 @@ interface MigrationPreview {
    *  parse-time count of every category the export happened to contain. */
   by_type?: Record<string, MigrationPreviewCount>;
   withheld_identifiers?: WithheldIdentifier[];
+  /** What stops the import, by name and with why. */
+  problems?: WithheldIdentifier[];
   [key: string]: unknown;
 }
 
@@ -185,7 +187,7 @@ export default function MigrationPage() {
   const [xmlContent, setXmlContent] = useState("");
   /** The file chosen, once it has been read, named beside the box so the person can see which one it was. */
   const [chosenFile, setChosenFile] = useState<string | null>(null);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>(["ledgers", "journals"]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([...WRITTEN_IMPORT_TYPES]);
   const [step, setStep] = useState<"create" | "parse" | "preview" | "import">("create");
   const [jobId, setJobId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -272,10 +274,10 @@ export default function MigrationPage() {
     const ok = await confirmDialog({
       title: `Roll back ${j.name}?`,
       message:
-        `This permanently deletes the customer and vendor records this import ` +
-        `created (${j.imported_items}). One that an invoice, a bill or anything ` +
-        `else has been recorded against since is kept, and you are told which. ` +
-        `It cannot be undone.`,
+        `This permanently deletes what this import created (${j.imported_items} ` +
+        `records): customers, vendors, their opening balances and unpaid bills. ` +
+        `One that anything has been recorded against since is kept, and you are ` +
+        `told which. It cannot be undone.`,
       confirmLabel: "Roll back import",
       danger: true,
     });
@@ -619,9 +621,9 @@ export default function MigrationPage() {
                 </div>
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">
-                    Client — needed to import customers or vendors
+                    Client — whose books these are
                   </label>
-                  <ClientLookup ariaLabel="Client — needed to import customers or vendors"
+                  <ClientLookup ariaLabel="Client — whose books these are"
                     clients={clients}
                     value={clientId}
                     onChange={setClientId}
@@ -636,7 +638,7 @@ export default function MigrationPage() {
                   {IMPORT_TYPES.map(t => (
                     <button key={t} onClick={() => toggleType(t)}
                       className={`text-3xs px-2 py-1 rounded-full border ${selectedTypes.includes(t) ? "bg-brand text-white border-brand" : "border-ps-border text-ps-label"}`}>
-                      {t}
+                      {kindInWords(t)}
                       {importTypeNote(t) && (
                         <span> · {importTypeNote(t)}</span>
                       )}
@@ -690,7 +692,7 @@ export default function MigrationPage() {
                   {Object.entries(previewByType).map(([k, v]) => (
                     <div key={k} className="bg-ps-bg rounded-lg p-3 text-center">
                       <p className="text-sm font-bold text-ps-ink">{v.count}</p>
-                      <p className="text-3xs text-ps-label capitalize">{k.replace(/_/g, " ")}</p>
+                      <p className="text-3xs text-ps-label capitalize">{kindInWords(k)}</p>
                     </div>
                   ))}
                 </div>
@@ -702,7 +704,7 @@ export default function MigrationPage() {
                 <div className="space-y-0.5">
                   {notImportedCategories.map(({ type, count }) => (
                     <p key={type} className="text-3xs text-ps-hint">
-                      {count} {type.replace(/_/g, " ")} found — not selected for import
+                      {count} {kindInWords(type)} found — not selected for import
                     </p>
                   ))}
                 </div>
@@ -711,9 +713,21 @@ export default function MigrationPage() {
                 <p key={i} role="status" className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg p-3">{note}</p>
               ))}
               {preview.error_count > 0 && (
-                <div className="flex items-center gap-2 bg-state-problem-surface p-3 rounded-lg">
-                  <XCircle size={14} className="text-state-problem" />
-                  <p className="text-xs text-state-problem">{preview.error_count} items have errors — fix before importing</p>
+                <div className="bg-state-problem-surface p-3 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <XCircle size={14} className="text-state-problem shrink-0" />
+                    <p className="text-xs text-state-problem">
+                      {preview.error_count === 1 ? "1 item has an error" : `${preview.error_count} items have errors`} — fix before importing
+                    </p>
+                  </div>
+                  <ul className="space-y-1.5 max-h-56 overflow-y-auto">
+                    {(preview.problems ?? []).map((p, i) => (
+                      <li key={i} className="text-3xs text-state-problem">
+                        <span className="font-medium">{p.name || "(unnamed)"}</span>
+                        {p.reasons.map((r, j) => <p key={j} className="pl-2">{r}</p>)}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
               {/* A customer or vendor whose GSTIN or PAN cannot be read is
@@ -860,7 +874,7 @@ export default function MigrationPage() {
           <EmptyState
             icon={<Database size={28} />}
             title="No migration jobs yet"
-            description="Bring a client's customer and vendor masters across from a Tally export. A preview shows what will be written before anything is."
+            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills. A preview shows what will be written before anything is."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Import"

@@ -989,21 +989,23 @@ def test_a_period_lock_or_a_role_check_is_not_an_ownership_check_in_the_tree():
         assert name in verified, f"{name} is an ownership check and stopped counting"
 
 
-def test_the_six_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
+def test_the_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
     """The tightening reddened nothing in the tree: each of the six measured chains is cleared by evidence that does not
     rest on a gate it could run without. Pinned so a change that takes that evidence away is seen here, with its name.
 
     One of the receipt's two journal calls, the one in the branch with no database, was cleared until 29-11-2026 by the
     portal-lock check, which is not an ownership check (POST-A-019, the last part). It is on the list now with the reason
     that holds: the route asks `assert_client_access` of the client before it hands the payload on, as the supplier
-    payment's twin does."""
+    payment's twin does.
+
+    The bulk customer create left the list on 27-12-2026 (POST-C-153): the one read behind its opening-balance posting that named no firm
+    now does, so the reader no longer treats that call as a query to be judged at all."""
     listed = {(k[0], k[1], k[2]) for k in allowlist()}
     by_key = {}
     for ch in scan()[0]:
         by_key.setdefault((ch.file, ch.function, ch.table), []).append(
             ch.scoped_by or ("listed" if (ch.file, ch.function, ch.table) in listed else ""))
     expected = {
-        ("routers/customers.py", "bulk_create_customers", "call:post_opening_balances"),
         ("routers/purchase_bills.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),
         ("services/receipt_service.py", "create_receipt_core", "call:journal_for_receipt"),
         ("services/stock_count_service.py", "post_session", "call:resolve_costing_policy"),

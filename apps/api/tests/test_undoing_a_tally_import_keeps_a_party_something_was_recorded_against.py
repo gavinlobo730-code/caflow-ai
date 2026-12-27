@@ -170,4 +170,4 @@ def test_a_party_the_database_will_not_delete_does_not_hold_back_the_others(monk
 def test_the_confirmation_no_longer_promises_what_was_never_true():
     import pathlib
     page = (pathlib.Path(__file__).resolve().parents[2] / "web/app/migration/page.tsx").read_text(encoding="utf-8")
-    assert "left pointing at nothing" not in page and "is kept, and you are told which" in page
+    assert "left pointing at nothing" not in page and "recorded against since is kept, and you are ` +" in page
