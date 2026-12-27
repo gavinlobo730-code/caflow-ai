@@ -90,7 +90,10 @@ export function closedAccountPath(reason: SignedOutReason): string {
   return `/auth/account-closed/?why=${encodeURIComponent(reason)}`;
 }
 
-/** Whether `pathname` is a page that must NOT be sent to the closed-account page again (the page itself, the sign-in). */
-export function isAlreadyOutside(pathname: string): boolean {
-  return /^\/(auth\/account-closed|login)(\/|$)/.test(pathname);
+/** Whether `pathname` is a page that must NOT be sent to the closed-account page: that page itself, the sign-in, and the two where a person whose
+ *  access to one practice has ended may be joining or starting another (POST-A-939). An invitation (`/join`) is always one. The wizard
+ *  (`/onboarding`) is one only where a sign-up was started in this browser, because an ordinary sign-in with no practice lands there too. The server
+ *  decides both: somebody who has not been removed from their practice is refused there, in words. */
+export function isAlreadyOutside(pathname: string, signupStarted = false): boolean {
+  return /^\/(auth\/account-closed|login|join)(\/|$)/.test(pathname) || (signupStarted && /^\/onboarding(\/|$)/.test(pathname));
 }

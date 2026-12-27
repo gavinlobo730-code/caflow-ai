@@ -107,6 +107,20 @@ def _invitation_columns(previous: dict, now: str) -> dict:
             "updated_at": now}
 
 
+#: Why migration 941's function changed nothing: the SQLSTATE it raises.
+SIGN_IN_IS_HELD, INVITATION_IS_SHUT = "SI001", "SI002"
+#: What ends a person's earlier sessions, on the row their sign-in is linked to.
+_SESSION_MARKS = ("sessions_revoked_at", "other_sessions_revoked_at", "other_sessions_kept_session_id")
+
+
+class SignInNotMoved(Exception):
+    """Mock mode's own refusal, with the database's code on it."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
 class UserRepository(BaseRepository[dict]):
     """A person REMOVED FROM THE TEAM (`deleted_at` set, POST-A-924) is on no list this returns and is found by no id, so nothing can be
     handed to them. `find_all(include_removed=True)` is for one purpose, NAMING who did something: an hour, a filing or an approval of theirs
@@ -188,10 +202,38 @@ class UserRepository(BaseRepository[dict]):
         if _USE_MOCK:
             return _without_token(next((u for u in MOCK_TEAM_MEMBERS
                                         if u.get("auth_user_id") == auth_user_id), None))
-        result = (_get_db().table("users").select("id, firm_id")
+        result = (_get_db().table("users").select("id, firm_id, deleted_at")
                   .eq("auth_user_id", auth_user_id).limit(1).execute())
         rows = result.data or []
         return rows[0] if rows else None
+
+    def move_a_removed_members_sign_in(self, auth_user_id: str, *, invite_id: Optional[str] = None, firm_id: Optional[str] = None) -> dict:
+        """Let the sign-in go from the row of somebody REMOVED from a team, and, given an invitation, link it to that row and use the invitation
+        up, in one database transaction (migration 941, POST-A-939). Answers the marks that ended their earlier sessions, which a caller that
+        makes the new row itself writes on it. Raises, with nothing changed, where the sign-in's owner was not removed (`SIGN_IN_IS_HELD`) or
+        the invitation is no longer open (`INVITATION_IS_SHUT`). The caller has the person's own verified sign-in."""
+        if (invite_id is None) != (firm_id is None):
+            raise ValueError("user_repo.move_a_removed_members_sign_in needs the invitation and its firm together")
+        if _USE_MOCK:
+            return self._mock_move(auth_user_id, invite_id, firm_id)
+        return _get_db().rpc("move_a_removed_members_sign_in", {"p_auth_user_id": auth_user_id, "p_invite_id": invite_id,
+                                                                "p_firm_id": firm_id}).execute().data or {}
+
+    def _mock_move(self, auth_user_id: str, invite_id: Optional[str], firm_id: Optional[str]) -> dict:
+        old = next((u for u in MOCK_TEAM_MEMBERS if u.get("auth_user_id") == auth_user_id), None)
+        if not old or not old.get("deleted_at"):
+            raise SignInNotMoved(SIGN_IN_IS_HELD)
+        invited = self._mock_row(invite_id, str(firm_id)) if invite_id else None
+        if invite_id and (not invited or invited.get("auth_user_id") or not invited.get("invite_token") or invited.get("is_active") is False
+                          or invited.get("deleted_at")):
+            raise SignInNotMoved(INVITATION_IS_SHUT)
+        marks = {k: old.get(k) for k in _SESSION_MARKS}
+        old.update({"auth_user_id": None, "former_auth_user_id": auth_user_id})
+        if invited:
+            invited.update({"auth_user_id": auth_user_id, "status": "active", "invite_token": None, "invite_expires_at": None, **marks})
+            if invited.get("former_auth_user_id") == auth_user_id:
+                invited["former_auth_user_id"] = None
+        return {"joined": invite_id, **marks}
 
     def invite_columns(self, id: str, *, firm_id: str) -> Optional[dict]:
         """A member's stored invitation (`invite_token`, a hash or the pre-POST-A-445 secret, and

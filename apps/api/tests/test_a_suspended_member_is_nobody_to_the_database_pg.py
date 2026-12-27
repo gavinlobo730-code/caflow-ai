@@ -446,6 +446,10 @@ USERS_READERS_THAT_DO_NOT_AUTHORISE = {
     # the caller, is executable by the service role alone (closed to every signed-in role), and decides nothing about what anyone
     # may do; the API asks the caller's permission and clients before it calls.
     "team_performance",
+    # Migration 941 (POST-A-939): moves the sign-in of somebody REMOVED from one practice to the practice they join. It reads `users` for the row the
+    # sign-in is on, refuses unless that person was removed, is executable by the service role alone (closed to every signed-in role), and decides
+    # nothing about what anyone may do; the route proves whose the sign-in is before it calls.
+    "move_a_removed_members_sign_in",
 }
 
 _READS_USERS = r"(from|join)[[:space:]]+(public\.)?users([^a-z_]|$)"

@@ -18,9 +18,10 @@ from models.client import EntityType
 from models.common import api_response
 from core.supabase_client import get_service_supabase
 from core.db_provider import privileged_for
-from core.auth import get_jwt_user
+from core.auth import _user_lookup_cache, get_jwt_user
 from core.auth import mfa_guard
 from core.permissions import rbac
+from repositories.user_repository import user_repo
 
 router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
 _logger = logging.getLogger("caflow.onboarding")
@@ -81,8 +82,8 @@ def create_firm(
     db = get_service_supabase()
 
     # Prevent duplicate firm creation for same auth user
-    existing_user = db.table("users").select("id, firm_id").eq("auth_user_id", auth_user_id).execute()
-    if existing_user.data:
+    existing_user = db.table("users").select("id, firm_id, deleted_at").eq("auth_user_id", auth_user_id).execute()
+    if existing_user.data and not existing_user.data[0].get("deleted_at"):
         raise HTTPException(status_code=409, detail="This user already belongs to a firm")
 
     # Prevent duplicate PAN (only when a PAN was supplied)
@@ -105,6 +106,10 @@ def create_firm(
 
     firm_id = firm["id"]
 
+    # Somebody REMOVED from another practice's team may start their own with the sign-in they have (POST-A-939): it leaves that practice's row,
+    # which keeps their name, and the marks that ended their earlier sessions go with it.
+    ended = user_repo.move_a_removed_members_sign_in(auth_user_id) if existing_user.data else {}
+
     # Create Partner user record linking auth user to this firm
     db.table("users").insert({
         "firm_id": firm_id,
@@ -112,7 +117,9 @@ def create_firm(
         "full_name": body.partner_name,
         "email": str(body.firm_email),
         "role": "Partner",
+        "sessions_revoked_at": ended.get("sessions_revoked_at"),
     }).execute()
+    _user_lookup_cache.pop(auth_user_id, None)
 
     # Batch 3.1: seed the firm-wide master Chart of Accounts (Migration-057
     # architecture; seeded with a NULL client column) so posting can always resolve its accounts.

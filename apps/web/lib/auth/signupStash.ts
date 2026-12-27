@@ -59,3 +59,8 @@ export function clearSignupStash(storage: StashStorage | null): void {
 export function newFirmSignupStarted(stash: SignupStash): boolean {
   return !!(stash.firmName || stash.fullName || stash.email);
 }
+
+/** Whether a new-firm sign-up was started in THIS browser. False where its storage cannot be read. */
+export function signupStartedHere(): boolean {
+  try { return newFirmSignupStarted(readSignupStash(window.localStorage)); } catch { return false; }
+}

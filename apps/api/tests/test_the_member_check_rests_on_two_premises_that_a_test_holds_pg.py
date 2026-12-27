@@ -182,7 +182,10 @@ def test_the_probe_sees_a_write_that_moves_a_member_and_one_it_cannot_read():
 
 
 def test_no_migration_updates_the_firm_of_a_member():
-    pattern = re.compile(r"UPDATE\s+(?:public\.)?users\s+SET\b[^;]*\bfirm_id\b", re.IGNORECASE | re.DOTALL)
+    # What is SET, up to the WHERE: a statement that names the firm to find the row (941 finds an invitation by it) moves nobody.
+    pattern = re.compile(r"UPDATE\s+(?:public\.)?users\s+SET\b(?:(?!\bWHERE\b)[^;])*\bfirm_id\s*=", re.IGNORECASE | re.DOTALL)
+    assert pattern.search("UPDATE public.users SET role = 'x',\n firm_id = v_firm WHERE id = v_id")
+    assert not pattern.search("UPDATE users SET auth_user_id = NULL WHERE id = v_id AND firm_id = v_firm")
     hits = [p.name for p in sorted((API / "migrations").glob("*.sql")) if pattern.search(p.read_text(encoding="utf-8"))]
     assert not hits, f"a migration updates users.firm_id: {hits}"
 

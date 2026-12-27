@@ -80,3 +80,17 @@ test("after joining, the membership is read again before the dashboard", () => {
   // before the dashboard opens.
   assert.match(JOIN, /async function goToDashboard\(\) \{\s*(?:onboardingProgress\.clear\(\);\s*)?await refreshUserContext\(\);\s*router\.replace\("\/"\);/);
 });
+
+// Somebody who has left another practice is signed out by every page that asks the server anything, so "sign in first and open the link again" never let
+// them join (POST-A-939). They type the password they have on this page, and the link still signs nobody in as an account that exists.
+test("an address that already has a sign-in is asked for its password here, and the link opens none for it", () => {
+  const press = JOIN.slice(JOIN.indexOf("async function joinSignedOut"), JOIN.indexOf("export default function JoinPage"));
+  assert.match(press, /HAS_A_SIGN_IN\.test\(/);
+  assert.match(press, /kind: "existing_sign_in", invitedAs: res\.data\.email/);
+  const own = JOIN.slice(JOIN.indexOf("function signInAndJoin"), JOIN.indexOf("async function savePassword"));
+  assert.match(own, /await signIn\(address, ownPassword\)/);
+  assert.ok(own.indexOf("await signIn(") < own.indexOf("await accept(token)"), "the invitation is accepted only after they have signed in");
+  assert.doesNotMatch(own, /verifyOtp|openSignIn/);
+  const refusal = fs.readFileSync(path.join(WEB, "..", "api", "services", "staff_invite_service.py"), "utf8");
+  assert.match(refusal, /EXISTING_ACCOUNT = \(f"This email address already has a \{PRODUCT_NAME\} sign-in\. /, "the page knows this answer by its words");
+});
