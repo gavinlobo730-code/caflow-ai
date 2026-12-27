@@ -990,3 +990,8 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   the code by which each writes its file.
 - `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
   bulk and for changing the vehicle.
+
+**Added on 27-12-2026 (IST)**, downloaded by the owner from incometaxindia.gov.in; `income-tax/SHA256SUMS-2026-12-27.txt` records the original PDF.
+- `income-tax/cbdt-circular-24-2022-salary-tds.txt` (07-12-2022): tax from salaries for 2022-23, with nine worked examples in Annexure I, all in the old regime.
+  The old regime's slabs, rebate and cess have not changed since, so the examples check every year the product holds. Two slips of its own: Example 4 adds
+  Rs 3,50,000, 2,00,000 and 1,40,000 to Rs 7,40,000, and Example 9 takes Rs 34,800 as two thirds of Rs 6,000.
