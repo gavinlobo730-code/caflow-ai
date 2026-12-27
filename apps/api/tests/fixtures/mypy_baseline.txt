@@ -11,7 +11,6 @@ core/db_paging.py | no-redef | 1
 core/exceptions.py | misc | 1
 core/observability.py | arg-type | 34
 core/permissions.py | arg-type | 1
-core/permissions.py | dict-item | 122
 core/request_context.py | attr-defined | 2
 core/schema_guard.py | has-type | 8
 core/supabase_client.py | method-assign | 1

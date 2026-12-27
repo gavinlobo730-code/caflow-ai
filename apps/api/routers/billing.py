@@ -395,11 +395,15 @@ class TimeInvoiceIn(BaseModel):
     entry_ids: list[str]
     #: How the time is shown on the invoice: "single", "by_task", "by_person" or "by_entry".
     group_by: str = "by_task"
+    #: How much less than the time is worth the invoice asks for, in whole paise (POST-B-325). None or 0 is the time as it is worth.
+    write_down_paise: Optional[int] = None
 
 
 class TimeInvoiceCreateIn(TimeInvoiceIn):
     #: One of the practice's OWN services (`GET /api/billing/service-options`), which every line of the draft names.
     service_id: str
+    #: Why the time is written down. Asked for when it is; kept in the practice and never printed.
+    write_down_reason: Optional[str] = None
     #: The rate of GST on the practice's fee, as a percentage. Stated by the Partner on the request, as it is stated on a
     #: billing schedule: this route holds no default for a statutory rate. The draft can still be edited before it is issued.
     gst_rate_percent: float
@@ -434,7 +438,8 @@ def unbilled_time_entries(client_id: str = Query(...), current_user: dict = Depe
 def preview_time_invoice(body: TimeInvoiceIn, current_user: dict = Depends(rbac("billing", "read"))):
     """The lines a draft would carry for the chosen entries, and what they add up to before tax. Writes nothing."""
     assert_client_access(current_user, body.client_id)
-    return api_response(True, time_billing_service.preview(current_user["firm_id"], body.client_id, body.entry_ids, body.group_by))
+    return api_response(True, time_billing_service.preview(current_user["firm_id"], body.client_id, body.entry_ids, body.group_by,
+                                                          write_down_paise=body.write_down_paise))
 
 
 @router.post("/time-invoices")
@@ -444,7 +449,7 @@ def create_time_invoice(body: TimeInvoiceCreateIn, current_user: dict = Depends(
     assert_client_access(current_user, body.client_id)
     return api_response(True, time_billing_service.create_draft(
         current_user["firm_id"], body.client_id, body.entry_ids, body.group_by, body.service_id, body.gst_rate_percent,
-        current_user, sac_code=body.sac_code))
+        current_user, sac_code=body.sac_code, write_down_paise=body.write_down_paise, write_down_reason=body.write_down_reason))
 
 
 @router.get("/staff-cost-rates")

@@ -80,6 +80,7 @@ PAIR_WORDS: dict[tuple[str, str], str] = {
     ("payroll", "enable"): "Switch payroll on for a client",
     ("payroll", "finalize"): "Finalise a payroll run",
     ("time_entry", "report"): "See the time reports",
+    ("time_entry", "approve"): "Approve a week of time",
 }
 
 #: A Partner's by the ROLE, so no tick opens them (the owner's decision of 21-11-2026: My practice is a Partner's alone; guardrail G1).

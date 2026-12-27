@@ -2,7 +2,8 @@
 
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { readRateInput } from "@/lib/time/rateInput";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Play, Square, Plus, Trash2, Clock, AlertCircle,
   Loader2, X, IndianRupee, Download,
@@ -33,6 +34,8 @@ import { EngagementPicker } from "@/components/time/EngagementPicker";
 import { UnbilledWorkPanel } from "@/components/time/UnbilledWorkPanel";
 import { BillingRatesPanel } from "@/components/time/BillingRatesPanel";
 import { EngagementBudgetsPanel } from "@/components/time/EngagementBudgetsPanel";
+import { MyWeekPanel } from "@/components/time/MyWeekPanel";
+import { TeamWeeksPanel } from "@/components/time/TeamWeeksPanel";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
@@ -43,9 +46,18 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
-type Tab = "mine" | "unbilled" | "rates";
+type Tab = "mine" | "week" | "team" | "unbilled" | "rates";
 
+// useSearchParams() is read inside a Suspense boundary or the static build refuses the page.
 export default function TimeTrackingPage() {
+  return (
+    <Suspense fallback={<SectionPlaceholder label="Loading your time" />}>
+      <TimeTrackingScreen />
+    </Suspense>
+  );
+}
+
+function TimeTrackingScreen() {
   const mayDeleteTime = usePermissions().can("time_entry", "delete");
   const { can } = usePermissions();
   // The unbilled-work total and the billing rates are fee economics: Partner-only
@@ -53,7 +65,16 @@ export default function TimeTrackingPage() {
   // to somebody the server will answer. The server is what refuses; this is courtesy.
   const canSeeBilling = can("billing", "read");
   const canEditRates = can("billing", "write");
-  const [tab, setTab] = useState<Tab>("mine");
+  const canApproveTime = can("time_entry", "approve");
+  const TABS = ([["mine", "Time", true], ["week", "My week", true], ["team", "Approve weeks", canApproveTime], ["unbilled", "Unbilled work", canSeeBilling],
+    ["rates", "Billing rates", canSeeBilling]] as [Tab, string, boolean][]).filter(([, , offered]) => offered);
+  const [chosen, setTab] = useState<Tab>("mine");
+  // A tab this person is not offered is never drawn, whatever the address asks for.
+  const tab = TABS.some(([id]) => id === chosen) ? chosen : "mine";
+  // A notice opens this screen at a tab and a week (`?tab=week&week=2026-12-21`), also while it is already open.
+  const asked = useSearchParams();
+  const askedTab = asked.get("tab"), askedWeek = asked.get("week");
+  useEffect(() => { if (askedTab) setTab(askedTab as Tab); }, [askedTab, askedWeek]);
   const [rateNotice, setRateNotice] = useState<string | null>(null);
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   // The list is a WINDOW over the entries (the latest N); the server says
@@ -329,29 +350,29 @@ export default function TimeTrackingPage() {
         </div>
       )}
 
-      {canSeeBilling && (
-        <div role="tablist" className="flex gap-1 border-b ps-tabs">
-          {([["mine", "Time"], ["unbilled", "Unbilled work"], ["rates", "Billing rates"]] as [Tab, string][]).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-                tab === id ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div role="tablist" className="flex gap-1 border-b ps-tabs">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
+              tab === id ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
+      {tab === "week" && <MyWeekPanel week={askedWeek} onChanged={() => { void loadEntries(); }} />}
+      {tab === "team" && <TeamWeeksPanel clients={clients} week={askedWeek} />}
       {canSeeBilling && tab === "unbilled" && <UnbilledWorkPanel clients={clients} canEdit={canEditRates} />}
       {canSeeBilling && tab === "rates" && <BillingRatesPanel clients={clients} canEdit={canEditRates} />}
       {canSeeBilling && tab === "rates" && <EngagementBudgetsPanel clients={clients} canEdit={canEditRates} />}
 
-      {(tab === "mine" || !canSeeBilling) && (<>
+      {tab === "mine" && (<>
       {/* Live Timer */}
       {isRunning && runningEntry && (
         <Card className="border-state-ready-border bg-state-ready-surface">

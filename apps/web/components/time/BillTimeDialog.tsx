@@ -17,6 +17,9 @@
  * NO RATE OF GST IS ASSUMED. The box starts from the rate recorded against the chosen service in the practice's own
  * catalogue, when one is; otherwise it starts empty, and the draft cannot be made until a rate is typed.
  *
+ * A WRITE-DOWN (POST-B-325) is what the Partner asks for less than the time is worth. It is typed here, previewed by the server with the lines, and carried by
+ * the draft as its own discount; the reason is asked for with it, kept in the practice and never printed.
+ *
  * NOR IS A SERVICE CODE (POST-A-606). The SAC the lines carry is chosen from the server's list (`/api/billing/sac-options`) and
  * starts as "Choose a code"; the draft cannot be made until one is chosen.
  */
@@ -36,7 +39,7 @@ import { readSacOptions, type SacOptions } from "@/lib/billing/practiceSac";
 import { gstRateToPercent } from "@/lib/invoices/gst";
 import {
   GROUPINGS, GROUPING_LABELS, billableIds, gstPercentTyped, readMade, readPreview, readServices, readUnbilledEntries,
-  type Grouping, type PracticeService, type TimeInvoiceMade, type TimeInvoicePreview, type UnbilledEntries,
+  type Grouping, type PracticeService, type TimeInvoiceMade, writeDownTyped, type TimeInvoicePreview, type UnbilledEntries,
 } from "@/lib/billing/timeInvoice";
 
 export default function BillTimeDialog({ clientId, clientName, onClose, onBilled }: {
@@ -57,6 +60,8 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
   const [sac, setSac] = useState<SacOptions | null>(null);
   const [sacUnread, setSacUnread] = useState(false);
   const [sacCode, setSacCode] = useState("");
+  const [writeDown, setWriteDown] = useState("");
+  const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<{ forKey: string; lines: TimeInvoicePreview } | null>(null);
   const [previewProblem, setPreviewProblem] = useState<string | null>(null);
   // Two flags, because they hold different things: while the DRAFT is being made the dialog cannot be closed (a person who
@@ -65,7 +70,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [made, setMade] = useState<TimeInvoiceMade | null>(null);
-  const groupingId = useId(), serviceBoxId = useId(), gstId = useId(), sacId = useId();
+  const groupingId = useId(), serviceBoxId = useId(), gstId = useId(), sacId = useId(), writeDownId = useId(), reasonId = useId();
 
   useEffect(() => {
     let live = true;
@@ -103,15 +108,18 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
 
   const entries = useMemo(() => work?.entries ?? [], [work]);
   const ids = useMemo(() => entries.filter((e) => ticked.has(e.id)).map((e) => e.id), [entries, ticked]);
-  // What a preview is OF: the ticks and the layout. A preview of anything else is not shown.
-  const key = `${grouping}|${ids.join(",")}`;
+  // Nothing typed is no write-down; something that is not an amount is said and never sent as nothing.
+  const typedWriteDown = writeDownTyped(writeDown);
+  const less = typedWriteDown ?? 0;
+  // What a preview is OF: the ticks, the layout and the write-down. A preview of anything else is not shown.
+  const key = `${grouping}|${less}|${ids.join(",")}`;
   const shown = preview && preview.forKey === key ? preview.lines : null;
 
   const readPreviewNow = useCallback(async () => {
     if (ids.length === 0) return;
     setPreviewing(true); setPreviewProblem(null);
     try {
-      const res = await api.billing.previewTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping });
+      const res = await api.billing.previewTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping, write_down_paise: less || null });
       const lines = res.success ? readPreview(res.data) : null;
       if (!lines) throw new Error(res.error ?? "The lines could not be worked out.");
       setPreview({ forKey: key, lines });
@@ -121,22 +129,24 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
     } finally {
       setPreviewing(false);
     }
-  }, [clientId, grouping, ids, key]);
+  }, [clientId, grouping, ids, key, less]);
 
   // The preview follows the ticks and the layout, a moment after the last change.
   useEffect(() => {
-    if (!work || ids.length === 0 || made) return;
+    if (!work || ids.length === 0 || made || typedWriteDown === null) return;
     const timer = setTimeout(() => { void readPreviewNow(); }, 350);
     return () => clearTimeout(timer);
-  }, [work, ids.length, key, made, readPreviewNow]);
+  }, [work, ids.length, key, made, readPreviewNow, typedWriteDown]);
 
   const rate = gstPercentTyped(gst);
+  const readyToMake = typedWriteDown !== null && (less === 0 || reason.trim() !== "");
 
   async function create() {
-    if (creating || ids.length === 0 || !serviceId || !sacCode || rate === null) return;
+    if (creating || ids.length === 0 || !serviceId || !sacCode || rate === null || !readyToMake) return;
     setCreating(true); setProblem(null);
     try {
-      const res = await api.billing.createTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping, service_id: serviceId, gst_rate_percent: rate, sac_code: sacCode });
+      const res = await api.billing.createTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping, service_id: serviceId, gst_rate_percent: rate, sac_code: sacCode,
+        write_down_paise: less || null, write_down_reason: less ? reason.trim() : null });
       const done = res.success ? readMade(res.data) : null;
       if (!done) throw new Error(res.error ?? "The draft invoice could not be made.");
       setMade(done);
@@ -161,7 +171,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
       ) : (
         <>
           <Button variant="outline" onClick={onClose} disabled={creating}>Cancel</Button>
-          <Button onClick={create} disabled={creating || previewing || !work || ids.length === 0 || !serviceId || !sacCode || rate === null || !shown}>
+          <Button onClick={create} disabled={creating || previewing || !work || ids.length === 0 || !serviceId || !sacCode || rate === null || !readyToMake || !shown}>
             {creating ? "Making the draft…" : "Make the draft invoice"}
           </Button>
         </>
@@ -251,7 +261,26 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                 )}
                 <p className="text-2xs text-ps-hint mt-1">For the kind of service this time was; the product does not choose it.</p>
               </div>
+              <div>
+                <label htmlFor={writeDownId} className="block text-xs font-medium text-ps-label mb-1">Write down by (₹, optional)</label>
+                <input id={writeDownId} inputMode="decimal" value={writeDown} onChange={(e) => setWriteDown(e.target.value)}
+                  aria-invalid={typedWriteDown === null} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                {typedWriteDown === null
+                  ? <p className="text-2xs text-state-problem mt-1">Enter the amount in rupees, or leave the box empty.</p>
+                  : <p className="text-2xs text-ps-hint mt-1">How much less than the time is worth you are asking for. The invoice shows it as a discount.</p>}
+              </div>
+              <div>
+                <label htmlFor={reasonId} className="block text-xs font-medium text-ps-label mb-1">Why it is written down</label>
+                <input id={reasonId} value={reason} maxLength={500} disabled={less === 0} onChange={(e) => setReason(e.target.value)}
+                  className="w-full border rounded-lg px-2 py-1.5 text-sm disabled:bg-ps-bg" />
+                <p className="text-2xs text-ps-hint mt-1">Kept in your practice. It is not printed on the invoice.</p>
+              </div>
             </div>
+            {work.writtenDown && work.writtenDown.totalPaise > 0 && (
+              <p className="text-xs text-ps-body" data-written-down>
+                Written down for this client so far: {formatPaise(work.writtenDown.totalPaise)} on {work.writtenDown.invoices.length} invoice{work.writtenDown.invoices.length === 1 ? "" : "s"}.
+              </p>
+            )}
 
             <div data-bill-time-preview>
               <p className="text-xs font-semibold text-ps-ink mb-2">The draft&apos;s lines</p>
@@ -269,9 +298,15 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                       <span className="w-28 text-right whitespace-nowrap">{formatPaise(line.valuePaise)}</span>
                     </div>
                   ))}
+                  {shown.writtenDownPaise > 0 && (
+                    <div className="flex items-center gap-3 px-3 py-2 text-sm">
+                      <span className="flex-1">Less, written down</span>
+                      <span className="w-28 text-right whitespace-nowrap" data-bill-time-less>{formatPaise(shown.writtenDownPaise)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-3 px-3 py-2 text-sm font-semibold">
                     <span className="flex-1">Before GST, for {formatDuration(shown.minutes)}</span>
-                    <span className="w-28 text-right whitespace-nowrap" data-bill-time-total>{formatPaise(shown.valuePaise)}</span>
+                    <span className="w-28 text-right whitespace-nowrap" data-bill-time-total>{formatPaise(shown.toBillPaise)}</span>
                   </div>
                 </div>
               )}

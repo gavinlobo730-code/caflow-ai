@@ -8537,6 +8537,15 @@ export const api = {
   invoices: {
     downloadPdf: (id: string) => downloadFile(`/api/invoices/${id}/pdf`, `invoice-${id}.pdf`),
   },
+  /** Weeks of time (POST-B-325): the caller's own, and the team's for whoever may approve time. Read through `lib/time/timesheets`. */
+  timesheets: {
+    mine: (week: string | null) => request<ApiResp<unknown>>(`/api/timesheets/mine${week ? `?week=${encodeURIComponent(week)}` : ""}`),
+    submitMine: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/submit", { method: "POST", body: JSON.stringify({ week_start: weekStart }) }),
+    takeMineBack: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/take-back", { method: "POST", body: JSON.stringify({ week_start: weekStart }) }),
+    team: (week: string | null) => request<ApiResp<unknown>>(`/api/timesheets/team${week ? `?week=${encodeURIComponent(week)}` : ""}`),
+    decide: (body: { user_id: string; week_start: string; decision: "approve" | "return"; note: string | null; submitted_at: string | null }) =>
+      request<ApiResp<unknown>>("/api/timesheets/team/decide", { method: "POST", body: JSON.stringify(body) }),
+  },
   timeEntries: {
     exportEntries: (params: { fmt: "csv" | "xlsx"; user_id?: string; client_id?: string; date_from?: string; date_to?: string }) => {
       const q = new URLSearchParams(
@@ -9192,11 +9201,11 @@ export const api = {
     unbilledEntries: (clientId: string) =>
       request<ApiResp<unknown>>(`/api/billing/unbilled-work/entries?client_id=${encodeURIComponent(clientId)}`),
     /** The lines a draft would carry for the chosen entries. Writes nothing. */
-    previewTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string }) =>
+    previewTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; write_down_paise: number | null }) =>
       request<ApiResp<unknown>>("/api/billing/time-invoices/preview", { method: "POST", body: JSON.stringify(body) }),
     /** Make ONE draft sales invoice in the practice's own books for the chosen entries and mark them billed by it. The
      *  rate of GST, the practice's service and the service code are stated here; the server holds no default for any of them. */
-    createTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; service_id: string; gst_rate_percent: number; sac_code: string }) =>
+    createTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; service_id: string; gst_rate_percent: number; sac_code: string; write_down_paise: number | null; write_down_reason: string | null }) =>
       request<ApiResp<unknown>>("/api/billing/time-invoices", { method: "POST", body: JSON.stringify(body) }),
     // What an hour of each PERSON bills at (practice_management-11) — not
     // `cost_rate_paise`, which is what the hour costs the firm. null clears it.

@@ -161,7 +161,7 @@ def test_the_preview_is_the_drafts_lines_and_writes_nothing(world):
     out = tb.preview(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_task")
     assert out == {"lines": [{"description": "GST returns: 1 h", "minutes": 60, "value_paise": 150000},
                              {"description": "Books review: 57 min", "minutes": 57, "value_paise": 136666}],
-                   "entries": 3, "minutes": 117, "value_paise": 286666}
+                   "entries": 3, "minutes": 117, "value_paise": 286666, "written_down_paise": 0, "to_bill_paise": 286666}
     assert world["made"] == [] and all(v is None or v == "inv-old" for v in _billed(world).values())
 
 
@@ -343,3 +343,61 @@ def test_the_earlier_route_that_billed_time_on_the_fee_tables_is_gone_with_the_m
     # The whole earlier invoice-generation service went on 3-12-2026 (POST-B-193), not only its time path.
     assert importlib.util.find_spec("services.invoice_generation_service") is None
     assert not hasattr(bs, "mark_time_entries_billed")
+
+
+# ── a write-down (POST-B-325) ────────────────────────────────────────────────
+
+def _down(world, amount, reason="Fixed fee agreed with the client", **over):
+    return tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_task", "svc-fees", 18, PARTNER, sac_code=SAC,
+                           write_down_paise=amount, write_down_reason=reason, **over)
+
+
+def test_a_write_down_is_the_invoices_own_discount_and_its_reason_stays_in_the_practice(world):
+    out = _down(world, 86666)
+    made = world["made"][0]
+    assert (out["value_paise"], out["written_down_paise"], out["to_bill_paise"]) == (286666, 86666, 200000)
+    assert made.discount_paise == 86666 and sum(line.rate_paise for line in made.lines) == 286666, "the lines still say what the time is worth"
+    assert "Fixed fee" not in (made.notes or "") + " ".join(line.description or "" for line in made.lines), "the reason would be printed"
+    kept = world["db"].rows("time_write_downs")
+    assert [(k["client_id"], k["invoice_id"], k["worth_paise"], k["reason"], k["created_by"]) for k in kept] == [
+        (CLIENT, out["invoice_id"], 286666, "Fixed fee agreed with the client", "u-p")]
+
+
+def test_an_ordinary_time_invoice_has_no_discount_and_no_record_of_one(world):
+    tb.create_draft(FIRM, CLIENT, ["e-1"], "single", "svc-fees", 18, PARTNER, sac_code=SAC)
+    assert world["made"][0].discount_paise is None and world["db"].rows("time_write_downs") == []
+
+
+@pytest.mark.parametrize("amount, reason, says", [
+    (286666, "why", "has to be less than that"), (300000, "why", "has to be less than that"), (-1, "why", "taken off"), (1000, "  ", "Say why"), (1000, "x" * 501, "500"),
+])
+def test_a_write_down_leaves_something_to_bill_and_says_why(world, amount, reason, says):
+    with pytest.raises(HTTPException) as e:
+        _down(world, amount, reason)
+    assert e.value.status_code == 422 and says in e.value.detail
+    assert world["made"] == [] and _billed(world)["e-1"] is None and world["linked"] == [], "something was written before the refusal"
+
+
+def test_the_preview_shows_what_is_left_to_bill_and_asks_for_no_reason_yet(world):
+    out = tb.preview(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_task", write_down_paise=86666)
+    assert (out["value_paise"], out["written_down_paise"], out["to_bill_paise"]) == (286666, 86666, 200000)
+
+
+def test_a_draft_whose_reason_could_not_be_kept_does_not_stand(world, monkeypatch):
+    table = world["db"].table
+    monkeypatch.setattr(world["db"], "table", lambda name: (_ for _ in ()).throw(RuntimeError("down")) if name == "time_write_downs" else table(name))
+    with pytest.raises(RuntimeError):
+        _down(world, 1000)
+    assert [i for i in world["db"].rows("client_sales_invoices") if i.get("status") == "draft"] == []
+
+
+def test_what_was_given_up_is_read_from_the_invoice_and_a_cancelled_one_gives_up_nothing(world):
+    first = _down(world, 86666)["invoice_id"]
+    invoice = next(i for i in world["db"].rows("client_sales_invoices") if i["id"] == first)
+    # A Partner changed the draft's discount before issuing it: the invoice is what counts.
+    invoice.update(discount_paise=50000, status="issued", invoice_no="P/1")
+    seen = tb.unbilled_entries(FIRM, CLIENT)["written_down"]
+    assert seen["total_paise"] == 50000 and [(i["invoice_no"], i["worth_paise"], i["reason"]) for i in seen["invoices"]] == [("P/1", 286666, "Fixed fee agreed with the client")]
+    invoice["status"] = "cancelled"
+    assert tb.written_down(FIRM, CLIENT) == {"total_paise": 0, "invoices": []}
+    assert tb.written_down(FIRM, OTHER) == {"total_paise": 0, "invoices": []}

@@ -99,3 +99,60 @@ def test_an_entry_whose_minutes_cannot_be_read_is_counted_and_said_never_read_as
     assert out["used_minutes"] == 120
     assert out["unreadable_minutes_entries"] == 1
     assert "at least this and may be more" in out["sentence"]
+
+
+# ── the bell (POST-B-325, 27-12-2026) ────────────────────────────────────────
+@pytest.fixture
+def ringing(monkeypatch):
+    from tests.e2e_harness import FakeDB
+    from services import engagement_budget_service as svc
+    db = FakeDB()
+    db.seed("fee_engagements", {"id": "E1", "firm_id": "F1", "client_id": "C1", "service_type": "tax_audit", "budget_minutes": 600, "budget_fee_paise": None, "budget_alert_percent": 80})
+    db.seed("fee_engagements", {"id": "E2", "firm_id": "F1", "client_id": "C1", "service_type": "gst", "budget_minutes": None, "budget_fee_paise": None, "budget_alert_percent": None})
+    db.seed("clients", {"id": "C1", "firm_id": "F1", "client_name": "Demo Fabrication Works"})
+    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(svc.user_repo, "find_all", lambda firm_id=None, role=None: [{"id": "P1", "role": "Partner"}, {"id": "P2", "role": "Partner", "is_active": False}])
+    rung: list = []
+    monkeypatch.setattr(svc.notifications_repo, "create", lambda data, db=None: rung.append(data))
+
+    def logs(entry_id, minutes, before=None, engagement="E1"):
+        row = {"id": entry_id, "firm_id": "F1", "client_id": "C1", "engagement_id": engagement, "duration_minutes": minutes, "billable_rate_paise": 150000}
+        old = next((r for r in db.rows("time_entries") if r["id"] == entry_id), None)
+        was = dict(old) if old else before
+        if old:
+            old.update(row)
+        else:
+            db.seed("time_entries", row)
+        return svc.tell_when_a_budget_is_reached("F1", was, row)
+    return type("R", (), {"logs": staticmethod(logs), "rung": rung, "svc": svc, "monkeypatch": monkeypatch})
+
+
+def test_a_bell_rings_once_at_the_level_and_once_past_the_budget(ringing):
+    assert [ringing.logs("a", 400), ringing.logs("b", 100), ringing.logs("c", 50), ringing.logs("d", 60), ringing.logs("e", 30)] == [0, 1, 0, 1, 0]
+    assert [(n["user_id"], n["type"], n["severity"], n["title"]) for n in ringing.rung] == [
+        ("P1", "engagement_budget", "medium", "Demo Fabrication Works: budget level reached"), ("P1", "engagement_budget", "high", "Demo Fabrication Works: over budget")]
+    assert ringing.rung[0]["body"] == "Tax audit. At or past 80% of the budget. Used: 83% of its hours."
+
+
+def test_a_timer_that_stops_and_an_entry_made_longer_count_for_what_they_add(ringing):
+    ringing.logs("a", 400)
+    # A timer is recorded with no minutes when it starts and is given them when it stops.
+    assert ringing.logs("b", None) == 0
+    assert ringing.logs("b", 90) == 1
+    assert ringing.logs("b", 95) == 0, "it was already past the level"
+    assert ringing.logs("b", 210) == 1, "made longer, past the budget"
+
+
+def test_an_entry_made_shorter_or_an_engagement_with_no_budget_rings_nothing(ringing):
+    ringing.logs("a", 590)
+    ringing.rung.clear()
+    assert ringing.logs("a", 500) == 0
+    assert ringing.logs("z", 9000, engagement="E2") == 0 and ringing.logs("y", 9000, engagement=None) == 0
+    assert ringing.rung == []
+
+
+def test_a_bell_that_cannot_ring_does_not_undo_the_time(ringing):
+    def down(*_a, **_k):
+        raise RuntimeError("the notices table is away")
+    ringing.monkeypatch.setattr(ringing.svc.notifications_repo, "create", down)
+    assert ringing.logs("a", 600) == 0

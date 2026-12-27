@@ -118,9 +118,9 @@ export async function listTimeEntries(params?: {
   client_id?: string;
   task_id?: string;
   user_id?: string;
-  start_date?: string;
-  end_date?: string;
-  is_billable?: boolean;
+  /** Indian days, both counted. */
+  date_from?: string;
+  date_to?: string;
   limit?: number;
 }): Promise<TimeEntryWindow> {
   const qs = new URLSearchParams();

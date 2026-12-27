@@ -10,6 +10,7 @@
  * Pure: no React and no request.
  */
 import { arrayOrEmpty, objectOrNull } from "../api/shape.ts";
+import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 
 export type Grouping = "single" | "by_task" | "by_person" | "by_entry";
 
@@ -41,6 +42,8 @@ export interface UnbilledEntries {
   billableCount: number;
   billableMinutes: number;
   billableValuePaise: number;
+  /** What has been given up on this client's time so far (POST-B-325), or null when the server did not say. */
+  writtenDown: { totalPaise: number; invoices: { invoiceNo: string | null; writtenDownPaise: number; reason: string | null }[] } | null;
 }
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
@@ -61,11 +64,32 @@ export function readUnbilledEntries(data: unknown): UnbilledEntries | null {
       minutes: mins, ratePaise: whole(row.rate_paise), valuePaise: whole(row.value_paise), blocked: text(row.blocked),
     });
   }
-  return { entries, billableCount: count, billableMinutes: minutes, billableValuePaise: value };
+  return { entries, billableCount: count, billableMinutes: minutes, billableValuePaise: value, writtenDown: readWrittenDown(obj.written_down) };
+}
+
+function readWrittenDown(raw: unknown): UnbilledEntries["writtenDown"] {
+  const obj = objectOrNull<Record<string, unknown>>(raw);
+  const total = whole(obj?.total_paise);
+  if (!obj || total === null) return null;
+  return {
+    totalPaise: total,
+    invoices: arrayOrEmpty<unknown>(obj.invoices).flatMap((r) => {
+      const row = objectOrNull<Record<string, unknown>>(r), given = whole(row?.written_down_paise);
+      return row && given !== null ? [{ invoiceNo: text(row.invoice_no), writtenDownPaise: given, reason: text(row.reason) }] : [];
+    }),
+  };
 }
 
 export interface PreviewLine { description: string; minutes: number; valuePaise: number }
-export interface TimeInvoicePreview { lines: PreviewLine[]; entries: number; minutes: number; valuePaise: number }
+export interface TimeInvoicePreview {
+  lines: PreviewLine[];
+  entries: number;
+  minutes: number;
+  /** What the time is worth, what of it is written down, and what is left to ask for, before GST. */
+  valuePaise: number;
+  writtenDownPaise: number;
+  toBillPaise: number;
+}
 
 export function readPreview(data: unknown): TimeInvoicePreview | null {
   const obj = objectOrNull<Record<string, unknown>>(data);
@@ -79,16 +103,18 @@ export function readPreview(data: unknown): TimeInvoicePreview | null {
     if (!row || !description || mins === null || worth === null) return null;
     lines.push({ description, minutes: mins, valuePaise: worth });
   }
-  return { lines, entries, minutes, valuePaise: value };
+  const less = whole(obj.written_down_paise) ?? 0;
+  return { lines, entries, minutes, valuePaise: value, writtenDownPaise: less, toBillPaise: whole(obj.to_bill_paise) ?? value - less };
 }
 
+/** `valuePaise` is what the draft asks for before GST: the time's worth less any write-down. */
 export interface TimeInvoiceMade { invoiceId: string; practiceClientId: string | null; entriesBilled: number; valuePaise: number }
 
 export function readMade(data: unknown): TimeInvoiceMade | null {
   const obj = objectOrNull<Record<string, unknown>>(data);
   const invoiceId = text(obj?.invoice_id), billed = whole(obj?.entries_billed), value = whole(obj?.value_paise);
   if (!obj || !invoiceId || billed === null || value === null) return null;
-  return { invoiceId, practiceClientId: text(obj.practice_client_id), entriesBilled: billed, valuePaise: value };
+  return { invoiceId, practiceClientId: text(obj.practice_client_id), entriesBilled: billed, valuePaise: whole(obj.to_bill_paise) ?? value };
 }
 
 export interface PracticeService { id: string; name: string; gstRateBps: number | null }
@@ -117,6 +143,13 @@ export function gstPercentTyped(raw: string): number | null {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(typed)) return null;
   const n = Number(typed);
   return n >= 0 && n <= 100 ? n : null;
+}
+
+/** The write-down typed, in paise: an empty box is none, and anything that is not an amount is null, which is said and never sent as none. */
+export function writeDownTyped(raw: string): number | null {
+  if (raw.trim() === "") return 0;
+  const paise = paiseFromRupeeInput(raw);
+  return paise !== null && paise >= 0 ? paise : null;
 }
 
 /** The ids ticked to start with: every entry that can be billed. */

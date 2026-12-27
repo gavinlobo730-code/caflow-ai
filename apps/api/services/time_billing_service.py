@@ -39,6 +39,13 @@ RELEASE
     releases them too (`release_for_invoice`, called by the cancel route): a cancelled invoice bills nothing, so the time
     is unbilled again and is offered for the next one.
 
+A WRITE-DOWN IS A DISCOUNT ON THE INVOICE, AND ITS REASON STAYS IN THE PRACTICE (POST-B-325)
+    A Partner may ask for less than the time is worth. The draft's lines still say what the time is worth, and the amount given up is the invoice's own
+    discount, shared over the lines by the sales engine's one rule, so GST is charged on what is asked for (a discount given on the invoice is not part of
+    the value of supply, CGST Act s.15(3)(a); `domain/gst/discount`). It leaves something to bill: time given away whole is not an invoice. Why it was given
+    up is kept with what the time was worth in `time_write_downs` and is never printed; how much is read from the invoice, so a Partner who changes the
+    draft's discount changes the figure and nothing disagrees. It goes with the draft when the draft is deleted.
+
 NO RATE OF GST IS ASSUMED HERE, AND THE SERVICE IS THE PRACTICE'S OWN
     The rate is the caller's, stated on the request, as a billing schedule's is stated on the schedule. This module holds
     no default. The service each line names is one of the practice's own catalogue, chosen on the request, as a schedule's
@@ -154,6 +161,7 @@ def unbilled_entries(firm_id: str, client_id: str) -> dict:
         "billable_minutes": sum(e["minutes"] for e in billable),
         "billable_value_paise": sum(e["value_paise"] for e in billable),
         "groupings": list(GROUPINGS), "max_lines": MAX_LINES,
+        "written_down": written_down(firm_id, client_id),
     }
 
 
@@ -228,18 +236,65 @@ def _lines(entries: list[dict], group_by: str) -> list[dict]:
     return out
 
 
-def preview(firm_id: str, client_id: str, entry_ids: list[str], group_by: str) -> dict:
-    """The lines a draft would carry and what they add up to, before tax. Nothing is written."""
+REASON_MAX = 500
+
+
+def _write_down(value_paise: int, write_down_paise: Optional[int], reason: Optional[str]) -> tuple[int, Optional[str]]:
+    """The amount given up and why, or (0, None) when nothing is. Refused in words."""
+    amount = int(write_down_paise or 0)
+    why = " ".join((reason or "").split())
+    if amount < 0:
+        raise HTTPException(422, "A write-down is an amount taken off. Enter it as a plain amount.")
+    if amount == 0:
+        return 0, None
+    if amount >= value_paise:
+        raise HTTPException(422, f"The time is worth {rupee_text(value_paise)}, so a write-down has to be less than that. To give all of it away, mark the "
+                                 "time as not billable instead.")
+    if not why:
+        raise HTTPException(422, "Say why this time is written down. The reason is kept in the practice and is not printed.")
+    if len(why) > REASON_MAX:
+        raise HTTPException(422, f"Keep the reason to {REASON_MAX} characters.")
+    return amount, why
+
+
+def written_down(firm_id: str, client_id: str) -> dict:
+    """What has been given up on this client's time so far: each invoice of time that asks for less than the time was worth, with the practice's reason,
+    newest first. How much is the invoice's own discount, and a cancelled invoice asks for nothing and is left out."""
+    db = _db()
+    rows = fetch_all(lambda: (privileged_for(db).table("time_write_downs").select("id, invoice_id, worth_paise, reason, created_at")
+                              .eq("firm_id", firm_id).eq("client_id", client_id)), "id", label="time_billing.written_down")
+    if not rows:
+        return {"total_paise": 0, "invoices": []}
+    invoices = {str(i["id"]): i for i in fetch_all_in(
+        lambda: privileged_for(db).table("client_sales_invoices").select("id, invoice_no, invoice_date, status, discount_paise").eq("firm_id", firm_id),
+        "id", sorted({str(r["invoice_id"]) for r in rows}), label="time_billing.written_down_invoices")}
+    out = []
+    for r in sorted(rows, key=lambda r: str(r.get("created_at") or ""), reverse=True):
+        inv = invoices.get(str(r["invoice_id"])) or {}
+        given = int(inv.get("discount_paise") or 0)
+        if inv.get("status") == "cancelled" or given <= 0:
+            continue
+        out.append({"invoice_id": r["invoice_id"], "invoice_no": inv.get("invoice_no"), "invoice_date": inv.get("invoice_date"), "status": inv.get("status"),
+                    "worth_paise": r.get("worth_paise"), "written_down_paise": given, "reason": r.get("reason")})
+    return {"total_paise": sum(o["written_down_paise"] for o in out), "invoices": out}
+
+
+def preview(firm_id: str, client_id: str, entry_ids: list[str], group_by: str, write_down_paise: Optional[int] = None) -> dict:
+    """The lines a draft would carry and what they add up to, before tax, less a write-down when one is asked for. Nothing is written."""
     db = _db()
     entries = _described(db, firm_id, _chosen(db, firm_id, client_id, entry_ids))
     lines = _lines(entries, group_by)
+    value = sum(line["value_paise"] for line in lines)
+    # The reason is asked for when the draft is made and not to see what it would come to.
+    less, _ = _write_down(value, write_down_paise, "preview")
     return {"lines": [{k: line[k] for k in ("description", "minutes", "value_paise")} for line in lines],
             "entries": len(entries), "minutes": sum(e["minutes"] for e in entries),
-            "value_paise": sum(line["value_paise"] for line in lines)}
+            "value_paise": value, "written_down_paise": less, "to_bill_paise": value - less}
 
 
 def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: str, service_id: str,
-                 gst_rate_percent: float, current_user: dict, *, sac_code: Optional[str] = None) -> dict:
+                 gst_rate_percent: float, current_user: dict, *, sac_code: Optional[str] = None,
+                 write_down_paise: Optional[int] = None, write_down_reason: Optional[str] = None) -> dict:
     """Make ONE draft sales invoice in the practice's own books for the chosen entries, and mark them billed by it.
 
     `service_id` is one of the PRACTICE'S OWN services (its catalogue is the internal client's; `GET
@@ -262,6 +317,8 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
     named_row_ownership.service_is_the_practices(db, firm_id, service_id)
     entries = _described(db, firm_id, _chosen(db, firm_id, client_id, entry_ids))
     lines = _lines(entries, group_by)
+    value = sum(line["value_paise"] for line in lines)
+    less, why = _write_down(value, write_down_paise, write_down_reason)
     customer_id = billing_service.ensure_customer_link(firm_id, client_id, internal_id)
 
     inv_in = SalesInvoiceIn(
@@ -273,6 +330,8 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
                                   hsn_sac=str(sac_code).strip(), quantity=1,
                                   rate_paise=int(line["value_paise"]), gst_rate_percent=float(gst_rate_percent),
                                   is_service=True) for line in lines],
+        # CGST Act s.15(3)(a): given at the time of supply and recorded in the invoice.
+        discount_paise=less or None,
         notes=f"Time billed: {len(entries)} time entr{'y' if len(entries) == 1 else 'ies'}, {_hours_text(sum(e['minutes'] for e in entries))}.",
     )
     # REUSE the sales engine (GST, place of supply, insert, timeline), as a billing schedule's draft does.
@@ -294,14 +353,24 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
         raise HTTPException(409, "Some of this time was billed by somebody else a moment ago, so no invoice was made. "
                                  "Reload the list and choose again.")
 
+    if less:
+        try:
+            privileged_for(db).table("time_write_downs").insert({
+                "firm_id": firm_id, "client_id": client_id, "invoice_id": invoice["id"], "worth_paise": value, "reason": why,
+                "created_by": current_user.get("id")}).execute()
+        except Exception:
+            # A figure given up with nobody's reason beside it is what this record exists to prevent, so the draft does not stand without it.
+            _drop_draft(db, firm_id, internal_id, invoice["id"])
+            raise
+
     log_event(firm_id, "time_billing", str(invoice["id"]), "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               new_data={"client_id": client_id, "entries": len(ids), "group_by": group_by,
-                        "value_paise": sum(line["value_paise"] for line in lines)})
+                        "value_paise": value, **({"written_down_paise": less, "reason": why} if less else {})})
     return {
         "invoice_id": invoice["id"], "invoice_no": invoice.get("invoice_no"), "practice_client_id": internal_id,
         "entries_billed": len(ids), "minutes": sum(e["minutes"] for e in entries),
-        "value_paise": sum(line["value_paise"] for line in lines),
+        "value_paise": value, "written_down_paise": less, "to_bill_paise": value - less,
         "lines": [{k: line[k] for k in ("description", "minutes", "value_paise")} for line in lines],
     }
 
