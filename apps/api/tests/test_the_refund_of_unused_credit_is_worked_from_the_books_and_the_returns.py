@@ -62,12 +62,6 @@ def test_a_service_counts_when_it_is_both_invoiced_and_paid_for(received, invoic
     assert rule.services_turnover([(received, invoiced, 500)], "2026-11-01", "2026-11-30") == (500 if counts else 0)
 
 
-def test_the_days_the_rule_changed_are_kept():
-    assert rule.refuse_a_period(date(2027, 1, 1), date(2027, 4, 30), inverted=False) and rule.refuse_a_period(date(2027, 1, 1), date(2027, 3, 31), inverted=True) is None
-    assert "November 2026" in rule.refuse_a_period(date(2026, 10, 1), date(2026, 12, 31), inverted=True)
-    assert rule.refuse_a_period(date(2024, 4, 1), date(2024, 6, 30), inverted=False) is None
-
-
 def test_the_credit_on_capital_goods_comes_off_and_cannot_be_more_than_there_is():
     assert rule.net_itc({"igst": 100, "cgst": -5}, {"igst": 40})["igst"] == 60 and rule.net_itc({"cgst": -5}, {})["cgst"] == 0
     with pytest.raises(rule.RefundRefused, match="more than the IGST credit"):

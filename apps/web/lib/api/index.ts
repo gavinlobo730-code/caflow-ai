@@ -5877,6 +5877,10 @@ export interface RefundAsk {
   not_claimed_goods_paise: number;
   /** A head left out is nothing where another is given; all four left out is what the bills say. */
   capital_goods: Partial<RefundHeads>;
+  /** The credit on services from before 1 November 2026, which an inverted claim leaves out. Read as `capital_goods` is. */
+  services: Partial<RefundHeads>;
+  /** The part of the capital goods' credit that counts from April 2027. Read as `capital_goods` is; it has no cess. */
+  capital_share: Partial<RefundHeads>;
   rates_bps: number[];
 }
 export interface RefundWorking {
@@ -5891,6 +5895,12 @@ export interface RefundWorking {
     adjusted_total_paise: number;
     credit_4c: RefundHeads;
     capital_goods: RefundHeads;
+    services: RefundHeads;
+    /** True where the claim takes in months whose credit on services is left out. */
+    services_apply: boolean;
+    capital_share: RefundHeads;
+    /** True where the claim reaches a month a sixtieth of the capital goods' credit counts for. */
+    capital_goods_count: boolean;
     net_itc: RefundHeads;
     net_itc_total_paise: number;
     refund_by_head: RefundHeads;
@@ -5910,7 +5920,9 @@ function refundQuery(ask: RefundAsk): string {
   if (ask.gstin) q.set("gstin", ask.gstin);
   if (ask.take_off_goods_paise) q.set("take_off_goods_paise", String(ask.take_off_goods_paise));
   if (ask.not_claimed_goods_paise) q.set("not_claimed_goods_paise", String(ask.not_claimed_goods_paise));
-  for (const [head, paise] of Object.entries(ask.capital_goods)) q.set(`capital_${head}_paise`, String(paise));
+  for (const [box, heads] of [["capital", ask.capital_goods], ["services", ask.services], ["share", ask.capital_share]] as const) {
+    for (const [head, paise] of Object.entries(heads)) q.set(`${box}_${head}_paise`, String(paise));
+  }
   for (const bps of ask.rates_bps) q.append("rate_bps", String(bps));
   return q.toString();
 }

@@ -36,12 +36,22 @@ class Ask:
                  gstin: Annotated[Optional[str], Query(description="Which registration; omit for the main one")] = None,
                  take_off_goods_paise: Paise = None, not_claimed_goods_paise: Paise = None, capital_igst_paise: Paise = None, capital_cgst_paise: Paise = None,
                  capital_sgst_paise: Paise = None, capital_cess_paise: Paise = None,
+                 services_igst_paise: Paise = None, services_cgst_paise: Paise = None, services_sgst_paise: Paise = None, services_cess_paise: Paise = None,
+                 share_igst_paise: Paise = None, share_cgst_paise: Paise = None, share_sgst_paise: Paise = None,
                  rate_bps: Annotated[Optional[list[int]], Query(description="The rates of sale that are lower than the inputs', in hundredths of a per cent")] = None):
         self.client_id, self.claim, self.from_month, self.to_month, self.gstin = client_id, claim, from_month, to_month, gstin
         self.take_off, self.not_claimed = take_off_goods_paise or 0, not_claimed_goods_paise or 0
-        capital = {"igst": capital_igst_paise, "cgst": capital_cgst_paise, "sgst": capital_sgst_paise, "cess": capital_cess_paise}
-        self.capital = None if all(v is None for v in capital.values()) else {h: v or 0 for h, v in capital.items()}
+        self.capital = _said(capital_igst_paise, capital_cgst_paise, capital_sgst_paise, capital_cess_paise)
+        #: The credit on services availed before 1 November 2026, which an inverted claim leaves out, and the capital goods' sixtieths from April 2027.
+        self.services = _said(services_igst_paise, services_cgst_paise, services_sgst_paise, services_cess_paise)
+        self.share = _said(share_igst_paise, share_cgst_paise, share_sgst_paise, None)
         self.rates = rate_bps or []
+
+
+def _said(igst: Optional[int], cgst: Optional[int], sgst: Optional[int], cess: Optional[int]) -> Optional[dict]:
+    """The four boxes as the CA left them: None where all are blank (the books' figure stands), else a blank one is nothing."""
+    boxes = {"igst": igst, "cgst": cgst, "sgst": sgst, "cess": cess}
+    return None if all(v is None for v in boxes.values()) else {h: v or 0 for h, v in boxes.items()}
 
 
 def _working(ask: Ask, firm_id: str) -> tuple[object, dict]:
@@ -49,7 +59,8 @@ def _working(ask: Ask, firm_id: str) -> tuple[object, dict]:
     registration = regs.resolve(db, firm_id, ask.client_id, ask.gstin)
     try:
         return db, gst_refund_service.working(db, firm_id, ask.client_id, claim=ask.claim, from_month=ask.from_month, to_month=ask.to_month, gstin=registration.gstin,
-                                              take_off_goods_paise=ask.take_off, not_claimed_goods_paise=ask.not_claimed, capital_goods=ask.capital, inverted_rates_bps=ask.rates)
+                                              take_off_goods_paise=ask.take_off, not_claimed_goods_paise=ask.not_claimed, capital_goods=ask.capital, services_before_november_2026=ask.services,
+                                              capital_goods_share=ask.share, inverted_rates_bps=ask.rates)
     except RefundRefused as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 

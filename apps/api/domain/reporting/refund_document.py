@@ -46,9 +46,14 @@ def _turnover(w: dict, r: dict) -> Table:
 
 def _credit(r: dict) -> Table:
     columns = (Column("item", "Particulars", TEXT, 3.0), *(Column(h, words, MONEY, 1.1) for h, words in _HEADS))
-    lines = [("Net credit of the returns, Table 4(C)", r["credit_4c"], 1, None), ("Less: credit on capital goods", r["capital_goods"], -1, None), ("Net credit that counts", r["net_itc"], 1, EMPHASIS)]
-    return Table(columns=columns, heading="Credit", rows=tuple(
-        Row((words, *(sign * int(of.get(h) or 0) for h, _w in _HEADS)), *([style] if style else [])) for words, of, sign, style in lines))
+    lines = [("Net credit of the returns, Table 4(C)", r["credit_4c"], 1), ("Less: credit on capital goods", r["capital_goods"], -1)]
+    if r["services_apply"]:
+        lines.append(("Less: credit on services before 1 November 2026", r["services"], -1))
+    if r["capital_goods_count"]:
+        lines.append(("Add: a sixtieth a month of the credit on capital goods", r["capital_share"], 1))
+    rows = [Row((words, *(sign * int(of.get(h) or 0) for h, _w in _HEADS))) for words, of, sign in lines]
+    rows.append(Row(("Net credit that counts", *(int(r["net_itc"].get(h) or 0) for h, _w in _HEADS)), EMPHASIS))
+    return Table(columns=columns, heading="Credit", rows=tuple(rows))
 
 
 def _refund(w: dict, r: dict) -> Table:

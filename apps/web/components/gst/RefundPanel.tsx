@@ -3,7 +3,7 @@
 /**
  * THE REFUND OF UNUSED CREDIT, ON THE GSTR-3B SCREEN (POST-C-039; CGST s.54(3), Rule 89(4) and (5)): for exports, for supplies to a SEZ, and for a
  * client whose inputs are taxed higher than its sales. The server works it out from the books and the saved returns; the boxes here are what only the CA
- * knows (the shipping bill's lower value, the credit on capital goods, which rates are inverted). Nothing is stored, posted or filed.
+ * knows (the shipping bill's lower value, the credit on capital goods and on earlier services, which rates are inverted). Nothing is stored, posted or filed.
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,11 +32,33 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
   const [takeOff, setTakeOff] = useState("");
   const [notClaimed, setNotClaimed] = useState("");
   const [capital, setCapital] = useState(NOTHING_TYPED);
+  const [services, setServices] = useState(NOTHING_TYPED);
+  const [share, setShare] = useState(NOTHING_TYPED);
+  // The server says whether the claim reaches a month the capital goods' share counts for; asked again when the months change.
+  const [shareCounts, setShareCounts] = useState(false);
   const [rates, setRates] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // What was asked is kept with what came back, so the file is always the working on the screen.
   const [shown, setShown] = useState<{ ask: RefundAsk; working: RefundWorking } | null>(null);
+
+  function monthsChanged(set: () => void) {
+    changed(set);
+    setShareCounts(false);
+    setShare(NOTHING_TYPED);
+  }
+
+  /** The four boxes of one fieldset as paise, a blank one left out; or null, having said which one is not an amount. */
+  function amounts(typed: Record<Head, string>, on: string): Partial<Record<Head, number>> | null {
+    const figures: Partial<Record<Head, number>> = {};
+    for (const [head, label] of HEADS) {
+      if (!typed[head].trim()) continue;
+      const paise = paiseFromRupeeInput(typed[head]);
+      if (paise === null || paise < 0) { setError(`The ${label} on ${on} is not an amount.`); return null; }
+      figures[head] = paise;
+    }
+    return figures;
+  }
 
   function changed(set: () => void) {
     set();
@@ -50,22 +72,20 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
     if (off === null || off < 0) { setError("The amount to take off is not an amount."); return; }
     const out = paiseFromRupeeInput(notClaimed);
     if (out === null || out < 0) { setError("The value of goods not claimed for is not an amount."); return; }
-    const figures: Partial<Record<Head, number>> = {};
-    for (const [head, label] of HEADS) {
-      if (!capital[head].trim()) continue;
-      const paise = paiseFromRupeeInput(capital[head]);
-      if (paise === null || paise < 0) { setError(`The ${label} on capital goods is not an amount.`); return; }
-      figures[head] = paise;
-    }
+    const onCapital = amounts(capital, "capital goods");
+    const onServices = onCapital && (claim === "inverted" ? amounts(services, "services") : {});
+    const theShare = onServices && (shareCounts ? amounts(share, "the part of capital goods that counts") : {});
+    if (!onCapital || !onServices || !theShare) return;
     const ask: RefundAsk = {
       client_id: clientId, claim, from_month: from, to_month: to, gstin, take_off_goods_paise: claim === "exports" ? off : 0,
       not_claimed_goods_paise: claim === "inverted" ? 0 : out,
-      capital_goods: figures, rates_bps: claim === "inverted" ? chosen : [],
+      capital_goods: onCapital, services: onServices, capital_share: theShare, rates_bps: claim === "inverted" ? chosen : [],
     };
     setBusy(true);
     try {
       const res = await api.gstRefund.working(ask);
       setShown({ ask, working: res.data });
+      if (res.data?.result) setShareCounts(res.data.result.capital_goods_count);
     } catch (e) {
       setShown(null);
       setError(e instanceof Error ? e.message : "The refund could not be worked out.");
@@ -97,10 +117,10 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
               </select>
             </label>
             <label className="flex flex-col gap-1">First month
-              <input type="month" value={from} className={BOX} onChange={(e) => changed(() => setFrom(e.target.value))} />
+              <input type="month" value={from} className={BOX} onChange={(e) => monthsChanged(() => setFrom(e.target.value))} />
             </label>
             <label className="flex flex-col gap-1">Last month
-              <input type="month" value={to} className={BOX} onChange={(e) => changed(() => setTo(e.target.value))} />
+              <input type="month" value={to} className={BOX} onChange={(e) => monthsChanged(() => setTo(e.target.value))} />
             </label>
             {claim === "exports" && (
               <label className="flex flex-col gap-1">Take off the exported goods (₹)
@@ -117,17 +137,16 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
               </label>
             )}
           </div>
-          <fieldset className="text-xs text-ps-body">
-            <legend className="mb-1">Credit on capital goods in these months (₹). Leave all four blank to use what the bills say.</legend>
-            <div className="grid gap-3 sm:grid-cols-4">
-              {HEADS.map(([head, label]) => (
-                <label key={head} className="flex flex-col gap-1">{label}
-                  <input inputMode="decimal" value={capital[head]} aria-label={`${label} on capital goods`} className={`${BOX} text-right`}
-                    onChange={(e) => changed(() => setCapital((c) => ({ ...c, [head]: e.target.value })))} />
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <HeadBoxes legend="Credit on capital goods in these months (₹). Leave all four blank to use what the bills say." on="capital goods" typed={capital}
+            onType={(head, text) => changed(() => setCapital((c) => ({ ...c, [head]: text })))} />
+          {claim === "inverted" && (
+            <HeadBoxes legend="Credit on services from before 1 November 2026 (₹). It does not count in this claim. Leave all four blank to use what the bills say."
+              on="services" typed={services} onType={(head, text) => changed(() => setServices((c) => ({ ...c, [head]: text })))} />
+          )}
+          {shareCounts && (
+            <HeadBoxes legend="Part of the credit on capital goods that counts from April 2027 (₹). Leave all blank to use what the bills say."
+              on="the part of capital goods that counts" typed={share} noCess onType={(head, text) => changed(() => setShare((c) => ({ ...c, [head]: text })))} />
+          )}
           <Button onClick={() => void workOut()} disabled={busy || !from || !to}>{busy ? "Working…" : "Work it out"}</Button>
           {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
           {shown && claim === "inverted" && (
@@ -138,6 +157,24 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
         </>
       )}
     </section>
+  );
+}
+
+/** One figure for each tax. All of them left blank is "use what the bills say"; the server reads a blank one beside a typed one as nothing. */
+function HeadBoxes({ legend, on, typed, noCess = false, onType }: {
+  legend: string; on: string; typed: Record<Head, string>; noCess?: boolean; onType: (head: Head, text: string) => void;
+}) {
+  return (
+    <fieldset className="text-xs text-ps-body">
+      <legend className="mb-1">{legend}</legend>
+      <div className="grid gap-3 sm:grid-cols-4">
+        {HEADS.filter(([head]) => !(noCess && head === "cess")).map(([head, label]) => (
+          <label key={head} className="flex flex-col gap-1">{label}
+            <input inputMode="decimal" value={typed[head]} aria-label={`${label} on ${on}`} className={`${BOX} text-right`} onChange={(e) => onType(head, e.target.value)} />
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -199,7 +236,9 @@ function Result({ working, result, clientId, ask }: {
             <thead className="bg-ps-bg"><tr className="text-ps-label"><th className="py-1 pr-2 text-left font-medium">Credit</th>
               {HEADS.map(([h, label]) => <th key={h} className="py-1 px-2 text-right font-medium">{label}</th>)}</tr></thead>
             <tbody>
-              {([["Table 4(C) of the returns", result.credit_4c], ["On capital goods", result.capital_goods], ["Counts", result.net_itc],
+              {([["Table 4(C) of the returns", result.credit_4c], ["Less: on capital goods", result.capital_goods],
+                 ...(result.services_apply ? [["Less: on services before 1 Nov 2026", result.services]] : []),
+                 ...(result.capital_goods_count ? [["Add: capital goods' part for these months", result.capital_share]] : []), ["Counts", result.net_itc],
                  ...(inverted ? [] : [["Refund", result.refund_by_head]])] as [string, Record<Head, number>][]).map(([words, of]) => (
                 <tr key={words} className="text-ps-body">
                   <td className="py-1 pr-2">{words}</td>
