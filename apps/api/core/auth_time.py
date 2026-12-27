@@ -20,6 +20,10 @@ enter an authenticator code against it (it needs the session and the authenticat
 AFTER the revocation, and judging by the newest would read the old session as a fresh sign-in. A genuinely new sign-in has
 every stamp after the revocation, so the oldest is the right one to ask (found by the independent review of this change).
 
+SEEN ON THE LIVE SIGN-IN SERVICE on 27-12-2026 (POST-A-500), by the smoke check signing in, renewing and entering a second code: the renewed
+token carried the same two stamps (password 14:35:49, totp 14:35:53 UTC), and the second code replaced the totp stamp (14:36:33) and left the
+password's. The check runs with the nightly smoke test and fails if either stops being so (`scripts/smoke_api.py`).
+
 A token that carries no `amr` (an older one, a test double) is judged by `iat` alone, which is what it always was.
 
 Dependency-free so a test can load it without the application.
