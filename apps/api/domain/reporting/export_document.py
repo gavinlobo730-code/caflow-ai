@@ -152,6 +152,8 @@ class ReportDocument:
     #: The file's own name, without extension, and its first sheet's name.
     file_stem: str = "report"
     sheet_name: str = "Report"
+    #: What the page's last line says it was made from. A computation somebody saved is not the books as they stand.
+    made_from: str = "A report from the books as they stand"
 
 
 def cell_text(kind: str, value) -> str:

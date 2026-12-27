@@ -3,9 +3,9 @@ saved computation can be run again.
 
 WHAT IT IS NOT. The product records a return's status (`itr_filings.status`: draft, review, partner_review, ready_for_filing, filed, where
 `filed` means the CA recorded the portal's acknowledgement) and, separately, a saved computation (`tax_computation_snapshots`: draft or
-reviewed). It records NOTHING about documents received from the client, so that step of a season is not a stage here and the list says so
-(`NOT_TRACKED`): a stage the data cannot answer is named, never drawn as a count of zero. Whether a filed return was VERIFIED is recorded
-since POST-A-908 and is not a stage either: the return is filed, and the list says beside it how it stands (`return_verification`).
+reviewed). Two more facts are recorded and neither is a stage: the day the client's PAPERS were all in hand (`itr_papers_received`,
+migration 929, a person's word; no row means nobody has said so and not that they are missing), because papers can come late to a return
+already drafted; and whether a filed return was VERIFIED (POST-A-908), because the return is filed. The list says both beside the stage.
 
 A STAGE IS A READING OF THE RECORDS, NEVER A CLAIM. `not_started` is the absence of both a return record and a saved computation for the
 year; it does not say nothing has been done outside the product. Nothing here moves a return from one status to another: that is a
@@ -13,6 +13,7 @@ person's act on the return (`itr_workflow.transition_itr_status`), and the bulk 
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
 #: In pipeline order. `computed` is a saved computation with no return record yet; the rest are the return's own status.
@@ -28,13 +29,20 @@ STAGE_LABELS: dict[str, str] = {
     "filed": "Filed (acknowledgement recorded)",
 }
 
-#: What a season has that the records cannot answer. Said beside the list, so a missing step is not read as an empty one.
-NOT_TRACKED: tuple[str, ...] = (
-    "Whether the client's documents have been received: nothing records it.",
-)
+#: The most a note on a client's papers holds (migration 929's CHECK).
+MAX_PAPERS_NOTE = 500
 
 #: Most clients one bulk run takes, so a request finishes in one go and a refusal is a sentence, not a timeout.
 MAX_BULK_CLIENTS = 100
+
+
+def papers_problem(received_on: date, note: Optional[str], today: date) -> Optional[str]:
+    """Why the day a client's papers came in cannot be recorded as it was given, in words, or None."""
+    if received_on > today:
+        return "The day the papers came in cannot be later than today."
+    if note and len(note) > MAX_PAPERS_NOTE:
+        return f"Keep the note to {MAX_PAPERS_NOTE} characters."
+    return None
 
 
 def stage_of(filing: Optional[dict], snapshot: Optional[dict]) -> str:

@@ -4,8 +4,9 @@
  * Filing season — every client's income-tax return for a year, by stage (POST-A-068).
  *
  * A stage is a reading of the records (no return and no computation, a saved computation, then the return's own status up to filed),
- * never a claim: documents received are not recorded anywhere, so that is not a stage and the page says so. A filed return shows whether
- * its verification is recorded and the days left, in the server's words (POST-A-908).
+ * never a claim. Whether a client's papers are in hand is a person's word, said here ("Papers in hand") and shown beside the stage: a client
+ * nobody has said it of reads "Not said", because no record is not the same as papers missing. A filed return shows whether its
+ * verification is recorded and the days left, in the server's words (POST-A-908).
  * "Run saved computations again" re-runs the inputs a computation was saved with, at today's rates and records; it saves a DRAFT
  * version where the figures differ, moves no return and files nothing, and answers each client it could not run in words.
  * The button is offered to someone who holds `income_tax` compute, the route's own pair. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
@@ -13,7 +14,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { ItrSeasonComputePayload, ItrSeasonPayload } from "@/lib/api";
+import type { ItrSeasonComputePayload, ItrSeasonPayload, ItrSeasonRow } from "@/lib/api";
+import { PapersReceivedDialog } from "@/components/tax/PapersReceivedDialog";
+import { formatDate } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PageHeader } from "@/components/ui/page-header";
 import { YearPicker } from "@/components/ui/year-picker";
@@ -22,6 +25,7 @@ import { Callout } from "@/components/ui/callout";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { EmptyState } from "@/components/ui/states";
 import { Card, CardContent } from "@/components/ui/card";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatPaise } from "@/lib/services/formatting";
@@ -32,8 +36,11 @@ const PAGE = 100;
 export default function FilingSeasonPage() {
   const { can } = usePermissions();
   const canCompute = can("income_tax", "compute");
+  const canWrite = can("income_tax", "write");
   const [fy, setFy] = useState(financialYearChoicesAround(null)[0]);
   const [stage, setStage] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [papersFor, setPapersFor] = useState<ItrSeasonRow | null>(null);
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<ItrSeasonPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,16 +51,16 @@ export default function FilingSeasonPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await api.itrSeason.list({ financial_year: fy, stage: stage ?? undefined, limit: PAGE, offset });
+      const res = await api.itrSeason.list({ financial_year: fy, stage: stage ?? undefined, papers: waiting ? "waiting" : undefined, limit: PAGE, offset });
       if (!res?.success) throw new Error(res?.error ?? "The season could not be read.");
       setData(objectOrNull<ItrSeasonPayload>(res.data));
       setError(null);
     } catch (e) {
       setError(failureSentence(e, "The filing season could not be read.", "read"));
     }
-  }, [fy, stage, offset]);
+  }, [fy, stage, waiting, offset]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setSelected(new Set()); setRun(null); }, [fy, stage, offset]);
+  useEffect(() => { setSelected(new Set()); setRun(null); }, [fy, stage, waiting, offset]);
 
   const max = data?.max_bulk_clients ?? 100;
 
@@ -116,9 +123,10 @@ export default function FilingSeasonPage() {
               {data.filed_without_a_verification} filed {data.filed_without_a_verification === 1 ? "return has" : "returns have"} no verification recorded.
             </p>
           )}
-          <ul className="text-2xs text-ps-hint list-disc pl-5">
-            {data.not_tracked.map((t) => <li key={t}>{t}</li>)}
-          </ul>
+          <label className="inline-flex items-center gap-2 text-xs text-ps-body">
+            <input type="checkbox" checked={waiting} onChange={(e) => { setWaiting(e.target.checked); setOffset(0); }} className="h-3.5 w-3.5" />
+            Only clients whose papers are not said to be in hand ({data.papers_not_in_hand}, filed returns left out)
+          </label>
 
           {canCompute && (
             <div className="flex items-center gap-3 flex-wrap">
@@ -161,6 +169,7 @@ export default function FilingSeasonPage() {
                     {canCompute && <th className="px-3 py-2 w-8"><span className="sr-only">Select</span></th>}
                     <th className="px-3 py-2 text-left font-semibold">Client</th>
                     <th className="px-3 py-2 text-left font-semibold">Stage</th>
+                    <th className="px-3 py-2 text-left font-semibold">Papers in hand</th>
                     <th className="px-3 py-2 text-left font-semibold">Form</th>
                     <th className="px-3 py-2 text-left font-semibold">Saved computation</th>
                     <th className="px-3 py-2 text-right font-semibold">Net payable / refund</th>
@@ -181,9 +190,23 @@ export default function FilingSeasonPage() {
                         {r.stage_label}
                         {r.verification && <span className="block text-3xs text-ps-label" title={r.verification.sentence}>{r.verification.label}</span>}
                       </td>
+                      <td className="px-3 py-2 text-xs">
+                        {r.papers ? <span title={r.papers.note ?? undefined}>{formatDate(r.papers.received_on)}{r.papers.note && <span className="block text-3xs text-ps-label">{r.papers.note}</span>}</span>
+                          : <span className="text-ps-label">Not said</span>}
+                        {canWrite && (
+                          <button type="button" onClick={() => setPapersFor(r)} className="block text-link hover:underline"
+                            aria-label={`${r.papers ? "Change" : "Record"} the day the papers of ${r.client_name ?? "this client"} came in`}>
+                            {r.papers ? "Change" : "Record"}
+                          </button>
+                        )}
+                      </td>
                       <td className="px-3 py-2 text-xs">{r.itr_form ?? "—"}</td>
                       <td className="px-3 py-2 text-xs">
                         {r.computation_version == null ? "None saved" : `Version ${r.computation_version}, ${r.computation_status ?? "draft"}`}
+                        {r.computation_id && (
+                          <ReportExportButtons clientId={r.client_id} formats={["pdf"]} noun="computation sheet"
+                            download={(format) => api.incomeTax.computationSheet(r.computation_id as string, format)} />
+                        )}
                       </td>
                       <td className="px-3 py-2 text-xs text-right">
                         {r.net_payable_paise == null ? "—" : `${formatPaise(Math.abs(Number(r.net_payable_paise)))}${r.is_refund ? " refund" : ""}`}
@@ -205,6 +228,10 @@ export default function FilingSeasonPage() {
             </div>
           )}
         </>
+      )}
+      {papersFor && (
+        <PapersReceivedDialog financialYear={fy} row={papersFor} onClose={() => setPapersFor(null)}
+          onSaved={() => { setPapersFor(null); load(); }} />
       )}
     </div>
   );

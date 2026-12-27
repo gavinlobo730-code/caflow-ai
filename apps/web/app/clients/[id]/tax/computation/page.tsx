@@ -18,6 +18,7 @@ import { ChapterViaLines, type ChapterViaDeductions } from "@/components/tax/Cha
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
 import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { LossPeriods, RecordLossForm, lossLabel, type LossTypeRule } from "@/components/tax/RecordLossForm";
 import { GAINS_BOXES, LossSetOffWorking, LossesAgainstGains, NO_GAINS_CHOICE, type BroughtForwardSetOff, type CurrentYearSetOff } from "@/components/tax/LossSetOffWorking";
 import { lossUsesOf, type LossUse, type LossUsesView } from "@/lib/tax/lossUses";
@@ -26,7 +27,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { assessmentYearFor } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
-import { errorMessage } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import RegimeElectionPanel from "@/components/tax/RegimeElectionPanel";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
@@ -2426,9 +2427,7 @@ export default function TaxComputationPage() {
                       <span className="text-3xs text-ps-label">Marking it reviewed needs permission to approve income-tax returns, so the button is not shown to you</span>
                     )}
                     {s.status !== "reviewed" && can("income_tax", "approve") && (
-                      <Button variant="plain" size="none"
-                        onClick={() => markSnapshotReviewed(s.id)}
-                        disabled={reviewing !== null}
+                      <Button variant="plain" size="none" onClick={() => markSnapshotReviewed(s.id)} disabled={reviewing !== null}
                         className="text-3xs px-2 py-1 border border-ps-border rounded-md text-ps-label hover:bg-white disabled:opacity-50"
                         title="A filing cannot leave draft while the computation it pins is unreviewed"
                       >
@@ -2436,6 +2435,7 @@ export default function TaxComputationPage() {
                       </Button>
                     )}
                     {s.status === "reviewed" && <CheckCircle size={12} className="text-state-ready" />}
+                    <ReportExportButtons clientId={clientId} noun="computation sheet" download={(f) => api.incomeTax.computationSheet(s.id, f)} />
                     <div>
                       <p className="text-xs font-semibold text-ps-ink">
                         {s.is_refund ? "+" : ""}{paise(Math.abs(s.net_payable_paise))}

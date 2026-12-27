@@ -196,7 +196,7 @@ def build_report_pdf(doc: ReportDocument, *, holder: dict, firm: dict,
     story.append(Spacer(1, 4))
     story.append(Paragraph(
         f"Generated on {escape(day_text(generated_on or ist_today()))} (IST). "
-        "A report from the books as they stand; it is not a tax invoice or a "
+        f"{escape(doc.made_from)}; it is not a tax invoice or a "
         "statutory return.", styles["note"]))
 
     numbered(pdf, story)
