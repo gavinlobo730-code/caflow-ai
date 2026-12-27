@@ -58,7 +58,7 @@ Each state's own commercial-tax or labour department site. Maharashtra, Karnatak
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The PT slabs and due dates of the States still unread (Gujarat's notified rate first; then Madhya Pradesh, Assam, Bihar's Rules, Kerala, Meghalaya, Mizoram, Sikkim, Puducherry), or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
+|  | The PT slabs and due dates of the States still unread (Gujarat's notified rate first; then Assam, Bihar's Rules, Kerala, Meghalaya, Mizoram, Sikkim, Puducherry), or another Tamil Nadu town's own notice of revised rates: only when a client has staff there | POST-C-134 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
 |  | The Labour Welfare Fund amounts of the States still unread (Tamil Nadu, Gujarat, Kerala, West Bengal, Delhi, Punjab, Odisha, Madhya Pradesh, Chhattisgarh) | POST-C-147 |

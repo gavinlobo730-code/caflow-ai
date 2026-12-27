@@ -1018,7 +1018,7 @@ a rate that a State notifies apart from its Act is NOT in it.
 
 - `state-professional-tax/`: Chhattisgarh's exemption of everybody from 01-04-2011; Odisha's Repeal Bill of 22-09-2026 (from prsindia.org), which recites the Repeal Ordinance
   of 21-04-2026; Jharkhand's Act, Rules of 2012 and S.O. 31 of 2020; Punjab's State Development Tax Act and Rules of 2018; Tripura's rates of 25-07-2018, their corrigendum
-  and the Rules of 1998; the Acts of Telangana, Andhra Pradesh (to Act 42 of 2020), Bihar (2011) and Gujarat (to 2021, maximum rates only); the amending Acts of 2012 of
+  and the Rules of 1998; Madhya Pradesh's Act and Rules of 1995 with the Schedule of Act 20 of 2018 (transcribed from PRS's copy); the Acts of Telangana, Andhra Pradesh (to Act 42 of 2020), Bihar (2011) and Gujarat (to 2021, maximum rates only); the amending Acts of 2012 of
   Manipur and Nagaland, whose dates of commencement are not held.
 
 ### `state-labour-welfare-fund/`: eight States and Chandigarh, fetched by Claude from India Code on 27-12-2026 (IST)
