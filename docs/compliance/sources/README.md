@@ -995,3 +995,6 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
 - `income-tax/cbdt-circular-24-2022-salary-tds.txt` (07-12-2022): tax from salaries for 2022-23, with nine worked examples in Annexure I, all in the old regime.
   The old regime's slabs, rebate and cess have not changed since, so the examples check every year the product holds. Two slips of its own: Example 4 adds
   Rs 3,50,000, 2,00,000 and 1,40,000 to Rs 7,40,000, and Example 9 takes Rs 34,800 as two thirds of Rs 6,000.
+- `income-tax/cbdt-circular-03-2025-salary-tds.txt` (20-02-2025; a scan, its text layer has small slips, so the page images were read): what the Finance Acts of 2023 and
+  2024 changed for tax from salaries in 2024-25. Its new-regime slabs, the rebate to Rs 7,00,000, the old regime's surcharge, the 10, 7.5 and 5 per cent. for a house, and the
+  Rs 25,00,000 of leave encashment are each what the product holds. It has no worked example. Paragraph 5 prints section 192(2B) as it stands from 01-10-2024 (POST-A-929).

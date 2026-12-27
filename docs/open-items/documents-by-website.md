@@ -115,7 +115,7 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 
 | | What to fetch | Item |
 |---|---|---|
-|  | CBDT's circular on tax from salaries for 2024-25: [3/2025](https://www.incometaxindia.gov.in/w/circular-no.-3/2025-income-tax-deduction-from-salaries-during-the-financial-year-2024-25-under-section-192-of-the-income-tax-act-1961), for any worked example in the new regime (24/2022 came on 27-12-2026) | POST-A-743 (72) |
+|  | CBDT's questions and answers on the Budget of 2025, which work the new regime's tax on Rs 12,10,000 (its two circulars on tax from salaries came on 27-12-2026) | POST-A-743 (72) |
 |  | The TRACES page that says which certificates are generated there (its guide on the Conso file came on 26-12-2026) | POST-A-743 (53) |
 |  | Any notification naming a buyer that section 194Q does not reach | POST-A-743 (52) |
 

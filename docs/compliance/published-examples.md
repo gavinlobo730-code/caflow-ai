@@ -61,7 +61,7 @@ the reading of the rule's words, which the `no-assumption-sweep/` pages record.
 
 | Rule | What was looked at |
 |---|---|
-| The new regime's slabs and rebate with its marginal relief, for every year held; and, in the old regime, surcharge above Rs 2 crore and marginal relief on surcharge | the Finance Acts and section 87A; the Department's ITR-2 workbooks show how they fill the rebate and give no example. CBDT Circular 24/2022 works the old regime only. Its circular for 2024-25 (3/2025) is not held: asked for in the ledger's documents list |
+| The new regime's slabs and rebate with its marginal relief, for every year held; and, in the old regime, surcharge above Rs 2 crore and marginal relief on surcharge | the Finance Acts and section 87A; the Department's ITR-2 workbooks show how they fill the rebate and give no example. CBDT Circular 24/2022 works the old regime only, and its circular for 2024-25 (3/2025) prints the new regime's slabs and rebate, which are the ones held here, with no example. CBDT's questions and answers on the Budget of 2025 are reported to work one (Rs 12,10,000); wanted, see the ledger's documents list |
 | Capital gains, indexed cost and the two rates of 2024-25 | the Act, the index notifications |
 | Minimum alternate tax and alternate minimum tax | sections 115JB and 115JC |
 | Presumptive income (sections 44AD, 44ADA, 44AE) and the audit limits (section 44AB) | the sections and the Finance Acts |
