@@ -133,10 +133,10 @@ def test_esi_with_a_state_says_why(db):
     assert "central levy" in str(e.value)
 
 
-def test_epf_is_refused_and_points_at_its_own_record(db):
+def test_an_epf_entry_is_the_payment_and_the_return_keeps_its_own_record(db):
     with pytest.raises(svc.RemittanceError) as e:
         _record(db, scheme="epf")
-    assert "335" in str(e.value)
+    assert "Return File ID" in str(e.value) and "the money has gone" in str(e.value)
 
 
 def test_paid_before_filed_is_refused(db):

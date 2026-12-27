@@ -22,9 +22,10 @@ from domain.compliance.due_date_extensions import CLOCK_DEADLINE, EXTENSIONS, in
 #: The quarter each TDS return covers, as its first day, for a financial year ending in `fye` (Rule 31A).
 _TDS_QUARTER_START = {"Q1": (-1, 4), "Q2": (-1, 7), "Q3": (-1, 10), "Q4": (0, 1)}
 
-#: The four TDS statement kinds the calendar keeps. One date per quarter whatever the form (Rule 31A(2)); an extension may still
-#: reach one form and not another.
-TDS_RETURN_TYPES = ("TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ")
+#: The three TDS statement kinds the calendar keeps. One date per quarter whatever the form (Rule 31A(2)); an extension may still
+#: reach one form and not another. The statement of tax COLLECTED is a kind apart, with dates of its own up to FY 2025-26 (Rule 31AA(2)).
+TDS_RETURN_TYPES = ("TDS24Q", "TDS26Q", "TDS27Q")
+TCS_RETURN_TYPE = "TDS27EQ"
 
 
 def gst_period_start(period_year: int, period_month: int, frequency: str) -> date:
@@ -130,9 +131,9 @@ def tds_quarter_start(quarter: str, financial_year_end: int) -> date:
 
 def tds_return(quarter: str, financial_year_end: int, obligation_type: Optional[str] = None,
                state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
-    """One TDS statement's date. With no form named, the EARLIEST date in force across the four: a list that names no form must
-    not show the later date one form was given while another kept the rule's."""
-    rule = ce.tds_return_due_date(quarter, financial_year_end)
+    """One TDS statement's date, or the TCS statement's where that is the one named. With no form named, the EARLIEST date in force across
+    the three TDS ones: a list that names no form must not show the later date one form was given while another kept the rule's."""
+    rule = (ce.tcs_statement_due_date if obligation_type == TCS_RETURN_TYPE else ce.tds_return_due_date)(quarter, financial_year_end)
     start = tds_quarter_start(quarter, financial_year_end)
     kinds = (obligation_type,) if obligation_type else TDS_RETURN_TYPES
     return min(in_force(k, start, rule, state_code, clock=clock) for k in kinds)

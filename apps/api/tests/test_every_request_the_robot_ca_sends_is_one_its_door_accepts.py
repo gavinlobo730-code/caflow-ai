@@ -426,11 +426,13 @@ def test_each_months_payroll_interest_deposits_and_returns_are_done_in_their_ord
     ecr = [(path, b) for m, path, b in product.writes if path.endswith("/ecr/filed")]
     assert [b["submitted_on"] for _, b in ecr] == ["2025-11-15", "2025-12-15", "2026-01-15"]
     assert all(b["return_file_id"].startswith("SIM-NOT-FILED-PF-") and b["status"] == "approved" for _, b in ecr)
-    closed = [(path, b) for m, path, b in product.writes if path.endswith("/mark-filed")]
-    assert [path for path, _ in closed] == [f"/api/compliance/obligations/ob-EPF-{m}/mark-filed" for m in (10, 11, 12)], \
-        "each month's PF deposit deadline is closed, by the calendar's own mark-filed, once"
-    assert [b["acknowledgement_no"] for _, b in closed] == [b["return_file_id"] for _, b in ecr]
-    esi = [b for m, path, b in product.writes if path.endswith("/remittances")]
+    assert not [path for m, path, b in product.writes if path.endswith("/mark-filed")], "the recorded PF payment closes its own month"
+    recorded = [b for m, path, b in product.writes if path.endswith("/remittances")]
+    pf = [b for b in recorded if b["scheme"] == "epf"]
+    assert [(b["wage_month"], b["paid_on"], b["status"]) for b in pf] == [
+        ("2025-10", "2025-11-15", "paid"), ("2025-11", "2025-12-15", "paid"), ("2025-12", "2026-01-15", "paid")]
+    assert all(b["challan_number"].startswith("SIM-NOT-FILED-PFPAY-") for b in pf)
+    esi = [b for b in recorded if b["scheme"] == "esic"]
     assert [(b["scheme"], b["wage_month"], b["paid_on"]) for b in esi] == [
         ("esic", "2025-10", "2025-11-15"), ("esic", "2025-11", "2025-12-15"), ("esic", "2025-12", "2026-01-15")]
     assert all(b["challan_number"].startswith("SIM-NOT-FILED-ESI-") and b["submitted_on"] == b["paid_on"] for b in esi)

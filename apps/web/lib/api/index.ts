@@ -1297,6 +1297,10 @@ export type HandoffObligation = {
    *  recorded as a Regular. */
   record_options: string[];
   recorded: Record<string, unknown> | null;
+  /** EPF only: what to write down of the PAYMENT, which is an act apart from the return, and the payment recorded (POST-A-267). Null for a
+   *  scheme with one record; absent from an older server, which gets no payment form. */
+  payment_record_back?: string | null;
+  payment_recorded?: Remittance | null;
 };
 export type StatutoryHandoff = {
   run_id: string;
@@ -1328,7 +1332,7 @@ export type RemittanceCandidate = {
 
 export type Remittance = {
   id: string;
-  scheme: "esic" | "professional_tax";
+  scheme: "esic" | "professional_tax" | "epf";
   wage_month: string;
   state: string | null;
   contribution_period: string | null;
@@ -8342,14 +8346,14 @@ export const api = {
      *  adding a row: filing the return and paying the challan are two entries
      *  about one remittance. */
     recordRemittance: (clientId: string, body: {
-      scheme: "esic" | "professional_tax"; wage_month: string;
+      scheme: "esic" | "professional_tax" | "epf"; wage_month: string;
       state?: string | null; status?: "submitted" | "paid";
       submitted_on?: string | null; paid_on?: string | null;
       challan_number?: string | null; challan_date?: string | null;
       amount_paise?: number; run_id?: string | null; notes?: string | null;
     }) => request<ApiResp<{
       client_id: string; remittance: Remittance;
-      /** What became of the wage month's ESI deposit obligation on the compliance calendar (POST-A-267): the server's sentence,
+      /** What became of the wage month's deposit obligation (ESI, EPF or a state's professional tax) on the compliance calendar (POST-A-267): the server's sentence,
        *  shown as written, and its own judgement of whether somebody has something to do about it. Empty when there is nothing
        *  to say (a professional-tax remittance, one only submitted, or an obligation already filed). */
       compliance_obligations?: { message: string; needs_action?: boolean; closed?: boolean; month?: string | null }[];

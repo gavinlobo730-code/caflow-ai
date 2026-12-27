@@ -33,12 +33,9 @@ THE RULE (`decide`, a pure function, holds it)
     locked: only GSTR-1 and GSTR-3B do that.
 
 What it deliberately does not do:
-      * EPF and salary TDS are not closed here, and the reason is each one's own. The EPF record (`epfo_ecr_filings`) is the
-        RETURN uploaded to EPFO (a Regular, Supplementary or Revised ECR with the TRRN the portal gave back) and holds no payment
-        date and no amount, so a filed ECR is not evidence that the contribution was deposited. Salary TDS is paid on a challan
-        that carries a quarter and no month, which is the ambiguity `tds_deposit_closes_obligation` already has to live with;
-      * a professional tax payment closes its own state's month by the same rule, in `pt_payment_closes_obligation` (POST-A-894),
-        which uses `decide` and `close_the_month` from here;
+      * salary TDS is not closed here: it is paid on a TDS challan (`tds_salary_deposit_closes_obligation`);
+      * a professional tax payment closes its own state's month by the same rule, in `pt_payment_closes_obligation` (POST-A-894), and
+        the month's EPF payment the EPF deposit, in `epf_payment_closes_obligation`: both use `decide` and `close_the_month` from here;
       * a remittance edited or retracted later does not reopen an obligation it closed (a closed obligation says what was true
         when it was closed), and a deposit made outside the product and never recorded closes nothing;
       * it does not act for a caller without compliance access (closing an obligation is a compliance write, decided per person)

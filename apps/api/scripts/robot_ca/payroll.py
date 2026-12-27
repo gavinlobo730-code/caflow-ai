@@ -329,7 +329,13 @@ class Payroll:
             self.api.doing = f"recording {month}'s PF return as filed (nothing is sent to EPFO) on {d}"
             self.api.post(f"/api/payroll/runs/{run_id}/ecr/filed", {
                 "status": "approved", "submitted_on": on, "approved_on": on, "return_file_id": reference})
-            self._close_the_deadline("EPF_DEPOSIT", "PF deposit", month, reference, on)
+            # The payment is its own record and closes the month's deadline by itself (POST-A-267): both shares, EDLI and the charge.
+            self.api.doing = f"recording {month}'s PF payment (nothing is sent to EPFO) on {d}"
+            self.api.post(f"/api/payroll/clients/{self.client}/remittances", {
+                "scheme": "epf", "wage_month": month, "status": "paid", "submitted_on": on, "paid_on": on,
+                "challan_number": honest_reference("pfpay", run_id), "challan_date": on,
+                "amount_paise": sum(int(run.get(k) or 0) for k in ("total_pf_paise", "total_edli_paise", "total_pf_admin_paise")),
+                "run_id": run_id, "notes": "Recorded by the robot CA on the demo company; nothing was sent to EPFO."})
             run["pf_recorded"] = on
             self.done["pf_returns"] += 1
         if not run.get("esi_recorded") and int(run.get("total_esi_paise") or 0) > 0:
@@ -353,8 +359,8 @@ class Payroll:
         self._close_the_deadline(ce.ESI_FORM_8B_TYPE, "ESI Form 8B", month, honest_reference("esi8b", month), d.isoformat())
 
     def _close_the_deadline(self, kind: str, called: str, month: str, reference: str, on: str) -> None:
-        """A recorded ECR closes no deadline by itself (the PF deposit is closed by hand, as a CA closes it), so the month's deadline is
-        closed through the calendar's own mark-filed, when the calendar holds one that is still open."""
+        """A deadline nothing the robot records closes, closed through the calendar's own mark-filed, when the calendar holds one that is
+        still open."""
         self.api.doing = f"reading {month}'s {called} deadline"
         open_ones = [o for o in rows(self.api.get("/api/compliance/obligations", {
             "client_id": self.client, "compliance_type": "Payroll"}), "obligations")

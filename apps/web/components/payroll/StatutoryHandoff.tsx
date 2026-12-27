@@ -62,6 +62,12 @@ type PayrollRun = { id: string; month: string; status: string };
 
 type Note = { kind: "ok" | "warn" | "err"; text: string } | null;
 
+/** What a recorded payment is for. */
+function schemeName(r: Pick<Remittance, "scheme" | "state">): string {
+  if (r.scheme === "esic") return "ESI";
+  return r.scheme === "epf" ? "PF" : `Professional tax — ${r.state ?? ""}`;
+}
+
 /** Integer paise to ₹, grouped the Indian way. Display only — every amount on
  *  the wire is paise and stays paise. */
 function fmtPaise(paise: number): string {
@@ -121,8 +127,14 @@ function IdentityRow({ label, value, note }: {
 // ONE field for the reference, one for the date, one for the amount. Nothing
 // else, because nothing else comes back from a portal that a CA has to keep.
 
-function RecordBack({ obligation, clientId, runId, onDone, onError }: {
+//
+// EPF HAS TWO OF THESE (POST-A-267): the return, with its Return File ID, and the payment, with its TRRN. They are two acts at the portal and two
+// records here, and only the payment closes the month's deposit on the compliance calendar.
+
+function RecordBack({ obligation, clientId, runId, payment = false, onDone, onError }: {
   obligation: HandoffObligation;
+  /** The month's PF payment, where the obligation keeps it apart from the return. */
+  payment?: boolean;
   clientId: string;
   runId: string;
   onDone: (text: string, attention?: boolean) => void;
@@ -145,7 +157,9 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
   const missing = on ? null : "Date: enter the date of the payment or filing.";
   const refusal = useDateRefusal(dates.first ?? missing);
 
-  const isEpf = obligation.scheme === "epf";
+  // The PF RETURN's form. Its payment is recorded as every other scheme's is.
+  const isEpf = obligation.scheme === "epf" && !payment;
+  const referenceName = isEpf ? "Return File ID" : payment ? "TRRN" : "Challan number";
   // WHICH RETURN EPFO IS ACTUALLY EXPECTING. The server decides this
   // (domain/payroll/ecr_sequence.decide_returns) from what has already been
   // filed and who joined since — a Regular, a Supplementary, or both. The old
@@ -187,9 +201,7 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
         if (!res?.success) throw new Error(res?.error ?? "That did not save.");
       } else {
         const res = await api.payroll.recordRemittance(clientId, {
-          // Narrowed by `isEpf` above: EPF has its own record and never
-          // reaches this branch.
-          scheme: obligation.scheme as "esic" | "professional_tax",
+          scheme: obligation.scheme,
           wage_month: obligation.wage_month,
           state: obligation.state,
           status: paid ? "paid" : "submitted",
@@ -217,7 +229,7 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
   return (
     <div className="mt-3 rounded-xl border border-ps-border bg-ps-bg p-3 space-y-2">
       <p className="text-2xs font-semibold text-ps-ink">
-        After you file: record {obligation.record_back}
+        {payment ? "After you pay" : "After you file"}: record {payment ? obligation.payment_record_back : obligation.record_back}
       </p>
       {isEpf && options.length > 1 && (
         <p className="text-3xs text-ps-hint">
@@ -249,9 +261,9 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
         )}
         <div>
           <label className="block text-3xs text-ps-label mb-0.5">
-            {isEpf ? "Return File ID" : "Challan number"}
+            {referenceName}
           </label>
-          <input aria-label={isEpf ? "Return File ID" : "Challan number"} value={reference} onChange={(e) => setReference(e.target.value)}
+          <input aria-label={referenceName} value={reference} onChange={(e) => setReference(e.target.value)}
             placeholder={isEpf ? "as shown under In-Process Returns" : "from the challan"}
             className="w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs
                        outline-none focus:border-brand" />
@@ -283,13 +295,14 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
         <p className="text-3xs text-ps-hint">
           Enter what the challan says, not what we computed — interest or
           damages added at the portal are part of what left the bank.
+          {payment && " If the month was paid on more than one challan, enter their total and the day the last was paid."}
         </p>
       )}
-      <label className="flex items-center gap-2 text-2xs text-ps-label">
+      {!payment && <label className="flex items-center gap-2 text-2xs text-ps-label">
         <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
         {isEpf ? "You have approved the return statement on the portal — which is what clears the month"
                : "The money has gone — this is paid, not just filed"}
-      </label>
+      </label>}
       {isEpf && !paid && (
         <p className="text-3xs text-ps-hint">
           A Regular that is submitted but not yet approved still BLOCKS the next
@@ -604,10 +617,11 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
               a row that simply vanished would leave no trace that a liability
               had ever been reported settled.
 
-              EPF is deliberately absent: its record is epfo_ecr_filings, which
-              carries EPFO's own month-wise sequence, and retracting a month
-              there unblocks the next one. That is a different act with a
-              different consequence and it has its own path. */}
+              EPF's RETURN is deliberately absent: its record is
+              epfo_ecr_filings, which carries EPFO's own month-wise sequence,
+              and retracting a month there unblocks the next one. That is a
+              different act with a different consequence and it has its own
+              path. Its PAYMENT, below, is retracted like the others. */}
           {o.scheme !== "epf" && recorded.id && (
             <Retract clientId={clientId} remittanceId={recorded.id}
               onDone={(text, attention) => { setNote({ kind: attention ? "warn" : "ok", text }); onChanged(); }}
@@ -619,6 +633,29 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
           onDone={(text, attention) => { setNote({ kind: attention ? "warn" : "ok", text }); onChanged(); }}
           onError={(text) => setNote({ kind: "err", text })} />
       )}
+
+      {/* ── 5. the PF payment, an act apart from the return ─────────────── */}
+      {o.payment_recorded ? (
+        <div className="border-t border-ps-border pt-3">
+          <p className="text-2xs text-state-ready bg-state-ready-surface border border-state-ready-border
+                        rounded-lg px-3 py-2 flex items-start gap-2">
+            <Check size={12} className="mt-0.5 shrink-0" />
+            <span>
+              Recorded as paid on {formatDate(o.payment_recorded.paid_on)}
+              {o.payment_recorded.challan_number ? ` — TRRN ${o.payment_recorded.challan_number}` : ""}
+              {o.payment_recorded.amount_paise > 0 ? ` — ${fmtPaise(o.payment_recorded.amount_paise)}` : ""}
+              {o.payment_recorded.journal_entry_id ? "" : " · not yet matched to a bank payment"}
+            </span>
+          </p>
+          <Retract clientId={clientId} remittanceId={o.payment_recorded.id} paymentOnly
+            onDone={(text, attention) => { setNote({ kind: attention ? "warn" : "ok", text }); onChanged(); }}
+            onError={(text) => setNote({ kind: "err", text })} />
+        </div>
+      ) : o.payment_record_back ? (
+        <RecordBack obligation={o} clientId={clientId} runId={runId} payment
+          onDone={(text, attention) => { setNote({ kind: attention ? "warn" : "ok", text }); onChanged(); }}
+          onError={(text) => setNote({ kind: "err", text })} />
+      ) : null}
     </div>
   );
 }
@@ -632,8 +669,10 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
 // challan number, the date and the amount are held nowhere else, so the
 // confirmation names them rather than asking "are you sure?".
 
-function Retract({ clientId, remittanceId, onDone, onError }: {
+function Retract({ clientId, remittanceId, paymentOnly = false, onDone, onError }: {
   clientId: string; remittanceId: string;
+  /** A PF payment: its return has a record of its own, which this leaves alone. */
+  paymentOnly?: boolean;
   onDone: (text: string, attention?: boolean) => void; onError: (text: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -645,7 +684,8 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
       const res = await api.payroll.retractRemittance(clientId, remittanceId);
       if (!res.success) throw new Error(res.error ?? "That did not work.");
       const calendarNote = res.data?.calendar_note ?? "";
-      onDone("Retracted. The return is no longer recorded as filed — nothing "
+      onDone((paymentOnly ? "Retracted. The payment is no longer recorded, and the return's own record is unchanged — nothing "
+                          : "Retracted. The return is no longer recorded as filed — nothing ")
              + "was transmitted, at the time or now."
              + (calendarNote ? ` ${calendarNote}` : ""), calendarNote !== "");
       setConfirming(false);
@@ -667,8 +707,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
     <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2
                     space-y-2">
       <p className="text-2xs text-state-attention">
-        This removes {PRODUCT_NAME}&apos;s record that the return was filed and the
-        challan paid. It does not undo anything at the portal, and it does not
+        This removes {PRODUCT_NAME}&apos;s record that {paymentOnly ? "the month's PF was paid" : "the return was filed and the challan paid"}. It does not undo anything at the portal, and it does not
         touch the ledger — if a bank entry paid this, that entry stays. It does not
         change the compliance calendar either: if this entry closed the month&apos;s
         obligation there, that obligation stays filed until someone who may approve Compliance reopens it from
@@ -778,7 +817,7 @@ function UnmatchedRemittances({ clientId, onLinked }: {
               <div className="flex items-baseline justify-between gap-3 flex-wrap">
                 <p className="text-xs text-ps-ink">
                   <span className="font-semibold">
-                    {r.scheme === "esic" ? "ESI" : `Professional tax — ${r.state ?? ""}`}
+                    {schemeName(r)}
                   </span>
                   {" · "}{formatMonthYear(r.wage_month)}
                   {r.challan_number ? ` · challan ${r.challan_number}` : ""}
@@ -816,7 +855,7 @@ function UnmatchedRemittances({ clientId, onLinked }: {
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
             <p className="text-xs text-ps-ink">
               <span className="font-semibold">
-                {r.scheme === "esic" ? "ESI" : `Professional tax — ${r.state ?? ""}`}
+                {schemeName(r)}
               </span>
               {" · "}{formatMonthYear(r.wage_month)}
               {r.challan_number ? ` · challan ${r.challan_number}` : ""}

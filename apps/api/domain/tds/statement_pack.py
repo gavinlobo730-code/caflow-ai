@@ -76,6 +76,8 @@ def statement_pack(*, financial_year: str, quarter: str, routing_key: str) -> di
     form = _statement_label(financial_year, routing_key)
     statute = ("section 397(3)(b) of the Income-tax Act 2025 and rule 219 of the Income-tax Rules 2026" if new_act
                else "section 200(3) of the Income-tax Act 1961 and Rule 31A of the Income-tax Rules 1962")
+    if routing_key == "27EQ" and not new_act:
+        statute = "the proviso to section 206C(3) of the Income-tax Act 1961 and Rule 31AA of the Income-tax Rules 1962"
     fee_section = "section 427" if new_act else "section 234E"
     number = _FORM_NUMBER_2025[routing_key]
     upload = [

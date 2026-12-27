@@ -45,8 +45,7 @@ WHICH MONTH THE TAX WAS DEDUCTED IN (POST-A-466)
 
     What it deliberately does not do:
       * a salary challan with no month stated closes nothing and is answered with a sentence saying how to state one;
-      * the EPF deposit is not closed here or anywhere (its record is the ECR return, which holds no payment), and Form 27EQ has no
-        obligation: both wait on statutory readings on the owner's list (S23, S24);
+      * the EPF deposit is not closed here (`epf_payment_closes_obligation` does, from the payment);
       * a challan edited later does not reopen an obligation it closed; a retraction does (see above);
       * it does not act for a caller without compliance write access, and it reads payroll's figures with the privileged client, so it
         names no payroll figure to a caller the Team screen has blocked from reading payroll (`may_read_payroll`);

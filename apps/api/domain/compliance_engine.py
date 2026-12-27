@@ -406,6 +406,20 @@ def tds_return_due_date(quarter: str, financial_year_end: int) -> date:
     return date(financial_year_end - 1, end_month + 1 if end_month < 12 else 1, due_day)
 
 
+#: The first financial year whose statement of tax COLLECTED has the TDS statements' own dates (as its end year): tax year 2026-27, under
+#: rule 219(4) of the Income-tax Rules 2026, whose one table covers Sl. No. 4 of rule 219(1) (Form No. 143) with the rest.
+TCS_STATEMENT_ON_TDS_DATES_FROM_FY_END = 2027
+
+
+def tcs_statement_due_date(quarter: str, financial_year_end: int) -> date:
+    """When the quarterly statement of tax collected at source is due.
+
+    Up to FY 2025-26 it is Form No. 27EQ and Rule 31AA(2) of the 1962 Rules dates it a fortnight before the TDS statements: 15 July,
+    15 October, 15 January and, for the quarter to March, 15 May. From tax year 2026-27 it is Form No. 143 and has their dates."""
+    of_tds = tds_return_due_date(quarter, financial_year_end)
+    return of_tds if financial_year_end >= TCS_STATEMENT_ON_TDS_DATES_FROM_FY_END else of_tds.replace(day=15)
+
+
 def tds_quarter_of_month(period_month: int) -> str:
     """Which TDS quarter a WAGE MONTH falls in. Financial-year quarters.
 

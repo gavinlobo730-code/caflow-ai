@@ -207,14 +207,13 @@ def test_a_negative_amount_is_refused(db):
 
 
 def test_an_unknown_scheme_is_refused(db):
-    """EPF has its own table (335) with its own return-type sequence; putting it
-    here would give it two records that disagree.
+    """A scheme nobody named does not get in (the month's EPF PAYMENT does since migration 935; its return keeps its own table, 335).
 
     No constraint NAME is asserted, deliberately. Two rules reject this — the
     scheme CHECK and the state rule, whose branches both name a known scheme —
     and which one Postgres reports first is its business, not a contract. The
     guarantee is that the row does not get in.
     """
-    r = _psql(db, _insert(scheme="epf", wage_month="2026-09"))
+    r = _psql(db, _insert(scheme="labour_welfare_fund", wage_month="2026-09"))
     assert r.returncode != 0, "an unknown scheme was accepted"
     assert "violates check constraint" in r.stderr

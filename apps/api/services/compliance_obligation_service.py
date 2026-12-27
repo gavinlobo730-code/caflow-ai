@@ -28,7 +28,7 @@ from typing import NamedTuple, Optional, Sequence
 from fastapi import HTTPException
 
 from core.brand import PRODUCT_NAME
-from core.ist_clock import ist_today, ist_fy_label, fy_bounds
+from core.ist_clock import ist_today, ist_fy_label, fy_bounds, preceding_fy
 from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.ist_clock import fy_quarters as _fy_quarter_windows
@@ -821,7 +821,7 @@ def redate_salary_deposit_obligation(firm_id: str, client_id: str, wage_month: s
 
 
 def _tds_obligations(financial_year: str,
-                     has_non_resident_vendors: bool = False) -> list[dict]:
+                     has_non_resident_vendors: bool = False, collects_tax: bool = False) -> list[dict]:
     """The TDS statements one client owes for one FY.
 
     24Q AND 26Q ALWAYS, and 27Q ONLY IF THE CLIENT PAYS A NON-RESIDENT.
@@ -860,6 +860,9 @@ def _tds_obligations(financial_year: str,
     deducting on a foreign remittance is doing it outside this system. A
     reminder is the most this can offer for 27Q, and it is most valuable for
     exactly the return it cannot prepare.
+
+    THE STATEMENT OF TAX COLLECTED (27EQ, 143 from FY 2026-27) IS THE SAME SHAPE (POST-A-267): on the calendar only of a client whose own
+    records show that it collects (`collects_tax_at_source`), and with its own dates up to FY 2025-26 (`compliance_engine.tcs_statement_due_date`).
     """
     fye = fy_end_year(financial_year)
     quarters = {
@@ -896,6 +899,10 @@ def _tds_obligations(financial_year: str,
             out.append(_spec("TDS27Q", "TDS",
                              f"TDS {non_resident_form} {q} FY {financial_year}",
                              ps, pe, due))
+        if collects_tax:
+            out.append(_spec("TDS27EQ", "TDS",
+                             f"TCS {vocab.statement(vocabulary.TCS)} {q} FY {financial_year}",
+                             ps, pe, ce.tcs_statement_due_date(q, fye)))
 
     # ── THE MONTHLY DEPOSIT, WHICH IS NOT THE QUARTERLY STATEMENT (TDS-12) ──
     #
@@ -969,6 +976,26 @@ def has_non_resident_vendors(client_id: str, firm_id: Optional[str] = None) -> b
         _logger.warning(
             "has_non_resident_vendors: could not read vendors for client %s — "
             "no 27Q obligation will be generated this run", client_id)
+        return False
+
+
+def collects_tax_at_source(client_id: str, firm_id: Optional[str], financial_year: str) -> bool:
+    """Whether this client's own records show that it collects tax from its buyers (s.206C; s.394 from tax year 2026-27): its TDS workspace holds
+    a statement of tax collected for this year or the one before. Nothing else in the product records a collection (`tds_month_books`), and a
+    reminder every quarter to a client that collects nothing is how a calendar stops being read, so without one there is no obligation.
+
+    False on a failed read, reported: the safe direction is `has_non_resident_vendors`' own."""
+    try:
+        if _USE_MOCK or not firm_id:
+            return False
+        from core.db_provider import privileged_for
+        from core.supabase_client import get_supabase
+        years = [preceding_fy(financial_year), financial_year]
+        return bool(privileged_for(get_supabase()).table("tds_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+                    .eq("return_type", "27EQ").in_("financial_year", years).limit(1).execute().data)
+    except Exception as exc:  # noqa: BLE001 - a failed read must not stop the calendar being written
+        from core.observability import capture_soft_failure
+        capture_soft_failure(exc, operation="compliance.collects_tax_at_source", firm_id=firm_id, client_id=client_id)
         return False
 
 
@@ -1575,6 +1602,7 @@ def obligations_for_service(service_type: str, financial_year: str,
                             gst_frequency: str = ce.MONTHLY,
                             gst_state_code: Optional[str] = None,
                             client_has_non_resident_vendors: bool = False,
+                            client_collects_tax_at_source: bool = False,
                             entity_type: Optional[str] = None,
                             client_has_tax_audit_engagement: bool = False,
                             client_has_gstin: bool = True,
@@ -1629,7 +1657,7 @@ def obligations_for_service(service_type: str, financial_year: str,
                              gst_registered_until),
             financial_year, other_gst_registrations)
     if _names(s, "tds"):
-        specs += _tds_obligations(financial_year, client_has_non_resident_vendors)
+        specs += _tds_obligations(financial_year, client_has_non_resident_vendors, client_collects_tax_at_source)
     if "advance tax" in s:
         specs += _advance_tax_obligations(financial_year)
     elif _names(s, "itr") or "income tax" in s:
@@ -1920,6 +1948,7 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
     # Read once per engagement, not once per obligation — Rule 31A(1)(b)(i)'s 27Q
     # is generated only for a client that actually pays a non-resident.
     non_resident = has_non_resident_vendors(client_id, firm_id)
+    on_tds = _names((engagement.get("service_type") or "").lower(), "tds")
     # The ITR due date is 31 July or 31 October by Explanation 2 to §139(1), and
     # which one is a fact about the CLIENT — its entity type, and whether its
     # accounts are audited — not about this engagement. Read once, here.
@@ -1934,6 +1963,7 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
     specs = obligations_for_service(engagement.get("service_type", ""), financial_year,
                                     agm_date or agm_date_for(client_id, firm_id, financial_year),
                                     freq, state_code, non_resident,
+                                    client_collects_tax_at_source=on_tds and collects_tax_at_source(client_id, firm_id, financial_year),
                                     entity_type=entity_type,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,

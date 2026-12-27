@@ -430,7 +430,7 @@ def test_a_sentence_names_the_form_the_periods_own_act_gives_it_as_the_calendar_
 
 def test_the_sentence_about_form_27eq_names_the_form_the_periods_own_act_gives_it():
     out = _file(_statement("27EQ", quarter="Q1", fy="2026-27"), day="2026-07-20")
-    assert "Form 143" in out["data"]["compliance_obligation"]["message"]
+    assert "TCS 143 Q1 FY 2026-27" in out["data"]["compliance_obligation"]["message"]
 
 
 def test_a_caller_without_compliance_access_files_and_the_obligation_stays_open(monkeypatch):
@@ -516,7 +516,7 @@ def test_a_walk_that_stops_part_way_says_where_the_obligation_really_is(monkeypa
 
 def test_the_obligation_codes_are_the_ones_the_calendar_generates():
     from services.compliance_obligation_service import _tds_obligations
-    generated = {spec["obligation_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True)}
+    generated = {spec["obligation_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True, collects_tax=True)}
     assert set(closes.OBLIGATION_FOR_STATEMENT.values()) <= generated, (
         "a code renamed in the generator would leave the closer closing nothing")
     assert {spec["compliance_type"] for spec in _tds_obligations(FY, has_non_resident_vendors=True)} == {closes.COMPLIANCE_TYPE}
@@ -532,11 +532,11 @@ def test_the_quarters_are_the_generators_own_windows(quarter):
 
 
 def test_the_routing_keys_are_the_four_the_table_accepts():
-    """`27EQ` is the one routing key with no obligation; the other three are the map."""
+    """Every statement kind the table takes has an obligation to close (27EQ since 27-12-2026, POST-A-267)."""
     import typing
     keys = set(typing.get_args(tw.ReturnTypeKey))
     assert keys == {"24Q", "26Q", "27Q", "27EQ"}
-    assert set(closes.OBLIGATION_FOR_STATEMENT) == keys - {"27EQ"}
+    assert set(closes.OBLIGATION_FOR_STATEMENT) == keys
 
 
 # ── the firm's own practice is a Partner's on the status door, which names a return and not a client (POST-A-443) ──
