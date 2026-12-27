@@ -304,7 +304,7 @@ def test_the_day_they_went_out_is_not_amended_so_a_lot_is_never_left_before_it(d
 
 _API_SKIP = {"tests", "scripts", "migrations", "__pycache__", ".venv", "venv", "node_modules"}
 #: The only functions that write the table, and the verb each is allowed.
-_WRITERS = {("services/sales_cycle_service.py", "_write_an_amendment"): {"update"}, ("services/sales_cycle_service.py", "issue_challan"): {"update"}}
+_WRITERS = {("services/sales_cycle_service.py", "_write_an_amendment"): {"update"}}
 #: The three database functions of migration 585 (POST-A-419) and the one module that may call them (`tests/test_the_challan_writes_go_through_the_database_functions.py` holds the rest): they write a
 #: challan's header and lines, a job-work lot with its stamp, and a draft's corrections, each in one transaction, and none of them writes the status `issued` (the migration's own tests say so), so the
 #: service holds no insert of the table and no stamp of the lot door's own. Any other module naming a function with "challan" in it is a second door.
@@ -398,8 +398,9 @@ def test_the_issue_door_is_the_only_writer_of_a_challan_that_is_issued():
             if isinstance(verb, ast.Attribute) and verb.attr in {"insert", "update", "upsert", "delete"}:
                 census[verb.attr] = census.get(verb.attr, 0) + 1
                 assert verb.attr in _WRITERS[("services/sales_cycle_service.py", fn)]
-    # no insert (create_challan writes through the function of migration 585); update 2: issue_challan and the amendment's one statement (`_write_an_amendment`, called by update_challan: a status is written over the one the patch judged)
-    assert census == {"update": 2}, f"the writers of delivery_challans in the sales cycle service changed: {census}"
+    # no insert (create_challan writes through the function of migration 585) and one update, the amendment's one statement (`_write_an_amendment`): a challan is
+    # issued by the database function of migration 652 alone, since the compare-and-set that covered the minutes before it was applied is gone (POST-A-421).
+    assert census == {"update": 1}, f"the writers of delivery_challans in the sales cycle service changed: {census}"
     made = source[source.index("def create_challan("):source.index("def _refuse_over_delivery(")]
     assert '"status": "draft"' in made and 'challan_writes.create(' in made, "a challan is no longer made as a draft, or no longer through the one transaction"
     migration = next(p for p in sorted((API / "migrations").glob("585_*.sql")) if not p.name.endswith("_rollback.sql")).read_text(encoding="utf-8")

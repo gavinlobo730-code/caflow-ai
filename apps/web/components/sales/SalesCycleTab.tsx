@@ -82,6 +82,11 @@ function gstPercentOf(text: string): number | null {
   return Number(t);
 }
 
+// Which movements can deliver a sales order is the server's to say; until its answer is in, none is offered.
+function canDeliverAnOrder(vocab: SalesCycleVocabulary | null, reason: string): boolean {
+  return Boolean(vocab?.challan_reasons.find((r) => r.value === reason)?.can_deliver_an_order);
+}
+
 function rupees(paise: number): string {
   return `₹${(paise / 100).toLocaleString("en-IN", {
     minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -585,7 +590,12 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                 </span>
                 <select
                   value={form.reason}
-                  onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                  onChange={(e) => {
+                    const reason = e.target.value;
+                    setForm((f) => ({ ...f, reason }));
+                    // An order chosen for another reason is not sent with this one: the server says which movements can deliver one.
+                    if (form.order_id && !canDeliverAnOrder(vocab, reason)) pickOrder("");
+                  }}
                   className="w-full rounded border border-ps-border px-2 py-1.5"
                 >
                   {vocab.challan_reasons.map((r) => (
@@ -631,7 +641,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               </select>
             </label>
 
-            {tab === "challans" && (
+            {tab === "challans" && canDeliverAnOrder(vocab, form.reason) && (
               <label className="text-sm">
                 <span className="mb-1 block text-ps-label">Against a sales order (optional)</span>
                 <select

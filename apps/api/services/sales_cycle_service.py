@@ -19,7 +19,6 @@ WHAT IT DOES DECIDE IS WHOSE DOCUMENT IT IS
 """
 from __future__ import annotations
 
-import logging
 import re
 from datetime import date
 from decimal import Decimal
@@ -42,7 +41,6 @@ from domain.gst import eway
 from domain.sales import order_cycle as oc
 from domain.sales.line_tax import compute_line_gst
 
-_logger = logging.getLogger("caflow.sales_cycle")
 
 PAGE = 1000
 
@@ -884,6 +882,7 @@ def create_challan(db, firm_id: str, payload: dict,
     named_row_ownership.sales_invoice_is_the_clients(db, firm_id, client_id, payload.get("sales_invoice_id"))
     if payload.get("order_id"):
         row_of_client(db, "sales_orders", firm_id, str(payload["order_id"]), client_id, "sales order")
+        _refuse_an_order_the_movement_cannot_deliver(reason)
     items_are_the_clients(db, firm_id, client_id, payload.get("lines"))
     _refuse_duplicate(db, "delivery_challans", firm_id, client_id,
                       payload["document_no"], None, None)
@@ -968,6 +967,12 @@ def create_challan(db, firm_id: str, payload: dict,
     # No re-settle of the order here: a challan is made as a DRAFT, and goods are delivered against an order only while they are with the consignee (issued), so making one moves
     # neither the order's position nor its status. `issue_challan` and the amendment door re-settle it when that changes.
     return row
+
+
+def _refuse_an_order_the_movement_cannot_deliver(reason: object) -> None:
+    said = dc.no_order_is_delivered_by_sentence(reason)
+    if said:
+        raise HTTPException(status_code=422, detail=said)
 
 
 def _refuse_over_delivery(db, firm_id: str, order_id: Optional[str],
@@ -1208,9 +1213,9 @@ def _latest_returned_on(db, firm_id: str, client_id: str, challan_id: str) -> Op
     """The latest day goods were recorded as RETURNED on FORM GST ITC-04 against this challan (`delivery_challan_returns`), or None (POST-A-383): the day the WHOLE challan came back is
     the day its last goods did, so it cannot be before this one. A row that records only quantity lost or wasted (migration 462 allows one) is not goods returned and is not counted:
     whether scrap counts as received back for s.143 is not a judgement this product takes."""
-    rows = challan_writes.read_live_lots(lambda live: (challan_writes.live_only(db.table("delivery_challan_returns").select("returned_on, quantity_returned")
-            .eq("firm_id", firm_id).eq("client_id", client_id).eq("challan_id", challan_id), live)
-            .order("returned_on", desc=True).execute().data) or [])
+    rows = (challan_writes.live_only(db.table("delivery_challan_returns").select("returned_on, quantity_returned")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("challan_id", challan_id))
+            .order("returned_on", desc=True).execute().data) or []
     for r in rows:
         raw = str(r.get("quantity_returned") or "0").strip()
         # NUMERIC(10,3) comes back as a plain decimal; a value that is not one is not goods returned (no exception handler here: the service holds exactly one, and it is not around a read).
@@ -1223,9 +1228,9 @@ def _latest_lot_recorded_on(db, firm_id: str, client_id: str, challan_id: str) -
     """The latest day ANY lot was recorded against this challan on FORM GST ITC-04 (goods returned, or lost or wasted), or None (POST-A-398). The cancel guard asks this and not
     `_latest_returned_on`: a lot of waste alone leaves the challan's balance larger (waste is never subtracted from it), and a cancelled challan's balance is not listed, so cancelling one with
     such a lot would drop a deemed supply out of the statement."""
-    rows = challan_writes.read_live_lots(lambda live: (challan_writes.live_only(db.table("delivery_challan_returns").select("returned_on")
-            .eq("firm_id", firm_id).eq("client_id", client_id).eq("challan_id", challan_id), live)
-            .order("returned_on", desc=True).limit(1).execute().data) or [])
+    rows = (challan_writes.live_only(db.table("delivery_challan_returns").select("returned_on")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("challan_id", challan_id))
+            .order("returned_on", desc=True).limit(1).execute().data) or []
     return date.fromisoformat(str(rows[0]["returned_on"])[:10]) if rows else None
 
 
@@ -1447,6 +1452,8 @@ def issue_challan(db, firm_id: str, challan_id: str, *, client_id: str, consigne
         raise HTTPException(status_code=422, detail=dc.issue_needs_the_particulars_sentence(no, missing))
     if str(row.get("reason")) == dc.REASON_JOB_WORK and not row.get("goods_kind"):
         raise HTTPException(status_code=422, detail=dc.issue_needs_the_kind_of_goods_sentence(no))
+    if row.get("order_id"):
+        _refuse_an_order_the_movement_cannot_deliver(row.get("reason"))
     # Goods count as DELIVERED against an order when they have left (this challan is not counted yet: it is a draft), so the check that a delivery is not more than the order still has
     # undelivered is made here, where they leave, and not when the draft is made: two drafts of the whole order are drafts, and only the first to be issued is a delivery.
     over = _refuse_over_delivery(db, firm_id, row.get("order_id"), lines)
@@ -1455,15 +1462,9 @@ def issue_challan(db, firm_id: str, challan_id: str, *, client_id: str, consigne
     now = ist_now().isoformat()
     # THE MOMENT IT WAS ISSUED IS STORED (POST-A-419, migration 585): `updated_at` is overwritten by any later amendment and the audit event is allowed to be lost, so `issued_at` is the one place the moment
     # is kept, written once and with the status (a trigger refuses a moment on a draft and any change to one that is written).
-    # THE ISSUE LOCKS THE ORDER (POST-A-421, migration 652): the compare-and-set below protected this challan's row and not the quantity the order's lines hold, so two drafts of the whole order issued in
+    # THE ISSUE LOCKS THE ORDER (POST-A-421, migration 652): a compare-and-set protected this challan's row and not the quantity the order's lines hold, so two drafts of the whole order issued in
     # the same instant each passed the check above and each won its own row. The function takes the challan's lock and then the order's, asks `over_delivery`'s rule again in SQL and writes the status.
-    if challan_writes.issue_in_one_transaction(db, firm_id, client_id, challan_id, now, document_no=no) is None:
-        # The API is live a few minutes before the migration that goes with it: issue as it was issued until it is (a compare-and-set on the status), and say so. Deleted once 652 has been in production.
-        _logger.error("issue_challan: migration 652 is not applied to this database; issuing %s with a compare-and-set", challan_id)
-        done = (db.table("delivery_challans").update({"status": dc.STATUS_ISSUED, "issued_at": now, "updated_at": now})
-                .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", challan_id).eq("status", dc.STATUS_DRAFT).execute())
-        if not (done.data or []):
-            raise HTTPException(status_code=409, detail=f"Challan {no} was changed while it was being issued. Reload it and look at its status.")
+    challan_writes.issue_in_one_transaction(db, firm_id, client_id, challan_id, now, document_no=no)
     _resettle_order_status(db, firm_id, row.get("order_id"))      # the goods on it are delivered against its order from now
     return {**row, "status": dc.STATUS_ISSUED, "issued_at": now, "updated_at": now}
 

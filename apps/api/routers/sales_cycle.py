@@ -84,7 +84,8 @@ def vocabulary(current_user: dict = Depends(rbac("invoice", "read"))):
         "order_statuses": list(oc.ORDER_STATUSES),
         "challan_statuses": list(oc.CHALLAN_STATUSES),
         "challan_reasons": [{"value": r, "label": dc.REASON_LABELS[r],
-                             "is_a_supply": r in dc.REASONS_THAT_ARE_A_SUPPLY}
+                             "is_a_supply": r in dc.REASONS_THAT_ARE_A_SUPPLY,
+                             "can_deliver_an_order": r in dc.REASONS_THAT_CAN_DELIVER_AN_ORDER}
                             for r in dc.REASONS],
         "goods_kinds": [
             {"value": dc.GOODS_KIND_INPUTS, "label": "Inputs (one year, s.143(1))"},

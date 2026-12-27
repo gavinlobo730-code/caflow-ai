@@ -5093,7 +5093,7 @@ export interface SalesCycleVocabulary {
   quote_statuses: string[];
   order_statuses: string[];
   challan_statuses: string[];
-  challan_reasons: { value: string; label: string; is_a_supply: boolean }[];
+  challan_reasons: { value: string; label: string; is_a_supply: boolean; can_deliver_an_order?: boolean }[];
   goods_kinds: { value: string; label: string }[];
   not_a_tax_invoice: string;
   no_tax_on_a_non_supply: string;

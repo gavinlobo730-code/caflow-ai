@@ -93,15 +93,15 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
         key="id", label="itc_04.challans")
 
     # 2. Returns that came back in the year (the challan may be an earlier year's). Live lots only (a retracted one is not on the statement).
-    returns = challan_writes.read_live_lots(lambda live: fetch_all(
+    returns = fetch_all(
         lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
             "id, challan_id, challan_line_id, returned_on, quantity_returned, "
             "quantity_lost_or_wasted, job_worker_challan_no, job_worker_challan_date, "
             "nature_of_job_work, lot_kind, other_worker_name, other_worker_gstin, "
             "other_worker_state_code, supply_invoice_no, supply_invoice_date")
-        .eq("firm_id", firm_id).eq("client_id", client_id), live)
+        .eq("firm_id", firm_id).eq("client_id", client_id))
         .gte("returned_on", fy_start).lte("returned_on", fy_end),
-        key="id", label="itc_04.returns"))
+        key="id", label="itc_04.returns")
 
     # 3. What is STILL OUT, whatever year it left in. The partial index from
     #    migration 392 (`idx_delivery_challans_outstanding`) is this predicate.
@@ -133,14 +133,14 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
     # 5. Every return of an outstanding challan, whenever it came back.
     owed = {str(c["id"]) for c in outstanding}
     if owed:
-        returns = _dedupe(returns + challan_writes.read_live_lots(lambda live: fetch_all_in(
+        returns = _dedupe(returns + fetch_all_in(
             lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
                 "id, challan_id, challan_line_id, returned_on, quantity_returned, "
                 "quantity_lost_or_wasted, job_worker_challan_no, "
                 "job_worker_challan_date, nature_of_job_work, lot_kind, other_worker_name, "
                 "other_worker_gstin, other_worker_state_code, supply_invoice_no, supply_invoice_date")
-            .eq("firm_id", firm_id).eq("client_id", client_id), live),
-            "challan_id", owed, key="id", label="itc_04.outstanding_returns")))
+            .eq("firm_id", firm_id).eq("client_id", client_id)),
+            "challan_id", owed, key="id", label="itc_04.outstanding_returns"))
 
     # A challan whose status says the goods are back and which records no day is judged on EVERY lot recorded against it (POST-A-422): the year's read above would miss the lots dated in another
     # year and name a challan that is fully itemised. One whose s.143 period has ended is judged on every lot too (POST-C-043): what came back in time may have done so in another year. Nothing is
@@ -149,14 +149,14 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
     judged_whole = no_day | {str(c["id"]) for c in challans if itc.ran_out(c, as_at.isoformat())} - owed
     every_lot = returns
     if judged_whole:
-        every_lot = _dedupe(returns + challan_writes.read_live_lots(lambda live: fetch_all_in(
+        every_lot = _dedupe(returns + fetch_all_in(
             lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
                 "id, challan_id, challan_line_id, returned_on, quantity_returned, "
                 "quantity_lost_or_wasted, job_worker_challan_no, "
                 "job_worker_challan_date, nature_of_job_work, lot_kind, other_worker_name, "
                 "other_worker_gstin, other_worker_state_code, supply_invoice_no, supply_invoice_date")
-            .eq("firm_id", firm_id).eq("client_id", client_id), live),
-            "challan_id", judged_whole, key="id", label="itc_04.every_lot")))
+            .eq("firm_id", firm_id).eq("client_id", client_id)),
+            "challan_id", judged_whole, key="id", label="itc_04.every_lot"))
 
     aato = _preceding_year_turnover(db, firm_id, client_id, fy_start)
     period = dc.itc_04_period(aato, financial_year)
@@ -293,10 +293,10 @@ def record_return(db, firm_id: str, client_id: str, challan_id: str, payload: di
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
-    already = challan_writes.read_live_lots(lambda live: (challan_writes.live_only(db.table("delivery_challan_returns").select(
+    already = (challan_writes.live_only(db.table("delivery_challan_returns").select(
         "id, quantity_returned, quantity_lost_or_wasted")
-        .eq("firm_id", firm_id).eq("client_id", client_id), live)
-        .eq("challan_line_id", line["id"]).execute().data) or [])
+        .eq("firm_id", firm_id).eq("client_id", client_id))
+        .eq("challan_line_id", line["id"]).execute().data) or []
     sent = Decimal(str(line.get("quantity") or 0))
     back = sum((Decimal(str(r.get("quantity_returned") or 0)) for r in already), Decimal(0))
     lost = sum((Decimal(str(r.get("quantity_lost_or_wasted") or 0)) for r in already), Decimal(0))

@@ -165,10 +165,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   lines?" (`with_drafts`, asked before an order line is re-priced or removed) still includes a challan marked received back, because it still points at the line. **Two doors mark a challan received back and both derive the order's
   stored status again**: the amendment door (`update_challan`) and the lot door of FORM GST ITC-04 (`order_follows_goods_back`, asked after the lot function stamps the challan; the first version of this change left that one out, so the order's
   list said it was partly delivered while its position said nothing was with the consignee, and an independent read found it). So an order delivered by one challan that is then marked back is `confirmed` again, and `partially_delivered` where
-  another challan still delivers against it. **IT IS THE WHOLE CHALLAN THAT STOPS DELIVERING, NOT THE GOODS ON IT**: goods returned in part on a job-work lot leave the challan `issued` and still count as delivered until the last lot comes in, which a
-  test pins so this sentence cannot go stale (whether a job-work movement belongs against a sales order at all is a decision the one who widens it takes first). An order left in the old state by the earlier rule is derived again the next
+  another challan still delivers against it. **GOODS SENT TO A JOB WORKER NEVER DELIVER A SALES ORDER** (decided 27-12-2026, POST-A-421): they stay the client's own and go to somebody who is not the
+  customer (CGST s.143(1)), so `create_challan` and `issue_challan` refuse an order on a challan whose reason is not in `delivery_challan.REASONS_THAT_CAN_DELIVER_AN_ORDER` (the supplies of Rule 55, and goods on approval; not job work and
+  not "other than supply"), the vocabulary says `can_deliver_an_order` and the form offers the order only then. The part return that used to stay delivered until the last lot therefore cannot arise. The two fallbacks for the minutes before migrations
+  651 and 652 are deleted with it: both have been in production since 16-11-2026. An order left in the old state by the earlier rule is derived again the next
   time a challan on it is issued, cancelled or received back (the one-time re-settle of every order is data work on production and stays on the ledger). Held by `tests/test_the_sales_cycle_before_the_tax_invoice.py` (the position by status, the
-  whole story of a delivery that is refused, comes back and is delivered again, the lot door's re-settle, the part return, and the set's place inside `GOODS_HAVE_LEFT`).
+  whole story of a delivery that is refused, comes back and is delivered again, the refusal of a job-work challan, and the set's place inside `GOODS_HAVE_LEFT`).
 
 - **AN IMPORT OF GOODS IS PAID FOR TWICE AND ONLY ONE OF THEM IS THE SUPPLIER'S**
   (PUR-18, migration 389). IGST on imported goods is not charged by the

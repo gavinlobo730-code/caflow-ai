@@ -147,6 +147,21 @@ REASONS_THAT_ARE_A_SUPPLY = (REASON_LIQUID_GAS, REASON_INVOICE_TO_FOLLOW,
                              REASON_SKD_CKD_OR_LOTS)
 
 
+#: Which reasons can deliver a SALES ORDER (POST-A-421). An order is delivered when the goods go to the customer who placed it: a supply to them, or
+#: goods sent to them on approval. Goods sent to a job worker, or moved for a reason other than supply, are still the client's own and go to somebody
+#: else, so counting them would show an order as delivered while the customer has nothing. Goods a job worker sends straight to the customer
+#: (s.143(1)(b)) are supplied on the client's own tax invoice, and it is the invoice that names the order's lines.
+REASONS_THAT_CAN_DELIVER_AN_ORDER = REASONS_THAT_ARE_A_SUPPLY + (REASON_ON_APPROVAL,)
+
+
+def no_order_is_delivered_by_sentence(reason: object) -> Optional[str]:
+    """The refusal of a sales order on a challan whose movement cannot deliver one, or None."""
+    if str(reason) in REASONS_THAT_CAN_DELIVER_AN_ORDER:
+        return None
+    return ("A delivery challan for this reason sends the goods to somebody other than the customer who ordered them, or not as a supply, so it cannot "
+            "deliver a sales order. Leave the order out, and make the challan against the order when the goods go to the customer.")
+
+
 # ── The three copies, Rule 55(2) ─────────────────────────────────────────────
 #
 # Printed verbatim because the rule prescribes the WORDS, not merely that

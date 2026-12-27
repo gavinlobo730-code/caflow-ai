@@ -105,16 +105,8 @@ def test_the_door_words_what_the_function_says_when_the_api_could_not_have_seen_
         with pytest.raises(HTTPException) as caught:
             writes.issue_in_one_transaction(Boom(word), "f", "c", "x", "2026-01-01T00:00:00+00:00", document_no="DC/9")
         assert caught.value.status_code == status, word
-    missing = Boom("Could not find the function public.issue_delivery_challan_atomic in the schema cache")
-    assert writes.issue_in_one_transaction(missing, "f", "c", "x", "2026-01-01T00:00:00+00:00", document_no="DC/9") is None
-
-
-def test_a_database_without_the_function_issues_with_the_compare_and_set_it_had(db, monkeypatch):
-    order, line = _order(db)
-    c = _challan(db, order, line, "10")
-    monkeypatch.setattr(writes, "issue_in_one_transaction", lambda *a, **k: None)
-    assert _issue(db, c)["status"] == "issued"
-    assert next(r for r in db.rows("delivery_challans") if r["id"] == c["id"])["status"] == "issued"
+    with pytest.raises(Exception, match="schema cache"):          # any other failure is raised as it came
+        writes.issue_in_one_transaction(Boom("schema cache"), "f", "c", "x", "2026-01-01T00:00:00+00:00", document_no="DC/9")
 
 
 def test_an_order_the_old_rule_left_delivered_is_derived_again_only_when_applied(db):
