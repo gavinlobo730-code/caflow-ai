@@ -165,8 +165,8 @@ def _emitted_types() -> set:
 
 
 def _professional_tax_types() -> set:
-    """What the generator emits for a client with staff in each state that has dates, as either kind of Maharashtra filer."""
-    dated = [obligations.PtState(s) for s in ("KA", "WB")]
+    """What the generator emits for a client with staff in each state that has dates, and inside Greater Chennai, as either kind of Maharashtra filer."""
+    dated = [obligations.PtState(s) for s in ("KA", "WB")] + [obligations.PtState("TN", in_chennai=True, all_in_chennai=True)]
     return {s["obligation_type"] for kind in ("monthly", "annual")
             for s in obligations._professional_tax_obligations("2026-27", dated + [obligations.PtState("MH", kind, "2026-27")])[0]}
 

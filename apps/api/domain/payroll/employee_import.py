@@ -82,9 +82,9 @@ from core.validators import validate_pan
 # form or sent over the API was stored unchecked and wedged the ECR months
 # later. Re-exported under their old names because this module's callers and
 # tests use them.
-from domain.payroll import esic                              # noqa: E402
+from domain.payroll import esic, greater_chennai             # noqa: E402
 from domain.payroll.identity import IFSC_RE, UAN_RE            # noqa: E402,F401
-from core.ist_clock import ist_today
+from core.ist_clock import ist_today, normalise_fy_label
 
 AADHAAR_RE = re.compile(r"^\d{12}$")
 
@@ -112,6 +112,11 @@ COLUMNS: list[tuple[str, bool]] = [
     ("esi_applicable", False),
     ("pt_applicable", False),
     ("pt_state", False),
+    # POST-A-885, migration 939: for an employee in Tamil Nadu, whether the tax is the Greater Chennai Corporation's, and the income it is read
+    # against where the payslips here do not hold last year's. Blank is "not said".
+    ("works_in_greater_chennai", False),
+    ("pt_half_yearly_income", False),
+    ("pt_half_yearly_income_year", False),
     # BOTH DEFAULT TRUE AND BOTH USED TO BE UNSETTABLE (PAY-12 residual).
     # Migration 295 added `eps_eligible` and 298 `gratuity_act_covered`, each
     # `NOT NULL DEFAULT true` and each deliberately NOT derived — the EPS test
@@ -144,17 +149,21 @@ COLUMN_FIELDS: dict[str, tuple[str, ...]] = {
     "other_allowances": ("other_allowances_paise",), "lta": ("lta_paise",), "medical": ("medical_paise",),
     "special_allowance": ("special_allowance_paise",), "uan": ("uan",), "esi_number": ("esi_number",),
     "aadhaar": ("aadhaar_last4",), "pf_applicable": ("pf_applicable",), "esi_applicable": ("esi_applicable",),
-    "pt_applicable": ("pt_applicable",), "pt_state": ("pt_state",), "eps_eligible": ("eps_eligible",),
+    "pt_applicable": ("pt_applicable",), "pt_state": ("pt_state",), "works_in_greater_chennai": ("pt_local_body",),
+    # The income and its year are one fact, stored and cleared together, so either column writes both.
+    "pt_half_yearly_income": ("pt_half_yearly_income_paise", "pt_half_yearly_income_fy"),
+    "pt_half_yearly_income_year": ("pt_half_yearly_income_paise", "pt_half_yearly_income_fy"), "eps_eligible": ("eps_eligible",),
     "gratuity_act_covered": ("gratuity_act_covered",), "person_with_disability": ("person_with_disability",),
     "bank_account_no": ("bank_account_no",),
     "bank_ifsc": ("bank_ifsc",), "bank_name": ("bank_name",),
 }
 
 #: AN UPDATE ROW IS THE EDIT OF AN EMPLOYEE, SO A BLANK CELL MEANS WHAT AN EMPTIED BOX MEANS THERE (POST-A-472). The edit
-#: (`models.payroll.EmployeeUpdateIn`) clears these three soft particulars when they are emptied ...
+#: (`models.payroll.EmployeeUpdateIn`) clears these soft particulars when they are emptied ...
 #: The ESI disability relief date (POST-A-746) is clearable on an edit and has no column in the file today, so a blank never
 #: arrives for it here; it is named so the import's rule stays the edit's if a column is added.
-CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from"})
+CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from", "pt_local_body",
+                                                "pt_half_yearly_income_paise", "pt_half_yearly_income_fy"})
 #: ... refuses emptying these identifiers when one is on file (`models.payroll.EMPLOYEE_IDENTIFIERS`; the salary TDS statement, the ECR, the
 #: ESI return and the salary payment read them) ...
 IDENTIFIERS: tuple[str, ...] = ("pan", "uan", "esi_number", "bank_account_no", "bank_ifsc")
@@ -442,6 +451,9 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
             else:
                 flags[field_name] = bool(value)
 
+        chennai, found = _greater_chennai(row)
+        problems.extend(f"Row {n}: {p}" for p in found)
+
         if problems:
             result.problems.extend(problems)
             continue
@@ -462,6 +474,7 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
             "esi_number": _text(row, "esi_number") or None,
             "aadhaar_last4": aadhaar_last4,
             "pt_state": _text(row, "pt_state").upper() or None,
+            **chennai,
             "bank_account_no": _text(row, "bank_account_no") or None,
             "bank_ifsc": ifsc,
             "bank_name": _text(row, "bank_name") or None,
@@ -474,6 +487,33 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
     # A file that validated row by row can still be refused as a whole: the
     # duplicate-code check above is a FILE-level fact, not a row-level one.
     return result
+
+
+def _greater_chennai(row: dict) -> tuple[dict, list[str]]:
+    """(the fields Greater Chennai's professional tax reads that this row says something of, what is wrong with them). A row that says nothing
+    names none, so a file without the columns creates an employee exactly as it did."""
+    problems: list[str] = []
+    out: dict = {}
+    if _text(row, "works_in_greater_chennai"):
+        inside, err = _bool(row, "works_in_greater_chennai", False)
+        if err:
+            problems.append(err)
+        out["pt_local_body"] = greater_chennai.GREATER_CHENNAI if inside else greater_chennai.ELSEWHERE
+    stated, year = _text(row, "pt_half_yearly_income"), _text(row, "pt_half_yearly_income_year")
+    if bool(stated) != bool(year):
+        problems.append("give pt_half_yearly_income and pt_half_yearly_income_year together: the income is of one financial year")
+    if not (stated and year):
+        return out, problems
+    income, err = _paise(row, "pt_half_yearly_income")
+    if err:
+        problems.append(err)
+    elif income is not None and income < 0:
+        problems.append("pt_half_yearly_income may not be negative")
+    try:
+        out |= {"pt_half_yearly_income_paise": income, "pt_half_yearly_income_fy": normalise_fy_label(year)}
+    except ValueError as wrong:
+        problems.append(f"pt_half_yearly_income_year: {wrong}")
+    return out, problems
 
 
 def _place(result: ImportResult, n: int, existing_id: Optional[str], row: dict, payload: dict) -> None:

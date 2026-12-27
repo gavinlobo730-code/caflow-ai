@@ -352,7 +352,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - WHAT A PARTY OWED WHEN THE BOOKS BEGAN COMES IN FROM TALLY AS ITS BALANCE AND ITS OWN DATED BILLS
 - A TALLY STOCK ITEM COMES IN EVEN WHERE ITS OPENING STOCK CANNOT, AND THE RUN SAYS WHICH AND WHY
 
-### `docs/design-record/payroll.md` (28 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (29 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -374,6 +374,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A STATE'S PROFESSIONAL-TAX RATES ARE DATA WITH THE DAY EACH BEGAN
 - THE ARREARS-RELIEF SCREEN ASKS EACH EARLIER YEAR'S OWN REGIME
 - PROFESSIONAL TAX DATES ARE EACH STATE'S OWN, ADDED ONE STATE AT A TIME
+- GREATER CHENNAI'S PROFESSIONAL TAX IS THE CITY'S, TWICE A YEAR, ON LAST YEAR'S PAY
 - AN EMPLOYEE MAY PUT IN MORE PROVIDENT FUND THAN THE EMPLOYER MATCHES
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
 - THE EXEMPTED EMPLOYEE OF ESI IS BACK FROM 21-11-2026
@@ -1384,8 +1385,8 @@ otherwise carry the liability, which is why they differ.
 
 **Partly a gap: professional tax and the Labour Welfare Fund.** PT rates are
 dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for
-**Maharashtra, Karnataka and West Bengal** only, read off stored texts — three of
-the twenty states that file records as levying it today. LWF has no amounts.
+**Maharashtra, Karnataka and West Bengal**, and in `greater_chennai.py` for that
+city alone, read off stored texts. LWF has no amounts.
 
 **That list is `[S]`-graded but for the states whose own text is stored**
 (`docs/compliance/sources/state-professional-tax/`). A state that ended its tax is
@@ -1399,10 +1400,8 @@ reports itself: creating a payroll run returns `statutory_gaps` naming every
 employee whose state levies a deduction the run did not compute. A zero for
 Delhi and a zero for Gujarat used to be the same number meaning opposite things.
 
-The amounts are deliberately not written from memory — twenty states' slabs and
-sixteen states' LWF figures, each moving by its own notification, would be
-thirty-six confidently wrong deductions in people's pay, and a wrong deduction
-is worse than a flagged gap: the employee is short-paid and the employer still
+The amounts are deliberately not written from memory: a wrong deduction
+is worse than a flagged gap, because the employee is short-paid and the employer still
 owes the right figure. **Adding a state is a human step**, like the ITR schemas:
 read the current state notification, add the table, move the code out of the
 unmodelled set.

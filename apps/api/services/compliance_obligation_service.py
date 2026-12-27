@@ -33,6 +33,7 @@ from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.ist_clock import fy_quarters as _fy_quarter_windows
 from domain.compliance_names import OBLIGATION_NAMES
+from domain.payroll import greater_chennai
 from services import compliance_engine as ce
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
@@ -592,6 +593,10 @@ class PtState(NamedTuple):
     state: str
     how_often: Optional[str] = None
     how_often_fy: Optional[str] = None
+    #: Tamil Nadu alone: whether anybody works inside the Greater Chennai Corporation's limits, whose tax has dates of its own, and whether that is
+    #: everybody. The State has no date, so staff anywhere else there are named as before.
+    in_chennai: bool = False
+    all_in_chennai: bool = False
 
 
 #: Said when the registrations or the staff could not be read: the dates are missing for that reason and not because none is owed.
@@ -610,17 +615,20 @@ def professional_tax_states_for(service_type: str, client_id: str, firm_id: Opti
         from core import db_provider
         db = db_provider.service_db()
         found: dict[str, PtState] = {}
-        for e in fetch_all(lambda: db.table("payroll_employees").select("id, pt_state").eq("firm_id", firm_id)
+        for e in fetch_all(lambda: db.table("payroll_employees").select("id, pt_state, pt_local_body").eq("firm_id", firm_id)
                            .eq("client_id", client_id).eq("is_active", True).eq("pt_applicable", True),
                            label="professional_tax_states"):
             code = str(e.get("pt_state") or "").strip().upper()
             if code:
-                found[code] = PtState(code)
+                inside = code == greater_chennai.STATE and e.get("pt_local_body") == greater_chennai.GREATER_CHENNAI
+                before = found.get(code)
+                found[code] = PtState(code, in_chennai=inside or bool(before and before.in_chennai),
+                                      all_in_chennai=inside and (before is None or before.all_in_chennai))
         for r in (db.table("client_pt_registrations").select("state, ptrc_number, return_frequency, return_frequency_fy")
                   .eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []:
             code = str(r.get("state") or "").strip().upper()
             if code and (code in found or (r.get("ptrc_number") or "").strip()):
-                found[code] = PtState(code, r.get("return_frequency"), r.get("return_frequency_fy"))
+                found[code] = found.get(code, PtState(code))._replace(how_often=r.get("return_frequency"), how_often_fy=r.get("return_frequency_fy"))
         return [found[c] for c in sorted(found)]
     except Exception as exc:  # noqa: BLE001 - an unreadable registration must not stop the other dates; it is reported and said
         capture_soft_failure(exc, operation="compliance.professional_tax_states", firm_id=firm_id, client_id=client_id)
@@ -742,8 +750,11 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
     gaps: list[str] = []
     unread: list[str] = []
     for st in states:
+        if st.in_chennai:
+            specs += [_spec(ce.GREATER_CHENNAI_PT_TYPE, "Payroll", f"Professional tax Greater Chennai, {d['label']}", d["period_start"], d["period_end"],
+                            d["due_date"]) for d in ce.greater_chennai_pt_dates(fy_end_year(financial_year))]
         if st.state not in ce.PT_DATED_STATES:
-            if st.state in charging:
+            if st.state in charging and not st.all_in_chennai:
                 unread.append(st.state)
             continue
         name = ce.PT_DATED_STATES[st.state]
@@ -763,7 +774,7 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
             gaps.append(PT_WEST_BENGAL_NOTE)
     if unread:
         gaps.append(f"Professional tax for {_names_of_states(unread)} has no date here: each state fixes its own, and only those of "
-                    f"{_names_of_states(sorted(ce.PT_DATED_STATES))} have been read. Take the date from the state's own notification.")
+                    f"{_names_of_states(sorted(ce.PT_DATED_STATES))}, and Greater Chennai's, have been read. Take the date from the state's own notification.")
     return specs, gaps
 
 

@@ -46,6 +46,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from domain.day_text import day_text
+from domain.payroll import greater_chennai
 
 # ── Who levies it ────────────────────────────────────────────────────────────
 # Article 276(2) caps professional tax at ₹2,500 per person per year, but
@@ -122,7 +123,8 @@ def levying_states(on: date | None = None) -> dict[str, str]:
 # and West Bengal were taken out on 17-12-2026 (POST-A-732) because no text was
 # held behind their amounts; West Bengal is back since its Act and both its
 # Schedules were read (POST-A-884, 25-12-2026), and Tamil Nadu, where each local
-# body sets the tax, is a state whose slabs a firm records in Settings.
+# body sets the tax, has no schedule here: Greater Chennai's is `greater_chennai`
+# (POST-A-885), and any other council's is a slab the firm records in Settings.
 #
 # A CHANGE OF RATES IS ONE MORE PTSchedule IN THE STATE'S LIST (POST-C-124): a
 # month is always worked at the rates in force on its last day, so an entry added
@@ -257,7 +259,7 @@ class PTResult:
         return not self.modelled and self.amount_paise == 0
 
 
-def classify_for_employee(pt_applicable, state: str | None, on: date | None = None) -> PTResult:
+def classify_for_employee(pt_applicable, state: str | None, on: date | None = None, local_body: str | None = None) -> PTResult:
     """The EMPLOYEE-level question, which is not the state-level one.
 
     `classify_state("")` answers "no state set, nothing withheld, not a gap",
@@ -291,6 +293,13 @@ def classify_for_employee(pt_applicable, state: str | None, on: date | None = No
                   "Professional tax is set by each STATE, so which one decides both "
                   "the slab and whether anything is due at all. "
                   "Set the employee's professional tax state, or untick it."))
+    if (state or "").strip().upper() == greater_chennai.STATE:
+        # In Tamil Nadu the city or town charges it, so the state code alone answers nothing (POST-A-885). What the Corporation's own tax
+        # comes to, and what is missing to say so, is the run's question: it turns on last year's pay.
+        if local_body == greater_chennai.GREATER_CHENNAI:
+            return PTResult(0, modelled=True, note="Greater Chennai's professional tax is taken from the pay of August and January.")
+        return PTResult(0, modelled=False, note=greater_chennai.SOMEWHERE_ELSE if local_body == greater_chennai.ELSEWHERE
+                        else greater_chennai.WHERE_NOT_SAID)
     return classify_state(state, on)
 
 

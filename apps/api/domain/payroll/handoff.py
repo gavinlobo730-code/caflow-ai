@@ -50,6 +50,7 @@ from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Optional, Sequence
 
 from domain.compliance_engine import (
@@ -58,6 +59,7 @@ from domain.compliance_engine import (
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
 from domain.payroll import ecr_arrears
+from domain.payroll import greater_chennai as chennai
 from domain.payroll import pf_wage_election as pf_election
 from domain.payroll import voluntary_pf
 from domain.payroll.professional_tax import LEVYING_STATES, state_name
@@ -585,6 +587,55 @@ def _professional_tax_due(code: str, wage_month: str, registration: dict) -> tup
     return row["due_date"].isoformat(), note, row["statute"]
 
 
+def _greater_chennai_obligation(*, wage_month: str, state: str, number: Optional[str], inside: tuple[int, int], everyone: tuple[int, int],
+                                recorded: Optional[dict]) -> Obligation:
+    """The Corporation's half-yearly tax for the month it was taken in: `inside` and `everyone` are (employees, paise), the second counting staff
+    elsewhere in Tamil Nadu too, whose tax goes to their own council."""
+    month_start = date(int(wage_month[:4]), int(wage_month[5:7]), 1)
+    half = chennai.half_year_of(month_start)
+    label = chennai.half_year_label(half)
+    on_time = month_start.month in chennai.DEDUCTED_IN
+    due = dates_in_force.greater_chennai_deposit(half) if on_time else None
+    outside = (everyone[0] - inside[0], everyone[1] - inside[1])
+    return Obligation(
+        scheme=PROFESSIONAL_TAX,
+        key=f"{PROFESSIONAL_TAX}:{state}",
+        title="Professional tax — Greater Chennai Corporation",
+        authority="Greater Chennai Corporation, Revenue Department",
+        portal="the Corporation, as its own notice says",
+        portal_host="",
+        wage_month=wage_month,
+        period_label=f"{month_label(wage_month)}, for {label}",
+        state=state,
+        due_date=due.isoformat() if due else None,
+        due_note=("The employer pays by this day with Form 14, whether or not the tax was deducted (rule 277(3)). Rule 284 of the same Rules says before it. "
+                  "Late payment bears interest of 1% a month (rule 286)." if due else
+                  "No pay was drawn in the month this tax is taken in, so it was taken this month: it is paid with Form 14 within fifteen days of the day it "
+                  "was taken (rule 277(5)). That day is not on record here."),
+        statute=f"rule 277, {chennai.RULES}",
+        identity=[IdentityField(
+            "PTNAN", number,
+            "the Corporation's Profession Tax New Account Number of this employer, which its notice asks the payment to be made under."
+            + ("" if number else " Nothing is recorded: enter it for Tamil Nadu under Payroll → Setup."))],
+        confirm=[
+            Figure("Employees", count=inside[0]),
+            Figure("Professional tax deducted", amount_paise=inside[1], note=f"one amount for {label}"),
+        ] + ([Figure("Elsewhere in Tamil Nadu", amount_paise=outside[1],
+                     note=f"deducted from {outside[0]} employee{'' if outside[0] == 1 else 's'} outside Greater Chennai: it goes to their own council and not to "
+                          "the Corporation")] if outside[1] else []),
+        artefact=Artefact(
+            available=False,
+            why_not=("This product does not produce the Corporation's forms. Its notice of 4 August 2026 asks for Form 14 with the payment and for the list of "
+                     "employees the tax was taken from, which it attaches as Form 15. Take the bank details from the Corporation's own notice.")),
+        blocking=[] if number else [
+            "No PTNAN is recorded for the Greater Chennai Corporation. The payment is made under that number: enter it for Tamil Nadu under "
+            "Payroll → Setup."],
+        warnings=[],
+        record_back="the challan or transfer reference and the amount that left the bank",
+        recorded=recorded,
+    )
+
+
 def professional_tax_obligations(
     *,
     wage_month: str,
@@ -592,6 +643,7 @@ def professional_tax_obligations(
     headcount_by_state: dict[str, int],
     registrations: list[dict],
     recorded_by_state: Optional[dict[str, dict]] = None,
+    greater_chennai: tuple[int, int] = (0, 0),
 ) -> list[Obligation]:
     """One panel per STATE this month deducted professional tax in.
 
@@ -615,6 +667,11 @@ def professional_tax_obligations(
     deduct from employees and deposit; the Enrolment Certificate is the entity's
     own levy on itself. Showing a PTEC where the CA needs a PTRC would send them
     to the portal with the wrong number.
+
+    TAMIL NADU IS NOT ONE AUTHORITY (POST-A-885). `greater_chennai` is how many
+    employees, and how much, of the month's Tamil Nadu deduction is the Greater
+    Chennai Corporation's: it is paid to the Corporation, on its Rules' own dates
+    and under its own account number (`_greater_chennai_obligation`).
     """
     ptrc = {(r.get("state") or "").strip().upper(): r for r in (registrations or [])}
     recorded_by_state = recorded_by_state or {}
@@ -624,6 +681,11 @@ def professional_tax_obligations(
         code = state.strip().upper()
         reg = ptrc.get(code, {})
         number = (reg.get("ptrc_number") or "").strip() or None
+        if code == chennai.STATE and greater_chennai[1]:
+            out.append(_greater_chennai_obligation(
+                wage_month=wage_month, state=state, number=number, inside=greater_chennai, recorded=recorded_by_state.get(state),
+                everyone=(int(headcount_by_state.get(state, 0)), int(by_state.get(state, 0)))))
+            continue
         name = state_name(code) if len(code) == 2 else state.title()
         due_date, due_note, rule = _professional_tax_due(code, wage_month, reg)
         out.append(Obligation(

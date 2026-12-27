@@ -739,6 +739,28 @@ PT_OBLIGATION_TYPES: dict[tuple[str, str], str] = {
     ("KA", PT_MONTHLY): "PT_KA_DEPOSIT", ("KA", PT_YEARLY): "PT_KA_RETURN",
     ("WB", PT_MONTHLY): "PT_WB_DEPOSIT", ("WB", PT_YEARLY): "PT_WB_RETURN",
 }
+#: The Greater Chennai Corporation's own professional tax (POST-A-885). It is a city's and not a State's, so it is not one of `PT_DATED_STATES`: Tamil
+#: Nadu as a State has no date. Rule 277(3) of the Tamil Nadu Urban Local Bodies Rules, 2023 (stored, read 27-12-2026): the employer pays the
+#: half-year's tax "by 30 September and 31 March every year along with the details in Form 14". The Rules are in force from 13-04-2023.
+GREATER_CHENNAI_PT_TYPE = "PT_TN_CHENNAI_DEPOSIT"
+GREATER_CHENNAI_PT_FROM_FY_END = 2024
+
+
+def greater_chennai_pt_due_date(half_year_start: date) -> date:
+    """The day the professional tax of the half-year beginning on 1 April or 1 October is paid to the Corporation by."""
+    return date(half_year_start.year, 9, 30) if half_year_start.month == 4 else date(half_year_start.year + 1, 3, 31)
+
+
+def greater_chennai_pt_dates(financial_year_end: int) -> list[dict]:
+    """The two half-years of a financial year, each with the day it is paid by; [] for a year before the Rules."""
+    if financial_year_end < GREATER_CHENNAI_PT_FROM_FY_END:
+        return []
+    halves = ((date(financial_year_end - 1, 4, 1), date(financial_year_end - 1, 9, 30)), (date(financial_year_end - 1, 10, 1), date(financial_year_end, 3, 31)))
+    return [{"period_start": start, "period_end": end, "due_date": greater_chennai_pt_due_date(start),
+             "label": f"{start:%B} {start.year} to {end:%B} {end.year}", "statute": "Tamil Nadu Urban Local Bodies Rules, 2023, rule 277(3)"}
+            for start, end in halves]
+
+
 #: Maharashtra's last change to the Rs 1,00,000 line before the one above was of 06-06-2019, so no earlier year is dated.
 PT_DATES_FROM_FY_END = 2020
 _MH_DAY_15_FROM = (2026, 3)

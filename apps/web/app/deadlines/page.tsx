@@ -110,7 +110,7 @@ const FILING_STATUS_COLORS: Record<string, string> = {
 // nowhere on this screen.
 const ALL_TYPES = ["GSTR1", "GSTR3B", "GSTR9", "ITR", "ITR_E_VERIFICATION", "TDS24Q", "TDS26Q", "TDS27Q", "ADVANCE_TAX", "MCA_AOC4", "MCA_MGT7", "EPF_DEPOSIT", "ESI_DEPOSIT", "ESI_FORM_8B", "LABOUR_ANNUAL_RETURN", "TDS_SALARY_DEPOSIT",
   // Professional tax, each state under its own key (POST-B-152): the states whose own dates have been read.
-  "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN"];
+  "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT"];
 // "overdue" is deliberately NOT a Status option: the stored status is a
 // workflow state nothing sets when a date passes, so filtering on it listed
 // nothing while the Overdue tile read 14. Overdue is its own filter below,

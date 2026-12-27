@@ -40,6 +40,9 @@ import { api } from "@/lib/api";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
+import { GreaterChennaiFields } from "@/components/payroll/GreaterChennaiFields";
+import { chennaiFields, TAMIL_NADU, type ChennaiForm, type LocalBody } from "@/lib/payroll/greaterChennai";
+import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
 
 export function AddEmployeeModal({
@@ -136,6 +139,12 @@ export function AddEmployeeModal({
     // whole number.
     aadhaar: "",
   });
+  // Greater Chennai's tax goes by LAST year's income, so last year is the one offered first (POST-A-885).
+  const [chennai, setChennai] = useState<ChennaiForm>({
+    body: (employee?.pt_local_body ?? "") as LocalBody,
+    income: employee?.pt_half_yearly_income_paise == null ? "" : String(employee.pt_half_yearly_income_paise / 100),
+    year: employee?.pt_half_yearly_income_fy ?? financialYearChoicesAround()[1],
+  });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   // All three dates are optional and every one of them moves money when blank: no date of birth means no age relief, no joining date
@@ -199,6 +208,9 @@ export function AddEmployeeModal({
       return;
     }
 
+    const chennaiSaid = chennaiFields(form.pt_state, chennai, employee);
+    if ("problem" in chennaiSaid) { setErr(chennaiSaid.problem); return; }
+
     // The PF election, as the server's three-state column needs it said. An
     // election that is ticked with PF on is sent with its date and reference
     // (blank text clears them on an edit); one that WAS recorded and is now
@@ -231,6 +243,7 @@ export function AddEmployeeModal({
       const payload = {
         ...electionFields,
         ...fixedTermFields,
+        ...chennaiSaid.fields,
         name: form.name,
         pan: form.pan.toUpperCase() || null,
         gender: form.gender || null,
@@ -434,6 +447,7 @@ export function AddEmployeeModal({
               {PT_STATES.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
             </select>
           </div>
+          {form.pt_state === TAMIL_NADU && <GreaterChennaiFields value={chennai} onChange={setChennai} />}
           {/* The two statutory exceptions. Worded as the EXCEPTION (unticking
               is the unusual case) because both columns default true and both
               tests turn on a fact the master cannot hold: EPS on pay AT

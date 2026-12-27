@@ -204,8 +204,8 @@ def _pt_not_in_this_list() -> str:
     from services import compliance_engine as ce
     *first, last = sorted(ce.PT_DATED_STATES.values())
     return ("Professional tax is not in this list, because each state fixes its own dates and this list is for no one client. For "
-            f"{', '.join(first)} and {last} they are on the client's own compliance calendar, once it has a payroll engagement. For any "
-            "other state, take the date from the state's own notification.")
+            f"{', '.join(first)} and {last}, and for the Greater Chennai Corporation, they are on the client's own compliance calendar, once it has a payroll engagement. For any "
+            "other state or council, take the date from its own notification.")
 
 
 _PT_NOT_IN_THIS_LIST = _pt_not_in_this_list()
