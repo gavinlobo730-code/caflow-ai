@@ -574,7 +574,7 @@ class TDSComputer:
             return self._resolve_in_a_year_with_two_rates(
                 section, rule, split, rates, taxable_paise=taxable_paise, fy_prior_taxable_paise=fy_prior_taxable_paise,
                 fy_prior_tds_paise=fy_prior_tds_paise, is_company=is_company, fy=fy, has_pan=has_pan,
-                certificate_given=(certificate_rate_bps is not None and int(certified_base_paise) > 0),
+                certified_base_paise=int(certified_base_paise) if certificate_rate_bps is not None else 0, certificate_rate_bps=certificate_rate_bps,
                 threshold_class=threshold_class, on=on, prior_before=fy_prior_taxable_before_split_paise)
         fy_total = fy_prior_taxable_paise + taxable_paise
 
@@ -698,7 +698,7 @@ class TDSComputer:
 
     def _resolve_in_a_year_with_two_rates(self, section: str, rule: TDSSectionRule, split, rates, *, taxable_paise: int,
                                           fy_prior_taxable_paise: int, fy_prior_tds_paise: int, is_company: bool,
-                                          fy: Optional[str], has_pan: bool, certificate_given: bool,
+                                          fy: Optional[str], has_pan: bool, certified_base_paise: int, certificate_rate_bps: Optional[int],
                                           threshold_class: Optional[str], on, prior_before: Optional[int]) -> "TDSResolution":
         """A section whose rate the year changed on a day inside it (POST-A-721): FY 2024-25 and ss.194G, 194H and 194-O.
 
@@ -709,16 +709,15 @@ class TDSComputer:
         The earlier sums that a later document brings over the limit are charged at the rate of THEIR days, because that is the
         rate the section fixed when they were credited.
 
-        THREE THINGS ARE REFUSED IN WORDS, NEVER GUESSED: no day, a prior aggregate with no statement of how it divides, and a
-        s.197 certificate (the certified slice and two section rates together are not worked out here)."""
+        TWO THINGS ARE REFUSED IN WORDS, NEVER GUESSED: no day, and a prior aggregate with no statement of how it divides. A s.197
+        certificate lowers the rate up to its amount as it does in any year (POST-A-873); where it reached only part of a year that holds
+        both rates, which side's sums it reached is not known here, so the rest is charged at the higher rate first, as two clauses of one
+        section are, and the answer says the figure may be too high."""
         day, before_rule = split
         label = fy or rates.fy
         note = split_note(section, label) or ""
         if on is None:
             raise ValueError(f"{note} State the day this sum was credited or paid.")
-        if certificate_given:
-            raise ValueError(f"{note} A lower-deduction certificate over such a year is not worked out here: compute the deduction by "
-                             "hand, the certified part at the certificate's rate and the rest at the rate of its own day.")
         if threshold_class is not None and threshold_class != THRESHOLD_CLASS_ORDINARY:
             raise ValueError(f"Section {section} has no threshold class '{threshold_class}'.")
         if fy_prior_taxable_paise and prior_before is None:
@@ -743,9 +742,16 @@ class TDSComputer:
         if not applies:
             return TDSResolution(False, section, 0, rate_bps / 100, rate_bps, is_company, "below_threshold",
                                  threshold_paise=own_rule.single_threshold_paise)
-        cumulative = before_base * rate_of(before_rule) // 10000 + after_base * rate_of(rule) // 10000
+        certified = max(0, min(certified_base_paise, fy_total))
+        if certified:
+            later = [(section, after_base, rate_of(rule))] if after_base and before_base else []
+            outside, is_a_ceiling = _tax_outside_a_certificate(fy_total - certified, fy_total, rate_of(before_rule if before_base else rule), later)
+            cumulative = certified * int(certificate_rate_bps or 0) // 10000 + outside // 10000
+        else:
+            cumulative, is_a_ceiling = before_base * rate_of(before_rule) // 10000 + after_base * rate_of(rule) // 10000, False
         return TDSResolution(True, section, max(0, cumulative - fy_prior_tds_paise), rate_bps / 100, rate_bps, is_company, "applied",
-                             threshold_paise=own_rule.single_threshold_paise)
+                             certificate_rate_bps=certificate_rate_bps if certified else None, certified_base_paise=certified,
+                             threshold_paise=own_rule.single_threshold_paise, uncertified_part_is_a_ceiling=is_a_ceiling)
 
     @staticmethod
     def _quarter_end(financial_year: str, quarter: str) -> str:

@@ -485,8 +485,7 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # s. 194H proviso: "such income or, as the case may be, the aggregate of the
     # amounts of such income credited or paid ... during the financial year".
     "194H":  TDSSectionRule(20_000_00, 200, 200, aggregate_threshold_paise=20_000_00),
-    # Rent — ₹2,40,000/yr → ₹50,000 per month or part (FA 2025); 10%. Modelled
-    # per-payment (see module docstring).
+    # Rent — ₹2,40,000 a year → ₹50,000 for a month or part of one (FA 2025); 10% and 2%.
     # ── s.194I AND s.194J EACH HAVE TWO LIMBS ────────────────────────────────
     #
     # s.194I charges rent of PLANT, MACHINERY OR EQUIPMENT at a lower rate than
@@ -781,12 +780,13 @@ _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26
 #   194Q, 194R, 194S   Unamended in rate and limit (FA 2023 s.90 added an Explanation to s.194R; FA 2025 ss.69 and 70 touch a
 #          cross-reference in each).
 #
-# TWO SETS OF KEYS ARE NOT HELD FOR THESE YEARS, AND EACH SAYS WHY (`not_held_reason`):
+#   194-I  Rs 2,40,000 for the YEAR, not a month's figure (POST-A-873): clause 10 of the Finance Bill 2019 (finance-bill-2019-interim.txt;
+#          it became Act 7 of 2019, whose own print is not held) puts "two hundred and forty thousand rupees" in the first proviso, and
+#          the Budget Speech of 1-2-2025 (budget-speech-2025-26-tds-on-rent.txt) prints "2,40,000/- during the financial year" as the one then
+#          in force, which the Finance Act 2025 s.64 replaced by Rs 50,000 for a month from 1-4-2025. 2% and 10% unamended.
+#
+# ONE KEY IS NOT HELD FOR THESE YEARS, AND SAYS WHY (`not_held_reason`):
 #   194T   begins on 1-4-2025 (F(No.2)A 2024 s.62): there is no such deduction in either year.
-#   194I, 194I(A), 194I(B)   the limit below which rent bore no deduction before 1-4-2025. The Finance Act 2025 s.64 SUBSTITUTED
-#          the first proviso to s.194-I whole and does not repeat the earlier words, and no stored text prints them (the Finance
-#          Act 2019, Act 7 of 2019, is not on India Code). Nothing is assumed: rent of the two years is not worked out, the
-#          refusal says so, and the document is asked for (docs/open-items/documents-to-receive.md).
 _S25 = _SECTIONS_2025_26
 
 #: s.194A(3)(i)'s two higher limits before the Finance Act 2025 (its s.58 names the words it replaced).
@@ -811,10 +811,12 @@ def _194o_note(rate: str) -> str:
 def _sections_before_fa_2025(*, commission_rate_bps: int, ecommerce_rate_bps: int, ecommerce_rate_words: str) -> dict[str, TDSSectionRule]:
     """The rows of a year before the Finance Act 2025, given the two rates the Finance (No. 2) Act 2024 changed on 1-10-2024."""
     limit = {"194": 5_000_00, "194A": 5_000_00, "194D": 15_000_00, "194G": 15_000_00, "194H": 15_000_00, "194J": 30_000_00,
-             "194J(A)": 30_000_00, "194J(B)": 30_000_00, "194K": 5_000_00, "194LA": 2_50_000_00}
-    rows = {key: rule for key, rule in _S25.items() if key not in ("194T", "194I", "194I(A)", "194I(B)")}
+             "194J(A)": 30_000_00, "194J(B)": 30_000_00, "194K": 5_000_00, "194LA": 2_50_000_00,
+             "194I": 2_40_000_00, "194I(A)": 2_40_000_00, "194I(B)": 2_40_000_00}
+    rows = {key: rule for key, rule in _S25.items() if key != "194T"}
     for key, paise in limit.items():
-        rows[key] = replace(rows[key], single_threshold_paise=paise, aggregate_threshold_paise=paise)
+        # Every limit of these years is the year's, rent's too: its month began on 1-4-2025.
+        rows[key] = replace(rows[key], single_threshold_paise=paise, aggregate_threshold_paise=paise, aggregate_period="year")
     rows["193"] = TDSSectionRule(0, 1000, 1000, register_note=_193_NOTE_BEFORE_FA_2025)
     rows["194A"] = replace(rows["194A"], class_thresholds_paise=_194A_CLASS_THRESHOLDS_BEFORE_FA_2025)
     rows["194B"] = replace(rows["194B"], aggregate_threshold_paise=10_000_00)
@@ -844,15 +846,7 @@ _FY_2024_25 = FYTDSRates(
 #: computed (`residency.deduction_section_refusal`'s last sentence): these have a reason that belongs to the year.
 _194T_NOT_YET = ("Section 194T begins on 1 April 2025 (Finance (No. 2) Act 2024, s.62), so a firm's payment to its partner in "
                  "FY {fy} bears no deduction under it.")
-_194I_LIMIT_NOT_HELD = (
-    "Tax on rent of FY {fy} is not worked out here. The Finance Act 2025 replaced the first proviso to section 194-I (the limit "
-    "below which rent bears no deduction) from 1 April 2025 without repeating the earlier words, and no text this software holds "
-    "prints them, so the limit of FY {fy} is not known here and none is assumed. Work the deduction out from the section as it "
-    "stood in that year.")
-_NOT_HELD_FOR_FY: dict[str, dict[str, str]] = {
-    fy: {"194T": _194T_NOT_YET.format(fy=fy), **{key: _194I_LIMIT_NOT_HELD.format(fy=fy) for key in ("194I", "194I(A)", "194I(B)")}}
-    for fy in ("2023-24", "2024-25")
-}
+_NOT_HELD_FOR_FY: dict[str, dict[str, str]] = {fy: {"194T": _194T_NOT_YET.format(fy=fy)} for fy in ("2023-24", "2024-25")}
 
 
 def not_held_reason(section: str | None, fy: str | None = None) -> str | None:
