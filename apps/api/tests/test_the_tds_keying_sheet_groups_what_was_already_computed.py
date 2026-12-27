@@ -5,10 +5,12 @@
 own Challan Detail / Deductee Detail hierarchy, and names what a CA still has
 to decide for themselves (the FVU's own Remarks code, an unmatched deductee).
 It never produces the government's own upload file — see the module docstring
-for why, and `test_no_fvu_file_is_produced_is_always_present` below for the
-one sentence that must never go missing.
+for why, and the two tests on the file below for the sentence that must never
+go missing.
 """
 from __future__ import annotations
+
+import pytest
 
 from domain.tds import keying_sheet
 
@@ -47,9 +49,15 @@ def _challan(**over) -> dict:
     return base
 
 
-def test_no_fvu_file_is_produced_is_always_present():
-    sheet = keying_sheet.build(_data())
-    assert keying_sheet.NO_FVU_FILE_IS_PRODUCED in sheet["gaps"]
+@pytest.mark.parametrize("form", ["26Q", "140", "138"])
+def test_a_sheet_whose_statement_has_a_file_sends_the_ca_there(form):
+    gaps = keying_sheet.build(_data(form=form))["gaps"]
+    assert keying_sheet.THE_FILE_IS_UNDER_THE_FIGURES in gaps and keying_sheet.NO_FVU_FILE_IS_PRODUCED not in gaps
+
+
+@pytest.mark.parametrize("over", [{"form": "24Q"}, {"form": "138", "quarter": "Q4"}, {"form": "27Q"}, {"form": "144"}])
+def test_a_statement_with_no_file_says_so(over):
+    assert keying_sheet.NO_FVU_FILE_IS_PRODUCED in keying_sheet.build(_data(**over))["gaps"]
 
 
 def test_the_batch_header_carries_the_deductors_own_identity():

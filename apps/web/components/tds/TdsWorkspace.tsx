@@ -30,6 +30,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { StatementPack } from "@/components/tds/StatementPack";
+import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
 import { BuyerTurnoverPanel } from "@/components/tds/BuyerTurnoverPanel";
 import { EarlierInTheYearPanel } from "@/components/tds/EarlierInTheYearPanel";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
@@ -946,6 +947,8 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     result is cleared whenever the form, the quarter or the year changes, so these three are the result's own. */}
                 <StatementPack financialYear={computeForm.financial_year} quarter={computeForm.quarter}
                   routingKey={computeForm.return_type} />
+                <StatementFilePanel clientId={clientId} financialYear={computeForm.financial_year} quarter={computeForm.quarter}
+                  returnType={computeForm.return_type} />
                 {saveComputedError && <p role="alert" className="text-xs text-state-problem">{saveComputedError}</p>}
                 <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
                   className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">

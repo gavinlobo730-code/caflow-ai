@@ -306,6 +306,9 @@ NOT_FOR_THE_API = {
     # Migration 929 (POST-A-068): the day a client's income-tax papers for a year were in hand. Read and written by `services/filing_season_service`
     # with the privileged client, naming the firm and the client.
     "itr_papers_received",
+    # Migration 931 (POST-B-132): who signs a client's TDS statements. Read and written by `services/tds_statement_file_service` with the privileged
+    # client, naming the firm and the client.
+    "client_tds_signatories",
     # Migration 878 (POST-B-086): a monthly AI limit for one person or one feature. Read by the budget gate and written by
     # `services/ai_usage_service` with the service-role client only; 878 grants nobody else anything.
     "ai_usage_limits",

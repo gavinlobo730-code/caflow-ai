@@ -38,6 +38,7 @@ import { Modal } from "@/components/ui/modal";
 import { TypedDeductionsNote } from "@/components/tds/TypedDeductionsNote";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { TypedDeductionsOnStatementNote } from "@/components/tds/TypedDeductionsOnStatementNote";
+import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
 function r(paise: number) {
   return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 }
@@ -706,6 +707,8 @@ export default function TDSReturnsPage() {
             <RecordAnywayAsk sentence={heldBack.sentence} what="CA approved" busy={actionInFlight}
               onConfirm={() => approveStatement(true)} onLeave={() => setHeldBack(null)} />
           )}
+
+          <StatementFilePanel clientId={clientId} financialYear={financialYear} quarter={quarter} returnType={returnType} />
 
           {/* Actions */}
           <div className="flex flex-wrap gap-3">

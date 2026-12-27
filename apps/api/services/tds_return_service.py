@@ -796,11 +796,15 @@ def tds_26q_from_books(
 
     deductees: list[TDSDeducteeRecord] = []
     recorded_by: list[str] = []
+    # Which challan paid how much of each row (POST-B-132): the statement file puts a payee's row under the challan that paid it, so a deduction two
+    # challans paid is two rows there, and the row's one `challan_no` cannot say so.
+    deposited_by: list[list] = []
     for e in events:
         vendor = vendors.get(e.get("vendor_id"), {})
         assigned = mapping.for_deduction(e["id"])
         matching_challan = assigned.challan
         if e["section"] != "192":
+            deposited_by.append([[str((c or {}).get("id") or ""), paise] for c, paise in assigned.parts])
             recorded_by.append({"bill": "purchase_bill", "advance": "advance", "typed": "tds_register"}[e["kind"]])
         deductees.append(TDSDeducteeRecord(
             # A supplier's own name and PAN, as for its bills; a typed row that names none is the payee it recorded (POST-A-078).
@@ -891,8 +895,9 @@ def tds_26q_from_books(
                 "lower_deduction_cert": d.lower_deduction_cert,
                 # What recorded the deduction: a purchase bill, an advance, or the TDS register (typed on the TDS screen, carried by no journal the product records; POST-A-078).
                 "recorded_by": _by,
+                "deposited_by": _paid,
             }
-            for d, _pc, _by in zip(payload.deductees, _pay_rows, recorded_by, strict=True)
+            for d, _pc, _by, _paid in zip(payload.deductees, _pay_rows, recorded_by, deposited_by, strict=True)
         ],
         "challans": payload.challans,
         # WHAT THE CHALLAN MAPPING COULD NOT SETTLE. Not a validation error —
@@ -1221,6 +1226,7 @@ def tds_24q_from_books(
         challans, fy=fy)
 
     deductees: list[TDSDeducteeRecord] = []
+    deposited_by: list[list] = []        # which challan paid how much of each row, as on the 26Q (POST-B-132)
     for s in slips:
         emp = employees.get(s.get("employee_id"), {})
         month, month_end = slip_months[s["id"]]
@@ -1228,6 +1234,7 @@ def tds_24q_from_books(
         tds = int(s.get("tds_paise") or 0)
         assigned = mapping.for_deduction(s["id"])
         matching_challan = assigned.challan
+        deposited_by.append([[str((c or {}).get("id") or ""), paise] for c, paise in assigned.parts])
         deductees.append(TDSDeducteeRecord(
             deductee_name=emp.get("name") or "Unknown Employee",
             deductee_pan=(emp.get("pan") or "PANNOTAVBL").strip().upper() or "PANNOTAVBL",
@@ -1313,9 +1320,9 @@ def tds_24q_from_books(
                 "payment_date": d.payment_date, "payment_amount_paise": d.payment_amount_paise,
                 "tds_rate_pct": d.tds_rate_pct, "tds_deducted_paise": d.tds_deducted_paise,
                 "tds_deposited_paise": d.tds_deposited_paise, "challan_no": d.challan_no,
-                "bsr_code": d.bsr_code, "challan_date": d.challan_date,
+                "bsr_code": d.bsr_code, "challan_date": d.challan_date, "deposited_by": _paid,
             }
-            for d, _pc in zip(payload.deductees, _pay_rows, strict=False)
+            for d, _pc, _paid in zip(payload.deductees, _pay_rows, deposited_by, strict=True)
         ],
         "challans": payload.challans,
         "validation_errors": payload.validation_errors,

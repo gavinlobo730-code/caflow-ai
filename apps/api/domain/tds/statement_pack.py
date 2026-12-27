@@ -16,11 +16,14 @@ EVERY SENTENCE HERE IS FROM A TEXT READ, OR SAYS IT IS NOT (read 18-12-2026, IST
       or a statement of twenty or more deductee records must use one of the two electronic ways; any other deductor may choose. The
       2026 Rules' counterpart of sub-rule (3) is not in the pages read, and the pack says so for a 2025-Act quarter.
     * The utilities: the RPU prepares the statement and the FVU validates it and generates Form 27A, and a TIN Facilitation Centre
-      takes it for a provisional receipt (Protean's pages, graded READ in docs/compliance/09). The upload under the TAN login on the
-      e-filing portal and a CSI file from e-Pay Tax are NOT confirmed by any source read, and the pack says that rather than steps.
+      takes it for a provisional receipt (Protean's pages, graded READ in docs/compliance/09).
+    * The upload, for a 2025-Act quarter: the e-filing portal's own user manuals of Forms 138, 140, 143 and 144, read 27-12-2026. For a
+      1961-Act quarter the only manual of the portal found is of 2016-2020, so the pack says its menus may have moved.
+    * The list of paid challans (the CSI file): the file formats make it compulsory, and the portal's e-Pay Tax questions say where a TAN
+      user downloads it (read 27-12-2026).
 
-WHAT IT DOES NOT DO: build the statement file (a decision recorded in docs/design-record/tax-tds.md: the RPU/FVU file is not built),
-or say whether any of it has been done. The due date comes from `dates_in_force`, so a recorded extension moves it here too.
+WHAT IT DOES NOT DO: build the statement file (`domain/tds/statement_file` does, where `no_file_because` has no reason), or say whether any of it
+has been done. The due date comes from `dates_in_force`, so a recorded extension moves it here too.
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
 from __future__ import annotations
@@ -34,6 +37,7 @@ from domain.tds import vocabulary
 ROUTING_KEYS = ("24Q", "26Q", "27Q", "27EQ")
 _OBLIGATION_TYPE = {"24Q": "TDS24Q", "26Q": "TDS26Q", "27Q": "TDS27Q", "27EQ": "TDS27EQ"}
 _ACT_2025_FROM_FY_START = 2026
+_FORM_NUMBER_2025 = {"24Q": "138", "26Q": "140", "27Q": "144", "27EQ": "143"}
 
 
 def _fy_start(financial_year: str) -> int:
@@ -45,6 +49,19 @@ def _statement_label(financial_year: str, routing_key: str) -> str:
     kind = {"24Q": vocabulary.SALARY, "26Q": vocabulary.RESIDENT_NON_SALARY, "27Q": vocabulary.NON_RESIDENT,
             "27EQ": vocabulary.TCS}.get(routing_key)
     return vocab.statement(kind) if kind is not None else routing_key
+
+
+def no_file_because(routing_key: str, financial_year: str, quarter: str) -> str | None:
+    """Why this product does not build this statement's file, or None where it does (`domain/tds/statement_file`, POST-B-132)."""
+    new_act = _fy_start(financial_year) >= _ACT_2025_FROM_FY_START
+    if routing_key == "26Q":
+        return None
+    if routing_key == "24Q" and not new_act:
+        return "The file of the old Form 24Q is not built here: it asks each employee's cess apart from the tax, which a payslip does not keep."
+    if routing_key == "24Q":
+        return ("The fourth quarter's file is not built here: it carries each employee's salary details, and the format held here covers the first "
+                "three quarters only.") if quarter == "Q4" else None
+    return "The file for this statement is not built here yet."
 
 
 def statement_pack(*, financial_year: str, quarter: str, routing_key: str) -> dict:
@@ -60,15 +77,29 @@ def statement_pack(*, financial_year: str, quarter: str, routing_key: str) -> di
     statute = ("section 397(3)(b) of the Income-tax Act 2025 and rule 219 of the Income-tax Rules 2026" if new_act
                else "section 200(3) of the Income-tax Act 1961 and Rule 31A of the Income-tax Rules 1962")
     fee_section = "section 427" if new_act else "section 234E"
-    steps = [
-        {"text": "Prepare the statement in the Return Preparation Utility (RPU), or other software that writes the same file, "
-                 "from the figures on this screen. This product does not build the statement file itself.",
-         "source": "Protean's pages for the RPU and the FVU"},
-        {"text": "Validate it with the File Validation Utility (FVU). The FVU produces the file that is furnished and Form 27A.",
-         "source": "Protean's pages for the RPU and the FVU"},
+    number = _FORM_NUMBER_2025[routing_key]
+    upload = [
+        {"text": "Put the FVU's file in a .zip and sign in to the e-filing portal under the TAN. Go to e-File, Income Tax Forms, File Income Tax "
+                 f"Forms, then Deduction and Collection at source (Form TDS/TCS), and choose Form {number}, the tax year, the quarter and Regular. "
+                 "Upload the .zip and e-verify it.",
+         "source": f"the e-filing portal's Form {number} user manual"},
+        {"text": "Look under e-File, Income Tax Forms, View Filed Forms: the portal accepts or rejects the statement after checking it, and says why.",
+         "source": f"the e-filing portal's Form {number} user manual"},
+    ] if new_act else [
         {"text": "Furnish it electronically under a digital signature, or electronically with Form 27A or electronic verification, or "
                  "take it with the signed Form 27A to a TIN Facilitation Centre for a provisional receipt.",
          "source": "Rule 31A(3)(i) of the Income-tax Rules 1962; Protean's pages for the TIN Facilitation Centre"},
+    ]
+    no_file = no_file_because(routing_key, financial_year, quarter)
+    prepare = ("Prepare the statement file below, or key the figures on this screen into the Return Preparation Utility (RPU)." if no_file is None
+               else f"Prepare the statement in the Return Preparation Utility (RPU), or other software that writes the same file, from the figures on this "
+                    f"screen. {no_file}")
+    steps = [
+        {"text": prepare, "source": "Protean's pages for the RPU and the FVU"},
+        {"text": "Validate it with the File Validation Utility (FVU). It asks for your list of paid challans, the CSI file, which the e-filing "
+                 "portal gives a TAN user under e-Pay Tax. The FVU produces the file that is furnished and Form 27A.",
+         "source": "the Department's statement file format; the e-filing portal's e-Pay Tax questions"},
+        *upload,
         {"text": "Record the statement here as filed, with the token or provisional receipt number and the date, when it is accepted.",
          "source": "this product"},
     ]
@@ -90,8 +121,9 @@ def statement_pack(*, financial_year: str, quarter: str, routing_key: str) -> di
         "correction": ("A statement already furnished is corrected by a correction statement within two years from the end of the "
                        "tax year in which it was due (section 397(3)(f) of the Income-tax Act 2025, which reaches a statement due "
                        "under section 200 of the 1961 Act too)."),
-        "not_confirmed": ("Some guides describe uploading the statement under the TAN login on the e-filing portal and a CSI file "
-                          "from e-Pay Tax. No source read here confirms either, so they are not given as steps."),
-        "file_built": False,
+        "not_confirmed": None if new_act else (
+            "The e-filing portal's own manual for this period, of 2020, puts the upload under TDS, Upload TDS after signing in with the TAN. Its menus "
+            "may have moved since."),
+        "file_built": no_file is None,
         "ca_review_required": True,
     }

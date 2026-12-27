@@ -529,7 +529,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
-- THE RPU/FVU FILE ITSELF IS NOT BUILT, AND THAT IS A DECISION, NOT A GAP LEFT OPEN BY ACCIDENT
+- A TDS STATEMENT'S FILE IS WRITTEN FROM THE PUBLISHED FORMAT, AND IT IS A WHOLE FILE OR NONE
 - A TDS threshold is a TRIGGER, not a deductible allowance, and most of the §194 series aggregates over the year
 - A FIRM PAYING ITS OWN PARTNER DEDUCTS UNDER §194T, AND A SECTION WITH NO RESIDENT LIMB IS A THIRD STATE
 - §206C IS IN THE TDS REGISTRY AND A VENDOR MAY NEVER CARRY IT
@@ -2558,8 +2558,8 @@ than the code does.**
   POST-A-618, by the owner's decision to change the website at once later; the audit log records changes, not views;
   the database is in Mumbai, the API in Singapore, and AI calls leave India; the Tally
   importer writes customer and vendor masters only (the Migration Center's copy is built
-  from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON or FVU
-  file is produced; a client cannot upload to the portal; TDS return dates are
+  from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON
+  is produced (a TDS statement file is, POST-B-132; the site does not say so); a client cannot upload to the portal; TDS return dates are
   Q1 31 Jul · Q2 31 Oct · Q3 31 Jan · Q4 31 May, asserted against `compliance_engine`. The
   TDS certificate screen **records** a register row and says the certificate comes from
   TRACES; the returns screen offers "the prepared figures", not an e-filing upload.

@@ -11,38 +11,34 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD** (25-09-2026), from a **primary source**: the file-format specification Protean (formerly NSDL) publishes for the RENUMBERED statements themselves (Form 138/140/144, current version, "for Tax Year 2026-27 onwards"), whose own Annexure 2 tables state "Nature of Payment | Section | Section code to be used in the return" against every s. 393 table entry — a `[P]`-graded read of the government's own document, the same grade GST-32's IRP validations carry, not the Act's text and not a search-engine summary of either. `domain/tds/vocabulary.payment_code_for()` answers fourteen of the sections `section_rates.py` already holds: s.192 (by a stated default — non-Government, since no client here is modelled as a government department), s.193, s.194, s.194B, s.194C (by which rate applied — its own two rows split on exactly `TDSSectionRule`'s individual/company rates, so no new fact is needed), s.194D, s.194G, s.194H, s.194I(a)/(b), s.194J(a), s.194LA, s.194Q, s.194T. **Several sections turned out to split FURTHER under the new table on a fact no rate difference had exposed**, and recording either half would be the exact guess this module exists to refuse: s.194A splits into three codes by the payee's age and the payer's kind, none of which this registry's single rate distinguishes; s.194J(b) — the professional-fee limb — shares its own citation (Table Sl. No. 6(iii).D(b)) with a DIRECTOR's remuneration under a DIFFERENT code, and s.194J(b) cannot tell a professional fee from a director's fee apart. Both stay named gaps. (Superseded 23-12-2026: the whole of Annexure 2 has been read for Forms 138, 140 and 144, and what a payment is is asked; see the POST-B-133 paragraph under the deductee-row bullet below.) `Vocabulary.payment_code()` is the per-line answer where one now exists, and it IS wired onto the 24Q/26Q/27Q deductee rows since TDS-INCOME-TAX-31 (`domain/tds/deductee_payment_code.py`; that bullet says which sections get a code and which are named gaps).
 
-- **THE RPU/FVU FILE ITSELF IS NOT BUILT, AND THAT IS A DECISION, NOT A GAP LEFT
-  OPEN BY ACCIDENT** (TDS-16, 25-09-2026). The natural next step after a 24Q/26Q/27Q
-  statement is computed is a file a CA can run through NSDL/Protean's File
-  Validation Utility (FVU) and upload — and a dedicated research pass could not
-  reach the primary specification at all: this environment's egress is blocked
-  broadly enough that even a search summarizer's own referenced pages
-  (`incometaxindia.gov.in`, `docs.oracle.com`, `en.wikipedia.org`) all failed
-  `EGRESS_BLOCKED`. Every fact recovered is `[S]`-graded at best, and what it
-  recovered was evidence the field list is **actively changing for the exact
-  filing period this product would target**: RPU/FVU version 1.1 (Forms
-  138/140/143/144, Tax Year 2026-27) reportedly removed three Challan Detail
-  fields that version 1.2, released weeks later, partially reinstated under
-  different names. Writing a byte-exact serialiser against a format
-  demonstrably moving, from nothing better than a search engine's summary, is
-  the "low-confidence guess dressed up as a specification" this file's own
-  discipline refuses everywhere else — a wrong field position gets the WHOLE
-  statement rejected by the FVU. **What the same pass DID corroborate** — the
-  format is caret (`^`)-delimited, never comma-separated or fixed-width, with a
-  strict File Header → Batch Header → Challan Detail → Deductee Detail
-  hierarchy, matching what `domain/tds/challan_mapping.py` already assumed —
-  is what `domain/tds/keying_sheet.py` uses instead: it takes the ALREADY
-  COMPUTED figures the three `tds_return_service.py` builders produce and
-  groups them under that confirmed hierarchy, so a CA keys them into the real
-  RPU screens in the right order, the same posture `domain/income_tax
-  /keying_sheet.py` (IT-17) already takes for the ITR. **It derives nothing and
-  never claims to be the government's own file** — `NO_FVU_FILE_IS_PRODUCED` is
-  on every sheet's own `gaps`. Closing this for real needs a human to download
-  `tinpan.proteantech.in`'s current XLS/PDF specs with an ordinary browser (not
-  blocked for a human, only for this sandbox) and round-trip a real writer
-  through an actual FVU run before it is trusted — see
-  `docs/compliance/03-income-tax-and-tds.md` §4.
-
+- **A TDS STATEMENT'S FILE IS WRITTEN FROM THE PUBLISHED FORMAT, AND IT IS A WHOLE FILE OR NONE** (POST-B-132, 27-12-2026 (IST); it reverses
+  TDS-16's decision of 25-09-2026, taken when the format could not be read from here). `domain/tds/statement_file` writes the text file of the 26Q
+  (FY 2013-14 to 2025-26), of Form 140 (from FY 2026-27) and of the salary statement, Form 138, for the first three quarters, from the same answers
+  the screen shows (`tds_26q_from_books`, `tds_24q_from_books`), so the file and the screen cannot differ. The two Acts' layouts are different
+  records (a challan is 41 fields in one and 30 in the other), and a test reads the stored format documents and holds every field count, compulsory
+  field, length, forbidden field and code to them, so a new version of a format is a red test.
+  - **What is missing stops the whole file, in words that say what to record and where.** One wrong record rejects a statement, and a payee left out
+    of an accepted one gets no credit. A payee's row sits under the challan that paid it, so tax with no challan recorded is a stop, and a
+    deduction two challans paid is two rows that add up to it (`deposited_by` on the row).
+  - **Who signs is one row a client** (`client_tds_signatories`, migration 931, API-only, audited by the names of the boxes). The last statement's
+    token is read from the client's own filed returns of the SAME form number: a 26Q of March 2026 is not the one before the first Form 140. A first
+    statement and one furnished through other software look the same from here, so the CA is asked.
+  - **How far it is proven, and the words that say so** (`CHECKED_AS_FAR_AS`). The government's own checker was run in this container, versions 1.2
+    and 9.5: it ACCEPTED our statements with no tax in them, every payment code and section code among them. For a statement with a challan it stops at
+    once and asks for the deductor's list of paid challans (the CSI file), which only a TAN login gives, so that run is POST-C-925 and the screen
+    tells the CA to do it. No CSI file was made up to get past it.
+  - **What the checker taught**: in the 1961 layout it refuses a payee with no PAN whose tax is under 5 per cent, so that is a stop there and not in
+    Form 140, where it did not object.
+  - **Where the document and the checker disagree, the checker and the Department's own sample file win, and a test says so**: Form 138's document
+    leaves the count of salary records empty, its sample writes 0, and the checker refuses the statement without it.
+  - **The salary statement also asks for `payroll:read`**, as `POST /api/tds/24q/from-books` does: it lists every employee with their PAN and pay.
+  - **Which statements have a file is one function** (`statement_pack.no_file_because`), which also gives the reason the others do not: the old 24Q asks
+    each employee's cess apart from the tax and a payslip does not keep it, and the fourth quarter carries salary details, whose 2026 format was
+    not held when this was written.
+  - **Not in the file yet**: payments with nothing deducted under a nil certificate or a declaration (POST-A-940; the file says so), the
+    non-residents' statement (27Q / 144) and the fourth quarter's salary statement, which keep the keying sheet, and any correction statement.
+  - **How it is furnished** is read from the e-filing portal's own manuals of Forms 138, 140, 143 and 144: the FVU's file in a .zip under the TAN
+    login. The deductor uploads it; no route for software to file it was found in them.
 - **A TDS threshold is a TRIGGER, not a deductible allowance, and most of the
   §194 series aggregates over the year.** §194C(5) charges where "the aggregate
   of the amounts of such sums credited or paid ... exceeds one lakh rupees", and

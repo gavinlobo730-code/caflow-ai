@@ -325,3 +325,5 @@ time_write_downs
 obligation_stage_lists
 # 929 creates itr_papers_received (POST-A-068) with no signed-in privilege at all: the API's privileged client reads and writes it.
 itr_papers_received
+# 931 creates client_tds_signatories (POST-B-132) with no signed-in privilege at all: the API's privileged client reads and writes it.
+client_tds_signatories

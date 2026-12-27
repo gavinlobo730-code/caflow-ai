@@ -540,12 +540,12 @@ CLAIMS: tuple[Claim, ...] = (
     Claim(
         id="return-outputs-are-prepared",
         status=PROVEN,
-        fact="GSTR-1 and GSTR-3B are produced as the JSON the GSTN utility reads; the income-tax return and the TDS statements are laid out as keying sheets — no ITR JSON and no FVU file is produced.",
+        fact="GSTR-1 and GSTR-3B are produced as the JSON the GSTN utility reads; the income-tax return and the TDS statements are laid out as keying sheets, and no ITR JSON is produced. (The residents' TDS statement and three quarters of the salary one also come out as the Department's own file since POST-B-132; the site does not claim it yet.)",
         proofs=(
             "tests/test_gstr1_payload_matches_gstn_utility.py::test_b2cs_declares_the_supply_type_under_sply_ty",
             "tests/test_gstr3b_payload_matches_gstn_utility.py::test_itc_avl_has_the_five_rows_the_form_has_in_the_utilitys_order",
             "tests/test_itr_json.py::test_generating_a_file_is_still_refused",
-            "tests/test_the_tds_keying_sheet_groups_what_was_already_computed.py::test_no_fvu_file_is_produced_is_always_present",
+            "tests/test_the_tds_keying_sheet_groups_what_was_already_computed.py::test_a_statement_with_no_file_says_so",
         ),
         says=(
             Says("PracticeSync computes the return, reconciles it and hands you the GST file to upload or the figures to key in — a Chartered Accountant signs and files it on the government portal, and records it back here.", AI_IN_ACTION),

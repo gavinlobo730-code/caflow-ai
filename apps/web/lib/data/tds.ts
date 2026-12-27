@@ -94,11 +94,9 @@ export interface TDSChallan {
  *  Deductee Detail rows underneath. `domain/tds/keying_sheet.py` derives
  *  NOTHING here; it only groups what the from-books builder already computed.
  *
- *  This is NOT the government's own upload file — `gaps` always carries
- *  `NO_FVU_FILE_IS_PRODUCED`, naming why (egress to the primary RPU/FVU file
- *  spec is blocked in this environment, and the spec itself is confirmed to
- *  be under active revision for the current filing period). See the Python
- *  module's own docstring for the full reasoning. */
+ *  This is NOT the government's own upload file, and `gaps` always says so:
+ *  the residents' statement has its file under the figures
+ *  (`StatementFilePanel`), and the others have none yet. */
 export interface TDSKeyingSheetChallanSection {
   record_type: string;
   challan: TDSChallan | null;
@@ -308,7 +306,7 @@ export async function computeReturnFromBooks(
  * choice: it is a call that cannot succeed. Declared below its first callers
  * because function declarations hoist; the alternative is moving it above the
  * types, which reads worse. */
-async function authedFetch<T>(path: string, init?: RequestInit, asked?: Doing): Promise<{ success: boolean; data: T; error: string | null }> {
+export async function authedFetch<T>(path: string, init?: RequestInit, asked?: Doing): Promise<{ success: boolean; data: T; error: string | null }> {
   const { data: { session } } = await getSupabaseClient().auth.getSession();
   // What the request was: its method, unless the caller says it is an estimator that persists nothing (a POST that only asks).
   const doing = asked ?? doingOf(init?.method);
@@ -695,7 +693,7 @@ export async function fetchDepositDue(
 export interface TdsStatementPack {
   financial_year: string; quarter: string; routing_key: string; form: string; statute: string; due_date: string;
   fee: string; steps: { text: string; source: string }[]; who_must_go_electronic: string; correction: string;
-  not_confirmed: string; file_built: false; ca_review_required: true;
+  not_confirmed: string | null; file_built: boolean; ca_review_required: true;
 }
 
 export async function fetchTdsStatementPack(financialYear: string, quarter: string, routingKey: string): Promise<TdsStatementPack> {
