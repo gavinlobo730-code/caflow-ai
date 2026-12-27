@@ -158,6 +158,9 @@ class _BooksDB:
     def gt(self, *a):
         return self
 
+    def neq(self, *a):
+        return self
+
     def gte(self, *a):
         return self
 
@@ -166,7 +169,9 @@ class _BooksDB:
 
     def execute(self):
         if self._t == "purchase_bills":
-            return type("R", (), {"data": list(self._bills)})()
+            # The statement also reads the bills nothing was deducted from (`tds_paise` = 0).
+            held = self._filters.get("tds_paise")
+            return type("R", (), {"data": [b for b in self._bills if held is None or int(b.get("tds_paise") or 0) == held]})()
         if self._t == "vendors":
             wanted = self._filters.get("id") or []
             return type("R", (), {"data": [v for v in self._vendors if v["id"] in wanted]})()

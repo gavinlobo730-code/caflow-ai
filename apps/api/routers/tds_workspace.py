@@ -236,14 +236,14 @@ def _deductee_pan_refusal(pan: str) -> str:
 
 class NoDeductionDeclarationIn(BaseModel):
     """One no-deduction declaration the client received as a payer: Form 15G or 15H up to tax year 2025-26 (rule 29C), Form No.
-    121 from 2026-27 (rule 211); POST-A-724. Which form a year takes, the PAN, the number's uniqueness, the supplier and the
+    121 from 2026-27 (rule 211); POST-A-724. Or a transporter's declaration (s.194C(6); s.393(4), Table Sl. No. 8; POST-A-940). Which form a year takes, the PAN, the number's uniqueness, the supplier and the
     statement are judged by `services/no_deduction_declaration_service` and refused in words. `exemption_regime` is POST-A-726
     point (1): old, new or not recorded, with no default."""
     client_id: str
     vendor_id: Optional[str] = None
     declarant_name: str = Field(..., max_length=200)
     declarant_pan: str = Field(..., max_length=10)
-    form: Literal["15G", "15H", "121"]
+    form: Literal["15G", "15H", "121", "TRANSPORTER"]
     financial_year: FYLabel
     received_on: date
     manner: Literal["paper", "electronic"]
@@ -2634,7 +2634,7 @@ def list_no_deduction_declarations(
     financial_year: Annotated[FYLabel, Query(description='The tax year, e.g. "2026-27".')],
     current_user: dict = Depends(rbac("tds", "read")),
 ):
-    """The client's no-deduction declarations (Forms 15G, 15H and 121) for one tax year, each with the quarter whose statement
+    """The client's no-deduction declarations (Forms 15G, 15H and 121, and a transporter's) for one tax year, each with the quarter whose statement
     reports it, the day its copy to the Commissioner is due, and the exemption-limit reading on the regime the CA recorded
     (POST-A-724; POST-A-726 point (1))."""
     assert_client_access(current_user, client_id)

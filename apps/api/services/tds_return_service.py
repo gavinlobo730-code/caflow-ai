@@ -90,6 +90,7 @@ from domain.tds.residency import FORM_26Q, is_non_resident
 from domain.tds.purchase_return import credit_moved_after_deduction, deposit_position
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from services import tds_nothing_deducted_service as nothing_deducted
 
 _logger = logging.getLogger("caflow.tds_return")
 
@@ -215,14 +216,19 @@ def _withholding_advances(db, firm_id: str, client_id: str, start: str, end: str
 
 
 def _typed_deductions_in_quarter(db, firm_id: str, client_id: str, start: str, end: str) -> list[dict]:
+    """The typed rows of the quarter that withheld tax (`_typed_rows_in_quarter`)."""
+    return [r for r in _typed_rows_in_quarter(db, firm_id, client_id, start, end) if int(r.get("tds_paise") or 0) > 0]
+
+
+def _typed_rows_in_quarter(db, firm_id: str, client_id: str, start: str, end: str) -> list[dict]:
     """The deductions a CA TYPED on the TDS screen for this quarter that withheld tax: `tds_deductions` rows that neither a purchase bill nor a vendor advance wrote
     (`manual_register.written_by_a_document`), except salary (a typed section 192 is refused at the door and belongs to 24Q).
 
     They are deductions the deductor made, so the 26Q carries them as deductee rows (POST-A-078). Nothing records which journal, if any, carries them (the typed
     register is a book of its own, and a journal passed by hand names no row of it), so the statement keeps them out of the tie-out with the TDS Payable control account that `reconciliation` reports and says so.
 
-    A row that withheld nothing is not one: a statement reports DEDUCTIONS (bills are read with `tds_paise > 0` and advances are dropped when they withheld nothing),
-    and a payment recorded below its section's limit is a register entry that counts toward the year's total, not tax to key.
+    A row that withheld nothing is a statement's only where a certificate or a declaration says why (`services/tds_nothing_deducted_service`, POST-A-940): a
+    payment recorded below its section's limit is a register entry that counts toward the year's total, and not one to report.
 
     NOT GUARDED, ON PURPOSE. If this read fails the statement fails with it, as it does when any of its other reads fail. The one way to build the statement
     without it is to build one that says nothing about the register, and silence is the failure this read exists to remove.
@@ -238,7 +244,6 @@ def _typed_deductions_in_quarter(db, firm_id: str, client_id: str, start: str, e
             .gte("transaction_date", start).lte("transaction_date", end))
     return [r for r in rows
             if not manual_register.written_by_a_document(r)
-            and int(r.get("tds_paise") or 0) > 0
             and (r.get("section") or "") != "192"]
 
 
@@ -719,19 +724,29 @@ def tds_26q_from_books(
     start, end, due_date = quarter_dates(fy, quarter)
 
     # THE DEDUCTIONS TYPED ON THE TDS SCREEN ARE DEDUCTIONS TOO (POST-A-078), and the ones recorded for this statement are carried as deductee rows.
-    typed_rows = _typed_deductions_in_quarter(db, firm_id, client_id, start, end)
+    typed_all = _typed_rows_in_quarter(db, firm_id, client_id, start, end)
+    typed_rows = [r for r in typed_all if int(r.get("tds_paise") or 0) > 0]
     typed_left = [r for r in typed_rows if not _on_this_statement(r)]
+    advances = _withholding_advances(db, firm_id, client_id, start, end)
+
+    # AND THE PAYMENTS NOTHING WAS DEDUCTED FROM THAT THE RULE STILL PUTS HERE (POST-A-940): under a certificate for no deduction, the payee's own declaration
+    # or a transporter's, each with the reason that was recorded.
+    untaxed = nothing_deducted.read(
+        db, firm_id, client_id, fy, start, end, statuses=_BILL_POSTED, as_event=_as_deduction_event,
+        advances=[p for p in advances if int(p.get("tds_paise") or 0) == 0],
+        typed=[r for r in typed_all if int(r.get("tds_paise") or 0) == 0 and _on_this_statement(r)])
 
     events = (
         [_as_deduction_event(b, kind="bill")
          for b in _posted_vendor_tds_bills(db, firm_id, client_id, start, end)]
         + [_as_deduction_event(p, kind="advance")
-           for p in _withholding_advances(db, firm_id, client_id, start, end)
+           for p in advances
            # 26Q reports DEDUCTIONS. An advance below its section's threshold
            # counts toward the year's aggregate and is not one — the same
            # asymmetry the register applies (services/tds_register_service.py).
            if int(p.get("tds_paise") or 0) > 0]
         + [_as_deduction_event(r, kind="typed") for r in typed_rows if _on_this_statement(r)]
+        + untaxed.events
     )
     vendors = _vendors_by_id(db, firm_id, {e["vendor_id"] for e in events if e.get("vendor_id")})
 
@@ -758,6 +773,8 @@ def tds_26q_from_books(
     def _now_non_resident(e: dict) -> bool:
         return is_non_resident((vendors.get(e.get("vendor_id")) or {}).get("residential_status"))
 
+    # A non-resident's payment with nothing deducted is on the 27Q, which reads every remittance under section 195, so it is dropped here without a note.
+    events = [e for e in events if not (e.get("reason") and _now_non_resident(e))]
     excluded_non_resident = [e for e in events if e["kind"] != "typed" and _now_non_resident(e)]
     typed_non_resident_ids = {e["id"] for e in events if e["kind"] == "typed" and _now_non_resident(e)}
     typed_non_resident = [r for r in typed_rows if r["id"] in typed_non_resident_ids]
@@ -791,7 +808,7 @@ def tds_26q_from_books(
     mapping = challan_mapping.assign(events, challans, fy=fy)
 
     # A typed row that names a supplier with a bill or an advance of the same day and amount on this statement is named (POST-A-078).
-    typed_events = [e for e in events if e["kind"] == "typed"]
+    typed_events = [e for e in events if e["kind"] == "typed" and not e.get("reason")]
     mirror_gaps = _mark_mirrors(typed_events, [e for e in events if e["kind"] != "typed"], vendors)
 
     deductees: list[TDSDeducteeRecord] = []
@@ -825,6 +842,7 @@ def tds_26q_from_books(
             is_lower_deduction=bool(e.get("certificate_no")),
             lower_deduction_cert=e.get("certificate_no"),
             payment_kind=_payment_kind.recorded_for(e.get("section"), e.get("payment_kind"), vendor),
+            nothing_deducted=e.get("reason"),
         ))
 
     payload = _computer.compute_26q(
@@ -857,7 +875,8 @@ def tds_26q_from_books(
         "act": _vocabulary.vocabulary_for(fy).act_name,
         "statutory_gaps": (_pay_notes + _sec_gaps
                            + _credit_moved_gaps(db, firm_id, events, mapping)
-                           + mirror_gaps),
+                           + mirror_gaps + untaxed.gaps
+                           + nothing_deducted.deducted_all_the_same([e for e in events if not e.get("reason")], vendors, untaxed.declared, fy)),
         "source": "posted_purchase_bills_and_advances_and_typed_deductions",
         "tan": payload.tan,
         "deductor_name": payload.deductor_name,
@@ -893,6 +912,10 @@ def tds_26q_from_books(
                 # deduction and raises a §201(1)/§201(1A) demand.
                 "is_lower_deduction": d.is_lower_deduction,
                 "lower_deduction_cert": d.lower_deduction_cert,
+                # On a row nothing was deducted from: the statement's own letter for why (Annexure 6), the sentence, and a Form 15G, 15H or 121's number.
+                "remark_flag": d.nothing_deducted.flag if d.nothing_deducted else None,
+                "nothing_deducted_because": d.nothing_deducted.sentence if d.nothing_deducted else None,
+                "declaration_number": d.nothing_deducted.declaration_number if d.nothing_deducted else None,
                 # What recorded the deduction: a purchase bill, an advance, or the TDS register (typed on the TDS screen, carried by no journal the product records; POST-A-078).
                 "recorded_by": _by,
                 "deposited_by": _paid,
@@ -930,8 +953,10 @@ def tds_26q_from_books(
         "typed_on_statement": _typed_note(
             [{"id": e["id"], "deductee_name": d.deductee_name, "deductee_pan": d.deductee_pan, "section": e["section"],
               "transaction_date": e["on_date"], "payment_amount_paise": e["base_paise"], "tds_paise": e["tds_paise"]}
-             for e, d in zip(events, deductees, strict=True) if e["kind"] == "typed" and e["section"] != "192"],
+             for e, d in zip(events, deductees, strict=True) if e["kind"] == "typed" and e["section"] != "192" and not e.get("reason")],
             _sec_labels, _typed_on_statement_reason(typed_events, fy)),
+        # THE PAYMENTS ON IT THAT NO TAX WAS DEDUCTED FROM (POST-A-940), and that one below its section's limit is not here.
+        "nothing_deducted": nothing_deducted.summary([e for e in events if e.get("reason")], fy),
         # WHAT THE STATEMENT LEAVES OUT THAT THE REGISTER HOLDS: the typed deductions recorded for another statement, and those naming a supplier now recorded as
         # non-resident (which the 27Q built from the books does not carry either, and the sentence says so). Named with their count, tax and each row, like the
         # non-resident payments above, because a statement that is silent about them reads as a complete one.

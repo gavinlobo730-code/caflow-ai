@@ -74,6 +74,10 @@ export interface TDSDeductee {
   /** What recorded the deduction, as the server says (a from-books 26Q only): a purchase bill, an advance, or the TDS register (a deduction typed on the TDS
    *  screen, carried by no journal the product records; POST-A-078). A statement saved before the field existed has none. */
   recorded_by?: "purchase_bill" | "advance" | "tds_register";
+  /** On a row nothing was deducted from (POST-A-940): the statement's own letter for why, the server's sentence, and the declaration's number. */
+  remark_flag?: string | null;
+  nothing_deducted_because?: string | null;
+  declaration_number?: string | null;
 }
 
 export interface TDSChallan {
@@ -103,6 +107,8 @@ export interface TDSKeyingSheetChallanSection {
   /** Present only where `challan` is null — a deductee names a challan this
    *  statement never read, so the section is built from the reference alone. */
   challan_reference?: { bsr_code: string; challan_no: string; challan_date: string };
+  /** Present on the block of the rows nothing was deducted from: the server's heading for it (POST-A-940). */
+  nil_challan?: string;
   deductees: TDSDeductee[];
 }
 
@@ -174,6 +180,8 @@ export interface TDSReturnPayload {
   challans: TDSChallan[];
   validation_errors: string[];
   warnings: string[];
+  /** The payments on the statement no tax was deducted from, and that one below its limit is not there (POST-A-940; a from-books 26Q only). */
+  nothing_deducted?: { count: number; payment_paise: number; sentence: string };
   /** Present only on a from-books build (services/tds_return_service.py).
    *  Optional so the same type serves both, and so a field the service adds
    *  later cannot break the compile before anybody has decided to show it. */

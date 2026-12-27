@@ -320,6 +320,11 @@ def _flag(d: dict) -> str:
     return str(d.get("remark_flag") or "")
 
 
+#: The number of a payee's own declaration, where the row's letter is B: 26 characters for a Form No. 121 (field 31), and ten in the earlier format (field 34),
+#: which is optional there. One of another length was recorded as the payer allotted it and is left off the file, never cut.
+_FORM_121_NUMBER, _DECLARATION_NUMBER_1961 = 26, 10
+
+
 def _payee(layout: formats.Layout, r: _Row, *, line: int, challan_no: int, row_no: int, reference: int, salary: bool = False, deposited_on: str = "") -> list[str]:
     """One payee's record. The salary statement has no rate on it and asks the day the challan was paid; the residents' is the other way round."""
     d = r.source
@@ -330,15 +335,17 @@ def _payee(layout: formats.Layout, r: _Row, *, line: int, challan_no: int, row_n
     rate = _rate(d.get("tds_rate_pct") if taxed else 0)
     name = _ascii(d["deductee_name"])[:75].strip()
     flag, certificate = _flag(d), _certificate(d) if d.get("is_lower_deduction") else ""
+    declared = re.sub(r"[^A-Z0-9]", "", str(d.get("declaration_number") or "").upper()) if flag == "B" else ""
     if layout.act_2025:
         return _record("DD", layout, {
             1: str(line), 3: "1", 4: str(row_no), 5: str(challan_no), 6: "O", 8: pan if known else NO_PAN, 9: name, 15: _section(layout, d) or "",
             18: "Y" if taxed else "N", 19: paid_on, 20: amount, 24: tax, 25: tax, 27: paid_on if taxed else "",
-            28: "" if salary else rate, 29: deposited_on if salary else "", 32: flag, 33: certificate})
+            28: "" if salary else rate, 29: deposited_on if salary else "", 31: declared if len(declared) == _FORM_121_NUMBER else "", 32: flag, 33: certificate})
     return _record("DD", layout, {
         1: str(line), 3: "1", 4: str(challan_no), 5: str(row_no), 6: "O", 8: "1" if _is_company(d) else "2", 10: pan if known else NO_PAN,
         12: "" if known else f"NOPAN{reference:05d}", 13: name, 14: _money(r.tax - r.surcharge - r.cess), 15: _money(r.surcharge), 16: _money(r.cess),
-        17: tax, 19: tax, 22: amount, 23: paid_on, 24: paid_on if taxed else "", 26: rate, 30: flag, 33: _section(layout, d) or "", 34: certificate})
+        17: tax, 19: tax, 22: amount, 23: paid_on, 24: paid_on if taxed else "", 26: rate, 30: flag, 33: _section(layout, d) or "",
+        34: certificate or (declared if len(declared) == _DECLARATION_NUMBER_1961 else "")})
 
 
 def _challan(layout: formats.Layout, c: Optional[dict], rows: list[_Row], *, line: int, number: int, quarter_end: str) -> list[str]:
@@ -464,10 +471,10 @@ def build(statement: dict, *, deductor: Party, person: Party, filing: Filing, en
 
 
 #: Sub-rule (4)(v) to (vii) of Rule 31A of the 1962 Rules puts these payments on the statement, and Annexure 6 of both formats has their codes. The books' own
-#: statement reads payments tax was deducted on, so until it reads these too the file says they are missing (POST-A-940).
+#: statement carries the ones it can give a recorded reason for (POST-A-940), so where it carries none the file says what would bring one in.
 NOTHING_DEDUCTED_IS_NOT_HERE = (
-    "Only payments with tax deducted are in this file. A payment with nothing deducted because of a nil certificate, the payee's own declaration "
-    "({declaration}) or a transporter's declaration belongs on the statement too. If this client made one, add it before you furnish the statement.")
+    "Only payments with tax deducted are in this file: no certificate for no deduction and no declaration ({declaration}, or a transporter's) is recorded for a "
+    "payment of this quarter. If this client received one, record it and prepare the statement again.")
 
 
 def _notes(layout: formats.Layout, deductees: list[dict], unused: list[dict], *, salary: bool = False) -> list[str]:
