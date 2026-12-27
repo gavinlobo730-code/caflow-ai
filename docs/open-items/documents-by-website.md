@@ -21,7 +21,7 @@ once, with no limit of five uploads.
 
 | Website | Items | First |
 |---|---:|---:|
-| Your own files (not a website) | 9 | 2 |
+| Your own files (not a website) | 8 |  |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 7 |  |
 | EPFO: epfo.gov.in | 3 |  |
 | ESIC: esic.gov.in | 2 |  |
@@ -35,17 +35,16 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **30** | **2** |
+| **All** | **29** |  |
 
-## Your own files (not a website) (9)
+## Your own files (not a website) (8)
 
-From a client's books or a login you hold. Nothing here can be found on a public site. **No real client's data goes in before the portal integrations are tested (your rule of 7-12-2026)**, so for each of these use your own firm's books, a demo company (Tally ships one), or a copy with the names, PANs and account numbers blanked out.
+From a client's books or a login you hold. Nothing here can be found on a public site. **No real client's data goes in before the portal integrations are tested (your rule of 7-12-2026)**, so for each of these use your own firm's books, a demo company, or a copy with the names, PANs and account numbers blanked out.
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | A real Tally export (vouchers with GST detail) from a client's books. The one export serves the four other Tally builds too: ledgers and opening balances, unpaid bills, old vouchers, stock | POST-B-175, POST-C-153, POST-C-154, POST-C-155, POST-C-157 |
-| **First** | The same Tally export (to import more than customers and vendors) | POST-B-298 |
 |  | A few real Form 16 PDFs | POST-C-086 |
+|  | Later, from the first pilot firm: a year's Tally export with Tally's own trial balance, stock summary and GST returns, to prove the import | POST-B-298 |
 |  | The names of your payroll clients' banks and each bank's salary-upload file format | POST-C-126 |
 |  | A real MT940 bank statement file | POST-B-241 |
 |  | Broker and registrar capital-gains statements | POST-C-102 |
