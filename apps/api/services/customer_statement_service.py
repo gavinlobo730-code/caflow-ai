@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from core.ist_clock import ist_today
+from domain.accounting.opening_documents import without_carried_over
 from domain.reporting.age_of_document import days_old
 from datetime import date, datetime, timezone
 from typing import Optional
@@ -232,10 +233,12 @@ class CustomerStatementService:
             return q.gte(col, _d(start_date)).lte(col, _d(end_date))
 
         inv = fetch_all(lambda: _window(db.table("client_sales_invoices")
-               .select("id, invoice_no, invoice_date, total_paise, status, txn_currency, exchange_rate, txn_total")
+               .select("id, invoice_no, invoice_date, total_paise, status, txn_currency, exchange_rate, txn_total, is_opening")
                .eq("firm_id", firm_id).eq("client_id", client_id).eq("customer_id", customer_id)
                .is_("deleted_at", "null"), "invoice_date"))
-        invoices = [i for i in inv if (i.get("status") or "") not in _DEAD_INVOICE]
+        # A carried-over invoice is the breakup of the opening balance this statement STARTS from, so it is not counted again as a transaction
+        # (POST-A-943). The database's opening position leaves it out the same way (migration 937).
+        invoices = [i for i in without_carried_over(inv) if (i.get("status") or "") not in _DEAD_INVOICE]
 
         _rcpt = fetch_all(lambda: _window(db.table("receipts")
                  .select("id, receipt_no, receipt_date, amount_paise, tds_paise, unallocated_paise, "
