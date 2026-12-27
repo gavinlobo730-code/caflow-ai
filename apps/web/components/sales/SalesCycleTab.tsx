@@ -84,7 +84,7 @@ function gstPercentOf(text: string): number | null {
 
 // Which movements can deliver a sales order is the server's to say; until its answer is in, none is offered.
 function canDeliverAnOrder(vocab: SalesCycleVocabulary | null, reason: string): boolean {
-  return Boolean(vocab?.challan_reasons.find((r) => r.value === reason)?.can_deliver_an_order);
+  return Boolean((vocab?.challan_reasons ?? []).find((r) => r.value === reason)?.can_deliver_an_order);
 }
 
 function rupees(paise: number): string {
