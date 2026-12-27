@@ -29,13 +29,13 @@ once, with no limit of five uploads.
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 2 |  |
 | The e-filing portal: incometax.gov.in | 1 |  |
-| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 2 |  |
+| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 1 |  |
 | The GST portal: gst.gov.in | 0 |  |
 | Court judgments and GST Council papers | 0 |  |
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **29** |  |
+| **All** | **28** |  |
 
 ## Your own files (not a website) (8)
 
@@ -124,12 +124,11 @@ This one answers me, so I will try these myself first; you only step in if I can
 |---|---|---|
 |  | Same ERI page as the line above | POST-C-177 |
 
-## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (2)
+## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (1)
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
-|  | The e-way bill portal's FAQ on how a day of validity is counted, and FORM GST EWB-01 | POST-A-743 (41) |
+|  | GSTN's e-invoice FAQ, which sets the 24-hour window for cancelling an IRN (www.gstn.org.in, which does not answer me) | POST-A-743 (26) |
 
 ## The GST portal: gst.gov.in (0)
 

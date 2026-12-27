@@ -1004,3 +1004,5 @@ Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
   rules 274 to 288 with Forms 14 and 15, out of 404 pages. Tax on the average half-yearly income of the PREVIOUS year; deducted from the pay of August and January;
   paid by 30 September and 31 March; 1% a month simple interest when late. Its table is that of 1-4-2018 and binds each town until its council revises it, as Greater
   Chennai did from the second half of 2024-25.
+- `e-way-bill/cbic-e-way-bill-faqs-2019-06-18.txt`, fetched by Claude from cbic-gst.gov.in on 27-12-2026 (IST): how a day of validity is counted (made on 14 March, the first
+  day ends at the midnight between 15 and 16 March) and that the validity starts at the first Part-B entry. Its 100 km is the figure before 01-01-2021.
