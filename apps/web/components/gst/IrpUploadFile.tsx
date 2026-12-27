@@ -10,7 +10,7 @@
  * PREPARE-ONLY: the CA uploads the file on the portal, which gives the IRNs. Nothing is sent from here and no IRN is recorded by making a file; the
  * portal's answer is brought back with "IRNs from a file" on this screen. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type IrpUploadDocument, type IrpUploadFiles } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -23,13 +23,13 @@ const KIND = { invoice: "Invoice", credit_note: "Credit note", debit_note: "Debi
 
 export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: IrpUploadDocument[] }) {
   const { can, resolved } = usePermissions();
-  const [made, setMade] = useState<IrpUploadFiles | null>(null);
+  const [answer, setAnswer] = useState<{ asked: string; made: IrpUploadFiles | null; error: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // An answer is about the documents it was asked for: ticking another makes it stale, so it goes.
+  // An answer is about the documents it was asked for, and is shown only beside them: ticking another hides it at once, and one that arrives after the ticks
+  // have moved is never shown beside the new ones.
   const asked = ticked.map((t) => `${t.kind}:${t.id}`).sort().join(",");
-  useEffect(() => { setMade(null); setError(null); }, [asked]);
+  const { made = null, error = null } = answer?.asked === asked ? answer : {};
 
   if (!can("gst", "compute")) {
     return resolved
@@ -39,15 +39,14 @@ export function IrpUploadFile({ clientId, ticked }: { clientId: string; ticked: 
 
   async function make() {
     setBusy(true);
-    setError(null);
+    setAnswer(null);
     try {
       const res = await api.einvoice.uploadFile(clientId, ticked);
       const got = res.success ? objectWithLists<IrpUploadFiles>(res.data, "documents", "files") : null;
       if (!got) throw new Error(res.error ?? "The file could not be made.");
-      setMade(got);
+      setAnswer({ asked, made: got, error: null });
     } catch (e) {
-      setMade(null);
-      setError(e instanceof Error ? e.message : "The file could not be made.");
+      setAnswer({ asked, made: null, error: e instanceof Error ? e.message : "The file could not be made." });
     } finally {
       setBusy(false);
     }

@@ -46,5 +46,10 @@ test("the offer asks the pair the route asks", () => {
 });
 
 test("ticking another document takes the old answer away", () => {
-  assert.match(FILE, /useEffect\(\(\) => \{ setMade\(null\); setError\(null\); \}, \[asked\]\)/);
+  // Kept with the ticks it was asked for and read only beside them. Clearing it in an effect left it up for a paint, and an answer that arrived after the ticks moved stayed.
+  for (const source of [code("components/gst/IrpUploadFile.tsx"), code("components/gst/EwayPortalFile.tsx")]) {
+    assert.match(source, /const \{ made = null, error = null \} = answer\?\.asked === asked \? answer : \{\};/);
+    assert.match(source, /setAnswer\(\{ asked, made: got, error: null \}\)/);
+    assert.doesNotMatch(source, /useEffect/);
+  }
 });

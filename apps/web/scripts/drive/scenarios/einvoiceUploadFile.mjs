@@ -31,7 +31,7 @@ export const scenarios = [{
     const list = (scope) => ok({ scope, invoices: ROWS, counts: { within_window: 3 }, caveats: [], clients_not_assessed: [], listed_since: "2025-04-01", as_of: "2027-01-20" });
     stub.route({ method: "GET", re: /einvoice\/missing-irn/, reply: (req) => list(/client_id=/.test(req.url ?? "") ? "client" : "firm") });
     stub.route({ method: "GET", re: /einvoice\/records/, reply: () => ok({ records: [], returned: 0, has_more: false, limit: 100, max_limit: 500 }) });
-    stub.route({ method: "POST", re: /einvoice\/upload-file/, reply: (_req, body) => {
+    stub.route({ method: "POST", re: /einvoice\/upload-file/, delay: 600, reply: (_req, body) => {
       sent.push(typeof body === "string" ? JSON.parse(body) : body);
       return ok({ ready: 1, left_out: 1, not_proven: NOT_PROVEN,
         documents: [
@@ -69,5 +69,14 @@ export const scenarios = [{
     await make.click();
     await page.getByRole("button", { name: "Download" }).waitFor();
     assert.deepEqual(sent[1].documents, [{ kind: "invoice", id: "inv-1" }, { kind: "credit_note", id: "cn-1" }, { kind: "self_invoice", id: "si-1" }]);
+
+    // The ticks move while the file is being made: the answer is about the ones before, so it is never shown beside the new ones.
+    await make.click();
+    await page.getByRole("button", { name: "Making the file…" }).waitFor();
+    await page.getByLabel("Put SI-1 in the upload file").uncheck();
+    await page.getByText("2 documents ticked").waitFor();
+    await make.waitFor();
+    assert.equal(sent.length, 3);
+    assert.equal(await page.getByRole("button", { name: "Download" }).count(), 0, "an answer about three documents is shown beside two");
   },
 }];
