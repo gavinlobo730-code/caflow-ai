@@ -767,6 +767,20 @@ The proof, both sides ordered by C collation, production computing each hash ove
 
 Both were equal at the first attempt. `ADDED_AFTER_THE_SNAPSHOT` holds migration 919's ten columns, which are not merged yet.
 
+## Both refreshed 27 December 2026 (23:36 IST), after migration 934
+
+`ADDED_AFTER_THE_SNAPSHOT` held 36 entries and the migrations waiting to merge would have taken it over the forty its own guard allows. Assembled as before, from the
+difference between a build of every migration to 918 and one of every migration to 934. One table had to be taken out by hand: `xbrl_tag_mappings`, which only production
+had and migration 933 dropped, so it is in neither build and no difference between them says so. Comparing production's own hash of each table with the same made from
+these files found it at once: every other table was equal.
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows (read-only, through the SQL console):
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,696 (371 rls, 1,859 policies, 2,466 constraints) | `4255b9638aadd3403f5834db4d04a2c8` |
+| schema | 5,909 columns in 375 tables | `67907b9180e65ddccb537a701b3797a3` |
+
 # production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
 
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the

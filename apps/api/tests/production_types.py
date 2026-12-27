@@ -70,44 +70,8 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    # The schema fixture was refreshed to migration 918 on 26 December 2026 (23:46 IST), assembled over the capture before it and proved by md5
+    # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
-    ("eway_bill_records", "transport_doc_no"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "transport_doc_date"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "sub_supply_type"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "sub_supply_desc"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "dispatch_address"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "dispatch_place"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "dispatch_pincode"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "ship_to_address"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "ship_to_place"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("eway_bill_records", "ship_to_pincode"): "migration 919 (POST-B-116): what the e-way bill portal's upload file asks for of a movement",
-    ("client_sales_invoices", "ecommerce_supply"): "migration 920 (POST-B-094): a supply through an e-commerce operator, and who pays its tax",
-    ("client_sales_invoices", "ecommerce_gstin"): "migration 920 (POST-B-094): a supply through an e-commerce operator, and who pays its tax",
-    ("client_sales_invoices", "delivery_address"): "migration 930 (POST-A-920): where the goods go, on the invoice's face",
-    ("client_sales_invoices", "destination_country"): "migration 930 (POST-A-920): where the goods go, on the invoice's face",
-    ("government_notices", "section"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("government_notices", "assessment_year"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("government_notices", "received_on"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("government_notices", "amount_demanded_paise"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("government_notices", "notice_storage_path"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("government_notices", "response_storage_path"): "migration 921 (POST-B-123): what an income-tax notice says, in the one register of notices",
-    ("sales_quotations", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("sales_orders", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("credit_notes", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("sales_debit_notes", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("receipts", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("purchase_payments", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("customers", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("vendors", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("fixed_assets", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("tds_challans", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("bill_upload_items", "resumed_at"): "migration 928 (POST-B-083): when the server took up a file a restart had dropped",
-    ("compliance_records", "review_returns"): "migration 926 (POST-B-344): how many times an obligation was sent back from review",
-    ("payroll_employees", "attachments_changed_at"): "migration 925 (POST-A-736): when the papers kept with an employee last changed, which a save is held to",
-    ("payroll_employees", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("tasks", "attachments"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
-    ("task_templates", "checklist"): "migration 922 (POST-A-736, POST-A-199): the documents kept with a record, and a task template's checklist",
 }
 
 
