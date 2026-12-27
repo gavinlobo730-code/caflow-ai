@@ -1025,3 +1025,8 @@ a rate that a State notifies apart from its Act is NOT in it.
 
 - Karnataka (to 07-01-2026), Maharashtra (to Mah. 25 of 2024), Goa (to February 2026), Andhra Pradesh (to Act 7 of 2015), Telangana, Gujarat,
   the Punjab Act as Haryana amended it to 2019, its extension to Chandigarh (2009), and West Bengal's amending Acts of 2017 and 2023.
+
+### `customs/`: ICEGATE, fetched by Claude on 27-12-2026 (IST)
+
+- `icegate-bill-of-entry-message-format-2.27-extract.txt` (04-09-2026): the parts of the Bill of Entry message that describe an invoice, an item and its duties. Every item
+  carries its invoice's serial number and its own, a quantity, a three-letter unit code, the eight-digit tariff item, a description and a unit price; Customs works the duty.

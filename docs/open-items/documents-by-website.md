@@ -26,7 +26,7 @@ once, with no limit of five uploads.
 | EPFO: epfo.gov.in | 1 |  |
 | ESIC: esic.gov.in | 2 |  |
 | MCA: mca.gov.in | 0 |  |
-| CBIC: cbic.gov.in | 1 |  |
+| CBIC: cbic.gov.in | 0 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 2 |  |
 | The e-filing portal: incometax.gov.in | 1 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 0 |  |
@@ -35,7 +35,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 1 |  |
-| **All** | **24** |  |
+| **All** | **23** |  |
 
 ## Your own files (not a website) (8)
 
@@ -85,7 +85,7 @@ The same circulars page you used today, plus the revamped ECR page.
 Nothing is left here: you brought the guides to LLP Forms 8 and 11, AOC-4 and MGT-7 and the XBRL files on 26-12-2026 (IST). The site refuses me
 completely.
 
-## CBIC: cbic.gov.in (1)
+## CBIC: cbic.gov.in (0)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -98,11 +98,7 @@ central, integrated and Union Territory tax; the compensation cess tables in ful
 notification (searched). What each settled is on the ledger: POST-C-047, POST-C-050, POST-C-055 and POST-C-199 are closed, POST-A-059,
 POST-A-064 is back on my list. The code the documents correct was built on 22-12-2026 (POST-A-415, POST-A-432, POST-A-762, POST-A-763, POST-A-764 and POST-A-765, closed).
 
-Added on 24-12-2026 (IST), from the re-check of the owner's list and from reading the GST and TDS sentences against the law. Everything else was fetched by 25-12-2026 (IST). This row waits until a client actually imports goods:
-
-| | What to fetch | Item |
-|---|---|---|
-|  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
+**Nothing is left here (27-12-2026 IST).** The Bill of Entry's line format was fetched from ICEGATE that day (POST-B-197).
 
 ## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (2)
 
