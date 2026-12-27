@@ -1,0 +1,30 @@
+SOURCE: Commissioner of Customs (NS-I), Jawaharlal Nehru Custom House, Nhava Sheva, Public Notice No. 57/2024-25 of 27-06-2024, which sets out CBIC Circular No. 07/2024-Customs of 25-06-2024 (F. No. 468/1/2011-SO(Cus5)); jawaharcustoms.gov.in/pdf/PN-2024/PN-57-2024.pdf, a 3-page scan, fetched by Claude on 27-12-2026 (IST), SHA-256 b965b39060d344a44e55e2f73be9f6161e3fa02a305f698107e779cab6957c12.
+TRANSCRIBED by Claude from the page images: paragraphs 2 to 8 and 10 and the annexure in full; paragraph 9 (what officers do when the message from the State Bank fails) in summary. Circular 17/2024-Customs of 18-09-2024, reported to amend it, is not held.
+====================================================================================================
+Subject: Launch of Exchange Rate Automation Module (ERAM)-reg.
+2. In terms of section 14 of the Customs Act, the value of any imported goods or export goods shall be calculated with reference to the rate of exchange as in force on the date on which a
+bill of entry is presented under section 46, or a shipping bill/bill of export is presented under section 50. For this purpose, Board currently notifies exchange rates of 22 currencies
+(listed at Annexure) twice a month, i.e. every 1st and 3rd Thursdays. These notified exchange rates become effective from midnight of the following day. Where a due date, i.e. 1st or 3rd
+Thursday, falls on a holiday, the rates are notified on the previous working day.
+2.1 Further, on a given day, if it is noticed that exchange rate of a currency has fluctuated more than +/- 5% vis-a-vis the notified rate, the rate for that currency is re-notified with
+effect from the following day.
+3. These notifications are based on the rates obtained from the State Bank of India (SBI) on a daily basis. The SBI communicates 'card rates' which include 'Bill rates', 'TT rates' and
+'TC rates' to CBIC every day. While the Bill rates are used in transactions related to Letters of Credit, the TT rates are used in telegraphic transfers and TC rates for travelers'
+cheques. The rates notified by the Board are the Bill rates (for transaction up to Rs 10 lakh) received from SBI, adjusted to the nearest five paise.
+4. The existing process of notifying exchange rates is manual. Also, the rates so notified are manually incorporated in the Indian Customs EDI System (ICES) by an officer designated for
+this purpose.
+5. It has now been decided to automate the aforesaid process of issuing exchange rates, beginning with forwarding of exchange rate data by SBI to ICEGATE through message exchange. The
+exchange rates received from SBI shall be adjusted to the nearest five paise and integrated with ICES.
+6. These exchange rates shall be published on ICEGATE website at 6:00 p.m. as per the existing frequency (as stated in Para I and Para 1.1 above) and shall be accessible for public viewing
+on ICEGATE website i.e. https://www.icegate.gov.in.
+7. These rates, so published online, shall come into effect from midnight of the following day. For instance, exchange rates published on the evening of 11th July 2024 shall come into force
+from 00:00 hrs of 12th July 2024 and shall remain in force till the next revision.
+8. The published exchange rates will be stored and shall remain accessible on ICEGATE for future reference, so as to enable a user to check the exchange rates for a previous date.
+9. [Summary: where the State Bank's message fails, is incomplete or is not integrated by 6:00 p.m. on a due date, the last updated rates stay in force for the following day and the rates are
+revised the next day by 6:00 p.m., to apply from 00:00 hrs of the day after.]
+10. The automated system of ascertaining and publishing of exchange rates, as above, shall come into effect from 1st Thursday of July 2024, i.e. 4th July, 2024, upon which the existing
+system of notifying exchange rates through a notification would be dispensed with. A link shall be provided on the CBIC website which will take the user to the ICEGATE website, where the
+published rates will be available for viewing.
+Annexure: Australian Dollar, Bahraini Dinar, Canadian Dollar, Chinese Yuan, Danish Kroner, EURO, Hong Kong dollar, Kuwaiti Dinar, New Zealand Dollar, Norwegian Kroner, Pound Sterling,
+Qatari Riyal, Saudi Arabian Riyal, Singapore Dollar, South African Rand, Swedish Kroner, Swiss Franc, Turkish Lira, UAE Dirham, US Dollar, Japanese Yen, Korean Won.
+Note: The list of currencies is subject to revision from time to time, based on requirement of the trade.

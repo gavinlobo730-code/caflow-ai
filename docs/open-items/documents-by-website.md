@@ -78,7 +78,7 @@ The same circulars page you used today, plus the revamped ECR page.
 | | What to fetch | Item |
 |---|---|---|
 |  | ESIC's current filing manual for the monthly contribution | POST-A-743 (69) |
-|  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
+|  | Any page or manual of EPFO or Shram Suvidha that says how the PF establishment code and the LIN are made up (ESIC's two guides came 27-12-2026; the ESI number needs no more) | POST-C-138 |
 
 ## MCA: mca.gov.in (0)
 
@@ -140,7 +140,7 @@ Done 26-12-2026 (IST): both money-laundering notifications of 2023 came from the
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The customs exchange-rate notifications and FBIL's reference-rate publication (RBI's part is fetched: FBIL has published the reference rates since 10-07-2018) | POST-B-179 |
+|  | FBIL's written permission to use its reference rates in the product (a letter, only when a client needs the rates fetched by themselves) | POST-B-179 |
 |  | NPCI's NACH credit file format (salary paid by mandate): ask the client's bank for it, NPCI's own page is gone | POST-C-141 |
 
 ## Not a download: an enquiry, a login, a test or a contract (1)

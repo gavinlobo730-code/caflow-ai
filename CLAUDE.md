@@ -2466,9 +2466,9 @@ not parse, so `"1200abc"` passed at 1200 while `toPaise` returned NaN, and
   typed on the form was stored and wedged the ECR months later, at the moment
   the CA was trying to file. `EmployeeIn` and `EmployeeUpdateIn` both validate
   now — a validator only at the create door is one PATCH from being none.
-  **`esi_number` stays a presence check**: nothing in this codebase validates
-  its format anywhere, no length is confirmable here, and a pattern written
-  from memory would refuse legitimate numbers for every client. Same judgement
+  **`esi_number` stays a presence check at the door**: only the monthly ESIC
+  return names one that is not ten digits, no text read states the length, and
+  a refusal written from memory would turn away legitimate numbers. Same judgement
   as the EPF establishment code, the LIN and the state PT slabs.
 - **A YEAR PICKER IS DERIVED FROM THE CLOCK, NEVER LISTED** —
   `lib/dates/periods.financialYearChoicesAround` for a financial year and
