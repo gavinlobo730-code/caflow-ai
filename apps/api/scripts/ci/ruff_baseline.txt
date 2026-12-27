@@ -7,7 +7,6 @@
 # function. This file may only SHRINK: `python scripts/ci/ruff_ratchet.py --update` deletes lines that no
 # longer fire and lowers numbers that fell, and cannot add or raise anything. A line is a defect the product
 # carries today, written down. It is never a judgement that the code is fine.
-domain/accounting/opening_document_import.py :: C901 :: plan :: 18
 domain/accounting/voucher_import.py :: C901 :: plan :: 30
 domain/accounting/voucher_import.py :: PLR0915 :: plan :: 84
 domain/ai/gemini_vision.py :: C901 :: generate :: 19
@@ -23,8 +22,7 @@ domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 34
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/payroll/declarations.py :: C901 :: validate :: 16
 domain/payroll/employee_import.py :: C901 :: validate :: 23
-domain/tally/migration_service.py :: C901 :: execute_import :: 19
-domain/tally/migration_service.py :: PLR0915 :: execute_import :: 82
+domain/tally/migration_service.py :: C901 :: execute_import :: 17
 jobs/scheduler.py :: C901 :: run_daily_jobs :: 21
 jobs/scheduler.py :: PLR0915 :: run_daily_jobs :: 141
 models/parties.py :: C901 :: CustomerIn.validate_identifiers :: 16

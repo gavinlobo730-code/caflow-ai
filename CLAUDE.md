@@ -18,7 +18,7 @@ question; the audit documents that used to answer it were deleted on 8 October
   payroll, and the spreadsheets between them. The aim is to become the standard platform of the Indian market by being
   better, not by forcing anyone. It is well past MVP (see Scope).
 - **Where it stands today.** The goal is the direction, not yet a fact about the product. Today it runs beside Tally,
-  the Tally importer writes customer and vendor masters only, and the production footprint is about 7 clients, with no
+  the Tally importer brings in parties, their opening bills and stock but no vouchers, and the production footprint is about 7 clients, with no
   paying firm and no reference firm yet (the strategy note of 30 September 2026 in
   `docs/open-items/decisions-and-strategy.md`). It is **not released to the public and will not be until it is fully
   complete**. What the product says about itself follows what it does today, and moves up only as it earns each claim.
@@ -341,7 +341,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (6 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (8 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
@@ -349,6 +349,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A REAL TALLYPRIME FILE IS READ AS TALLY WRITES IT, AND A FILE NOTHING CAN BE READ FROM IS REFUSED IN WORDS
 - UNDOING A TALLY IMPORT KEEPS A PARTY SOMETHING WAS RECORDED AGAINST SINCE, AND NAMES IT
 - A CARRIED-OVER BILL IS THE OPENING BALANCE SAID AGAIN, SO A STATEMENT AND WHAT A PARTY OWES COUNT IT ONCE
+- WHAT A PARTY OWED WHEN THE BOOKS BEGAN COMES IN FROM TALLY AS ITS BALANCE AND ITS OWN DATED BILLS
+- A TALLY STOCK ITEM COMES IN EVEN WHERE ITS OPENING STOCK CANNOT, AND THE RUN SAYS WHICH AND WHY
 
 ### `docs/design-record/payroll.md` (28 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
@@ -2548,7 +2550,7 @@ than the code does.**
   with a client's data (five named routes excepted), not "every sign-in", and the site still names Partners and Managers only until
   POST-A-618, by the owner's decision to change the website at once later; the audit log records changes, not views;
   the database is in Mumbai, the API in Singapore, and AI calls leave India; the Tally
-  importer writes customer and vendor masters only (the Migration Center's copy is built
+  importer writes parties, their opening bills and stock (the site still says masters only; the Migration Center's copy is built
   from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON
   is produced (a TDS statement file is, POST-B-132; the site does not say so); a client cannot upload to the portal; TDS return dates are
   Q1 31 Jul · Q2 31 Oct · Q3 31 Jan · Q4 31 May, asserted against `compliance_engine`. The

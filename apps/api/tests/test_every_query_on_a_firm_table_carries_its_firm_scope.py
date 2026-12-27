@@ -211,9 +211,12 @@ REPORTED_EXPOSURES: tuple = ()
 #: 39 -> 41 on 27-12-2026 (POST-A-942): `services/party_dependencies.recorded_against` asks a LIST of tables whether anything names an imported
 #: party, one query for the list and one for the party's own table; each carries `.eq("firm_id", firm_id)` in the same chain, where it can be read.
 #: 41 -> 40 the same day: the rollback's own delete names its two tables outright.
+#: 10 -> 11 on 27-12-2026 (POST-C-157): `services/catalogue_usage.what_uses_items` reads a document's LINES through the pager. Seven of those tables
+#: have no firm of their own, so the read is by the item's id (read under the firm by both callers) and a line counts only where its document is
+#: found with `.eq("firm_id", firm_id)`; every other read in the function carries that filter. It was a read of one item in the router, unpaged.
 UNREADABLE_BUDGET = {
     "table_named_by_a_variable": 40,
-    "handed_on_without_a_visible_firm_filter": 10,
+    "handed_on_without_a_visible_firm_filter": 11,
     "same_name_calls_not_provably_the_helper": 5,
 }
 
@@ -989,21 +992,23 @@ def test_a_period_lock_or_a_role_check_is_not_an_ownership_check_in_the_tree():
         assert name in verified, f"{name} is an ownership check and stopped counting"
 
 
-def test_the_six_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
+def test_the_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
     """The tightening reddened nothing in the tree: each of the six measured chains is cleared by evidence that does not
     rest on a gate it could run without. Pinned so a change that takes that evidence away is seen here, with its name.
 
     One of the receipt's two journal calls, the one in the branch with no database, was cleared until 29-11-2026 by the
     portal-lock check, which is not an ownership check (POST-A-019, the last part). It is on the list now with the reason
     that holds: the route asks `assert_client_access` of the client before it hands the payload on, as the supplier
-    payment's twin does."""
+    payment's twin does.
+
+    The bulk customer create left the list on 27-12-2026 (POST-C-153): the one read behind its opening-balance posting that named no firm
+    now does, so the reader no longer treats that call as a query to be judged at all."""
     listed = {(k[0], k[1], k[2]) for k in allowlist()}
     by_key = {}
     for ch in scan()[0]:
         by_key.setdefault((ch.file, ch.function, ch.table), []).append(
             ch.scoped_by or ("listed" if (ch.file, ch.function, ch.table) in listed else ""))
     expected = {
-        ("routers/customers.py", "bulk_create_customers", "call:post_opening_balances"),
         ("routers/purchase_bills.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),
         ("services/receipt_service.py", "create_receipt_core", "call:journal_for_receipt"),
         ("services/stock_count_service.py", "post_session", "call:resolve_costing_policy"),

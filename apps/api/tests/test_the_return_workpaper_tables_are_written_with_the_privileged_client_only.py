@@ -54,8 +54,8 @@ WRITER_FILES = {
     "services/gstr4_annual_service.py", "services/gstr9c_service.py", "services/ecommerce_operator_service.py",
     "services/rcm_document_service.py", "services/stock_count_service.py",
 }
-#: Files that name one of these tables in a list of what a reader asks, table by table (POST-A-942: does anything name an imported party?).
-READ_LISTS = {"services/party_dependencies.py"}
+#: Files that name one of these tables in a list of what a reader asks, table by table (POST-A-942: does anything name an imported party? POST-C-157: an item?).
+READ_LISTS = {"services/party_dependencies.py", "services/catalogue_usage.py"}
 API = Path(__file__).resolve().parent.parent
 FIRM, CLIENT, OTHER = "firm-wp-1", "client-wp-1", "client-wp-2"
 

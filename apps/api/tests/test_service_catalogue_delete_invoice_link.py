@@ -118,7 +118,7 @@ def test_link_survives_a_no_op_invoice_edit(monkeypatch):
 def test_delete_blocked_when_used_on_an_issued_purchase_bill(monkeypatch):
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    db.seed("purchase_bills", {"id": "PB-1", "status": "received"})
+    db.seed("purchase_bills", {"id": "PB-1", "firm_id": CALLER["firm_id"], "status": "received"})
     db.seed("purchase_bill_lines", {"bill_id": "PB-1", "service_catalogue_id": sid})
 
     resp = answer(sc.delete_service, sid, CALLER)
@@ -129,7 +129,7 @@ def test_delete_blocked_when_used_on_an_issued_purchase_bill(monkeypatch):
 def test_delete_allowed_when_only_used_on_a_draft_purchase_bill(monkeypatch):
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    db.seed("purchase_bills", {"id": "PB-1", "status": "draft"})
+    db.seed("purchase_bills", {"id": "PB-1", "firm_id": CALLER["firm_id"], "status": "draft"})
     db.seed("purchase_bill_lines", {"bill_id": "PB-1", "service_catalogue_id": sid})
 
     resp = answer(sc.delete_service, sid, CALLER)
@@ -139,7 +139,7 @@ def test_delete_allowed_when_only_used_on_a_draft_purchase_bill(monkeypatch):
 def test_delete_blocked_when_used_on_an_issued_credit_note(monkeypatch):
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    db.seed("credit_notes", {"id": "CN-1", "status": "issued"})
+    db.seed("credit_notes", {"id": "CN-1", "firm_id": CALLER["firm_id"], "status": "issued"})
     db.seed("credit_note_lines", {"credit_note_id": "CN-1", "service_catalogue_id": sid})
 
     resp = answer(sc.delete_service, sid, CALLER)
@@ -150,7 +150,7 @@ def test_delete_blocked_when_used_on_an_issued_credit_note(monkeypatch):
 def test_delete_blocked_when_used_on_an_issued_debit_note(monkeypatch):
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    db.seed("debit_notes", {"id": "DN-1", "status": "issued"})
+    db.seed("debit_notes", {"id": "DN-1", "firm_id": CALLER["firm_id"], "status": "issued"})
     db.seed("debit_note_lines", {"debit_note_id": "DN-1", "service_catalogue_id": sid})
 
     resp = answer(sc.delete_service, sid, CALLER)
@@ -164,7 +164,7 @@ def test_delete_blocked_when_inventory_has_stock_movements(monkeypatch):
     # wipes real stock movement history, independent of any document link.
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    db.seed("inventory_stock_ledger", {"service_catalogue_id": sid, "movement_type": "purchase"})
+    db.seed("inventory_stock_ledger", {"firm_id": CALLER["firm_id"], "service_catalogue_id": sid, "movement_type": "purchase"})
 
     resp = answer(sc.delete_service, sid, CALLER)
     assert resp["success"] is False and resp["status_code"] == 409

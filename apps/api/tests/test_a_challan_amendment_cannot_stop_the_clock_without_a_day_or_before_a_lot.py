@@ -313,7 +313,7 @@ _CHALLAN_FUNCTIONS = {"services/delivery_challan_writes.py": {"create_delivery_c
 #: Helpers that take the table's name to READ it.
 _READ_HELPERS = {"_one", "_refuse_duplicate", "row_of_client"}
 #: Modules that list the table's name as data (the tables a delete counts), never as a client.
-_DATA_LISTS = {"routers/service_catalogue.py", "routers/firm_hsn_library.py", "services/party_dependencies.py"}
+_DATA_LISTS = {"services/catalogue_usage.py", "routers/firm_hsn_library.py", "services/party_dependencies.py"}
 
 
 def _api_python():

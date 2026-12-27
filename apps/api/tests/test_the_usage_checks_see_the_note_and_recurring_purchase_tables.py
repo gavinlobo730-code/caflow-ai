@@ -114,38 +114,38 @@ def _template(db, *, status, line_service=SERVICE):
 def test_a_service_on_an_issued_sales_debit_note_is_reported():
     db = _db()
     _debit_note(db, status="issued")
-    assert service_catalogue._find_service_usage(db, SERVICE) == ["a sales debit note"]
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a sales debit note"]
 
 
 def test_a_service_on_a_draft_sales_debit_note_is_not():
     db = _db()
     _debit_note(db, status="draft")
-    assert service_catalogue._find_service_usage(db, SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == []
 
 
 def test_a_service_on_an_issued_purchase_credit_note_is_reported():
     db = _db()
     _credit_note(db, status="issued")
-    assert service_catalogue._find_service_usage(db, SERVICE) == ["a purchase credit note"]
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a purchase credit note"]
 
 
 def test_a_service_on_a_draft_purchase_credit_note_is_not():
     db = _db()
     _credit_note(db, status="draft")
-    assert service_catalogue._find_service_usage(db, SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == []
 
 
 @pytest.mark.parametrize("status", ["active", "paused"])
 def test_a_service_on_a_recurring_purchase_bill_template_that_can_still_bill_is_reported(status):
     db = _db()
     _template(db, status=status)
-    assert service_catalogue._find_service_usage(db, SERVICE) == ["a recurring purchase bill template"]
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a recurring purchase bill template"]
 
 
 def test_a_service_on_an_archived_recurring_purchase_bill_template_is_not():
     db = _db()
     _template(db, status="archived")
-    assert service_catalogue._find_service_usage(db, SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == []
 
 
 def test_a_template_that_is_archived_does_not_hide_one_that_is_not():
@@ -154,7 +154,7 @@ def test_a_template_that_is_archived_does_not_hide_one_that_is_not():
     db.seed("recurring_purchase_bill_templates", {"id": "rpb-live", "firm_id": FIRM, "status": "active"})
     db.seed("recurring_purchase_bill_template_lines", {"id": "l-a", "template_id": "rpb-old", "service_catalogue_id": SERVICE})
     db.seed("recurring_purchase_bill_template_lines", {"id": "l-b", "template_id": "rpb-live", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage(db, SERVICE) == ["a recurring purchase bill template"]
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a recurring purchase bill template"]
 
 
 def test_each_table_is_reported_under_its_own_label_and_only_for_its_own_service():
@@ -162,9 +162,9 @@ def test_each_table_is_reported_under_its_own_label_and_only_for_its_own_service
     _debit_note(db, status="issued")
     _credit_note(db, status="issued")
     _template(db, status="active")
-    assert service_catalogue._find_service_usage(db, SERVICE) == [
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == [
         "a sales debit note", "a purchase credit note", "a recurring purchase bill template"]
-    assert service_catalogue._find_service_usage(db, OTHER_SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, OTHER_SERVICE) == []
 
 
 # ── the five documents before the tax invoice and the bill, and the stock count and batch rows (ledger POST-A-324) ──
@@ -183,9 +183,9 @@ _BEFORE_THE_INVOICE = [
 def test_a_service_on_a_document_before_the_invoice_is_reported_unless_it_is_a_draft_or_cancelled(label, parent, line_table, fk, status, found):
     db = _db()
     db.seed(parent, {"id": "doc-1", "firm_id": FIRM, "status": status})
-    db.seed(line_table, {"id": "ln-1", fk: "doc-1", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage(db, SERVICE) == ([label] if found else [])
-    assert service_catalogue._find_service_usage(db, OTHER_SERVICE) == []
+    db.seed(line_table, {"id": "ln-1", "firm_id": FIRM, fk: "doc-1", "service_catalogue_id": SERVICE})
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ([label] if found else [])
+    assert service_catalogue._find_service_usage(db, FIRM, OTHER_SERVICE) == []
 
 
 def test_the_five_families_are_in_the_check_and_in_the_code_purge_check():
@@ -202,16 +202,16 @@ def test_a_service_on_a_stock_count_line_is_reported_unless_the_count_was_abando
     db = _db()
     db.seed("stock_count_sessions", {"id": "cs-1", "firm_id": FIRM, "status": session_status})
     db.seed("stock_count_lines", {"id": "cl-1", "session_id": "cs-1", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage(db, SERVICE) == (["a physical stock count"] if found else [])
-    assert service_catalogue._find_service_usage(db, OTHER_SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == (["a physical stock count"] if found else [])
+    assert service_catalogue._find_service_usage(db, FIRM, OTHER_SERVICE) == []
 
 
 def test_a_service_on_a_batch_is_reported_unless_the_batch_was_soft_deleted():
     db = _db()
     db.seed("inventory_batches", {"id": "b-1", "firm_id": FIRM, "service_catalogue_id": SERVICE, "deleted_at": "2026-05-01T00:00:00+00:00"})
-    assert service_catalogue._find_service_usage(db, SERVICE) == []
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == []
     db.seed("inventory_batches", {"id": "b-2", "firm_id": FIRM, "service_catalogue_id": SERVICE, "deleted_at": None})
-    assert service_catalogue._find_service_usage(db, SERVICE) == ["a stock batch"]
+    assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a stock batch"]
 
 
 # ── the same answers through the mock twin ───────────────────────────────────────

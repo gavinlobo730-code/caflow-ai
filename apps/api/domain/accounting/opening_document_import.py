@@ -190,6 +190,33 @@ def _resolve_party(row: ImportRow, kind: str, parties: list[dict],
     return None, f"The {noun}'s name is required — it is what ties the document to a party."
 
 
+def _index(parties: list[dict]) -> tuple[dict[str, str], dict[str, list[dict]], dict[str, list[dict]]]:
+    """(id -> name, folded name -> parties, GSTIN -> parties)."""
+    names: dict[str, str] = {}
+    by_name: dict[str, list[dict]] = {}
+    by_gstin: dict[str, list[dict]] = {}
+    for p in parties:
+        pid = p.get("id")
+        if not pid:
+            continue
+        names[pid] = p.get("name") or pid
+        if (p.get("name") or "").strip():
+            by_name.setdefault(fold_name(p["name"]), []).append(p)
+        g = (p.get("gstin") or "").strip().upper()
+        if g:
+            by_gstin.setdefault(g, []).append(p)
+    return names, by_name, by_gstin
+
+
+def find_party(kind: str, name: str, gstin: Optional[str], parties: list[dict]) -> tuple[Optional[dict], Optional[str]]:
+    """The one party of this name, or why there is none or more than one. The GSTIN is asked only where the name is not enough, because a name read
+    off another system's own ledger is that ledger's key and its GSTIN may have been held back when the party was brought in (POST-C-153)."""
+    _names, by_name, by_gstin = _index(parties)
+    if len(by_name.get(fold_name(name), [])) < 2:
+        gstin = None
+    return _resolve_party(ImportRow(row=0, party=name, party_gstin=gstin), kind, parties, by_name, by_gstin)
+
+
 def _key(kind: str, party_id: Optional[str], number: str) -> tuple:
     """What the database calls "the same document" — see the module docstring."""
     n = (number or "").strip()
@@ -209,19 +236,7 @@ def plan(kind: str, rows: Iterable[ImportRow], parties: list[dict],
     if kind not in od.KINDS:
         raise ValueError(f"{kind!r} is not an opening document kind.")
 
-    by_name: dict[str, list[dict]] = {}
-    by_gstin: dict[str, list[dict]] = {}
-    names: dict[str, str] = {}
-    for p in parties:
-        pid = p.get("id")
-        if not pid:
-            continue
-        names[pid] = p.get("name") or pid
-        if (p.get("name") or "").strip():
-            by_name.setdefault(fold_name(p["name"]), []).append(p)
-        g = (p.get("gstin") or "").strip().upper()
-        if g:
-            by_gstin.setdefault(g, []).append(p)
+    names, by_name, by_gstin = _index(parties)
 
     number_col, party_col = od.NUMBER_COLUMN[kind], od.PARTY_COLUMN[kind]
     on_file: dict[tuple, dict] = {}

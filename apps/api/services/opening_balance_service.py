@@ -60,6 +60,7 @@ from typing import Optional
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
 from core import db_provider
+from core.db_paging import fetch_all_in
 from core.ist_clock import ist_today
 from core.db_provider import privileged_for
 
@@ -128,13 +129,13 @@ def _default_opening_date(db, firm_id: str, client_id: str, customers: list[dict
     stays on a single date."""
     existing = None
     try:
-        existing = _existing_opening_date(db, firm_id, client_id)
+        existing = existing_opening_date(db, firm_id, client_id)
     except Exception as e:  # noqa: BLE001
         _logger.warning("opening_balance: existing-family date lookup failed: %s", e)
     if existing:
         return existing
     try:
-        cl = db.table("clients").select("financial_year_start").eq("id", client_id).limit(1).execute()
+        cl = db.table("clients").select("financial_year_start").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute()
         if cl.data and cl.data[0].get("financial_year_start"):
             return str(cl.data[0]["financial_year_start"])
     except Exception as e:
@@ -183,7 +184,7 @@ def _leg_accounts(db, firm_id: str, client_id: str, banks: list[dict]) -> dict[s
     return legs
 
 
-def _existing_opening_date(db, firm_id: str, client_id: str) -> Optional[str]:
+def existing_opening_date(db, firm_id: str, client_id: str) -> Optional[str]:
     """The date the client's posted opening family already sits on.
 
     Every opening entry for a client must share ONE date. Migration-era books can
@@ -191,12 +192,23 @@ def _existing_opening_date(db, firm_id: str, client_id: str) -> Optional[str]:
     master record added later carries whatever date the CA typed into that form —
     and taking the master's date put a bank opening into the PREVIOUS financial
     year, before the book's own opening entry. Whatever date the family already
-    uses is the one every later delta belongs on."""
-    rows = (db.table("journal_entries").select("entry_date")
-            .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("source_type", OPENING_SOURCE).is_("deleted_at", "null")
-            .order("entry_date").limit(1).execute().data or [])
-    return str(rows[0]["entry_date"])[:10] if rows else None
+    uses is the one every later delta belongs on.
+
+    It is the first day the family still carries an AMOUNT on. A position posted on a wrong day and then taken back leaves its entries on record,
+    netting to nil on that day, and those say nothing about when the books open (POST-C-153: an import run for the wrong year and rolled back)."""
+    entries = (db.table("journal_entries").select("id, entry_date")
+               .eq("firm_id", firm_id).eq("client_id", client_id)
+               .eq("source_type", OPENING_SOURCE).is_("deleted_at", "null")
+               .order("entry_date").execute().data or [])
+    if not entries:
+        return None
+    day_of = {e["id"]: str(e["entry_date"])[:10] for e in entries}
+    net: dict[tuple[str, str], int] = {}
+    for line in fetch_all_in(lambda: db.table("journal_lines").select("id, journal_entry_id, account_id, debit_paise, credit_paise"),
+                             "journal_entry_id", list(day_of), label="opening_balance.day"):
+        at = (day_of[line["journal_entry_id"]], str(line.get("account_id")))
+        net[at] = net.get(at, 0) + int(line.get("debit_paise") or 0) - int(line.get("credit_paise") or 0)
+    return min((day for (day, _account), amount in net.items() if amount), default=None)
 
 
 def _current_opening_net(db, firm_id: str, client_id: str) -> dict[str, int]:

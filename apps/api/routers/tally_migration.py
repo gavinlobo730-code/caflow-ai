@@ -51,7 +51,7 @@ class CreateJobRequest(BaseModel):
     target_financial_year: FYLabel
     import_types: list[str] = Field(
         default=["ledgers", "journals"],
-        description="ledgers|journals|customers|vendors|opening_balances|masters",
+        description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|stock_items|opening_balances|masters",
     )
     description: Optional[str] = None
     source_file_size_bytes: Optional[int] = None
@@ -94,8 +94,8 @@ def create_job(
     needing = client_required_for(req.import_types)
     if needing and not req.client_id:
         raise HTTPException(422, detail=(
-            f"Choose the client whose books these are: {' and '.join(needing)} "
-            "are a client's own masters, so an import that includes them must "
+            f"Choose the client whose books these are: {' and '.join(t.replace('_', ' ') for t in needing)} "
+            "belong to one client, so an import that includes them must "
             "name the client."
         ))
 
@@ -159,7 +159,7 @@ def parse_xml(
         raise HTTPException(422, detail=str(e)) from e
     try:
         parsed, types = vars_of(export), job.get("import_types", [])
-        items, errors = validate_migration_data(parsed, types)
+        items, errors = validate_migration_data(parsed, types, job.get("target_financial_year"))
         save_migration_items(current_user["firm_id"], job_id, items)
         return api_response(True, {
             "job_id": job_id,
@@ -187,6 +187,15 @@ def preview_import(
         return api_response(True, preview)
     except Exception as e:
         raise HTTPException(500, detail=str(e)) from e
+
+
+def _openings_writer(current_user: dict):
+    """How the import brings in balances, unpaid bills and stock, as this person: the ledger entry names the internal id and a document the
+    sign-in id."""
+    from services import tally_import_writer
+    return lambda db, client_id, year, items: tally_import_writer.write(
+        db, firm_id=current_user["firm_id"], client_id=client_id, financial_year=year, items=items,
+        user_id=current_user.get("id"), auth_user_id=current_user.get("auth_user_id"))
 
 
 @router.post("/jobs/{job_id}/import")
@@ -233,6 +242,7 @@ def execute_import(
             firm_id=current_user["firm_id"],
             job_id=job_id,
             actor_id=current_user["id"],
+            openings=_openings_writer(current_user),
         )
         # ⚠️ NOTHING BETWEEN add_task AND return MAY RAISE. A background task
         # is attached to the RESPONSE, so an exception here means the task is
@@ -349,12 +359,17 @@ def rollback_import(
     """Rollback: delete the records this import job created, keeping and naming any that something was recorded against since (POST-A-942)."""
     from domain.tally.migration_service import rollback_migration
     from services.party_dependencies import imported_parties_with_records
+    from services import tally_import_writer
     _assert_job_scope(current_user, job_id)
     try:
         result = rollback_migration(
             current_user["firm_id"], job_id, current_user["id"],
-            lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids))
+            lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids),
+            lambda db, client_id, items: tally_import_writer.take_back(
+                db, firm_id=current_user["firm_id"], client_id=client_id, items=items, user_id=current_user.get("id")))
         return api_response(True, result)
+    except HTTPException:
+        raise                       # a closed opening day, in its own words
     except ValueError as e:
         # Job not found for THIS firm — cross-firm ids must 404, not 500.
         raise HTTPException(404, detail=str(e)) from e

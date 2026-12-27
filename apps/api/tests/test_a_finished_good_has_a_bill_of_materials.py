@@ -307,11 +307,11 @@ def test_the_catalogue_says_an_item_a_recipe_names_is_still_used():
     import routers.service_catalogue as sc
     db = _book()
     r = _save(db)
-    assert "a recipe (bill of materials)" in sc._find_service_usage(db, "TABLE")
-    assert "a recipe (bill of materials)" in sc._find_service_usage(db, "GLUE")
-    assert "a recipe (bill of materials)" not in sc._find_service_usage(db, "POLISH-SVC")
+    assert "a recipe (bill of materials)" in sc._find_service_usage(db, FIRM, "TABLE")
+    assert "a recipe (bill of materials)" in sc._find_service_usage(db, FIRM, "GLUE")
+    assert "a recipe (bill of materials)" not in sc._find_service_usage(db, FIRM, "POLISH-SVC")
     svc.archive_recipe(db, FIRM, CLIENT, r["id"], ACTOR, "2026-12-06T10:00:00+00:00")
-    assert "a recipe (bill of materials)" in sc._find_service_usage(db, "LEG"), "an archived recipe still names it"
+    assert "a recipe (bill of materials)" in sc._find_service_usage(db, FIRM, "LEG"), "an archived recipe still names it"
     assert svc.recipes_naming_item(db, FIRM, CLIENT, "LEG") == 0
     _save(db)
     assert svc.recipes_naming_item(db, FIRM, CLIENT, "LEG") == 1 and svc.recipes_naming_item(db, FIRM, CLIENT, "TABLE") == 1
