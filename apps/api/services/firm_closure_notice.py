@@ -8,8 +8,8 @@ WHO IS TOLD
 
 THREE MAILS
     1. When the delete is ASKED FOR: the firm will be deleted permanently, not before the exact IST time the wait ends, and what to
-       download first. The mail names only downloads that exist today: a Partner's download of one client's books at a time (the
-       client's Reports, Export and share), a client contact's invoices and statement on the client portal, an employee's payslips on
+       download first. The mail names only downloads that exist today: a Partner's four exports of what the firm holds
+       (Settings, Data export), a client contact's invoices and statement on the client portal, an employee's payslips on
        the employee portal.
     2. When it is CONFIRMED: the firm is erased at an exact IST time, thirty minutes on, and can still be stopped by the platform
        administrators until then.
@@ -44,8 +44,8 @@ STAFF, CONTACT, EMPLOYEE = "staff", "contact", "employee"
 
 #: What each kind of person can take with them before the delete, in a person's words: only what exists today.
 WHAT_TO_DOWNLOAD = {
-    STAFF: ("A Partner of the firm can download each client's books, one client at a time: open the client, then Reports, then "
-            "Export and share, then Take this client's books with you."),
+    STAFF: ("A Partner of the firm can take what the firm holds: open Settings, then Data export, and prepare the books, the payroll, the "
+            "documents and the edit log. Each is ready to download when it has been prepared, and is deleted with the firm."),
     CONTACT: "You can download any invoice or statement you need from the client portal.",
     EMPLOYEE: "You can download any payslip you need from the employee portal.",
 }

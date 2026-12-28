@@ -14,9 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import json
-import re
 import zipfile
-from pathlib import Path
 
 import pytest
 
@@ -34,10 +32,14 @@ _BESIDE = ("cost_centres", "party_credit_balances", "party_credit_ledger", "loan
            "purchase_order_lines", "delivery_challans", "delivery_challan_lines", "delivery_challan_returns", "goods_receipt_notes", "goods_receipt_lines",
            "bills_of_entry", "post_dated_cheques")
 _GST = ("client_gst_registrations", "gstr1_returns", "gstr3b_returns", "gst_challans", "gstr2a_records", "gstr2b_reconciliations", "itc_reversal_register",
-        "rcm_documents", "advance_vouchers", "einvoice_records", "eway_bill_records")
-_GST_FILES = {f"{t}.csv" for t in _GST}
+        "rcm_documents", "advance_vouchers", "einvoice_records", "eway_bill_records",
+        # slice 6: the working tables and what the portal sent, which the first five slices named as missing
+        "client_gst_turnover", "gst_credit_ledger_openings", "gst_iff_furnished", "gst_portal_statement_openings", "gst_portal_snapshots", "gst_sync_jobs",
+        "gstr2b_uploads", "gstr4_annual_b2b_supplies", "gstr4_annual_b2b_rc_supplies", "gstr4_annual_urp_supplies", "gstr4_annual_import_of_services",
+        "gstr9c_reconciliations", "gstr9c_expense_lines", "gstr9c_rate_wise_lines", "ecommerce_operator_supplies", "ecommerce_operator_supply_amendments",
+        "ecommerce_operator_unregistered_supplies", "ecommerce_operator_unregistered_supply_amendments")
+_GST_FILES = {f"{t}.csv" for t in _GST} | {"other_government_notices.csv"}
 
-_CARD = Path(__file__).resolve().parents[3] / "apps/web/components/reports/BooksExportCard.tsx"
 
 
 def _books() -> FakeDB:
@@ -128,7 +130,7 @@ def test_a_partner_with_no_block_gets_the_gst_files(door):
     assert _GST_FILES <= set(files)
 
 
-def test_what_is_not_here_no_longer_names_what_is_and_the_screen_agrees(files):
+def test_what_is_not_here_no_longer_names_what_is(files):
     manifest = json.loads(files["manifest.json"])
     text = " ".join(manifest["not_included"])
     for now_exported in ("customer and vendor advances", "cost centres", "customer rate cards", "orders and quotations", "Delivery challans",
@@ -136,10 +138,3 @@ def test_what_is_not_here_no_longer_names_what_is_and_the_screen_agrees(files):
         assert now_exported not in text, now_exported
     refs = " ".join(manifest["ids_that_lead_to_tables_not_in_the_export"])
     assert "cost_centre_id" not in refs and "bill_of_entry_id" not in refs and "purchase_order_line_id" not in refs
-    card = _CARD.read_text(encoding="utf-8")
-    not_yet = " ".join(re.search(r"Not in it yet:</span>(.*?)</p>", card, re.S).group(1).split())
-    for now_exported in ("GST returns", "advances", "loans", "orders", "challans", "rate cards"):
-        assert now_exported not in not_yet, now_exported
-    in_it = " ".join(re.search(r"In it:</span>(.*?)</p>", card, re.S).group(1).split())
-    for exported in ("GST", "e-way bill", "delivery and job-work challans", "price lists", "the bank, GST or income tax"):
-        assert exported in in_it, exported

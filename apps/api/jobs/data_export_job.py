@@ -77,7 +77,7 @@ def tick(db=None) -> dict:
                                                           "error": "The server restarted while this export was being prepared. Ask for a new one."})
                     .eq("id", r["id"]).eq("firm_id", r["firm_id"]).eq("status", "running").execute().data or [])
             abandoned += len(gone)
-    for r in (db.table("data_export_jobs").select("id, firm_id, file_path, expires_at").eq("status", "done")
+    for r in (db.table("data_export_jobs").select("id, firm_id, file_path, parts, expires_at").eq("status", "done")
               .lt("expires_at", now.isoformat()).limit(50).execute().data or []):
         if svc.remove_expired_file(db, r):
             expired += 1

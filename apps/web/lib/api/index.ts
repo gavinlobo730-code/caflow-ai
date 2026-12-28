@@ -544,8 +544,13 @@ export interface ClientRemindersOverview {
 }
 
 /** One books export prepared in the background (POST-A-205, slice 5); every date and figure is the server's. */
+export type DataExportKind = "books" | "statements" | "payroll" | "documents" | "edit_log";
+
 export interface DataExportJob {
   id: string;
+  kind: DataExportKind;
+  /** The files of a finished one: a large export is kept in several. */
+  parts: { part: number; bytes: number | null; sha256: string | null }[];
   client_id: string | null;
   client_name: string | null;
   scope: "client" | "firm";
@@ -554,7 +559,7 @@ export interface DataExportJob {
   finished_at: string | null;
   file_bytes: number | null;
   file_sha256: string | null;
-  summary: { clients?: Array<{ client_name: string; status: string; reason?: string }> } | null;
+  summary: { clients?: Array<{ client_name: string; status: string; reason?: string; problems?: string[] }>; problems?: string[]; nothing?: string; left_out?: string; note?: string } | null;
   error: string | null;
   expires_at: string | null;
 }
@@ -9864,15 +9869,15 @@ export const api = {
   dataExport: {
     clientBooks: (clientId: string) =>
       downloadFile(`/api/data-export/client-books?${new URLSearchParams({ client_id: clientId })}`, "books-export.zip"),
-    /** Queue a books export prepared in the background (POST-A-205, slice 5): one client, or the whole firm when `clientId` is null. */
-    askJob: (clientId: string | null) =>
+    /** Queue an export prepared in the background (POST-A-205): one client, or the whole firm when `clientId` is null. */
+    askJob: (clientId: string | null, kind: DataExportKind) =>
       request<ApiResp<{ job: DataExportJob }>>("/api/data-export/jobs", {
-        method: "POST", body: JSON.stringify(clientId ? { client_id: clientId } : {}),
+        method: "POST", body: JSON.stringify(clientId ? { client_id: clientId, kind } : { kind }),
       }),
     jobs: () => request<ApiResp<{ jobs: DataExportJob[]; available: boolean; keep_days?: number }>>("/api/data-export/jobs"),
-    /** A link to a finished export's file for ten minutes. */
-    jobLink: (jobId: string) =>
-      request<ApiResp<{ url: string; expires_in_seconds: number }>>(`/api/data-export/jobs/${encodeURIComponent(jobId)}/link`),
+    /** A link to one part of a finished export for ten minutes. */
+    jobLink: (jobId: string, part = 1) =>
+      request<ApiResp<{ url: string; expires_in_seconds: number }>>(`/api/data-export/jobs/${encodeURIComponent(jobId)}/link?${new URLSearchParams({ part: String(part) })}`),
   },
 
   /** accounting-22 — interest on an overdue customer balance. The preview reads and

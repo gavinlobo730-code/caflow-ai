@@ -44,7 +44,7 @@ def test_the_first_mail_says_the_time_in_ist_and_names_only_downloads_that_exist
     subject, body = N.requested_mail("Acme & Co", "4 December 2026, 14:30 IST", person)
     assert subject == "Acme & Co: the firm's account is to be permanently deleted"
     assert "4 December 2026, 14:30 IST" in body and "Acme &amp; Co" in body and "Dear Asha" in body
-    assert "Take this client&#x27;s books with you" in body and "one client at a time" in body
+    assert "open Settings, then Data export" in body and "the edit log" in body
     for kind, words in ((N.CONTACT, "client portal"), (N.EMPLOYEE, "payslip")):
         assert words in N.requested_mail("Acme", "x", N.Person("a", "b@c.in", kind))[1]
 

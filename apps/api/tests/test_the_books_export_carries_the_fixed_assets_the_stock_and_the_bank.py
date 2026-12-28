@@ -161,22 +161,19 @@ def test_what_is_not_here_no_longer_says_the_bank_the_assets_or_the_stock_are_mi
 
 def test_the_screen_says_what_the_service_exports_and_what_it_does_not():
     card = _CARD.read_text(encoding="utf-8")
-    not_yet = re.search(r"Not in it yet:</span>(.*?)</p>", card, re.S)
-    assert not_yet, "the card no longer has its 'Not in it yet' sentence"
-    sentence = " ".join(not_yet.group(1).split())
-    for still_missing in ("payroll", "uploaded documents", "the audit log", "income-tax notice", "PDFs"):
-        assert still_missing in sentence, still_missing
-    for now_exported in ("the bank", "fixed assets", "stock", "service catalogue"):
-        assert now_exported not in sentence, now_exported
+    not_in = re.search(r"Not in it:</span>(.*?)</p>", card, re.S)
     in_it = re.search(r"In it:</span>(.*?)</p>", card, re.S)
-    assert in_it
-    for exported in ("fixed assets", "stock ledger", "bank"):
-        assert exported in " ".join(in_it.group(1).split()), exported
-    # The TDS tier is exported (tds_deductions, tds_challans and tds_returns), so "In it" says so in the service's own tier words, and
-    # "Not in it yet" names only the challans that are not files here (delivery and job-work), never challans in general.
-    assert svc._TIER_WORDS["tds"] in " ".join(in_it.group(1).split())
-    # Since slice 3 every challan the product records is a file (TDS, GST, delivery and job-work), so "Not in it yet" names no challan at all.
-    assert "challan" not in sentence, "the card says challans are left out while they are exported"
+    assert not_in and in_it, "the card no longer says what is in the file and what is not"
+    missing, here = " ".join(not_in.group(1).split()), " ".join(in_it.group(1).split())
+    for an_export_of_its_own in ("payroll", "uploaded documents", "the edit log", "PDF"):
+        assert an_export_of_its_own in missing, an_export_of_its_own
+    # one word for each tier the file carries, so a tier added later is said on the screen
+    said = {"accounting": "every journal entry", "tds": "TDS", "banking": "the bank", "gst": "GST", "income_tax": "income tax", "mca": "company law"}
+    assert set(said) == set(svc.TIERS)
+    for tier, words in said.items():
+        assert words in here and words not in missing, tier
+    for exported in ("fixed assets", "stock"):
+        assert exported in here, exported
 
 
 # ── a Partner blocked from a tier is not handed its files ────────────────────────────────────────────────────
@@ -186,7 +183,8 @@ from core.permissions import Role  # noqa: E402
 from domain.reporting.export_document import ExportRefused  # noqa: E402
 
 _BANK_FILES = {n for n in _NEW_FILES if n.startswith("bank_")} | {"bank_reconciliation_matches.csv"}
-_TDS_FILES = {"vendor_tds_carried_in.csv", "tds_deductions.csv", "tds_challans.csv", "tds_returns.csv"}
+_TDS_FILES = {"vendor_tds_carried_in.csv", "tds_deductions.csv", "tds_challans.csv", "tds_returns.csv", "client_tds_signatories.csv", "no_deduction_declarations.csv",
+              "tds_certificates.csv", "tds_lower_deduction_certificates.csv"}
 
 
 def _partner(**blocked) -> dict:

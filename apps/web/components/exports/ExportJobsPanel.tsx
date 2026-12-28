@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The firm's books exports prepared in the background (POST-A-205, slice 5): where each stands, what it found, and a Download for a
+ * The firm's exports prepared in the background (POST-A-205, slice 5): where each stands, what it found, and a Download for a
  * finished one whose seven days are not up. Every date, size and status is the server's. While one is being prepared the list is read
  * again every ten seconds, and stops when none is.
  */
@@ -10,6 +10,7 @@ import { api, type DataExportJob } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/dates/format";
+import { EXPORT_KINDS } from "@/components/exports/AskForExport";
 
 const STATUS_WORDS: Record<DataExportJob["status"], string> = {
   queued: "Waiting to start",
@@ -18,6 +19,15 @@ const STATUS_WORDS: Record<DataExportJob["status"], string> = {
   failed: "Failed",
   expired: "Removed after seven days",
 };
+
+const KIND_WORDS = Object.fromEntries(EXPORT_KINDS.map((k) => [k.kind, k.title]));
+
+/** What an export found wrong with itself or could not hold, in the server's words. */
+function remarks(job: DataExportJob): string[] {
+  const s = job.summary ?? {};
+  const wrong = [...(s.problems ?? []), ...(s.clients ?? []).flatMap((c) => (c.problems ?? []).map((p) => `${c.client_name}: ${p}`))];
+  return [s.nothing, s.left_out, s.note, ...wrong.slice(0, 3), wrong.length > 3 ? `And ${wrong.length - 3} more, listed in the file.` : null].filter((x): x is string => Boolean(x));
+}
 
 function size(bytes: number | null): string {
   if (!bytes) return "";
@@ -50,11 +60,11 @@ export function ExportJobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
     return () => window.clearInterval(t);
   }, [busy, load]);
 
-  async function download(job: DataExportJob) {
-    setOpening(job.id);
+  async function download(job: DataExportJob, part: number) {
+    setOpening(`${job.id}-${part}`);
     setError(null);
     try {
-      const res = await api.dataExport.jobLink(job.id);
+      const res = await api.dataExport.jobLink(job.id, part);
       if (!res?.success || !res.data?.url) throw new Error(res?.error || "The link to this export could not be made.");
       window.open(res.data.url, "_blank", "noopener");
     } catch (e) {
@@ -76,23 +86,29 @@ export function ExportJobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
           {rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 text-xs">
-                <p className="font-medium text-ps-ink break-words">{r.scope === "firm" ? "The whole firm" : (r.client_name ?? "A client")}</p>
+                <p className="font-medium text-ps-ink break-words">{KIND_WORDS[r.kind] ?? "Export"}, {r.scope === "firm" ? "the whole firm" : (r.client_name ?? "a client")}</p>
                 <p className="text-ps-label">
                   {STATUS_WORDS[r.status]} · asked {formatDateTime(r.requested_at)}
                   {r.status === "done" && r.expires_at ? ` · ${size(r.file_bytes)}, kept until ${formatDateTime(r.expires_at)}` : ""}
                 </p>
                 {r.error && <p className="text-state-problem">{r.error}</p>}
-                {r.status === "done" && (r.summary?.clients ?? []).some((c) => c.status !== "written") && (
+                {r.status === "done" && (r.summary?.clients ?? []).some((c) => c.status === "left out") && (
                   <p className="text-state-attention">
-                    Left out: {(r.summary?.clients ?? []).filter((c) => c.status !== "written").map((c) => c.client_name).join(", ")}. The file&apos;s manifest says why.
+                    Left out: {(r.summary?.clients ?? []).filter((c) => c.status === "left out").map((c) => c.client_name).join(", ")}. The file&apos;s manifest says why.
                   </p>
                 )}
+                {r.status === "done" && remarks(r).map((line) => <p key={line} className="text-ps-label">{line}</p>)}
+                {r.status === "done" && r.parts.length > 1 && <p className="text-ps-label">In {r.parts.length} files. Download each and extract them into one folder.</p>}
               </div>
               {r.status === "done" && (
-                <Button variant="plain" size="none" spinner={false} disabled={opening === r.id} onClick={() => download(r)}
-                  className="shrink-0 rounded-lg border border-ps-border px-3 py-1.5 text-xs text-ps-body hover:bg-ps-bg disabled:opacity-50">
-                  {opening === r.id ? "Opening…" : "Download"}
-                </Button>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {(r.parts.length ? r.parts : [{ part: 1 }]).map((p) => (
+                    <Button key={p.part} variant="plain" size="none" spinner={false} disabled={opening !== null} onClick={() => download(r, p.part)}
+                      className="rounded-lg border border-ps-border px-3 py-1.5 text-xs text-ps-body hover:bg-ps-bg disabled:opacity-50">
+                      {opening === `${r.id}-${p.part}` ? "Opening…" : r.parts.length > 1 ? `Download ${p.part} of ${r.parts.length}` : "Download"}
+                    </Button>
+                  ))}
+                </div>
               )}
             </li>
           ))}

@@ -122,7 +122,7 @@ def test_the_four_readers_that_moved_read_on_the_privileged_client(module, funct
 
 
 def test_the_books_export_reads_the_four_tables_on_the_privileged_client():
-    text = (API / "services/client_books_export_service.py").read_text(encoding="utf-8")
+    text = (API / "services/export_sections.py").read_text(encoding="utf-8")
     for table in ("loans", "fixed_deposits", "tax_audits", "tax_planning_records"):
         assert f'privileged_for(db).table("{table}")' in text, table
         assert f'lambda db, f, c, **kw: db.table("{table}")' not in text, table

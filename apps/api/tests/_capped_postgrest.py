@@ -6,6 +6,8 @@ the hosted service does, supports the filters the paged reads use, and records t
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 DB_MAX_ROWS = 1000
 
 
@@ -96,6 +98,10 @@ class CappedDB:
         self._tables = tables
         self.requests: dict[str, list] = {}
         self.selects: dict[str, list] = {}
+
+    def rpc(self, name, _args):
+        assert name == "tables_empty_for_client", name
+        return SimpleNamespace(execute=lambda: SimpleNamespace(data=[]))   # this double names no table as empty, so each is asked
 
     def table(self, name):
         return CappedQuery(self._tables.get(name, []), self.requests.setdefault(name, []),

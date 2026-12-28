@@ -132,8 +132,11 @@ def test_the_branding_repository_writes_only_through_the_privileged_client():
 
 
 def test_the_recurring_journal_lines_are_used_by_one_module_on_the_privileged_client_and_no_caller_hands_in_its_own():
-    # (1) no other module names the table, whatever it does with it
-    elsewhere = [(rel, line) for rel, src in _sources() if rel != RECURRING and "recurring_journal_template_lines" in src
+    # (1) no other module names the table, whatever it does with it, except the firm's own copy of its records, which reads it on the privileged client
+    copy = (API_ROOT / "services/export_sections.py").read_text(encoding="utf-8")
+    assert copy.count('"recurring_journal_template_lines"') == copy.count(
+        'privileged_for(db).table("recurring_journal_template_lines").select("*")') == 1
+    elsewhere = [(rel, line) for rel, src in _sources() if rel not in (RECURRING, "services/export_sections.py") and "recurring_journal_template_lines" in src
                  for _kind, _fn, line, *_ in _uses(src, "recurring_journal_template_lines")]
     assert not elsewhere, f"the table is used outside {RECURRING}: {elsewhere}"
     # (2) inside it, the client every function uses is `db or _db()`, with `_db` the privileged accessor
