@@ -593,7 +593,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A TREATY ARTICLE WITH TWO RATES HOLDS BOTH, AND THE SUPPLIER SAYS WHICH IT MEETS
 - A SUPPLIER NOBODY MARKED FOR TDS WHO NEARS A LIMIT WITH NOTHING WITHHELD IS A FINDING
 
-### `docs/design-record/tenancy-and-security.md` (140 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
+### `docs/design-record/tenancy-and-security.md` (141 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
 - EVERY QUERY ON A FIRM TABLE CARRIES ITS FIRM'S SCOPE OR IS NAMED ON A FROZEN LIST, THE TABLE SET IS THE SNAPSHOT'S, AND HOW LITTLE
 - ACCESS IS DECIDED PER PERSON, AND A ROLE IS THE TEMPLATE IT FALLS BACK TO
@@ -735,6 +735,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE LINES AND THE RUN HISTORIES OF THE RECURRING DOCUMENTS ARE WRITTEN BY THE API ONLY
 - THE PRACTICE'S OWN BILLING IS A PARTNER'S BY THE ROLE, AND THE RESOLVER, THE TEAM SCREEN AND THE DATABASE SAY THE SAME
 - NO ROW RULE IS WRITTEN TWICE ON A TABLE, EVERY DATABASE FUNCTION SAYS WHERE IT LOOKS
+- A PERSON WHO ASKS WHAT IS HELD ABOUT THEM IS ANSWERED FROM THE RECORDS THE FIRM SAYS ARE THEM
 
 ### `docs/design-record/workflow-and-team.md` (9 entries): Workflow engine slices and the Team screen's permission notice
 

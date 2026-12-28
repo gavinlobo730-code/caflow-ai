@@ -40,6 +40,8 @@ SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
 PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("routers/relationships.py", "_client_names"):
         "the names of clients whose ids the caller has already been shown, on a role or a match the assignment scope let through; it counts and lists nothing",
+    ("services/person_answer_service.py", "<module>"):
+        "finds a person who asks what the firm holds about them (POST-A-954) by the name, e-mail, telephone or PAN they gave: a match, not a list or a count of clients",
     ("services/export_sections.py", "<module>"):
         "the firm's own records in the whole firm's export: a copy of its client register as it stands, its own practice's row among them, for a Partner",
     ("services/data_export_job_service.py", "_firm_clients"):

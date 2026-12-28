@@ -56,6 +56,8 @@ WRITER_FILES = {
 }
 #: Files that name one of these tables in a list of what a reader asks, table by table (POST-A-942: does anything name an imported party? POST-C-157: an item?).
 READ_LISTS = {"services/party_dependencies.py", "services/catalogue_usage.py"}
+#: A file that says a table's name and never touches a database (POST-A-954: the tables that name a person and hold nothing more about them).
+NAMES_ONLY = {"domain/dpdp/person_record.py"}
 API = Path(__file__).resolve().parent.parent
 FIRM, CLIENT, OTHER = "firm-wp-1", "client-wp-1", "client-wp-2"
 
@@ -74,7 +76,7 @@ def _writes() -> tuple[list[tuple[str, str, str, int, str]], list]:
                     found.append((rel, fn, table, line, ast.unparse(receiver)))
                 elif kind == "named" and any(mark in lines[line - 1] for mark in ("label=", "tags=")):
                     continue                  # `fetch_all(..., label="<table>")` and a router's `tags=[...]` are labels, not handles
-                elif kind == "named" and rel in READ_LISTS:
+                elif kind == "named" and rel in READ_LISTS | NAMES_ONLY:
                     continue                  # a list of tables that is only ever read, held to that below
                 elif kind in {"unchained", "named", "raw_write"}:
                     hidden.append((rel, line, table, kind))
@@ -85,6 +87,12 @@ def test_a_list_of_tables_to_read_is_never_written_through():
     for rel in READ_LISTS:
         calls = {n.func.attr for n in ast.walk(ast.parse((API / rel).read_text(encoding="utf-8"))) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
         assert "select" in calls and not calls & {"insert", "update", "upsert", "delete", "rpc"}, f"{rel} writes: {sorted(calls)}"
+
+
+def test_a_file_that_only_names_tables_never_asks_a_database():
+    for rel in NAMES_ONLY:
+        calls = {n.func.attr for n in ast.walk(ast.parse((API / rel).read_text(encoding="utf-8"))) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        assert not calls & {"table", "from_", "rpc", "insert", "update", "upsert", "delete"}, f"{rel} reaches a database: {sorted(calls)}"
 
 
 def test_only_the_five_services_write_the_twelve_tables_and_no_spelling_hides_a_write():

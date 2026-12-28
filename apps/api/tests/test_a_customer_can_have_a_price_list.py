@@ -461,7 +461,7 @@ def test_no_database_is_a_503_not_a_silent_nothing(monkeypatch):
 _OWN_FILES = {"domain/sales/price_list.py", "services/price_list_service.py",
               "routers/price_lists.py", "main.py",
               # The books export (POST-A-205, slice 3) copies the price-list tables to CSV as rows; it prices nothing and posts nothing.
-              "services/export_sections.py", "services/customer_group_service.py"}
+              "services/export_sections.py", "services/customer_group_service.py", "domain/dpdp/person_record.py"}
 
 
 def _code_files():

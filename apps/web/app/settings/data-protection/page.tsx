@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { AnswerARequest } from "@/components/settings/AnswerARequest";
 
 const PAGE = 50;
 
@@ -52,6 +53,9 @@ const STATUS_LABEL: Record<DataPrincipalRequest["status"], string> = {
   refused: "Refused",
   withdrawn: "Withdrawn",
 };
+
+/** The requests whose answer starts from the person's own records. */
+const FINDS_RECORDS: ReadonlySet<DataPrincipalRequestKind> = new Set<DataPrincipalRequestKind>(["access", "correction", "erasure"]);
 
 /** A moment typed into a date-and-time box, as an instant the server reads (the browser's own time zone). */
 function momentOf(local: string): string | null {
@@ -228,6 +232,7 @@ function RequestsRegister() {
   const [recordedNote, setRecordedNote] = useState("");
 
   const [closing, setClosing] = useState<string | null>(null);
+  const [answering, setAnswering] = useState<string | null>(null);
   const [closeAs, setCloseAs] = useState<"answered" | "refused" | "withdrawn">("answered");
   const [outcome, setOutcome] = useState("");
   const [closedOn, setClosedOn] = useState(todayIstISO());
@@ -367,9 +372,18 @@ function RequestsRegister() {
                     {closeError && <p className="text-xs text-state-problem md:col-span-3" role="alert">{closeError}</p>}
                   </div>
                 ) : (
-                  <button type="button" onClick={() => { setClosing(r.id); setCloseError(""); setClosedOn(todayIstISO()); }}
-                          className="text-xs border border-ps-border px-3 py-1 rounded-md">Close…</button>
+                  <div className="flex flex-wrap gap-2">
+                    {FINDS_RECORDS.has(r.kind) && (
+                      <button type="button" aria-expanded={answering === r.id} onClick={() => setAnswering(answering === r.id ? null : r.id)}
+                              className="text-xs border border-ps-border px-3 py-1 rounded-md">
+                        {answering === r.id ? "Put this away" : "Find their records and prepare the answer"}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { setClosing(r.id); setCloseError(""); setClosedOn(todayIstISO()); }}
+                            className="text-xs border border-ps-border px-3 py-1 rounded-md">Close…</button>
+                  </div>
                 ))}
+                {r.status === "open" && answering === r.id && <AnswerARequest request={r} />}
               </li>
             ))}
           </ul>

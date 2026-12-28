@@ -106,7 +106,9 @@ READS_THE_DELETED = {("routers/client_documents.py", "list_deleted_client_docume
                      ("routers/client_documents.py", "restore_client_document")}
 #: The firm's own copy of everything it holds (POST-A-205), which a Partner alone asks for: a deleted document that can still be restored is held, so it
 #: goes with the rest and its row says the day it was removed (`removed_on`, `deleted_at`).
-COPIES_EVERYTHING = {("services/documents_export_service.py", "_titles"), ("services/export_sections.py", "<module>")}
+#: And the number of documents held for a person who asks (POST-A-954): one that can still be restored is held.
+COPIES_EVERYTHING = {("services/documents_export_service.py", "_titles"), ("services/export_sections.py", "<module>"),
+                     ("services/person_answer_service.py", "<module>")}
 
 
 def _chains(tree: ast.AST):

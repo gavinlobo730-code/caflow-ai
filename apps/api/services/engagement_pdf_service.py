@@ -71,6 +71,11 @@ def render_engagement_pdf(content_html: str, engagement_number: str) -> tuple[by
     Raises RuntimeError on failure so the caller can decide how to degrade
     (e.g. fall back to a body-only email).
     """
+    return render_letter_pdf(content_html), f"engagement-letter-{engagement_number or 'draft'}.pdf"
+
+
+def render_letter_pdf(content_html: str) -> bytes:
+    """Any letter of the practice's as PDF bytes, on the engagement letter's page. Raises RuntimeError where it cannot be drawn."""
     from xhtml2pdf import pisa  # lazy import — keeps app start-up light
 
     # The colours come from services/pdf_style, the one palette every document
@@ -85,6 +90,5 @@ def render_engagement_pdf(content_html: str, engagement_number: str) -> tuple[by
     buf = io.BytesIO()
     result = pisa.CreatePDF(src=document, dest=buf, encoding="utf-8")
     if result.err:
-        raise RuntimeError(f"engagement PDF generation failed ({result.err} errors)")
-    filename = f"engagement-letter-{engagement_number or 'draft'}.pdf"
-    return buf.getvalue(), filename
+        raise RuntimeError(f"letter PDF generation failed ({result.err} errors)")
+    return buf.getvalue()

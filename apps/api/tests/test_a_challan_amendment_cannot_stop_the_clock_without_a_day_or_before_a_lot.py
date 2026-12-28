@@ -313,7 +313,8 @@ _CHALLAN_FUNCTIONS = {"services/delivery_challan_writes.py": {"create_delivery_c
 #: Helpers that take the table's name to READ it.
 _READ_HELPERS = {"_one", "_refuse_duplicate", "row_of_client"}
 #: Modules that list the table's name as data (the tables a delete counts), never as a client.
-_DATA_LISTS = {"services/catalogue_usage.py", "routers/firm_hsn_library.py", "services/party_dependencies.py"}
+_DATA_LISTS = {"services/catalogue_usage.py", "routers/firm_hsn_library.py", "services/party_dependencies.py", "domain/dpdp/person_record.py",
+               "services/person_answer_service.py"}
 
 
 def _api_python():
@@ -362,6 +363,8 @@ def uses_of_the_challans_table(rel: str, source: str) -> list[str]:
             if callee in _READ_HELPERS:
                 continue
         if rel in _DATA_LISTS and isinstance(parent, (ast.Tuple, ast.List)):
+            continue
+        if rel in _DATA_LISTS and isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name) and parent.func.id == "Related":
             continue
         problems.append(f"{rel}:{node.lineno} {fn}() names the table in a way the rule does not know")
     return problems

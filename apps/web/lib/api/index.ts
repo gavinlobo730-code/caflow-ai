@@ -4717,8 +4717,8 @@ export async function refusalFrom(res: Response): Promise<ApiRefusal> {
 }
 
 /** Fetch a binary endpoint with auth and trigger a browser blob download. */
-async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>): Promise<Headers> {
-  const { blob, filename, headers } = await fetchFile(path, fallbackFilename, extraHeaders);
+async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>, asked?: unknown): Promise<Headers> {
+  const { blob, filename, headers } = await fetchFile(path, fallbackFilename, extraHeaders, asked);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -4735,14 +4735,17 @@ async function downloadFile(path: string, fallbackFilename: string, extraHeaders
 }
 
 /** Fetch a binary endpoint with auth and hand back the file, for a screen that sends it on (sharing a report to the client's portal)
- *  rather than saving it. A refusal is the server's sentence, as for `downloadFile`. */
-async function fetchFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>):
+ *  rather than saving it. A refusal is the server's sentence, as for `downloadFile`. `asked` is what the file is to be made of, where that is too
+ *  much for an address: it is sent as a POST that changes nothing. */
+async function fetchFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>, asked?: unknown):
     Promise<{ blob: Blob; filename: string; headers: Headers }> {
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
 
   const res = await fetchPlain(`${BASE_URL}${path}`, {
+    ...(asked === undefined ? {} : { method: "POST", body: JSON.stringify(asked) }),
     headers: {
+      ...(asked === undefined ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(extraHeaders ?? {}),
     },
@@ -9735,6 +9738,14 @@ export const api = {
     changeRequest: (id: string, body: Partial<DataPrincipalRequest>) =>
       request<ApiResp<DataPrincipalRequest>>(`/api/data-protection/requests/${encodeURIComponent(id)}`,
         { method: "PATCH", body: JSON.stringify(body) }),
+    /** The records that may be the person who asked (POST-A-954). Which of them are is the firm's answer. */
+    findPeople: (id: string, asked: { name: string; email: string; phone: string; pan: string }) =>
+      request<ApiResp<PeopleFound>>(`/api/data-protection/requests/${encodeURIComponent(id)}/people?${new URLSearchParams(asked).toString()}`),
+    /** What is held in the records ticked and who it may have been shared with. Nothing is stored or sent. */
+    prepareAnswer: (id: string, people: PersonPicked[]) =>
+      request<ApiResp<PersonAnswer>>(`/api/data-protection/requests/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ people }) }),
+    answerLetter: (id: string, body: { people: PersonPicked[]; ticked: string[]; others: { who: string; what: string }[] }) =>
+      downloadFile(`/api/data-protection/requests/${encodeURIComponent(id)}/answer.pdf`, "answer-to-a-data-request.pdf", undefined, body),
     breaches: (params?: { status?: string; limit?: number; offset?: number }) =>
       request<ApiResp<DataProtectionPage<PersonalDataBreach>>>(`/api/data-protection/breaches?${new URLSearchParams(
         Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)]),
@@ -11286,6 +11297,29 @@ export interface DataPrincipalRequestIn {
   received_on: string;
   respond_by?: string | null;
 }
+export interface PersonPicked { kind: string; id: string }
+
+/** The records that may be a person who asked about their data; every word of it is the server's (POST-A-954). */
+export interface PeopleFound {
+  people: { kind: string; kind_label: string; id: string; name: string; client_id: string | null; client_name: string | null; matched_on: string[]; shows: string }[];
+  more_of: string[];
+  not_looked_at: string[];
+  not_searched: string;
+  narrowed: string | null;
+}
+
+/** What is held about them, and who it may have been shared with: `ticked` where a record shows it. */
+export interface PersonAnswer {
+  records: {
+    kind: string; id: string; title: string; client_name: string | null; held: { label: string; value: string }[]; also: string[]; doing: string;
+  }[];
+  shared: { key: string; who: string; what: string; evidence: string | null; ticked: boolean }[];
+  contact: string | null;
+  gaps: string[];
+  not_looked_at: string[];
+  not_searched: string;
+}
+
 export interface DataPrincipalRequest extends DataPrincipalRequestIn {
   id: string;
   status: "open" | "answered" | "refused" | "withdrawn";

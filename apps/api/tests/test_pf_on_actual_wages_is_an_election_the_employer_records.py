@@ -1075,6 +1075,8 @@ def test_the_set_of_backend_files_that_know_the_election_is_exactly_these():
         "routers/payroll_voluntary_pf.py",
         # Names a member on actual wages in the month the wage ceiling changed inside (POST-A-906): it reads the slip and writes nothing.
         "domain/payroll/ceiling_change.py",
+        # Shows a person who asks what is held about them, on the letter a Partner checks (POST-A-954).
+        "domain/dpdp/person_record.py",
         # Asks of a stored slip which rate its contribution was worked at, so it needs the wage that contribution is on (POST-A-933).
         "domain/payroll/contribution_rate.py",
     }
