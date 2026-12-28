@@ -26,3 +26,4 @@ e1c987a2cbfa0ff8c690040bed4d02b3b5c204ef1b8c618e352b5a6788c0c50a  finance-act-20
 57b4a63bd3e881d8eb58e7a8683e4ba8cfc4cbd353199d100fd441e077421451  finance-act-2020-india-code.pdf
 9a17c7fec6211b008c5f0df5cc5d1de075b4d7c09015167486fd00bd524f6293  finance-bill-2022.pdf
 7ac4ed24e21c0f2abfe7d45bb414cfab3b1a25bc8859596fa9d559b10e118369  finance-bill-2023-memorandum.pdf
+f6824a56714b050739274f3b5e2813e1dc5d9d463b7fe155d0bb7f0eb5bd27b6  efiling-itr-7-validation-rules-v1.0-ay2026-27.pdf

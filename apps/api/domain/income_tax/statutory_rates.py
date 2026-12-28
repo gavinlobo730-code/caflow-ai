@@ -535,6 +535,7 @@ def surcharge_where_gains_are_capped(
     cap_percent: int | None,
     capped_rate_percent: int,
     top_rate_percent: int,
+    part_at_a_fixed_rate: bool = False,
 ) -> tuple[int, int]:
     """(surcharge, how much lower it may be) where the total income includes gains whose surcharge is capped.
 
@@ -544,6 +545,9 @@ def surcharge_where_gains_are_capped(
     which bounds the total payable at the whole tax with the lower step's surcharge plus the income above the step. What the
     choice of income could still take off is the second figure (the income above the step at the top slab rate, with the lower
     step's surcharge on it), for the caller to name and not to apply.
+
+    `part_at_a_fixed_rate`: some of the income bears a rate of its own with no cap on its surcharge (a trust's 30%, POST-C-104), so the same
+    question is open though nothing is capped.
     """
     rate, threshold = resolve_surcharge_bracket(total_income_paise, brackets, cap_percent,
                                                 capped_income_paise=capped_income_paise)
@@ -555,7 +559,7 @@ def surcharge_where_gains_are_capped(
         return ordinary_tax_paise * percent // 100 + capped_tax_paise * min(percent, capped_rate_percent) // 100
 
     surcharge = at(rate)
-    if capped_income_paise <= 0:
+    if capped_income_paise <= 0 and not part_at_a_fixed_rate:
         return surcharge, 0
     above = total_income_paise - threshold
     certain = min(surcharge, at(lower) + above)

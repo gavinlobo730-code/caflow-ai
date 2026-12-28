@@ -121,6 +121,10 @@ INCOME_HEAD_KEYS: tuple[str, ...] = (
     "capital_gains_total", "other_sources", "current_year_set_off", "brought_forward_set_off",
 )
 
+#: A TRUST'S TWO AMOUNTS TAXED AT THIRTY PER CENT. (POST-C-104), which Part B-TI of ITR-7 asks for beside the total. On the sheet only
+#: where there is one, as the relief for tax paid abroad is.
+TRUST_KEYS: tuple[str, ...] = ("donations_115bbc", "income_115bbi")
+
 #: THE CHAPTER VI-A SECTIONS, EACH IN ITS OWN BOX (IT-17 with IT-32).
 #:
 #: `total_deductions` was the only deduction figure mapped, and the form does
@@ -131,6 +135,8 @@ CHAPTER_VI_A_KEYS: tuple[str, ...] = (
     "deduction_80c", "deduction_80ccd1b", "deduction_80d", "deduction_80dd",
     "deduction_80ddb", "deduction_80e", "deduction_80ee", "deduction_80eea",
     "deduction_80g", "deduction_80gg", "deduction_80tta", "deduction_80u",
+    # A co-operative society's alone, so on ITR-5 alone (POST-C-104).
+    "deduction_80p",
 )
 
 #: The label and the statutory reference for each head, in FORM order.
@@ -166,6 +172,7 @@ _CHAPTER_VI_A_LINES: tuple[tuple[str, str, str], ...] = (
     ("deduction_80tta", "Section 80TTA / 80TTB — interest",
      "IT Act §80TTA / §80TTB"),
     ("deduction_80u", "Section 80U — the assessee's disability", "IT Act §80U"),
+    ("deduction_80p", "Section 80P — co-operative societies", "IT Act §80P"),
 )
 
 #: "THE FORM HAS NO SUCH FIELD" AND "NOBODY HAS MAPPED IT" ARE DIFFERENT
@@ -424,6 +431,8 @@ _HEAD_PATHS: dict[str, dict[str, str]] = {
         "brought_forward_set_off": "ITR.ITR6.PartB-TI.BroughtFwdLossesSetoff",
     },
     "ITR-7": {
+        "donations_115bbc": "ITR.ITR7.PartB_TI.DonationsUs115BBC",
+        "income_115bbi": "ITR.ITR7.PartB_TI.IncChargUs115BBIIncld13",
         "house_property": "ITR.ITR7.PartB_TI.IncomeFromHP",
         "business_income": "ITR.ITR7.PartB_TI.ProfBusGain.ProfGainNoSpecBus",
         "capital_gains_short_term": "ITR.ITR7.PartB_TI.CapGain.ShortTerm.TotalShortTerm",
@@ -463,18 +472,20 @@ _VIA_FIELDS: dict[str, str] = {
     "deduction_80gg": "Section80GG",
     "deduction_80tta": "Section80TTA",
     "deduction_80u": "Section80U",
+    "deduction_80p": "Section80P",
 }
 
-#: Which VI-A sections each form actually carries. ITR-5 and ITR-6 carry §80G
-#: ALONE, which is not an omission in the schema: every other section in the
+#: Which VI-A sections each form actually carries, of the ones this product computes. ITR-6 carries §80G
+#: ALONE, and ITR-5 that and a co-operative society's §80P, which is not an omission in the schema: every other section in the
 #: list reaches only an individual or a HUF, and a firm or a company claiming
 #: §80DD would be claiming a deduction the Act does not give it. ITR-7 has no
 #: Schedule VI-A at all — a §11/§12 trust computes its income under a different
 #: régime entirely.
+_VIA_OF_A_PERSON: tuple[str, ...] = tuple(k for k in _VIA_FIELDS if k != "deduction_80p")
 _VIA_PER_FORM: dict[str, tuple[str, ...]] = {
-    "ITR-1": tuple(_VIA_FIELDS), "ITR-2": tuple(_VIA_FIELDS),
-    "ITR-3": tuple(_VIA_FIELDS), "ITR-4": tuple(_VIA_FIELDS),
-    "ITR-5": ("deduction_80g",), "ITR-6": ("deduction_80g",),
+    "ITR-1": _VIA_OF_A_PERSON, "ITR-2": _VIA_OF_A_PERSON,
+    "ITR-3": _VIA_OF_A_PERSON, "ITR-4": _VIA_OF_A_PERSON,
+    "ITR-5": ("deduction_80g", "deduction_80p"), "ITR-6": ("deduction_80g",),
     "ITR-7": (),
 }
 
@@ -517,10 +528,12 @@ _NO_BUSINESS_HEAD = (
     "This form has no business or profession head — ITR-1 and ITR-2 may not be "
     "used where there is one."
 )
+_TAXED_AT_30_IS_A_TRUSTS = "Only the return of a trust or institution, ITR-7, asks for the income taxed at 30% under §115BBC and §115BBI."
 _VIA_IS_FOR_AN_INDIVIDUAL = (
     "This section reaches only an individual or a HUF, so the form a firm, LLP "
     "or company files carries no field for it."
 )
+_80P_IS_FOR_A_SOCIETY = "This section reaches only a co-operative society, which files ITR-5."
 _NO_SCHEDULE_VIA = (
     "This form has no Schedule VI-A. A trust or institution assessed under §11 "
     "and §12 computes its income on a different basis."
@@ -548,10 +561,12 @@ def _absences_for(form: str) -> dict[str, str]:
     if "current_year_set_off" not in heads:
         out["current_year_set_off"] = _NO_CURRENT_YEAR_LINE
     carried = set(_VIA_PER_FORM.get(form, ()))
+    otherwise = {"deduction_80p": _80P_IS_FOR_A_SOCIETY}
     for key in _VIA_FIELDS:
         if key not in carried:
-            out[key] = (_NO_SCHEDULE_VIA if form == "ITR-7"
-                        else _VIA_IS_FOR_AN_INDIVIDUAL)
+            out[key] = _NO_SCHEDULE_VIA if form == "ITR-7" else otherwise.get(key, _VIA_IS_FOR_AN_INDIVIDUAL)
+    if form != "ITR-7":
+        out.update(dict.fromkeys(TRUST_KEYS, _TAXED_AT_30_IS_A_TRUSTS))
     return out
 
 
@@ -713,6 +728,8 @@ def build_itr_payload(
     total_tax_paise: int = 0,
     relief_90_90a_paise: int = 0,
     relief_91_paise: int = 0,
+    donations_115bbc_paise: int = 0,
+    income_115bbi_paise: int = 0,
     tds_tcs_paise: int = 0,
     advance_tax_paid_paise: int = 0,
     self_assessment_tax_paise: int = 0,
@@ -754,6 +771,10 @@ def build_itr_payload(
         ("relief_90_90a", "Relief for tax paid in a country with a treaty", relief_90_90a_paise, "IT Act §90"),
         ("relief_91", "Relief for tax paid in a country with no treaty", relief_91_paise, "IT Act §91")) if paise]
 
+    at_30 = [PayloadValue(key, label, paise, "Part B-TI", ref) for key, label, paise, ref in (
+        ("donations_115bbc", "Anonymous donations taxed at 30%", donations_115bbc_paise, "IT Act §115BBC"),
+        ("income_115bbi", "Specified income taxed at 30%", income_115bbi_paise, "IT Act §115BBI")) if paise]
+
     values = [
         PayloadValue("gross_total_income", "Gross Total Income",
                      gross_total_income_paise, "Part B-TI", "IT Act §14"),
@@ -761,6 +782,7 @@ def build_itr_payload(
                      total_deductions_paise, "Schedule VI-A", "IT Act Chapter VI-A"),
         PayloadValue("total_income", "Total Income",
                      total_income_paise, "Part B-TI", "IT Act §5"),
+        *at_30,
         PayloadValue("tax_on_total_income", "Tax on Total Income",
                      tax_on_total_income_paise, "Part B-TTI", "IT Act §4"),
         PayloadValue("rebate_87a", "Rebate under §87A",

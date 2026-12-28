@@ -27,14 +27,14 @@ from domain.income_tax.capital_gains_engine import (
 )
 from domain.income_tax.statutory_rates import current_fy
 from domain.income_tax.assessee import (
-    ALL_ASSESSEE_KINDS, BASIS_NOTE, DEFAULT_ITR_FORM, SLAB_KINDS, AssesseeKind,
-    assessee_kind_for_entity_type, implies_business_income,
+    ALL_ASSESSEE_KINDS, BASIS_NOTE, DEFAULT_ITR_FORM, SLAB_KINDS, SOCIETY_KINDS, AssesseeKind,
+    assessee_kind_for_entity_type, implies_business_income, normalise_entity_type,
     is_entity as _is_entity_kind,
 )
 from domain.income_tax.relief_reach import unavailable_for
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
-from domain.income_tax import act_2025_places, rounding
+from domain.income_tax import act_2025_places, rounding, trust_basis
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
 from services import income_tax_block_names, personal_data_access
@@ -292,6 +292,22 @@ class ComputeITRRequest(BaseModel):
     aop_shares_determinate: Optional[bool] = None
     aop_any_member_over_exemption: Optional[bool] = None
 
+    # WHAT A SOCIETY AND A TRUST ARE ASKED (POST-C-104), the same way: no client record holds any of it, so each is the CA's answer to THIS
+    # computation and an unanswered one is refused with the question. `society_kind` says which of two a society is (a client recorded as
+    # "Society" may be either); the trust's four are `trust_basis.resolve`'s; the amounts are the two worksheets' own figures.
+    society_kind: Optional[Literal["cooperative", "charitable"]] = None
+    trust_nature: Optional[Literal["charitable", "private"]] = None
+    trust_in_writing: Optional[bool] = None
+    trust_shares_known: Optional[bool] = None
+    trust_exception: Optional[Literal["none", "no_other_income", "by_will", "before_1970", "employee_fund", "will_for_dependent"]] = None
+    trust_income_paise: int = Field(default=0, ge=0)
+    specified_income_115bbi_paise: int = Field(default=0, ge=0)
+    anonymous_donations_115bbc_paise: int = Field(default=0, ge=0)
+    # A co-operative society's rates: its own three, or the 22% or 15% it chose, with what of its income the 15% does not reach.
+    society_regime: Literal["normal", "115BAD", "115BAE"] = "normal"
+    society_other_income_paise: Optional[int] = Field(default=None, ge=0)
+    deduction_80p_paise: int = Field(default=0, ge=0)
+
     # WAS THIS ASSESSEE RESIDENT IN INDIA THIS YEAR (§6)?
     #
     # Defaults True, which is what this endpoint has always assumed — §87A is
@@ -420,7 +436,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         if req.entity_type is None:
             kind = "individual"
         else:
-            kind, refusal = assessee_kind_for_entity_type(req.entity_type)
+            kind, refusal = assessee_kind_for_entity_type(req.entity_type, req.society_kind)
             if kind is None:
                 raise HTTPException(status_code=422, detail=refusal)
     elif kind not in ALL_ASSESSEE_KINDS:
@@ -429,6 +445,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             detail=(f"Unknown assessee kind {kind!r}. Expected one of "
                     f"{', '.join(ALL_ASSESSEE_KINDS)}."))
 
+    if kind != "trust" and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
+        raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are a trust's, and this client is not assessed as one. Clear them.")
+    if kind != "cooperative_society" and req.deduction_80p_paise:
+        raise HTTPException(status_code=422, detail="Section 80P is a deduction of a co-operative society, and this client is not assessed as one. Clear it.")
     if req.dividend_income_paise is not None and req.dividend_income_paise > max(0, req.other_income_paise):
         raise HTTPException(status_code=422, detail=(
             f"The dividend ({rupee_whole_text(req.dividend_income_paise)}) is more than the other income it is part of "
@@ -453,6 +473,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         assessee_kind=kind,
         aop_shares_determinate=req.aop_shares_determinate,
         aop_any_member_over_exemption=req.aop_any_member_over_exemption,
+        trust_nature=req.trust_nature, trust_in_writing=req.trust_in_writing, trust_shares_known=req.trust_shares_known, trust_exception=req.trust_exception,
+        trust_income_paise=req.trust_income_paise, specified_income_115bbi_paise=req.specified_income_115bbi_paise,
+        anonymous_donations_115bbc_paise=req.anonymous_donations_115bbc_paise,
+        society_regime=req.society_regime, society_other_income_paise=req.society_other_income_paise, deduction_80p_paise=req.deduction_80p_paise,
         company_regime=req.company_regime,
         special_purpose_vehicle=req.special_purpose_vehicle,
         turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
@@ -553,8 +577,9 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             # HUF, an AOP, a BOI and every entity. `tax.rebate_87a_paise == 0`
             # cannot say it: an individual above the threshold also gets nil.
             "rebate_87a_applies": result.rebate_87a_applies,
-            # §167B, for an AOP or a BOI: "maximum_marginal_rate" or "slab",
-            # and what the basis leaves out. Empty for everyone else.
+            # §167B, for an AOP or a BOI, and §§161 to 164A for a trust:
+            # "maximum_marginal_rate" or "slab", and what the basis leaves out.
+            # Empty for everyone else.
             "basis": result.assessee_basis,
             "caveats": result.assessee_caveats,
         },
@@ -601,6 +626,13 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         # Empty for a firm, an LLP or a company — the entity branch computes one
         # figure and has no heads, which `assessee` already reports.
         "income_heads": result.income_heads_paise,
+        # A trust's income beside the heads, and the 30% on the last two (POST-C-104). Nil for everyone else.
+        "trust": {
+            "trust_income_paise": result.trust_income_paise,
+            "specified_income_115bbi_paise": result.specified_income_115bbi_paise,
+            "anonymous_donations_115bbc_paise": result.anonymous_donations_115bbc_paise,
+            "tax_at_30_paise": result.tax_at_30_paise,
+        },
         "deductions": {
             "s80c_paise": result.deduction_80c_paise,
             "s80ccd_paise": result.deduction_80ccd_paise,
@@ -608,6 +640,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "s80d_paise": result.deduction_80d_paise,
             "s80g_paise": result.deduction_80g_paise,
             "s80tta_paise": result.deduction_80tta_paise,
+            "s80p_paise": result.deduction_80p_paise,
             "hra_paise": result.deduction_hra_paise,
             "s24b_paise": result.deduction_24b_paise,
             # IT-32. §80E, §80EE/§80EEA, §80DD, §80DDB, §80U and §80GG, ONE
@@ -752,14 +785,15 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
 def resolve_assessee_kind(
     entity_type: str = Query(..., description="The raw clients.entity_type value"),
     current_user: dict = Depends(rbac("income_tax", "read")),
+    society_kind: Annotated[Optional[Literal["cooperative", "charitable"]], Query(description="Which of the two a society is")] = None,
 ):
     """Which assessee a client's entity type makes them, and why not.
 
     THE SAME RULE AS /financial-years, applied to a form rather than a dropdown.
     A screen has to know BEFORE it computes whether to offer a §115BAC new/old
     election or a §115BAA/§115BAB one, and whether to ask for book profit —
-    and that answer is statutory (a PROPRIETORSHIP is an individual; a trust is
-    refused because §§11-13 and §164 are not modelled). CLAUDE.md keeps
+    and that answer is statutory (a PROPRIETORSHIP is an individual; a society
+    is one of two and is refused until it is said which). CLAUDE.md keeps
     statutory rules in apps/api, so the screen asks rather than deciding.
 
     A refusal comes back as `kind: null` with the sentence, so the screen can
@@ -772,7 +806,7 @@ def resolve_assessee_kind(
     keeps that judgment out of the screen, which otherwise has no way to ask
     it without re-deriving the entity-type mapping itself.
     """
-    kind, refusal = assessee_kind_for_entity_type(entity_type)
+    kind, refusal = assessee_kind_for_entity_type(entity_type, society_kind)
     return api_response(True, {
         "entity_type": entity_type,
         "kind": kind,
@@ -788,6 +822,12 @@ def resolve_assessee_kind(
         # `aop_any_member_over_exemption`). Served so the screen offers those
         # two questions only to the assessee they are asked of.
         "asks_about_members": is_aop_or_boi(kind),
+        # Which society this is, asked of a client recorded as one, and what the
+        # deed says, asked of a trust (POST-C-104). The choices are the server's.
+        "society_kinds": ([{"key": k, "label": label} for k, (label, _k) in SOCIETY_KINDS.items()]
+                          if normalise_entity_type(entity_type) == "society" else []),
+        "asks_about_trust": ({"natures": [{"key": k, "label": v} for k, v in trust_basis.NATURES.items()],
+                              "exceptions": [{"key": k, "label": v} for k, v in trust_basis.EXCEPTIONS.items()]} if kind == "trust" else None),
         # The reliefs on the slab path this assessee does NOT get, by key, so
         # the screen hides the boxes the compute call would refuse. Empty for an
         # individual (who gets all of them) and for a firm, an LLP and a company,

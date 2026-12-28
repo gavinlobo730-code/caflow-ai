@@ -47,7 +47,7 @@ _logger = logging.getLogger("caflow.itr.router")
 #: naming the field instead of a 500 carrying the constraint's name.
 #: tests/test_a_snapshot_records_the_regime_an_entity_is_taxed_under.py pins
 #: this tuple to the migration, so the two cannot drift apart.
-SnapshotRegime = Literal["new", "old", "normal", "115BAA", "115BAB", "firm", "llp"]
+SnapshotRegime = Literal["new", "old", "normal", "115BAA", "115BAB", "firm", "llp", "cooperative_society", "115BAD", "115BAE"]
 
 
 def _assessment_year_must_follow(financial_year: str, assessment_year: str) -> None:
@@ -256,7 +256,7 @@ class SnapshotRequest(BaseModel):
     assessment_year: AYLabel
     regime: SnapshotRegime = Field(
         ..., description="new|old for an individual/HUF (s.115BAC); "
-                         "normal|115BAA|115BAB for a company; firm|llp")
+                         "normal|115BAA|115BAB for a company; firm|llp; cooperative_society|115BAD|115BAE for a co-operative society")
     income: dict = Field(default_factory=dict)
     computation_result: dict = Field(default_factory=dict)
     notes: Optional[str] = None

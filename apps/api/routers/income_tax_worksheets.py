@@ -1,6 +1,7 @@
 """The income-tax worksheets — house property and salary, IT Act §§22-27 and
 §§15-17 (TDS-INCOME-TAX-14, -15), and the credit for tax paid abroad with the
-register of foreign assets, §§90 to 91 and §139(1) (POST-C-103).
+register of foreign assets, §§90 to 91 and §139(1) (POST-C-103), a charitable
+trust's income, §§11 to 13, and a co-operative society's §80P (POST-C-104).
 
 A SEPARATE ROUTER FROM `routers/income_tax`, deliberately. That file is the
 computation's door; these are the WORKING PAPERS that feed it, kept per client

@@ -110,8 +110,8 @@ def _decision(dsn, key="salary", decision="accepted", amount=100, ay="2026-27"):
 
 # ── income_tax_worksheets ─────────────────────────────────────────────────
 
-@pytest.mark.parametrize("kind", ["house_property", "salary", "foreign_tax_credit", "foreign_assets"])
-def test_the_four_worksheet_kinds_are_accepted(db, kind):
+@pytest.mark.parametrize("kind", ["house_property", "salary", "foreign_tax_credit", "foreign_assets", "trust_income", "section_80p"])
+def test_every_worksheet_kind_is_accepted(db, kind):
     assert _worksheet(db, kind=kind).returncode == 0
 
 

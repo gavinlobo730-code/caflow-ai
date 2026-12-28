@@ -40,14 +40,15 @@ A HUF, AN AOP AND A BOI ARE NOT INDIVIDUALS (TDS-INCOME-TAX-16)
     an unstated one is REFUSED rather than assumed.
 
 WHAT IS REFUSED, AND WHY REFUSING IS THE ANSWER
-    A TRUST is taxed under §§11-13 and §164(2) where it is charitable and under
-    §§161-164 where it is private (the refusal below says how); a SOCIETY (a co-operative
-    society) has its own rate schedule and §80P. Neither is modelled anywhere in
-    this codebase. Running either through the individual slabs or through the
-    firm rate would produce a confident number with no statute behind it, which
-    is the failure this whole module exists to end — so the answer is a REFUSAL
-    naming the sections, in the house shape (payroll's statutory_gaps, the TDS
-    register's, §195's chargeability questions).
+    An entity type nobody recorded, or one this table does not know, is a REFUSAL
+    in words. So is a SOCIETY until it is said which of two it is, because the
+    client's record does not say and the law charges them apart: a co-operative
+    society has its own rates and §80P (`entity_rates`, `section_80p`), and a
+    society of the other kind, registered for charity, is a trust or institution
+    (`trust_income`). A TRUST is charged as an association of persons on what §11
+    and §12 leave, or at the maximum marginal rate where it is a private one
+    (`trust_basis`), and both of those turn on facts asked with the computation
+    (POST-C-104; until then a trust and a society were both refused outright).
 
 All monetary values elsewhere are integer paise. Nothing here is money.
 """
@@ -57,17 +58,17 @@ from typing import Literal, Optional, get_args
 
 from services.compliance_obligation_service import normalise_entity_type
 
-#: What the tax engines can charge. "individual", "huf", "aop" and "boi" are
-#: the slab path in itr_engine (with the differences `relief_reach.RELIEF_REACH` records, and
-#: §167B's for the last two); the other three go to
+#: What the tax engines can charge. "individual", "huf", "aop", "boi" and "trust" are
+#: the slab path in itr_engine (with the differences `relief_reach.RELIEF_REACH` records,
+#: §167B's for the AOP and the BOI and `trust_basis`'s for the trust); the other four go to
 #: entity_rates.compute_entity_tax. The lower-case spellings are the ones
 #: `domain/income_tax/minimum_tax` already uses for the same assessees.
-AssesseeKind = Literal["individual", "huf", "aop", "boi",
-                       "firm", "llp", "domestic_company"]
+AssesseeKind = Literal["individual", "huf", "aop", "boi", "trust",
+                       "firm", "llp", "domestic_company", "cooperative_society"]
 
 #: The kinds that take the slab path. Written once so no caller tests a kind by
 #: name and a fifth added later is a decision rather than a fall-through.
-SLAB_KINDS: tuple[str, ...] = ("individual", "huf", "aop", "boi")
+SLAB_KINDS: tuple[str, ...] = ("individual", "huf", "aop", "boi", "trust")
 
 #: Every kind, DERIVED from the Literal so a request model that must say which
 #: it will accept cannot hold a second list — the router's check was a
@@ -104,33 +105,31 @@ _KIND_BY_ENTITY_TYPE: dict[str, AssesseeKind] = {
     "association of persons": "aop",
     "boi": "boi",
     "body of individuals": "boi",
+    "trust": "trust",
 }
 
-#: Entity types the Act taxes on a basis this codebase does not model. The
-#: value is the sentence the caller shows — it names the sections, so a CA
-#: reading it knows what is missing rather than that something is.
-_REFUSED: dict[str, str] = {
-    "trust": (
-        "A charitable trust's income is exempt so far as §§11 to 13 allow, and "
-        "the rest is charged under §164(2): as an association of persons, or at "
-        "the maximum marginal rate where §13(1)(c) or (d) is what took the "
-        "exemption away. A private trust is charged under §§161 to 164. None of "
-        "this is worked out here, and the individual slabs would give a figure "
-        "with no section behind it."
-    ),
-    "society": (
-        "A co-operative society has its own rate schedule and the §80P "
-        "deduction, neither of which is modelled here. Computing it on the "
-        "individual slabs or the firm rate would produce a figure with no "
-        "section behind it."
-    ),
+#: The two societies the law tells apart, and what each is charged as.
+SOCIETY_KINDS: dict[str, tuple[str, AssesseeKind]] = {
+    "cooperative": ("A co-operative society", "cooperative_society"),
+    "charitable": ("A society registered for a charitable or religious purpose", "trust"),
 }
+
+#: What a society is asked before anything is computed for it.
+WHICH_SOCIETY = (
+    "This client is recorded as a society, and the law charges two kinds apart. A "
+    "co-operative society has its own rates and its own deduction (§80P). A society "
+    "registered for a charitable or religious purpose is charged like a trust, on what "
+    "§11 and §12 do not exempt. Say which this one is."
+)
 
 
 def assessee_kind_for_entity_type(
-    entity_type: Optional[str],
+    entity_type: Optional[str], society_kind: Optional[str] = None,
 ) -> tuple[Optional[AssesseeKind], Optional[str]]:
     """(kind, refusal). Exactly one of the two is None.
+
+    `society_kind` is a key of `SOCIETY_KINDS`, and only a society is asked it. A caller
+    that reads the client's record alone cannot say, and gets the question back.
 
     An UNKNOWN or absent entity type is refused too, rather than defaulting to
     "individual". The default is what produced the defect: every client, whatever
@@ -145,8 +144,9 @@ def assessee_kind_for_entity_type(
         )
     if key in _KIND_BY_ENTITY_TYPE:
         return _KIND_BY_ENTITY_TYPE[key], None
-    if key in _REFUSED:
-        return None, _REFUSED[key]
+    if key == "society":
+        named = SOCIETY_KINDS.get(society_kind or "")
+        return (named[1], None) if named else (None, WHICH_SOCIETY)
     return None, (
         f"Entity type {entity_type!r} has no tax basis recorded in this "
         f"software. Nothing is computed for it rather than guessing one."
@@ -154,14 +154,14 @@ def assessee_kind_for_entity_type(
 
 
 def is_trust_or_society(entity_type: Optional[str]) -> bool:
-    """Whether the entity type is one of the two whose tax is not worked out here, as opposed to one that is not recorded or not known. Which
-    return form such a client uses is still answerable (domain/income_tax/form_eligibility)."""
-    return normalise_entity_type(entity_type) in _REFUSED
+    """Whether the entity type is a trust or a society: neither is an individual, a family or a company, so which return form it uses turns on the
+    return and not on a kind (domain/income_tax/form_eligibility)."""
+    return normalise_entity_type(entity_type) in ("trust", "society")
 
 
 def is_entity(kind: AssesseeKind) -> bool:
-    """Whether this assessee is charged at a flat entity rate rather than slabs."""
-    return kind in ("firm", "llp", "domestic_company")
+    """Whether this assessee is charged by `entity_rates` rather than on a person's slabs."""
+    return kind in ("firm", "llp", "domestic_company", "cooperative_society")
 
 
 #: The sentence a screen shows BEFORE anything is computed, for the three
@@ -182,6 +182,11 @@ BASIS_NOTE: dict[str, str] = {
             "own income is above the exemption limit, and on the slabs "
             "otherwise — without the §87A rebate. Answer the two questions "
             "below."),
+    "trust": ("A charitable trust is charged on what §11 and §12 do not exempt, at the rates of an association of persons, "
+              "with 30% on the amounts §115BBI and §115BBC name. A private trust is charged at the maximum marginal rate "
+              "unless an exception applies (§164(1)). Answer the questions below."),
+    "cooperative_society": ("Taxed at 10% up to ₹10,000, 20% up to ₹20,000 and 30% above it, after the §80P deduction, or at 22% "
+                            "with no §80P deduction if the society has chosen §115BAD."),
 }
 
 
@@ -203,6 +208,9 @@ DEFAULT_ITR_FORM: dict[str, str] = {
     "firm": "ITR-5",
     "llp": "ITR-5",
     "domestic_company": "ITR-6",
+    # A trust that claims the exemption files ITR-7 (s.139(4A)); a private one, and a co-operative society, ITR-5. The commoner trust is the first.
+    "trust": "ITR-7",
+    "cooperative_society": "ITR-5",
 }
 
 

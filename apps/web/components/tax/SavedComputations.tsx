@@ -34,6 +34,7 @@ interface Snapshot {
 
 const REGIME: Record<string, string> = {
   new: "New regime", old: "Old regime", normal: "Company, normal rates", "115BAA": cited("Company, §115BAA"), "115BAB": cited("Company, §115BAB"),
+  cooperative_society: "Co-operative society, ordinary rates", "115BAD": cited("Co-operative society, §115BAD"), "115BAE": cited("Co-operative society, §115BAE"),
 };
 
 /**

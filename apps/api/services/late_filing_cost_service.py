@@ -237,8 +237,10 @@ def _itr(facts: Facts, row: dict) -> LateCost:
     fy, filed, due = _fy(row), _day(row["filed_date"]), _day(row["due_date"])
     kind, _refusal = assessee_kind_for_entity_type(row.get("entity_type"))
     income = None if computed is None else int(computed.get("taxable_income_paise") or 0)
-    fee, said = late_return_fee.late_return_fee(fy, income, always_files=bool(kind and is_entity(kind)),
-                                                exempt_up_to_paise=statutory_rates.rates_for(fy).new_regime_slabs[0].upto_paise or 0)
+    # A society's record does not say which of the two it is; the computation does. A co-operative society has no exemption limit, so any income has to be returned.
+    computed_as = (((computed or {}).get("computation_json") or {}).get("assessee") or {}).get("kind")
+    exempt = 0 if computed_as == "cooperative_society" else statutory_rates.rates_for(fy).new_regime_slabs[0].upto_paise or 0
+    fee, said = late_return_fee.late_return_fee(fy, income, always_files=bool(kind and is_entity(kind)), exempt_up_to_paise=exempt)
     interest = None if computed is None else compute_234a_interest(
         tax_on_total_income_paise=int(computed.get("tax_liability_paise") or 0), tds_tcs_paise=int(computed.get("tds_deducted_paise") or 0),
         advance_tax_paid_paise=int(computed.get("advance_tax_paid_paise") or 0), relief_paise=_relief_for_tax_paid_abroad(computed),

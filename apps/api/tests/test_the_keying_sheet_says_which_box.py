@@ -144,14 +144,17 @@ def test_tds_and_tcs_are_two_boxes_and_the_reason_says_so():
         assert "tds_tcs" not in FIELD_MAPPINGS[form].paths
 
 
-def test_a_firm_and_a_company_get_only_section_80g():
+def test_a_firm_and_a_company_get_only_section_80g_and_a_society_80p():
     """Every other section in the list reaches an individual or a HUF alone, so
-    the schema carries no field — which is an ANSWER, not a gap."""
+    the schema carries no field — which is an ANSWER, not a gap. Section 80P is a
+    co-operative society's, which files ITR-5 (POST-C-104)."""
+    assert "deduction_80p" in FIELD_MAPPINGS["ITR-5"].paths and "deduction_80p" not in FIELD_MAPPINGS["ITR-6"].paths
+    assert "co-operative society" in ABSENCE_REASONS["ITR-6"]["deduction_80p"]
     for form in ("ITR-5", "ITR-6"):
         paths = FIELD_MAPPINGS[form].paths
         assert "deduction_80g" in paths
         for key in CHAPTER_VI_A_KEYS:
-            if key == "deduction_80g":
+            if key in ("deduction_80g", "deduction_80p"):
                 continue
             assert key not in paths, (form, key)
             assert "individual" in ABSENCE_REASONS[form][key]

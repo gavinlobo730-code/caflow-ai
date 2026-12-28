@@ -33,6 +33,8 @@ from routers import itr_workspace as iw
 
 MIGRATION = (Path(__file__).resolve().parents[1] / "migrations"
              / "427_a_snapshot_records_the_regime_an_entity_is_actually_taxed_under.sql")
+#: The one that declares the list as it stands: a co-operative society's three joined it (POST-C-104).
+LAST_MIGRATION = MIGRATION.with_name("966_a_worksheet_for_a_trust_and_one_for_section_80p.sql")
 
 CALLER = {"firm_id": "F-snap", "id": "u1", "auth_user_id": "a1",
           "email": "ca@f.test", "role": "Partner"}
@@ -52,15 +54,15 @@ class _PgError(Exception):
 
 
 def test_the_request_speaks_exactly_the_migrations_vocabulary():
-    sql = MIGRATION.read_text(encoding="utf-8")
+    sql = LAST_MIGRATION.read_text(encoding="utf-8")
     # The header quotes the OLD two-value CHECK in prose, so read the one the
     # statement actually adds.
     added = sql.split("ADD CONSTRAINT tax_computation_snapshots_regime_check", 1)[-1]
     check = re.search(r"CHECK\s*\(\s*regime\s+IN\s*\(([^)]*)\)\s*\)", added)
-    assert check, "migration 427 no longer declares the regime CHECK"
+    assert check, "migration 966 no longer declares the regime CHECK"
     in_sql = {v.strip().strip("'") for v in check.group(1).split(",")}
     assert in_sql == set(get_args(iw.SnapshotRegime)) == {
-        "new", "old", "normal", "115BAA", "115BAB", "firm", "llp"}
+        "new", "old", "normal", "115BAA", "115BAB", "firm", "llp", "cooperative_society", "115BAD", "115BAE"}
 
 
 def test_the_migration_replaces_the_named_constraint_and_validates_it():

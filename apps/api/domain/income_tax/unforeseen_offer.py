@@ -136,7 +136,8 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
     and has no default: the surcharge ladder held here is the slab path's, and a caller that forgot to say whose gains these are
     must not be given an individual's."""
     notes: list[str] = []
-    ladder_applies = assessee_kind in SLAB_KINDS
+    # A trust is on the slabs or at the maximum marginal rate by its deed (`trust_basis`), which the register does not hold.
+    ladder_applies = assessee_kind in SLAB_KINDS and assessee_kind != "trust"
     held = sr.RATES_BY_FY.get(fy)
     gap = sr.fy_rate_gap(fy)
     if gap:
@@ -173,7 +174,7 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         if not ladder_applies:
             notes.append(
                 "Surcharge is NOT included: the registry's surcharge brackets are the ones the computation charges an individual, a "
-                "HUF, an AOP or a BOI, and this client is a firm, an LLP or a company, or has no entity type this software can tax. "
+                "HUF, an AOP or a BOI, and this client is a trust, a society, a firm, an LLP or a company, or has no entity type this software can tax. "
                 "Take the surcharge from the computation.")
         elif total_income_paise is None:
             notes.append(

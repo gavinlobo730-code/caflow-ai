@@ -110,6 +110,14 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
           </Link>
           {say("; a §234F fee is not computed by ")}{PRODUCT_NAME}.
         </p>
+        {(result.trust?.tax_at_30_paise ?? 0) > 0 && (
+          <p className="text-3xs text-ps-label">
+            {paise(result.trust?.tax_at_30_paise ?? 0)} of the tax is the 30% on the trust&apos;s specified income and anonymous donations.
+          </p>
+        )}
+        {(result.deductions?.s80p_paise ?? 0) > 0 && (
+          <p className="text-3xs text-ps-label">{paise(result.deductions?.s80p_paise ?? 0)} {say("was deducted under §80P.")}</p>
+        )}
         <MinimumTaxAnswer minimum={result.minimum_tax} />
         {result.assessee?.workings?.length ? (
           <div className="mt-2 space-y-0.5">

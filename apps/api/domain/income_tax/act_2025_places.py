@@ -70,10 +70,11 @@ PLACES: dict[str, str] = {
     "87A": "156", "89": "157", "90": "159(1)", "90A": "159(2)", "91": "160", "115BA": "199", "115BAA": "200", "115BAA(2)(ii)": "200(1)(b)",
     "115BAB": "201", "115BAC": "202", "115BAC(1A)": "202(1)", "115BAC(2)": "202(2)", "115BAC(2)(ii)(a)": "202(2)(b)(i)",
     "115BAC(2)(ii)(b)": "202(2)(b)(ii)", "115BAC(3)": "202(3)", "115BAC(6)": "202(4)", "115BAC(6)(i)": "202(4)(a)", "115BAC(6)(ii)": "202(4)(b)",
-    "115BAD": "203", "115BAE": "204", "115BBE": "195",
+    "115BAD": "203", "115BAD(2)(ii)": "203(1)(b)", "115BAE": "204", "115BAE(2)(c)(ii)": "204(3)(b)", "115BBE": "195",
+    "115BBC": "337 (Table: Sl. No. 1)", "115BBI": "337",
     # Associations and trusts.
     "115JB": "206(1)", "115JC": "206(2)",
-    "86": "310", "164": "307", "167B": "311", "167B(1)": "311(1)", "167B(2)": "311(2)",
+    "86": "310", "164": "307", "164(1)": "307(1) and (2)", "167B": "311", "167B(1)": "311(1)", "167B(2)": "311(2)",
     # Returns, advance tax, interest and fee.
     "139": "263", "139(1)": "263(1)", "139(4)": "263(4)", "139(5)": "263(5)", "139(8A)": "263(6)", "140A": "266", "140A(1)": "266(1)", "140A(3)": "266(8)", "143(1)": "270(1)", "206C": "394", "221": "412",
     "92E": "172", "199": "390(5)", "285BB": "510",
@@ -87,6 +88,8 @@ _OPEN, _CLOSE = "\x02", "\x03"
 #: `{0}` writes back whichever it was, and `<` and `>` hold the place.
 PHRASES: tuple[tuple[str, str], ...] = (
     (r"\bIT Act (?:1961, )?(?=§|s\.|Section )", ""),
+    # A charitable trust's exemption is two sections in one Act and a Part of its own in the other.
+    (r"what §11 and §12 do not exempt", "what <§336> does not exempt"),
     # A sentence written for both Acts already gives the new place beside the old one.
     (r"§25A; s\.23 of the 2025 Act", "<§23>"), (r"§24\(b\), third proviso; 2025 Act s\.22\(2\)\(a\)\(ii\)", "<§22(2)(a)(ii)>"),
     # Salary.

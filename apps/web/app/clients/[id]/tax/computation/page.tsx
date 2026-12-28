@@ -13,6 +13,8 @@ import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
 import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
 import ForeignTaxCreditWorksheet from "@/components/tax/ForeignTaxCreditWorksheet";
 import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
+import { AskedWorksheet } from "@/components/tax/AskedWorksheet";
+import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } from "@/components/tax/TrustAndSociety";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
@@ -104,7 +106,7 @@ export default function TaxComputationPage() {
   const [assesseeKind, setAssesseeKind] = useState<string | null>(null);
   const [assesseeRefusal, setAssesseeRefusal] = useState<string | null>(null);
   const isEntity = assesseeKind === "firm" || assesseeKind === "llp"
-                   || assesseeKind === "domestic_company";
+                   || assesseeKind === "domestic_company" || assesseeKind === "cooperative_society";
   const isCompany = assesseeKind === "domestic_company";
   const isFirm = assesseeKind === "firm" || assesseeKind === "llp";
   // Whether the entity type carries business income BY DEFINITION (a
@@ -136,6 +138,9 @@ export default function TaxComputationPage() {
   const [asksAboutMembers, setAsksAboutMembers] = useState(false);
   const [aopShares, setAopShares] = useState<"" | "yes" | "no">("");
   const [aopMemberOver, setAopMemberOver] = useState<"" | "yes" | "no">("");
+  // A trust's deed and which kind a society is: the same shape, asked and refused by the server (POST-C-104).
+  const trustOrSociety = useTrustAndSociety();
+  const { societyKind, take: takeTrustOrSociety } = trustOrSociety;
   const triState = (v: "" | "yes" | "no"): boolean | null =>
     v === "" ? null : v === "yes";
 
@@ -438,26 +443,26 @@ export default function TaxComputationPage() {
     if (!entityType) {
       setAssesseeKind(null); setAssesseeRefusal(null);
       setEntityImpliesBusinessIncome(false);
-      setUnavailableReliefs([]); setBasisNote(null); setAsksAboutMembers(false);
+      setUnavailableReliefs([]); setBasisNote(null); setAsksAboutMembers(false); takeTrustOrSociety(null);
       return;
     }
     (async () => {
       try {
         const r = await apiFetch(
-          `/api/income-tax/assessee-kind?entity_type=${encodeURIComponent(entityType)}`);
+          `/api/income-tax/assessee-kind?entity_type=${encodeURIComponent(entityType)}${societyKind ? `&society_kind=${societyKind}` : ""}`);
         if (cancelled || !r.success) return;
         setAssesseeKind(r.data?.kind ?? null);
         setAssesseeRefusal(r.data?.refusal ?? null);
         setEntityImpliesBusinessIncome(Boolean(r.data?.implies_business_income));
         setUnavailableReliefs(arrayOrEmpty<string>(r.data?.unavailable_reliefs));
         setBasisNote(typeof r.data?.basis_note === "string" ? r.data.basis_note : null);
-        setAsksAboutMembers(Boolean(r.data?.asks_about_members));
+        setAsksAboutMembers(Boolean(r.data?.asks_about_members)); takeTrustOrSociety(r.data ?? null);
       } catch {
         /* leave it unresolved; the compute call answers definitively anyway */
       }
     })();
     return () => { cancelled = true; };
-  }, [entityType]);
+  }, [entityType, societyKind, takeTrustOrSociety]);
 
   // WHAT 26AS SUPPORTS (IT-31). Rule 37BA(1) gives credit on the basis of the
   // deductor's own statement to the department, which is what 26AS reproduces
@@ -631,6 +636,7 @@ export default function TaxComputationPage() {
       [say("Section 80CCD(1B) — NPS"), nps80ccd1b],
       [say("Section 80CCD(2) — employer NPS"), employerNps],
       [say("Salary for the §80CCD(2) ceiling"), nps80ccd2Salary],
+      ...trustOrSociety.typed,
       ...donations.map((d, i): [string, string] =>
         [`Donation ${i + 1}${d.description ? ` (${d.description})` : ""}`, d.amount]),
     ];
@@ -685,6 +691,7 @@ export default function TaxComputationPage() {
             aop_shares_determinate: triState(aopShares),
             aop_any_member_over_exemption: triState(aopMemberOver),
           } : {}),
+          ...trustOrSociety.payload(toP),
           // 80C is collected as one figure rather than nine: the sub-limits
           // are all inside the same ₹1,50,000 ceiling, and asking a CA to
           // split a total they already know adds keystrokes without changing
@@ -788,9 +795,8 @@ export default function TaxComputationPage() {
               assessment_year: l.assessment_year,
               expiry_assessment_year: l.expiry_assessment_year,
             })),
-          // The raw client entity type. The endpoint maps it, refuses a trust
-          // or a co-operative society by name, and computes the flat entity
-          // rate where one applies.
+          // The raw client entity type. The endpoint maps it, asks which of two
+          // a society is, and computes the entity's own rate where one applies.
           entity_type: entityType,
           company_regime: companyRegime,
           turnover_in_reference_year_paise:
@@ -994,7 +1000,7 @@ export default function TaxComputationPage() {
                       <option value="115BAB">{say("§115BAB — 15%, new manufacturing")}</option>
                     </select>
                   </>
-                ) : isEntity ? (
+                ) : trustOrSociety.isSociety ? <SocietyRegimePicker state={trustOrSociety} fy={fy} /> : isEntity ? (
                   <>
                     <label className="text-3xs text-ps-label mb-1 block">Tax Regime</label>
                     <p className="text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-ps-bg text-ps-label">
@@ -1040,7 +1046,7 @@ export default function TaxComputationPage() {
             ) : entityType ? (
               <p className="text-2xs text-ps-label">
                 Assessed as recorded on the client: <strong>{entityType}</strong>.
-                {isEntity && say(" Taxed at a flat rate from the first rupee — no slabs, no exemption limit and no §87A rebate.")}
+                {isEntity && !trustOrSociety.isSociety && say(" Taxed at a flat rate from the first rupee — no slabs, no exemption limit and no §87A rebate.")}
                 {basisNote && ` ${basisNote}`}
               </p>
             ) : null}
@@ -1085,6 +1091,8 @@ export default function TaxComputationPage() {
                 </div>
               </div>
             )}
+
+            <TrustAndSocietyQuestions state={trustOrSociety} fy={fy} />
 
             {claim && <ClaimableCreditPanel claim={claim} typed={tds} touched={tdsTouched} onUse={setTds} />}
 
@@ -1724,6 +1732,20 @@ export default function TaxComputationPage() {
                 <SalaryWorksheet
                   clientId={clientId} fy={fy} useNewRegime={regime === "new"}
                   onUse={useSalaryWorksheet} />
+              </div>
+            )}
+            {trustOrSociety.nature === "charitable" && (
+              <div className="space-y-2 border-t border-ps-border pt-4">
+                <p className="text-2xs font-semibold text-ps-body">Income of the charitable trust</p>
+                <AskedWorksheet kind="trust_income" clientId={clientId} fy={fy} useNewRegime={regime === "new"} onUse={trustOrSociety.useTrustFigures}
+                  intro="Enter the year's income, donations and what was applied. The answer says how much stays out of tax, what is taxed at ordinary rates and what at 30%." />
+              </div>
+            )}
+            {trustOrSociety.isSociety && (
+              <div className="space-y-2 border-t border-ps-border pt-4">
+                <p className="text-2xs font-semibold text-ps-body">{say("Co-operative society — §80P")}</p>
+                <AskedWorksheet kind="section_80p" clientId={clientId} fy={fy} useNewRegime={regime === "new"} onUse={trustOrSociety.useSocietyFigures}
+                  intro="Enter the net income from each activity. Each is deducted whole, up to a limit or not at all, and the answer says which." />
               </div>
             )}
             <div className="space-y-2 border-t border-ps-border pt-4">

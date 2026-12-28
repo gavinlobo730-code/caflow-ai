@@ -25,8 +25,8 @@ _BUILT_IN = frozenset("""
     get execute append add update items table select eq insert delete strip join order limit in_ values keys split format lower upper replace pop
     extend sort index count match group search is_ range gte lte neq lt gt or_ single maybe_single upsert isoformat date startswith endswith copy
     setdefault read write close rpc not_ now encode decode dict model_dump sub finditer findall info warning error exception debug remove discard
-    clear union sum today strftime find post reset build as_dict to_dict __init__
-""".split())        # `post`: a router's decorator and an HTTP client's; `reset`: a context variable's; `build`: a PDF's; the last three: a value written out or made
+    clear union sum today strftime find post reset build as_dict to_dict __init__ result
+""".split())        # `post`: a router's decorator and an HTTP client's; `reset`: a context variable's; `build`: a PDF's; `as_dict` to `__init__`: a value written out or made; `result`: a thread's answer
 
 
 def routes_of(app):
