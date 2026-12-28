@@ -138,6 +138,32 @@ async function openVendorDeclaration(env) {
   await page.getByLabel("No-PE declaration on file").check();
   await page.locator("#no-pe-on").waitFor({ timeout: 10000 });
 }
+/** A client's Purchases > Vendors with "Add Vendor" open: the day the supplier's GST registration ended is always on the form (POST-B-109). */
+async function openVendorGstEnded(env) {
+  const { page, stub } = env;
+  stub.route({ method: "POST", re: /api\/vendors\/$/, reply: () => ok({ id: "v-new" }) });
+  await page.goto(env.at("/purchases/?tab=vendors"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add Vendor" }).first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Acme Services");
+  await page.locator("#gst-registration-ended-on").waitFor({ timeout: 10000 });
+}
+/** A client's Purchases with the self-invoice panel of a listed bill open, and the day it is issued on it (POST-B-109). */
+async function openSelfInvoiceDate(env) {
+  const { page, stub } = env;
+  const clock = { received_on: "2026-07-01", basis: "bill_date", state: "in_time", last_day: "2026-07-31", days: 9, says: "To be issued by 31 Jul 2026, 9 days left.", stands_in: null };
+  stub.route({ method: "GET", re: /api\/rcm-documents\/self-invoices-to-issue/, reply: () => ok({
+    to_issue: [{ ...clock, bill_id: "rcm-b1", bill_no: "GTA/9", vendor_id: "v1", supplier: "Sharma Transport", bill_date: "2026-07-01", tax_paise: 50000 }],
+    not_decided: [], counts: { in_time: 1 }, as_of: "2026-07-22", rests_on_it: "The credit rests on it." }) });
+  stub.route({ method: "GET", re: /api\/rcm-documents\/preview\/self-invoice/, reply: () => ok({
+    kind: "self_invoice", section: "CGST Act s.31(3)(f)", rule: "CGST Rule 46", due: true, reasons: [], gaps: [], vendor_registration: "unregistered", existing: null, clock,
+    particulars: { kind: "self_invoice", document_no: "RCM-SI/001", document_date: "", supplier: { name: "Sharma Transport", address: null, gstin: null },
+      recipient: { name: "Demo", address: null, gstin: null }, lines: [], taxes: [], taxable_paise: 1000000, total_tax_paise: 50000, amount_paid_paise: 0,
+      place_of_supply: [null, null], gaps: [], caveats: [] } }) });
+  stub.route({ method: "POST", re: /api\/rcm-documents$/, reply: () => ok({ id: "doc-1" }) });
+  await page.goto(env.at("/purchases/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Open self-invoice" }).click();
+  await page.locator("#rcm-document-date").waitFor({ timeout: 10000 });
+}
 /** A client's Purchases > Vendors with "Add Vendor" open and "PAN found inoperative" ticked, so the day it was found so is on the form (POST-A-408). */
 async function openVendorPanInoperative(env) {
   const { page, stub } = env;
@@ -3193,6 +3219,16 @@ const EDITORS = [
     id: "vendor-pan-inoperative-from", shortForm: "15/01/2026", title: "Purchases > Vendors > Add Vendor with the PAN found inoperative: the day it was found so (TDS deducts as for no PAN from it)", open: openVendorPanInoperative,
     fields: [{ box: (p) => p.locator("#pan-inoperative-from"), label: "Found inoperative from", key: "pan_inoperative_from", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
+  },
+  {
+    id: "vendor-gst-registration-ended-on", shortForm: "15/01/2026", title: "Purchases > Vendors > Add Vendor: the day the supplier's GST registration ended", open: openVendorGstEnded,
+    fields: [{ box: (p) => p.locator("#gst-registration-ended-on"), label: "GST registration ended on", key: "gst_registration_ended_on", full: "15/07/2026", iso: "2026-07-15" }],
+    save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
+  },
+  {
+    id: "self-invoice-date-of-issue", shortForm: "15/01/2026", title: "A client's Purchases > a self-invoice to issue: the day it is issued", open: openSelfInvoiceDate,
+    fields: [{ box: (p) => p.locator("#rcm-document-date"), label: "Date of issue", key: "document_date", full: "15/07/2026", iso: "2026-07-15" }],
+    save: (p) => p.getByRole("button", { name: "Issue", exact: true }), write: /api\/rcm-documents$/,
   },
   {
     id: "trial-balance-import-opening-date", title: "A client's Accounting > Opening Balances > Import a trial balance: the opening date the balances are posted as at", open: openTrialBalanceImport,

@@ -332,6 +332,7 @@ export interface GSTR3BComputeResult {
    *  older backend, which is rendered as nothing rather than as a clean tie. */
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
+  papers_behind_the_credit?: PapersBehindTheCredit | null;
   /** WHAT THIS RETURN ACTUALLY COVERS (GST-11). A month for an ordinary
    *  registration; the whole QUARTER for a QRMP one (CGST Rule 61A), keyed on
    *  its first month. The frequency is a fact about the REGISTRATION and the
@@ -577,6 +578,16 @@ export interface ReverseChargeTiming {
   not_seen: string | null;
 }
 
+/** POST-B-109 — bills of this return whose credit has no paper behind it here: a reverse-charge bill with no self-invoice, and a bill that charges GST from
+ *  a supplier whose registration had ended. Named by the server; no figure moves. */
+export interface PaperMissingRow { bill_id: string; bill_no: string; supplier: string; bill_date: string; tax_paise: number }
+export interface PapersBehindTheCredit {
+  to_issue: (PaperMissingRow & { says: string; stands_in: string | null })[];
+  not_decided: { vendor_id: string | null; supplier: string; bills: number; tax_paise: number; why: string }[];
+  supplier_not_registered: (PaperMissingRow & { why: string })[];
+  rests_on_it: string;
+}
+
 /** GST-07 — the GSTR-3B build tied out against the GSTR-1 that was FILED.
  *
  *  From the July 2025 tax period the portal fills Table 3.1 from the period's
@@ -657,6 +668,7 @@ interface FromBooksGSTR3B {
   registration_caveat?: string | null;
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
+  papers_behind_the_credit?: PapersBehindTheCredit | null;
   period_window?: ReturnPeriodWindow;
   months_without_gstr2b?: string[];
   credit_ledger?: CreditLedgerBlock;
@@ -1115,6 +1127,7 @@ export async function computeGSTR3B(
     registration_caveat: result.registration_caveat ?? null,
     gstr1_tie_out: result.gstr1_tie_out ?? null,
     reverse_charge_timing: result.reverse_charge_timing ?? null,
+    papers_behind_the_credit: result.papers_behind_the_credit ?? null,
     reconciliation: result.reconciliation,
     period_window: result.period_window,
     months_without_gstr2b: result.months_without_gstr2b,

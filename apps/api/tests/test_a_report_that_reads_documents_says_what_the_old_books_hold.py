@@ -28,6 +28,7 @@ SAYS = {
 NEED_NOT = {
     "services/rcm_timing_service.py": "part of the GSTR-3B, which says it for the whole return",
     "services/nightly_exception_results_service.py": "pairs of bills entered twice HERE; an entry is no bill to pair",
+    "services/self_invoice_clock_service.py": "bills recorded here that need the client's own invoice; an old purchase got its paper, if it needed one, in the old books",
     "services/purchase_history_service.py": "a suggestion for the next bill, which claims nothing about the year",
     "services/irn_worklist_service.py": "an old sale got its IRN, if it needed one, where it was invoiced: the reason a carried-over invoice is left out",
     "services/tds_nothing_withheld_service.py": "names suppliers it is sure of; the TDS screen lists every supplier the old books credited",

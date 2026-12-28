@@ -155,7 +155,7 @@ KINDS: tuple[Kind, ...] = (
                  Shared("bank", "The buyer's bank", "Your name, bank account and the sum paid"), _MAIL, _AI),
          not_shown=(*_BOOKKEEPING, "state_code", "tds_applicable", "tds_section", "tds_rate_bps", "opening_balance_paise", "opening_balance_date", "credit_days",
                     "section_195_nature_of_income", "trc_on_file", "form_10f_on_file", "no_pe_declaration_on_file", "treaty_rate_bps", "no_pe_declaration_on", "no_pe_declaration_by",
-                    "no_pe_declaration_ref", "non_resident_payee_class", "msmed_agreement_days", "credit_limit_paise", "gst_registration_status", "interest_threshold_class",
+                    "no_pe_declaration_ref", "non_resident_payee_class", "msmed_agreement_days", "credit_limit_paise", "gst_registration_status", "gst_registration_ended_on", "interest_threshold_class",
                     "pan_inoperative_from", "interest_payee_institution", "tds_payment_kind", "treaty_rate_condition", "attachments", "tds_statement_status", "tds_opts_out_of_new_regime",
                     "tds_grossed_up"),
          nothing_more=("fixed_assets", "bills_of_entry", "carried_over_voucher_parties", "cwip_additions", "rcm_documents", "recurring_purchase_bill_templates", "vendor_tds_carried_in")),

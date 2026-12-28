@@ -11,6 +11,7 @@ import { Plus, Upload, AlertCircle, AlertTriangle, CheckCircle, Trash2, X, Paper
 import { LazyPurchaseBillViewDrawer } from "@/components/documents/LazyDocumentDrawers";
 import { billDrawerHref } from "@/lib/invoices/workspaceNav";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
+import { SelfInvoicesToIssue } from "@/components/purchases/SelfInvoicesToIssue";
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillUploadQueue } from "@/components/purchases/BillUploadQueue";
 import { openedAt } from "@/lib/accounting/sourceDocument";
@@ -467,6 +468,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       setRegisterNotes(registerNotesFrom(result.data));
       const stock = stockEffectProblem(result.data);
       setStockNotes((shown) => withMoreStockSentences(shown, [stock]));
+      setSelfInvoiceRound((n) => n + 1);
       load();
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Failed to receive purchase bill" });
@@ -497,6 +499,8 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
   const [rcmDoc, setRcmDoc] = useState<
     { kind: "self_invoice"; billId: string } | { kind: "payment_voucher"; paymentId: string } | null
   >(null);
+  /** Changes when a write may have changed which bills need a self-invoice, so that list is read again (POST-B-109). */
+  const [selfInvoiceRound, setSelfInvoiceRound] = useState(0);
   // AS-2 par. 6 — what else the goods cost to get here. Offered on every
   // bill: whether a consignment carried freight is a fact about the bill,
   // not something the browser can read off a status.
@@ -543,6 +547,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       const result = await apiCall(`/api/purchase-bills/${bill.id}/cancel`, "POST", undefined, token, { timeoutMs: HELD_DIALOG_MS });
       if (!result.success) throw new Error(result.error ?? "Failed to cancel purchase bill");
       setMsg({ type: "ok", text: `${bill.bill_no || "Purchase bill"} cancelled — journal and stock reversed` });
+      setSelfInvoiceRound((n) => n + 1);
       load();
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Failed to cancel purchase bill" });
@@ -963,6 +968,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           on the year's aggregate is CORRECT and looks wrong — tds_paise is not
           taxable x rate, because s.200 credits what earlier bills withheld and
           this one carries the balance. */}
+      <SelfInvoicesToIssue clientId={clientId} round={selfInvoiceRound} onOpen={(billId) => setRcmDoc({ kind: "self_invoice", billId })} />
       <StockEffectNotice texts={stockNotes} onDismiss={() => setStockNotes([])} />
       {registerNotes.length > 0 && (
         <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3">
@@ -1187,7 +1193,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           purchaseBillId={"billId" in rcmDoc ? rcmDoc.billId : undefined}
           purchasePaymentId={"paymentId" in rcmDoc ? rcmDoc.paymentId : undefined}
           onClose={() => setRcmDoc(null)}
-          onIssued={load}
+          onIssued={() => { setSelfInvoiceRound((n) => n + 1); void load(); }}
         />
       )}
 

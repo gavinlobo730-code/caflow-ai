@@ -26,7 +26,7 @@ import { formatPaise } from "@/lib/money/format";
 import type {
   BankLineTotals, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
   Gstr1TieOutDocuments, Gstr1TieOutRow, LateFilingBlock, ReturnPeriodWindow,
-  ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
+  PaperMissingRow, PapersBehindTheCredit, ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
 } from "@/lib/data/gst";
 import { formatDate } from "@/lib/dates/format";
 
@@ -459,13 +459,48 @@ export function Gstr3bGstr1TieOut({ tieOut }: { tieOut?: Gstr1TieOutBlock | null
   );
 }
 
+/** Bills of this return whose credit has no paper behind it here (POST-B-109). Which, and why, are the server's; renders nothing where there are none. */
+export function Gstr3bPapersBehindTheCredit({ papers }: { papers?: PapersBehindTheCredit | null }) {
+  const toIssue = arrayOrEmpty<PapersBehindTheCredit["to_issue"][number]>(papers?.to_issue);
+  const undecided = arrayOrEmpty<PapersBehindTheCredit["not_decided"][number]>(papers?.not_decided);
+  const ended = arrayOrEmpty<PapersBehindTheCredit["supplier_not_registered"][number]>(papers?.supplier_not_registered);
+  if (toIssue.length + undecided.length + ended.length === 0) return null;
+  const tax = toIssue.reduce((sum, b) => sum + b.tax_paise, 0);
+  const bill = (b: PaperMissingRow, says: string) => (
+    <li key={b.bill_id} className="border-t border-state-attention-border pt-1.5 text-2xs">
+      <span className="font-mono">{b.bill_no || "—"}</span>
+      {b.supplier ? ` from ${b.supplier}` : ""}, dated {formatDate(b.bill_date)}, tax {formatPaise(b.tax_paise)}: {says}
+    </li>
+  );
+  return (
+    <div role="alert" className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 text-sm space-y-2 text-state-attention">
+      <p className="font-medium">Credit in this return with no paper behind it</p>
+      {toIssue.length > 0 && (
+        <>
+          <p className="text-2xs">
+            {toIssue.length} reverse-charge bill{toIssue.length === 1 ? " has" : "s have"} no self-invoice, with tax of {formatPaise(tax)}. {papers?.rests_on_it} Issue
+            {toIssue.length === 1 ? " it" : " them"} from the client&apos;s Purchases.
+          </p>
+          <ul className="space-y-1.5">{toIssue.map((b) => bill(b, `${b.says}${b.stands_in ? ` ${b.stands_in}` : ""}`))}</ul>
+        </>
+      )}
+      {undecided.map((u) => (
+        <p key={u.vendor_id ?? u.supplier} className="text-2xs">
+          {u.bills} reverse-charge bill{u.bills === 1 ? "" : "s"}, tax {formatPaise(u.tax_paise)}: {u.why}
+        </p>
+      ))}
+      {ended.length > 0 && <ul className="space-y-1.5">{ended.map((b) => bill(b, b.why))}</ul>}
+    </div>
+  );
+}
+
 /** In the order the return is reviewed: WHAT PERIOD it covers, then what it
  *  costs to be late, what the bank lines added, then what is nil because
  *  nobody can see it. The window comes first because every figure below it is
  *  a figure for that window. */
 export function Gstr3bFindings({
   lateFiling, reconciliation, bankLineCaveats, undeclarableRows,
-  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming,
+  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, papersBehindTheCredit,
 }: {
   lateFiling?: LateFilingBlock;
   reconciliation?: GLReconciliation;
@@ -476,6 +511,7 @@ export function Gstr3bFindings({
   registrationCaveat?: string | null;
   gstr1TieOut?: Gstr1TieOutBlock | null;
   reverseChargeTiming?: ReverseChargeTiming | null;
+  papersBehindTheCredit?: PapersBehindTheCredit | null;
 }) {
   return (
     <>
@@ -484,6 +520,7 @@ export function Gstr3bFindings({
                           monthsWithout2b={monthsWithout2b} />
       <Gstr3bGstr1TieOut tieOut={gstr1TieOut} />
       <Gstr3bReverseChargeTiming timing={reverseChargeTiming} />
+      <Gstr3bPapersBehindTheCredit papers={papersBehindTheCredit} />
       <Gstr3bLateFiling lateFiling={lateFiling} />
       <Gstr3bBankLines reconciliation={reconciliation} caveats={bankLineCaveats} />
       <Gstr3bUndeclarableRows rows={undeclarableRows} />

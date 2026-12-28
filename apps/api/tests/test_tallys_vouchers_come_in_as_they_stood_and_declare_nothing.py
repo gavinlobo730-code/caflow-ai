@@ -281,7 +281,7 @@ def test_a_working_that_reads_bills_and_the_cash_view_say_what_they_cannot_tell_
     _run(world, SALE, RECEIPT, PURCHASE)
     assert "1 purchase voucher of FY 2025-26 came from the client's old books" in msme_43bh_service.for_financial_year(world, FIRM, CLIENT, "2025-26")["gaps"][-1]
     assert form_3cd_service._clause_44(world, FIRM, CLIENT, "2025-26")[1].startswith("1 purchase voucher(s) of the year came from the client's old books")
-    assert form_3cd_service._clause_44(world, FIRM, CLIENT, "2024-25")[1].startswith("purchase_bills joined")
+    assert form_3cd_service._clause_44(world, FIRM, CLIENT, "2024-25")[1].startswith("The year's purchase bills")
     note, = report_basis_service.cash_notes("Partnership", False, cov.span(world, FIRM, CLIENT))
     assert note.startswith("The vouchers of 15 Apr 2025 to 01 Jun 2025 came from the client's old books") and "counts on the day it was made" in note
 

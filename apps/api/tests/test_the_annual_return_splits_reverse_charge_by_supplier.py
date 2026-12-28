@@ -123,8 +123,9 @@ def test_the_books_say_who_each_supplier_is_and_the_return_keeps_it():
         {"id": "V5", "firm_id": "F", "client_id": "ANOTHER", "name": "Another client's", "gstin": "27AAPFU0939F1ZV"},
         {"id": "V4", "firm_id": "OTHER", "client_id": "C", "name": "Another firm's", "gstin": "27AAPFU0939F1ZV"}):
         db.seed("vendors", vendor)
-    rows = [{"vendor_id": v, "is_reverse_charge": True} for v in ("V1", "V2", "V3", "V4", "V5")] + [{"vendor_id": "V9", "is_reverse_charge": False}]
-    assert grs._suppliers_registration(db, "F", "C", rows) == {"V1": "unregistered", "V2": "registered", "V3": "unrecorded"}
+    rows = [{"id": f"B{v}", "vendor_id": v, "bill_date": "2026-06-10", "is_reverse_charge": True} for v in ("V1", "V2", "V3", "V4", "V5")]
+    rows.append({"id": "B9", "vendor_id": "V9", "bill_date": "2026-06-10", "is_reverse_charge": False})
+    assert grs._reverse_charge_registrations(db, "F", "C", rows) == {"BV1": "unregistered", "BV2": "registered", "BV3": "unrecorded"}
     working = grs.gstr3b_from_books(FakeDB(), "F", "C", "062026", "27AAPFU0939F1ZV")["working"]
     assert working["reverse_charge_by_supplier"] == {}, "kept with the return, empty where nothing was reverse charged"
 

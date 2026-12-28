@@ -15,12 +15,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
 
 from core.authz import assert_client_access
+from core.ist_clock import ist_today
 from core.permissions import rbac
 from core.query_day import query_day
 from models.common import api_response
 from domain.gst import rcm_documents as rd
 from services import rcm_document_service as svc
-from models.iso_date import OptionalIsoDate
+from services import self_invoice_clock_service
+from models.iso_date import OptionalIsoDate, a_day_that_has_happened
 
 router = APIRouter(prefix="/api/rcm-documents", tags=["rcm_documents"])
 
@@ -40,6 +42,11 @@ class IssueRcmDocumentIn(BaseModel):
     document_no: Optional[str] = None
     document_date: OptionalIsoDate = None
     notes: Optional[str] = None
+
+    @field_validator("document_date")
+    @classmethod
+    def issued_on_a_day_that_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "document_date", "The document cannot be dated after today's date in India.", a_blank_is_no_date=True)
 
     @field_validator("kind")
     @classmethod
@@ -126,6 +133,17 @@ def preview_payment_voucher(
         get_supabase(), firm_id=current_user.get("firm_id"), client_id=client_id,
         payment_id=purchase_payment_id, document_no=document_no,
         document_date=document_date))
+
+
+@router.get("/self-invoices-to-issue")
+def self_invoices_to_issue(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The client's reverse-charge bills with no self-invoice, and the days left of CGST Rule 47A's thirty (POST-B-109). Writes nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"to_issue": [], "not_decided": [], "counts": {}, "as_of": ist_today().isoformat(),
+                                   "rests_on_it": self_invoice_clock_service.RESTS_ON_IT})
+    from core.supabase_client import get_supabase
+    return api_response(True, self_invoice_clock_service.for_client(get_supabase(), current_user.get("firm_id"), client_id))
 
 
 @router.get("")
