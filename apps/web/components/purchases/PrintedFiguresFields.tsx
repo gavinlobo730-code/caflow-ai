@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import type { PrintedFigures, printedBoxes } from "@/lib/purchases/printedFigures";
 
 /**
@@ -32,5 +33,20 @@ export function PrintedFiguresFields({ boxes, locked, open, onOpen, onChange }: 
         ))}
       </div>
     </details>
+  );
+}
+
+/** The figures an AI reading found printed on the document, offered where they are a few paise from the lines and not already the ones in use. */
+export function OfferTheDocumentsFigures({ read, recorded, onUse }: {
+  read: PrintedFigures | null;
+  recorded: PrintedFigures;
+  onUse: (figures: PrintedFigures) => void;
+}) {
+  if (!read || JSON.stringify(read) === JSON.stringify(recorded)) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-3xs text-ps-body">
+      <span>The document&apos;s tax or total is a few paise from what the lines work out to.</span>
+      <Button variant="plain" size="none" onClick={() => onUse(read)} className="text-3xs text-brand hover:underline">Use the figures on the document</Button>
+    </div>
   );
 }

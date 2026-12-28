@@ -25,6 +25,7 @@ from core.ist_clock import ist_fy_label, ist_today
 from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.tds import deposit_due as deposit_due_rules
+from domain.tds import property_from_non_resident
 from domain.tds.section_rates import quarter_dates
 from services import carried_over_voucher_service
 from services.compliance_engine import tds_quarter_of_month
@@ -73,7 +74,16 @@ def old_books_note(db, firm_id: str, client_id: str, window: dict) -> Optional[s
         "It is not in this worksheet, which reads the deductions recorded here: take what was due on it, and whether it was paid, from the old books.")
 
 
-def build_sheet(year: int, mon: int, window: dict, quarter_rows: list, challans: list):
+def entity_type_for(db, firm_id: str, client_id: str, rows: list) -> Optional[str]:
+    """What kind of person the client is, read only where one of the rows could be the payment an individual or a HUF makes with Form 141."""
+    if not any(property_from_non_resident.may_be_one(r.get("nature_of_payment"), r.get("transaction_date"), deposit_due_rules.tax_of(r))
+               for r in rows if deposit_due_rules.residence_of(r) == deposit_due_rules.NON_RESIDENT):
+        return None
+    row = db.table("clients").select("entity_type").eq("firm_id", firm_id).eq("id", client_id).maybe_single().execute()
+    return ((row.data if row else None) or {}).get("entity_type")
+
+
+def build_sheet(year: int, mon: int, window: dict, quarter_rows: list, challans: list, *, entity_type: Optional[str] = None):
     """The worksheet for the month, from the quarter's rows and challans already read, and the register's match behind it.
 
     Returns (worksheet, mapping, rows): the rows are the quarter's rows dated inside the month."""
@@ -84,7 +94,7 @@ def build_sheet(year: int, mon: int, window: dict, quarter_rows: list, challans:
     mapping = deposit_due_rules.mapping_from_register(quarter_rows, challans, fy=window["fy"])
     sheet = deposit_due_rules.build(
         rows, month=f"{year:04d}-{mon:02d}", due_date=window["due"], as_at=ist_today(), deposits=mapping,
-        interest_due_date=window.get("interest_due"),
+        interest_due_date=window.get("interest_due"), entity_type=entity_type,
         interest_note=dates_in_force.charged_from_note("interest", window["due"], window.get("interest_due") or window["due"]),
         deposits_read=(f"{len(counted)} non-salary challan{'' if len(counted) == 1 else 's'} recorded for {label}, "
                        "matched to the quarter's deductions first in first out, section by section."

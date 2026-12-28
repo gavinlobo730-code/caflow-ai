@@ -17,6 +17,7 @@ from datetime import date
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import fy_bounds
 from domain.accounting import opening_documents
+from domain.accounting.for_cash import is_many_sellers
 from domain.currency.lines_in_rupees import amount_in_rupees
 from domain.income_tax import assessee
 from domain.tds import nothing_withheld as rule
@@ -99,11 +100,12 @@ def _one_year(db, firm_id: str, client_id: str, fy: str, as_of: date, vendors: d
         for section, (paise, names) in sums.items():
             if section_rates.parent_of(section, fy) == "194A" and vendor.get("interest_payee_institution") not in (None, "", "none"):
                 continue                      # interest paid to a named institution bears no deduction (`interest_payee`)
-            key = (usable_pan_key(vendor.get("pan")) or str(vendor["id"]), section)
+            many = is_many_sellers(vendor)        # what was bought for cash, each from a seller nobody named: one bill is one of them
+            key = (usable_pan_key(vendor.get("pan")) or str(b["id"] if many else vendor["id"]), section)
             year = people.get(key)
             if year is None:
                 year = people[key] = rule.PayeeYear(payee=str(vendor.get("name") or "A supplier"), vendor_id=str(vendor["id"]), section=section,
-                                                    fy=fy, from_the_record=bool(recorded), threshold_class=vendor.get("interest_threshold_class"))
+                                                    fy=fy, from_the_record=bool(recorded), threshold_class=vendor.get("interest_threshold_class"), one_bill=many)
             months = spread_over(paise, rent_months_of(b.get("bill_date"), b.get("rent_month_from"), b.get("rent_month_count")))
             year.add(paise, months.items(), names)
     if not people:
@@ -123,6 +125,10 @@ def _judged(db, firm_id: str, client_id: str, fy: str, on_date: str, people: dic
     excused = assessee.assessee_kind_for_entity_type(client.get("entity_type"))[0] in ("individual", "huf")
     found = []
     for year in people.values():
+        if year.one_bill:
+            alone = rule.assess(year, payer_may_be_excused=excused)
+            found += [alone] if alone else []
+            continue
         own = year.total_paise
         year.total_paise = own + brought_in.get(year.vendor_id, 0)
         if rule.assess(year, payer_may_be_excused=excused) is None:

@@ -16,6 +16,7 @@ from datetime import date
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from domain.payroll import contribution_rate as R
 from routers import payroll as P
@@ -223,12 +224,19 @@ def test_it_is_recorded_read_ended_and_cleared(world):
 
 @pytest.mark.parametrize("over, words", [
     ({"kind": "bakery"}, "which kind of employer"), ({"first": None}, "Choose the first salary month"), ({"first": "2025-11"}, "from December 2025"),
-    ({"last": "2026-07"}, "cannot be before"), ({"last": "later"}, "leave it blank"),
+    ({"last": "2026-07"}, "cannot be before"),
 ])
 def test_what_does_not_fit_is_refused_in_words(world, over, words):
     with pytest.raises(HTTPException) as refused:
         _record(**over)
     assert refused.value.status_code == 422 and words in refused.value.detail and _settings(world)["pf_reduced_class"] is None
+
+
+def test_a_month_that_is_not_one_is_refused_by_the_request_itself(world):
+    """The month is a type since POST-A-958, so the door is never reached with one."""
+    with pytest.raises(ValidationError, match="written YYYY-MM"):
+        _record(last="later")
+    assert _settings(world)["pf_reduced_class"] is None
 
 
 def test_a_released_month_keeps_the_rate_it_was_worked_at(world):

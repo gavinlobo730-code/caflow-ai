@@ -33,8 +33,8 @@ import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
 import type { ExtractedInvoice, ExtractionSupplierCheck, ExtractionTotalsCheck, NearDuplicate } from "@/lib/purchases/billChecks";
 import { tdsRatePayload } from "@/lib/purchases/tdsRate";
 import { unreadableBoxesSentence } from "@/lib/money/rupeeInput";
-import { PrintedFiguresFields } from "@/components/purchases/PrintedFiguresFields";
-import { NOTHING_PRINTED, printedBoxes, printedOnFile, printedPayload, printedTyped } from "@/lib/purchases/printedFigures";
+import { OfferTheDocumentsFigures, PrintedFiguresFields } from "@/components/purchases/PrintedFiguresFields";
+import { NOTHING_PRINTED, printedBoxes, printedFromReading, printedOnFile, printedPayload, printedTyped } from "@/lib/purchases/printedFigures";
 import { TdsRateFields } from "@/components/purchases/TdsRateFields";
 import { RentMonthsFields } from "@/components/purchases/RentMonthsFields";
 import { formatMoney } from "@/lib/services/formatting";
@@ -1434,6 +1434,7 @@ export function PurchaseBillEditor({
                     </span>
                   </p>
                 )}
+                {!isForeign && !isLocked && <OfferTheDocumentsFigures read={printedFromReading(aiExtracted, { ...totals, total_paise: vendorTotalPaise }, isReverseCharge)} recorded={printed} onUse={(f) => { setPrinted(f); setPrintedOpen(true); }} />}
               </div>
             )}
             {documentUrl && (

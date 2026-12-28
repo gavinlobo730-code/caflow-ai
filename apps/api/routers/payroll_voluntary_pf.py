@@ -13,6 +13,7 @@ from core import db_provider
 from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.payroll import voluntary_pf
+from models.calendar_month import MonthLabel, OptionalMonthLabel
 from models.common import api_response
 from services import personal_data_access, voluntary_pf_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -25,8 +26,8 @@ router = APIRouter(prefix="/api/payroll/voluntary-pf", tags=["payroll"])
 class VoluntaryPfIn(BaseModel):
     client_id: str
     employee_id: str
-    first_month: str
-    last_month: Optional[str] = None
+    first_month: MonthLabel
+    last_month: OptionalMonthLabel = None
     #: Basis points of the wages above the wage ceiling (1,200 is 12%), or a fixed amount a month. One of the two.
     rate_bps: Optional[int] = None
     amount_paise: Optional[int] = None
@@ -35,7 +36,7 @@ class VoluntaryPfIn(BaseModel):
 
 class StopVoluntaryPfIn(BaseModel):
     client_id: str
-    last_month: str
+    last_month: MonthLabel
 
 
 @router.get("")

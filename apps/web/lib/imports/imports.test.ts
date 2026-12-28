@@ -301,6 +301,22 @@ test("purchase bills: rows sharing bill_no group into one multi-line bill", () =
   assert.equal(bills[0].lines[1].gst_rate_percent, 18);
 });
 
+test("purchase bills: the tax and the total printed on the bill are the whole bill's, taken from any one of its rows (POST-A-949)", () => {
+  const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
+  const good = buildPurchaseBills([row({ ...line }), row({ ...line, bill_cgst: "18.01", bill_total: "1,236.00" }), row({ ...line, bill_total: "1236" })], "c1", VENDORS, PURCHASE_SERVICES);
+  assert.deepEqual(good.errors, []);
+  assert.deepEqual(good.bills[0].printed, { cgst_paise: 1801, total_paise: 123600 });
+  assert.equal(good.bills[0].lines.length, 3);
+
+  const none = buildPurchaseBills([row({ ...line })], "c1", VENDORS, PURCHASE_SERVICES);
+  assert.equal(none.bills[0].printed, undefined, "a file without the columns sends none, and the bill is our own working");
+
+  const bad = buildPurchaseBills([row({ ...line, bill_total: "236" }), row({ ...line, bill_total: "336" }), row({ ...line, bill_no: "B-2", bill_igst: "12abc" })], "c1", VENDORS, PURCHASE_SERVICES);
+  assert.match(bad.errors[0], /Row 2: Total on the bill .* given twice for bill "B-1" with two different figures/);
+  assert.match(bad.errors[1], /Row 3: bill_igst "12abc" is not an amount/);
+  assert.deepEqual(bad.bills.map((b) => b.ref), ["B-1"]);
+});
+
 test("purchase bills: unknown vendor and bill_no reused across vendors reported", () => {
   const { bills, errors } = buildPurchaseBills([
     row({ vendor: "Ghost", bill_date: "2026-04-10", product_service: "General Purchase", description: "X", quantity: "1", rate: "10", gst_rate: "5" }),

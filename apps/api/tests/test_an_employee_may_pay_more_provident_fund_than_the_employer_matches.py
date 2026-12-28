@@ -14,6 +14,7 @@ import re
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from domain.payroll import handoff, voluntary_pf as V
 from domain.payroll.ecr import build_ecr
@@ -280,13 +281,20 @@ def test_a_choice_is_recorded_read_stopped_and_removed_and_each_is_logged(world)
 
 @pytest.mark.parametrize("over,words", [
     ({"rate_bps": 1000}, "12% or more"), ({"rate_bps": None}, "Give either"), ({"amount_paise": 100_00}, "Give either"),
-    ({"rate_bps": None, "amount_paise": 100_50}, "whole rupees"), ({"first_month": "2026-06"}, "from July 2026"), ({"first_month": "26-11"}, "YYYY-MM"),
+    ({"rate_bps": None, "amount_paise": 100_50}, "whole rupees"), ({"first_month": "2026-06"}, "from July 2026"),
     ({"last_month": "2026-10"}, "cannot be before"),
 ])
 def test_what_the_scheme_does_not_allow_is_refused_in_words(world, over, words):
     with pytest.raises(HTTPException) as refused:
         _record(**over)
     assert refused.value.status_code == 422 and words in refused.value.detail
+    assert world.rows("payroll_voluntary_pf") == []
+
+
+def test_a_month_that_is_not_one_is_refused_by_the_request_itself(world):
+    """The month is a type since POST-A-958, so the door is never reached with one."""
+    with pytest.raises(ValidationError, match="written YYYY-MM"):
+        _record(first_month="26-11")
     assert world.rows("payroll_voluntary_pf") == []
 
 

@@ -39,6 +39,19 @@ export function printedBoxes(printed: PrintedFigures, of: { isInterstate: boolea
   return [...tax, ["total", "Total on the bill"] as [keyof PrintedFigures, string]].map(([key, label]) => ({ key, label, value: printed[key] }));
 }
 
+/** What an AI reading of the bill would put in the boxes: each figure it read that is a few paise from ours, or null where there is nothing to offer.
+ *
+ *  Offered only when EVERY figure read is within a rupee of ours. A rupee or more is not rounding: it is a misread digit or a wrong line, which the
+ *  sentences beside the reading already say, and the server would refuse it. */
+export function printedFromReading(reading: Record<string, unknown> | null, ours: { cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number },
+  isReverseCharge: boolean): PrintedFigures | null {
+  if (!reading) return null;
+  const keys = (["cgst", "sgst", "igst", "total"] as const).filter((k) => k === "total" || !isReverseCharge);
+  const gaps = keys.map((k) => [k, Number(reading[`${k}_paise`] ?? 0), ours[`${k}_paise`]] as const).filter(([, read, mine]) => read > 0 && read !== mine);
+  if (gaps.length === 0 || gaps.some(([, read, mine]) => Math.abs(read - mine) >= 100)) return null;
+  return { ...NOTHING_PRINTED, ...Object.fromEntries(gaps.map(([k, read]) => [k, rupeeInputFromPaise(read)])) };
+}
+
 /** The boxes as the reader of unread text takes them. */
 export function printedTyped(boxes: ReturnType<typeof printedBoxes>): TypedBox[] {
   return boxes.map((b) => [`${b.label} on the supplier's bill`, b.value] as TypedBox);

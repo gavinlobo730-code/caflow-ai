@@ -26,6 +26,7 @@ from pydantic import ValidationError
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from core.exceptions import document_failure_detail, validation_sentence
+from domain.accounting.for_cash import CASH_PURCHASES, CASH_SALES, is_many_sellers
 from domain.gst.gstin import problem_with
 from domain.spreadsheet_cells import fold_name
 from domain.tally.documents import PURCHASE, SALES
@@ -34,7 +35,7 @@ from services.audit_service import log_event
 from services.opening_document_service import give_way
 from services.tally_ledgers_service import chart
 from services.tally_openings_service import Outcome
-from services.tally_till_service import CASH_SALES, Till, not_yet_received
+from services.tally_till_service import Till, not_yet_settled
 from services.tally_vouchers_service import Days, documents_here, entries_here
 
 _logger = logging.getLogger("caflow.tally.documents")
@@ -60,6 +61,17 @@ class Doors:
 
 class _Left(Exception):
     """Why one voucher is not recorded, as a sentence for the CA."""
+
+
+def _why_the_seller_is_needed(data: dict) -> Optional[str]:
+    """What is on this purchase that only its own seller's record can carry, or None: the credit for tax needs their GSTIN (s.16(2)(aa)), tax withheld needs
+    their PAN, and tax the client owes itself is on a document that names them (s.31(3)(f) and (g))."""
+    printed = data.get("printed") or {}
+    if data.get("party_gstin") or any(ln["gst_rate_percent"] for ln in data["lines"]) or any(printed.get(f"{t}_paise") for t in ("cgst", "sgst", "igst", "cess")):
+        return "with GST on it, and the credit needs the seller's own GSTIN"
+    if data["fields"].get("is_reverse_charge"):
+        return "with GST the client pays itself, and the invoice for that names the seller"
+    return "with tax withheld from it, and that is deposited under the seller's own PAN" if printed.get("tds_paise") else None
 
 
 class _Documents:
@@ -195,11 +207,32 @@ class _Documents:
             **self.asked, "customer": customer, "client_rec": self.client, "existing_invoice_nos": self.numbers,
             "income_ledgers": self.asked.setdefault("income_ledgers", {})})
 
+    def _seller(self, data: dict) -> dict:
+        """The supplier of a purchase: its party, or the one supplier every purchase for cash with no tax on it is recorded under."""
+        ledger = None if self.parties[PURCHASE].get(fold_name(data["party"])) else self.till.ledger(data["party"])
+        if ledger is None:
+            return self._party(data, PURCHASE)
+        needs = _why_the_seller_is_needed(data)
+        if needs:
+            raise _Left(f"It was bought for cash {needs}. Add the seller as a supplier and record it here by hand.")
+        refusal = self.till.why_not(ledger, bought=True)
+        if refusal:
+            raise _Left(refusal)
+        found = self.parties[PURCHASE].get(fold_name(CASH_PURCHASES)) or []
+        if not found:
+            found = self.parties[PURCHASE][fold_name(CASH_PURCHASES)] = [self.till.supplier()]
+        if len(found) > 1 or not is_many_sellers(found[0]):
+            raise _Left(f"It was bought for cash, and {CASH_PURCHASES} is the name of {'more than one supplier' if len(found) > 1 else 'one seller with a PAN or a GSTIN'} "
+                        f"here. Give them another name, then import this again.")
+        return found[0]
+
     def _purchase(self, data: dict) -> dict:
         self._discounts(data)
         lines = [{**self._line(ln), "is_service": bool(ln["is_service"]), "printed_value_paise": ln["printed_value_paise"], "untaxed_kind": ln["untaxed_kind"],
                   "expense_account_id": self._account(ln, ("Expense", "Asset"), "an expense or an asset")} for ln in data["lines"]]
-        vendor = self._party(data, PURCHASE)
+        vendor, number = self._seller(data), data["fields"].get("bill_no")
+        if number and is_many_sellers(vendor):     # two sellers may have used one number, and the books take a supplier's number once
+            data = {**data, "fields": {**data["fields"], "bill_no": None, "notes": " ".join(p for p in (f"The seller's bill is {number}.", data["fields"].get("notes")) if p)}}
         asked = PurchaseBillIn(client_id=self.client_id, vendor_id=vendor["id"], lines=lines, **data["fields"]).model_dump()
         return self.doors._create_purchase_bill_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
             **self.asked, "vendor": vendor, "client_gstin": self.client.get("gstin"), "client_state_code": self.client.get("state_code"),
@@ -265,8 +298,8 @@ def not_in_the_books(db: Any, firm_id: str, client_id: str, sales: list[dict], p
     run = _Documents(db, firm_id, client_id, {})
     here = {"customer": set(run.parties[SALES]), "supplier": set(run.parties[PURCHASE]), "stock item": set(run.catalogue)}
     comes = {"customer": "customers", "supplier": "vendors", "stock item": "stock_items"}
-    ledgers = {fold_name(n) for n in coming.get("ledgers", [])}         # one of these on a sale is a sale for cash, once its ledger is in
-    used = {"customer": {d["party"] for d in sales if not run.till.ledger(d["party"]) and fold_name(d["party"]) not in ledgers}, "supplier": {d["party"] for d in purchases},
+    ledgers = {fold_name(n) for n in coming.get("ledgers", [])}         # one of these in place of a party is a sale or a purchase for cash, once it is in
+    used = {word: {d["party"] for d in those if not run.till.ledger(d["party"]) and fold_name(d["party"]) not in ledgers} for word, those in (("customer", sales), ("supplier", purchases))} | {
             "stock item": {ln["item"] for d in sales + purchases for ln in d["lines"] if ln["item"]}}
     missing = {word: sorted(n for n in names if fold_name(n) not in here[word] | {fold_name(c) for c in coming.get(comes[word], [])})
                for word, names in used.items()}
@@ -292,9 +325,9 @@ def _states(db: Any, firm_id: str, client_id: str, items: Iterable[dict]) -> dic
 
 
 def drafts(db: Any, *, firm_id: str, client_id: str, items: list[dict]) -> list[dict]:
-    """The job's documents that are still drafts, in the order they go in the books, and any sale for cash that is there with its money not recorded."""
+    """The job's documents that are still drafts, in the order they go in the books, and any for cash that is there with its money not recorded."""
     states = _states(db, firm_id, client_id, items)
-    paid_there = {str(item["id"]): invoice for item, invoice, _ledger in not_yet_received(db, firm_id, client_id, items)}
+    paid_there = {str(item["id"]): invoice for item, invoice, _ledger in not_yet_settled(db, firm_id, client_id, items)}
     waiting = [{**i, "in_the_books": s.get("status") != "draft", "on": s.get("invoice_date") or s.get("bill_date")} for i in items
                if (s := states.get(str(i.get("created_record_id")))) and (s.get("status") == "draft" or str(i["id"]) in paid_there)]
     return sorted(waiting, key=lambda i: (i["on"], i["item_type"] != "purchase_bill", str(i["tally_id"])))
@@ -310,7 +343,7 @@ def put_in_the_books(waiting: list[dict], *, actor: dict, doors: Doors, until: f
         if time.monotonic() > until:
             left = len(waiting) - at
             break
-        if item.get("in_the_books"):            # a sale for cash whose money a run before this did not reach
+        if item.get("in_the_books"):            # one for cash whose money a run before this did not reach
             continue
         try:
             (doors.issue_invoice if item["item_type"] == "sales_invoice" else doors.receive_purchase_bill)(str(item["created_record_id"]), actor)

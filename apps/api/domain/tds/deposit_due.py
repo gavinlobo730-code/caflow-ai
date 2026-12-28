@@ -80,7 +80,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
-from domain.tds import challan_mapping
+from domain.tds import challan_mapping, property_from_non_resident
 from domain.tds import interest as tds_interest
 from domain.tds.provisions import both, provision
 
@@ -95,7 +95,11 @@ GAP_CHALLAN_BEFORE_DEDUCTION = "challan_before_deduction"
 #: liability or a deduction payroll does not know about.
 GAP_SALARY_ROW_IN_THIS_REGISTER = "salary_row_in_this_register"
 
+#: A payment that may have been for a non-resident's land or building, which an individual or HUF pays with Form 141 and not in the monthly challan.
+GAP_MAY_BE_FORM_141 = "may_be_form_141"
+
 GAP_MESSAGES: dict[str, str] = {
+    GAP_MAY_BE_FORM_141: property_from_non_resident.ON_THE_WORKSHEET,
     GAP_CHALLAN_BEFORE_DEDUCTION:
         "A challan was matched to a deduction made AFTER the challan's date. Tax cannot have been paid over before it was "
         "deducted, so that challan is not counted as paying it and the tax is shown as still outstanding. Check the "
@@ -335,7 +339,7 @@ def mapping_from_register(rows, challans, *, fy: str) -> "challan_mapping.Mappin
 
 def build(rows, *, month: str, due_date: date, as_at: date,
           deposits: "Optional[challan_mapping.Mapping]" = None, deposits_read: str = "",
-          interest_due_date: Optional[date] = None, interest_note: Optional[str] = None) -> Worksheet:
+          interest_due_date: Optional[date] = None, interest_note: Optional[str] = None, entity_type: Optional[str] = None) -> Worksheet:
     """One month of `tds_deductions` rows → the challan-281 worksheet.
 
     `rows` are already filtered to the month and the client; this function
@@ -351,12 +355,14 @@ def build(rows, *, month: str, due_date: date, as_at: date,
 
     `interest_due_date` is the date §201(1A)(ii) judges a deposit late by, where it is not `due_date`: a recorded extension moves
     the date shown, and moves the interest's only where its notification says so (POST-A-624). `interest_note` says so.
+    `entity_type` is the client's: an individual or HUF's payment for a non-resident's property is Form 141's, not this worksheet's.
     """
     interest_due = interest_due_date or due_date
     by_section: dict[str, dict] = {}
     gaps: dict[str, list[str]] = {}
     grouped: dict[tuple[str, str], dict[str, list[int]]] = {}
     unplaced_paise, unplaced_payees = 0, set()
+    payer_may_owe_form_141 = property_from_non_resident.is_payer(entity_type)
 
     for row in rows:
         section = str(row.get("section") or "").strip() or "(no section)"
@@ -376,6 +382,10 @@ def build(rows, *, month: str, due_date: date, as_at: date,
         if is_salary(section):
             gaps.setdefault(GAP_SALARY_ROW_IN_THIS_REGISTER, []).append(
                 str(row.get("deductee_name") or row.get("id") or ""))
+
+        if payer_may_owe_form_141 and residence_of(row) == NON_RESIDENT and property_from_non_resident.may_be_one(
+                row.get("nature_of_payment"), deducted_on, tax):
+            gaps.setdefault(GAP_MAY_BE_FORM_141, []).append(str(row.get("deductee_name") or row.get("id") or ""))
 
         line = by_section.setdefault(section, {
             "deductee_count": 0, "taxable_paise": 0, "tax_paise": 0,

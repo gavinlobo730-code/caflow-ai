@@ -19,6 +19,7 @@ import re
 import logging
 
 from domain.day_text import day_text
+from models.calendar_month import MonthLabel, OptionalMonthLabel
 from models.common import api_response
 from models.clearable import patch_dict, removed_identifier_problem
 from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLOYEE_KEPT_FACTS, EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn,
@@ -3867,7 +3868,7 @@ def get_run_summaries(
 @router.get("/slips")
 def get_slips(
     run_id: Optional[str] = Query(None),
-    month: Optional[str] = Query(None, description="YYYY-MM"),
+    month: Annotated[OptionalMonthLabel, Query(description="YYYY-MM")] = None,
     employee_id: Optional[str] = Query(None),
     financial_year: OptionalFYLabel = None,
     client_id: Optional[str] = Query(None),
@@ -5070,8 +5071,8 @@ def _reverse_a_claimed_run(db, firm_id: str, run_id: str, run: dict, claim: str,
 
 @router.get("/reports/salary-register")
 def salary_register(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     assert_client_access(current_user, client_id)
@@ -5092,8 +5093,8 @@ def salary_register(
 
 @router.get("/reports/salary-register.csv")
 def salary_register_csv(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """The salary register as a file.
@@ -5141,8 +5142,8 @@ def salary_register_csv(
 
 @router.get("/reports/month-on-month")
 def payroll_month_on_month(
-    client_id: str = Query(...),
-    month: str = Query(..., description="YYYY-MM — the month being looked at"),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query(description="YYYY-MM — the month being looked at")],
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
     """Why is this month's payroll bigger than last month's, and by whom (PAY-27).
@@ -5195,8 +5196,8 @@ def payroll_month_on_month(
 
 @router.get("/reports/department-cost")
 def payroll_department_cost(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
     """What each department cost this month (PAY-27).
@@ -5229,8 +5230,8 @@ def payroll_department_cost(
 
 @router.get("/reports/bank-advice")
 def payroll_bank_advice(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
     """Who this run pays, how much, and who it cannot pay (PAY-27).
@@ -5268,8 +5269,8 @@ def payroll_bank_advice(
 
 @router.get("/reports/bank-advice.csv")
 def payroll_bank_advice_csv(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
     """The payment advice as a file the CA uploads to their own bank.
@@ -5607,8 +5608,8 @@ def _one_time_for(db, firm_id: str, client_id: str, month: str) -> dict:
 
 @router.get("/attendance")
 def get_attendance(
-    client_id: str = Query(...),
-    month: str = Query(..., description='Payroll month, e.g. "2026-08"'),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query(description='Payroll month, e.g. "2026-08"')],
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """This client's roster for the month, each employee entered or NOT ENTERED.
@@ -5693,7 +5694,7 @@ def _firm_employees(db, firm_id: str) -> list[dict]:
 
 @router.get("/attendance-board")
 def attendance_board(
-    month: str = Query(..., description='Payroll month, e.g. "2026-08"'),
+    month: Annotated[MonthLabel, Query(description='Payroll month, e.g. "2026-08"')],
     # `Annotated` with a real default, so a direct call (a test, another handler) gets None and not the `Query` object.
     client_id: Annotated[Optional[str], Query(description="The client the screen was opened for, whose roster is included even when it is the firm's own practice")] = None,
     current_user: dict = Depends(rbac("payroll", "read")),
@@ -6396,7 +6397,7 @@ def delete_other_employer_salary(
 @router.get("/one-time-earnings")
 def get_one_time_earnings(
     client_id: str,
-    month: str,
+    month: MonthLabel,
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """This client-month's one-time earnings, and what the statute says of each.
@@ -6573,7 +6574,7 @@ def put_one_time_earnings(
 def one_time_earning_defaults(
     kind: str,
     payment_interval_months: Optional[int] = None,
-    month: Optional[str] = None,
+    month: OptionalMonthLabel = None,
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """What the three Acts say about this kind of payment, with the reasoning.
@@ -6655,8 +6656,7 @@ def payroll_wage_definition(
 
 @router.get("/client-states")
 def payroll_client_states(
-    month: Optional[str] = Query(None, description='Payroll month, e.g. "2026-08". '
-                                                   'Defaults to the current IST month.'),
+    month: Annotated[OptionalMonthLabel, Query(description='Payroll month, e.g. "2026-08". Defaults to the current IST month.')] = None,
     *,
     client_id: Annotated[Optional[str], Query(description="The client whose Payroll page is asking, whose line is included even when it is the firm's own practice")] = None,
     current_user: dict = Depends(rbac("payroll", "read"))
@@ -7484,7 +7484,7 @@ class RemittanceIn(BaseModel):
     is typed on the portal, never in the software that prepared the return.
     """
     scheme: str
-    wage_month: str
+    wage_month: MonthLabel
     state: Optional[str] = None
     status: str = remittances.SUBMITTED
     submitted_on: Optional[str] = None
@@ -7509,7 +7509,7 @@ class RemittancePaymentIn(BaseModel):
 @router.get("/clients/{client_id}/remittances")
 def list_remittances(
     client_id: str,
-    wage_month: Optional[str] = None,
+    wage_month: OptionalMonthLabel = None,
     current_user: dict = Depends(rbac("payroll", "read")),
 ):
     """Every ESI, professional-tax and provident fund payment recorded for a client.
@@ -7805,7 +7805,7 @@ def _declared_kinds() -> list[dict]:
 
 class DeclaredMonthIn(BaseModel):
     """A wage month that was not run here, as the CA states it."""
-    wage_month: str
+    wage_month: MonthLabel
     kind: str
     #: Whether its return is filed and approved, or, for a month with no employees, its charge is paid.
     done: bool
@@ -8639,8 +8639,8 @@ def form_24q_annexure_ii_csv(
 
 @router.get("/reports/statutory-summary")
 def statutory_summary(
-    client_id: str = Query(...),
-    month: str = Query(...),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query()],
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     assert_client_access(current_user, client_id)
@@ -9345,8 +9345,8 @@ def _other_employer_in_projection(slip: dict, reported: tuple, employee_id: str,
 
 @router.get("/statutory-position")
 def statutory_position(
-    client_id: str = Query(...),
-    month: str = Query(..., description='"YYYY-MM"'),
+    client_id: Annotated[str, Query()],
+    month: Annotated[MonthLabel, Query(description='"YYYY-MM"')],
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """PF, ESI and gratuity for every employee of a client, as at a month.

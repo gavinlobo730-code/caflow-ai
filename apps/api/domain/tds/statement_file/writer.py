@@ -417,7 +417,7 @@ def build(statement: dict, *, deductor: Party, person: Party, filing: Filing, en
     out.text = "".join("^".join(line) + "\r\n" for line in lines)
     out.filename = f"{statement['form']}{statement['quarter']}.txt"
     out.challans, out.rows = len(used), len(rows)
-    out.notes = _notes(layout, deductees, unused, salary=salary, foreign=foreign) + (non_resident.notes(layout, deductees, left_out) if foreign else [])
+    out.notes = _notes(layout, deductees, unused, salary=salary, foreign=foreign) + (non_resident.notes(layout, deductees, left_out, entity_type) if foreign else [])
     return out
 
 
