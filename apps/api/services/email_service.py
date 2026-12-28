@@ -543,6 +543,13 @@ def send_document_request_chase(
     return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
 
 
+def send_workflow_mail(to: str, contact_name: str, firm_name: str, subject: str, message: str, *, sender_name: Optional[str] = None,
+                       reply_to: Optional[str] = None) -> bool:
+    """A step of a firm's own workflow writing to its client (POST-A-204). THE PRACTICE IS THE SENDER; its words are plain text (escaped, line breaks kept)."""
+    html = (f"<p>Dear {_esc(contact_name or 'Client')},</p><p>{_esc(message).replace(chr(10), '<br>')}</p><p>{_esc(firm_name)}</p>")
+    return _send(to, _oneline(subject), html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_payslip_ready(to: str, employee_name: Optional[str], employer_name: str, month_label: str, login_url: str, *,
                        sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> bool:
     """Tell an employee their payslip is on the employee portal (POST-B-158).

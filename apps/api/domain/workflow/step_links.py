@@ -24,13 +24,14 @@ THE RULE. The server decides the ids, then the links:
      the list is a straight line and each step is linked to the next, in order.
      The last has no link, which is how a flow ends.
 
-A TEMPLATE WITH A BRANCH IS NOT CHAINED. A branch chooses between two steps, and
-which two is a decision the list order cannot express: linking "the step after
-the branch" would invent a path the author never drew. Such a template is stored
-with the links it was given (none, through the API) until the API can name a
-step before it exists. That is the next piece of work on this feature, and it is
-better to store a branch that ends the flow than one that quietly goes where
-nobody said.
+A CHECK IS A STEP OF THAT LINE (POST-A-204). It goes to the step after it where it is
+true, and where it is not to the later step its `otherwise` names by its place in the
+list, or to the end. The list order can say that, so a list with checks is linked too.
+
+A TEMPLATE WITH A BRANCH OF THE OLD KIND IS NOT CHAINED. It chooses between two steps the
+list order cannot name: linking "the step after the branch" would invent a path the
+author never drew. Such a template keeps the links it was given (none, through the API).
+A save through the API now refuses one (`domain/workflow/vocabulary.py`).
 
 Nothing here reads a database; the repository calls `prepare` once per save and
 makes ONE insert of what it returns, so a template's steps are stored together
@@ -87,8 +88,14 @@ def prepare(steps: Iterable[dict], new_id: Callable[[], str] = _new_id) -> list[
                 row[field] = None
 
     wired = any(row[field] for row in rows for field in LINK_FIELDS)
-    branching = any(row["step_type"] in BRANCHING_TYPES for row in rows)
+    branching = any(row["step_type"] in BRANCHING_TYPES and not row["config"].get("check") for row in rows)
     if not wired and not branching:
-        for here, after in zip(rows, rows[1:], strict=False):
-            here["next_step_id"] = after["id"]
+        for position, here in enumerate(rows):
+            after = rows[position + 1]["id"] if position + 1 < len(rows) else None
+            if here["step_type"] not in BRANCHING_TYPES:
+                here["next_step_id"] = after
+                continue
+            otherwise = here["config"].get("otherwise")
+            here["true_branch_step_id"] = after
+            here["false_branch_step_id"] = rows[otherwise]["id"] if isinstance(otherwise, int) and position < otherwise < len(rows) else None
     return rows

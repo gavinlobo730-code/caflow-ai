@@ -425,7 +425,7 @@ def test_a_heartbeat_that_loses_the_claim_says_so_and_stops(caplog):
 # ── the workflow tick claims each occurrence ─────────────────────────────────────
 
 class _Repo:
-    """Just the three calls `run_due_schedules` makes of the workflow repository."""
+    """Just the calls `run_due_schedules`, and the firing of a schedule under it, make of the workflow repository."""
 
     def __init__(self, schedules):
         self.schedules = schedules
@@ -433,6 +433,12 @@ class _Repo:
 
     def list_schedules_due(self, now_iso):
         return list(self.schedules)
+
+    def get_template(self, firm_id, template_id):
+        return {"id": template_id, "firm_id": firm_id, "is_active": True, "trigger_config": {}}
+
+    def list_waiting_delays(self):
+        return []
 
     def update_schedule_run(self, schedule_id, status, next_run, firm_id=None):
         self.updates.append((schedule_id, status))
@@ -448,6 +454,7 @@ class _Engine:
         time.sleep(self.gate)
         if self.fail:
             raise RuntimeError("engine said no")
+        return [{"id": "run"}]
 
 
 @pytest.fixture
@@ -458,7 +465,9 @@ def tick(monkeypatch, mock_sched):
     repo, engine = _Repo(schedules), _Engine()
     import repositories.workflow_repository as wr
     import domain.workflow_engine_v2 as eng
+    import services.workflow_schedule_service as schedules_service
     monkeypatch.setattr(wr, "workflow_repo", repo)
+    monkeypatch.setattr(schedules_service, "workflow_repo", repo)
     monkeypatch.setattr(eng, "workflow_engine", engine)
     return repo, engine
 

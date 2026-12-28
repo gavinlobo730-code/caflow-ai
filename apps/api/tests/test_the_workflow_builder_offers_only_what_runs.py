@@ -2,8 +2,7 @@
 
 THE RULE. A workflow the screen lets a Partner save must do what its steps say. So the triggers the builder offers are the ones
 something fires (derived here from every `fire_trigger` call in the code, plus a person pressing Run), and the step kinds are
-the four the engine carries out. A trigger that gains a firing site must be added to the list or named as fired-but-not-offered
-with a reason; one that loses its firing site fails here.
+ones the engine carries out. A trigger that gains a firing site must be added to the list, and one that loses its firing site fails here.
 
 THE STARTERS were six definitions only the mock data read. They install paused (nothing starts that a firm did not switch on),
 once per firm however often the button is pressed, each step a task with its own words; five start from the deadline of their
@@ -14,7 +13,6 @@ from __future__ import annotations
 
 import ast
 import pathlib
-import typing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -50,20 +48,22 @@ def _fired_trigger_names() -> set[str]:
 def test_the_builder_offers_exactly_the_triggers_something_fires():
     fired = _fired_trigger_names()
     assert fired, "no fire_trigger call was found: the scan is blind"
-    offered_by_an_event = set(starters.LIVE_TRIGGERS) - {"manual"}
-    assert offered_by_an_event | set(starters.FIRED_BUT_NOT_OFFERED) == fired, (
-        "a trigger with a firing site must be offered by the builder or named in FIRED_BUT_NOT_OFFERED with a reason, "
-        "and one the builder offers must have a firing site")
-    assert not offered_by_an_event & set(starters.FIRED_BUT_NOT_OFFERED)
-    assert all(reason.strip() for reason in starters.FIRED_BUT_NOT_OFFERED.values())
+    assert set(starters.LIVE_TRIGGERS) - {"manual"} == fired, (
+        "a trigger with a firing site is offered by the builder, and one the builder offers has a firing site")
 
 
-def test_every_trigger_the_builder_offers_can_be_saved():
-    from models.workflow import TriggerType
-    assert set(starters.LIVE_TRIGGERS) <= set(typing.get_args(TriggerType))
+def test_every_trigger_the_builder_offers_can_be_saved_and_no_other_can():
+    from domain.workflow import vocabulary
+    for trigger in starters.LIVE_TRIGGERS:
+        days = {"every": "month", "day": 5, "hour": 9, "clients": "all"} if trigger == "scheduled" else {}
+        assert vocabulary.problem_with(trigger, days, []) is None
+    assert "never run" in vocabulary.problem_with("gst_due", {}, [])
 
 
 def test_every_step_kind_the_builder_offers_is_one_the_engine_carries_out():
+    """Two are the engine's own methods, the ones that reach the client are registered by the service that carries them out, and the rest are step types."""
+    from domain.workflow import outside, vocabulary
+    from services import workflow_actions  # noqa: F401
     src = (API / "domain" / "workflow_engine_v2.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     compared: set[str] = set()
@@ -72,9 +72,10 @@ def test_every_step_kind_the_builder_offers_is_one_the_engine_carries_out():
             for comp in node.comparators:
                 if isinstance(comp, ast.Constant) and isinstance(comp.value, str):
                     compared.add(comp.value)
-    for key, _label in starters.STEP_KINDS:
-        assert key in compared, f"the builder offers {key!r} and the engine has no branch that carries it out"
-    assert {"condition", "branch"} & {k for k, _ in starters.STEP_KINDS} == set()
+    own = set(vocabulary.ACTIONS) & compared
+    assert own | set(outside.ACTIONS) == set(vocabulary.ACTIONS) and not own & set(outside.ACTIONS)
+    assert {k for k, _ in starters.STEP_KINDS} - set(vocabulary.ACTIONS) == {"approval", "delay", "check"} and {"approval", "delay"} <= compared
+    assert set(outside.CHECKS) == set(vocabulary.CHECKS)
 
 
 def test_there_are_six_starters_each_paused_and_each_deadline_one_names_a_return_the_calendar_holds():
@@ -152,7 +153,7 @@ def _options(client) -> dict:
     return r.json()["data"]
 
 
-def test_the_options_are_the_live_triggers_the_four_steps_and_the_six_starters(client):
+def test_the_options_are_the_live_triggers_the_steps_and_the_six_starters(client):
     data = _options(client)
     assert [t["key"] for t in data["triggers"]] == list(starters.LIVE_TRIGGERS)
     assert [k["key"] for k in data["step_kinds"]] == [k for k, _ in starters.STEP_KINDS]

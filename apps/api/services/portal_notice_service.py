@@ -84,7 +84,8 @@ def _active_contacts(firm_id: str, client_id: str) -> list[dict]:
     return out
 
 
-def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, sender) -> dict:
+def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, sender,
+                     still: str = " The request is saved and visible on the client's portal.") -> dict:
     """Mail every active contact; return what happened, for the CA to be told.
 
     `sender(contact, practice_name, reply_to)` returns whether the provider took
@@ -98,8 +99,7 @@ def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, se
         # is the fact that does not change when a contact is invited, and the
         # sentence below would send the CA to invite one for nothing.
         return {"contacts": len(contacts), "emailed": 0,
-                "reason": "Email notices are switched off for this deployment, so nobody was "
-                          "emailed. The request is saved and visible on the client's portal."}
+                "reason": f"Email notices are switched off for this deployment, so nobody was emailed.{still}"}
     if not contacts:
         return {"contacts": 0, "emailed": 0,
                 "reason": "The client has no active portal contact, so nobody was emailed. "
@@ -116,8 +116,7 @@ def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, se
             emailed += 1
     reason = None
     if emailed == 0:
-        reason = ("The email could not be delivered right now. The request is saved and "
-                  "visible on the client's portal.")
+        reason = f"The email could not be delivered right now.{still}"
     return {"contacts": len(contacts), "emailed": emailed, "reason": reason}
 
 
@@ -136,6 +135,19 @@ def document_requested(firm_id: str, client_id: str, request: dict) -> dict:
     except Exception:                                           # noqa: BLE001
         _logger.warning("caflow.portal_notice: document-request notice failed", exc_info=True)
         return {"contacts": 0, "emailed": 0, "reason": "The client could not be notified right now."}
+
+
+def workflow_mail(firm_id: str, client_id: str, run_id: str, subject: str, message: str) -> dict:
+    """The firm's own words to the client's portal contacts, sent by a step of a workflow the firm switched on (POST-A-204). The subject is part of what
+    the mail is about, so two e-mail steps of one run on one day are two mails and the same step twice is one."""
+    try:
+        def send(contact, firm_name, practice_name, practice_email) -> bool:
+            return email_service.send_workflow_mail(contact["email"], contact.get("name") or "", firm_name, subject, message,
+                                                    sender_name=practice_name, reply_to=practice_email)
+        return _notify_contacts(firm_id, client_id, "workflow_client_mail", Ref("workflow_run", run_id, subject), send, still="")
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: workflow mail failed", exc_info=True)
+        return {"contacts": 0, "emailed": 0, "reason": "The client could not be mailed right now."}
 
 
 def document_request_chased(firm_id: str, client_id: str, request: dict, firm_message: Optional[str]) -> dict:

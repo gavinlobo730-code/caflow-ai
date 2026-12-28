@@ -150,22 +150,14 @@ def test_trigger_creates_real_task(client):
     assert any(i["status"] == "completed" for i in instances)
 
 
-def test_unimplemented_action_logs_skipped_not_success(client):
-    tpl = _make_template(client, name="Email template", steps=[{
-        "step_order": 1,
-        "step_type": "action",
-        "name": "Send email",
-        "config": {"action_type": "send_email", "params": {"to": "a@b.example"}},
-    }])
-    r = client.post(f"/api/workflows/templates/{tpl['id']}/trigger", json={
-        "client_id": "c-001", "trigger_data": {},
+def test_a_workflow_with_a_step_nothing_carries_out_is_not_saved(client):
+    """It used to be saved, run and logged as skipped (POST-A-204)."""
+    r = client.post("/api/workflows/templates", json={
+        "name": "Email template", "category": "general", "trigger_type": "manual", "steps": [{
+            "step_order": 1, "step_type": "action", "name": "Send email",
+            "config": {"action_type": "send_email", "params": {"to": "a@b.example"}}}],
     }, headers=_HEADERS)
-    assert r.status_code == 200, r.text
-
-    from repositories.workflow_repository import MOCK_ACTION_LOGS
-    email_logs = [l for l in MOCK_ACTION_LOGS if l.get("step_name") == "Send email"]
-    assert email_logs, "action must be logged"
-    assert email_logs[-1]["status"] == "skipped", email_logs[-1]
+    assert r.status_code == 422 and "not carried out (send_email)" in r.text
 
 
 # ── F12: the four previously-broken write paths ───────────────────────────────

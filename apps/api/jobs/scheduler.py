@@ -1265,6 +1265,7 @@ def run_due_schedules() -> None:
 
     from repositories.workflow_repository import workflow_repo as repo
     from domain.workflow_engine_v2 import workflow_engine as engine
+    from services import workflow_schedule_service
 
     # Runs waiting out a delay step whose moment has passed go on first (POST-A-204). Each is claimed before it is resumed, so a
     # second instance of this tick skips it; a failure here is logged and the schedules below still fire.
@@ -1327,19 +1328,13 @@ def run_due_schedules() -> None:
             # schedule was due, and fired ZERO instances for a schedule
             # pointing at a template with any other trigger_type, while
             # still recording that run as a success).
-            engine.fire_trigger(
-                firm_id=firm_id,
-                trigger_type="scheduled",
-                trigger_data={
-                    "schedule_id": schedule_id,
-                    "schedule_name": schedule.get("name"),
-                    "fired_at": now_iso,
-                },
-                client_id=None,
-                template_id=schedule.get("template_id"),
-            )
+            #
+            # Once for each of the clients the workflow names (POST-A-204); the run is keyed on
+            # the time it was DUE, so an occurrence taken over by another holder starts the
+            # clients the first one did not reach and none twice.
+            started = workflow_schedule_service.fire(schedule, engine)
             run_status = "success"
-            logger.info("Workflow schedule %s fired for firm %s", schedule_id, firm_id)
+            logger.info("Workflow schedule %s fired for firm %s (%d run(s))", schedule_id, firm_id, started)
         except Exception as e:
             run_status = "failed"
             logger.error("Workflow schedule %s failed for firm %s: %s", schedule_id, firm_id, e)

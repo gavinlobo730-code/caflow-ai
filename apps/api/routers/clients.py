@@ -12,7 +12,7 @@ from repositories.engagement_repository import engagement_repo
 from repositories.invoice_repository import invoice_repo
 from mock_data import MOCK_ACTIVITY_LOGS
 from core import db_provider
-from services import client_document_store
+from services import client_document_store, workflow_events
 from services.audit_service import log_event
 from services.internal_client_service import assert_can_view_client
 from core.authz import effective_client_ids, can_access_client
@@ -312,6 +312,7 @@ def create_client(body: ClientCreate, current_user: dict = Depends(rbac("client"
     log_event(firm_id, "client", client.get("id",""), "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               new_data=client)
+    workflow_events.client_created(str(firm_id), client.get("id"))
     return api_response(True, {"client": client})
 
 

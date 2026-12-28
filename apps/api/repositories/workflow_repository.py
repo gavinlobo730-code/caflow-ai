@@ -1281,6 +1281,28 @@ class WorkflowRepository(BaseRepository):
         )
         return bool(result.data)
 
+    def set_schedule(self, firm_id: str, template_id: str, name: str, cron_expression: str, user_id: Optional[str]) -> dict:
+        """The ONE schedule of a workflow that runs on days (POST-A-204): made the first time, moved to its next day when the workflow is saved again."""
+        mine = [s for s in self.list_schedules(firm_id) if s["template_id"] == template_id]
+        if not mine:
+            return self.create_schedule(firm_id, template_id, name, cron_expression, user_id=user_id)
+        moved = {"name": name, "cron_expression": cron_expression, "next_run_at": self._next_run_for(cron_expression, mine[0].get("timezone") or "Asia/Kolkata"),
+                 "is_active": True, "updated_at": _now()}
+        if _USE_MOCK:
+            mine[0].update(moved)
+            return mine[0]
+        db = _write_db()
+        result = db.table("workflow_schedules").update(moved).eq("id", mine[0]["id"]).eq("firm_id", firm_id).execute()
+        return (result.data or [mine[0]])[0]
+
+    def remove_schedules_of(self, firm_id: str, template_id: str) -> None:
+        """A workflow that no longer runs on days has no next day."""
+        if _USE_MOCK:
+            MOCK_SCHEDULES[:] = [s for s in MOCK_SCHEDULES if not (s["firm_id"] == firm_id and s["template_id"] == template_id)]
+            return
+        db = _write_db()
+        db.table("workflow_schedules").delete().eq("template_id", template_id).eq("firm_id", firm_id).execute()
+
     def update_schedule_run(
         self,
         schedule_id: str,
