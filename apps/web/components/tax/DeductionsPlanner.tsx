@@ -32,6 +32,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { actWords } from "@/lib/incomeTax/actWords";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface S80CItems {
@@ -398,6 +399,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
   const newRegimeTax = newResult?.tax?.total_tax_paise ?? 0;
   const oldRegimeTax = oldResult?.tax?.total_tax_paise ?? 0;
   const fy = newResult?.fy || oldResult?.fy || "";
+  const say = actWords(fy);
   const ratesVerified = (newResult?.rates_verified ?? true) && (oldResult?.rates_verified ?? true);
 
   const recommended = newRegimeTax <= oldRegimeTax ? "new" : "old";
@@ -468,7 +470,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
     <div className={fixedClientId ? "space-y-6" : "p-4 md:p-6 max-w-6xl mx-auto space-y-5"}>
       {!fixedClientId && (
       <PageHeader
-        title="Section 80 Deductions Planner"
+        title={say("Chapter VI-A Deductions Planner")}
         subtitle="IT Act — Compute deductions and compare tax regimes"
         actions={
           <div className="flex items-center gap-2">
@@ -531,7 +533,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       <SectionHeading icon={PiggyBank}>Investments and pension</SectionHeading>
       {/* 80C */}
-      <SectionCard title="Section 80C — Investments & Payments" eligible={elig80c} limit={LIMIT_80C} entered={total80cRaw}>
+      <SectionCard title={say("Section 80C — Investments & Payments")} eligible={elig80c} limit={LIMIT_80C} entered={total80cRaw}>
         {(Object.keys(state.s80c) as (keyof S80CItems)[]).map(k => {
           const labels: Record<keyof S80CItems, string> = {
             ppf: "PPF", elss: "ELSS", lic: "LIC Premium", nsc: "NSC",
@@ -546,14 +548,14 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       </SectionCard>
 
       {/* 80CCD(1B) NPS */}
-      <SectionCard title="Section 80CCD(1B) — NPS (additional)" eligible={eligNps} limit={LIMIT_NPS} entered={state.nps80ccd}>
-        <PaiseInput label="NPS Contribution (over 80C)" valuePaise={state.nps80ccd}
+      <SectionCard title={say("Section 80CCD(1B) — NPS (additional)")} eligible={eligNps} limit={LIMIT_NPS} entered={state.nps80ccd}>
+        <PaiseInput label={say("NPS Contribution (over 80C)")} valuePaise={state.nps80ccd}
           onChange={v => upd({ nps80ccd: v })} />
       </SectionCard>
 
       {/* 80CCD(2) Employer NPS — available under BOTH regimes */}
       <SectionCard
-        title="Section 80CCD(2) — Employer NPS (both regimes)"
+        title={say("Section 80CCD(2) — Employer NPS (both regimes)")}
         eligible={eligCcd2} entered={state.employerNps80ccd2}
       >
         <PaiseInput label="Employer's NPS Contribution" valuePaise={state.employerNps80ccd2}
@@ -568,14 +570,13 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
             onChange={e => upd({ isGovernmentEmployee: e.target.checked })} />
         </div>
         <p className="text-xs text-ps-hint mt-1">
-          Unlike every other deduction on this page, Section 80CCD(2) reduces tax under
-          both the old and new regime.
+          {say("Unlike every other deduction on this page, Section 80CCD(2) reduces tax under both the old and new regime.")}
         </p>
       </SectionCard>
 
       <SectionHeading icon={HeartPulse}>Health insurance</SectionHeading>
       {/* 80D */}
-      <SectionCard title="Section 80D — Health Insurance" eligible={elig80d}>
+      <SectionCard title={say("Section 80D — Health Insurance")} eligible={elig80d}>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-ps-body">Self + Family Premium</span>
@@ -622,7 +623,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       <SectionHeading icon={HandHeart}>Donations and interest</SectionHeading>
       {/* 80G */}
-      <SectionCard title="Section 80G — Donations" eligible={elig80g}>
+      <SectionCard title={say("Section 80G — Donations")} eligible={elig80g}>
         <div className="space-y-2">
           {state.donations.map((d, i) => (
             // A phone wraps a donation over several lines and lets a long choice shrink to the card: in one line the five
@@ -660,7 +661,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
               <select value={d.subjectToLimit ? "limited" : "unlimited"}
                 onChange={e => { const ds = [...state.donations]; ds[i].subjectToLimit = e.target.value === "limited"; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} qualifying limit`}
-                title="Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. A donee that section does not name, such as the PM National Relief Fund, is not capped."
+                title={say("Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. A donee that section does not name, such as the PM National Relief Fund, is not capped.")}
                 className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value="limited">Subject to 10% limit</option>
                 <option value="unlimited">No qualifying limit</option>
@@ -678,7 +679,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
                   upd({ donations: ds });
                 }}
                 aria-label={`Donation ${i + 1} mode of payment`}
-                title="Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning."
+                title={say("Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning.")}
                 className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value="unstated">Mode not stated</option>
                 <option value="not-cash">Not paid in cash</option>
@@ -692,19 +693,13 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
           <button onClick={() => upd({ donations: [...state.donations, { description: "", amountPaise: 0, deductionPct: 100, subjectToLimit: true, paidInCash: null }] })}
             className="text-xs text-link hover:underline">+ Add Donation</button>
           <p className="text-2xs text-ps-label pt-1">
-            Section 80G(4) caps the total of the limited donations at 10% of adjusted gross
-            total income. Section 80G(5D) disallows a cash donation over ₹2,000 outright.
-            Both are applied server-side; the computed figure shows what was allowed.
-            A donation over ₹2,000 whose mode of payment is left unstated is still
-            deducted — and the computation comes back with a warning saying so, because
-            a zero for &ldquo;paid by cheque&rdquo; and a zero for &ldquo;nobody
-            said&rdquo; must not be the same number.
+            {say("Section 80G(4) caps the total of the limited donations at 10% of adjusted gross total income. Section 80G(5D) disallows a cash donation over ₹2,000 outright. Both are applied server-side; the computed figure shows what was allowed. A donation over ₹2,000 whose mode of payment is left unstated is still deducted — and the computation comes back with a warning saying so, because a zero for &ldquo;paid by cheque&rdquo; and a zero for &ldquo;nobody said&rdquo; must not be the same number.")}
           </p>
         </div>
       </SectionCard>
 
       {/* 80TTA / 80TTB */}
-      <SectionCard title={state.isSeniorCitizen ? "Section 80TTB — Interest Income (Senior)" : "Section 80TTA — Savings Interest"}
+      <SectionCard title={state.isSeniorCitizen ? say("Section 80TTB — Interest Income (Senior)") : say("Section 80TTA — Savings Interest")}
         eligible={eligTta} limit={ttaLimit} entered={state.savingsInterestPaise}>
         <PaiseInput label="Savings Account Interest" valuePaise={state.savingsInterestPaise}
           onChange={v => upd({ savingsInterestPaise: v })} />
@@ -712,7 +707,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       <SectionHeading icon={Home}>Housing</SectionHeading>
       {/* HRA — IT Act Section 10(13A) */}
-      <SectionCard title="HRA Exemption — Section 10(13A) (Old Regime Only)" eligible={hraExemption}>
+      <SectionCard title={say("HRA Exemption — Section 10(13A) (Old Regime Only)")} eligible={hraExemption}>
         <div className="space-y-1">
           <PaiseInput label="Basic Salary" valuePaise={state.basicSalaryPaise}
             onChange={v => upd({ basicSalaryPaise: v })} />
@@ -735,7 +730,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       </SectionCard>
 
       {/* Section 24(b) */}
-      <SectionCard title="Section 24(b) — Home Loan Interest (Self-Occupied)" eligible={elig24b} limit={LIMIT_24B} entered={state.homeLoanInterestPaise}>
+      <SectionCard title={say("Section 24(b) — Home Loan Interest (Self-Occupied)")} eligible={elig24b} limit={LIMIT_24B} entered={state.homeLoanInterestPaise}>
         <PaiseInput label="Home Loan Interest Paid" valuePaise={state.homeLoanInterestPaise}
           onChange={v => upd({ homeLoanInterestPaise: v })} />
       </SectionCard>
@@ -758,7 +753,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
             <p className="text-xs font-medium text-ps-label mb-1">New Regime Tax {recommended === "new" && "✓ Recommended"}</p>
             <p className="text-xl font-bold font-mono text-ps-ink">{fmtP(newRegimeTax)}</p>
             <p className="text-xs text-ps-label mt-1">Taxable: {fmtP(netTaxableNew)}</p>
-            {newResult && newRegimeTax === 0 && netTaxableNew > 0 && <p className="text-xs text-state-ready mt-1">Rebate u/s 87A — NIL tax</p>}
+            {newResult && newRegimeTax === 0 && netTaxableNew > 0 && <p className="text-xs text-state-ready mt-1">{say("Rebate under §87A — NIL tax")}</p>}
           </div>
           <div className={`rounded-lg p-3 border-2 ${recommended === "old" ? "border-state-ready bg-state-ready-surface" : "border-ps-border bg-ps-bg"}`}>
             <p className="text-xs font-medium text-ps-label mb-1">Old Regime Tax {recommended === "old" && "✓ Recommended"}</p>

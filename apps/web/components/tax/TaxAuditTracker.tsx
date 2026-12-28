@@ -33,6 +33,7 @@ import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -167,6 +168,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       totalPaymentsRs: "",
     };
   });
+  const say = actWords(form.financialYear);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -336,15 +338,15 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
         if (r.success && r.data) { setApplicability(objectWithLists<TaxAuditApplicability>(r.data, "caveats", "limbs_not_tested")); setApplicabilityError(null); }
         // A refusal is SHOWN. The old badge could not fail, so it always said
         // something — which is how it came to say something wrong.
-        else { setApplicability(null); setApplicabilityError(r.error ?? "Couldn't check §44AB."); }
+        else { setApplicability(null); setApplicabilityError(r.error ?? say("Couldn't check §44AB.")); }
       }).catch(() => {
-        if (!cancelled) { setApplicability(null); setApplicabilityError("Couldn't check §44AB."); }
+        if (!cancelled) { setApplicability(null); setApplicabilityError(say("Couldn't check §44AB.")); }
       });
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };
   }, [form.turnoverRs, form.nature, form.financialYear, form.declaresPresumptive, form.presumptiveRegime, form.claimsLower,
       form.incomeExceeds, form.optedOut,
-      cashReceiptsPaise, cashPaymentsPaise, totalPaymentsPaise, isCompany]);
+      cashReceiptsPaise, cashPaymentsPaise, totalPaymentsPaise, isCompany, say]);
 
   function upd(patch: Partial<AuditFormState>) { setForm(f => ({ ...f, ...patch })); }
   const inputCls = "w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
@@ -454,10 +456,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   fact about the client, and the CA states it — the screen used
                   to infer it from the amount, which is how a ₹60 lakh trader
                   was told a profession's threshold applied to them. */}
-              <label className={lbl}>Nature of activity (§44AB)</label>
-              <select aria-label="Nature of activity (§44AB)" value={form.nature} onChange={e => upd({ nature: e.target.value as "business" | "profession" })} className={inputCls}>
-                <option value="business">Business — §44AB(a)</option>
-                <option value="profession">Profession — §44AB(b)</option>
+              <label className={lbl}>{say("Nature of activity (§44AB)")}</label>
+              <select aria-label={say("Nature of activity (§44AB)")} value={form.nature} onChange={e => upd({ nature: e.target.value as "business" | "profession" })} className={inputCls}>
+                <option value="business">{say("Business — §44AB(a)")}</option>
+                <option value="profession">{say("Profession — §44AB(b)")}</option>
               </select>
             </div>
           </div>
@@ -472,8 +474,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               <option value="no">No</option>
             </select>
             <p className="text-xs text-ps-label mt-1">
-              Under §44AD(1) or §44ADA(1); from FY 2026-27, as per s.58(2) or s.61(2) of the Income-tax Act 2025. From FY 2023-24
-              a person who declares this way is outside the tax audit section.
+              Under §44AD(1) or §44ADA(1); from FY 2026-27, as per s.58(2) or s.61(2) of the Income-tax Act 2025. From FY 2023-24 a person who declares this way is outside the tax audit section.
             </p>
           </div>
           {form.declaresPresumptive !== "yes" && (
@@ -535,7 +536,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                 onClick={() => setShowProviso(v => !v)}
                 className="w-full text-left px-3 py-2 text-xs font-medium text-ps-body flex items-center justify-between"
               >
-                <span>Cash receipts and payments (the proviso to §44AB(a))</span>
+                <span>{say("Cash receipts and payments (the proviso to §44AB(a))")}</span>
                 <span className="text-ps-hint">{showProviso ? "−" : "+"}</span>
               </button>
               {showProviso && (
@@ -584,8 +585,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               {applicability.required && applicability.report_due_date && (
                 <p className="text-xs text-ps-body">
                   Report ({applicability.form_name ?? `Form ${applicability.form_type}`}) due {formatDate(applicability.report_due_date)};
-                  return due {formatDate(applicability.return_due_date)}. The report is due one month before the
-                  return (Explanation (ii) to §44AB; section 63(5) of the 2025 Act from FY 2026-27).
+                  return due {formatDate(applicability.return_due_date)}. The report is due one month before the return (Explanation (ii) to §44AB; section 63(5) of the 2025 Act from FY 2026-27).
                   {applicability.due_dates_extension_note && <> {applicability.due_dates_extension_note}</>}
                 </p>
               )}
@@ -736,7 +736,7 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
         title="Tax Audit Tracker"
         subtitle={
           <span title={dueDates?.basis ?? undefined}>
-            IT Act Section 44AB — Form 3CA/3CB/3CD (Form No. 26 from FY 2026-27)
+            Section 44AB; section 63 of the Income-tax Act 2025 from FY 2026-27 — Form 3CA/3CB/3CD (Form No. 26 from FY 2026-27)
             {dueDates
               ? <> | Report due {formatDate(dueDates.report_due_date)} · return due {formatDate(dueDates.return_due_date)}</>
               : <> | due dates unavailable</>}
@@ -752,9 +752,7 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
       <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-5 py-3 flex items-start gap-3">
         <AlertTriangle size={16} className="text-state-attention shrink-0 mt-0.5" />
         <p className="text-sm text-state-attention">
-          §44AB(a) reaches a business and §44AB(b) a profession, on different figures —
-          enter the turnover and say which, and the check below states the answer and
-          what it rests on. UDIN required from the ICAI portal for every audit report.
+          The section reaches a business and a profession on different figures — enter the turnover and say which, and the check below states the answer and what it rests on. UDIN required from the ICAI portal for every audit report.
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
         </p>
       </div>

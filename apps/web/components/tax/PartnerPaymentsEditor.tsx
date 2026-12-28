@@ -3,24 +3,27 @@
 import { Plus } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { NEW_PARTNER, type PartnerRow } from "@/lib/tax/partnerPayments";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 const BOX = "text-xs px-2 py-1.5 border border-ps-border rounded-lg";
 
 /** The salary and interest a firm paid its partners, for a goods-carriage client (the proviso to section 44AE(3)). It collects facts:
  *  what section 40(b) lets the firm deduct is worked out by the server, with its working. */
-export function PartnerPaymentsEditor({ rows, setRows, bookProfit, setBookProfit }: {
+export function PartnerPaymentsEditor({ financialYear, rows, setRows, bookProfit, setBookProfit }: {
+  financialYear: string;
   rows: PartnerRow[];
   setRows: Dispatch<SetStateAction<PartnerRow[]>>;
   bookProfit: string;
   setBookProfit: (v: string) => void;
 }) {
+  const say = actWords(financialYear);
   const set = (i: number, change: Partial<PartnerRow>) => setRows(all => all.map((r, j) => (j === i ? { ...r, ...change } : r)));
   return (
     <div className="space-y-2 border-t border-ps-border pt-2">
       <div className="flex items-center justify-between">
         <p className="text-2xs font-semibold text-ps-body">
           Partners&apos; salary and interest
-          <span className="font-normal text-ps-hint"> — a firm&apos;s only, taken off within section 40(b)&apos;s limits</span>
+          <span className="font-normal text-ps-hint">{say(" — a firm's only, taken off within the limits of section 40(b)")}</span>
         </p>
         <button type="button" onClick={() => setRows(all => [...all, { ...NEW_PARTNER }])}
           className="text-2xs text-link hover:text-link-hover flex items-center gap-1">

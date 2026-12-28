@@ -368,8 +368,8 @@ def _carried_in(db, firm_id: str, client_id: str, financial_year: str, fy_start:
             "balance_paise": sum(carried_in.values()),
             "by_block": dict(carried_in),
             "sentence": (
-                f"The balance of §32(1)(iia) additional depreciation carried from {prior_fy} under the third proviso to §32(1) of "
-                f"the 1961 Act is not added to this tax year's allowance. The 2025 Act's s.33(9)(b) allows the second half for an "
+                f"The balance of additional depreciation under §32(1)(iia) of the 1961 Act, carried from {prior_fy} by the third proviso to §32(1) of "
+                f"that Act, is not added to this tax year's allowance. The 2025 Act's s.33(9)(b) allows the second half for an "
                 f"asset put to use for less than 180 days in \"the relevant tax year\", and its s.536(2)(b) saves a right accrued "
                 f"under the repealed Act without naming this deduction, so whether it is allowed in {financial_year} is a reading. "
                 f"Both allowances are shown: without the balance, and worked with it taken in. The CA decides."),

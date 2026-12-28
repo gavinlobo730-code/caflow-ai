@@ -480,11 +480,12 @@ def filing_season_compute(
     one saved before inputs were kept, is answered in words and nothing is run for it. A result that differs is saved as the next
     version, a DRAFT; the same result saves nothing. No return moves status, nothing is reviewed and nothing goes to a portal.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT"""
+    from domain.income_tax import act_2025_places
     from services import filing_season_service
     from core.exceptions import ValidationError
     try:
-        return api_response(True, filing_season_service.bulk_compute(
-            db_provider.service_db(), current_user, req.financial_year, req.chosen_clients))
+        return api_response(True, act_2025_places.say(filing_season_service.bulk_compute(
+            db_provider.service_db(), current_user, req.financial_year, req.chosen_clients), req.financial_year))
     except ValidationError as refusal:
         raise HTTPException(422, detail=refusal.message) from None
 

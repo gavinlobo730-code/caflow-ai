@@ -44,6 +44,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
@@ -130,6 +131,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
   const clientId = fixedClientId ?? pickedClientId;
   const mayCompute = usePermissions().can("income_tax", "compute");
   const [fy, setFy] = useState(FY_OPTIONS[0]);
+  const say = actWords(fy);
   const [answer, setAnswer] = useState<Section32Answer | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,15 +170,15 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
     try {
       const j = await request<ApiEnvelope<Section32Answer>>(
         `/api/income-tax/section-32?client_id=${encodeURIComponent(clientId)}&fy=${fy}`);
-      if (!j.success || !j.data) throw new Error(j.error ?? "Could not compute §32 depreciation.");
+      if (!j.success || !j.data) throw new Error(j.error ?? say("Could not compute §32 depreciation."));
       setAnswer(objectWithLists<Section32Answer>(j.data, "blocks", "unclassified_assets"));
     } catch (e) {
       setAnswer(null);
-      setError(e instanceof Error ? e.message : "Could not compute §32 depreciation.");
+      setError(e instanceof Error ? e.message : say("Could not compute §32 depreciation."));
     } finally {
       setLoading(false);
     }
-  }, [clientId, fy]);
+  }, [clientId, fy, say]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -234,8 +236,8 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
       {!fixedClientId && (
       <PageHeader
         back={{ href: "/income-tax", label: "Income Tax" }}
-        title="Depreciation under §32"
-        subtitle="IT Act 1961 §32 — per block of assets, at the block&apos;s rate. Separate from the Companies Act Schedule II charge the accounts carry."
+        title={say("Depreciation under §32")}
+        subtitle={say("IT Act §32 — per block of assets, at the block's rate. Separate from the Companies Act Schedule II charge the accounts carry.")}
         actions={mayCompute ? addBlock : undefined}
       />
       )}
@@ -285,7 +287,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <p className="text-sm font-medium text-ps-ink">
-                  Additional depreciation under §32(1)(iia)
+                  {say("Additional depreciation under §32(1)(iia)")}
                 </p>
                 <p className="text-xs text-ps-label mt-0.5">
                   20% of the actual cost of NEW plant and machinery — but only
@@ -320,10 +322,10 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: "Depreciation u/s 32", value: formatPaise(answer.depreciation_paise), red: false },
-              { label: "Additional u/s 32(1)(iia)", value: formatPaise(answer.additional_depreciation_paise), red: false },
+              { label: say("Depreciation under §32"), value: formatPaise(answer.depreciation_paise), red: false },
+              { label: say("Additional under §32(1)(iia)"), value: formatPaise(answer.additional_depreciation_paise), red: false },
               { label: "Allowable in the bridge", value: formatPaise(answer.allowance_paise), red: false },
-              { label: "Short-term capital gain u/s 50",
+              { label: say("Short-term capital gain under §50"),
                 value: formatPaise(answer.short_term_capital_gain_paise),
                 red: answer.short_term_capital_gain_paise !== 0 },
             ].map(s => (
@@ -341,8 +343,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
           {((answer.additional_brought_forward_paise ?? 0) > 0 || (answer.additional_carried_forward_paise ?? 0) > 0) && (
             <p className="text-xs text-ps-body">
               {(answer.additional_brought_forward_paise ?? 0) > 0 && (
-                <>The allowance includes {formatPaise(answer.additional_brought_forward_paise ?? 0)} of additional depreciation carried
-                  from last year on machines put to use for less than 180 days (third proviso to §32(1)). </>
+                <>The allowance includes {formatPaise(answer.additional_brought_forward_paise ?? 0)}{say(" of additional depreciation carried from last year on machines put to use for less than 180 days (third proviso to §32(1)). ")}</>
               )}
               {(answer.additional_carried_forward_paise ?? 0) > 0 && (
                 <>{formatPaise(answer.additional_carried_forward_paise ?? 0)}, the other half of this year&apos;s, is carried to next
@@ -370,8 +371,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
           {answer.short_term_capital_gain_paise !== 0 && (
             <p className="text-xs text-ps-label flex items-start gap-1.5">
               <Info size={13} className="shrink-0 mt-0.5" />
-              The §50 figure is not part of the depreciation allowance. It is a capital
-              gain or loss and belongs in the capital-gains schedule.
+              {say("The §50 figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.")}
             </p>
           )}
 
@@ -404,7 +404,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                       ))}
                       {b.short_term_capital_gain_paise !== 0 && (
                         <p className="text-3xs text-state-attention mt-0.5">
-                          §50: {b.short_term_capital_gain_paise > 0 ? "short-term capital gain" : "short-term capital loss"}{" "}
+                          {say("§50: ")}{b.short_term_capital_gain_paise > 0 ? "short-term capital gain" : "short-term capital loss"}{" "}
                           {formatPaise(Math.abs(b.short_term_capital_gain_paise))} — no depreciation this year.
                         </p>
                       )}
@@ -456,7 +456,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                       {formatPaise(b.depreciation_paise)}
                       {b.additional_depreciation_paise > 0 && (
                         <span className="block text-3xs text-ps-hint">
-                          + {formatPaise(b.additional_depreciation_paise)} u/s 32(1)(iia)
+                          + {formatPaise(b.additional_depreciation_paise)}{say(" under §32(1)(iia)")}
                         </span>
                       )}
                       {(b.additional_brought_forward_paise ?? 0) > 0 && (
@@ -483,10 +483,10 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                asset, and no block silently drops its cost. */
             <div className="bg-white rounded-xl border border-state-attention-border px-5 py-4 space-y-2">
               <p className="text-sm font-medium text-ps-ink">
-                Assets not assigned to a §32 block
+                {say("Assets not assigned to a §32 block")}
               </p>
               <p className="text-xs text-ps-label">
-                §2(11) groups by nature <em>and</em> rate, so the Schedule II category does
+                {say("§2(11) groups by nature ")}<em>and</em> rate, so the Schedule II category does
                 not decide it. Set the block on each asset in the fixed-asset register.
               </p>
               <ul className="space-y-1">
@@ -520,6 +520,7 @@ interface AppendixItem { item: string; block: string; rate_percent: number; bloc
 function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
   clientId: string; fy: string; itrRows: ItrRow[]; onClose: () => void; onSaved: () => void;
 }) {
+  const say = actWords(fy);
   const [blockKey, setBlockKey] = useState("");
   // No rate is assumed (POST-A-634): the CA types it, or picks an Appendix I block below, which fills it to be confirmed.
   const [rate, setRate] = useState("");
@@ -584,11 +585,9 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
   return (
     // The shared dialog (POST-A-130). Its close (Escape, a click beside it, its ×) is held while the block is being saved.
-    <Modal title={`Add a §32 block — FY ${fy}`} maxWidthClass="max-w-lg" onClose={() => { if (!saving) onClose(); }}
+    <Modal title={`${say("Add a §32 block")} — FY ${fy}`} maxWidthClass="max-w-lg" onClose={() => { if (!saving) onClose(); }}
       note={<>
-        A block is a group of assets of the same nature carrying the same rate (§2(11)),
-        so its name and its rate are one decision. Its opening written-down value comes
-        off last year&apos;s return.
+        {say("A block is a group of assets of the same nature carrying the same rate (§2(11)), so its name and its rate are one decision. Its opening written-down value comes off last year's return.")}
       </>}
       footer={<>
         <button disabled={saving} onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
@@ -645,8 +644,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
             <option value="unknown">Not established</option>
           </select>
           <span className="block text-3xs text-ps-hint mt-1">
-            §50 turns an emptied block into a short-term capital loss and allows no
-            depreciation on it. A positive written-down value does not settle it.
+            {say("§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. A positive written-down value does not settle it.")}
           </span>
         </label>
 

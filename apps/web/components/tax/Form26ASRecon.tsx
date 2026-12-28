@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { statusWords } from "@/lib/text/statusWords";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // FROM THE CLOCK, NOT A LITERAL (TDS-20's first half).
@@ -140,6 +141,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
   const mayCompute = usePermissions().can("income_tax", "compute");
 
   const [fy, setFy] = useState(FY_OPTIONS[0]);
+  const say = actWords(fy);
   const [uploads, setUploads] = useState<Upload26AS[]>([]);
   const [recon, setRecon] = useState<Reconciliation | null>(null);
   const [showUpload, setShowUpload] = useState(false);
@@ -282,7 +284,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
       <div className="flex items-center justify-between">
         <div className={embedded ? "sr-only" : undefined}>
           <h2 className="text-sm font-semibold text-ps-ink">Form 26AS Reconciliation</h2>
-          <p className="text-xs text-ps-hint mt-0.5">IT Act §285BB — Annual Information Statement</p>
+          <p className="text-xs text-ps-hint mt-0.5">{say("IT Act §285BB — Annual Information Statement")}</p>
         </div>
         <YearPicker value={fy} onChange={setFy} size="sm" className="w-auto" />
       </div>
@@ -362,10 +364,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
             <div className="text-2xs bg-ps-bg border border-ps-border rounded-lg px-3 py-2 space-y-1">
               <p className="text-ps-body">
                 <span className="font-semibold">{paise(recon.not_a_tds_credit_paise ?? 0)}</span>{" "}
-                on this 26AS is <span className="font-semibold">not a TDS credit</span> and is
-                left out of the comparison above — advance or self-assessment tax the client paid
-                themselves (Part C), a refund already received (Part D), or s.194-IA tax the
-                client deducted as BUYER of property (Part F).
+                on this 26AS is <span className="font-semibold">not a TDS credit</span>{say(" and is left out of the comparison above — advance or self-assessment tax the client paid themselves (Part C), a refund already received (Part D), or s.194-IA tax the client deducted as BUYER of property (Part F).")}
               </p>
               <ul className="text-ps-label">
                 {recon.not_a_tds_credit!.map((r, i) => (
@@ -476,9 +475,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
                 {" · "}{skipped.lines.length} line{skipped.lines.length === 1 ? "" : "s"} could not be
               </p>
               <p className="text-state-attention">
-                Each of these is tax the deductor may have deposited. Leave them out and the
-                reconciliation reports the deductor as missing from 26AS, and the return claims
-                less credit than the portal shows (IT Act s.199).
+                {say("Each of these is tax the deductor may have deposited. Leave them out and the reconciliation reports the deductor as missing from 26AS, and the return claims less credit than the portal shows (IT Act s.199).")}
               </p>
               <ul className="space-y-1.5 max-h-52 overflow-y-auto">
                 {skipped.lines.map(l => (

@@ -313,8 +313,14 @@ def test_a_ui_option_id_is_allowlisted_by_its_whole_shape_and_only_for_the_gener
         '  { key: "commuted_pension_10_10a", label: "Commuted pension — §10(10A)" },',
         '{ key: "official_duty_allowance_10_14_i", label: "Allowance for expenses of official duty — §10(14)(i)" },',
         '    { key: "gratuity_10_10", label: "Gratuity" }',
+        '  { key: "commuted_pension_10_10a", label: cited("Commuted pension — §10(10A)") },',   # the label named by the year's own Act (POST-B-119)
     ):
         assert pattern.search(line), line
+    as_the_server_writes_it = re.compile(a["regexes"][1])
+    assert as_the_server_writes_it.search('rows = [{"key": "deduction_80p_paise", "label": "Deducted", "amount_paise": total}]')
+    for line in ('{"key": "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY", "label": "x"}', '{"key": "0123456789abcdef0123456789abcdef01234567", "label": "x"}',
+                 '{"key": "deduction_80p_paise", "secret": "x"}', '"key": "deduction_80p_paise"'):
+        assert not as_the_server_writes_it.search(line), line
     for line in (
         '  { key: "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY", label: "x" },',                       # mixed case
         '  { key: "0123456789abcdef0123456789abcdef01234567", label: "x" },',               # hexadecimal, no words

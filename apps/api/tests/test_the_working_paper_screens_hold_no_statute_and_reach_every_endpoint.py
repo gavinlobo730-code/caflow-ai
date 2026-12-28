@@ -41,7 +41,7 @@ DATA_SRC = (WEB / "lib" / "data" / "income-tax.ts").read_text(encoding="utf-8")
 def _options(src: str, name: str) -> list[tuple[str, str]]:
     start = src.index(f"const {name} = [")
     body = src[start:src.index("];", start)]
-    pairs = re.findall(r'\{\s*key:\s*"([^"]*)",\s*label:\s*"([^"]*)"\s*\}', body)
+    pairs = re.findall(r'\{\s*key:\s*"([^"]*)",\s*label:\s*(?:cited\()?"([^"]*)"\)?\s*\}', body)
     assert pairs, f"parsed nothing from {name} — a selector that matches nothing passes everything"
     return pairs
 

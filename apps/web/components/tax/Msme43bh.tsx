@@ -42,6 +42,7 @@ import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import CarriedOver43bh from "@/components/tax/CarriedOver43bh";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 /** One client's §43B(h) working: the MSME §43B(h) tab of the client's Purchases (POST-A-678, the owner's decision of
  *  7-12-2026, IST). It was a firm page with a client picker; the working is a figure in one client's tax computation, read
@@ -52,6 +53,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
   financialYear: string;
   onFinancialYearChange: (fy: string) => void;
 }) {
+  const say = actWords(fy);
   const [working, setWorking] = useState<MSME43BHWorking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,15 +72,15 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
       // parseFloat here is the money-parser defect wearing a rate's clothes.
       const bps = bankRate.trim() === "" ? undefined : bpsFromPercentInput(bankRate);
       const r = await api.incomeTax.msme43bh(clientId, fy, bps ?? undefined);
-      if (!r.success) { setWorking(null); setError(r.error ?? "Could not compute the §43B(h) working"); return; }
+      if (!r.success) { setWorking(null); setError(r.error ?? say("Could not compute the §43B(h) working")); return; }
       setWorking(objectWithLists<MSME43BHWorking>(r.data, "bills", "caveats", "gaps"));
     } catch (e) {
       setWorking(null);
-      setError(e instanceof Error ? e.message : "Could not compute the §43B(h) working");
+      setError(e instanceof Error ? e.message : say("Could not compute the §43B(h) working"));
     } finally {
       setLoading(false);
     }
-  }, [clientId, fy, bankRate]);
+  }, [clientId, fy, bankRate, say]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -88,7 +90,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-ps-ink">MSME §43B(h)</h2>
+          <h2 className="text-sm font-semibold text-ps-ink">{say("MSME §43B(h)")}</h2>
           <p className="text-xs text-ps-hint mt-0.5">
             Sums payable to micro and small enterprises beyond the MSMED §15 limit, read from this client&apos;s purchase ledger
           </p>

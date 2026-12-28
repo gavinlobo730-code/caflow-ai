@@ -21,7 +21,7 @@ test("both screens send the four figures the server's request declares", () => {
   }
   assert.deepEqual(Object.keys(section80dBody(NO_80D_CLAIMS, { self: true, parents: true }, Number)).sort(), [...FIELDS].sort());
   assert.match(COMPUTATION, /\.\.\.section80dBody\(s80dClaims, s80dSeniors, toP\)/, "the computation screen does not send them");
-  assert.match(COMPUTATION, /\.\.\.section80dFields\(s80dClaims, setS80dClaims, s80dSeniors\)/, "the computation screen does not draw them");
+  assert.match(COMPUTATION, /\.\.\.section80dFields\(s80dClaims, setS80dClaims, s80dSeniors, say\)/, "the computation screen does not draw them");
 });
 
 test("medical expenditure is asked for and sent only for a side marked senior, because the server counts no other", () => {
@@ -31,7 +31,7 @@ test("medical expenditure is asked for and sent only for a side marked senior, b
     return [b.self_family_preventive_paise, b.parents_preventive_paise, b.self_family_medical_paise, b.parents_medical_paise];
   };
   assert.deepEqual([sent(false, false), sent(true, false), sent(false, true)], [[1, 2, 0, 0], [1, 2, 3, 0], [1, 2, 0, 4]]);
-  const boxes = (self: boolean, parents: boolean) => section80dFields(typed, () => {}, { self, parents }).map((f) => f.value);
+  const boxes = (self: boolean, parents: boolean) => section80dFields(typed, () => {}, { self, parents }, label => label).map((f) => f.value);
   assert.deepEqual([boxes(false, false), boxes(true, true)], [["1", "2"], ["1", "2", "3", "4"]]);
   assert.match(PLANNER, /self_family_medical_paise: state\.s80d\.selfFamilySenior \? state\.s80d\.selfFamilyMedical : 0/);
   assert.match(PLANNER, /parents_medical_paise: state\.s80d\.parentsSenior \? state\.s80d\.parentsMedical : 0/);

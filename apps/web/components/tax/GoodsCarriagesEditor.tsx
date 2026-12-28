@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 /** One goods carriage as typed: section 44AE charges by its weight and the months it was owned. */
 export interface Carriage { weight: string; months: string }
@@ -9,19 +10,21 @@ export interface Carriage { weight: string; months: string }
 /** The goods carriages of a section 44AE client. It collects facts and decides nothing: the rate, the limit of ten and what counts as
  *  a month are the server's. The limit is on what was owned at one time, so where more than ten are listed, because some were
  *  replaced, it asks for that number. */
-export function GoodsCarriagesEditor({ vehicles, setVehicles, mostOwned, setMostOwned }: {
+export function GoodsCarriagesEditor({ financialYear, vehicles, setVehicles, mostOwned, setMostOwned }: {
+  financialYear: string;
   vehicles: Carriage[];
   setVehicles: Dispatch<SetStateAction<Carriage[]>>;
   mostOwned: string;
   setMostOwned: (v: string) => void;
 }) {
+  const say = actWords(financialYear);
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-2xs font-semibold text-ps-body">
           Goods carriages
           <span className="font-normal text-ps-hint">
-            {" "}— §44AE charges per vehicle per month
+            {" "}{say("— §44AE charges per vehicle per month")}
           </span>
         </p>
         <button type="button"

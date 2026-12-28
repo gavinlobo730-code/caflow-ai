@@ -55,6 +55,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 function formatRupees(paise: number): string {
   const rupees = Math.floor(Math.abs(paise) / 100);
@@ -105,6 +106,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
   const mayCompute = usePermissions().can("income_tax", "compute");
   const years = useMemo(() => assessmentYearChoices(), []);
   const [assessmentYear, setAssessmentYear] = useState(years[1] ?? years[0] ?? "");
+  const say = actWords(financialYearForAy(assessmentYear));
 
   const [statement, setStatement] = useState<AISStatement | null>(null);
   const [types, setTypes] = useState<string[]>([]);
@@ -320,7 +322,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
       <PageHeader
         back={{ href: "/income-tax", label: "Income Tax" }}
         title="AIS review"
-        subtitle="Annual Information Statement — IT Act §285BB"
+        subtitle={say("Annual Information Statement — IT Act §285BB")}
         actions={exports}
       />
       )}
