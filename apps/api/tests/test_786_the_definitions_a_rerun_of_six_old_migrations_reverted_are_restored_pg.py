@@ -106,6 +106,10 @@ REVERTED = (
     "policy|portal_messages|portal_messages_assignment_scope_insert|",
     "policy|portal_messages|portal_messages_assignment_scope_delete|",
 )
+#: One of the six files also grants the signed-in role its writes on the portal's messages. Migration 957 has taken them away since, so the second run gives them
+#: back and 957, run after 786, takes them again.
+SINCE_957 = "priv|portal_messages|r|authenticated|"
+MIGRATION_957 = next(p for p in (API_ROOT / "migrations").glob("957_*.sql") if not p.name.endswith("_rollback.sql"))
 
 
 def _psql(dsn: str, *args: str) -> subprocess.CompletedProcess:
@@ -174,7 +178,7 @@ def test_the_six_files_run_again_undo_exactly_seven_definitions_and_786_puts_eve
     damaged = _snapshot(db)
     changed = _changed(before, damaged)
     assert changed, "the second run changed nothing: this test no longer reproduces what happened"
-    stray = [ln for ln in changed if not ln.startswith(REVERTED)]
+    stray = [ln for ln in changed if not ln.startswith((*REVERTED, SINCE_957))]
     assert stray == [], "the second run changed something this test does not name:\n" + "\n".join(ln[:200] for ln in stray)
     for key in REVERTED:
         assert sum(ln.startswith(key) for ln in changed) == 2, f"{key} was not changed by the second run"
@@ -192,6 +196,7 @@ def test_the_six_files_run_again_undo_exactly_seven_definitions_and_786_puts_eve
     # 786 puts back the definitions as 786 wrote them; a database at the head also carries 788's re-tier of the caller check, which
     # 788 rewrites from whatever is live (POST-B-349), so the head is 786 then 788.
     assert _apply(db, MIGRATION_788, wrapped=True).returncode == 0
+    assert _apply(db, MIGRATION_957, wrapped=True).returncode == 0
     after = _snapshot(db)
     assert _changed(before, after) == [], "786 did not put everything back:\n" + "\n".join(ln[:200] for ln in _changed(before, after))
     assert not _signed_in_may_post(db) and _asks_who_is_calling(db)

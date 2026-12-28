@@ -9,8 +9,8 @@ THE FIVE ARTICLES (one version row each), seen by each kind of member:
     OTHER     an article of ANOTHER firm                    nobody here
 
 WHAT IS HELD
-    * `authenticated` holds SELECT and INSERT on the table and nothing else (the API only reads and appends), `anon` holds
-      nothing, `service_role` keeps its four;
+    * `authenticated` holds SELECT and INSERT on the table and nothing else (as 501 left it; 957 took the INSERT and the
+      fixture gives it back), `anon` holds nothing, `service_role` keeps its four;
     * a version is readable exactly when its article is: an Executive assigned to A reads the versions of FIRM and CLIENT_A
       and not CLIENT_B or INTERNAL; a Manager reads all but INTERNAL; a Partner reads all four of the firm's; the other firm's
       Partner reads none of these;
@@ -120,6 +120,9 @@ def db(pg_template):
               ('{FIRM2}','{ART['other']}',1,'v1');
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 957 took the append itself from the signed-in role: the API writes a version. It is handed back here, and nothing else is, so the rows below
+        # still measure 501's policy; that the role may not append is held by `test_957_..._pg.py`.
+        _ok(dsn, f"GRANT INSERT ON public.{TABLE} TO authenticated;")
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE);')

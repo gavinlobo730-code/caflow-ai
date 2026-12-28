@@ -357,7 +357,9 @@ def seeded(pg_template):
         # stays open to the firm, a row under a client's payment follows the client): the policy is the lock behind that privilege, so
         # the copy is handed the write back. What keeps the table closed is test_905_..._pg.py. Migration 906 took it on the run
         # histories of the recurring journals and purchase bills, for the same reason and with the same answer (test_906_..._pg.py).
-        handed = ("customer_payment_events", "recurring_journal_runs", "recurring_purchase_bill_runs")
+        # Migration 957 took it on the letters, their events, the onboarding tasks and the year-end checklist (test_957_..._pg.py).
+        handed = ("customer_payment_events", "recurring_journal_runs", "recurring_purchase_bill_runs", "engagements", "engagement_events",
+                  "onboarding_tasks", "year_end_checklist_items")
         assert hand_back(d, handed) == sorted(handed)
         yield name, w.ids
     finally:

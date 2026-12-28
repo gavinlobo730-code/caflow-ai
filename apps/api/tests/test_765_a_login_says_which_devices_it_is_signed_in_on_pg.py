@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = next(p for p in API_ROOT.glob("migrations/765_*.sql") if not p.name.endswith("_rollback.sql"))
 ROLLBACK = next(API_ROOT.glob("migrations/765_*_rollback.sql"))
@@ -94,6 +96,8 @@ def dsn(pg_template):
             INSERT INTO firms (id, name, email) VALUES ('{FIRM}', 'F', 'f@t.in'), ('{OTHER_FIRM}', 'G', 'g@t.in');
             INSERT INTO users (id, firm_id, auth_user_id, email, full_name, role, is_active) VALUES {members};
         """)
+        # Migration 957 (POST-A-008) took the signed-in write on `notifications`; what is measured here is the lock behind it. test_957_..._pg.py keeps it away.
+        assert hand_back(d, ("notifications",)) == ["notifications"]
         yield d
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

@@ -53,6 +53,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -150,6 +152,8 @@ def migrated_db(pg_template):
             """,
         )
         assert seed.returncode == 0, f"seed failed: {seed.stderr}"
+        # Migration 957 (POST-A-008) took the signed-in write on `portal_messages`; what is measured here is the lock behind it. test_957_..._pg.py keeps it away.
+        assert hand_back(dsn, ("portal_messages",)) == ["portal_messages"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE);')
@@ -217,7 +221,8 @@ def test_an_assigned_staff_member_can_still_read_and_reply(migrated_db):
 def test_the_authenticated_grant_is_the_full_set(migrated_db):
     """048/094 declare SELECT, INSERT, UPDATE; 194 adds DELETE. This is the
     other half of the symptom this migration re-asserts regardless of which
-    cause production actually hit."""
+    cause production actually hit. (957 took the writes away since; the copy
+    is handed them back, and this says the hand-back is the grant 440 made.)"""
     got = subprocess.run(
         ["psql", migrated_db, "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-c",
          "SELECT privilege_type FROM information_schema.role_table_grants "

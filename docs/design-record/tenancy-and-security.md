@@ -472,4 +472,6 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   (`engagement_letters._change_letter`), and one that already names a client the caller does not reach is still not linked to another: the database used to refuse that by hiding the row, and
   `_link_signed_letter` asks it. **WHAT IT MENDED ON THE WAY:** migration 084 let a member who is not a Partner write a notification only to themselves, so a Manager who gave a colleague a task,
   moved one, or recorded a tax notice told nobody, and the failure went to the log. **THE TEST** is
-  `test_the_last_twenty_tables_a_signed_in_session_could_write_are_written_with_the_privileged_client.py`. Part 2, migration 957, takes the grant away and merges only after this is live.
+  `test_the_last_twenty_tables_a_signed_in_session_could_write_are_written_with_the_privileged_client.py`. **PART 2, migration 957,** takes INSERT, UPDATE, DELETE and TRUNCATE on the twenty away from the
+  signed-in role, the anonymous role and PUBLIC; SELECT and the policies stay. The writable half of the list is empty and its ceiling is 0, so a new table that a signed-in session may write is
+  a finding on the day it is added.
