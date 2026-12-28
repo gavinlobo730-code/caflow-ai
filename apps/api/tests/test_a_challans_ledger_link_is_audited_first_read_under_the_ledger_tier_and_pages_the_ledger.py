@@ -276,7 +276,7 @@ def _chart(db, rows):
 @pytest.mark.parametrize("rows, expected", [
     ([(B, True)], None),                                          # only ANOTHER client's account: not this client's to clear
     ([(None, True)], "acct-0"),                                   # a firm-level account is allowed on any of the firm's entries
-    ([(None, True), (A, True)], "acct-1"),                        # this client's own account wins over the shared one
+    ([(None, True), (A, True)], "acct-0"),                        # neither carries the key, so the shared one, which is where the postings put the tax
     ([(B, True), (None, True)], "acct-1"),                        # another client's account is neither
     ([(A, False)], None),                                         # an account switched off is not one to clear
     ([(A, False), (None, True)], "acct-1"),

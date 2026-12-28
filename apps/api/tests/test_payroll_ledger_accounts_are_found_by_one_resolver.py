@@ -91,7 +91,7 @@ class _Q:
         return self
 
     def ilike(self, col, pattern):
-        self.preds.append(lambda r: L._matches(str(r.get(col) or ""), pattern))
+        self.preds.append(lambda r: L.ledger_choice.matches(str(r.get(col) or ""), pattern))
         return self
 
     def execute(self):

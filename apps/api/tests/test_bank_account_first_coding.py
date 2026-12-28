@@ -39,7 +39,7 @@ NEGATIVE CONTROLS RUN
       * dropping the resolve-back check makes Trade Receivables derive "Customer
         Payment" and _resolve_counter returns the OTHER 'ar' account's id —
         test_every_account_posts_to_itself and
-        test_trade_receivables_does_not_borrow_the_ar_key both fail (2 tests).
+        test_the_other_account_with_the_ar_key_does_not_borrow_it both fail (2 tests).
         The FIRST version of this fixture keyed only one of the pair, and the
         control passed: the derivation produced no auto category at all, so the
         check it was meant to defend was never reached. The collision is what
@@ -180,13 +180,11 @@ def _real_chart(db):
 
     Receivables: two accounts, both keyed 'ar' — which is simply what migration
     092's backfill produces on a chart naming both "Accounts Receivable" and
-    "Trade Receivables". _find_account resolves that with `.limit(1)` and no
-    ORDER BY, so which one it returns is arbitrary; the fake returns the first
-    inserted, and relying on that order is precisely the mistake under test.
+    "Trade Receivables". _find_account takes the one named as the standard chart
+    names it, and picking the other is the mistake under test.
 
     Payables: the live shape — a keyed "Accounts Payable" with no postings
-    beside the "Trade Payables" everything lands in, whose key is NULL (see
-    reconciliation_service._find_account_id).
+    beside the "Trade Payables" everything landed in, whose key is NULL.
     """
     return {
         "ar_keyed": _account(db, "ar_keyed", "Accounts Receivable", "Asset", key="ar", code="1100"),
@@ -301,18 +299,18 @@ def test_every_account_posts_to_itself():
             f"to {landed!r} instead")
 
 
-def test_trade_receivables_does_not_borrow_the_ar_key():
-    """The specific defect. Trade Receivables has no system_account_key, so
-    nothing may derive Customer Payment from it — that category would send the
-    posting to the empty "Accounts Receivable" twin."""
+def test_the_other_account_with_the_ar_key_does_not_borrow_it():
+    """The specific defect. Two accounts carry the key and a posting goes to
+    "Trade Receivables", the standard name, so nothing may derive Customer
+    Payment from "Accounts Receivable": the money would land in the other."""
     db = FakeDB()
     chart = _real_chart(db)
     _txn(db)
-    res = banking_service.set_account(db, FIRM, "t1", chart["ar_real"]["id"],
+    res = banking_service.set_account(db, FIRM, "t1", chart["ar_keyed"]["id"],
                                       derive_category=True)
     assert res["category"] not in AUTO_COUNTER
     assert bank_posting_service._resolve_counter(
-        db, FIRM, db.store["bank_transactions"][0], chart["ar_real"]["id"]) == "ar_real"
+        db, FIRM, db.store["bank_transactions"][0], chart["ar_keyed"]["id"]) == "ar_keyed"
 
 
 def test_the_keyed_control_account_does_derive_its_auto_category():
@@ -322,11 +320,11 @@ def test_the_keyed_control_account_does_derive_its_auto_category():
     db = FakeDB()
     chart = _real_chart(db)
     _txn(db, credit_paise=118000, debit_paise=0)
-    res = banking_service.set_account(db, FIRM, "t1", chart["ar_keyed"]["id"],
+    res = banking_service.set_account(db, FIRM, "t1", chart["ar_real"]["id"],
                                       derive_category=True)
     assert res["category"] == "Customer Payment"
     assert bank_posting_service._resolve_counter(
-        db, FIRM, db.store["bank_transactions"][0], chart["ar_keyed"]["id"]) == "ar_keyed"
+        db, FIRM, db.store["bank_transactions"][0], chart["ar_real"]["id"]) == "ar_real"
 
 
 def test_a_missing_control_account_falls_back_instead_of_refusing():
@@ -373,7 +371,7 @@ def test_deriving_replaces_an_earlier_derived_category():
     _txn(db)
     banking_service.set_account(db, FIRM, "t1", chart["rent"]["id"], derive_category=True)
     assert db.store["bank_transactions"][0]["category"] == "Expense"
-    banking_service.set_account(db, FIRM, "t1", chart["ar_keyed"]["id"], derive_category=True)
+    banking_service.set_account(db, FIRM, "t1", chart["ar_real"]["id"], derive_category=True)
     assert db.store["bank_transactions"][0]["category"] == "Customer Payment"
 
 

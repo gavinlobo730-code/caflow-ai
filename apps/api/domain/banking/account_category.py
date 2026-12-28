@@ -44,16 +44,15 @@ THE ONE GUARANTEE
     backfill stamps system_account_key='ar' on anything named "trade
     receivable" OR "accounts receivable" OR "sundry debtor", so a chart holding
     two of those names holds two accounts with the same key — and
-    phase2_journal_service._find_account resolves it with `.limit(1)` and no
-    ORDER BY, which picks one of them arbitrarily. Deriving "Customer Payment"
-    from the account the CA picked would then post to whichever of the two
-    Postgres happened to return.
+    phase2_journal_service._find_account takes the one named exactly as the
+    standard chart names it, or refuses (it took whichever Postgres returned
+    first until POST-B-174). Deriving "Customer Payment" from the account the
+    CA picked could then post to the other of the two.
 
-    The mirror case is live on this client's books: an UNUSED "Accounts
-    Receivable" keyed 'ar' beside the "Trade Receivables" everything actually
-    posts to, whose key is NULL (the seeding defect
-    reconciliation_service._find_account_id documents). There the derivation
-    simply produces no auto category, which is already safe.
+    The mirror case was live once: an UNUSED "Accounts Receivable" keyed 'ar'
+    beside the "Trade Receivables" everything actually posted to, whose key was
+    NULL. There the derivation simply produces no auto category, which is
+    already safe.
 
     So an AUTO_COUNTER category is only a CANDIDATE here. `DerivedCategory`
     carries the control key alongside a `fallback`, and the caller confirms the

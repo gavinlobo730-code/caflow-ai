@@ -6749,6 +6749,10 @@ export const api = {
     recentBillAccounts: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/accounting/accounts/recent?${new URLSearchParams({ client_id: clientId, used_on: "bill" })}`),
     updateAccount: (id: string, data: unknown) => request(`/api/accounting/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    /** What the product posts by itself and the practice's ledger it finds for each (POST-B-174). */
+    ledgerUses: () => request<ApiResp<LedgerUse[]>>("/api/accounting/ledger-uses"),
+    sayWhatALedgerIsFor: (key: string, accountId: string) =>
+      request<ApiResp<LedgerUse[]>>("/api/accounting/ledger-uses", { method: "PUT", body: JSON.stringify({ key, account_id: accountId }) }),
     /** The Day Book: every POSTED entry of one client in a period, one page of it, newest first by default
      *  (POST-A-091). The page is cut in the database and the PDF and Excel files read the same function, so
      *  the screen and the file cannot disagree. */
@@ -11974,6 +11978,14 @@ export interface WageDefinition {
   question: string;
   readings: { value: boolean; label: string; source: string }[];
   note: string;
+}
+
+/** GET /api/accounting/ledger-uses: one thing the product posts by itself. `problem` is the server's sentence where two ledgers could be it;
+ *  `goes_to` names the use whose ledger takes it where it has none of its own. */
+export interface LedgerUse {
+  key: string; what: string; name: string; account_type: string;
+  account: { id: string; account_code: string; account_name: string } | null;
+  marked: boolean; problem: string | null; goes_to: string | null;
 }
 
 /** GET /api/payroll/labour-welfare-fund: each State held in the server's own words, and what was answered for the client. */

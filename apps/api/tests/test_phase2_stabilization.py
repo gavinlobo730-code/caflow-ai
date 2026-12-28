@@ -362,8 +362,8 @@ class TestAccountResolutionRaisesOnMissing(unittest.TestCase):
             svc._find_account(mock_db, "firm-1", "client-1", "%Trade Receivable%")
 
         self.assertIn("Required account not found", str(ctx.exception))
-        self.assertIn("%Trade Receivable%", str(ctx.exception))
-        self.assertIn("Chart of Accounts", str(ctx.exception))
+        self.assertIn("Trade Receivables", str(ctx.exception))
+        self.assertIn("chart of accounts", str(ctx.exception))
 
 
 # ---------------------------------------------------------------------------

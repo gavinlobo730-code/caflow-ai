@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from typing import Annotated, Literal, Optional
 from datetime import datetime, timezone
 from models.common import api_response
-from models.accounting import AccountIn, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn
+from models.accounting import AccountIn, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn, LedgerUseIn
 from domain.accounting import journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
 from domain.accounting_service import accounting_service
@@ -35,7 +35,7 @@ from core.authz import assert_client_access, can_access_client, filter_by_client
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service
-from services import ageing_schedule_service, ratio_analysis_service, budget_service
+from services import ageing_schedule_service, control_ledger_service, ratio_analysis_service, budget_service
 from models.equity_shares import EquitySharesIn
 from models.fy import FYLabel, OptionalFYLabel
 from core.ist_clock import ist_fy_label
@@ -422,6 +422,29 @@ def _account_in_reach(db, account_id: str, current_user: dict) -> dict:
     if not can_access_client(current_user, row[0].get("client_id")):
         raise HTTPException(status_code=404, detail="Account not found.")
     return row[0]
+
+
+@router.get("/ledger-uses")
+def list_ledger_uses(current_user: dict = Depends(rbac("accounting", "read"))):
+    """Each thing the product posts by itself, and the practice's ledger it finds for it: marked, found by its name, none, or two that could
+    be it (POST-B-174). The practice's own chart only; a client's own ledgers are found beside it."""
+    db = _prod_db()
+    return api_response(True, control_ledger_service.uses(db, current_user["firm_id"]) if db is not None else [])
+
+
+@router.put("/ledger-uses")
+def say_what_a_ledger_is_for(data: LedgerUseIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Mark the ledger the product should post something to. Refused where the ledger it finds now holds entries, because those would stay
+    behind (`control_ledger_service.say_what_it_is_for`)."""
+    db = _prod_db()
+    if db is None:
+        raise HTTPException(status_code=422, detail="There is no chart of accounts to mark.")
+    _account_in_reach(db, data.account_id, current_user)
+    try:
+        control_ledger_service.say_what_it_is_for(db, firm_id=current_user["firm_id"], account_id=data.account_id, key=data.key)
+    except control_ledger_service.CannotBeThatLedger as why:
+        raise HTTPException(status_code=422, detail=str(why)) from why
+    return api_response(True, control_ledger_service.uses(db, current_user["firm_id"]))
 
 
 @router.patch("/accounts/{account_id}")

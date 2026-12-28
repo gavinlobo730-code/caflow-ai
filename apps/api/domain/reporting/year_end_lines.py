@@ -354,9 +354,8 @@ _TDS_SYSTEM_KEYS = frozenset({"tds_payable", "tds_receivable"}) | _payroll_ledge
 
 # Checked only once system_account_key has nothing to say. "tds payable" is
 # deliberately a substring of "TDS Payable - Salary" too — both belong in the
-# TDS schedule, so the ambiguity tds_return_service.py's
-# _find_account_by_exact_name warns about (which ONE account a posting should
-# credit) does not apply here: grouping does not need to pick one.
+# TDS schedule: grouping does not need to pick one, as a posting does
+# (domain/accounting/control_accounts.TDS_PAYABLE).
 _GST_NAME_SUBSTRINGS = (
     "gst output", "gst input", "compensation cess", "cgst", "sgst", "igst",
 )

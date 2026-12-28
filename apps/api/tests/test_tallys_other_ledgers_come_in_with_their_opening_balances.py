@@ -282,12 +282,12 @@ def test_a_customer_and_a_ledger_both_opened_are_not_said_to_be_opened_twice(wor
 
 
 def test_a_posting_that_finds_its_account_by_name_meets_the_firms_own_first(world):
-    """"%Loss%" fits "Profit & Loss A/c", and "%Purchase%" a Tally ledger called Purchase."""
+    """A Tally ledger called Purchase fits the words a purchase is looked for by, and "Profit & Loss A/c" has the word loss in it."""
     _job(world, xml=_file(_ledger("Profit &amp; Loss A/c", "", "10.00"), _ledger("Purchase", "Purchase Accounts", "0")))
     _run(world)
     by_id = {a["id"]: a["account_name"] for a in world.rows("chart_of_accounts")}
     world._tables["chart_of_accounts"].sort(key=lambda a: a.get("client_id") is None)          # the client's own would be met first
-    assert by_id[phase2_journal_service._find_account(world, FIRM, CLIENT, "%Loss%")] == "Loss on Asset Disposal"
+    assert by_id[phase2_journal_service._find_account(world, FIRM, CLIENT, "%Loss on Asset Disposal%")] == "Loss on Asset Disposal"
     assert by_id[phase2_journal_service._find_account(world, FIRM, CLIENT, "%Purchase%")] == "Purchases"
 
 

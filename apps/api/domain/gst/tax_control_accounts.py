@@ -8,8 +8,9 @@ recording, so the rule lives once and both call it.
 
 THE RULE (unchanged from where it was):
 
-  * by `system_account_key` first — `gst_cgst`, `gst_sgst`, `gst_igst` are the
-    output heads (migrations 092/098 key them on Liability accounts only) and
+  * by `system_account_key` first — `gst_output` is the one ledger for all three
+    heads (keyed by migration 950), `gst_cgst`, `gst_sgst`, `gst_igst` a head's own
+    (migrations 092/098 key them on Liability accounts only) and
     `INPUT_KEYS` are input credit: one ledger for all three heads (`gst_input`), or one per head (POST-B-176);
   * and ONLY where the key finds nothing on a side, by the name, kept apart by
     `account_type`: output tax is a Liability named "GST Output…", input credit
@@ -27,9 +28,13 @@ Pure: takes the chart rows, reads nothing.
 """
 from __future__ import annotations
 
+import re
+
 from typing import Iterable, Mapping, Optional
 
-OUTPUT_KEYS: frozenset[str] = frozenset({"gst_cgst", "gst_sgst", "gst_igst"})
+OUTPUT_KEYS: frozenset[str] = frozenset({"gst_output", "gst_cgst", "gst_sgst", "gst_igst"})
+#: A head's own output ledger that nobody has keyed ("GST Output - CGST"): a posting finds it by this, so the tie-out counts it.
+_OUTPUT_HEAD = re.compile(r"output.*(cgst|sgst|igst)", re.IGNORECASE)
 INPUT_KEY = "gst_input"
 #: Each head's own input ledger, on a chart that keeps them apart. The cess has its own already (`gst_cess_input`) and is never in
 #: this total: its credit pays only cess.
@@ -43,7 +48,8 @@ INPUT_NAME = "%GST Input%"
 def output_and_input_ids(coa: Iterable[dict]) -> tuple[set[str], set[str]]:
     """(output-tax account ids, input-credit account ids) of these chart rows."""
     rows = list(coa)
-    out_ids = {c["id"] for c in rows if c.get("system_account_key") in OUTPUT_KEYS}
+    out_ids = {c["id"] for c in rows if c.get("system_account_key") in OUTPUT_KEYS or (
+        not c.get("system_account_key") and c.get("account_type") == "Liability" and _OUTPUT_HEAD.search(c.get("account_name") or ""))}
     in_ids = {c["id"] for c in rows if c.get("system_account_key") in INPUT_KEYS}
     if not out_ids:
         out_ids = {c["id"] for c in rows
