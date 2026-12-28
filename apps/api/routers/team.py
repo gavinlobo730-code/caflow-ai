@@ -171,6 +171,6 @@ def save_appraisal(
     return api_response(True, {"appraisal": row})
 
 
-#: Said wherever an increment is shown: it is recorded and does not yet change any salary.
-PAYROLL_NOTE = ("The increment is recorded here and does not yet change the practice's own payroll: how the arrears of a back-dated "
-                "increment are treated for PF wages and for income-tax deduction is to be read from the law before that is built.")
+#: Said wherever an increment is shown: recording one changes no salary until it is carried into the payroll, which is marked.
+PAYROLL_NOTE = ("Recording an increment changes no salary by itself. It is carried into the firm's own payroll as a separate step, and is marked here once "
+                "it is.")

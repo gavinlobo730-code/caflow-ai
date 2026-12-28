@@ -3135,7 +3135,23 @@ export type TeamAppraisal = {
   id: string; member_id: string; financial_year: string; rating: number; notes: string | null;
   increment_monthly_paise: number | null; increment_effective_from: string | null; decided_by: string | null;
   decided_at: string | null; updated_at: string | null;
+  /** Whether the increment is already the salary in the firm's own payroll. */
+  in_payroll?: boolean;
 };
+
+/** What carrying an increment into the payroll would do, or in `why_not` why it cannot be done yet (POST-A-589). */
+export interface IncrementPlan {
+  why_not: string | null;
+  in_payroll: boolean;
+  increment_paise: number;
+  effective_from: string | null;
+  employee: { id: string; name: string } | null;
+  before: { head: string; paise: number }[];
+  after: { head: string; paise: number }[];
+  before_total_paise: number;
+  after_total_paise: number;
+  notes: string[];
+}
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
 /** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
 export type EwayBillRecordRow = {
@@ -6691,6 +6707,12 @@ export const api = {
     appraisals: (financialYear: string) =>
       request<ApiResp<{ financial_year: string; appraisals: TeamAppraisal[]; payroll_note: string }>>(
         `/api/team/appraisals?${new URLSearchParams({ financial_year: financialYear })}`),
+    /** What carrying this member's increment into the firm's own payroll would do, and doing it (POST-A-589). */
+    incrementPlan: (memberId: string, financialYear: string) =>
+      request<ApiResp<IncrementPlan>>(`/api/payroll/increments/${encodeURIComponent(memberId)}?${new URLSearchParams({ financial_year: financialYear })}`),
+    carryIncrement: (memberId: string, financialYear: string) =>
+      request<ApiResp<{ revision_id: string }>>(`/api/payroll/increments/${encodeURIComponent(memberId)}`,
+        { method: "POST", body: JSON.stringify({ financial_year: financialYear }) }),
     /** The signed-in person's own appraisals, every year, newest first. */
     myAppraisals: () => request<ApiResp<{ appraisals: TeamAppraisal[]; payroll_note: string }>>("/api/team/appraisals/mine"),
     /** Record or change one member's appraisal for a year. */

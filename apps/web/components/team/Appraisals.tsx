@@ -18,13 +18,13 @@ export function appraisalSummary(a: TeamAppraisal | undefined): { main: string; 
   return {
     main: `${a.rating} of 5`,
     sub: a.increment_monthly_paise !== null && a.increment_effective_from
-      ? `+${formatPaise(a.increment_monthly_paise)} a month from ${formatDate(a.increment_effective_from)}`
+      ? `+${formatPaise(a.increment_monthly_paise)} a month from ${formatDate(a.increment_effective_from)}${a.in_payroll ? ", in the payroll" : ""}`
       : "no increment",
   };
 }
 
 /** The box a Partner records one member's appraisal in (POST-A-589). Nothing is proposed: the rating, the notes and the increment are
- *  the Partner's own. The server refuses in words what cannot be saved, and the payroll note says the increment changes no salary. */
+ *  the Partner's own. The server refuses in words what cannot be saved. An increment already in the payroll is a salary there: shown, not changed. */
 export function AppraisalDialog({ memberName, memberId, financialYear, existing, payrollNote, onClose, onSaved }: {
   memberName: string; memberId: string; financialYear: string; existing: TeamAppraisal | undefined; payrollNote: string;
   onClose: () => void; onSaved: (a: TeamAppraisal) => void;
@@ -88,15 +88,15 @@ export function AppraisalDialog({ memberName, memberId, financialYear, existing,
         </label>
         <div className="grid gap-3">
           <label className="block text-xs font-medium text-ps-label">Increment, ₹ a month
-            <input inputMode="decimal" value={increment} onChange={(e) => setIncrement(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-ps-border-strong px-3 py-2 text-right text-sm" />
+            <input inputMode="decimal" value={increment} onChange={(e) => setIncrement(e.target.value)} disabled={existing?.in_payroll}
+              className="mt-1 w-full rounded-lg border border-ps-border-strong px-3 py-2 text-right text-sm disabled:bg-ps-bg disabled:text-ps-label" />
           </label>
           <label className="block text-xs font-medium text-ps-label">Takes effect from
-            <DateInput id="appraisal-increment-from" aria-label="Increment takes effect from" value={from}
+            <DateInput id="appraisal-increment-from" aria-label="Increment takes effect from" value={from} disabled={existing?.in_payroll}
               onChange={(v) => setFrom(v)} onStateChange={dates.watch("from", "Takes effect from")} />
           </label>
         </div>
-        <p className="text-xs text-ps-hint">{payrollNote}</p>
+        <p className="text-xs text-ps-hint">{existing?.in_payroll ? "This increment is in the firm's payroll, so it is not changed here. The rating and the notes can be." : payrollNote}</p>
         {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
       </div>
     </Modal>

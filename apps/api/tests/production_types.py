@@ -82,6 +82,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("data_export_jobs", "kind"): _EXPORT_KINDS, ("data_export_jobs", "parts"): _EXPORT_KINDS,
     ("fixed_assets", "estimate_from"): _IN_PARTS, ("fixed_assets", "estimate_accumulated_paise"): _IN_PARTS, ("fixed_assets", "split_through"): _IN_PARTS,
     ("fixed_assets", "split_year_opening_paise"): _IN_PARTS, ("fixed_assets", "carved_out"): _IN_PARTS,
+    ("team_appraisals", "salary_revision_id"): "migration 960 (POST-A-589): the salary revision an increment was carried in as",
     ("ai_firm_budgets", "books_off_at"): _BOOKS_SWITCH, ("ai_firm_budgets", "books_off_by"): _BOOKS_SWITCH,
     # The schema fixture was refreshed to migration 948 on 28 December 2026 (10:50 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
