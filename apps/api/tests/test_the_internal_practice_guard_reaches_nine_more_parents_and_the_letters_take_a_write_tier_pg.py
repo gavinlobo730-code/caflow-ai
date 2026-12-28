@@ -52,7 +52,7 @@ from tests._tables_before_879 import put_the_dropped_tables_back
 
 from tests._cross_tenant_rows import allow_legacy_rows
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
-from tests._signed_in_writes_handed_back import hand_back
+from tests._signed_in_writes_handed_back import hand_back, hand_back_reads
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -254,6 +254,8 @@ def seeded(pg_template):
         handed = ("customer_payment_events", "engagements", "engagement_events", "onboarding_tasks", "properties", "tally_migration_jobs",
                   "tally_migration_items", "year_end_checklist_items", "onboarding_checklists", "onboarding_checklist_steps")
         assert hand_back(d, handed) == sorted(handed)
+        # Migration 958 took the read as well: the payment events from everybody signed in, the letters' events from whoever no letter is shown to.
+        assert hand_back_reads(d, ("customer_payment_events", "engagement_events")) == ["customer_payment_events", "engagement_events"]
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
@@ -558,7 +560,8 @@ def test_the_rollback_restores_the_earlier_behaviour_and_a_reapply_closes_it_aga
     # rollbacks run in reverse order: migration 540 attaches this migration's trigger function to twelve more columns, and a function
     # that triggers depend on cannot be dropped
     put_the_dropped_tables_back(dsn)      # 540's rollback names `reminders`, which migration 879 dropped
-    for later in sorted(MIGRATIONS.glob("540_*_rollback.sql")):
+    # ... and migration 958 keeps the practice's rows from everybody but a Partner a second time, inside `can_access_client` itself (POST-A-008)
+    for later in (*MIGRATIONS.glob("958_*_rollback.sql"), *MIGRATIONS.glob("540_*_rollback.sql")):
         done = _psql_file(dsn, later)
         assert done.returncode == 0, done.stderr
     rolled = _psql_file(dsn, ROLLBACK)

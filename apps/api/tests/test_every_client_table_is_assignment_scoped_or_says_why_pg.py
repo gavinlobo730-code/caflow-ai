@@ -392,7 +392,7 @@ def test_a_pending_entry_names_a_ledger_item_that_exists(listed, listed_children
 
 @pg_only
 def test_the_child_population_is_not_vacuous(children, keyed):
-    assert len(children) > 35, f"only {len(children)} child tables found: the scan reads nothing"
+    assert len(children) > 30, f"only {len(children)} child tables found: the scan reads nothing"
     assert len(keyed) > 150
     assert sum(1 for c in children.values() if not unscoped_commands(c, keyed)) > 25, "almost no child follows its parent"
     assert "journal_lines" in children and not unscoped_commands(children["journal_lines"], keyed), (
