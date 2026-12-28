@@ -184,7 +184,8 @@ from domain.reporting.export_document import ExportRefused  # noqa: E402
 
 _BANK_FILES = {n for n in _NEW_FILES if n.startswith("bank_")} | {"bank_reconciliation_matches.csv"}
 _TDS_FILES = {"vendor_tds_carried_in.csv", "tds_deductions.csv", "tds_challans.csv", "tds_returns.csv", "client_tds_signatories.csv", "no_deduction_declarations.csv",
-              "tds_certificates.csv", "tds_lower_deduction_certificates.csv"}
+              "tds_certificates.csv", "tds_lower_deduction_certificates.csv",
+              "tds_challan_statements.csv", "tds_challan_statement_payees.csv"}
 
 
 def _partner(**blocked) -> dict:

@@ -2052,6 +2052,39 @@ export function openLlp(where) {
   };
 }
 
+/** TDS > Property, rent and large payments (POST-A-592): the form with a first instalment of a house, or a worked-out draft with the dialog that records it filed. */
+export function openOwnStatements(where, { change = (row) => row, post } = {}) {
+  return async (env) => {
+    const { page, stub } = env;
+    const prepared = { label: "Land or a building bought", section: "section 393(1) [Table: Sl. No. 3(i)] of the Income-tax Act 2025", form: "Form 141", schedule: "Schedule B", year: "2026-27", refused: null,
+      payees: [{ name: "Asha Rao", base_paise: 800000000, rate_bps: 100, tax_paise: 8000000, why: "1%", asks: [], ways: [] }], tax_paise: 8000000, asks: [], notes: [], due_date: "2026-10-30",
+      certificate: { form: "Form 132", due_date: "2026-11-14" }, late: { parts: [], interest_paise: 0, fee_paise: 0, to: "2026-10-08", running: true } };
+    const row = { id: "os-1", kind: "property", event_on: "2026-09-15", deducted_on: "2026-09-15", status: "draft", acknowledgement_no: null, filed_on: null, paid_on: null, bsr_code: null, challan_serial: null,
+      facts: { mode: "lumpsum", client_share_bps: 10000, other_payers: [] }, payees: [{ name: "Asha Rao", pan_state: "valid", pan: "ABCPR1234K", share_bps: 10000, paid_paise: 800000000 }], prepared, boxes: [] };
+    const shown = change(structuredClone(row));
+    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { tds: ["read", "compute", "approve"] } }) });
+    stub.route({ method: "GET", re: /api\/tds\/challan-statements\/[^/]+$/, reply: () => ok({ payer: { name: "Alpha", pan: null, entity_type: "Individual" }, is_a_person_or_huf: true, statements: where === "form" ? [] : [shown] }) });
+    stub.route({ method: "POST", re: /api\/tds\/challan-statements\/[^/]+$/, ...(post ?? { reply: () => ok(row) }) });
+    stub.route({ method: "POST", re: /api\/tds\/challan-statements\/[^/]+\/os-1\/filed$/, reply: () => ok({ statement: { ...row, status: "filed" }, calendar: { closed: true, message: "Closed." } }) });
+    await page.goto(env.at("/compliance/tds/"), { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Property, rent and large payments", exact: true }).click();
+    if (where === "form") {
+      await page.getByRole("button", { name: "Record a payment", exact: true }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(/^Name/).first().fill("Asha Rao");
+      await dialog.getByLabel("PAN number", { exact: true }).first().fill("ABCPR1234K");
+      await dialog.getByLabel(/^Paid to them now/).fill("80,00,000");
+      await dialog.locator("#own-event").fill("15/09/2026");
+      return;
+    }
+    await page.getByRole("button", { name: "Open the statement for Asha Rao", exact: true }).click();
+    if (where === "opened") return;
+    await page.getByRole("button", { name: "The client has filed it", exact: true }).click();
+    await page.getByLabel(/^Acknowledgement number/).fill("AK12345");
+    if (where === "filed") await page.locator("#own-paid-on").fill("20/09/2026"); else await page.locator("#own-filed-on").fill("20/09/2026");
+  };
+}
+
 /** The sales invoice's product picker opened to its pinned "+ Add Product/Service" row, which opens the Products & Services panel (a slide-over). `how` is "new" (its New Product/Service dialog, filled with
  *  a name, the kind Product and an opening quantity, so the box for the day that quantity is on hand as of is drawn) or "import" (its Import button, which asks for the one day an opening-stock file is as of). */
 function openCatalogue(how) {
@@ -3478,6 +3511,30 @@ const EDITORS = [
       { box: (p) => p.locator("#llp-partner-changed"), label: "Designation changed on", key: "designation_changed_on", full: "20/06/2026", iso: "2026-06-20" },
     ],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save", exact: true }), write: /api\/llp\/[^/]+\/partners$/,
+  },
+  {
+    id: "own-statement-days", title: "TDS > Property, rent and large payments > Record a payment: the day it was paid, of the agreement and of its registration", open: openOwnStatements("form"), eachField: true,
+    fields: [
+      { box: (p) => p.locator("#own-event"), label: "Day the price was credited or paid, whichever came first", key: "event_on", full: "14/09/2026", iso: "2026-09-14", read: (b) => b.statement.event_on },
+      { box: (p) => p.locator("#own-agreement_date"), label: "Date of agreement", key: "agreement_date", full: "01/09/2026", iso: "2026-09-01", read: (b) => b.statement.facts.agreement_date },
+      { box: (p) => p.locator("#own-registration_date"), label: "Date of registration", key: "registration_date", full: "14/09/2026", iso: "2026-09-14", read: (b) => b.statement.facts.registration_date },
+    ],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save and work it out", exact: true }), write: /api\/tds\/challan-statements\/[^/]+$/,
+  },
+  {
+    id: "own-statement-deducted-on", shortForm: "15/01/2026", title: "TDS > Property, rent and large payments > Record a payment: the day the tax was deducted", open: openOwnStatements("form"),
+    fields: [{ box: (p) => p.locator("#own-deducted"), label: "Day the tax was deducted", key: "deducted_on", full: "16/09/2026", iso: "2026-09-16", read: (b) => b.statement.deducted_on }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save and work it out", exact: true }), write: /api\/tds\/challan-statements\/[^/]+$/,
+  },
+  {
+    id: "own-statement-filed-on", shortForm: "15/01/2026", title: "TDS > Property, rent and large payments > The client has filed it: the day it was filed", open: openOwnStatements("filed"),
+    fields: [{ box: (p) => p.locator("#own-filed-on"), label: "Filed on", key: "filed_on", full: "20/09/2026", iso: "2026-09-20" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Record as filed", exact: true }), write: /api\/tds\/challan-statements\/[^/]+\/os-1\/filed$/,
+  },
+  {
+    id: "own-statement-paid-on", shortForm: "15/01/2026", title: "TDS > Property, rent and large payments > The client has filed it: the day the tax was paid", open: openOwnStatements("paid"),
+    fields: [{ box: (p) => p.locator("#own-paid-on"), label: "Tax paid on", key: "paid_on", full: "20/09/2026", iso: "2026-09-20" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Record as filed", exact: true }), write: /api\/tds\/challan-statements\/[^/]+\/os-1\/filed$/,
   },
   {
     id: "llp-form-11-compounded-on", title: "A client that is an LLP > Form 11: the day an offence was compounded", open: openLlp("form-11"),

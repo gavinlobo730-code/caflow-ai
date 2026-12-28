@@ -179,9 +179,9 @@ def _certificate_display(certificate_type: str, fy: str) -> dict:
     16A was annual, which the 1962 Rule's own table contradicts). The quarter is
     a field of the request. domain/tds/vocabulary.py holds the notes.
 
-    16B and 16C (s. 194-IA / s. 194-IB property deductions) have no kind in the
-    vocabulary module, so they are returned under their own name rather than
-    guessed at — a wrong form number is worse than an unchanged one.
+    16B and 16C (s. 194-IA / s. 194-IB property deductions) belong to a payer's own
+    statement (`domain/tds/challan_statement`, POST-A-592), not to this register, so a
+    row of it that names one is returned under the name it was stored with.
     """
     from domain.tds import vocabulary
     kind = _CERTIFICATE_KIND.get(certificate_type)
@@ -555,8 +555,9 @@ _CERTIFICATE_TYPES = {
 
 #: The certificate KIND each stored key is, for domain/tds/vocabulary.py — the
 #: single module that knows the 2025 Act renumbering. 16B and 16C (s. 194-IA
-#: and s. 194-IB property deductions) have no kind there; they are stored and
-#: displayed under their own name rather than guessed at.
+#: and s. 194-IB property deductions) belong to a payer's own statement
+#: (`domain/tds/challan_statement`) and have no kind there; a row naming one is
+#: displayed under the name it was stored with.
 _CERTIFICATE_KIND = {"16": "salary_certificate", "16A": "non_salary_certificate"}
 
 
@@ -941,9 +942,9 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     Either way the tax is capped at the payment typed, as a bill's is at the bill.
 
     Raises HTTPException(422) with the engine's own words when the section is
-    one it does not hold — s.194IA is the live example, offered by the old
-    screen's dropdown and absent from domain/tds/section_rates.py, so every
-    such row was a number no backend path could reproduce.
+    one it does not hold — s.194IA is the live example, which the payer files
+    with a statement of its own (`routers/challan_statements`), so it is absent from
+    domain/tds/section_rates.py and a row here would be a number no path reproduces.
     """
     from datetime import date as _date
     from domain.tds.tds_computer import is_company_pan

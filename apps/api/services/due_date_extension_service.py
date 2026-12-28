@@ -33,7 +33,7 @@ log = logging.getLogger("caflow.due_date_extensions")
 #: extension may name. A test holds this to what the generator writes, so a new type cannot be generated and never be extendable.
 EXTENDABLE_OBLIGATION_TYPES: frozenset[str] = frozenset({
     "GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C", "CMP08", "GSTR4", "GSTR5", "GSTR6", "GSTR7", "GSTR8",
-    "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT",
+    "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_CHALLAN_STATEMENT",
     "EPF_DEPOSIT", "ESI_DEPOSIT", "ESI_FORM_8B", "LABOUR_ANNUAL_RETURN",
     "ITR", "TAX_AUDIT", "ADVANCE_TAX",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7", "LLP_FORM_8", "LLP_FORM_11",

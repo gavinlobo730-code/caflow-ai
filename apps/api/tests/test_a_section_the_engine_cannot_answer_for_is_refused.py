@@ -230,7 +230,8 @@ def test_a_section_outside_the_registry_is_refused_with_a_usable_sentence(fy):
     # compute. What it is NOT is unconditional: a NON-RESIDENT partner is still
     # refused, by `residency.section_refusal`, which is a different question
     # and a different function. See the test below.
-    for section in ("194IA", "194M", "194ZZ"):
+    # ss.194-IA, 194-IB and 194M LEFT IT on 29-12-2026 (POST-A-592): they have a place now, and their refusal names it (the test below).
+    for section in ("194IC", "194ZZ"):
         message = deduction_section_refusal(section, fy)
         assert message, f"{section} is not in the registry and must be refused"
         assert section in message, "the CA must be told WHICH section"
@@ -266,15 +267,12 @@ def test_a_firm_paying_its_own_partner_is_computed_not_refused(fy):
     assert SECTION_194T_FIRST_FY == "2025-26"
 
 
-def test_a_property_section_says_it_cannot_be_FILED_not_merely_that_a_rate_is_missing():
-    """s.194IA is the section a CA reaches for first, and a rate alone would
-    not fix it. The refusal has to say why, or the obvious next step is to add
-    a row to the registry — which is the dangerous change."""
-    message = deduction_section_refusal("194IA")
-    assert message
-    assert "wrong return" in message or "no way to file" in message, (
-        "the refusal must say the deduction cannot be FILED here, not only "
-        "that a rate is missing")
+@pytest.mark.parametrize("section, form", [("194IA", "Form 26QB"), ("194-IA", "Form 26QB"), ("194IB", "Form 26QC"), ("194M", "Form 26QD")])
+def test_a_section_paid_with_its_own_statement_is_sent_to_where_that_is_prepared(section, form):
+    """A rate in the registry would not fix these: the row would be stamped 26Q, by a deductor who is not filing one. The refusal says where it does go (POST-A-592)."""
+    message = deduction_section_refusal(section)
+    assert section in message and form in message and "not on the quarterly statement" in message
+    assert "Property, rent and large payments" in message
 
 
 # ── s.192, the silent nil ───────────────────────────────────────────────────

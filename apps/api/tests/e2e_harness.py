@@ -620,6 +620,23 @@ class _Rpc:
         return [name for name, rows in self.db._tables.items()
                 if rows and not any(r.get("firm_id") == firm and r.get("client_id") in (client, None) for r in rows)]
 
+    def _fn_save_tds_challan_statement(self):
+        """Migration 977: the statement and the people paid, whole, and nothing where the draft is not there."""
+        p, s = self.params, self.params["p_statement"]
+        said = {"kind": s["kind"], "event_on": s["event_on"], "deducted_on": s.get("deducted_on"), "facts": s.get("facts") or {}, "updated_by": p["p_by"]}
+        if p["p_is_new"]:
+            self.db.seed("tds_challan_statements", {"id": p["p_statement_id"], "firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "status": "draft", "created_by": p["p_by"], **said})
+        else:
+            row = next((r for r in self.db.rows("tds_challan_statements") if r["id"] == p["p_statement_id"] and r["firm_id"] == p["p_firm_id"]
+                        and r["client_id"] == p["p_client_id"] and r["status"] == "draft"), None)
+            if row is None:
+                return None
+            row.update(said)
+            self.db._tables["tds_challan_statement_payees"] = [r for r in self.db.rows("tds_challan_statement_payees") if r["statement_id"] != p["p_statement_id"]]
+        for i, person in enumerate(p["p_payees"], 1):
+            self.db.seed("tds_challan_statement_payees", {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "statement_id": p["p_statement_id"], "position": i, **person})
+        return p["p_statement_id"]
+
     def _fn_document_register(self):
         """Mirror migration 820 with its own twin: one firm's, one client's invoices or bills, summed per month, per party and
         in all (`tests/test_document_register_parity_pg.py` holds the twin to the SQL)."""

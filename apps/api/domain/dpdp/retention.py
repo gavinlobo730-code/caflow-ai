@@ -481,7 +481,7 @@ _CATEGORIES: tuple[Category, ...] = (
         key="tds_records",
         label="TDS deductions, challans and statements",
         holds="the deductee's PAN and the amounts deducted against it",
-        tables=("tds_deductions", "tds_returns", "tds_challans"),
+        tables=("tds_deductions", "tds_returns", "tds_challans", "tds_challan_statements", "tds_challan_statement_payees"),
         rules=("income_tax_books", "companies_act_books"),
     ),
     Category(

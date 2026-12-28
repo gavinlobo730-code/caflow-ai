@@ -103,10 +103,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   unclassified sections and would allow the deduction. **§194R stays out and
   says why** — its routing is fine, but whether the Finance Act 2025 moved its
   ₹20,000 could not be confirmed here and the benefit is often IN KIND, a base
-  no bill line holds. §194-IA/§194-IB/§194M stay refused for the probe pass's
-  reason: Form 26QB/26QC/26QD are challan-cum-statements this product does not
-  produce, and `return_type_for` routes on residency alone against migration
-  014's four-value CHECK.
+  no bill line holds. §194-IA/§194-IB/§194M stay refused HERE:
+  each is paid and reported with a challan-cum-statement of the payer's own
+  (Forms 26QB to 26QE; Form 141 from 01-04-2026), which is prepared apart from
+  the register (POST-A-592, the last entry of this file), and `return_type_for`
+  routes on residency alone against migration 014's four-value CHECK.
 
 - **§206C IS IN THE TDS REGISTRY AND A VENDOR MAY NEVER CARRY IT.** TCS is tax
   COLLECTED by a seller from a buyer and reported on **Form 27EQ**; the
@@ -219,8 +220,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   §194O's base is the *participant's* sale rather than any bill the operator
   receives, and §194S has no virtual-digital-asset document at all — with
   §194S(2) requiring the tax paid before consideration in kind is released.
-  **§194-IA/IB/M stay refused** because Form 26QB/26QC/26QD are
-  challan-cum-statements this product does not produce. A test asserts the
+  **§194-IA/IB/M stay refused** on a bill because the payer files each with a
+  challan-cum-statement of its own (POST-A-592), and the sentence says where. A test asserts the
   three answers are DIFFERENT, on the answers rather than on the data, so
   moving a reason in or out cannot make it vacuous.
 
@@ -373,3 +374,20 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   answers from the function that saves, and the payment form shows it for a rupee advance too. `tds_advance_adjusted_txn` on the bill and
   `tds_base_txn` on the payment are what the next bill reads. Putting a foreign advance against its bill once that is recorded is
   POST-A-957 (`docs/design-record/banking-and-multicurrency.md`), and moves no tax.
+
+- **THE TAX ON PROPERTY, RENT, A LARGE CONTRACT AND CRYPTO THAT THE PAYER FILES WITH A STATEMENT OF ITS OWN IS WORKED OUT APART FROM THE REGISTER, AND WHAT
+  THE SECTION LEAVES OPEN IS THE CA'S CHOICE** (POST-A-592, 29-12-2026; migration 977). A buyer of land or a building, an individual or a HUF paying rent or a
+  contractor, and one buying a virtual digital asset deducts with no TAN and files a challan-cum-statement: Forms 26QB, 26QC, 26QD and 26QE for an event up to
+  31-03-2026, Schedules A to D of Form 141 from 01-04-2026, and Schedule E for an individual's or a HUF's purchase from a non-resident from 01-10-2026. The
+  product turned all of it away with a sentence. **READ:** sections 194-IA, 194-IB, 194M, 194S and 206AA; the Finance Act 2022 ss.57, 58, 60, 62; sections
+  393(1) [Sl. 2(i), 3(i), 6(ii), 8(vi)], 393(2) [17], 393(4) [12], 397 and 427 of the 2025 Act; Form 141 with its notes; rules 215(1), 218(3) and 219(5) (2026)
+  and 30(2A) to (2D), 31(3A) to (3D), 31A(4A) to (4D) (1962); the Department's TDS questions, Q9 (the day of the EVENT chooses the Act). **NOT READ:** the
+  printed Forms 26QB to 26QE, so for an earlier event the figures and days are given and no box is named, and the screen says so.
+  **WHAT IS BUILT.** `domain/tds/challan_statement` works one statement: the higher of price and stamp value on each share, five per cent. to 30-09-2024 and two
+  from then on rent and contracts, twenty with no PAN (capped at the last month's rent for a landlord), the year's limits, the due day (30 days after the month
+  of the deduction ends, `compliance_engine.tds_challan_statement_due_date`), the certificate's day and what being late costs. Payments from 01-04-2022 only.
+  **LEFT OPEN BY THE TEXT AND ASKED:** how a stamp value above the price falls across instalments (both ways are shown with their figures), and whether
+  months under ₹50,000 of rent are left out. Form 141's note 4 puts companies and others on separate forms, so a mix is asked apart. A non-resident's rate is
+  typed whole. **RECORDED, NEVER FILED:** the payer files on the portal; the CA types the acknowledgement, and only a statement with nothing left to answer can be
+  recorded. The month's obligation (`TDS_CHALLAN_STATEMENT`) appears with the first statement that carries tax, follows it, and closes when all of the month are
+  recorded. The two tables and the function that writes them are the server's alone.

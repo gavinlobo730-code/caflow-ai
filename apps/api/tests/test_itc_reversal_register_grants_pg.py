@@ -148,6 +148,8 @@ NOT_FOR_THE_API = {
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974
     "gst_rate_list",   # migration 976
+    "tds_challan_statement_payees",   # migration 977
+    "tds_challan_statements",   # migration 977
     "client_equity_shares",
     # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.
     "production_voucher_outputs",

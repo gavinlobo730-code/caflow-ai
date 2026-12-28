@@ -21,7 +21,7 @@ from domain.practice.compliance_overdue import is_overdue, is_settled, obligatio
 AREAS: dict[str, tuple[str, ...]] = {
     "gst": ("GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C",
             "CMP08", "GSTR4", "GSTR5", "GSTR6", "GSTR7", "GSTR8"),
-    "tds": ("TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ"),
+    "tds": ("TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_CHALLAN_STATEMENT"),
 }
 
 #: How the area is named in a sentence.

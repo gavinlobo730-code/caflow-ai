@@ -243,6 +243,8 @@ task_timeline_events
 tax_computation_snapshots
 tax_deduction_claims
 tax_disallowances
+tds_challan_statement_payees
+tds_challan_statements
 tds_lower_deduction_certificates
 user_notification_preferences
 user_permissions

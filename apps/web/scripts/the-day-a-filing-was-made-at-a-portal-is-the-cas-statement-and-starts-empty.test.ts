@@ -92,7 +92,7 @@ const EXEMPT = new Set(["gstr3b-compute-filed-on Date filed", "tax-audit-filing-
 const EXPECTED = [
   "mark-filed-date", "itr-filed-modal-date", "itr-batch-filed-date", "gst-filed-modal-date", "gst-batch-filed-date", "gst-add-filing-filed-on", "mca-filed-modal-date",
   "mca-batch-filed-date", "mca-filed-on", "mca-confirm-filing-date Filing date", "Date of the payment or filing", "itr-ack-filing-date", "itr-original-filing-date",
-  "gstr1-filed-date", "gstr3b-filed-date", "gst-mark-filed-date", "tds-filing-date", "Filed on", ...EXEMPT,
+  "gstr1-filed-date", "gstr3b-filed-date", "gst-mark-filed-date", "tds-filing-date", "Filed on", "own-filed-on", ...EXEMPT,
 ].sort();
 
 const BOXES = FILES.flatMap(({ file, code }) => dateInputs(code).map((el) => ({ file, code, el, name: NAME(el) })))

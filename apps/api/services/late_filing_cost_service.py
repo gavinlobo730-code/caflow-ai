@@ -103,6 +103,13 @@ class Facts:
             lambda: self.db.table("tds_challans").select("id, interest_paise").eq("firm_id", self.firm_id), "id", self._challans, label="late_filing_cost.tds_challans"))
         return [r for r in rows if str(r["id"]) in {str(i) for i in ids}]
 
+    def payers_own_statements(self, row: dict) -> list[dict]:
+        """The statements of the month this obligation is for (POST-A-592), each with the figures kept when it was recorded as filed."""
+        rows = self._once("tds_challan_statements", lambda: fetch_all_in(
+            lambda: self.db.table("tds_challan_statements").select("id, client_id, event_on, deducted_on, figures").eq("firm_id", self.firm_id).eq("status", "filed"),
+            "client_id", self._of("TDS_CHALLAN_STATEMENT"), label="late_filing_cost.tds_challan_statements"))
+        return [r for r in rows if r["client_id"] == row["client_id"] and str(r.get("deducted_on") or r["event_on"])[:7] == str(row["period_start"])[:7]]
+
     def itr(self, row: dict) -> tuple[Optional[dict], Optional[dict]]:
         """The original return filed for the year, and the computation it was filed on."""
         filings = self._once("itr_filings", lambda: fetch_all_in(
@@ -226,6 +233,14 @@ def _tds_deposit(facts: Facts, row: dict) -> LateCost:
     return LateCost(why="No interest is recorded on the challans that paid this month late, though interest is charged for it.")
 
 
+def _own_statement(facts: Facts, row: dict) -> LateCost:
+    late = [((r.get("figures") or {}).get("prepared") or {}).get("late") or {} for r in facts.payers_own_statements(row)]
+    if not late:
+        return LateCost(why=_NOT_SAVED)
+    return LateCost(fee_paise=sum(int(x.get("fee_paise") or 0) for x in late), interest_paise=sum(int(x.get("interest_paise") or 0) for x in late),
+                    basis="The fee and interest worked on each of the month's statements when it was recorded as filed.")
+
+
 def _relief_for_tax_paid_abroad(computed: dict) -> int:
     """The credit the computation took off the tax: section 234A(1)(iii) and (iv) charge interest on what is left after it."""
     payable = (computed.get("computation_json") or {}).get("payable") or {}
@@ -273,7 +288,7 @@ def _llp_form(facts: Facts, row: dict) -> LateCost:
 _ENGINES: dict[str, Callable[[Facts, dict], LateCost]] = {
     "GSTR1": _gstr1, "GSTR3B": _gstr3b, "GSTR9": _annual_gst, "GSTR9C": _annual_gst,
     "TDS24Q": _tds_statement, "TDS26Q": _tds_statement, "TDS27Q": _tds_statement, "TDS27EQ": _tds_statement,
-    "TDS_SALARY_DEPOSIT": _tds_deposit, "TDS_NON_SALARY_DEPOSIT": _tds_deposit,
+    "TDS_SALARY_DEPOSIT": _tds_deposit, "TDS_NON_SALARY_DEPOSIT": _tds_deposit, "TDS_CHALLAN_STATEMENT": _own_statement,
     "ITR": _itr, "TAX_AUDIT": _audit, "MCA_AOC4": _company_form, "MCA_MGT7": _company_form, "LLP_FORM_8": _llp_form, "LLP_FORM_11": _llp_form,
 }
 
