@@ -1396,6 +1396,86 @@
    "detail": "u",
    "expr_md5": "3248bbfc9dceaf3d3665b6f9cd1963fb"
   },
+  "carried_over_voucher_parties.carried_over_voucher_parties_bills_check": {
+   "detail": "c",
+   "expr_md5": "66cda14c079c08168f93caec71f62442"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_client_id_fkey": {
+   "detail": "f",
+   "expr_md5": "31b94b5a3625e0541829e365e9082440"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_customer_id_fkey": {
+   "detail": "f",
+   "expr_md5": "f7c1236e6931de2398be88c61dc0ac46"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_firm_id_fkey": {
+   "detail": "f",
+   "expr_md5": "c122d302961235f761772c28254940be"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_once_a_line": {
+   "detail": "u",
+   "expr_md5": "02ef975095d600e15592cf8dfe62f10e"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_one_party_check": {
+   "detail": "c",
+   "expr_md5": "429066d5c949ec4ff3bbe85dacd48cf4"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_one_side_check": {
+   "detail": "c",
+   "expr_md5": "2cdcdc76a3beef9e15b0de4af82a7b68"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_pkey": {
+   "detail": "p",
+   "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_vendor_id_fkey": {
+   "detail": "f",
+   "expr_md5": "d5b97b6f57de5058d4c9dba4f7e09449"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_voucher_id_fkey": {
+   "detail": "f",
+   "expr_md5": "c4f0e3fe6b3306f9044671fa7fe39438"
+  },
+  "carried_over_vouchers.carried_over_vouchers_base_type_check": {
+   "detail": "c",
+   "expr_md5": "7e8e18fb53b05bf9cf85ce90d86f8c1e"
+  },
+  "carried_over_vouchers.carried_over_vouchers_client_id_fkey": {
+   "detail": "f",
+   "expr_md5": "31b94b5a3625e0541829e365e9082440"
+  },
+  "carried_over_vouchers.carried_over_vouchers_created_by_fkey": {
+   "detail": "f",
+   "expr_md5": "b57cc1d54572db98cdd1e8e61b5f9da9"
+  },
+  "carried_over_vouchers.carried_over_vouchers_firm_id_fkey": {
+   "detail": "f",
+   "expr_md5": "c122d302961235f761772c28254940be"
+  },
+  "carried_over_vouchers.carried_over_vouchers_job_id_fkey": {
+   "detail": "f",
+   "expr_md5": "7823c865b045e6f1e438b51a3a09a6a5"
+  },
+  "carried_over_vouchers.carried_over_vouchers_journal_entry_id_fkey": {
+   "detail": "f",
+   "expr_md5": "1ef8b1a3aa4cef05e2301a8aaf5f4848"
+  },
+  "carried_over_vouchers.carried_over_vouchers_once_a_client": {
+   "detail": "u",
+   "expr_md5": "5818c7084e143191faa729453a399095"
+  },
+  "carried_over_vouchers.carried_over_vouchers_pkey": {
+   "detail": "p",
+   "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
+  },
+  "carried_over_vouchers.carried_over_vouchers_source_key_check": {
+   "detail": "c",
+   "expr_md5": "9de1e43186bb8e1072dca62188711e9b"
+  },
+  "carried_over_vouchers.carried_over_vouchers_total_check": {
+   "detail": "c",
+   "expr_md5": "a32431884603cc27b10808a2fe2720b4"
+  },
   "chart_of_accounts.chart_of_accounts_account_type_check": {
    "detail": "c",
    "expr_md5": "3970414b9a60d101e03844c78058ce35"
@@ -1672,6 +1752,38 @@
    "detail": "p",
    "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
   },
+  "client_lwf_registrations.client_lwf_registrations_client_id_fkey": {
+   "detail": "f",
+   "expr_md5": "31b94b5a3625e0541829e365e9082440"
+  },
+  "client_lwf_registrations.client_lwf_registrations_firm_id_fkey": {
+   "detail": "f",
+   "expr_md5": "c122d302961235f761772c28254940be"
+  },
+  "client_lwf_registrations.client_lwf_registrations_number": {
+   "detail": "c",
+   "expr_md5": "9469d0d00b01f4f4803c00b0ba34e010"
+  },
+  "client_lwf_registrations.client_lwf_registrations_one_a_state": {
+   "detail": "u",
+   "expr_md5": "b931bc1332426393e85946dedbfb4ecc"
+  },
+  "client_lwf_registrations.client_lwf_registrations_pkey": {
+   "detail": "p",
+   "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
+  },
+  "client_lwf_registrations.client_lwf_registrations_since": {
+   "detail": "c",
+   "expr_md5": "ba50de782712fd28a572c827b869054b"
+  },
+  "client_lwf_registrations.client_lwf_registrations_state": {
+   "detail": "c",
+   "expr_md5": "708e174f42d6ff66ad56294e1e90668b"
+  },
+  "client_lwf_registrations.client_lwf_registrations_updated_by_fkey": {
+   "detail": "f",
+   "expr_md5": "771f455c8eb44b7c0b503febb5dbdc32"
+  },
   "client_payroll_settings.client_payroll_settings_client_id_fkey": {
    "detail": "f",
    "expr_md5": "31b94b5a3625e0541829e365e9082440"
@@ -1691,6 +1803,10 @@
   "client_payroll_settings.client_payroll_settings_payroll_enabled_by_fkey": {
    "detail": "f",
    "expr_md5": "c97eb46958e2f0060013ef5c1206d92c"
+  },
+  "client_payroll_settings.client_payroll_settings_pf_reduced_check": {
+   "detail": "c",
+   "expr_md5": "42a3550f04e6437370f3fd8d13da93f8"
   },
   "client_payroll_settings.client_payroll_settings_pkey": {
    "detail": "p",
@@ -1927,6 +2043,10 @@
   "client_sales_invoices.client_sales_invoices_journal_entry_id_fkey": {
    "detail": "f",
    "expr_md5": "de1209e014606c6dbba76222631f27df"
+  },
+  "client_sales_invoices.client_sales_invoices_opening_day_check": {
+   "detail": "c",
+   "expr_md5": "7fe3d71609562ddea2ad7a08ed8c866b"
   },
   "client_sales_invoices.client_sales_invoices_pkey": {
    "detail": "p",
@@ -6060,6 +6180,10 @@
    "detail": "c",
    "expr_md5": "e60d334b3f50277406c16ff11f0e8caf"
   },
+  "payroll_employees.payroll_employees_lwf_left_out_as_check": {
+   "detail": "c",
+   "expr_md5": "b0e5a15c095da67a8b431af8c1310b01"
+  },
   "payroll_employees.payroll_employees_pan_format": {
    "detail": "c",
    "expr_md5": "3dff3cf2ca17536366bf6f086c58c0b5"
@@ -6087,6 +6211,14 @@
   "payroll_employees.payroll_employees_pkey": {
    "detail": "p",
    "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
+  },
+  "payroll_employees.payroll_employees_pt_half_yearly_income_check": {
+   "detail": "c",
+   "expr_md5": "aac5add0793b49e78c9df9685b1f1f4e"
+  },
+  "payroll_employees.payroll_employees_pt_local_body_check": {
+   "detail": "c",
+   "expr_md5": "5e745ff1545f99cacfa57b87f9cc5216"
   },
   "payroll_employees.payroll_employees_staff_user_id_fkey": {
    "detail": "f",
@@ -6135,6 +6267,10 @@
   "payroll_it_declarations.payroll_it_declarations_firm_id_fkey": {
    "detail": "f",
    "expr_md5": "c122d302961235f761772c28254940be"
+  },
+  "payroll_it_declarations.payroll_it_declarations_other_tax_not_negative": {
+   "detail": "c",
+   "expr_md5": "646f9ea6b7b73d90930aa6ff35f133f5"
   },
   "payroll_it_declarations.payroll_it_declarations_pkey": {
    "detail": "p",
@@ -6511,6 +6647,10 @@
   "payroll_slips.payroll_slips_employee_id_fkey": {
    "detail": "f",
    "expr_md5": "65deafd493a32e21e621e37c782d238a"
+  },
+  "payroll_slips.payroll_slips_lwf_is_not_negative": {
+   "detail": "c",
+   "expr_md5": "692d2ee38b3ed32aae235f4c6471c1f2"
   },
   "payroll_slips.payroll_slips_other_employer_figures_check": {
    "detail": "c",
@@ -7260,6 +7400,10 @@
    "detail": "c",
    "expr_md5": "62528732da4961f4d85034f0f0c0414e"
   },
+  "purchase_bills.purchase_bills_opening_day_check": {
+   "detail": "c",
+   "expr_md5": "7fe3d71609562ddea2ad7a08ed8c866b"
+  },
   "purchase_bills.purchase_bills_pkey": {
    "detail": "p",
    "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
@@ -7283,6 +7427,10 @@
   "purchase_bills.purchase_bills_rent_months_check": {
    "detail": "c",
    "expr_md5": "a2365b11afe27bbd89365d815c527b0a"
+  },
+  "purchase_bills.purchase_bills_round_off_is_under_a_rupee": {
+   "detail": "c",
+   "expr_md5": "44adc7f56d0d130279c947c14a046bc2"
   },
   "purchase_bills.purchase_bills_status_check": {
    "detail": "c",
@@ -8528,6 +8676,14 @@
    "detail": "c",
    "expr_md5": "946beb0567cf59f76a7a8937b6ea1462"
   },
+  "statutory_remittances.statutory_remittance_epf_is_a_payment": {
+   "detail": "c",
+   "expr_md5": "801090acc61882fec138d4f0ef9a3b7a"
+  },
+  "statutory_remittances.statutory_remittance_lwf_is_a_payment": {
+   "detail": "c",
+   "expr_md5": "4863ebe8f4078d18f369a7b703029d85"
+  },
   "statutory_remittances.statutory_remittance_paid_needs_a_date": {
    "detail": "c",
    "expr_md5": "365cc85d24b60e0b3ba78cc495eb878d"
@@ -8538,7 +8694,7 @@
   },
   "statutory_remittances.statutory_remittance_state_belongs_to_pt": {
    "detail": "c",
-   "expr_md5": "40385c0bba02388d592abcfadd0d3152"
+   "expr_md5": "341e280d1c67bcb48d3d228e2dbb3fd7"
   },
   "statutory_remittances.statutory_remittances_amount_paise_check": {
    "detail": "c",
@@ -8574,7 +8730,7 @@
   },
   "statutory_remittances.statutory_remittances_scheme_check": {
    "detail": "c",
-   "expr_md5": "a170a60899a8c42c4cc7e1a609408651"
+   "expr_md5": "7eb8f681cab319ae9066c15fd4f5c050"
   },
   "statutory_remittances.statutory_remittances_status_check": {
    "detail": "c",
@@ -8758,7 +8914,7 @@
   },
   "tally_migration_items.tally_migration_items_item_type_check": {
    "detail": "c",
-   "expr_md5": "ddc330f7b942b0d2de26701f5007a104"
+   "expr_md5": "bf1b200423050fcd2ceac6f7e7cccefa"
   },
   "tally_migration_items.tally_migration_items_job_id_fkey": {
    "detail": "f",
@@ -9484,6 +9640,10 @@
    "detail": "f",
    "expr_md5": "01ca1f5964137c673767ee9fc7184374"
   },
+  "users.users_former_auth_user_id_fkey": {
+   "detail": "f",
+   "expr_md5": "709b589698eef614694b3053f803d512"
+  },
   "users.users_pkey": {
    "detail": "p",
    "expr_md5": "4c6419b3704337bbfe50f018842a9ad3"
@@ -9607,6 +9767,10 @@
   "vendors.vendors_tds_payment_kind_check": {
    "detail": "c",
    "expr_md5": "eecab5c5a3c5f678a0428507824fa262"
+  },
+  "vendors.vendors_tds_statement_status_check": {
+   "detail": "c",
+   "expr_md5": "25060579d5561f994669666564205a51"
   },
   "vendors.vendors_treaty_rate_bps_check": {
    "detail": "c",
@@ -10854,6 +11018,54 @@
    "detail": "RESTRICTIVE cmd=w roles=authenticated",
    "expr_md5": "36f17c8677c7354d92dff0469b6db765"
   },
+  "carried_over_voucher_parties.carried_over_voucher_parties_assignment_scope": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "42a420da0b73ef69445bf1653b5a3b0b"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_firm_isolation": {
+   "detail": "permissive cmd=* roles=authenticated",
+   "expr_md5": "4d0911850190b9ede8105a166617d4ac"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_internal_partner_only": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "b5ef261b6445dac864c30640e19d831e"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_ro_delete": {
+   "detail": "RESTRICTIVE cmd=d roles=authenticated",
+   "expr_md5": "6777c6ac7fd9baf3977b081f72843e92"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_ro_insert": {
+   "detail": "RESTRICTIVE cmd=a roles=authenticated",
+   "expr_md5": "eabd68130a939168cfde9cb37d6287de"
+  },
+  "carried_over_voucher_parties.carried_over_voucher_parties_ro_update": {
+   "detail": "RESTRICTIVE cmd=w roles=authenticated",
+   "expr_md5": "36f17c8677c7354d92dff0469b6db765"
+  },
+  "carried_over_vouchers.carried_over_vouchers_assignment_scope": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "42a420da0b73ef69445bf1653b5a3b0b"
+  },
+  "carried_over_vouchers.carried_over_vouchers_firm_isolation": {
+   "detail": "permissive cmd=* roles=authenticated",
+   "expr_md5": "4d0911850190b9ede8105a166617d4ac"
+  },
+  "carried_over_vouchers.carried_over_vouchers_internal_partner_only": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "b5ef261b6445dac864c30640e19d831e"
+  },
+  "carried_over_vouchers.carried_over_vouchers_ro_delete": {
+   "detail": "RESTRICTIVE cmd=d roles=authenticated",
+   "expr_md5": "6777c6ac7fd9baf3977b081f72843e92"
+  },
+  "carried_over_vouchers.carried_over_vouchers_ro_insert": {
+   "detail": "RESTRICTIVE cmd=a roles=authenticated",
+   "expr_md5": "eabd68130a939168cfde9cb37d6287de"
+  },
+  "carried_over_vouchers.carried_over_vouchers_ro_update": {
+   "detail": "RESTRICTIVE cmd=w roles=authenticated",
+   "expr_md5": "36f17c8677c7354d92dff0469b6db765"
+  },
   "chart_of_accounts.chart_of_accounts_assignment_scope": {
    "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
    "expr_md5": "42a420da0b73ef69445bf1653b5a3b0b"
@@ -11107,6 +11319,30 @@
    "expr_md5": "eabd68130a939168cfde9cb37d6287de"
   },
   "client_lifecycle_events.client_lifecycle_events_ro_update": {
+   "detail": "RESTRICTIVE cmd=w roles=authenticated",
+   "expr_md5": "36f17c8677c7354d92dff0469b6db765"
+  },
+  "client_lwf_registrations.client_lwf_registrations_assignment_scope": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "42a420da0b73ef69445bf1653b5a3b0b"
+  },
+  "client_lwf_registrations.client_lwf_registrations_firm_isolation": {
+   "detail": "permissive cmd=* roles=authenticated",
+   "expr_md5": "4d0911850190b9ede8105a166617d4ac"
+  },
+  "client_lwf_registrations.client_lwf_registrations_internal_partner_only": {
+   "detail": "RESTRICTIVE cmd=* roles=PUBLIC",
+   "expr_md5": "b5ef261b6445dac864c30640e19d831e"
+  },
+  "client_lwf_registrations.client_lwf_registrations_ro_delete": {
+   "detail": "RESTRICTIVE cmd=d roles=authenticated",
+   "expr_md5": "6777c6ac7fd9baf3977b081f72843e92"
+  },
+  "client_lwf_registrations.client_lwf_registrations_ro_insert": {
+   "detail": "RESTRICTIVE cmd=a roles=authenticated",
+   "expr_md5": "eabd68130a939168cfde9cb37d6287de"
+  },
+  "client_lwf_registrations.client_lwf_registrations_ro_update": {
    "detail": "RESTRICTIVE cmd=w roles=authenticated",
    "expr_md5": "36f17c8677c7354d92dff0469b6db765"
   },
@@ -17508,6 +17744,14 @@
    "detail": "on",
    "expr_md5": ""
   },
+  "carried_over_voucher_parties": {
+   "detail": "on",
+   "expr_md5": ""
+  },
+  "carried_over_vouchers": {
+   "detail": "on",
+   "expr_md5": ""
+  },
   "chart_of_accounts": {
    "detail": "on",
    "expr_md5": ""
@@ -17549,6 +17793,10 @@
    "expr_md5": ""
   },
   "client_lifecycle_events": {
+   "detail": "on",
+   "expr_md5": ""
+  },
+  "client_lwf_registrations": {
    "detail": "on",
    "expr_md5": ""
   },
