@@ -174,8 +174,9 @@ def test_the_194j_b_limb_still_carries_the_professional_fee_figures():
     from domain.tds import section_rates as sr
     for fy, year in sr.TDS_RATES_BY_FY.items():
         rule = year.sections["194J(B)"]
-        limit = 30_000_00 if fy in ("2023-24", "2024-25") else 50_000_00
-        assert (rule.individual_rate_bps, rule.company_rate_bps) == (1000, 1000), fy
+        limit = 30_000_00 if fy < "2025-26" else 50_000_00
+        rate = 750 if fy == "2020-21" else 1000   # three-fourths of the rate from 14-5-2020 (s.197B)
+        assert (rule.individual_rate_bps, rule.company_rate_bps) == (rate, rate), fy
         assert rule.parent_section == "194J", fy
         assert rule.single_threshold_paise == limit, fy
         assert rule.aggregate_threshold_paise == limit, fy

@@ -133,7 +133,7 @@ def test_interest_other_than_on_securities_took_forty_fifty_and_five_thousand():
         assert row.class_thresholds_paise == {"bank_deposit": 40_000 * RS, "bank_deposit_senior": 50_000 * RS}
         assert sr.class_thresholds_in_force(year.fy) is True
     assert Y25.sections["194A"].class_thresholds_paise == {"bank_deposit": 50_000 * RS, "bank_deposit_senior": 1_00_000 * RS}
-    assert sr.class_thresholds_in_force("2022-23") is False, "a year not held still ignores a class: its figures are another year's"
+    assert sr.class_thresholds_in_force("2019-20") is False, "a year not held still ignores a class: its figures are another year's"
 
 
 def test_winnings_were_tested_on_the_years_aggregate_until_april_2025():
@@ -239,15 +239,15 @@ def test_the_three_rates_changed_on_the_first_of_october_2024():
     assert "“one per cent.”, the figures and word “0.1 per cent.” shall be substituted with effect" in s61
     assert "from the 1st day of October, 2024." in s61
     assert sr.TDS_RATE_SPLIT_2024 == date(2024, 10, 1)
-    assert Y24.before_split.payments_before == date(2024, 10, 1)
-    assert sorted(Y24.before_split.sections) == ["194G", "194H", "194O"]
-    assert Y23.before_split is None and Y25.before_split is None and Y26.before_split is None
+    assert Y24.splits[0].payments_before == date(2024, 10, 1)
+    assert sorted(Y24.splits[0].sections) == ["194G", "194H", "194O"]
+    assert Y23.splits == Y25.splits == Y26.splits == ()
     for key, before, after in (("194G", 500, 200), ("194H", 500, 200), ("194O", 100, 10)):
         assert Y23.sections[key].individual_rate_bps == Y23.sections[key].company_rate_bps == before
-        assert Y24.before_split.sections[key].individual_rate_bps == Y24.before_split.sections[key].company_rate_bps == before
+        assert Y24.splits[0].sections[key].individual_rate_bps == Y24.splits[0].sections[key].company_rate_bps == before
         assert Y24.sections[key].individual_rate_bps == Y24.sections[key].company_rate_bps == after
         assert Y25.sections[key].individual_rate_bps == after
-        assert sr.split_for(key, "2024-25") == (date(2024, 10, 1), Y24.before_split.sections[key])
+        assert sr.split_for(key, "2024-25") == (date(2024, 10, 1), Y24.splits[0].sections[key])
         assert sr.split_for(key, "2023-24") is None and sr.split_for(key, "2025-26") is None
         assert sr.rule_on(key, "2024-25", "2024-09-30").individual_rate_bps == before
         assert sr.rule_on(key, "2024-25", date(2024, 10, 1)).individual_rate_bps == after
@@ -373,7 +373,7 @@ def test_both_years_are_held_and_verified_and_the_latest_verified_year_did_not_m
         assert sr.tds_rates_for(fy) is sr.TDS_RATES_BY_FY[fy] and sr.tds_rates_for(fy).fy == fy
         assert sr.rates_are_verified(fy) is True and sr.fy_rate_gap(fy) is None
     assert sr.LATEST_VERIFIED_TDS_FY == "2026-27"
-    assert sr.rates_are_verified("2022-23") is False and "2022-23" in sr.fy_rate_gap("2022-23")
+    assert sr.rates_are_verified("2019-20") is False and "2019-20" in sr.fy_rate_gap("2019-20")
 
 
 def test_a_professional_fee_of_forty_thousand_is_charged_in_the_years_that_had_thirty():

@@ -60,6 +60,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from domain.income_tax import earlier_year_rates
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.income_tax.statutory_rates import RATES_BY_FY
 from domain.money_sentence import rupee_text
@@ -99,12 +100,13 @@ class ReliefResult:
 
 
 def rates_exist_for(fy: str) -> bool:
-    """Whether the registry actually holds this year, rather than falling back.
+    """Whether this year's own rates are held, rather than another year's substituted: the return's registry (FY 2023-24 on) or, for
+    this relief alone, `earlier_year_rates` (FY 2015-16 to FY 2022-23, POST-C-136).
 
     THIS CHECK IS THE DIFFERENCE BETWEEN A RELIEF AND A FICTION. `rates_for()`
     returns LATEST_VERIFIED_FY's figures for a year it does not hold — the
     documented convention across every registry here (CLAUDE.md) — so asking it
-    for a year it lacks (FY 2022-23, say) returns the latest year's slabs and
+    for a year it lacks (FY 2014-15, say) returns the latest year's slabs and
     rebate without saying so.
 
     §89 relief is a comparison of years at THEIR OWN rates. Computed against a
@@ -116,7 +118,7 @@ def rates_exist_for(fy: str) -> bool:
     with nil tax, because FY 2025-26's §87A rebate reaches ₹12,00,000 and FY
     2023-24's did not.
     """
-    return fy in RATES_BY_FY
+    return fy in RATES_BY_FY or fy in earlier_year_rates.YEARS
 
 
 def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
@@ -125,6 +127,8 @@ def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
     Taxing an earlier year's slice at the current year's slabs would defeat the
     exercise: the relief exists precisely because the years differ.
     """
+    if fy not in RATES_BY_FY and fy in earlier_year_rates.YEARS:
+        return earlier_year_rates.tax_on_total_income(fy, income_paise, use_new_regime)
     return ITREngine().compute(ITRComputeRequest(
         # Passed as other_income rather than salary so the §16(ia) standard
         # deduction is not applied a second time — these are TOTAL INCOME
@@ -133,6 +137,13 @@ def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
         fy=fy,
         use_new_regime=use_new_regime,
     )).total_tax_paise
+
+
+def _year_refusal(fy: str, income_paise: int, use_new_regime: bool) -> str | None:
+    """Why an earlier year's tax cannot be worked on this income, or None (always None for a year the return's registry holds)."""
+    if fy in RATES_BY_FY or fy not in earlier_year_rates.YEARS:
+        return None
+    return earlier_year_rates.refusal(fy, income_paise, use_new_regime)
 
 
 def _without_the_form(relief_paise: int, receipt_fy: str) -> str:
@@ -176,6 +187,12 @@ def compute_relief(
         out.gaps.append(out.blocked_reason)
         return out
 
+    refused = _year_refusal(receipt_fy, total_income_receipt_year_paise, use_new_regime)
+    if refused:
+        out.blocked_reason = refused
+        out.gaps.append(refused)
+        return out
+
     # ── A: the receipt year, with and without the arrears ────────────────────
     with_arrears = _tax(total_income_receipt_year_paise, receipt_fy, use_new_regime)
     without = _tax(max(0, total_income_receipt_year_paise - total_arrears),
@@ -205,11 +222,17 @@ def compute_relief(
         base = max(0, slice_.total_income_that_year_paise)
         # Each earlier year at ITS OWN rates, and under the regime the employee was on in it where that is stated.
         year_regime = use_new_regime if slice_.use_new_regime is None else slice_.use_new_regime
-        if slice_.use_new_regime is None and slice_.fy != receipt_fy:
+        if slice_.use_new_regime is None and not earlier_year_rates.had_a_choice_of_regime(slice_.fy):
+            year_regime = False   # the old regime was the only one, so nothing was left unsaid
+        elif slice_.use_new_regime is None and slice_.fy != receipt_fy:
             out.notes.append(
                 f"{slice_.fy}: the regime the employee was taxed under in that year was not stated, so its tax is worked under "
                 f"the {'new' if use_new_regime else 'old'} regime, the one given for {receipt_fy}. If the return of {slice_.fy} "
                 f"was on the other regime, state it for that year: the relief changes with it.")
+        refused = _year_refusal(slice_.fy, base + max(0, slice_.amount_paise), year_regime)
+        if refused:
+            out.gaps.append(refused)
+            continue
         before = _tax(base, slice_.fy, year_regime)
         after = _tax(base + max(0, slice_.amount_paise), slice_.fy, year_regime)
         delta = max(0, after - before)

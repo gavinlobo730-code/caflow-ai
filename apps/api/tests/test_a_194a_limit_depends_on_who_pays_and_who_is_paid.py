@@ -153,11 +153,11 @@ def test_the_one_question_every_door_asks(section, klass, refused):
 
 def test_a_class_is_ignored_for_a_year_the_registry_does_not_hold():
     """Finance Act 2025 raised these from 01-04-2025. `tds_rates_for` SUBSTITUTES
-    the latest year for one it does not hold, so without this a bill for FY 2022-23
+    the latest year for one it does not hold, so without this a bill for FY 2019-20
     would take FY 2026-27's ₹50,000 from a year that had ₹40,000. The figure is
     exactly what it was before the class existed."""
-    plain = _resolve(30_000, None, fy="2022-23")
-    classed = _resolve(30_000, "bank_deposit_senior", fy="2022-23")
+    plain = _resolve(30_000, None, fy="2019-20")
+    classed = _resolve(30_000, "bank_deposit_senior", fy="2019-20")
     assert classed.tds_paise == plain.tds_paise > 0
     assert classed.threshold_class is None, "reports what was APPLIED, not asked"
     assert _resolve(30_000, "bank_deposit", fy=FY).threshold_class == "bank_deposit"
@@ -299,9 +299,9 @@ def test_a_bill_over_the_class_limit_says_which_limit_it_was_tested_against():
 def test_a_bill_dated_in_a_year_not_held_ignores_the_class():
     v = {"id": "V1", "pan": "AAAPB1234C", "tds_section": "194A",
          "interest_threshold_class": "bank_deposit_senior"}
-    assert (_withhold(v, 30_000, on="2022-08-10").tds_paise
+    assert (_withhold(v, 30_000, on="2019-08-10").tds_paise
             == _withhold({**v, "interest_threshold_class": None}, 30_000,
-                         on="2022-08-10").tds_paise > 0)
+                         on="2019-08-10").tds_paise > 0)
 
 
 def test_a_bill_dated_before_the_raised_limits_takes_that_years_limit():

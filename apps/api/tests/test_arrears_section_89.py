@@ -77,14 +77,14 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
     came back with nil tax, because FY 2025-26's §87A rebate reaches
     ₹12,00,000 and FY 2023-24's did not.
     """
-    # FY 2021-22 since POST-A-721 added FY 2023-24 and FY 2024-25, each from its own Finance Act.
-    assert "2021-22" not in RATES_BY_FY, (
-        "this test's premise is that 2021-22 is absent; if it has been added, "
+    # FY 2014-15 since POST-C-136 read FY 2015-16 to FY 2022-23, each from its own Finance Act.
+    assert not A.rates_exist_for("2014-15"), (
+        "this test's premise is that 2014-15 is absent; if it has been added, "
         "pick another absent year rather than deleting the test")
     r = A.compute_relief(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
-        arrears=[_slice("2021-22", 3_00_000 * 100, 9_00_000 * 100)],
+        arrears=[_slice("2014-15", 3_00_000 * 100, 9_00_000 * 100)],
         form_10e_acknowledgement="10E-1")
     assert not r.available
     assert r.relief_paise == 0
@@ -93,7 +93,7 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
 
 def test_a_missing_receipt_year_is_refused_too():
     r = A.compute_relief(
-        receipt_fy="2021-22",
+        receipt_fy="2014-15",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 3_00_000 * 100, 9_00_000 * 100)],
         form_10e_acknowledgement="10E-1")
