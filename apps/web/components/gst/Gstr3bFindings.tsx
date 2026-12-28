@@ -21,7 +21,7 @@
  * `Gstr1Findings`.
  */
 import { arrayOrEmpty } from "@/lib/api/shape";
-import { GapList } from "@/components/ui/callout";
+import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import type {
   BankLineTotals, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
@@ -500,7 +500,7 @@ export function Gstr3bPapersBehindTheCredit({ papers }: { papers?: PapersBehindT
  *  a figure for that window. */
 export function Gstr3bFindings({
   lateFiling, reconciliation, bankLineCaveats, undeclarableRows,
-  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, papersBehindTheCredit,
+  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, papersBehindTheCredit, importsWaiting,
 }: {
   lateFiling?: LateFilingBlock;
   reconciliation?: GLReconciliation;
@@ -512,6 +512,8 @@ export function Gstr3bFindings({
   gstr1TieOut?: Gstr1TieOutBlock | null;
   reverseChargeTiming?: ReverseChargeTiming | null;
   papersBehindTheCredit?: PapersBehindTheCredit | null;
+  /** Tax on imports whose customs duty was deferred and not yet paid: the server's sentence, or null (POST-B-198). */
+  importsWaiting?: string | null;
 }) {
   return (
     <>
@@ -521,6 +523,7 @@ export function Gstr3bFindings({
       <Gstr3bGstr1TieOut tieOut={gstr1TieOut} />
       <Gstr3bReverseChargeTiming timing={reverseChargeTiming} />
       <Gstr3bPapersBehindTheCredit papers={papersBehindTheCredit} />
+      {importsWaiting && <Callout tone="attention" title="Tax on imports left out of this return">{importsWaiting}</Callout>}
       <Gstr3bLateFiling lateFiling={lateFiling} />
       <Gstr3bBankLines reconciliation={reconciliation} caveats={bankLineCaveats} />
       <Gstr3bUndeclarableRows rows={undeclarableRows} />

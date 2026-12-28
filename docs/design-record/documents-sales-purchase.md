@@ -202,16 +202,32 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   its own section). Only `status = 'posted'` documents reach the return — a
   draft has no journal, and that gap is the books-vs-ledger difference the
   reconciliation exists to catch. **4(A)(4) ISD is now the ONLY named 4(A)
-  gap.** Four refusals are recorded rather than guessed: deferred payment of
-  duty (Customs Act §47(2) proviso), a §27 refund, the duty is **not
-  apportioned into stock cost** (the basis is INV-05's open half and an owner
-  decision), and Rule 46(i)'s UQC has no line detail to come from. The seeded
+  gap.** The four things it refused at first are built since: the duty joins
+  the stock cost (INV-05), and its items, a deferred duty and a refund are the
+  next entry. The seeded
   `Customs Duty` account is code **5022** with subtype `Cost of Materials` —
   both load-bearing: 5021 is Depreciation Expense and `ON CONFLICT DO NOTHING`
   would have skipped the insert silently, and `schedule_iii.pl_bucket` has no
   entry for `Direct Expense`, which is why migration 197 moved 5000 and 5001
   off it.
 
+- **A BILL OF ENTRY HOLDS ITS ITEMS, A DUTY PAID AFTER THE GOODS WERE CLEARED, AND A REFUND OF DUTY** (POST-B-197, POST-B-198, migration 969; the texts are in
+  `docs/compliance/sources/customs/`).
+  **The items** (`domain/gst/bill_of_entry_lines.py`) are typed off the assessed document: no rate of duty is held or worked out. They must add up to the header, head by
+  head, and the head and the rupees out are named before it can be posted. An item that names its line of the supplier's bill carries ITS duty whole to that line
+  (`purchase_bill_landed_costs.bill_of_entry_line_id`, `apportion_many(own_line=)`); what names none is one charge spread over the bill as before. A line rewritten or not
+  stock gives its duty back to the spread, or leaves it an expense and says so. The items cannot change once goods were received with their duty.
+  **A deferred duty** (`domain/gst/customs_deferral.py`): `payment_account_id` is then the account it is OWED in, a liability, and its tax waits in an asset account that is
+  no input ledger, because CGST Act s.16(2)(c) allows credit only of tax actually paid. The day the duty is paid is the credit's day and decides the GSTR-3B month; until
+  then the return names what waits (`imports_waiting`). The due date is worked out only where the rule was read: returned for payment on or after 1 March 2026
+  (Notification 13/2026-Customs (N.T.)), by the 1st of the next month, March by 31 March. For an older document it is typed. The interest of s.47(2) is typed: the notified rate
+  was not read. Rule 7's repeated failure is stated from the rules as made; its 2023 amendment was not read and the sentence says to check.
+  **A refund** (`domain/gst/customs_refund.py`): s.27's year from the payment, or from the day sub-section (1B) names; none under protest; nothing under ₹100; the s.28D
+  presumption said until answered. A claim posts nothing. Money received takes the duty back out of the account it was charged to; the cost of goods already received is not
+  restated and the note says so. The tax taken as credit is no part of what can be claimed.
+  **Corrected with it:** an import on which only integrated tax was paid posted its journal and was then refused by the database, which asked every posted row for a duty
+  account; a document moved to another supplier's bill, or withdrawn, left its duty on the first one; two ports giving one number on one day shared a journal reference; and
+  the screen never offered the supplier's bill, so no duty reached the cost of goods from it.
 - **A REVERSE-CHARGE PURCHASE OWES TWO DOCUMENTS AND THEY ARE NOT ONE RULE WITH
   TWO NAMES** (PUR-19, migration 388). The reverse-charge ACCOUNTING was
   complete — the tax kept out of what the vendor is owed, the liability

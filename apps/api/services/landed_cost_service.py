@@ -14,9 +14,10 @@ WHAT IT IS RESPONSIBLE FOR THAT THE DOMAIN MODULE IS NOT
   the social welfare surcharge to an expense account and its own module says
   in terms that they are not apportioned "because the basis for that ... is a
   judgement nothing here holds". Migration 396 is that judgement, so the duty
-  now becomes a landed cost on the purchase bill the Bill of Entry names — one
-  row, written by the system, and `UNIQUE (bill_id, bill_of_entry_id)` is what
-  stops a second one on an edit.
+  now becomes a landed cost on the purchase bill the Bill of Entry names. Since
+  migration 969 an item that names its own line of the bill has a row of its own,
+  whole, for that line; what names none is one row spread over the bill. Two
+  partial unique indexes stop a second of either on an edit.
 """
 from __future__ import annotations
 
@@ -27,7 +28,9 @@ from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import bill_of_entry as boe_domain
+from domain.gst import bill_of_entry_lines as boe_lines
 from domain.inventory import landed_cost as landed
+from domain.inventory_service import own_lines_of_charges
 
 
 def _blocked_tax(line: dict) -> int:
@@ -59,7 +62,7 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     charges = fetch_all(
         lambda: db.table("purchase_bill_landed_costs")
         .select("id, description, amount_paise, expense_account_id, source, "
-                "bill_of_entry_id, applied_at, notes")
+                "bill_of_entry_id, bill_of_entry_line_id, applied_at, notes")
         .eq("firm_id", firm_id).eq("bill_id", bill_id),
         key="id", label="landed_cost.charges")
 
@@ -99,7 +102,7 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     split = landed.apportion_many(
         goods_lines,
         [(str(c["id"]), int(c.get("amount_paise") or 0)) for c in pending],
-        basis=basis,
+        basis=basis, own_line=own_lines_of_charges(db, pending, firm_id=firm_id, client_id=client_id),
     )
     by_line = split.by_line
 
@@ -229,31 +232,30 @@ def set_basis(db, *, firm_id: str, client_id: str, basis: Optional[str],
     return {"ok": True, "scope": "client", "basis": basis, "was": prior[0].get("landed_cost_basis")}
 
 
-def carry_over_from_bill_of_entry(db, *, firm_id: str, row: dict,
-                                  actor_id: Optional[str]) -> Optional[dict]:
-    """Make the Bill of Entry's non-creditable duty a landed cost on its bill.
+def carry_over_from_bill_of_entry(db, *, firm_id: str, row: dict, actor_id: Optional[str], lines: Optional[list] = None) -> Optional[dict]:
+    """Make the Bill of Entry's non-creditable duty a landed cost on the supplier's bill it names.
 
-    Basic customs duty and the social welfare surcharge are recoverable from
-    nobody, so AS-2 paragraph 6 puts them in the cost of the goods — which
-    `domain/gst/bill_of_entry` says and could not do, having no line detail and
-    no basis. Both now exist.
+    Basic customs duty and the social welfare surcharge are recoverable from nobody, so AS-2 paragraph 6 puts them in the cost of the goods.
 
-    NOTHING HAPPENS WITHOUT A LINKED BILL. `bills_of_entry.purchase_bill_id`
-    is nullable because the duty is owed to customs whether or not the
-    supplier's invoice has been entered; with no bill there are no lines to
-    apportion over, and inventing a link would attach a duty to goods nobody
-    said it was for. Returns None, and the Bill of Entry's own caveat still
-    names the duty as cost.
+    AN ITEM THAT NAMES ITS LINE CARRIES ITS OWN DUTY (POST-B-197): one charge an item, which the receipt puts on that line whole. What is left of the
+    header's duty is one charge spread over the bill, as all of it was before items were kept.
 
-    Never raises: a failure here must not fail the Bill of Entry, which is a
-    statutory document and the input-credit side of it is the urgent half.
+    NOTHING HAPPENS WITHOUT A LINKED BILL. `bills_of_entry.purchase_bill_id` is nullable because the duty is owed to customs whether or not the supplier's
+    invoice has been entered; with no bill there are no lines to put it on, and inventing a link would attach a duty to goods nobody said it was for.
+
+    RESTATED WHOLE, UNTIL THE GOODS ARE RECEIVED. The charges this document put anywhere are taken off and written again, so one that now names another
+    bill, or whose items changed, does not leave its old duty behind. Once any of them is in a receipt they are all left as they stand: their value is in a
+    posted journal.
+
+    Never raises: a failure here must not fail the Bill of Entry, which is a statutory document and the input-credit side of it is the urgent half.
     """
     bill_id = row.get("purchase_bill_id")
-    if not bill_id:
-        return None
     try:
+        if duty_is_in_a_receipt(db, firm_id=firm_id, be_id=row["id"]):
+            return None
+        withdraw_duty_charges(db, firm_id=firm_id, client_id=row.get("client_id") or "", be_id=row["id"])
         duty = boe_domain.assessment_of(row).non_creditable_duty_paise
-        if duty <= 0:
+        if not bill_id or duty <= 0:
             return None
         # THE BILL MUST BE THIS BILL OF ENTRY'S CLIENT'S (POST-A-338). The routes ask this before they write, but a row that
         # already names another client's bill (written before they did, or by an import) must not take this client's duty into
@@ -264,39 +266,52 @@ def carry_over_from_bill_of_entry(db, *, firm_id: str, row: dict,
             logging.getLogger("caflow.inventory").warning(
                 "carry_over_from_bill_of_entry: be=%s names a bill that is not this client's; no landed cost carried", row.get("id"))
             return None
-        existing = (
-            db.table("purchase_bill_landed_costs").select("id")
-            .eq("firm_id", firm_id).eq("bill_id", bill_id)
-            .eq("bill_of_entry_id", row["id"]).limit(1).execute().data
-        ) or []
-        if existing:
-            # An EDIT to an unapplied row re-states the duty; an applied one is
-            # left alone, because its value is already in a posted journal.
-            privileged_for(db).table("purchase_bill_landed_costs").update({
-                "amount_paise": duty,
-                "expense_account_id": row.get("duty_expense_account_id"),
-            }).eq("firm_id", firm_id).eq("client_id", row.get("client_id")).eq("id", existing[0]["id"]).is_(
-                "applied_at", "null").execute()
-            return {"id": existing[0]["id"], "amount_paise": duty}
-        inserted = privileged_for(db).table("purchase_bill_landed_costs").insert({
-            "firm_id": firm_id,
-            "client_id": row.get("client_id"),
-            "bill_id": bill_id,
-            "description": f"Customs duty — Bill of Entry {row.get('be_number') or ''}".strip(),
-            "amount_paise": duty,
-            "expense_account_id": row.get("duty_expense_account_id"),
-            "source": "bill_of_entry",
-            "bill_of_entry_id": row["id"],
-            "notes": None,
-            "created_by": actor_id,
-        }).execute()
-        return (inserted.data or [{}])[0]
+        name = f"Customs duty — Bill of Entry {row.get('be_number') or ''}".strip()
+        written, left = [], duty
+        for line in lines or []:
+            own = min(boe_lines.duty_of(line), left)
+            if own > 0 and line.get("purchase_bill_line_id"):
+                left -= own
+                written.append(_put_duty(db, firm_id, row, own, f"{name}, {line.get('description') or 'item ' + str(line.get('position'))}"[:500], actor_id, line_id=line["id"]))
+        if left > 0:
+            written.append(_put_duty(db, firm_id, row, left, name, actor_id))
+        return {**(written[0] if len(written) == 1 else {"id": None}), "amount_paise": duty, "charges": len(written)}
     except Exception:  # noqa: BLE001 — never fail the Bill of Entry
         import logging
         logging.getLogger("caflow.inventory").warning(
             "carry_over_from_bill_of_entry failed for be=%s", row.get("id"),
             exc_info=True)
         return None
+
+
+def _put_duty(db, firm_id: str, row: dict, amount_paise: int, description: str, actor_id: Optional[str], *, line_id: Optional[str] = None) -> dict:
+    inserted = privileged_for(db).table("purchase_bill_landed_costs").insert({
+        "firm_id": firm_id,
+        "client_id": row.get("client_id"),
+        "bill_id": row.get("purchase_bill_id"),
+        "description": description,
+        "amount_paise": amount_paise,
+        "expense_account_id": row.get("duty_expense_account_id"),
+        "source": "bill_of_entry",
+        "bill_of_entry_id": row["id"],
+        "bill_of_entry_line_id": line_id,
+        "notes": None,
+        "created_by": actor_id,
+    }).execute()
+    return (inserted.data or [{}])[0]
+
+
+def duty_is_in_a_receipt(db, *, firm_id: str, be_id: str) -> bool:
+    """True once any of this document's duty was taken into the cost of goods received. Its items and its duty are settled from then."""
+    rows = fetch_all(lambda: db.table("purchase_bill_landed_costs").select("id, applied_at").eq("firm_id", firm_id).eq("bill_of_entry_id", be_id),
+                     key="id", label="landed_cost.of_a_bill_of_entry")
+    return any(r.get("applied_at") for r in rows)
+
+
+def withdraw_duty_charges(db, *, firm_id: str, client_id: str, be_id: str) -> None:
+    """Take this document's duty off every bill it is waiting on. One already in a receipt is never taken off."""
+    privileged_for(db).table("purchase_bill_landed_costs").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq(
+        "bill_of_entry_id", be_id).is_("applied_at", "null").execute()
 
 
 def unapplied_across_client(db, *, firm_id: str, client_id: str) -> list:

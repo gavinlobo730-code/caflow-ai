@@ -72,6 +72,9 @@ NOT_YET: dict[str, str] = {
     "services/trial_balance_import_service.py:post_ledger_openings":
         "The opening balances of the ledgers a Tally import brought in, on the day the books open. They feed no return, the reason `post_opening_balances` "
         "is above, and the kernel asks the client's own closures.",
+    "services/customs_duty_service.py:decide":
+        "Money received back from Customs: Bank against the duty's own account. It moves no output or input tax (the tax taken as credit is no part of the "
+        "refund, POST-B-198), so it feeds no return, and the kernel asks the client's own closures. Paying a deferred duty DOES feed one and asks `assert_open`.",
     "services/period_validation_service.py:validate_posting_date_cached":
         "This IS the FY check. Not a posting path.",
     "routers/service_catalogue.py:_resolve_opening_balance_date":

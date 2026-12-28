@@ -140,12 +140,11 @@ def test_a_missing_port_is_a_CAVEAT_and_not_a_refusal():
     assert any("GSTR-2B" in x for x in r.caveats)
 
 
-def test_the_duty_says_it_is_not_apportioned_into_stock():
-    """AS-2 paragraph 6 would put it in the cost of the goods themselves. The
-    basis for that split is an owner decision (INV-05), so the answer SAYS it
-    was not made rather than making one."""
-    r = boe.readiness(_row())
-    assert any("apportioned" in x for x in r.caveats)
+def test_the_duty_says_how_it_reaches_the_cost_of_the_goods():
+    """AS-2 paragraph 6 puts it in the cost of the goods. It gets there through the supplier's bill the document names, so the
+    answer says so, or says that no bill is named (it used to say it could not be done, which stopped being true with migration 396)."""
+    assert any("Name the supplier's bill" in x for x in boe.readiness(_row()).caveats)
+    assert any("joins the goods on the supplier's bill" in x for x in boe.readiness(_row(purchase_bill_id="b1")).caveats)
 
 
 def test_blocked_credit_says_where_the_return_shows_it():
@@ -313,8 +312,8 @@ def test_cess_credit_goes_to_its_own_ledger():
     """The proviso to s.11(2) of the Compensation Act lets cess credit pay only
     cess, so it must never resolve to the GST input account."""
     from services import bill_of_entry_service as svc
-    src = inspect.getsource(svc.post)
-    assert "gst_cess_input" in src
+    src = inspect.getsource(svc.credit_legs)
+    assert "gst_cess_input" in src and "credit_legs(" in inspect.getsource(svc.post)
 
 
 def test_the_router_decides_nothing_itself():
@@ -405,9 +404,10 @@ def test_the_rollback_refuses_while_documents_exist():
 
 def test_what_is_not_modelled_is_named_rather_than_assumed():
     joined = " ".join(boe.NOT_MODELLED)
-    assert "s.47(2)" in joined          # deferred payment of duty
-    assert "s.27" in joined             # refund of duty
-    assert "INV-05" in joined           # the apportionment
+    assert "No rate of duty is held" in joined
+    assert "refund of integrated tax" in joined
+    for built in ("s.47(2)", "s.27", "INV-05"):      # deferral, refund and the item's own duty are built (POST-B-197, POST-B-198)
+        assert built not in joined
 
 
 # ── WHAT IS ACTUALLY POSTED ──────────────────────────────────────────────────
@@ -433,6 +433,7 @@ def _lines_for(monkeypatch, row: dict):
     from services import period_lock_service
 
     monkeypatch.setattr(svc, "get", lambda db, firm_id, be_id, **kw: row)
+    monkeypatch.setattr(svc, "lines_of", lambda *a, **k: {})
     monkeypatch.setattr(period_validation_service, "validate_posting_date",
                         lambda *a, **k: None)
     monkeypatch.setattr(period_lock_service, "assert_open", lambda *a, **k: None)

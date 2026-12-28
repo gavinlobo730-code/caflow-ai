@@ -241,6 +241,7 @@
    "status": "not_filed",
    "verified": false
   },
+  "imports_waiting": null,
   "inward_untaxed": {
    "composition_exempt_nil_inter_paise": 0,
    "composition_exempt_nil_intra_paise": 0,

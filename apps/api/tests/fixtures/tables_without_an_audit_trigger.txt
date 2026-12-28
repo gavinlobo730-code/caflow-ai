@@ -24,6 +24,7 @@ audit_log
 auto_journal_suggestions
 bank_statement_column_mappings
 bank_transaction_splits
+bill_of_entry_lines
 bills_of_entry
 bonus_declarations
 bonus_disqualifications
@@ -59,6 +60,7 @@ currencies
 customer_groups
 customer_payment_events
 customer_statement_deliveries
+customs_duty_refunds
 cwip_additions
 data_principal_requests
 data_rights_notices

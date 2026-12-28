@@ -47,6 +47,7 @@ from routers.task_recurring import RecurringUpdate
 from routers.task_templates import TemplateUpdate
 from routers.relationships import ENTITY_IDENTIFIERS, EntityUpdateIn
 from routers.lifecycle import LeadUpdateIn
+from routers.bills_of_entry import BillOfEntryUpdateIn
 from models.firm_hsn_library import FirmHsnLibraryUpdateIn
 from models.service_catalogue import ServiceCatalogueUpdateIn
 FIRM = "FIRM-A"
@@ -396,6 +397,11 @@ CLEARABLE_MODELS = [
     (pcn.PurchaseCreditNoteUpdateIn, "purchase_credit_notes"),
 ]
 
+#: A record whose edit is refused once it is posted (POST-B-197: a customs Bill of Entry). Nobody has relied on it yet, so any particular typed by mistake may be taken
+#: back, the deferral's days among them; its number, its own date and its figures are corrected and never emptied. Held by
+#: tests/test_a_bill_of_entry_holds_its_items_a_deferred_duty_and_a_refund.py.
+UNPOSTED_MODELS = [(BillOfEntryUpdateIn, "bills_of_entry")]
+
 #: The masters (POST-A-399, second slice): a party and a bank account. A figure may be clearable on a master only where its NULL is its own answer
 #: ("nobody has said", which every reader already reports), and the three that are are named here with the migration that made the column nullable.
 MASTER_MODELS = [
@@ -446,6 +452,8 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("purchase_bills", "tds_exchange_rate_date"):
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("vendors", "pan_inoperative_from"): "migration 845 adds it without NOT NULL and test_845_..._pg.py keeps a supplier with none",
+    **{("bills_of_entry", column): "migration 969 adds it without NOT NULL and test_969_..._pg.py keeps a document with none"
+       for column in ("deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id")},
     ("vendors", "gst_registration_ended_on"): "migration 964 adds it without NOT NULL and test_964_..._pg.py clears it",
     ("payroll_employees", "pt_local_body"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
@@ -471,7 +479,8 @@ def _columns(table):
     return cols
 
 
-@pytest.mark.parametrize("model,table", CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS, ids=[t for _, t in CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS])
+@pytest.mark.parametrize("model,table", CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS + UNPOSTED_MODELS,
+                         ids=[t for _, t in CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS + UNPOSTED_MODELS])
 def test_every_clearable_name_is_an_optional_field_of_its_model_and_a_nullable_column(model, table):
     clearable = getattr(model, "CLEARABLE", frozenset())
     assert clearable, f"{model.__name__} names nothing it may clear"
@@ -500,7 +509,7 @@ def test_no_clearable_set_is_named_that_this_file_does_not_know_the_table_of():
                     target = stmt.target if isinstance(stmt, ast.AnnAssign) else (stmt.targets[0] if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 else None)
                     if isinstance(target, ast.Name) and target.id == "CLEARABLE":
                         named.add(node.name)
-    known = {m.__name__ for m, _ in CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS}
+    known = {m.__name__ for m, _ in CLEARABLE_MODELS + MASTER_MODELS + SETTING_MODELS + UNPOSTED_MODELS}
     assert named, "the scan found no CLEARABLE set at all"
     assert named == known, f"models with a CLEARABLE set this file does not know the table of: {sorted(named - known)}; known models that no longer have one: {sorted(known - named)}"
 
@@ -513,6 +522,12 @@ def test_the_clearable_names_are_free_text_and_never_a_date_an_amount_or_evidenc
         names = clearable_fields(model()) - DOCUMENT_FIGURES_WHOSE_NULL_IS_AN_ANSWER
         assert not (names & forbidden), f"{model.__name__}.CLEARABLE names {sorted(names & forbidden)}: a date, a figure and the evidence of a document are corrected and not cleared"
         assert not any(n.endswith(("_date", "_paise", "_bps", "_on", "_at")) for n in names), f"{model.__name__}.CLEARABLE names a date or a figure: {sorted(names)}"
+
+
+def test_a_record_that_is_not_posted_yet_never_loses_its_number_its_date_or_a_figure():
+    for model, _ in UNPOSTED_MODELS:
+        names = clearable_fields(model())
+        assert names and not (names & {"be_number", "be_date", "client_id"}) and not any(n.endswith("_paise") for n in names), sorted(names)
 
 
 #: The identifiers each master's edit refuses to empty because a return reads them: a party's GSTIN and state code, and a vendor's PAN and foreign

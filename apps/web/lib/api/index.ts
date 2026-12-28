@@ -3497,6 +3497,60 @@ export type BillOfEntry = {
   refusals: string[];
   /** True and worth saying; stops nothing. */
   caveats: string[];
+  /** The items as Customs assessed them (POST-B-197). */
+  lines?: BillOfEntryLine[];
+  /** A duty paid after the goods were cleared (POST-B-198). `payment_account_id` is then the account it is owed in. */
+  is_deferred?: boolean;
+  deferral_class?: string | null;
+  returned_for_payment_on?: string | null;
+  duty_due_on?: string | null;
+  tax_waiting_account_id?: string | null;
+  duty_paid_on?: string | null;
+  duty_interest_paise?: number;
+  deferral?: { due_on: string | null; paid_on: string | null; is_paid: boolean; days_late: number; sentence: string } | null;
+  refund?: CustomsRefundPosition | null;
+};
+
+export type BillOfEntryLineWrite = {
+  invoice_serial_no: number | null;
+  item_serial_no: number | null;
+  description: string | null;
+  hsn_code: string | null;
+  quantity: number | null;
+  uqc: string | null;
+  assessable_value_paise: number;
+  basic_customs_duty_paise: number;
+  social_welfare_surcharge_paise: number;
+  other_duty_paise: number;
+  igst_paise: number;
+  cess_paise: number;
+  ineligible_igst_paise: number;
+  ineligible_cess_paise: number;
+  purchase_bill_line_id: string | null;
+};
+export type BillOfEntryLine = BillOfEntryLineWrite & { id: string; position: number };
+
+export type CustomsRefundClaim = {
+  id: string;
+  applied_on: string;
+  application_reference: string | null;
+  amount_paise: number;
+  basis_label: string;
+  reason: string;
+  decided_on: string | null;
+  received_on: string | null;
+  received_paise: number;
+  to_the_fund_paise: number;
+  interest_paise: number;
+  outcome: string;
+  notes: string[];
+};
+export type CustomsRefundPosition = { left_to_claim_paise: number; apply_before: string | null; claims: CustomsRefundClaim[] };
+
+/** A supplier's bill a Bill of Entry may name, with its lines. */
+export type SupplierBillOffered = {
+  id: string; bill_no: string | null; bill_date: string | null; status: string | null; vendor_name: string | null;
+  lines: { id: string; description: string | null; quantity: number | string | null; is_stock: boolean }[];
 };
 
 export type BillOfEntryWrite = {
@@ -3518,6 +3572,13 @@ export type BillOfEntryWrite = {
   payment_account_id?: string | null;
   duty_expense_account_id?: string | null;
   notes?: string | null;
+  is_deferred?: boolean;
+  deferral_class?: string | null;
+  returned_for_payment_on?: string | null;
+  duty_due_on?: string | null;
+  tax_waiting_account_id?: string | null;
+  /** Replaces the items whole. */
+  lines?: BillOfEntryLineWrite[];
 };
 
 export type BillOfEntryAuthorities = {
@@ -3526,6 +3587,13 @@ export type BillOfEntryAuthorities = {
   table_4a_row: string;
   gstr2b_sections: string[];
   not_modelled: string[];
+  deferral_classes: { value: string; label: string }[];
+  credit_waits: string;
+  interest_is_typed: string;
+  /** The first day the due dates are worked out for: before it the due date is typed. */
+  due_dates_from: string;
+  refund_bases: { value: string; label: string; day_label: string | null }[];
+  passed_on: string;
 };
 
 // ── GST registrations ────────────────────────────────────────────────────────
@@ -10851,6 +10919,29 @@ export const api = {
       request<ApiResp<BillOfEntry>>(
         `/api/bills-of-entry/${id}/post?client_id=${encodeURIComponent(clientId)}`,
         { method: "POST" }),
+    supplierBills: (clientId: string, q?: string) =>
+      request<ApiResp<{ bills: SupplierBillOffered[]; more: boolean }>>(
+        `/api/bills-of-entry/supplier-bills?${new URLSearchParams({ client_id: clientId, ...(q ? { q } : {}) })}`),
+    /** The day a deferred duty was paid. Posts it, and the document's tax is credit from that day. */
+    payDuty: (id: string, clientId: string, body: { paid_on: string; paid_from_account_id: string; interest_paise: number; interest_account_id: string | null; reference: string | null }) =>
+      request<ApiResp<BillOfEntry>>(
+        `/api/bills-of-entry/${id}/duty-payment?client_id=${encodeURIComponent(clientId)}`,
+        { method: "POST", body: JSON.stringify(body) }),
+    claimRefund: (id: string, clientId: string, body: {
+      applied_on: string; amount_paise: number; basis: string; basis_date: string | null; reason: string; passed_on: boolean | null; reference: string | null }) =>
+      request<ApiResp<{ id: string }>>(
+        `/api/bills-of-entry/${id}/refunds?client_id=${encodeURIComponent(clientId)}`,
+        { method: "POST", body: JSON.stringify(body) }),
+    decideRefund: (id: string, refundId: string, clientId: string, body: {
+      decided_on: string; received_on: string | null; received_paise: number; to_the_fund_paise: number; interest_paise: number;
+      received_in_account_id: string | null; credit_account_id: string | null; interest_account_id: string | null }) =>
+      request<ApiResp<{ id: string }>>(
+        `/api/bills-of-entry/${id}/refunds/${refundId}/outcome?client_id=${encodeURIComponent(clientId)}`,
+        { method: "POST", body: JSON.stringify(body) }),
+    withdrawRefund: (id: string, refundId: string, clientId: string) =>
+      request<ApiResp<{ id: string }>>(
+        `/api/bills-of-entry/${id}/refunds/${refundId}?client_id=${encodeURIComponent(clientId)}`,
+        { method: "DELETE" }),
     remove: (id: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/bills-of-entry/${id}?client_id=${encodeURIComponent(clientId)}`,

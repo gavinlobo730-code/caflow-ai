@@ -1040,6 +1040,16 @@ a rate that a State notifies apart from its Act is NOT in it.
 - `jnch-public-notice-57-2024-exchange-rates.txt` (27-06-2024; transcribed from a scan): the customs exchange rate since 4-7-2024. The rate is the one in force on the day the bill of entry
   or shipping bill is presented (Customs Act s.14), published on ICEGATE on the first and third Thursdays and in force from the next midnight; it is no longer notified.
 
+### `customs/`: the Customs Act and the deferred-payment papers, fetched by Claude on 28-12-2026 (IST)
+
+- `customs-act-1962-ss-2-27-28C-28D-47.txt`: India Code's print "As on the 25th August, 2026". It does not carry section 18A or Explanation 2 to section 27(1), which are in
+  `../income-tax/finance-act-2025.txt`, sections 93 and 94.
+- `notification-134-2016-customs-nt.txt` (the Deferred Payment of Import Duty Rules, 2016) with `notification-28-2017-customs-nt.txt` and `notification-13-2026-customs-nt.txt`
+  (the due dates from 1 March 2026). The amendment of 3-8-2023 (G.S.R. 585(E)) is NOT held, so what rule 7 says today was not read.
+- `notification-135-2016-customs-nt.txt` and `notification-12-2026-customs-nt.txt`: who may defer (Authorised Economic Operators of Tier Two and Three; eligible manufacturer
+  importers until 31 March 2028). `circular-52-2016-customs.txt` explains the procedure.
+- `notification-75-2003-customs-nt.txt`: 6% a year on a refund paid late (section 27A). Not checked for a later change. The rate section 47(2) charges on duty paid late is not held.
+
 ### `income-tax/`: the e-filing portal's own pages on TDS statements, fetched by Claude on 27-12-2026 (IST)
 
 The Form 138, 140, 143 and 144 user manuals say how each statement is uploaded: the FVU's file in a .zip, under the TAN login, at e-File, Income Tax Forms, File Income Tax Forms. The e-Pay Tax questions say where a TAN user downloads the list of paid challans (the CSI file), before signing in or after. The older manual, "TDS Statement Upload/View", is of 2016 in its own properties and 2020 in its address, and is the only one found for a quarter up to March 2026.

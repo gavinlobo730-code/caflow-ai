@@ -21,42 +21,22 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
-import { Plus, AlertTriangle, Info, Ship, Trash2 } from "lucide-react";
+import { Plus, AlertTriangle, Info, Pencil, Ship, Trash2 } from "lucide-react";
 import { api, type BillOfEntry, type BillOfEntryAuthorities } from "@/lib/api";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
-import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
+import type { AccountLike } from "@/components/lookups/AccountLookup";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
-import { Drawer } from "@/components/ui/drawer";
-import { DateInput } from "@/components/ui/date-input";
-import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { BillOfEntryForm } from "@/components/purchases/BillOfEntryForm";
+import { BillOfEntryRecord } from "@/components/purchases/BillOfEntryRecord";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
-
-const BLANK = {
-  be_number: "",
-  be_date: todayIstISO(),
-  port_code: "",
-  assessable_value: "",
-  basic_customs_duty: "",
-  social_welfare_surcharge: "",
-  other_duty: "",
-  igst: "",
-  cess: "",
-  ineligible_igst: "",
-  ineligible_cess: "",
-  is_sez: false,
-  payment_account_id: "",
-  duty_expense_account_id: "",
-  notes: "",
-};
 
 export function BillsOfEntryTab({ clientId, openDoc }:
     { clientId: string;
@@ -69,18 +49,17 @@ export function BillsOfEntryTab({ clientId, openDoc }:
   const [authorities, setAuthorities] = useState<BillOfEntryAuthorities | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(BLANK);
-  const [saving, setSaving] = useState(false);
+  // The document being typed ("new", or a draft being corrected), and the posted one whose duty and refunds are open.
+  const [form, setForm] = useState<BillOfEntry | "new" | null>(null);
+  const [recordId, setRecordId] = useState<string | null>(null);
   const [postingId, setPostingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  // Text that is not a date reads as blank to the form (frontend_ux-19).
-  const dates = useDateProblems();
 
   // One action at a time — every button that starts a write waits for
   // whichever is already running.
-  const busy = saving || postingId !== null || deletingId !== null;
+  const busy = postingId !== null || deletingId !== null;
+  const record = rows.find((r) => r.id === recordId) ?? null;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -132,71 +111,11 @@ export function BillsOfEntryTab({ clientId, openDoc }:
     paid: acc.paid + r.total_paise,
   }), { credit: 0, cost: 0, paid: 0 }), [rows]);
 
-  // The form is a drawer over the page, and the page's message line is BEHIND it: a refusal said there was drawn under the dimmed backdrop, away from
-  // the box it is about. The refusal is shown inside the drawer, the page's line waits for the drawer to close, and opening or closing the drawer starts
-  // it clean (a refusal must not outlive the form it was said about).
-  function openForm() { setMsg(null); setForm(BLANK); setShowForm(true); }
-  function closeForm() { setMsg(null); setShowForm(false); }
-
-  async function handleSave() {
-    if (dates.first) { dates.refuseWith(setMsg, (text) => ({ type: "err" as const, text })); return; }
-    if (!form.be_number.trim()) {
-      setMsg({ type: "err", text: "The Bill of Entry number is required." });
-      return;
-    }
-    // Every amount through the one parser. `parseFloat("1,25,000")` is 1.
-    const fields: [keyof typeof BLANK, string][] = [
-      ["assessable_value", "Assessable value"],
-      ["basic_customs_duty", "Basic customs duty"],
-      ["social_welfare_surcharge", "Social welfare surcharge"],
-      ["other_duty", "Other duties"],
-      ["igst", "IGST"],
-      ["cess", "Compensation cess"],
-      ["ineligible_igst", "Blocked IGST"],
-      ["ineligible_cess", "Blocked cess"],
-    ];
-    const paise: Record<string, number> = {};
-    for (const [key, label] of fields) {
-      const typed = String(form[key] ?? "").trim();
-      const p = paiseFromRupeeInput(typed || "0");
-      if (p === null) {
-        setMsg({ type: "err", text: `${label} must be an amount in rupees, e.g. 125000 or 125000.50 (commas only where an amount is usually grouped, as in 1,25,000).` });
-        return;
-      }
-      paise[key] = p;
-    }
-
-    setSaving(true);
-    setMsg(null);
-    try {
-      const res = await api.billsOfEntry.create({
-        client_id: clientId,
-        be_number: form.be_number.trim(),
-        be_date: form.be_date,
-        port_code: form.port_code.trim() || null,
-        assessable_value_paise: paise.assessable_value,
-        basic_customs_duty_paise: paise.basic_customs_duty,
-        social_welfare_surcharge_paise: paise.social_welfare_surcharge,
-        other_duty_paise: paise.other_duty,
-        igst_paise: paise.igst,
-        cess_paise: paise.cess,
-        ineligible_igst_paise: paise.ineligible_igst,
-        ineligible_cess_paise: paise.ineligible_cess,
-        is_sez: form.is_sez,
-        payment_account_id: form.payment_account_id || null,
-        duty_expense_account_id: form.duty_expense_account_id || null,
-        notes: form.notes.trim() || null,
-      });
-      if (!res.success) throw new Error(res.error ?? "Couldn't save the Bill of Entry.");
-      setShowForm(false);
-      setForm(BLANK);
-      setMsg({ type: "ok", text: "Bill of Entry saved. Check the figures, then post it." });
-      await load();
-    } catch (e) {
-      setMsg({ type: "err", text: e instanceof Error ? e.message : "Couldn't save the Bill of Entry." });
-    } finally {
-      setSaving(false);
-    }
+  /** A drawer saved something: what it says is the page's line, and the list is read again. The record stays open on its new state. */
+  async function changed(said: string) {
+    setForm(null);
+    setMsg({ type: "ok", text: said });
+    await load();
   }
 
   async function handlePost(r: BillOfEntry) {
@@ -262,14 +181,14 @@ export function BillsOfEntryTab({ clientId, openDoc }:
             )}
           </p>
         </div>
-        <button onClick={openForm}
+        <button onClick={() => { setMsg(null); setForm("new"); }}
           disabled={busy}
           className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5">
           <Plus size={13} /> Record a Bill of Entry
         </button>
       </div>
 
-      {msg && !showForm && (
+      {msg && !form && (
         <div className={`rounded-lg px-3 py-2 text-xs ${msg.type === "ok"
           ? "bg-state-ready-surface border border-state-ready-border text-state-ready"
           : "bg-state-problem-surface border border-state-problem-border text-state-problem"}`}>
@@ -313,7 +232,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
           action={
             <EmptyStateActions>
               <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Record a Bill of Entry"
-                disabled={busy} onClick={openForm} />
+                disabled={busy} onClick={() => { setMsg(null); setForm("new"); }} />
             </EmptyStateActions>
           }
         />
@@ -344,7 +263,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                     {r.be_number}
                     <span className="ml-1.5 text-3xs text-ps-hint uppercase">{r.gstr2b_section}</span>
                   </td>
-                  <td className="py-2">{String(r.be_date).slice(0, 10)}</td>
+                  <td className="py-2">{formatDate(r.be_date)}</td>
                   <td className="py-2 font-mono text-ps-label">{r.port_code || "—"}</td>
                   <td className="py-2 text-right tabular-nums">
                     {formatPaise(r.creditable_igst_paise + r.creditable_cess_paise)}
@@ -356,6 +275,9 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                       ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
                       {r.status === "posted" ? "Posted" : "Draft"}
                     </span>
+                    {r.status === "posted" && r.deferral && !r.deferral.is_paid && (
+                      <p className={`mt-1 text-3xs max-w-xs ${r.deferral.days_late > 0 ? "text-state-problem" : "text-ps-label"}`}>{r.deferral.sentence}</p>
+                    )}
                     {/* A refusal stops a posting; a caveat is true and stops
                         nothing. Rendered apart so a note does not read as a
                         block. */}
@@ -373,8 +295,16 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                     )}
                   </td>
                   <td className="py-2 text-right whitespace-nowrap">
+                    {r.status === "posted" && (
+                      <button type="button" onClick={() => { setMsg(null); setRecordId(r.id); }} disabled={busy}
+                        className="px-2 py-1 text-2xs border border-ps-border rounded hover:bg-ps-bg disabled:opacity-40">
+                        Items, duty and refund
+                      </button>
+                    )}
                     {r.status !== "posted" && (
                       <>
+                        <button type="button" onClick={() => { setMsg(null); setForm(r); }} disabled={busy} aria-label={`Edit ${r.be_number}`}
+                          className="mr-1 px-1.5 py-1 text-ps-hint hover:text-ps-ink disabled:opacity-40"><Pencil size={12} /></button>
                         <Button variant="plain" size="none" onClick={() => handlePost(r)}
                           disabled={busy || !r.can_post}
                           title={r.can_post ? "" : r.refusals.join(" ")}
@@ -403,147 +333,13 @@ export function BillsOfEntryTab({ clientId, openDoc }:
         </div>
       )}
 
-      {showForm && (
-        // The shared side sheet (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×)
-        // is held while the Bill of Entry is being saved.
-        <Drawer open title={<span className="font-sans">Record a Bill of Entry</span>} ariaLabel="Record a Bill of Entry" widthClass="sm:max-w-xl"
-          onClose={() => { if (!saving) closeForm(); }}>
-          <div className="flex min-h-[calc(100%-3rem)] flex-col">
-            <div className="flex-1 px-5 py-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                <label className="text-xs">
-                  <span className="block text-ps-body font-medium mb-1">Bill of Entry number *</span>
-                  <input value={form.be_number} onChange={(e) => setForm(f => ({ ...f, be_number: e.target.value }))}
-                    placeholder="e.g. 1234567"
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono" />
-                </label>
-                <label className="text-xs">
-                  <span className="block text-ps-body font-medium mb-1">Date *</span>
-                  <DateInput id="boe-date" value={form.be_date}
-                    onChange={(iso) => setForm(f => ({ ...f, be_date: iso }))}
-                    onStateChange={dates.watch("be_date", "Bill of Entry date")}
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                <label className="text-xs">
-                  <span className="block text-ps-body font-medium mb-1">Port code</span>
-                  <input value={form.port_code}
-                    onChange={(e) => setForm(f => ({ ...f, port_code: e.target.value.toUpperCase() }))}
-                    placeholder="INNSA1"
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono" />
-                  <span className="block text-3xs text-ps-hint mt-1 leading-tight">
-                    GSTR-2B keys the document on the port and the number together.
-                  </span>
-                </label>
-                <label className="text-xs flex items-end gap-2 pb-1.5">
-                  <input type="checkbox" checked={form.is_sez}
-                    onChange={(e) => setForm(f => ({ ...f, is_sez: e.target.checked }))}
-                    className="rounded" id="boe-sez" />
-                  <span className="text-ps-body">From an SEZ unit or developer</span>
-                </label>
-              </div>
-
-              <label className="text-xs block">
-                <span className="block text-ps-body font-medium mb-1">Assessable value (₹)</span>
-                <input value={form.assessable_value}
-                  onChange={(e) => setForm(f => ({ ...f, assessable_value: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
-                <span className="block text-3xs text-ps-hint mt-1 leading-tight">
-                  Customs Act s.14 value — not the supplier invoice value. Recorded, never posted.
-                </span>
-              </label>
-
-              <div className="border-t border-ps-border pt-3">
-                <p className="text-2xs font-semibold text-ps-body mb-2">
-                  Input tax — reaches the return
-                </p>
-                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                  {([["igst", "IGST (₹)"], ["cess", "Compensation cess (₹)"],
-                     ["ineligible_igst", "of which blocked, s.17(5) (₹)"],
-                     ["ineligible_cess", "of which blocked, cess (₹)"]] as const).map(([k, label]) => (
-                    <label key={k} className="text-xs">
-                      <span className="block text-ps-body mb-1">{label}</span>
-                      <input value={String(form[k])}
-                        onChange={(e) => setForm(f => ({ ...f, [k]: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-ps-border pt-3">
-                <p className="text-2xs font-semibold text-ps-body mb-2">
-                  Duty — cost, not credit
-                </p>
-                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                  {([["basic_customs_duty", "Basic customs duty (₹)"],
-                     ["social_welfare_surcharge", "Social welfare surcharge (₹)"],
-                     ["other_duty", "Other levies (₹)"]] as const).map(([k, label]) => (
-                    <label key={k} className="text-xs">
-                      <span className="block text-ps-body mb-1">{label}</span>
-                      <input value={String(form[k])}
-                        onChange={(e) => setForm(f => ({ ...f, [k]: e.target.value }))}
-                        className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-ps-border pt-3 space-y-3">
-                {accountsUnread && (
-                  <p role="alert" className="text-3xs text-state-problem">
-                    The client&apos;s accounts could not be read, so none can be chosen below. That is not a client with no accounts: reload this page to read them.
-                  </p>
-                )}
-                <div>
-                  <label htmlFor="boe-payment-account" className="block text-xs font-medium text-ps-body mb-1">
-                    Paid from
-                  </label>
-                  <AccountLookup accounts={accounts} value={form.payment_account_id}
-                    onChange={(id) => setForm(f => ({ ...f, payment_account_id: id }))}
-                    id="boe-payment-account" ariaLabel="Account the duty was paid from"
-                    placeholder="— Choose account —" />
-                </div>
-                <div>
-                  <label htmlFor="boe-duty-account" className="block text-xs font-medium text-ps-body mb-1">
-                    Duty and surcharge to
-                  </label>
-                  <AccountLookup accounts={accounts} value={form.duty_expense_account_id}
-                    onChange={(id) => setForm(f => ({ ...f, duty_expense_account_id: id }))}
-                    id="boe-duty-account" ariaLabel="Account the customs duty belongs to"
-                    placeholder="— Choose account —" />
-                  <p className="text-3xs text-ps-hint mt-1 leading-tight">
-                    &quot;Customs Duty&quot; is seeded for this. It is not apportioned across
-                    stock lines — the basis for that is a judgement nothing here holds.
-                  </p>
-                </div>
-              </div>
-
-              <label className="text-xs block">
-                <span className="block text-ps-body font-medium mb-1">Notes</span>
-                <textarea value={form.notes} rows={2}
-                  onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
-              </label>
-            </div>
-
-            {msg?.type === "err" && (
-              <p role="alert" className="mx-5 mb-3 rounded-lg px-3 py-2 text-xs bg-state-problem-surface border border-state-problem-border text-state-problem">{msg.text}</p>
-            )}
-            <div className="sticky bottom-0 bg-white px-5 py-3 border-t border-ps-border flex justify-end gap-2">
-              <button disabled={saving} onClick={closeForm}
-                className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">
-                Cancel
-              </button>
-              <Button variant="plain" size="none" onClick={handleSave} disabled={saving}
-                className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
-                {saving ? "Saving…" : "Save"}
-              </Button>
-            </div>
-          </div>
-        </Drawer>
+      {form && (
+        <BillOfEntryForm clientId={clientId} accounts={accounts} accountsUnread={accountsUnread} authorities={authorities} editing={form === "new" ? null : form}
+          onClose={() => setForm(null)} onSaved={changed} />
+      )}
+      {record && (
+        <BillOfEntryRecord key={`${record.id}-${record.duty_paid_on ?? ""}-${JSON.stringify((record.refund?.claims ?? []).map((c) => [c.id, c.decided_on]))}`} clientId={clientId}
+          row={record} accounts={accounts} authorities={authorities} onChanged={changed} onClose={() => setRecordId(null)} />
       )}
     </div>
   );

@@ -333,6 +333,8 @@ export interface GSTR3BComputeResult {
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
   papers_behind_the_credit?: PapersBehindTheCredit | null;
+  /** The tax on imports whose customs duty was still unpaid when the period ended, in one sentence (POST-B-198). */
+  imports_waiting?: string | null;
   /** WHAT THIS RETURN ACTUALLY COVERS (GST-11). A month for an ordinary
    *  registration; the whole QUARTER for a QRMP one (CGST Rule 61A), keyed on
    *  its first month. The frequency is a fact about the REGISTRATION and the
@@ -669,6 +671,8 @@ interface FromBooksGSTR3B {
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
   papers_behind_the_credit?: PapersBehindTheCredit | null;
+  /** The tax on imports whose customs duty was still unpaid when the period ended, in one sentence (POST-B-198). */
+  imports_waiting?: string | null;
   period_window?: ReturnPeriodWindow;
   months_without_gstr2b?: string[];
   credit_ledger?: CreditLedgerBlock;
@@ -1128,6 +1132,7 @@ export async function computeGSTR3B(
     gstr1_tie_out: result.gstr1_tie_out ?? null,
     reverse_charge_timing: result.reverse_charge_timing ?? null,
     papers_behind_the_credit: result.papers_behind_the_credit ?? null,
+    imports_waiting: result.imports_waiting ?? null,
     reconciliation: result.reconciliation,
     period_window: result.period_window,
     months_without_gstr2b: result.months_without_gstr2b,

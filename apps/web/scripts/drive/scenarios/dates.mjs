@@ -457,6 +457,52 @@ export async function openBillOfEntry(env) {
   await page.locator("label:has-text('Assessable value') input").fill("100000");
 }
 
+/** What the server says about a Bill of Entry's credit, its deferral and its refunds, as far as the form and the record read it. */
+const boeAuthorities = () => ok({
+  credit_authority: "CGST Act s.2(62)(a)", cost_authority: "AS-2 paragraph 6", table_4a_row: "4(A)(1)", gstr2b_sections: ["IMPG"], not_modelled: [],
+  deferral_classes: [{ value: "aeo_tier_two", label: "Authorised Economic Operator, Tier Two" }], credit_waits: "The tax is credit from the day the duty is paid.",
+  interest_is_typed: "Type what Customs charged.", due_dates_from: "2026-03-01", passed_on: "The law presumes it was.",
+  refund_bases: [{ value: "payment", label: "Within a year of the payment", day_label: null }, { value: "appeal", label: "After an appeal", day_label: "Date of the order" }],
+});
+
+/** The Bill of Entry form with "The duty is paid later" ticked. `returned` is typed first where the due date's own box is wanted: it shows only for an older document. */
+function openDeferredBillOfEntry(returned) {
+  return async (env) => {
+    const { page, stub } = env;
+    stub.route({ method: "GET", re: /api\/bills-of-entry\/authorities$/, reply: boeAuthorities });
+    stub.route({ method: "GET", re: /api\/bills-of-entry\/supplier-bills/, reply: () => ok({ bills: [], more: false }) });
+    await openBillOfEntry(env);
+    if (returned) await typeAndLeave(page.locator("#boe-date"), returned);
+    await page.getByLabel(/The duty is paid later/).check();
+    if (returned) {
+      await typeAndLeave(page.locator("#boe-returned-on"), returned);
+      await page.locator("#boe-due-on").waitFor();
+    }
+  };
+}
+
+/** A posted Bill of Entry's own sheet: its deferred duty not paid yet, and one refund claim waiting. */
+async function openBillOfEntryRecord(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /api\/bills-of-entry\/authorities$/, reply: boeAuthorities });
+  stub.route({ method: "GET", re: /api\/bills-of-entry\?/, reply: () => ok([{
+    id: "be-1", client_id: CLIENT_ID, be_number: "1234567", be_date: "2026-06-20", port_code: "INNSA1", is_sez: false, status: "posted", vendor_id: null, purchase_bill_id: null,
+    assessable_value_paise: 100_000_00, basic_customs_duty_paise: 10_000_00, social_welfare_surcharge_paise: 0, other_duty_paise: 0, igst_paise: 19_800_00, cess_paise: 0,
+    ineligible_igst_paise: 0, ineligible_cess_paise: 0, total_paise: 29_800_00, creditable_igst_paise: 19_800_00, creditable_cess_paise: 0, non_creditable_duty_paise: 10_000_00,
+    gstr2b_section: "IMPG", can_post: false, refusals: [], caveats: [], lines: [], duty_expense_account_id: "acc-duty", payment_account_id: "acc-owed", is_deferred: true,
+    deferral: { due_on: "2026-07-01", paid_on: null, is_paid: false, days_late: 0, sentence: "The duty is due on 01 Jul 2026." },
+    refund: { left_to_claim_paise: 6_000_00, apply_before: "2027-06-20", claims: [{
+      id: "rf-1", applied_on: "2026-07-10", application_reference: null, amount_paise: 4_000_00, basis_label: "Within a year of the payment", reason: "Wrong rate", decided_on: null,
+      received_on: null, received_paise: 0, to_the_fund_paise: 0, interest_paise: 0, outcome: "Waiting for Customs", notes: [] }] },
+  }]) });
+  stub.route({ method: "POST", re: /bills-of-entry\/be-1\/duty-payment\?/, reply: () => ok({ id: "be-1" }) });
+  stub.route({ method: "POST", re: /bills-of-entry\/be-1\/refunds\?/, reply: () => ok({ id: "rf-2" }) });
+  stub.route({ method: "POST", re: /bills-of-entry\/be-1\/refunds\/rf-1\/outcome\?/, reply: () => ok({ id: "rf-1" }) });
+  stub.setTable("chart_of_accounts", [{ id: "acc-bank", account_code: "1002", account_name: "Current account", account_type: "Asset", is_active: true }]);
+  await page.goto(env.at("/purchases/?tab=bills-of-entry"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Items, duty and refund", exact: true }).click();
+}
+
 /** The Work in Progress tab with one live project, for the three forms that carry a date (new project, a cost on it, capitalising it). */
 async function atCwip(env) {
   const { page, stub } = env;
@@ -2689,6 +2735,54 @@ const EDITORS = [
     id: "bill-of-entry", title: "Bill of Entry form (Purchases)", open: openBillOfEntry,
     fields: [{ box: (p) => p.locator("#boe-date"), label: "Bill of Entry date", key: "be_date", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /api\/bills-of-entry$/,
+  },
+  {
+    id: "bill-of-entry-returned", shortForm: "15/01/2026", title: "Bill of Entry form: the day it was returned for payment, where the duty is deferred", open: openDeferredBillOfEntry(null),
+    fields: [{ box: (p) => p.locator("#boe-returned-on"), label: "Returned for payment on", key: "returned_for_payment_on", full: "15/07/2026", iso: "2026-07-15" }],
+    save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /api\/bills-of-entry$/,
+  },
+  {
+    id: "bill-of-entry-due", title: "Bill of Entry form: the due date of a deferred duty from before March 2026", open: openDeferredBillOfEntry("16/02/2026"),
+    fields: [{ box: (p) => p.locator("#boe-due-on"), label: "Duty due on", key: "duty_due_on", full: "02/03/2026", iso: "2026-03-02" }],
+    save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /api\/bills-of-entry$/,
+  },
+  {
+    id: "bill-of-entry-duty-paid", shortForm: "15/01/2026", title: "Bill of Entry: the day a deferred duty was paid", open: async (env) => {
+      await openBillOfEntryRecord(env);
+      await pick(env.page, env.page.locator("#boe-duty-paid-from"), "Current account");
+    },
+    heldWhileUnreadable: true,
+    fields: [{ box: (p) => p.locator("#boe-duty-paid-on"), label: "Paid on", key: "paid_on", full: "01/07/2026", iso: "2026-07-01" }],
+    save: (p) => p.getByRole("button", { name: "Record the payment", exact: true }), write: /be-1\/duty-payment\?/,
+    afterSave: (p) => p.getByRole("alertdialog").getByRole("button", { name: "Record it", exact: true }).click(),
+  },
+  {
+    id: "bill-of-entry-refund-claim", shortForm: "15/01/2026", title: "Bill of Entry: a refund claim's two dates", open: async (env) => {
+      await openBillOfEntryRecord(env);
+      const { page } = env;
+      await page.getByRole("button", { name: "Record a claim", exact: true }).click();
+      await page.getByLabel("Amount claimed (₹)").fill("1000");
+      await page.getByLabel("Why it is refundable").selectOption("appeal");
+      await page.getByLabel("Reason", { exact: true }).fill("Wrong rate");
+    },
+    heldWhileUnreadable: true,
+    fields: [
+      { box: (p) => p.locator("#boe-refund-applied-on"), label: "Applied on", key: "applied_on", full: "10/07/2026", iso: "2026-07-10" },
+      { box: (p) => p.locator("#boe-refund-basis-date"), label: "Date of the order", key: "basis_date", full: "05/07/2026", iso: "2026-07-05" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save the claim", exact: true }), write: /be-1\/refunds\?/,
+  },
+  {
+    id: "bill-of-entry-refund-outcome", shortForm: "15/01/2026", title: "Bill of Entry: how a refund claim ended", open: async (env) => {
+      await openBillOfEntryRecord(env);
+      await env.page.getByRole("button", { name: "Record how it ended", exact: true }).click();
+    },
+    heldWhileUnreadable: true,
+    fields: [
+      { box: (p) => p.locator("#boe-refund-decided-on"), label: "Customs decided on", key: "decided_on", full: "15/07/2026", iso: "2026-07-15" },
+      { box: (p) => p.locator("#boe-refund-received-on"), label: "Money received on", key: "received_on", full: "16/07/2026", iso: "2026-07-16" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Record the outcome", exact: true }), write: /refunds\/rf-1\/outcome\?/,
   },
   {
     id: "cwip-project", title: "new project under construction (Work in Progress)", open: openCwipProject,

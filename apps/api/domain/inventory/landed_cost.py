@@ -259,8 +259,29 @@ def _weight_of(line: "Line", basis: str) -> Decimal:
     return max(Decimal(0), Decimal(int(line.cost_paise or 0)))
 
 
-def apportion_many(lines, charges, *, basis: str) -> Apportionment:
+OWN_LINE_IS_NOT_STOCK = (
+    "This duty belongs to one line of the bill, and that line is not a stock item, so there is no stock for it to join. It stays an expense of the "
+    "account it was posted to."
+)
+
+
+def on_its_own_line(lines, line_id: str, charge_paise: int, *, basis: str) -> Apportionment:
+    """A charge that is one line's and no other's (a duty Customs assessed on that item): it goes there whole, and no basis is asked (POST-B-197)."""
+    out = Apportionment(basis=basis)
+    if charge_paise <= 0:
+        return out
+    if any(line.line_id == line_id for line in lines):
+        out.by_line, out.total_paise = {line_id: int(charge_paise)}, int(charge_paise)
+    else:
+        out.unapportioned_paise = int(charge_paise)
+        out.gaps.append(OWN_LINE_IS_NOT_STOCK)
+    return out
+
+
+def apportion_many(lines, charges, *, basis: str, own_line: "dict | None" = None) -> Apportionment:
     """Several charges over the same lines, split one at a time and summed.
+
+    `own_line` maps a charge to the ONE bill line it belongs to, where it has one. A charge not in it is spread on the basis.
 
     EACH CHARGE IS SPLIT SEPARATELY rather than the total being split once,
     which sounds equivalent and is not: largest-remainder on ₹2,000 and then
@@ -276,8 +297,10 @@ def apportion_many(lines, charges, *, basis: str) -> Apportionment:
     combined = Apportionment(basis=basis if basis in BASES else BASIS_WHEN_UNRECORDED)
     per_charge: dict = {}
     seen_notes: set = set()
+    lines, own = list(lines), own_line or {}
     for identifier, amount in charges:
-        one = apportion(lines, amount, basis=combined.basis)
+        one = (on_its_own_line(lines, own[identifier], amount, basis=combined.basis) if own.get(identifier)
+               else apportion(lines, amount, basis=combined.basis))
         per_charge[identifier] = one
         for line_id, paise in one.by_line.items():
             combined.by_line[line_id] = combined.by_line.get(line_id, 0) + paise
