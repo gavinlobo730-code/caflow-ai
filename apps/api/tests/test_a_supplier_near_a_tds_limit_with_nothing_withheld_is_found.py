@@ -133,6 +133,17 @@ def test_two_suppliers_with_no_pan_are_two_people(books):
     assert books.find() == []
 
 
+def test_what_was_bought_for_cash_is_each_sellers_own_and_adds_up_to_no_ones_year(books):
+    """The one supplier for purchases made for cash stands for many sellers (POST-A-952): the year's limit is each one's, and one bill is one of them."""
+    books.vendor("V1", name="Cash purchases")
+    for _ in range(6):
+        books.bill(CONTRACT_ONE, account="A-JOB")
+    assert 6 * CONTRACT_ONE > CONTRACT_YEAR and books.find() == []
+    books.bill(CONTRACT_ONE + 100, account="A-JOB", on="2026-10-01")
+    (x,) = books.find()
+    assert x.amount_paise == CONTRACT_ONE + 100 and "one bill of" in x.summary
+
+
 def test_one_contract_bill_past_the_single_limit_is_found_and_a_small_one_is_not(books):
     books.vendor()
     books.bill(CONTRACT_ONE, account="A-JOB")

@@ -420,6 +420,8 @@ export interface BuiltBill {
   bill_date: string;
   due_date?: string;
   bill_no?: string;
+  /** The tax and the total the supplier's own bill carries, where the file has them (POST-A-949). The server judges the difference. */
+  printed?: Partial<Record<PrintedKey, number>>;
   lines: BuiltBillLine[];
   ref: string;
 }
@@ -438,6 +440,27 @@ export interface PurchaseServiceRef {
   unit?: string | null;
 }
 
+type PrintedKey = "cgst_paise" | "sgst_paise" | "igst_paise" | "cess_paise" | "total_paise";
+
+/** The five figures as printed on the supplier's bill: the column, and what the API calls it. */
+const PRINTED_COLUMNS: [string, string, PrintedKey][] = [
+  ["bill_cgst", "CGST on the bill (₹)", "cgst_paise"], ["bill_sgst", "SGST on the bill (₹)", "sgst_paise"], ["bill_igst", "IGST on the bill (₹)", "igst_paise"],
+  ["bill_cess", "Cess on the bill (₹)", "cess_paise"], ["bill_total", "Total on the bill (₹)", "total_paise"],
+];
+
+/** Put what this row says is printed on the bill onto the bill, or say why not. The figures are the whole bill's, so one row is enough and two may not differ. */
+function takePrinted(bill: BuiltBill, r: Record<string, string>): string | null {
+  for (const [column, label, key] of PRINTED_COLUMNS) {
+    if (!str(r[column])) continue;
+    const paise = toPaise(r[column]);
+    if (!Number.isFinite(paise)) return `${column} "${str(r[column])}" is not an amount`;
+    const said = bill.printed?.[key];
+    if (said !== undefined && said !== paise) return `${label} is given twice for bill "${bill.ref}" with two different figures. It is the whole bill's, so give it once`;
+    bill.printed = { ...bill.printed, [key]: paise };
+  }
+  return null;
+}
+
 export const PURCHASE_BILL_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "vendor", label: "Vendor", required: true, hint: "Existing vendor name (must already exist for this client)" },
   { key: "bill_no", label: "Bill No", required: false, hint: "Vendor's bill number (also groups multiple line rows into one bill)" },
@@ -449,6 +472,10 @@ export const PURCHASE_BILL_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "quantity", label: "Quantity", required: true, hint: "e.g. 1" },
   { key: "rate", label: "Rate (₹)", required: false, hint: "Per-unit rate in rupees — required unless the Product/Service has a purchase price" },
   { key: "gst_rate", label: "GST %", required: false, hint: "e.g. 18 (for 18%) — required unless the Product/Service has a default rate" },
+  ...PRINTED_COLUMNS.map(([key, label]) => ({
+    key, label, required: false,
+    hint: "As printed on the supplier's bill (optional), for the whole bill, on any one of its rows. A difference of under a rupee is recorded as printed; a rupee or more is refused",
+  })),
 ];
 
 // product_service is REQUIRED here for the reason it is on the credit/debit-note
@@ -512,22 +539,22 @@ export function buildPurchaseBills(
     };
 
     const existing = groups.get(ref);
-    if (existing) {
-      if (existing.vendor_id !== vendorId) {
-        errors.push(`Row ${rowNo}: bill_no "${ref}" is used with a different vendor`); return;
-      }
-      existing.lines.push(line);
-    } else {
-      groups.set(ref, {
-        client_id: clientId,
-        vendor_id: vendorId,
-        bill_date: billDate,
-        due_date: dueDate || undefined,
-        bill_no: billNo || undefined,
-        lines: [line],
-        ref,
-      });
+    if (existing && existing.vendor_id !== vendorId) {
+      errors.push(`Row ${rowNo}: bill_no "${ref}" is used with a different vendor`); return;
     }
+    const bill: BuiltBill = existing ?? {
+      client_id: clientId,
+      vendor_id: vendorId,
+      bill_date: billDate,
+      due_date: dueDate || undefined,
+      bill_no: billNo || undefined,
+      lines: [],
+      ref,
+    };
+    const printedProblem = takePrinted(bill, r);
+    if (printedProblem) { errors.push(`Row ${rowNo}: ${printedProblem}`); return; }
+    bill.lines.push(line);
+    groups.set(ref, bill);
   });
 
   return { bills: Array.from(groups.values()), errors };

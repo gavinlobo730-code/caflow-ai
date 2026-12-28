@@ -108,11 +108,18 @@ def test_the_file_id_belongs_to_a_return_and_a_month_with_no_employees_has_none(
 
 @pytest.mark.parametrize("over, says", [
     ({"wage_month": "2026-08"}, "was run and finalised here"), ({"wage_month": "2099-01", "done_on": None, "done": False}, "has not begun"),
-    ({"done_on": None}, "date the portal shows"), ({"kind": "holiday"}, "run elsewhere or had no employees"), ({"wage_month": "July"}, "not a wage month")])
+    ({"done_on": None}, "date the portal shows"), ({"kind": "holiday"}, "run elsewhere or had no employees")])
 def test_what_cannot_be_declared_is_refused_in_words(db, over, says):
     with pytest.raises(HTTPException) as refused:
         _declare(**over)
     assert refused.value.status_code == 422 and says in refused.value.detail
+    assert db.rows("epfo_ecr_filings") == []
+
+
+def test_a_month_that_is_not_one_is_refused_before_anything_is_read(db):
+    """The request itself is refused, so nothing after it meets a month it cannot read (POST-A-958)."""
+    with pytest.raises(ValueError, match="written YYYY-MM"):
+        _declare(wage_month="July")
     assert db.rows("epfo_ecr_filings") == []
 
 

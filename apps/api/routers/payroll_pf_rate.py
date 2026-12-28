@@ -14,6 +14,7 @@ from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.payroll import contribution_rate
 from domain.payroll.contribution_rate import Reduced
+from models.calendar_month import OptionalMonthLabel
 from models.common import api_response
 from services import pf_rate_service
 from services.audit_service import audited
@@ -28,8 +29,8 @@ class PfRateIn(BaseModel):
     client_id: str
     #: One of `contribution_rate.CLASSES`, or null: the client pays twelve per cent. like everybody not on the list.
     kind: Optional[str] = None
-    first_month: Optional[str] = None
-    last_month: Optional[str] = None
+    first_month: OptionalMonthLabel = None
+    last_month: OptionalMonthLabel = None
 
 
 def _answer(reduced: Optional[Reduced]) -> dict:

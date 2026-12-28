@@ -78,6 +78,8 @@ class PayeeYear:
     #: The supplier's own record names the section, so the ledger's name was not needed.
     from_the_record: bool = False
     threshold_class: Optional[str] = None
+    #: One purchase for cash from a seller nobody named. It is measured alone, because the year's limit is that person's.
+    one_bill: bool = False
 
     def add(self, paise: int, months: Iterable[tuple[str, int]], ledgers: Iterable[str] = ()) -> None:
         self.total_paise += paise

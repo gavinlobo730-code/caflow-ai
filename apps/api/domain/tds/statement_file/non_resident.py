@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Optional
 
 from domain.pan import is_pan
-from domain.tds import section_195_rates as r195
+from domain.tds import property_from_non_resident, section_195_rates as r195
 from domain.tds.statement_file import formats, shape
 
 FORMS = ("27Q", "144")
@@ -235,8 +235,13 @@ def fields(layout: formats.Layout, financial_year: str, d: Mapping[str, Any]) ->
             37: informed if informed.isalnum() and 12 <= len(informed) <= 15 else "", 38: country, 39: email, 40: phone, 41: address, 42: tin, 49: regime}
 
 
-def notes(layout: formats.Layout, kept: list[dict], left_out: list[dict]) -> list[str]:
+def notes(layout: formats.Layout, kept: list[dict], left_out: list[dict], entity_type: Optional[str] = None) -> list[str]:
     out = []
+    if property_from_non_resident.is_payer(entity_type):
+        may_be = [str(d.get("deductee_name")) for d in kept
+                  if property_from_non_resident.may_be_one(d.get("income_nature"), d.get("payment_date"), int(d.get("tds_deducted_paise") or 0))]
+        if may_be:
+            out.append(property_from_non_resident.on_the_statement(shape.several(may_be)))
     if left_out:
         out.append(f"No tax was deducted, and the format has no letter for the reason, so not in this file: {shape.several([str(d.get('deductee_name')) for d in left_out])}. "
                    f"A payment to a non-resident that is not chargeable to tax is reported in Form {'145' if layout.act_2025 else '15CA'}, not here.")

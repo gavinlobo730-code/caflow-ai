@@ -1,7 +1,7 @@
 /** What the bill editor holds and sends of the tax and the total on the supplier's own bill (POST-A-948). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NOTHING_PRINTED, printedBoxes, printedOnFile, printedPayload, printedTyped } from "./printedFigures.ts";
+import { NOTHING_PRINTED, printedBoxes, printedFromReading, printedOnFile, printedPayload, printedTyped } from "./printedFigures.ts";
 
 const LOCAL = { isInterstate: false, isReverseCharge: false, hasCess: false };
 
@@ -30,4 +30,15 @@ test("a bill on file shows the supplier's figures where it was recorded with the
 
 test("a box that cannot be read is named for the person", () => {
   assert.deepEqual(printedTyped(printedBoxes({ ...NOTHING_PRINTED, cgst: "12abc" }, LOCAL))[0], ["CGST on the supplier's bill", "12abc"]);
+});
+
+test("a reading a few paise from the lines fills the boxes that differ, and only those (POST-A-949)", () => {
+  const ours = { cgst_paise: 2502, sgst_paise: 2502, igst_paise: 0, total_paise: 105106 };
+  const read = { cgst_paise: 2503, sgst_paise: 2502, igst_paise: 0, total_paise: 105100 };
+  assert.deepEqual(printedFromReading(read, ours, false), { ...NOTHING_PRINTED, cgst: "25.03", total: "1051.00" });
+  assert.deepEqual(printedFromReading(read, ours, true), { ...NOTHING_PRINTED, total: "1051.00" }, "no tax is given as printed under reverse charge");
+  assert.equal(printedFromReading({ cgst_paise: 2502, sgst_paise: 2502, total_paise: 105106 }, ours, false), null, "nothing differs");
+  assert.equal(printedFromReading({ ...read, total_paise: 115100 }, ours, false), null, "a rupee or more off is a misreading or a wrong line, so nothing is offered");
+  assert.equal(printedFromReading({ cgst_paise: null, total_paise: 0 }, ours, false), null, "what was not read is not a nil");
+  assert.equal(printedFromReading(null, ours, false), null);
 });

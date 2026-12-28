@@ -16,6 +16,7 @@ from domain.pan import NOT_THE_SHAPE, pan_problem
 from domain.payroll import greater_chennai, lwf
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
+from models.calendar_month import MonthLabel
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
@@ -620,15 +621,7 @@ class SalaryStructureIn(BaseModel):
 
 class PayrollRunIn(BaseModel):
     client_id: str
-    month: str  # YYYY-MM
-
-    @field_validator("month")
-    @classmethod
-    def valid_month_format(cls, v: str) -> str:
-        import re
-        if not re.match(r"^\d{4}-(0[1-9]|1[0-2])$", v):
-            raise ValueError("month must be in YYYY-MM format (e.g. 2026-06).")
-        return v
+    month: MonthLabel
 
 
 class RunStatusIn(BaseModel):
@@ -938,7 +931,7 @@ class AttendanceIn(BaseModel):
     true for all of them.
     """
     client_id: str
-    month: str = Field(..., description='Payroll month, e.g. "2026-08"')
+    month: MonthLabel = Field(..., description='Payroll month, e.g. "2026-08"')
     rows: list[AttendanceRowIn]
 
 
@@ -998,7 +991,7 @@ class OneTimeEarningsIn(BaseModel):
     a client-month saved and some not, and nothing on the screen would say which.
     """
     client_id: str
-    month: str = Field(..., description='Payroll month, e.g. "2026-08"')
+    month: MonthLabel = Field(..., description='Payroll month, e.g. "2026-08"')
     rows: list[OneTimeEarningIn]
 
 
@@ -1186,7 +1179,7 @@ class OpeningPositionIn(BaseModel):
     """What one employee had been paid and had deducted this financial year BEFORE the client's payroll ran on this product
     (migration 641, POST-A-082). Every figure is required: a missing one is not a nil, and the screen has the CA say which."""
     employee_id: str
-    first_month_here: str = Field(..., description='The first month this product runs payroll for the client, "YYYY-MM"')
+    first_month_here: MonthLabel = Field(..., description='The first month this product runs payroll for the client, "YYYY-MM"')
     months_paid: int
     gross_paise: int
     tds_paise: int

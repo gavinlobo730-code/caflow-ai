@@ -343,7 +343,8 @@ def as_bill(voucher: dict, tax_ledgers: dict[str, str], *, due_day: Callable[[st
     held, sides, lines = _worked(voucher, PURCHASE, -1, tax_ledgers)
     references = _its_own(voucher, held)
     number = voucher.get("reference") or (references[0] if len(references) == 1 else "")
-    if not number:
+    # A seller who gave no GSTIN and charged no tax is in nobody's GSTR-2B, so a cash memo with no number on it is still a bill.
+    if not number and (held["party_gstin"] or any(sides.taxes.values())):
         raise CannotBe("Tally holds no number of the supplier's own for it, and that is what GSTR-2B is matched by")
     on, theirs, notes = voucher["date"], held["supplier_day"], [voucher.get("narration") or ""]
     if theirs and theirs != on:
@@ -360,7 +361,7 @@ def as_bill(voucher: dict, tax_ledgers: dict[str, str], *, due_day: Callable[[st
                      "rate_paise": int((Decimal(line["net_paise"]) / quantity).to_integral_value(rounding=ROUND_HALF_UP)),
                      "printed_value_paise": line["net_paise"], "untaxed_kind": kind})
     return Document(PURCHASE, held["party"], {
-        "bill_no": number, "bill_date": on, "due_date": _due(_bills(voucher, held), on, due_day), "our_reference": voucher["name"],
+        "bill_no": number or None, "bill_date": on, "due_date": _due(_bills(voucher, held), on, due_day), "our_reference": voucher["name"],
         "notes": " ".join(n for n in notes if n), "registration_gstin": held["company_gstin"] or None,
     }, made, {**sides.taxes, "total_paise": sides.total + sides.withheld, "tds_paise": sides.withheld}, _bills(voucher, held), sides.discounts)
 
