@@ -24,8 +24,8 @@ _logger = logging.getLogger("caflow.tally.router")
 
 def _assert_job_scope(current_user: dict, job_id: str) -> dict:
     """Fetch the job (firm-scoped) and 404 unless the caller may also access
-    its client — jobs are optionally client_id-scoped (ledgers/journals can
-    be firm-level; customers/vendors need a target client), and
+    its client — jobs are optionally client_id-scoped (a job that only
+    checks vouchers can be firm-level; what is written needs a client), and
     can_access_client(user, None) is always True, so a client-less job is
     unaffected. ONE fixed message for both the missing-row and
     hidden-client branches.
@@ -50,14 +50,13 @@ class CreateJobRequest(BaseModel):
     source_file_name: str
     target_financial_year: FYLabel
     import_types: list[str] = Field(
-        default=["ledgers", "journals"],
-        description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|stock_items|opening_balances|masters",
+        default=["customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "opening_balances", "stock_items"],
+        description="ledgers|journals|customers|vendors|party_balances|unpaid_bills|stock_items|opening_balances",
     )
     description: Optional[str] = None
     source_file_size_bytes: Optional[int] = None
-    # Target client whose books these are. Required in practice for
-    # customer/vendor imports (per-client masters); optional for firm-level
-    # ledger/journal migration.
+    # Target client whose books these are. Required for everything the importer
+    # writes; a job that only reads and checks Tally's vouchers needs none.
     client_id: Optional[str] = None
 
 

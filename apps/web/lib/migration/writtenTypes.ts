@@ -3,8 +3,9 @@
  *
  * The importer reads and validates more kinds of Tally item than it writes
  * (`WRITTEN_ITEM_TYPES` in apps/api/domain/tally/migration_service.py: the
- * customers and vendors, and since POST-C-153 and 157 what each owed or was owed
- * when the books began, the unpaid bills behind it, and the stock items). The Migration Center's heading
+ * customers and vendors, and since POST-C-153, 155 and 157 what each owed or was owed
+ * when the books began, the unpaid bills behind it, the other ledgers with their
+ * opening balances, and the stock items). The Migration Center's heading
  * still promised "Masters, Ledgers, Journals, Balances", so the sentence a CA
  * read BEFORE starting an import promised four things and delivered one
  * (ACCOUNTING-06); the honest sentence existed, but only after the run.
@@ -21,16 +22,16 @@
  */
 
 /** The item kinds the importer writes. Singular, as the items carry them. */
-export const WRITTEN_ITEM_TYPES = ["customer", "vendor", "party_balance", "unpaid_bill", "stock_item"] as const;
+export const WRITTEN_ITEM_TYPES = ["customer", "vendor", "party_balance", "unpaid_bill", "ledger", "opening_balance", "stock_item"] as const;
 
 /** The job's own import types are PLURAL and the items' singular; these are the
  *  plural spellings of the ones above (`_CLIENT_SCOPED_IMPORT_TYPES`). */
-export const WRITTEN_IMPORT_TYPES = ["customers", "vendors", "party_balances", "unpaid_bills", "stock_items"] as const;
+export const WRITTEN_IMPORT_TYPES = ["customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "opening_balances", "stock_items"] as const;
 
 /** Every import type the wizard offers, written or not. The job accepts all of
  *  them and validates them; only the ones above reach the books. */
 export const ALL_IMPORT_TYPES = [
-  "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "ledgers", "journals", "opening_balances", "masters",
+  "customers", "vendors", "party_balances", "unpaid_bills", "ledgers", "opening_balances", "stock_items", "journals",
 ] as const;
 
 /** What a kind is called on the screen, where its own name would not say it. */
@@ -41,7 +42,12 @@ const NAMES: Record<string, string> = {
   unpaid_bill: "unpaid bills",
   stock_items: "stock items with their opening stock",
   stock_item: "stock items with their opening stock",
+  ledgers: "other ledgers",
+  ledger: "other ledgers",
   opening_balances: "other ledgers' opening balances",
+  opening_balance: "other ledgers' opening balances",
+  journals: "vouchers",
+  journal: "vouchers",
 };
 
 /** A kind of item, in words: "customers", "unpaid bills". Takes either spelling. */
@@ -65,9 +71,8 @@ export function writtenInWords(): string {
  *  is not straight after, because the second half is the one a CA will plan
  *  around. */
 export function migrationSubtitle(): string {
-  return `Import ${writtenInWords()} from Tally. Other ledgers, their opening balances and `
-    + `journals are read and checked but not written into the books — record those through the `
-    + `chart of accounts, a journal or a trial-balance import.`;
+  return `Import ${writtenInWords()} from Tally. Vouchers are read and checked but not written into the books — `
+    + `record those as journals or through the voucher import.`;
 }
 
 /** The "no client" choice in the target-client picker. The old label read

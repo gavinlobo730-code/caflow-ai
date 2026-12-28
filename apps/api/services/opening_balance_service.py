@@ -184,8 +184,8 @@ def _leg_accounts(db, firm_id: str, client_id: str, banks: list[dict]) -> dict[s
     return legs
 
 
-def existing_opening_date(db, firm_id: str, client_id: str) -> Optional[str]:
-    """The date the client's posted opening family already sits on.
+def existing_opening_date(db, firm_id: str, client_id: str, source: str = OPENING_SOURCE) -> Optional[str]:
+    """The date the client's posted opening family already sits on. `source` asks it of the imported trial balance's family instead.
 
     Every opening entry for a client must share ONE date. Migration-era books can
     carry an opening journal dated to the FY the books actually start in, while a
@@ -198,7 +198,7 @@ def existing_opening_date(db, firm_id: str, client_id: str) -> Optional[str]:
     netting to nil on that day, and those say nothing about when the books open (POST-C-153: an import run for the wrong year and rolled back)."""
     entries = (db.table("journal_entries").select("id, entry_date")
                .eq("firm_id", firm_id).eq("client_id", client_id)
-               .eq("source_type", OPENING_SOURCE).is_("deleted_at", "null")
+               .eq("source_type", source).is_("deleted_at", "null")
                .order("entry_date").execute().data or [])
     if not entries:
         return None
@@ -222,9 +222,9 @@ def _current_opening_net(db, firm_id: str, client_id: str) -> dict[str, int]:
     net: dict[str, int] = {}
     if not ids:
         return net
-    lines = (db.table("journal_lines").select("account_id, debit_paise, credit_paise")
-             .in_("journal_entry_id", ids).execute().data or [])
-    for l in lines:
+    # In pages: an answer the gateway cut at a thousand lines read as a position the ledger does not carry, and the next delta posted it again.
+    for l in fetch_all_in(lambda: db.table("journal_lines").select("id, account_id, debit_paise, credit_paise"), "journal_entry_id", ids,
+                          label="opening_balance.net"):
         acc = l.get("account_id")
         net[acc] = net.get(acc, 0) + int(l.get("debit_paise") or 0) - int(l.get("credit_paise") or 0)
     return net

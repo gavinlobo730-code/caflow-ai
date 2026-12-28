@@ -6,14 +6,14 @@ import {
   writtenInWords, kindInWords, migrationSubtitle, noClientOptionLabel, importTypeNote,
 } from "./writtenTypes.ts";
 
-test("the written types are the parties, what they owed and the stock", () => {
-  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor", "party_balance", "unpaid_bill", "stock_item"]);
+test("the written types are the parties, what they owed, the other ledgers with theirs and the stock", () => {
+  assert.deepEqual([...WRITTEN_ITEM_TYPES], ["customer", "vendor", "party_balance", "unpaid_bill", "ledger", "opening_balance", "stock_item"]);
   assert.deepEqual([...WRITTEN_IMPORT_TYPES], WRITTEN_ITEM_TYPES.map(t => `${t}s`));
 });
 
 test("a kind whose own name would mislead has words of its own, in either spelling", () => {
   assert.equal(kindInWords("party_balances"), kindInWords("party_balance"));
-  assert.equal(kindInWords("opening_balances"), "other ledgers' opening balances");
+  assert.equal(kindInWords("opening_balance"), "other ledgers' opening balances");
   assert.equal(kindInWords("some_new_kind"), "some new kind");
 });
 
@@ -22,13 +22,13 @@ test("every written import type is one the wizard offers", () => {
 });
 
 test("the words name exactly the written kinds and nothing else", () => {
-  assert.equal(writtenInWords(), "customers, vendors, customer and vendor opening balances, unpaid bills and stock items with their opening stock");
+  assert.equal(writtenInWords(), "customers, vendors, customer and vendor opening balances, unpaid bills, other ledgers, other ledgers' opening balances and stock items with their opening stock");
 });
 
-test("the subtitle says what is written and what is not, and no longer promises a ledger import", () => {
+test("the subtitle says what is written and what is not", () => {
   const s = migrationSubtitle();
-  assert.match(s, /unpaid bills and stock items/);
-  assert.match(s, /not written/);
+  assert.match(s, /other ledgers' opening balances and stock items/);
+  assert.match(s, /Vouchers are read and checked but not written/);
   assert.doesNotMatch(s, /Masters, Ledgers, Journals, Balances/);
 });
 
@@ -43,5 +43,6 @@ test("a chip is annotated exactly when the importer will not write it", () => {
     assert.equal(importTypeNote(t) === "", isWrittenImportType(t), t);
   }
   assert.equal(importTypeNote("customers"), "");
-  assert.notEqual(importTypeNote("ledgers"), "");
+  assert.equal(importTypeNote("ledgers"), "");
+  assert.notEqual(importTypeNote("journals"), "");
 });

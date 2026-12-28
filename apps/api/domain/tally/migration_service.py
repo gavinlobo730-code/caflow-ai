@@ -47,17 +47,17 @@ _service_supabase = db_provider.service_db
 # imported` with nothing created anywhere, which a CA reads as "my ledger is
 # in". It is counted as NOT WRITTEN now, and the job says so in words.
 #
-# The two masters are written one at a time by `_import_single_item`. The next
-# three are written together, once every party exists, by the function the
+# The two masters are written one at a time by `_import_single_item`. The rest
+# are written together, once every party exists, by the function the
 # caller hands in (`services/tally_import_writer.write`: this layer may not
 # import that one).
-OPENING_ITEM_TYPES = frozenset({"party_balance", "unpaid_bill", "stock_item"})
+OPENING_ITEM_TYPES = frozenset({"ledger", "opening_balance", "party_balance", "unpaid_bill", "stock_item"})
 WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"}) | OPENING_ITEM_TYPES
 
 # The job's import_types are plural and the items' item_type singular; every
 # kind written is a CLIENT's own (client_id is NOT NULL on each table).
 _CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill",
-                                "stock_items": "stock_item"}
+                                "stock_items": "stock_item", "ledgers": "ledger", "opening_balances": "opening_balance"}
 
 
 def client_required_for(import_types: list[str] | None) -> list[str]:
@@ -104,10 +104,9 @@ def _not_written_sentence(by_type: dict[str, int]) -> str:
     return (
         f"{total} item{'' if total == 1 else 's'} ({kinds}) "
         f"{'was' if total == 1 else 'were'} not written: this importer brings in "
-        "customers, vendors, their opening balances, their unpaid bills and the "
-        "stock items, and does not post Tally's other ledgers, their opening balances or its "
-        "journals into the books. Record those through the chart of accounts, a "
-        "journal or a trial-balance import."
+        "customers, vendors, the other ledgers, every opening balance, the unpaid "
+        "bills and the stock items, and does not post Tally's vouchers into the "
+        "books. Record those as journals or through the voucher import."
     )
 
 
@@ -190,7 +189,7 @@ def create_migration_job(
             "description": description,
             "source_file_name": source_file_name,
             "source_file_size_bytes": source_file_size_bytes,
-            "import_types": import_types or ["ledgers", "journals"],
+            "import_types": import_types or [],
             "target_financial_year": target_financial_year,
             "status": "uploaded",
             "total_items": 0,
@@ -217,7 +216,7 @@ def create_migration_job(
         "description": description,
         "source_file_name": source_file_name,
         "source_file_size_bytes": source_file_size_bytes,
-        "import_types": import_types or ["ledgers", "journals"],
+        "import_types": import_types or [],
         "target_financial_year": target_financial_year,
         "is_dry_run": True,
         "created_by": created_by,
@@ -250,7 +249,7 @@ def get_migration_job(firm_id: str, job_id: str) -> dict | None:
 # ── Tally XML Parsing ─────────────────────────────────────────────────────────
 
 def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
-    """What a Tally XML export holds, by kind: ledgers, journals, customers, vendors, opening_balances, masters.
+    """What a Tally XML export holds, by kind: ledgers, journals, customers, vendors, their balances and bills, the stock items.
 
     Raises `export_reader.UnreadableExport`, whose text is a sentence for the CA, for a file that is not one. It used to log the parser's error and
     return empty lists, so a file nothing could be read from came back as nought rows and no error (POST-A-930)."""
@@ -259,7 +258,7 @@ def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
 
 def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
     return {kind: getattr(export, kind)
-            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances", "masters")}
+            for kind in ("ledgers", "journals", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances")}
 
 
 def _some(names: list[str], show: int = 20) -> str:
@@ -285,6 +284,23 @@ def _bill_notes(export: "export_reader.TallyExport") -> list[str]:
     return notes
 
 
+def _ledger_notes(export: "export_reader.TallyExport") -> list[str]:
+    """What the CA has to know about the other ledgers' opening balances before they come in."""
+    notes = []
+    if export.stock_ledgers:
+        notes.append(f"The value of the stock is on the stock items in this file, so the opening balance of {_some(export.stock_ledgers)} is not brought in as "
+                     f"well: it would count the stock twice. Choose the stock items to bring the stock in.")
+    if export.opened_income:
+        n = len(export.opened_income)
+        notes.append(f"{_some(export.opened_income)} {'is an income or expense ledger' if n == 1 else 'are income or expense ledgers'} with an opening "
+                     f"balance. It comes in as it is, and counts in the profit of the year the books open in.")
+    if export.difference_paise:
+        side = "more in credits than in debits" if export.difference_paise > 0 else "more in debits than in credits"
+        notes.append(f"The opening balances in this file come to {rupee_text(abs(export.difference_paise))} {side}. Tally shows it as Difference in opening "
+                     f"balances, and stock that cannot be brought in is part of it. It stays in Opening Balance Equity until it is put right.")
+    return notes
+
+
 def reading_notes(export: "export_reader.TallyExport", import_types: list[str], items: list[dict]) -> list[str]:
     """What the CA is told about a file that was read: nothing in it is of the kinds they chose, and what in it was not read."""
     notes = []
@@ -295,6 +311,8 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
         notes.append(f"Nothing in this file can be imported for this job. The job brings in {chosen}; the file holds {held}.")
     if "unpaid_bills" in import_types:
         notes.extend(_bill_notes(export))
+    if "opening_balances" in import_types:
+        notes.extend(_ledger_notes(export))
     if export.unread_vouchers:
         n = len(export.unread_vouchers)
         shown = ", ".join(export.unread_vouchers[:10]) + (f" and {n - 10} more" if n > 10 else "")
@@ -304,6 +322,25 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
 
 
 # ── Validation ────────────────────────────────────────────────────────────────
+
+def _ledger_items(parsed: dict[str, list[dict]], import_types: list[str]) -> tuple[list[dict], list[str]]:
+    """The ledgers that are no customer or supplier, and their opening balances. One whose kind of account cannot be told stops the import, because the
+    opening position is either whole or wrong, and exporting every master puts it right."""
+    items: list[dict] = []
+    errors: list[str] = []
+    for item_type, key in (("ledger", "ledgers"), ("opening_balance", "opening_balances")):
+        for row in parsed.get(key, []) if key in import_types else []:
+            why = []
+            if not row.get("name"):
+                why.append("This ledger has no name in the file.")
+            elif not row.get("account_type"):
+                why.append(f"Its group, {row.get('group') or 'none'}, is not in this file and is not one of Tally's own, so what kind of account it is "
+                           f"cannot be told. Export again with Type of Masters set to All Masters.")
+            items.append({"item_type": item_type, "tally_id": row.get("tally_id"), "tally_data": row, "status": "failed" if why else "validated",
+                          "validation_errors": why})
+            errors.extend(f"{row.get('name') or 'A ledger'}: {w}" for w in why)
+    return items, errors
+
 
 def _opening_items(parsed: dict[str, list[dict]], import_types: list[str], financial_year: str | None) -> tuple[list[dict], list[str]]:
     """The parties' balances, their unpaid bills and the stock items. A bill dated on or after the day the books open cannot be part of what was owed on that day: the
@@ -333,21 +370,6 @@ def validate_migration_data(
     """
     items: list[dict] = []
     errors: list[str] = []
-
-    if "ledgers" in import_types or "masters" in import_types:
-        for ledger in parsed.get("ledgers", []):
-            item = {
-                "item_type": "ledger",
-                "tally_id": ledger.get("tally_id"),
-                "tally_data": ledger,
-                "status": "validated",
-                "validation_errors": [],
-            }
-            if not ledger.get("name"):
-                item["status"] = "failed"
-                item["validation_errors"].append("Ledger name is required")
-                errors.append(f"Ledger missing name: {ledger}")
-            items.append(item)
 
     # A party's GSTIN and PAN are judged by the one authority and WITHHELD
     # where they are wrong, rather than recorded as an error that moves
@@ -393,19 +415,9 @@ def validate_migration_data(
                 errors.append(f"Unbalanced journal {j.get('tally_id')}")
             items.append(item)
 
-    opening_items, opening_errors = _opening_items(parsed, import_types, financial_year)
-    items.extend(opening_items)
-    errors.extend(opening_errors)
-
-    if "opening_balances" in import_types:
-        for ob in parsed.get("opening_balances", []):
-            items.append({
-                "item_type": "opening_balance",
-                "tally_id": ob.get("ledger_name"),
-                "tally_data": ob,
-                "status": "validated",
-                "validation_errors": [],
-            })
+    for read in (_ledger_items(parsed, import_types), _opening_items(parsed, import_types, financial_year)):
+        items.extend(read[0])
+        errors.extend(read[1])
 
     return items, errors
 
@@ -877,6 +889,7 @@ def _import_single_item(
             "state": data.get("state") or None,
             "state_code": party_identifiers.state_code_for(data.get("state"), resolved.gstin, data.get("country"))[0],
             "pincode": data.get("pincode") or None,
+            "credit_days": 30 if data.get("credit_days") is None else data["credit_days"],
         }).execute()
         return (res.data[0]["id"] if res.data else None), "customers"
 
@@ -894,6 +907,8 @@ def _import_single_item(
             "state": data.get("state") or None,
             "state_code": party_identifiers.state_code_for(data.get("state"), resolved.gstin, data.get("country"))[0],
             "pincode": data.get("pincode") or None,
+            "credit_days": data.get("credit_days"),
+            "gst_registration_status": "unregistered" if data.get("unregistered") and not resolved.gstin else None,
         }).execute()
         return (res.data[0]["id"] if res.data else None), "vendors"
 

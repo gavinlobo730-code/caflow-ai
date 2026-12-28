@@ -229,8 +229,8 @@ export default function MigrationPage() {
         )?.clients;
         setClients(arrayOrEmpty<ClientOption>(rows));
       })
-      // The picker degrades to "no client", which is what a firm-level ledger
-      // import needs anyway; a failed list must not blank the wizard.
+      // The picker degrades to "no client", which is enough to read and check
+      // a file; a failed list must not blank the wizard.
       .catch(() => live && setClients([]));
     return () => { live = false; };
   }, []);

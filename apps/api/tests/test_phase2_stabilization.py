@@ -356,8 +356,7 @@ class TestAccountResolutionRaisesOnMissing(unittest.TestCase):
         mock_chain.execute.return_value = MagicMock(data=[])
         mock_db.table.return_value.select.return_value \
             .eq.return_value.or_.return_value \
-            .ilike.return_value.eq.return_value \
-            .limit.return_value = mock_chain
+            .ilike.return_value.eq.return_value = mock_chain
 
         with self.assertRaises(ValueError) as ctx:
             svc._find_account(mock_db, "firm-1", "client-1", "%Trade Receivable%")

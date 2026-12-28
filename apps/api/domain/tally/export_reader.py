@@ -14,7 +14,8 @@ Read off the first real export seen (Tally's own sample company, brought by the 
   * a party's opening balance is one figure and its open bills are listed under it, and the two need not agree: an amount held "on account" is in the
     balance and in no bill, so the rest is named and never spread over the bills (POST-C-153);
   * a stock item holds its opening quantity in its own unit, its value (a debit, so negative) and how much of it is at each place. The rate and
-    the HSN code are dated lists, and an item that has none has none here (POST-C-157).
+    the HSN code are dated lists, and an item that has none has none here (POST-C-157);
+  * every other ledger is an account, by the Tally group it is under (`domain/tally/ledger_groups`), with its own opening balance (POST-C-155).
 
 The file is read as it streams and each piece is dropped once taken, because a practice's own masters run to tens of megabytes.
 
@@ -32,6 +33,8 @@ from typing import Iterator, Optional
 from core.ist_clock import ist_today
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
+from domain.tally import ledger_groups
+from domain.tally.ledger_groups import Group
 
 HOW_TO_EXPORT = (
     "In TallyPrime: press Alt+G, choose Chart of Accounts, then Ledgers; press Alt+E and choose Current; press C and set File Format to XML and "
@@ -122,6 +125,14 @@ def _gstin(ledger: ET.Element, on: date) -> str:
 _PINCODE = re.compile(r"[1-9]\d{5}")
 
 
+def _is_unregistered(ledger: ET.Element, on: date) -> bool:
+    """Whether somebody recorded in Tally that the party has no GST registration. "Regular" is not read the other way: Tally writes it for a party
+    with no GSTIN too, so it is no evidence of one, and a GSTIN says it by itself."""
+    row = _in_force(ledger, "LEDGSTREGDETAILS.LIST", on)
+    said = _text(row if row is not None else ledger, "GSTREGISTRATIONTYPE").lower()
+    return said.startswith(("unregistered", "consumer")) and not _gstin(ledger, on)
+
+
 def _address(ledger: ET.Element, on: date) -> dict:
     """The lines, the State and the pincode. A pincode that cannot be one stays at the end of the address, so nothing typed is lost."""
     row = _in_force(ledger, "LEDMAILINGDETAILS.LIST", on)
@@ -143,18 +154,13 @@ def _address(ledger: ET.Element, on: date) -> dict:
 _PARTY_GROUPS = (("customers", ("sundry debtors", "trade receivable")), ("vendors", ("sundry creditors", "trade payable")))
 
 
-def party_kind(group: str, groups: dict[str, tuple[str, str]]) -> Optional[str]:
-    """'customers', 'vendors' or None: the ledger's group, or any group above it, is Tally's Sundry Debtors or Sundry Creditors. `groups` is
-    name -> (its parent, Tally's reserved name for it)."""
-    seen: set[str] = set()
-    while group and group not in seen:
-        seen.add(group)
-        parent, reserved = groups.get(group, ("", ""))
-        names = f"{group} | {reserved}".lower()
+def party_kind(group: str, groups: dict[str, Group]) -> Optional[str]:
+    """'customers', 'vendors' or None: the ledger's group, or any group above it, is Tally's Sundry Debtors or Sundry Creditors."""
+    for name in ledger_groups.path(group, groups):
+        names = f"{name} | {groups[name].reserved if name in groups else ''}".lower()
         for kind, words in _PARTY_GROUPS:
             if any(w in names for w in words):
                 return kind
-        group = parent
     return None
 
 
@@ -176,6 +182,12 @@ def due_day(billed: str, credit_period: str) -> tuple[Optional[str], bool]:
         return datetime.strptime(said, "%d-%b-%y").date().isoformat(), True
     except ValueError:                      # not swallowed: the False says so, and the reader names the bill and the words it could not read
         return None, False
+
+
+def _credit_days(ledger: ET.Element) -> Optional[int]:
+    """The credit period Tally keeps on the party ("45 Days"), or None where it holds none or writes it another way."""
+    said = _DAYS.fullmatch(_text(ledger, "BILLCREDITPERIOD"))
+    return int(said.group(1)) if said else None
 
 
 def _open_bills(ledger: ET.Element) -> list[dict]:
@@ -319,7 +331,6 @@ class TallyExport:
     ledgers: list[dict] = field(default_factory=list)
     opening_balances: list[dict] = field(default_factory=list)
     journals: list[dict] = field(default_factory=list)
-    masters: list[dict] = field(default_factory=list)
     #: What each customer or supplier owed or was owed when the books began: a customer's debit and a supplier's credit are positive.
     party_balances: list[dict] = field(default_factory=list)
     #: The bills still unpaid then, each with its own number and date.
@@ -331,6 +342,14 @@ class TallyExport:
     unread_credit_periods: list[str] = field(default_factory=list)
     #: The stock items, each with its unit, HSN code, GST rate and what was on hand when the books began.
     stock_items: list[dict] = field(default_factory=list)
+    #: A stock-in-hand ledger's own balance, where the file's stock items carry the value of the stock too: only the items' is taken.
+    stock_ledgers: list[str] = field(default_factory=list)
+    #: Ledgers under a group the firm made at the top, whose kind of asset, liability, income or expense Tally does not hold.
+    own_groups: list[str] = field(default_factory=list)
+    #: Income and expense ledgers that hold an opening balance.
+    opened_income: list[str] = field(default_factory=list)
+    #: Every opening balance this brings in added up, a credit positive: nil where Tally's books balance on the day they open and all of it can come in.
+    difference_paise: int = 0
     #: Vouchers that hold money laid out in a way this does not read (a payroll voucher is laid out by employee), each named.
     unread_vouchers: list[str] = field(default_factory=list)
 
@@ -364,13 +383,40 @@ def _pieces(text: str) -> Iterator[ET.Element]:
 def _party_or_ledger(node: ET.Element, on: date) -> dict:
     name = _name(node)
     return {
-        "tally_id": name, "name": name, "group": _text(node, "PARENT"),
+        "tally_id": name, "name": name, "group": _text(node, "PARENT"), "reserved": _text(node, "RESERVEDNAME") or node.get("RESERVEDNAME") or "",
         "opening_balance_paise": paise(node.findtext("OPENINGBALANCE") or ""),
         **_address(node, on),
         "email": _text(node, "EMAIL"), "phone": _text(node, "LEDGERMOBILE") or _text(node, "LEDGERPHONE"),
-        "pan": _text(node, "INCOMETAXNUMBER"), "gstin": _gstin(node, on),
+        "pan": _text(node, "INCOMETAXNUMBER"), "gstin": _gstin(node, on), "unregistered": _is_unregistered(node, on), "credit_days": _credit_days(node),
         "bills": _open_bills(node),
     }
+
+
+def _group(node: ET.Element) -> tuple[str, Group]:
+    return _name(node), Group(_text(node, "PARENT"), node.get("RESERVEDNAME") or "", _text(node, "ISREVENUE").lower() == "yes",
+                              _text(node, "ISDEEMEDPOSITIVE").lower() == "yes")
+
+
+def _take_ledger(ledger: dict, groups: dict[str, Group], stock_is_in_items: bool, out: TallyExport) -> None:
+    """A ledger that is no customer and no supplier: the account it becomes, and its own opening balance."""
+    name, balance = ledger["name"], ledger["opening_balance_paise"]
+    place = ledger_groups.place(name, ledger["reserved"], ledger["group"], groups)
+    walked = ledger_groups.path(ledger["group"], groups)
+    account = {"tally_id": name, "name": name, "group": ledger["group"], "opening_balance_paise": balance,
+               "account_type": place.account_type if place else None, "account_subtype": place.subtype if place else None,
+               "tally_group": place.group if place else None, "parent_group": walked[-1] if walked else None,
+               "sub_group": walked[0] if len(walked) > 1 else None}
+    out.ledgers.append(account)
+    if place and place.subtype is None:
+        out.own_groups.append(f"{name} (under {place.group})")
+    if not balance:
+        return
+    if place and place.group.lower() == ledger_groups.STOCK_IN_HAND and stock_is_in_items:
+        out.stock_ledgers.append(f"{name} ({rupee_text(abs(balance))})")
+        return
+    if place and place.account_type in (ledger_groups.REVENUE, ledger_groups.EXPENSE):
+        out.opened_income.append(name)
+    out.opening_balances.append({k: account[k] for k in ("tally_id", "name", "group", "tally_group", "account_type")} | {"amount_paise": balance})
 
 
 def _take_voucher(node: ET.Element, out: TallyExport) -> None:
@@ -389,11 +435,13 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
     on = on or ist_today()
     if not (xml_text or "").strip():
         raise UnreadableExport(f"There is nothing in this file. {HOW_TO_EXPORT}")
-    out, groups, held, items, units, found = TallyExport(), {}, [], [], {}, False
+    out, held, items, units, found = TallyExport(), [], [], {}, False
+    groups: dict[str, Group] = {}
     for node in _pieces(without_forbidden_characters(xml_text)):
         found = True
         if node.tag == "GROUP":
-            groups[node.get("NAME") or _text(node, "NAME")] = (_text(node, "PARENT"), node.get("RESERVEDNAME") or "")
+            name, group = _group(node)
+            groups[name] = group
         elif node.tag == "LEDGER":
             held.append(_party_or_ledger(node, on))
         elif node.tag == "VOUCHER":
@@ -405,15 +453,16 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
     if not found:
         raise UnreadableExport(f"This file holds no Tally ledgers, groups or vouchers, so there is nothing to bring in. {HOW_TO_EXPORT}")
     # Judged once every group is read, because Tally may write a ledger before the group it is under.
+    stock_value = sum(item["opening_value_paise"] or 0 for item in items)
     for ledger in held:
         kind, bills = party_kind(ledger["group"], groups), ledger.pop("bills")
         if kind:
             getattr(out, kind).append(ledger)
             _take_party_opening(ledger, kind, bills, out)
-            continue
-        out.ledgers.append(ledger)
-        if ledger["opening_balance_paise"]:
-            out.opening_balances.append({"ledger_name": ledger["name"], "amount_paise": ledger["opening_balance_paise"], "group": ledger["group"]})
+        else:
+            _take_ledger(ledger, groups, bool(stock_value), out)
+    out.difference_paise = (sum(p["opening_balance_paise"] for p in out.customers + out.vendors) + sum(o["amount_paise"] for o in out.opening_balances)
+                            - stock_value)
     _tell_repeated_numbers_apart(out.unpaid_bills)
     # The unit's GST code is on the unit, which Tally may write after the item too.
     out.stock_items = [{**item, "unit": _unit(item["unit"], units)} for item in items]

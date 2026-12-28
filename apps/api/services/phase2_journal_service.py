@@ -2305,7 +2305,9 @@ class Phase2JournalService:
         system_key lookup: the client's own row carrying the key, then a firm-level row carrying it (POST-B-174). It used to be
         firm-wide, so a key on ANOTHER client's ledger could be returned and the journal then refused by migration 360's trigger;
         the client's own keyed ledger now also wins over the firm's, as the name fallback already let a client's own account in.
-        name_pattern fallback: client_id OR NULL scope (mirrors the original behaviour).
+        name_pattern fallback: the firm's own chart first, then the client's own accounts (POST-C-155). It was one unordered look at both, and a
+        client brought over from Tally has ledgers of its own that fit the words ("Purchase", "Profit & Loss A/c" for a loss), so which account
+        a posting met would have been whichever the database handed back first.
 
         Raises:
             ValueError: If neither key nor name lookup finds an active account.
@@ -2335,18 +2337,19 @@ class Phase2JournalService:
 
         # Name-pattern fallback — preserves pre-key behaviour for all accounts
         try:
-            resp = (
+            rows = (
                 db.table("chart_of_accounts")
-                .select("id")
+                .select("id, client_id")
                 .eq("firm_id", firm_id)
                 .or_(f"client_id.eq.{client_id},client_id.is.null")
                 .ilike("account_name", name_pattern)
                 .eq("is_active", True)
-                .limit(1)
                 .execute()
-            )
-            if resp.data:
-                return resp.data[0]["id"]
+            ).data or []
+            # Sorted by the tier alone, so within one the database's own order stands as it always did.
+            rows.sort(key=lambda r: bool(r.get("client_id")))
+            if rows:
+                return rows[0]["id"]
         except Exception as e:
             from core.observability import capture_posting_failure
             capture_posting_failure(

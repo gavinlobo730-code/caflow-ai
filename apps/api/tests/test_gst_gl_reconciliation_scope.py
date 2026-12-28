@@ -242,3 +242,13 @@ def test_output_is_net_of_debits_and_itc_net_of_credits():
     gl = _move(db)
     assert gl["output_paise"] == 15000
     assert gl["itc_paise"] == 8000
+
+
+def test_what_the_tax_ledgers_stood_at_when_the_books_began_is_not_the_months_tax():
+    """A client brought over with GST still to pay read as having charged that much more in the month its books began than its return said (POST-C-155)."""
+    out = _acct("acc-out", "GST Output Tax Payable", "Liability", key="gst_output")
+    db = _db([out], [{"account_id": "acc-out", "debit_paise": 0, "credit_paise": 1_800_00}])
+    before = _move(db)["output_paise"]
+    db.store["journal_entries"].append({"id": "je0", "firm_id": FIRM, "client_id": CLIENT, "entry_date": "2026-04-01", "is_posted": True, "entry_type": "Opening"})
+    db.store["journal_lines"].append({"id": "l-open", "journal_entry_id": "je0", "account_id": "acc-out", "debit_paise": 0, "credit_paise": 99_000_00})
+    assert before == 1_800_00 and _move(db)["output_paise"] == before
