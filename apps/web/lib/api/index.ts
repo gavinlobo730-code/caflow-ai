@@ -504,6 +504,19 @@ export interface ClientReminderRule {
   message: string | null;
   updated_at: string | null;
   saved: boolean;
+  /** The kinds of filing a client is reminded of before it falls due; none until the firm chooses. */
+  deadline_kinds: string[];
+  deadline_days_before: number[];
+  deadline_message: string | null;
+}
+
+/** The filings a firm may choose from, in groups, with their names. */
+export interface DeadlineGroup { group: string; kinds: { kind: string; name: string }[] }
+
+/** One coming deadline against the firm's rule. */
+export interface DeadlineStanding {
+  id: string; client_id: string; client_name: string | null; what: string; due_date: string;
+  reminders_sent: number; last_reminded_on: string | null; next_on: string | null; due_today: boolean;
 }
 
 /** One open document request and where it stands against the firm's rule; every date is the server's. */
@@ -538,6 +551,8 @@ export interface ClientRemindersOverview {
   rule: ClientReminderRule;
   mail_enabled: boolean;
   open_requests: ClientReminderStanding[];
+  deadlines_offered: DeadlineGroup[];
+  deadlines: DeadlineStanding[];
   log: ClientReminderLogRow[];
 }
 
@@ -6588,7 +6603,8 @@ export const api = {
   /** A firm's automatic reminders to clients about open document requests (POST-B-322). */
   clientReminders: {
     overview: () => request<ApiResp<ClientRemindersOverview>>("/api/client-reminders"),
-    saveRule: (rule: { automatic_on: boolean; chase_every_days: number; chase_at_most: number; message: string | null }) =>
+    saveRule: (rule: { automatic_on: boolean; chase_every_days: number; chase_at_most: number; message: string | null;
+      deadline_kinds: string[]; deadline_days_before: number[]; deadline_message: string | null }) =>
       request<ApiResp<{ firm_id: string; rule: ClientReminderRule }>>("/api/client-reminders/rule", {
         method: "PUT", body: JSON.stringify(rule),
       }),

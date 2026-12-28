@@ -85,6 +85,8 @@ CLIENT_NOTICE_EVENTS: tuple[str, ...] = (
     "portal_message_notice",
     # POST-B-322: an automatic reminder about an open document request, sent only by a firm's own rule once switched on.
     "document_request_chase",
+    # POST-B-322: a reminder of the filings that fall due soon, by the same rule and under the same switch.
+    "deadline_reminder",
     # POST-A-204: a workflow's own step, in the firm's own words.
     "workflow_client_mail",
 )

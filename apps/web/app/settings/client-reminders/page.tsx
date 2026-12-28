@@ -2,12 +2,13 @@
 
 /**
  * Client reminders (POST-B-322, the owner's decision of 9-12-2026, IST): a firm's own rule for reminding its clients, by email,
- * of documents it has asked for and not received. OFF until a Partner switches it on: until then nothing goes to a client by
+ * of documents it has asked for and not received, and of filings that fall due soon. OFF until a Partner switches it on: until then nothing goes to a client by
  * itself. Every date on this page is the server's (when a request was asked for, when it was last reminded, when the next
  * reminder is due), and the log is the server's record of what the rule sent.
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, type ClientRemindersOverview } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { ChangePart, ReadOnlyNotice } from "@/components/settings/ChangePart";
 import { formatDate } from "@/lib/dates/format";
+import { ComingDeadlines, DeadlineChoiceFields, daysFromText, type DeadlineChoice } from "@/components/settings/DeadlineReminders";
 
 export default function ClientRemindersPage() {
   const [data, setData] = useState<ClientRemindersOverview | null>(null);
@@ -23,6 +25,7 @@ export default function ClientRemindersPage() {
   const [every, setEvery] = useState("7");
   const [atMost, setAtMost] = useState("3");
   const [message, setMessage] = useState("");
+  const [deadlines, setDeadlines] = useState<DeadlineChoice>({ kinds: [], days: "7, 1", message: "" });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -33,7 +36,10 @@ export default function ClientRemindersPage() {
       const res = await api.clientReminders.overview();
       if (!res?.success || !res.data) throw new Error(res?.error || "The reminder settings could not be read.");
       const body = res.data;
-      setData({ ...body, open_requests: Array.isArray(body.open_requests) ? body.open_requests : [], log: Array.isArray(body.log) ? body.log : [] });
+      setData({ ...body, open_requests: arrayOrEmpty(body.open_requests), log: arrayOrEmpty(body.log), deadlines: arrayOrEmpty(body.deadlines),
+                deadlines_offered: arrayOrEmpty(body.deadlines_offered) });
+      setDeadlines({ kinds: arrayOrEmpty(body.rule.deadline_kinds), days: arrayOrEmpty<number>(body.rule.deadline_days_before).join(", ") || "7, 1",
+                     message: body.rule.deadline_message ?? "" });
       setOn(!!body.rule.automatic_on);
       setEvery(String(body.rule.chase_every_days));
       setAtMost(String(body.rule.chase_at_most));
@@ -53,12 +59,18 @@ export default function ClientRemindersPage() {
       setSaveError("Type whole numbers of days and of reminders.");
       return;
     }
+    const daysBefore = daysFromText(deadlines.days);
+    if (!daysBefore) {
+      setSaveError("Type the days before a deadline as whole numbers with commas between them, such as 7, 1.");
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     setSaved(false);
     try {
       const res = await api.clientReminders.saveRule({
         automatic_on: on, chase_every_days: everyDays, chase_at_most: most, message: message.trim() || null,
+        deadline_kinds: deadlines.kinds, deadline_days_before: daysBefore, deadline_message: deadlines.message.trim() || null,
       });
       if (!res?.success) throw new Error(res?.error || "The rule was not saved.");
       setSaved(true);
@@ -75,7 +87,7 @@ export default function ClientRemindersPage() {
       <PageHeader
         back={{ href: "/settings", label: "Settings" }}
         title="Client reminders"
-        subtitle="Remind clients by email of documents you have asked for and not received. Nothing is sent until you switch it on."
+        subtitle="Remind clients by email of documents you are waiting for and of filings that fall due soon. Nothing is sent until you switch it on."
       />
       <ReadOnlyNotice resource="firm" action="admin" page="Client reminders" />
 
@@ -110,6 +122,7 @@ export default function ClientRemindersPage() {
                   </span>
                 </span>
               </label>
+              <p className="border-t border-ps-border pt-4 text-sm font-medium text-ps-ink">Documents you asked for</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Remind every (days)" hint="The first reminder goes this many days after the request was made.">
                   <Input inputMode="numeric" value={every} onChange={(e) => setEvery(e.target.value)} maxLength={2} />
@@ -122,6 +135,9 @@ export default function ClientRemindersPage() {
                 hint="They open the email. The request, the day it was made, its due date and the portal link are always added after them.">
                 <Textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} />
               </Field>
+              <div className="border-t border-ps-border pt-4">
+                <DeadlineChoiceFields offered={data.deadlines_offered} value={deadlines} onChange={setDeadlines} />
+              </div>
               {saveError && <p role="alert" className="text-sm text-state-problem">{saveError}</p>}
               {saved && !saveError && <p className="text-sm text-state-ready">Saved.</p>}
               <div>
@@ -132,8 +148,8 @@ export default function ClientRemindersPage() {
               </div>
             </ChangePart>
             <p className="text-xs text-ps-hint">
-              Reminders go to the client&apos;s active portal contacts, in your practice&apos;s name, once a day at most. A request
-              that has been answered is never reminded.
+              Reminders go to the client&apos;s active portal contacts, in your practice&apos;s name. A request that has been answered, and a
+              filing that is done or whose day has passed, is never reminded. Deadlines due for a reminder on one day go in one email.
             </p>
           </section>
 
@@ -193,6 +209,8 @@ export default function ClientRemindersPage() {
             )}
           </section>
 
+          <ComingDeadlines deadlines={data.deadlines} ruleOn={data.rule.automatic_on} />
+
           <section className="space-y-2">
             <h2 className="text-sm font-semibold text-ps-body">Reminders sent</h2>
             {data.log.length === 0 ? (
@@ -202,7 +220,7 @@ export default function ClientRemindersPage() {
               <ul className="space-y-2 sm:hidden">
                 {data.log.map((r) => (
                   <li key={r.id} className="rounded-xl border border-ps-border bg-white p-3 text-xs shadow-sm">
-                    <p className="text-sm text-ps-ink break-words">{r.request_title ?? "A request"}</p>
+                    <p className="text-sm text-ps-ink break-words">{r.request_title ?? "A reminder"}</p>
                     <p className="text-ps-label">{r.client_name ?? "Client"} · {r.sent_for_date ? formatDate(r.sent_for_date) : "—"}</p>
                     <p className="text-ps-label [overflow-wrap:anywhere]">To {r.to}</p>
                     <p>{r.status === "sent" ? <span className="text-state-ready">Handed to the mail service</span>
@@ -215,7 +233,7 @@ export default function ClientRemindersPage() {
                   <thead>
                     <tr className="border-b border-ps-border bg-ps-bg text-xs text-ps-label">
                       <th className="px-4 py-2 text-left font-semibold">Day</th>
-                      <th className="px-3 py-2 text-left font-semibold">Client and request</th>
+                      <th className="px-3 py-2 text-left font-semibold">Client and what it was about</th>
                       <th className="px-3 py-2 text-left font-semibold">To</th>
                       <th className="px-4 py-2 text-left font-semibold">Result</th>
                     </tr>
@@ -225,7 +243,7 @@ export default function ClientRemindersPage() {
                       <tr key={r.id}>
                         <td className="px-4 py-2 text-xs text-ps-label whitespace-nowrap">{r.sent_for_date ? formatDate(r.sent_for_date) : "—"}</td>
                         <td className="px-3 py-2">
-                          <div className="text-ps-ink break-words">{r.request_title ?? "A request"}</div>
+                          <div className="text-ps-ink break-words">{r.request_title ?? "A reminder"}</div>
                           <div className="text-xs text-ps-label">{r.client_name ?? "Client"}</div>
                         </td>
                         <td className="px-3 py-2 text-xs text-ps-label [overflow-wrap:anywhere]">{r.to}</td>

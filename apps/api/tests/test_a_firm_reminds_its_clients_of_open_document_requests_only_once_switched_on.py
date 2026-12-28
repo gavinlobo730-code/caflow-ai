@@ -32,6 +32,9 @@ from services import practice_mail_service as mail
 FIRM, CLIENT, OTHER_CLIENT = "firm-322", "client-322-a", "client-322-b"
 PARTNER = {"firm_id": FIRM, "id": "u-322", "auth_user_id": "a-322", "role": "Partner", "email": "p@f.test"}
 
+#: What the deadline half of the run answers for a firm that has chosen no deadline (POST-B-322, the deadline half).
+NO_DEADLINES = {"deadlines_due": 0, "clients_reminded": 0, "emailed": 0, "reached_nobody": 0}
+
 
 @pytest.fixture
 def world(monkeypatch):
@@ -99,7 +102,8 @@ def test_switched_on_an_open_request_is_reminded_once_a_day_and_at_most_the_rule
     world.set_today(date(2026, 12, 8))
     assert svc.run_reminders(FIRM)["due"] == 0                      # 7 days after 2 Dec is 9 Dec
     world.set_today(date(2026, 12, 9))
-    assert svc.run_reminders(FIRM) == {"automatic_on": True, "due": 1, "reminded": 1, "emailed": 1, "reached_nobody": 0}
+    assert svc.run_reminders(FIRM) == {"automatic_on": True, "due": 1, "reminded": 1, "emailed": 1, "reached_nobody": 0,
+                                           "deadlines": NO_DEADLINES}
     assert svc.run_reminders(FIRM)["reminded"] == 0                 # the same day again: once
     world.set_today(date(2026, 12, 16))
     assert svc.run_reminders(FIRM)["reminded"] == 1
@@ -113,7 +117,8 @@ def test_switched_on_an_open_request_is_reminded_once_a_day_and_at_most_the_rule
 def test_a_request_whose_client_has_no_contact_reaches_nobody_and_is_counted_so(world):
     _switch_on(every=1)
     _request("2026-12-01T05:00:00+00:00", client="no-contact")
-    assert svc.run_reminders(FIRM) == {"automatic_on": True, "due": 1, "reminded": 0, "emailed": 0, "reached_nobody": 1}
+    assert svc.run_reminders(FIRM) == {"automatic_on": True, "due": 1, "reminded": 0, "emailed": 0, "reached_nobody": 1,
+                                           "deadlines": NO_DEADLINES}
 
 
 def test_the_deployments_mail_switch_off_sends_nothing_and_says_so(world, monkeypatch):

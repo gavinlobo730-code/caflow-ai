@@ -1,4 +1,5 @@
-"""A firm's automatic reminders to its clients about documents it has asked for (POST-B-322, slice 1, migration 835).
+"""A firm's automatic reminders to its clients about documents it has asked for (POST-B-322, slice 1, migration 835). Its reminders of coming
+deadlines are `services/client_deadline_reminder_service`, on the same row and under the same switch; `run_reminders` runs both.
 
 THE OWNER'S RULE (9-12-2026, IST): nothing goes to a client by itself until a firm sets its own rule and switches it on. So:
 
@@ -28,8 +29,9 @@ from fastapi import HTTPException
 from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import ist_date_of, ist_now, ist_today
+from domain.practice import deadline_reminder
 from domain.practice import document_chase as chase
-from services import portal_notice_service
+from services import client_deadline_reminder_service, portal_notice_service
 from services import practice_mail_service as mail
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -50,7 +52,8 @@ def reset_mock_stores() -> None:  # test helper
 
 def _rule_defaults(firm_id: str) -> dict:
     return {"firm_id": firm_id, "automatic_on": False, "chase_every_days": chase.DEFAULT_EVERY_DAYS,
-            "chase_at_most": chase.DEFAULT_AT_MOST, "message": None, "updated_by": None, "updated_at": None}
+            "chase_at_most": chase.DEFAULT_AT_MOST, "message": None, "deadline_kinds": [], "deadline_days_before": list(deadline_reminder.DEFAULT_DAYS_BEFORE),
+            "deadline_message": None, "updated_by": None, "updated_at": None}
 
 
 def reminder_rule(firm_id: str) -> dict:
@@ -59,32 +62,43 @@ def reminder_rule(firm_id: str) -> dict:
         row = MOCK_SETTINGS.get(firm_id)
     else:
         rows = (_db().table("client_reminder_settings")
-                .select("firm_id, automatic_on, chase_every_days, chase_at_most, message, updated_by, updated_at")
+                .select("firm_id, automatic_on, chase_every_days, chase_at_most, message, deadline_kinds, deadline_days_before, deadline_message, updated_by, updated_at")
                 .eq("firm_id", firm_id).limit(1).execute().data or [])
         row = rows[0] if rows else None
     return {**_rule_defaults(firm_id), **(row or {}), "saved": row is not None}
 
 
-def save_reminder_rule(current_user: dict, *, automatic_on: bool, chase_every_days: int, chase_at_most: int,
-         message: Optional[str]) -> dict:
-    """Write the firm's rule. The bounds are refused in words, and the firm's own words are trimmed, with empty meaning none."""
-    refused = chase.check_rule(chase_every_days, chase_at_most)
-    if refused:
-        raise HTTPException(status_code=422, detail=refused)
+def _own_words(message: Optional[str]) -> Optional[str]:
     words = (message or "").strip() or None
     if words and len(words) > MAX_MESSAGE:
         raise HTTPException(status_code=422, detail=f"The message can be at most {MAX_MESSAGE} characters.")
+    return words
+
+
+def save_reminder_rule(current_user: dict, *, automatic_on: bool, chase_every_days: int, chase_at_most: int, message: Optional[str],
+                       deadline_kinds: Optional[list[str]] = None, deadline_days_before: Optional[list[int]] = None, deadline_message: Optional[str] = None) -> dict:
+    """Write the firm's rule. The bounds are refused in words, and the firm's own words are trimmed, with empty meaning none. A caller that names no deadline kinds
+    (a screen from before they existed) leaves the deadline half as it is; an empty list chooses none."""
+    if deadline_kinds is None:
+        held = reminder_rule(current_user["firm_id"])
+        deadline_kinds, deadline_days_before, deadline_message = held["deadline_kinds"], held["deadline_days_before"], held["deadline_message"]
+    deadline_days_before = list(deadline_days_before or deadline_reminder.DEFAULT_DAYS_BEFORE)
+    refused = chase.check_rule(chase_every_days, chase_at_most) or deadline_reminder.check_rule(deadline_kinds, deadline_days_before)
+    if refused:
+        raise HTTPException(status_code=422, detail=refused)
+    words, deadline_words = _own_words(message), _own_words(deadline_message)
+    kinds, days = sorted(set(deadline_kinds)), sorted(set(deadline_days_before), reverse=True)
     firm_id = current_user["firm_id"]
     row = {"firm_id": firm_id, "automatic_on": bool(automatic_on), "chase_every_days": chase_every_days,
-           "chase_at_most": chase_at_most, "message": words, "updated_by": current_user.get("id"),
-           "updated_at": ist_now().isoformat()}
+           "chase_at_most": chase_at_most, "message": words, "deadline_kinds": kinds, "deadline_days_before": days, "deadline_message": deadline_words,
+           "updated_by": current_user.get("id"), "updated_at": ist_now().isoformat()}
     if _USE_MOCK:
         MOCK_SETTINGS[firm_id] = row
     else:
         _db().table("client_reminder_settings").upsert({
             "firm_id": firm_id, "automatic_on": bool(automatic_on), "chase_every_days": chase_every_days,
-            "chase_at_most": chase_at_most, "message": words, "updated_by": current_user.get("id"),
-            "updated_at": ist_now().isoformat(),
+            "chase_at_most": chase_at_most, "message": words, "deadline_kinds": kinds, "deadline_days_before": days, "deadline_message": deadline_words,
+            "updated_by": current_user.get("id"), "updated_at": ist_now().isoformat(),
         }, on_conflict="firm_id").execute()
     return {**row, "saved": True}
 
@@ -177,7 +191,8 @@ def run_reminders(firm_id: str, today: Optional[date] = None) -> dict:
             emailed += int(outcome["emailed"])
         else:
             nobody += 1
-    return {"automatic_on": True, "due": len(due), "reminded": reminded, "emailed": emailed, "reached_nobody": nobody}
+    return {"automatic_on": True, "due": len(due), "reminded": reminded, "emailed": emailed, "reached_nobody": nobody,
+            "deadlines": client_deadline_reminder_service.run_deadline_reminders(firm_id, rule, today)}
 
 
 def reminder_log(firm_id: str, client_ids: Optional[set[str]] = None, limit: int = 200) -> list[dict]:
