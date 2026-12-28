@@ -8,7 +8,7 @@
  * engine would skip. It holds no rule of its own: the server checks every save (a wait's hours, a name) and answers in words.
  */
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import { Field } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
+import { blankStep, daysFromSaved, daysToSave, laterSteps, stepsFromSaved, stepsToSave, wholeNumber, type Days, type DraftStep, type SavedStep } from "@/lib/workflows/builderSteps";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 export interface BuilderChoice { key: string; label: string }
@@ -33,18 +35,12 @@ export interface BuilderOptions {
   deadline_kinds: BuilderChoice[];
   starter_days_before: number;
   starters: StarterState[];
-}
-
-/** One step as the builder edits it. `kind` is a step kind's key from the server. */
-interface DraftStep {
-  kind: string;
-  title: string;
-  description: string;
-  hours: string;
-  priority: string;
-  dueOnDeadline: boolean;
-  approverRole: string;
-  waitHours: string;
+  /** What a check may ask, and the triggers it can be asked under (null: any). */
+  checks?: { key: string; label: string; triggers: string[] | null }[];
+  every?: BuilderChoice[];
+  /** The words an e-mail to a client may leave for the run to fill in. */
+  filled_in?: { word: string; deadline_only: boolean }[];
+  may_choose_all_clients?: boolean;
 }
 
 export interface EditableTemplate {
@@ -56,8 +52,7 @@ export interface EditableTemplate {
   trigger_config?: Record<string, unknown> | null;
   conditions?: { rules?: Array<{ field?: string; value?: string }> } | null;
   is_active?: boolean;
-  steps?: Array<{ step_type: string; name: string; config?: { action_type?: string; params?: Record<string, unknown>;
-    approver_role?: string; title?: string; due_hours?: number; delay_hours?: number } }>;
+  steps?: SavedStep[];
 }
 
 const CATEGORIES: BuilderChoice[] = [
@@ -72,45 +67,15 @@ const PRIORITIES: BuilderChoice[] = [
 
 const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
-function blankStep(kind: string): DraftStep {
-  return { kind, title: "", description: "", hours: "", priority: "medium", dueOnDeadline: false, approverRole: "Partner", waitHours: "24" };
-}
+const WEEKDAYS: BuilderChoice[] = [
+  { key: "mon", label: "Monday" }, { key: "tue", label: "Tuesday" }, { key: "wed", label: "Wednesday" }, { key: "thu", label: "Thursday" },
+  { key: "fri", label: "Friday" }, { key: "sat", label: "Saturday" }, { key: "sun", label: "Sunday" },
+];
 
-function stepFromSaved(step: NonNullable<EditableTemplate["steps"]>[number]): DraftStep | null {
-  const config = step.config ?? {};
-  const params = config.params ?? {};
-  if (step.step_type === "action" && (config.action_type === "create_task" || config.action_type === "send_notification")) {
-    return {
-      ...blankStep(config.action_type),
-      title: String(params.title ?? step.name ?? ""),
-      description: String(params.description ?? params.message ?? ""),
-      hours: params.estimated_hours != null ? String(params.estimated_hours) : "",
-      priority: String(params.priority ?? "medium"),
-      dueOnDeadline: Boolean(params.due_on_the_deadline),
-    };
-  }
-  if (step.step_type === "approval") {
-    return { ...blankStep("approval"), title: String(config.title ?? step.name ?? ""), description: "",
-      approverRole: config.approver_role === "Manager" ? "Manager" : "Partner",
-      waitHours: config.due_hours != null ? String(config.due_hours) : "48" };
-  }
-  if (step.step_type === "delay") {
-    return { ...blankStep("delay"), title: step.name ?? "Wait", waitHours: config.delay_hours != null ? String(config.delay_hours) : "24" };
-  }
-  return null;
-}
+/** What the box under a step's title holds, by the kind of step. */
+const WORDS: Record<string, string> = { create_task: "What to do", send_notification: "Message", request_document: "What it is for", email_client: "Message" };
 
-/** A whole number typed in a box, or null when the box cannot be read as one. */
-function wholeNumber(text: string): number | null {
-  const t = text.trim();
-  return /^\d+$/.test(t) ? Number(t) : null;
-}
-
-/** A number of hours typed in a box (decimals allowed), or null when it cannot be read. */
-function hoursNumber(text: string): number | null {
-  const t = text.trim();
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
-}
+const upTo = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
 
 export function WorkflowBuilderDialog({
   options, template, onClose, onSaved,
@@ -121,8 +86,7 @@ export function WorkflowBuilderDialog({
   onSaved: () => void;
 }) {
   const kindLabel = useMemo(() => Object.fromEntries(options.step_kinds.map((k) => [k.key, k.label])), [options.step_kinds]);
-  const savedSteps = (template?.steps ?? []).map(stepFromSaved);
-  const unreadable = savedSteps.filter((s) => s === null).length;
+  const [{ steps: savedSteps, unreadable }] = useState(() => stepsFromSaved(template?.steps ?? []));
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
   const [category, setCategory] = useState(template?.category ?? "general");
@@ -134,8 +98,24 @@ export function WorkflowBuilderDialog({
   const savedKind = (template?.conditions?.rules ?? []).find((r) => r.field === "obligation_type")?.value ?? "";
   const [deadlineKind, setDeadlineKind] = useState(savedKind);
   const [switchOn, setSwitchOn] = useState(Boolean(template?.is_active));
-  const [steps, setSteps] = useState<DraftStep[]>(savedSteps.filter((s): s is DraftStep => s !== null));
+  const [steps, setSteps] = useState<DraftStep[]>(savedSteps);
+  const savedType = (template?.conditions?.rules ?? []).find((r) => r.field === "doc_type")?.value ?? "";
+  const [docType, setDocType] = useState(savedType);
+  const [docTypes, setDocTypes] = useState<string[]>([]);
+  const mayChooseAll = options.may_choose_all_clients !== false;
+  const [days, setDays] = useState<Days>(() => daysFromSaved(template?.trigger_config, mayChooseAll));
+  const [clients, setClients] = useState<Client[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (trigger !== "document_uploaded") return;
+    api.clientDocuments.types().then((r) => { if (r.success) setDocTypes([...(r.data?.built_in ?? []), ...(r.data?.firm_types ?? []).map((t) => t.name)]); })
+      .catch((e) => setError(failureSentence(e, "The document types could not be read.", "read")));
+  }, [trigger]);
+  useEffect(() => {
+    if (trigger !== "scheduled") return;
+    getClients().then(setClients).catch((e) => setError(failureSentence(e, "The clients could not be read.", "read")));
+  }, [trigger]);
 
   const update = (i: number, patch: Partial<DraftStep>) =>
     setSteps((prev) => prev.map((s, j) => (j === i ? { ...s, ...patch } : s)));
@@ -147,46 +127,11 @@ export function WorkflowBuilderDialog({
       return next;
     });
 
-  const buildSteps = (): { steps: unknown[] } | { problem: string } => {
-    const out: unknown[] = [];
-    for (const [i, s] of steps.entries()) {
-      const where = `Step ${i + 1}`;
-      if (s.kind === "create_task" || s.kind === "send_notification") {
-        if (!s.title.trim()) return { problem: `${where} needs a title.` };
-        const params: Record<string, unknown> = { title: s.title.trim() };
-        if (s.kind === "create_task") {
-          if (s.description.trim()) params.description = s.description.trim();
-          if (s.hours.trim()) {
-            const h = hoursNumber(s.hours);
-            if (h === null) return { problem: `${where}: the hours box cannot be read as a number.` };
-            params.estimated_hours = h;
-          }
-          params.priority = s.priority;
-          if (trigger === "compliance_deadline" && s.dueOnDeadline) params.due_on_the_deadline = true;
-        } else {
-          params.message = s.description.trim();
-        }
-        out.push({ step_order: i, step_type: "action", name: s.title.trim(), config: { action_type: s.kind, params } });
-      } else if (s.kind === "approval") {
-        if (!s.title.trim()) return { problem: `${where} needs a title.` };
-        const due = wholeNumber(s.waitHours);
-        if (due === null) return { problem: `${where}: the hours to answer cannot be read as a whole number.` };
-        out.push({ step_order: i, step_type: "approval", name: s.title.trim(),
-          config: { approver_role: s.approverRole, title: s.title.trim(), due_hours: due } });
-      } else if (s.kind === "delay") {
-        const h = wholeNumber(s.waitHours);
-        if (h === null) return { problem: `${where}: the hours to wait cannot be read as a whole number.` };
-        out.push({ step_order: i, step_type: "delay", name: `Wait ${h} hours`, config: { delay_hours: h } });
-      }
-    }
-    return { steps: out };
-  };
-
   const save = async () => {
     setError(null);
     if (!name.trim()) { setError("Give the workflow a name."); return; }
     if (steps.length === 0) { setError("Add at least one step."); return; }
-    const built = buildSteps();
+    const built = stepsToSave(steps, trigger);
     if ("problem" in built) { setError(built.problem); return; }
     let triggerConfig: Record<string, unknown> = {};
     let conditions: Record<string, unknown> = {};
@@ -194,10 +139,11 @@ export function WorkflowBuilderDialog({
       const days = wholeNumber(daysBefore);
       if (days === null) { setError("The days before the deadline cannot be read as a whole number."); return; }
       triggerConfig = { days_before: days };
-      if (deadlineKind) {
-        conditions = { logic: "AND", groups: [], rules: [{ field: "obligation_type", operator: "equals", value: deadlineKind, value_type: "string" }] };
-      }
     }
+    const only = trigger === "compliance_deadline" && deadlineKind ? { field: "obligation_type", value: deadlineKind }
+      : trigger === "document_uploaded" && docType ? { field: "doc_type", value: docType } : null;
+    if (only) conditions = { logic: "AND", groups: [], rules: [{ ...only, operator: "equals", value_type: "string" }] };
+    if (trigger === "scheduled") triggerConfig = daysToSave(days);
     const body = { name: name.trim(), description: description.trim() || null, category, trigger_type: trigger,
       trigger_config: triggerConfig, conditions, steps: built.steps, is_active: trigger === "manual" ? false : switchOn };
     try {
@@ -208,7 +154,7 @@ export function WorkflowBuilderDialog({
       if (answer && answer.success === false) throw new Error(answer.error || "The workflow could not be saved.");
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The workflow could not be saved. Please try again.");
+      setError(failureSentence(e, "The workflow could not be saved. Please try again.", "write"));
     }
   };
 
@@ -268,6 +214,17 @@ export function WorkflowBuilderDialog({
             </Field>
           </div>
         )}
+        {trigger === "document_uploaded" && (
+          <Field label="Only for this type of document">
+            <select className={BOX} value={docType} onChange={(e) => setDocType(e.target.value)}>
+              <option value="">Any document</option>
+              {[...new Set([...docTypes, ...(docType ? [docType] : [])])].map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </Field>
+        )}
+        {trigger === "scheduled" && (
+          <DaysAndClients days={days} onChange={(patch) => setDays((d) => ({ ...d, ...patch }))} every={options.every ?? []} mayChooseAll={mayChooseAll} clients={clients} />
+        )}
         {trigger === "manual" ? (
           <p className="text-xs text-ps-hint">A person starts this one for a client with Run, so there is nothing to switch on.</p>
         ) : (
@@ -281,7 +238,7 @@ export function WorkflowBuilderDialog({
           <p className="text-sm font-semibold text-ps-body">Steps, in order</p>
           {steps.length === 0 && <p className="text-xs text-ps-hint">Add the first step below.</p>}
           {steps.map((s, i) => (
-            <div key={i} className="grid gap-3 rounded-xl border border-ps-border bg-ps-bg p-3" data-workflow-step="">
+            <div key={s.uid} className="grid gap-3 rounded-xl border border-ps-border bg-ps-bg p-3" data-workflow-step="">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ps-label">{i + 1}. {kindLabel[s.kind] ?? s.kind}</span>
                 <div className="flex items-center gap-1">
@@ -296,13 +253,13 @@ export function WorkflowBuilderDialog({
                   </Button>
                 </div>
               </div>
-              {s.kind !== "delay" && (
-                <Field label="Title" required>
+              {s.kind !== "delay" && s.kind !== "check" && (
+                <Field label={s.kind === "request_document" ? "Which document" : s.kind === "email_client" ? "Subject" : "Title"} required>
                   <input className={BOX} value={s.title} onChange={(e) => update(i, { title: e.target.value })} maxLength={200} />
                 </Field>
               )}
-              {(s.kind === "create_task" || s.kind === "send_notification") && (
-                <Field label={s.kind === "create_task" ? "What to do" : "Message"}>
+              {WORDS[s.kind] && (
+                <Field label={WORDS[s.kind]} required={s.kind === "email_client"} hint={s.kind === "email_client" ? `The run fills in ${wordsFor(options, trigger)}.` : undefined}>
                   <textarea className={BOX} rows={2} value={s.description} onChange={(e) => update(i, { description: e.target.value })} />
                 </Field>
               )}
@@ -322,6 +279,30 @@ export function WorkflowBuilderDialog({
                       The task falls due on the deadline that started the workflow
                     </label>
                   )}
+                </div>
+              )}
+              {s.kind === "request_document" && (
+                <Field label="Days to send it in" hint="Optional. The client's portal contacts are told, where the practice's mail is switched on.">
+                  <input className={BOX} inputMode="numeric" value={s.dueInDays} onChange={(e) => update(i, { dueInDays: e.target.value })} />
+                </Field>
+              )}
+              {s.kind === "email_client" && (
+                <p className="text-xs text-ps-hint">It goes to the client&apos;s portal contacts in the practice&apos;s name, by itself, for every client this workflow runs for.</p>
+              )}
+              {s.kind === "check" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Go on only if" required>
+                    <select className={BOX} value={s.check} onChange={(e) => update(i, { check: e.target.value })}>
+                      <option value="">Choose</option>
+                      {(options.checks ?? []).filter((c) => !c.triggers || c.triggers.includes(trigger) || c.key === s.check).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="If not">
+                    <select className={BOX} value={s.otherwise} onChange={(e) => update(i, { otherwise: e.target.value })}>
+                      <option value="">Finish here</option>
+                      {laterSteps(steps, i).map((l) => <option key={l.uid} value={l.uid}>Go to step {l.place}: {l.step.title.trim() || kindLabel[l.step.kind]}</option>)}
+                    </select>
+                  </Field>
                 </div>
               )}
               {s.kind === "send_notification" && (
@@ -358,6 +339,61 @@ export function WorkflowBuilderDialog({
         {error && <p role="alert" className="text-sm text-state-problem">{error}</p>}
       </div>
     </Modal>
+  );
+}
+
+/** The words an e-mail may leave for the run, as a list a person reads. */
+function wordsFor(options: BuilderOptions, trigger: string): string {
+  const words = (options.filled_in ?? []).filter((w) => !w.deadline_only || trigger === "compliance_deadline").map((w) => w.word);
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words.join("");
+}
+
+/** The days a workflow runs by itself, and for whom. */
+function DaysAndClients({ days, onChange, every, mayChooseAll, clients }: {
+  days: Days; onChange: (patch: Partial<Days>) => void; every: BuilderChoice[]; mayChooseAll: boolean; clients: Client[];
+}) {
+  const nameOf = (id: string) => clients.find((c) => c.id === id)?.client_name ?? "A client no longer on the list";
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="How often">
+          <select className={BOX} value={days.every} onChange={(e) => onChange({ every: e.target.value })}>{every.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
+        </Field>
+        {days.every === "month" && (
+          <Field label="Day of the month"><select className={BOX} value={days.day} onChange={(e) => onChange({ day: e.target.value })}>{upTo(1, 28).map((d) => <option key={d}>{d}</option>)}</select></Field>
+        )}
+        {days.every === "week" && (
+          <Field label="Day of the week"><select className={BOX} value={days.weekday} onChange={(e) => onChange({ weekday: e.target.value })}>{WEEKDAYS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select></Field>
+        )}
+        <Field label="At"><select className={BOX} value={days.hour} onChange={(e) => onChange({ hour: e.target.value })}>{upTo(0, 23).map((h) => <option key={h} value={h}>{`${h.padStart(2, "0")}:00`}</option>)}</select></Field>
+      </div>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-xs font-medium text-ps-label">For which clients</legend>
+        {mayChooseAll && (
+          <label className="flex items-center gap-2 text-sm text-ps-body">
+            <input type="radio" name="workflow-clients" checked={days.allClients} onChange={() => onChange({ allClients: true })} /> Every client, those added later too
+          </label>
+        )}
+        <label className="flex items-center gap-2 text-sm text-ps-body">
+          <input type="radio" name="workflow-clients" checked={!days.allClients} onChange={() => onChange({ allClients: false })} /> Only these
+        </label>
+        {!days.allClients && (
+          <div className="grid gap-2 pl-6">
+            {days.clients.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {days.clients.map((id) => (
+                  <li key={id} className="flex items-center gap-1 rounded-full border border-ps-border bg-white px-2.5 py-1 text-xs text-ps-body">
+                    {nameOf(id)}
+                    <button type="button" aria-label={`Take out ${nameOf(id)}`} className="text-ps-label hover:text-ps-ink" onClick={() => onChange({ clients: days.clients.filter((c) => c !== id) })}><X size={12} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ClientLookup clients={clients.filter((c) => !days.clients.includes(c.id))} value="" onChange={(id) => { if (id) onChange({ clients: [...days.clients, id] }); }} ariaLabel="Add a client" placeholder="Add a client…" />
+          </div>
+        )}
+      </fieldset>
+    </div>
   );
 }
 

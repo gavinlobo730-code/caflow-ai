@@ -52,12 +52,12 @@ class TestBranchExecution:
         template = _make_template(repo, "firm-brt", "Branch True Test")
         step_true = repo._create_step(template["id"], {
             "step_order": 3, "step_type": "action", "name": "True Path",
-            "config": {"action_type": "notification", "message": "true"},
+            "config": {"action_type": "send_notification", "message": "true"},
             "next_step_id": None,
         })
         step_false = repo._create_step(template["id"], {
             "step_order": 4, "step_type": "action", "name": "False Path",
-            "config": {"action_type": "notification", "message": "false"},
+            "config": {"action_type": "send_notification", "message": "false"},
             "next_step_id": None,
         })
         repo._create_step(template["id"], {
@@ -84,7 +84,7 @@ class TestBranchExecution:
         template = _make_template(repo, "firm-brf", "Branch False Test")
         step_false = repo._create_step(template["id"], {
             "step_order": 2, "step_type": "action", "name": "False Path",
-            "config": {"action_type": "notification", "message": "false"},
+            "config": {"action_type": "send_notification", "message": "false"},
             "next_step_id": None,
         })
         repo._create_step(template["id"], {
@@ -114,7 +114,7 @@ class TestCycleDetection:
         template = _make_template(repo, "firm-cyc", "Cycle Test")
         step = repo._create_step(template["id"], {
             "step_order": 1, "step_type": "action", "name": "Loop Step",
-            "config": {"action_type": "notification", "message": "looping"},
+            "config": {"action_type": "send_notification", "message": "looping"},
             "next_step_id": None,
         })
         # Create a circular reference — step points back to itself
@@ -136,7 +136,7 @@ class TestCycleDetection:
         for i in range(MAX_STEPS + 5):
             s = repo._create_step(template["id"], {
                 "step_order": i + 1, "step_type": "action", "name": f"Step {i}",
-                "config": {"action_type": "notification", "message": f"step {i}"},
+                "config": {"action_type": "send_notification", "message": f"step {i}"},
                 "next_step_id": None,
             })
             steps.append(s)
@@ -218,7 +218,7 @@ class TestApprovalWorkflow:
         template = _make_template(repo, "firm-rsr", "Resume Test")
         step_post = repo._create_step(template["id"], {
             "step_order": 2, "step_type": "action", "name": "Post Approval",
-            "config": {"action_type": "notification", "message": "Approved!"},
+            "config": {"action_type": "send_notification", "message": "Approved!"},
             "next_step_id": None,
         })
         repo._create_step(template["id"], {
@@ -268,7 +268,7 @@ class TestRetryResilience:
         template = _make_template(repo, "firm-sfail", "Fail Test")
         repo._create_step(template["id"], {
             "step_order": 1, "step_type": "action", "name": "Flaky Step",
-            "config": {"action_type": "notification", "message": "test"},
+            "config": {"action_type": "send_notification", "message": "test"},
             "next_step_id": None,
         })
 
@@ -285,7 +285,7 @@ class TestRetryResilience:
         template = _make_template(repo, "firm-sinst", "Instance Fail Test")
         repo._create_step(template["id"], {
             "step_order": 1, "step_type": "action", "name": "Error Step",
-            "config": {"action_type": "notification", "message": "boom"},
+            "config": {"action_type": "send_notification", "message": "boom"},
             "next_step_id": None,
         })
 
@@ -302,7 +302,7 @@ class TestRetryResilience:
         template = _make_template(repo, "firm-flog", "Fail Log Test")
         repo._create_step(template["id"], {
             "step_order": 1, "step_type": "action", "name": "Error Step",
-            "config": {"action_type": "notification", "message": "boom"},
+            "config": {"action_type": "send_notification", "message": "boom"},
             "next_step_id": None,
         })
 
@@ -319,7 +319,7 @@ class TestRetryResilience:
         template = _make_template(repo, "firm-retry", "Retry Test")
         repo._create_step(template["id"], {
             "step_order": 1, "step_type": "action", "name": "Flaky Step",
-            "config": {"action_type": "notification", "message": "test"},
+            "config": {"action_type": "send_notification", "message": "test"},
             "next_step_id": None,
         })
 

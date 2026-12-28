@@ -9,11 +9,13 @@ from models.workflow import (
     WorkflowTemplateIn, WorkflowTemplateUpdate,
     WorkflowScheduleIn, ApprovalResponseIn,
 )
-from core.authz import assert_client_access, filter_by_client
+from core.authz import assert_client_access, effective_client_ids, filter_by_client
 from core.list_window import probe, split
 from core.db_errors import error_code
-from core.permissions import rbac
+from core.permissions import can_user, rbac
+from domain.workflow import vocabulary
 from repositories.workflow_repository import IN_FLIGHT_STATUSES
+from services import workflow_actions, workflow_schedule_service  # noqa: F401 — the first registers the steps and checks a run may reach
 
 router = APIRouter(prefix="/api/workflows", tags=["Workflows Phase 10"])
 
@@ -112,6 +114,10 @@ def list_templates(
 
 # ── The builder: what it may offer, the six starters, archive ─────────────────
 
+def _sees_every_client(current_user: dict) -> bool:
+    return effective_client_ids(current_user) is None
+
+
 @router.get("/builder-options")
 def builder_options(current_user: dict = Depends(rbac("task", "read"))):
     """What the workflow builder offers (POST-A-200): the triggers that fire, the steps the engine carries out, and which of
@@ -121,7 +127,11 @@ def builder_options(current_user: dict = Depends(rbac("task", "read"))):
     have = {row.get("starter_key"): row for row in _repo().starter_rows(current_user["firm_id"])}
     return api_response(True, {
         "triggers": [{"key": key, "label": label} for key, label in starters.LIVE_TRIGGERS.items()],
-        "step_kinds": [{"key": key, "label": label} for key, label in starters.STEP_KINDS],
+        "step_kinds": [{"key": key, "label": label} for key, label in starters.STEP_KINDS if _may_use(current_user, key)],
+        "checks": [{"key": key, "label": label, "triggers": list(only) if only else None} for key, (label, only) in vocabulary.CHECKS.items()],
+        "every": [{"key": key, "label": label} for key, label in vocabulary.EVERY.items()],
+        "filled_in": [{"word": word, "deadline_only": deadline_only} for word, deadline_only in vocabulary.FILLED_IN.items()],
+        "may_choose_all_clients": _sees_every_client(current_user),
         "starter_days_before": starters.STARTER_DAYS_BEFORE,
         "deadline_kinds": [{"key": key, "label": label} for key, label in starters.DEADLINE_KINDS.items()],
         "starters": [
@@ -179,6 +189,29 @@ def restore_template(template_id: str, current_user: dict = Depends(rbac("task",
                                "is_active": updated.get("is_active")})
 
 
+#: What a step that reaches the client asks beyond `task:write`: the pair the same act asks where a person does it by hand (a document request), and, for a mail
+#: that goes by itself in the firm's name, the pair the firm's own reminder rule asks.
+_STEP_ASKS = {"request_document": ("portal", "write"), "email_client": ("firm", "admin")}
+
+
+def _may_use(current_user: dict, kind: str) -> bool:
+    return kind not in _STEP_ASKS or can_user(current_user, *_STEP_ASKS[kind])
+
+
+def _refuse_what_cannot_be_saved(current_user: dict, template: dict) -> None:
+    """A workflow that would not run as it reads, or that this person may not set up, is refused in words before anything is stored."""
+    steps = template.get("steps") or []
+    problem = vocabulary.problem_with(str(template.get("trigger_type") or ""), template.get("trigger_config"), steps)
+    if problem:
+        raise HTTPException(422, problem)
+    if not all(_may_use(current_user, kind) for kind in vocabulary.writes_to_the_client(steps)):
+        raise HTTPException(403, "A step of this workflow writes to the client by itself, which needs a permission you do not have. Leave that step out, or ask "
+                                 "someone who may change the practice's settings to save it.")
+    chosen, mine = (template.get("trigger_config") or {}).get("clients"), effective_client_ids(current_user)
+    if template.get("trigger_type") == "scheduled" and mine is not None and (chosen == "all" or not set(chosen or []) <= set(mine)):
+        raise HTTPException(403, "Choose only clients you work on: this workflow would start for others too.")
+
+
 @router.post("/templates")
 def create_template(
     payload: WorkflowTemplateIn,
@@ -187,7 +220,9 @@ def create_template(
     firm_id = current_user["firm_id"]
     user_id = current_user.get("auth_user_id")
     data = payload.model_dump()
+    _refuse_what_cannot_be_saved(current_user, data)
     template = _repo().create_template(firm_id, data, user_id)
+    workflow_schedule_service.keep(firm_id, template, user_id)
     return api_response(True, template)
 
 
@@ -212,6 +247,11 @@ def update_template(
     firm_id = current_user["firm_id"]
     user_id = current_user.get("auth_user_id")
     data = payload.model_dump(exclude_none=True)
+    existing = _repo().get_template(firm_id, template_id)
+    if not existing:
+        raise HTTPException(404, "Workflow template not found")
+    if {"steps", "trigger_type", "trigger_config"} & set(data) or data.get("is_active"):
+        _refuse_what_cannot_be_saved(current_user, {**existing, **data})
     if "steps" in data:
         # Replacing the steps replaces their ids. A run that is working, or
         # waiting on a person, holds the id of the step it is at, so it would be
@@ -229,6 +269,8 @@ def update_template(
     updated = _repo().update_template(firm_id, template_id, data, user_id)
     if not updated:
         raise HTTPException(404, "Workflow template not found")
+    if {"trigger_type", "trigger_config", "name"} & set(data):
+        workflow_schedule_service.keep(firm_id, updated, user_id)
     return api_response(True, updated)
 
 
@@ -239,7 +281,9 @@ def duplicate_template(template_id: str, current_user: dict = Depends(rbac("task
     template = _repo().get_template(current_user["firm_id"], template_id)
     if not template:
         raise HTTPException(404, "Workflow template not found")
-    return api_response(True, starters.duplicate(current_user["firm_id"], template, current_user.get("auth_user_id")))
+    copy = starters.duplicate(current_user["firm_id"], template, current_user.get("auth_user_id"))
+    workflow_schedule_service.keep(current_user["firm_id"], copy, current_user.get("auth_user_id"))
+    return api_response(True, copy)
 
 
 @router.delete("/templates/{template_id}")
@@ -279,6 +323,8 @@ def toggle_template(
         raise HTTPException(404, "Workflow template not found")
     if template.get("archived_at") and not template["is_active"]:
         raise HTTPException(409, "This workflow is archived. Restore it before switching it on.")
+    if not template["is_active"]:
+        _refuse_what_cannot_be_saved(current_user, template)
     updated = _repo().update_template(firm_id, template_id, {"is_active": not template["is_active"]})
     return api_response(True, {"is_active": updated["is_active"]})
 

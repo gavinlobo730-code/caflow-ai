@@ -24,7 +24,7 @@ from services.audit_service import audited
 from core.validators import validate_pan, validate_gstin
 from services.timeline_service import timeline_service
 from services.audit_service import log_event
-from services import named_row_ownership, proposal_follow_on_service
+from services import named_row_ownership, proposal_follow_on_service, workflow_events
 from domain.billing import practice_sac
 from domain.practice import proposal_terms
 from models.fy import FYLabel, OptionalFYLabel
@@ -1033,6 +1033,20 @@ def _start_onboarding(db, firm_id: str, client_id: str, lead_id: str, signed_eng
     return []
 
 
+def _record_conversion_event(db, firm_id: str, client_id: str, now: str) -> None:
+    try:
+        db.table("client_lifecycle_events").insert({
+            "id":          str(uuid.uuid4()),
+            "firm_id":     firm_id,
+            "client_id":   client_id,
+            "event_type":  "client_created_from_lead",
+            "description": "Client created from lead",
+            "created_at":  now,
+        }).execute()
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="lifecycle.convert_event", firm_id=firm_id, client_id=client_id)
+
+
 @router.post("/leads/{lead_id}/convert")
 def convert_lead(
     lead_id: str,
@@ -1271,17 +1285,7 @@ def convert_lead(
         entity_type="lead", entity_id=lead_id,
         actor_id=current_user.get("auth_user_id"),
     )
-    try:
-        db.table("client_lifecycle_events").insert({
-            "id":          str(uuid.uuid4()),
-            "firm_id":     firm_id,
-            "client_id":   client_id,
-            "event_type":  "client_created_from_lead",
-            "description": "Client created from lead",
-            "created_at":  now,
-        }).execute()
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="lifecycle.convert_event", firm_id=firm_id, client_id=client_id)
+    _record_conversion_event(db, firm_id, client_id, now)
 
     # H10: audit the conversion (DB path).
     try:
@@ -1294,6 +1298,7 @@ def convert_lead(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.convert_audit", firm_id=firm_id, client_id=client_id)
 
+    workflow_events.client_created(firm_id, client_id)
     # Where the letter came from a proposal whose billing a Partner has set out, the billing starts now that there is a client (POST-A-201).
     started = [] if link_warning else proposal_follow_on_service.start_work(firm_id, {**chosen_engagement, "client_id": client_id, "status": "Signed"}, engagement_recorded=True)
     return api_response(True, {

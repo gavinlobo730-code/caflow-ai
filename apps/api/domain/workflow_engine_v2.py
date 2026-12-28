@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Any
 from core.db_errors import error_code
 from core.ist_clock import ist_today
+from domain.workflow import outside
 import calendar
 import re
 
@@ -92,7 +93,7 @@ class WorkflowEngineV2:
             target = self._repo.get_template(firm_id, template_id)
             templates = [target] if target and target.get("is_active") else []
         else:
-            templates = self._repo.list_templates(firm_id=firm_id, is_active=True)
+            templates = self._repo.list_templates(firm_id=firm_id, trigger_type=trigger_type, is_active=True, limit=200)
         started: list[dict] = []
 
         for template in templates:
@@ -472,9 +473,9 @@ class WorkflowEngineV2:
             try:
                 result, next_step_id = self._execute_step_with_retry(current_step, instance, context, firm_id)
 
-                # Honest statuses (F12): not-implemented actions carry the
-                # _action_status sentinel and are logged as 'skipped', never
-                # 'success' — analytics and the failures view stay truthful.
+                # Honest statuses (F12): a step that did not do its work and says why (a mail with
+                # nobody to send it to) carries the _action_status sentinel and is logged as
+                # 'skipped', never 'success' — analytics and the failures view stay truthful.
                 log_status = "success"
                 if isinstance(result, dict) and result.get("_action_status") == "skipped":
                     log_status = "skipped"
@@ -633,7 +634,8 @@ class WorkflowEngineV2:
 
         elif step_type in ("condition", "branch"):
             merged_data = {**context, **(instance.get("trigger_data") or {})}
-            condition_matched = self._evaluate_conditions(config.get("condition", {}), merged_data)
+            condition_matched = (self._ask(config["check"], instance, context, firm_id) if config.get("check")
+                                 else self._evaluate_conditions(config.get("condition", {}), merged_data))
             next_id = (
                 step.get("true_branch_step_id") if condition_matched
                 else step.get("false_branch_step_id")
@@ -705,113 +707,107 @@ class WorkflowEngineV2:
     _TASK_PRIORITIES = {"low", "medium", "high", "critical"}
     _NOTIF_SEVERITIES = {"critical", "high", "medium", "low", "info"}
 
+    @staticmethod
+    def _client_named(instance: dict, context: dict) -> Optional[str]:
+        return instance.get("client_id") or context.get("client_id") or (instance.get("trigger_data") or {}).get("client_id")
+
+    def _client_for(self, action: str, instance: dict, context: dict, firm_id: str) -> str:
+        """The client a step works on: the run's own, of the run's own firm. A step that has none fails in words, never quietly.
+
+        Tenancy guard (R2.7 adversarial-review finding): a manual start accepts a caller-supplied, unvalidated trigger_data/client_id
+        (routers/workflow_builder.py's POST .../trigger), and the task and document routes validate every client id against the caller's firm
+        before they write, so this write path must too."""
+        client_id = self._client_named(instance, context)
+        if not client_id:
+            # tasks.client_id is NOT NULL (migration 002), and nothing can be asked of or sent to nobody.
+            raise WorkflowStepValidationError(
+                f"{action} requires a client: the workflow instance has no client_id in its instance/trigger context")
+        from repositories.client_repository import client_repo
+        if not client_repo.find_by_id(client_id, firm_id):
+            raise WorkflowStepValidationError(f"{action}: client {client_id} does not belong to firm {firm_id}")
+        return client_id
+
+    def _ask(self, check: str, instance: dict, context: dict, firm_id: str) -> bool:
+        """The answer to a check, as things stand now. One nothing can answer fails the run: guessing either way would do the wrong work."""
+        ask = outside.CHECKS.get(check)
+        if ask is None:
+            raise WorkflowStepValidationError(f"This workflow asks something that cannot be answered here ({check}).")
+        return bool(ask(firm_id, self._client_named(instance, context), {"instance": instance, "context": context}))
+
     def _execute_action(self, config: dict, instance: dict, context: dict, firm_id: str) -> dict:
-        """Execute an action step. Returns result_data dict.
-
-        F12 fix: create_task and send_notification now create REAL rows via
-        the same repositories the task/notification routers use (previously
-        every action fabricated an id, wrote nothing, and was logged —
-        and counted in analytics — as a success). Action types with no real
-        implementation yet return an explicit not_implemented result carrying
-        the _action_status sentinel, which the step runner records as a
-        'skipped' action log, never 'success'.
-        """
-        action_type = config.get("action_type", "")
-        params = config.get("params", {})
-
+        """Carry out an action step and return what it did (F12: a real row through the repository or service the routes use, never an id made
+        up for the log). An action nothing here carries out FAILS the run in words: a save refuses one (`domain/workflow/vocabulary`), and one
+        stored before that rule was recorded as skipped, which left a run that had not done its work reading as completed."""
+        action_type, params = config.get("action_type", ""), config.get("params", {})
         if action_type == "create_task":
-            # tasks.client_id is NOT NULL (migration 002) — the instance must
-            # target a client. Failing loudly beats fabricating success.
-            client_id = (
-                instance.get("client_id")
-                or context.get("client_id")
-                or (instance.get("trigger_data") or {}).get("client_id")
-            )
-            if not client_id:
-                raise WorkflowStepValidationError(
-                    "create_task requires a client: the workflow instance has "
-                    "no client_id in its instance/trigger context"
-                )
-            # Tenancy guard (R2.7 adversarial-review finding): manual triggers
-            # accept a caller-supplied, unvalidated trigger_data/client_id
-            # (routers/workflow_builder.py's POST .../trigger). routers/tasks.py
-            # validates every client_id against the caller's firm before
-            # inserting a task — this write path must too, or a task-write
-            # user could bind a task to another firm's client id by simply
-            # passing it in the trigger payload.
-            from repositories.client_repository import client_repo
-            if not client_repo.find_by_id(client_id, firm_id):
-                raise WorkflowStepValidationError(
-                    f"create_task: client {client_id} does not belong to firm {firm_id}"
-                )
-            from repositories.task_repository import task_repo
-            priority = params.get("priority", "medium")
-            if priority not in self._TASK_PRIORITIES:
-                priority = "medium"
-            task_fields = {
-                "firm_id": firm_id,
-                "client_id": client_id,
-                "title": params.get("title", "Workflow Task"),
-                "description": params.get("description")
-                    or f"Created by workflow instance {instance['id']}",
-                "status": "todo",
-                "priority": priority,
-                "due_date": self._task_due_date(params, instance, context),
-                "completed_at": None,
-            }
-            # A step that says how long its task takes — `estimated_minutes`, or
-            # `estimated_hours` as the starter workflows write it — hands that to
-            # the task it makes. An unusable figure is dropped, never stored as 0.
-            from domain.practice import task_estimate
-            estimate = (task_estimate.clean_minutes(params.get("estimated_minutes"))
-                        or task_estimate.minutes_from_hours(params.get("estimated_hours")))
-            if estimate is not None:
-                task_fields["estimated_minutes"] = estimate
-            task = task_repo.create(task_fields)
-            _logger.info("WF: created task %s ('%s') for firm %s",
-                         task["id"], task["title"], firm_id)
-            return {"task_id": task["id"], "title": task["title"]}
+            return self._create_task(params, instance, context, firm_id)
+        if action_type == "send_notification":
+            return self._send_notification(params, instance, firm_id)
+        carry_out = outside.ACTIONS.get(action_type)
+        if carry_out is None:
+            raise WorkflowStepValidationError(f"This step is of a kind that is not carried out ({action_type or 'none named'}), so the run stopped here.")
+        return carry_out(firm_id, self._client_for(action_type, instance, context, firm_id), params,
+                         {"instance": instance, "context": context, "due_day": self._task_due_date(params, instance, context)})
 
-        elif action_type == "send_notification":
-            from repositories.notifications_repository import notifications_repo
-            severity = params.get("severity", "info")
-            if severity not in self._NOTIF_SEVERITIES:
-                severity = "info"
-            # Same tenancy guard as create_task: a caller-controlled user_id
-            # must belong to this firm, or a notification could be addressed
-            # to another firm's user.
-            user_id = params.get("user_id")
-            if user_id:
-                from repositories.user_repository import user_repo
-                target_user = user_repo.find_by_id(user_id, firm_id=firm_id)
-                if not target_user or target_user.get("firm_id") != firm_id:
-                    raise WorkflowStepValidationError(
-                        f"send_notification: user {user_id} not found in firm {firm_id}"
-                    )
-            notif = notifications_repo.create({
-                "firm_id": firm_id,
-                "client_id": instance.get("client_id"),
-                "user_id": user_id,
-                # 'workflow' added to notifications.type CHECK by migration 157
-                "type": "workflow",
-                "title": params.get("title", "Workflow notification"),
-                "body": params.get("message") or params.get("body") or "",
-                "severity": severity,
-                "action_url": params.get("action_url"),
-            })
-            _logger.info("WF: created notification %s for firm %s", notif["id"], firm_id)
-            return {"notification_id": notif["id"]}
-
-        # Everything below has NO real implementation yet. Return an explicit
-        # skip (logged as status='skipped') instead of a fabricated success —
-        # a CA must be able to trust that a green workflow actually did what
-        # its steps claim.
-        _logger.info("WF: action '%s' not implemented — step recorded as skipped", action_type)
-        return {
-            "_action_status": "skipped",
-            "skipped": "not_implemented",
-            "action_type": action_type,
+    def _create_task(self, params: dict, instance: dict, context: dict, firm_id: str) -> dict:
+        client_id = self._client_for("create_task", instance, context, firm_id)
+        from repositories.task_repository import task_repo
+        priority = params.get("priority", "medium")
+        if priority not in self._TASK_PRIORITIES:
+            priority = "medium"
+        task_fields = {
+            "firm_id": firm_id,
+            "client_id": client_id,
+            "title": params.get("title", "Workflow Task"),
+            "description": params.get("description")
+                or f"Created by workflow instance {instance['id']}",
+            "status": "todo",
+            "priority": priority,
+            "due_date": self._task_due_date(params, instance, context),
+            "completed_at": None,
         }
+        # A step that says how long its task takes — `estimated_minutes`, or
+        # `estimated_hours` as the starter workflows write it — hands that to
+        # the task it makes. An unusable figure is dropped, never stored as 0.
+        from domain.practice import task_estimate
+        estimate = (task_estimate.clean_minutes(params.get("estimated_minutes"))
+                    or task_estimate.minutes_from_hours(params.get("estimated_hours")))
+        if estimate is not None:
+            task_fields["estimated_minutes"] = estimate
+        task = task_repo.create(task_fields)
+        _logger.info("WF: created task %s ('%s') for firm %s",
+                     task["id"], task["title"], firm_id)
+        return {"task_id": task["id"], "title": task["title"]}
+
+    def _send_notification(self, params: dict, instance: dict, firm_id: str) -> dict:
+        from repositories.notifications_repository import notifications_repo
+        severity = params.get("severity", "info")
+        if severity not in self._NOTIF_SEVERITIES:
+            severity = "info"
+        # Same tenancy guard as a client's: a caller-controlled user_id
+        # must belong to this firm, or a notification could be addressed
+        # to another firm's user.
+        user_id = params.get("user_id")
+        if user_id:
+            from repositories.user_repository import user_repo
+            target_user = user_repo.find_by_id(user_id, firm_id=firm_id)
+            if not target_user or target_user.get("firm_id") != firm_id:
+                raise WorkflowStepValidationError(
+                    f"send_notification: user {user_id} not found in firm {firm_id}"
+                )
+        notif = notifications_repo.create({
+            "firm_id": firm_id,
+            "client_id": instance.get("client_id"),
+            "user_id": user_id,
+            # 'workflow' added to notifications.type CHECK by migration 157
+            "type": "workflow",
+            "title": params.get("title", "Workflow notification"),
+            "body": params.get("message") or params.get("body") or "",
+            "severity": severity,
+            "action_url": params.get("action_url"),
+        })
+        _logger.info("WF: created notification %s for firm %s", notif["id"], firm_id)
+        return {"notification_id": notif["id"]}
 
     # ── Resume after approval ─────────────────────────────────────────────────
 

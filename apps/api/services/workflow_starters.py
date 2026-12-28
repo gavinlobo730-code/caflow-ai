@@ -1,20 +1,6 @@
 """What the workflow builder may offer, and the six CA starter workflows a firm can install (POST-A-200).
 
-WHAT THE BUILDER OFFERS IS WHAT RUNS. A workflow the screen lets a Partner save must do what its steps say, so:
-
-  * TRIGGERS are the ones with a place in the code that fires them. `fire_trigger` is called with "compliance_deadline" by
-    the nightly sweep (POST-A-204) and with "document_uploaded" after a document is stored; "manual" is a person pressing
-    Run for one client (`start_manually`). The model's `TriggerType` also lists some twenty event names (client_created,
-    proposal_sent, health_score_below_threshold and the like) that nothing fires: a template on one of them is stored
-    and never starts, so the builder does not offer them. "scheduled" IS fired, by the schedule tick, but a scheduled run
-    names no client and a task needs one (`tasks.client_id` is NOT NULL), so a scheduled workflow of tasks fails on its
-    first step; it is left out until a schedule can name its clients (POST-A-204, per-client schedules).
-    `tests/test_the_workflow_builder_offers_only_what_runs.py` derives the fired names from the source and holds this
-    list to them, so a trigger that gains a firing site is added here and one that loses it is taken off.
-  * STEPS are the four kinds the engine carries out: a task (`create_task`), a notification (`send_notification`), an
-    approval a Partner or Manager answers, and a wait. Every other action type is recorded as skipped when it is reached,
-    and a condition or branch ends the run after its first step until the API can wire a branch's two paths; neither is
-    offered.
+WHAT THE BUILDER OFFERS IS WHAT RUNS: the triggers and the kinds of step are `domain/workflow/vocabulary.py`'s, which every save is held to.
 
 THE STARTERS are the six CA workflows that lived only in `services/workflow_service.WORKFLOW_TEMPLATES` (read by the mock
 data and nothing else). Each step becomes a task step with the step's own words, the hours it was given and who it suits.
@@ -28,26 +14,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from domain.workflow import step_links
-
-#: The triggers the builder offers, each with the words a Partner chooses by. Order is the order shown.
-LIVE_TRIGGERS: dict[str, str] = {
-    "manual": "A person starts it for one client",
-    "compliance_deadline": "A compliance deadline is coming up",
-    "document_uploaded": "A document is uploaded for a client",
-}
-
-#: Fired by the code but not offered, and why (held by the test beside the list above).
-FIRED_BUT_NOT_OFFERED: dict[str, str] = {
-    "scheduled": "a scheduled run names no client, and a task needs one; it waits for schedules that name their clients",
-}
-
-#: The step kinds the builder offers, as (key, words). The engine carries out each of these.
-STEP_KINDS: tuple[tuple[str, str], ...] = (
-    ("create_task", "Create a task for the client"),
-    ("send_notification", "Send a notification inside the firm"),
-    ("approval", "Wait for a Partner's or Manager's approval"),
-    ("delay", "Wait for a number of hours"),
-)
+from domain.workflow.vocabulary import LIVE_TRIGGERS, STEP_KINDS  # noqa: F401 — the words the builder offers, read here by the routes and tests
 
 #: The returns a deadline workflow can be limited to, with the words a person reads: the calendar's own return obligations
 #: (`compliance_obligation_service.RETURN_OBLIGATION_TYPES`, held equal by the test). A workflow limited to none starts for

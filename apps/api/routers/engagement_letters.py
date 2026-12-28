@@ -37,7 +37,7 @@ from domain.practice import proposal_terms
 from core import db_provider
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
-from services import proposal_follow_on_service
+from services import proposal_follow_on_service, workflow_events
 
 _logger = logging.getLogger("caflow.engagement_letters")
 
@@ -2086,7 +2086,9 @@ def sign_engagement(
     # Objective 1: signing a letter advances the linked lead to "Engagement Signed".
     _advance_lead(eng.get("lead_id"), firm_id, "Engagement Signed", current_user)
     # A letter written from an accepted proposal starts what was agreed (POST-A-201).
-    return api_response(True, {"engagement": updated, "started": proposal_follow_on_service.start_work(firm_id, updated)})
+    started = proposal_follow_on_service.start_work(firm_id, updated)
+    workflow_events.engagement_signed(firm_id, updated)
+    return api_response(True, {"engagement": updated, "started": started})
 
 
 @router.post("/{engagement_id}/reject")

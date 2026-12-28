@@ -238,17 +238,16 @@ class TestActionExecution:
         with pytest.raises(WorkflowStepValidationError, match="requires a client"):
             engine._execute_step(step, instance, {}, "firm-001")
 
-    def test_unimplemented_action_reports_skipped_not_success(self, engine):
-        """F12: fabricated ids are gone — actions without a real
-        implementation carry the skipped sentinel for the step runner."""
+    def test_an_action_nothing_carries_out_stops_the_run_in_words(self, engine):
+        """F12: fabricated ids are gone, and since POST-A-204 a step of a kind that is not carried out fails the run by name: recorded as
+        skipped, it left a run that had not done its work reading as completed. A save refuses one; this is for one stored before."""
+        from domain.workflow_engine_v2 import WorkflowStepValidationError
         step = {"step_type": "action", "id": "s-1c", "name": "Email", "config": {
             "action_type": "send_email", "params": {"to": "x@y.example"},
         }, "next_step_id": None}
         instance = {"id": "i-1c", "trigger_data": {}, "template_id": "t-1"}
-        result, _ = engine._execute_step(step, instance, {}, "firm-001")
-        assert result["_action_status"] == "skipped"
-        assert result["skipped"] == "not_implemented"
-        assert "email_sent" not in result
+        with pytest.raises(WorkflowStepValidationError, match="send_email"):
+            engine._execute_step(step, instance, {}, "firm-001")
 
     def test_send_notification_action(self, engine):
         step = {"step_type": "action", "id": "s-2", "name": "Notify", "config": {

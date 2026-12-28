@@ -385,7 +385,7 @@ def test_trigger_config_filters_events_and_not_a_persons_press(client):
     """trigger_config says which EVENTS start a template (here: only when a
     deadline is within 7 days). Nobody pressed an event; a person pressed run."""
     r = client.post("/api/workflows/templates", json={
-        "name": "Due soon", "category": "compliance", "trigger_type": "gst_due",
+        "name": "Due soon", "category": "compliance", "trigger_type": "compliance_deadline",
         "trigger_config": {"days_before": 7}, "conditions": {}, "steps": [task_step("filing")]})
     tpl = r.json()["data"]
     assert press(client, tpl)["instances_started"] == 1

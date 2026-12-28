@@ -37,6 +37,7 @@ from core.db_paging import fetch_all
 from core.ist_clock import ist_now
 from core.storage_door import storage_folder
 from core.uploads import MB
+from services import workflow_events
 from services.client_document_store import fingerprint
 
 _logger = logging.getLogger("caflow.portal_upload")
@@ -161,6 +162,7 @@ def receive(portal: dict, req: dict, accepted) -> dict:
     }).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", request_id).execute()
     _audit(portal, doc.get("id"), request_id, accepted.display_name)
     _notify(firm_id, client_id, req, doc, portal.get("name"))
+    workflow_events.client_sent_document(firm_id, client_id, req, doc)
     return {
         "document": {"id": doc.get("id"), "file_name": accepted.display_name, "file_size": len(accepted.content),
                      "created_at": doc.get("created_at")},

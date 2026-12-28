@@ -85,31 +85,16 @@ const CATEGORY_COLORS: Record<string, string> = {
   general:      "bg-ps-muted text-ps-body",
 };
 
+/** What starts a workflow, as a list row says it. One saved with any other trigger never starts, and the row says that. */
 const TRIGGER_LABELS: Record<string, string> = {
-  gst_due: "GST Due",
-  tds_due: "TDS Due",
-  itr_due: "ITR Due",
-  roc_due: "ROC Due",
-  client_created: "Client Created",
-  client_archived: "Client Archived",
-  client_health_changed: "Health Changed",
-  client_risk_detected: "Risk Detected",
-  lead_created: "Lead Created",
-  proposal_sent: "Proposal Sent",
-  onboarding_started: "Onboarding Started",
-  onboarding_completed: "Onboarding Completed",
-  renewal_due: "Renewal Due",
-  relationship_created: "Relationship Created",
-  conflict_detected: "Conflict Detected",
-  ownership_changed: "Ownership Changed",
-  health_score_below_threshold: "Low Health Score",
-  health_alert_created: "Health Alert",
-  ai_risk_detected: "AI Risk Detected",
-  ai_opportunity_detected: "AI Opportunity",
-  scheduled: "Scheduled",
   manual: "Started by hand for a client",
   compliance_deadline: "A compliance deadline is coming up",
   document_uploaded: "A document is uploaded",
+  client_sent_document: "A client sends a document you asked for",
+  client_created: "A client is added",
+  engagement_signed: "An engagement letter is signed",
+  client_health_fell: "A client's health falls",
+  scheduled: "On days you chose",
 };
 
 function fmtDuration(ms?: number): string {

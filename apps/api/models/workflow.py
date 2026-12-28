@@ -7,27 +7,8 @@ from pydantic import BaseModel, Field, model_validator
 
 # ── Enums (as Literal types) ─────────────────────────────────────────────────
 
-TriggerType = Literal[
-    # Client events
-    "client_created", "client_archived", "client_restored",
-    "client_health_changed", "client_risk_detected",
-    # Compliance events
-    "gst_due", "tds_due", "itr_due", "roc_due",
-    # Lifecycle events
-    "lead_created", "proposal_sent", "onboarding_started",
-    "onboarding_completed", "renewal_due",
-    # Relationship events
-    "relationship_created", "conflict_detected", "ownership_changed",
-    # Health events
-    "health_score_below_threshold", "health_alert_created",
-    # AI events
-    "ai_risk_detected", "ai_opportunity_detected",
-    # Schedule (synthetic trigger for schedule-based workflows)
-    "scheduled",
-    # The three the workflow builder offers (POST-A-200): a person starts it for one client; the nightly sweep fires a
-    # compliance deadline and a stored document fires an upload (POST-A-204). services/workflow_starters.LIVE_TRIGGERS.
-    "manual", "compliance_deadline", "document_uploaded",
-]
+#: What starts a workflow. The words and the rule are `domain/workflow/vocabulary.py`'s, which refuses any other in a sentence; nothing is typed here twice.
+TriggerType = str
 
 StepType = Literal["trigger", "condition", "action", "approval", "delay", "branch"]
 WorkflowStatus = Literal["pending", "running", "completed", "failed", "cancelled", "waiting_approval"]
@@ -62,7 +43,7 @@ ConditionGroup.model_rebuild()
 # ── Step config shapes ────────────────────────────────────────────────────────
 
 class ActionConfig(BaseModel):
-    action_type: str  # create_task|assign_task|send_email|send_notification|update_status|...
+    action_type: str  # one of `domain/workflow/vocabulary.ACTIONS`
     params: dict[str, Any] = Field(default_factory=dict)
 
 

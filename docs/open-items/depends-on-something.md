@@ -6,4 +6,3 @@
 
 | Item | Size | What it is | What it depends on | What lifts it |
 |---|---|---|---|---|
-| POST-A-051 | weeks | AI steps inside workflow automation, each ending in an approval | POST-A-204 (workflow triggers and actions that actually fire) first | POST-A-204 built |

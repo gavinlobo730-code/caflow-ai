@@ -44,6 +44,7 @@ from time import monotonic as _monotonic
 
 from models.common import api_response
 from core.permissions import rbac
+from services import workflow_events
 from services.audit_service import audited
 from core.observability import capture_soft_failure as _report_soft_failure
 from core.authz import filter_by_client, assert_client_access, can_access_client, effective_client_ids
@@ -1481,6 +1482,7 @@ def recalculate_clients(db, firm_id: str, clients: list[dict], *, deadline: Opti
     not run for hours (POST-A-289). The button passes none."""
     updated = failed = unscored = cleared = not_reached = 0
     now = datetime.now(timezone.utc).isoformat()
+    before = workflow_events.grades_before(db, firm_id)
     for position, client in enumerate(clients):
         if deadline is not None and _monotonic() >= deadline:
             not_reached = len(clients) - position
@@ -1507,6 +1509,7 @@ def recalculate_clients(db, firm_id: str, clients: list[dict], *, deadline: Opti
                                   if not isinstance(v, dict)},
             }).execute()
             updated += 1
+            workflow_events.client_health_fell(firm_id, str(client["id"]), before.get(str(client["id"])), scores["health_grade"])
         except _NothingToScore:
             # Not a failure and not a score: the client has nothing on record, so it reads "not yet scored" (a score it already
             # had, made of nothing, is removed) and is counted apart from the ones that could not be calculated.
