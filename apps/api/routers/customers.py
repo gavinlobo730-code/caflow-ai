@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from domain.accounting.opening_documents import not_itemised_paise
+from domain.accounting.opening_documents import RECEIVABLE, not_itemised_paise
 from domain.gst.gstin import problem_with as gstin_problem
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
@@ -21,6 +21,7 @@ from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rol
 from core.permissions import rbac
 from services import party_dependencies, party_erasure
 from services.audit_service import log_event
+from services.carried_over_voucher_service import moved_by_party
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
 from core.observability import capture_posting_failure
@@ -620,12 +621,14 @@ def get_outstanding_summary(
         customers = db.table("customers").select("id,name,opening_balance_paise").eq("client_id", client_id).eq("firm_id", firm_id).eq("is_active", True).execute()
 
         result = []
+        moved = moved_by_party(db, firm_id, client_id, RECEIVABLE)       # by the old books' own vouchers, since the opening day (POST-A-946)
         for cust in (customers.data or []):
             inv_resp = (
                 db.table("client_sales_invoices")
                 .select("id,total_paise,paid_paise,credited_paise,debit_note_paise,status,is_opening")
                 .eq("customer_id", cust["id"])
                 .eq("firm_id", firm_id)
+                .is_("deleted_at", "null")
                 .not_.in_("status", ["cancelled", "draft"])
                 .execute()
             )
@@ -639,7 +642,7 @@ def get_outstanding_summary(
                 for i in (inv_resp.data or []) if i.get("status") != "paid"
             )
             # Integer arithmetic only. A carried-over invoice is already above, so only what none of them makes up is added (POST-A-943).
-            opening = not_itemised_paise(cust.get("opening_balance_paise"), inv_resp.data or [])
+            opening = not_itemised_paise(int(cust.get("opening_balance_paise") or 0) + moved.get(str(cust["id"]), 0), inv_resp.data or [])
             result.append({
                 "customer_id": cust["id"],
                 "customer_name": cust["name"],
@@ -939,12 +942,14 @@ def get_customer_outstanding(
             .select("id,invoice_no,invoice_date,total_paise,paid_paise,credited_paise,debit_note_paise,status,is_opening")
             .eq("customer_id", customer_id)
             .eq("firm_id", firm_id)
+            .is_("deleted_at", "null")
             .not_.in_("status", ["cancelled", "draft"])
             .execute()
         )
         invoices = [i for i in (inv_resp.data or []) if i.get("status") != "paid"]
         # A carried-over invoice is on the list already, so only what none of them makes up is added (POST-A-943).
-        opening_balance = not_itemised_paise(cust.get("opening_balance_paise"), inv_resp.data or [])
+        moved = moved_by_party(db, firm_id, str(cust["client_id"]), RECEIVABLE).get(str(customer_id), 0)      # as in the summary above
+        opening_balance = not_itemised_paise(int(cust.get("opening_balance_paise") or 0) + moved, inv_resp.data or [])
         # Net receivable = (total + debit notes) − cash paid − credit notes
         # applied (CGST Act §34, integer paise). A draft invoice was never issued
         # (no journal posted) so it isn't a receivable yet — excluded here to match

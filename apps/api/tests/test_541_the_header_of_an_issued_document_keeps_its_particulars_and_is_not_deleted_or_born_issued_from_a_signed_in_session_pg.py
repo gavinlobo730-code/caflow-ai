@@ -109,6 +109,7 @@ CLASSIFIED = {
             'delivery_address', 'destination_country',   # migration 930 (POST-A-920): Rule 46 particulars, a draft's to record
             # migration 946 (POST-B-175): which Tally voucher the document came from, the bills it names, and that the tax is the printed figure
             'source_key', 'source_bills', 'tax_as_printed',
+            'opening_day_paise',   # migration 948 (POST-A-946): what was unpaid on the day the books came over
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {
@@ -135,6 +136,7 @@ CLASSIFIED = {
             # migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's printed figure
             'round_off_paise', 'tax_as_printed',
             'source_key', 'source_bills',   # migration 946 (POST-B-175): which Tally voucher the bill came from, and the bills it names
+            'opening_day_paise',   # migration 948 (POST-A-946): what was unpaid on the day the books came over
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {

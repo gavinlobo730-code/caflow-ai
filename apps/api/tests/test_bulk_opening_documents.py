@@ -312,6 +312,15 @@ class _DB:
     def table(self, name):
         return _Q(self, name)
 
+    def rpc(self, _function, _params):
+        """No old vouchers came over for any client here, so what they moved is nothing (POST-A-946)."""
+        class _Nothing:
+            data = {"customer": {}, "vendor": {}}
+
+            def execute(self):
+                return self
+        return _Nothing()
+
 
 def _db(n_customers=3, opening=None):
     return _DB(
@@ -506,8 +515,8 @@ def test_the_bulk_insert_writes_exactly_the_columns_row_for_builds(kind, func, e
 def test_the_bulk_statements_are_one_per_chunk_not_one_per_document():
     src = (API_ROOT / "services" / "opening_document_service.py").read_text()
     assert "_INSERT_CHUNK = 100" in src
-    body = src[src.index("def bulk_create"):]
-    assert "for i in range(0, len(new), _INSERT_CHUNK)" in body
+    body = src[src.index("def write_verdicts"):]
+    assert "for i in range(0, len(new), _INSERT_CHUNK)" in body[:body.index("def bulk_create")] and "write_verdicts(" in body[body.index("def bulk_create"):]
 
 
 # ── the door ─────────────────────────────────────────────────────────────────
@@ -576,6 +585,7 @@ def test_a_dry_run_through_the_door_writes_nothing_and_audits_nothing(client, mo
     monkeypatch.setenv("SUPABASE_URL", "http://fake")
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: db)         # asked what the old books' vouchers moved (POST-A-946)
     import services.audit_service as aud
     monkeypatch.setattr(aud, "log_event",
                         lambda *a, **k: pytest.fail("a dry run is not an audit event"))

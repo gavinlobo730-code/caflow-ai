@@ -187,7 +187,8 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
       if (!res.success) throw new Error(res.error ?? "Couldn't record the document.");
       setShowForm(false);
       setForm(BLANK);
-      setMsg({ type: "ok", text: "Recorded. It ages from its own date and posts no journal — the opening balance already carries it." });
+      const moved = arrayOrEmpty<string>((res.data as { old_books_said?: string[] } | null)?.old_books_said);
+      setMsg({ type: "ok", text: ["Recorded. It ages from its own date and posts no journal — the opening balance already carries it.", ...moved].join(" ") });
       await load();
     } catch (e) {
       setMsg({ type: "err", text: e instanceof Error ? e.message : "Couldn't record the document." });
@@ -220,7 +221,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
     if (!data) throw new Error("The server's answer to the import could not be read.");
     // What the CA reads once the dialog is closed: the party-by-party sentences
     // below are this client's reconciliation after the write, reloaded.
-    setMsg({ type: "ok", text: importSummarySentence(data, rupees) });
+    setMsg({ type: "ok", text: [importSummarySentence(data, rupees), ...arrayOrEmpty<string>(data.old_books_said)].join(" ") });
     await load();
     return importOutcomeFrom(data);
   }
@@ -313,13 +314,20 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
         </div>
       )}
 
+      {listing && listing.old_books_until && (
+        <p className="text-xs text-ps-body">
+          The bills below stand where the vouchers of the old books leave them on {formatDate(listing.old_books_until)}: what they paid is off the list, and
+          what they raised and is still unpaid is on it.
+        </p>
+      )}
       {listing && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
+        <div className={`grid gap-3 ${listing.old_books_until ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+          {([
             ["Opening balance on the party records", listing.opening_balance_paise],
-            ["Documents recorded here", listing.documents_paise],
-            ["Not broken up", listing.opening_balance_paise - listing.documents_paise],
-          ].map(([label, value]) => (
+            ...(listing.old_books_until ? [["Moved by the old books' vouchers since", listing.moved_paise ?? 0]] : []),
+            ["Documents recorded here", listing.documents_carried_paise ?? listing.documents_paise],
+            ["Not broken up", listing.not_broken_up_paise ?? listing.opening_balance_paise - listing.documents_paise],
+          ] as [string, number][]).map(([label, value]) => (
             <div key={label as string} className="border border-ps-border rounded-lg px-3 py-2">
               <p className="text-3xs text-ps-hint leading-tight">{label}</p>
               <p className="text-sm font-semibold text-ps-ink tabular-nums mt-0.5">
@@ -364,7 +372,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
       {listing && unreconciled.length > 0 === false && listing.documents.length > 0 && (
         <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2 text-xs text-state-ready flex gap-2">
           <Check size={13} className="shrink-0 mt-0.5" />
-          <span>Every party&apos;s documents add up to its opening balance, so the ageing schedule foots to the control account.</span>
+          <span>Every party&apos;s documents add up to {listing.old_books_until ? "what it owed or was owed then" : "its opening balance"}, so the ageing schedule foots to the control account.</span>
         </div>
       )}
 

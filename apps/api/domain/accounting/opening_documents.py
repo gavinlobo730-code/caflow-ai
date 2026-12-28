@@ -136,7 +136,7 @@ def problem_with(*, kind: str, party_id: Optional[str], document_no: Optional[st
 
 def row_for(*, kind: str, firm_id: str, client_id: str, party_id: str,
             document_no: str, document_date: str, due_date: Optional[str],
-            outstanding_paise: int, notes: Optional[str] = None) -> dict:
+            outstanding_paise: int, notes: Optional[str] = None, opening_day_paise: Optional[int] = None) -> dict:
     """The document row, built ONCE here so the two kinds cannot drift.
 
     Every tax field is zero and `total_paise` is what is owed — see the module
@@ -159,6 +159,7 @@ def row_for(*, kind: str, firm_id: str, client_id: str, party_id: str,
         "total_paise": int(outstanding_paise),
         "status": OPEN_STATUS[kind],
         "is_opening": True,
+        "opening_day_paise": opening_day_paise,
     }
     if kind == PAYABLE:
         # An opening bill withholds nothing: any TDS on it was deducted,
@@ -188,13 +189,20 @@ class PartyReconciliation:
     opening_balance_paise: int
     documents_paise: int
     document_count: int
+    #: What the vouchers of the old books added to it after the opening day (POST-A-946); nil where none came over.
+    moved_paise: int = 0
+
+    @property
+    def carried_paise(self) -> int:
+        """What the party's carried-over documents have to add up to."""
+        return self.opening_balance_paise + self.moved_paise
 
     @property
     def difference_paise(self) -> int:
         """Balance less documents. POSITIVE means part of the balance has no
         document behind it and will age to nothing; NEGATIVE means the documents
         claim more than the balance the ledger actually carries."""
-        return self.opening_balance_paise - self.documents_paise
+        return self.carried_paise - self.documents_paise
 
     @property
     def agrees(self) -> bool:
@@ -206,21 +214,30 @@ class PartyReconciliation:
             return None
         who = self.party_name or self.party_id
         d = self.difference_paise
+        what = "opening balance" if not self.moved_paise else "balance the old books' vouchers leave"
         if self.document_count == 0:
-            return (f"{who}: the whole opening balance of {rupee_text(self.opening_balance_paise)} "
+            return (f"{who}: the whole {what} of {rupee_text(self.carried_paise)} "
                     f"has no document behind it, so none of it appears in any "
                     f"ageing bucket.")
         if d > 0:
-            return (f"{who}: {rupee_text(d)} of the {rupee_text(self.opening_balance_paise)} "
-                    f"opening balance has no document behind it and will not age.")
+            return (f"{who}: {rupee_text(d)} of the {rupee_text(self.carried_paise)} "
+                    f"{what} has no document behind it and will not age.")
         return (f"{who}: the opening documents come to {rupee_text(self.documents_paise)}, "
-                f"which is {rupee_text(-d)} MORE than the {rupee_text(self.opening_balance_paise)} "
-                f"opening balance the ledger carries.")
+                f"which is {rupee_text(-d)} MORE than the {rupee_text(self.carried_paise)} "
+                f"{what}{' the ledger carries' if not self.moved_paise else ''}.")
+
+
+def carried_amount(document: dict) -> int:
+    """What the document says of the balance carried over: its whole amount, paid here since or not. A row not recorded yet has only what is unpaid."""
+    total = document.get("total_paise")
+    return int((document.get("outstanding_paise") if total is None else total) or 0)
 
 
 def reconcile(parties: list[dict], documents: list[dict], *,
-              kind: str) -> list[PartyReconciliation]:
+              kind: str, moved: Optional[dict[str, int]] = None) -> list[PartyReconciliation]:
     """Every party that has an opening balance OR an opening document.
+
+    `moved` is what the old books' vouchers added to each party after the opening day (POST-A-946), which its documents answer for as well.
 
     A party with neither is not reported: it has nothing to reconcile. A party
     with documents and no balance IS reported, because that is the direction
@@ -233,7 +250,7 @@ def reconcile(parties: list[dict], documents: list[dict], *,
         pid = d.get(PARTY_COLUMN[kind])
         if not pid:
             continue
-        by_party[pid] = by_party.get(pid, 0) + int(d.get("outstanding_paise") or 0)
+        by_party[pid] = by_party.get(pid, 0) + carried_amount(d)
         counts[pid] = counts.get(pid, 0) + 1
 
     out: list[PartyReconciliation] = []
@@ -241,14 +258,15 @@ def reconcile(parties: list[dict], documents: list[dict], *,
     for p in parties:
         pid = p.get("id")
         opening = int(p.get("opening_balance_paise") or 0)
-        if not pid or (opening == 0 and pid not in by_party):
+        since = int((moved or {}).get(str(pid)) or 0)
+        if not pid or (opening == 0 and since == 0 and pid not in by_party):
             continue
         seen.add(pid)
         out.append(PartyReconciliation(
             party_id=pid, party_name=p.get("name"),
             opening_balance_paise=opening,
             documents_paise=by_party.get(pid, 0),
-            document_count=counts.get(pid, 0)))
+            document_count=counts.get(pid, 0), moved_paise=since))
     for pid, total in by_party.items():
         if pid in seen:
             continue

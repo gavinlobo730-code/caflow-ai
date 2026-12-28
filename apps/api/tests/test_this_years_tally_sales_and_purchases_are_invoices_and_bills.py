@@ -384,7 +384,8 @@ def test_undoing_keeps_one_that_is_in_the_books_and_names_it(world):
 def test_a_voucher_is_an_entry_or_a_document_and_never_both(world):
     _import(world, SALE, types=("journals",))
     _job, _a, report = _import(world, SALE)
-    assert report["failed"] == 1 and "as an entry that goes on no return" in report["message"] and world.rows("client_sales_invoices") == []
+    assert report["failed"] == 1 and "as an entry that goes on no return" in report["message"]
+    assert [i["is_opening"] for i in world.rows("client_sales_invoices")] == [True], "only the bill it leaves unpaid, which declares nothing"
     _import(world, PURCHASE)
     _job, _a, report = _import(world, PURCHASE, types=("journals",))
     assert report["failed"] == 1 and "It is in this client's books already, as a bill." in report["message"]

@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from domain.accounting import opening_documents as od
+from services import carried_over_voucher_service
 
 _logger = logging.getLogger("caflow.opening_documents")
 
@@ -81,7 +82,7 @@ def _documents(db, firm_id: str, client_id: str, kind: str) -> list[dict]:
             else _bills(db, firm_id, client_id))
 
 
-def _parties(db, firm_id: str, client_id: str, kind: str) -> list[dict]:
+def parties_of_kind(db, firm_id: str, client_id: str, kind: str) -> list[dict]:
     return (_customers(db, firm_id, client_id) if kind == od.RECEIVABLE
             else _vendors(db, firm_id, client_id))
 
@@ -113,24 +114,33 @@ def listing(db, firm_id: str, client_id: str, kind: str) -> dict:
         raise HTTPException(status_code=422,
                             detail=f"{kind!r} is not an opening document kind.")
     docs = _documents(db, firm_id, client_id, kind)
-    parties = _parties(db, firm_id, client_id, kind)
+    parties = parties_of_kind(db, firm_id, client_id, kind)
     names = {p["id"]: p.get("name") for p in parties if p.get("id")}
-    recs = od.reconcile(parties, docs, kind=kind)
+    moved = carried_over_voucher_service.moved_by_party(db, firm_id, client_id, kind)
+    recs = od.reconcile(parties, docs, kind=kind, moved=moved)
     rows = [_as_listing(d, kind) for d in docs]
     for r in rows:
         r["party_name"] = names.get(r["party_id"])
     rows.sort(key=lambda r: (r.get("document_date") or "", r.get("document_no") or ""))
+    carried = sum(od.carried_amount(d) for d in docs)
+    opening = sum(int(p.get("opening_balance_paise") or 0) for p in parties)
     return {
         "kind": kind,
         "documents": rows,
         "documents_paise": sum(r["outstanding_paise"] for r in rows),
-        "opening_balance_paise": sum(int(p.get("opening_balance_paise") or 0)
-                                     for p in parties),
+        # What the documents say of the balance, paid since or not: what the figure below has to be compared with.
+        "documents_carried_paise": carried,
+        "opening_balance_paise": opening,
+        # What the old books' own vouchers added after the opening day, and the last day they run to (POST-A-946).
+        "moved_paise": sum(moved.values()),
+        "not_broken_up_paise": opening + sum(moved.values()) - carried,
+        "old_books_until": (carried_over_voucher_service.span(db, firm_id, client_id) or (None, None))[1] if moved else None,
         "reconciliation": [
             {
                 "party_id": r.party_id,
                 "party_name": r.party_name or names.get(r.party_id),
                 "opening_balance_paise": r.opening_balance_paise,
+                "moved_paise": r.moved_paise,
                 "documents_paise": r.documents_paise,
                 "document_count": r.document_count,
                 "difference_paise": r.difference_paise,
@@ -203,16 +213,17 @@ def remove(db, firm_id: str, client_id: str, *, kind: str,
                             detail=f"{kind!r} is not an opening document kind.")
     if kind == od.RECEIVABLE:
         rows = (db.table("client_sales_invoices").select(
-            "id, is_opening, paid_paise, total_paise, invoice_no, deleted_at")
+            "id, is_opening, paid_paise, total_paise, invoice_no, deleted_at, opening_day_paise")
             .eq("id", document_id).eq("firm_id", firm_id)
             .eq("client_id", client_id).limit(1).execute().data) or []
     else:
         rows = (db.table("purchase_bills").select(
-            "id, is_opening, paid_paise, total_paise, bill_no, deleted_at")
+            "id, is_opening, paid_paise, total_paise, bill_no, deleted_at, opening_day_paise")
             .eq("id", document_id).eq("firm_id", firm_id)
             .eq("client_id", client_id).limit(1).execute().data) or []
     row = rows[0] if rows else None
-    if not row or row.get("deleted_at") or not row.get("is_opening"):
+    # One the old books paid in full since is off the books already and is remembered; taking it away forgets it (POST-A-946).
+    if not row or (row.get("deleted_at") and row.get("opening_day_paise") is None) or not row.get("is_opening"):
         raise HTTPException(status_code=404, detail="Opening document not found.")
     if int(row.get("paid_paise") or 0) > 0:
         raise HTTPException(
@@ -226,10 +237,10 @@ def remove(db, firm_id: str, client_id: str, *, kind: str,
     # `stamp` would make both writes invisible to it.
     now = datetime.now(timezone.utc).isoformat()
     if kind == od.RECEIVABLE:
-        (privileged_for(db).table("client_sales_invoices").update({"deleted_at": now})
+        (privileged_for(db).table("client_sales_invoices").update({"deleted_at": now, "opening_day_paise": None})
          .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
     else:
-        (privileged_for(db).table("purchase_bills").update({"deleted_at": now})
+        (privileged_for(db).table("purchase_bills").update({"deleted_at": now, "opening_day_paise": None})
          .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
     return {"id": document_id, "deleted": True}
 
@@ -297,6 +308,33 @@ def _existing_for_import(db, firm_id: str, client_id: str, kind: str,
     return out
 
 
+def live_numbers(db, firm_id: str, client_id: str, kind: str, party_ids: list[str], numbers: list[str]) -> set[tuple]:
+    """Which of these numbers a live document of the client carries already, each as `imp.number_key` writes it."""
+    from domain.accounting import opening_document_import as imp
+    return {imp.number_key(kind, d.get(od.PARTY_COLUMN[kind]), d.get(od.NUMBER_COLUMN[kind]) or "")
+            for d in _existing_for_import(db, firm_id, client_id, kind, numbers, party_ids)}
+
+
+def give_way(db, firm_id: str, client_id: str, invoice_no: str) -> Optional[str]:
+    """Let an invoice made here have the number an unpaid one of the old books carries: that one takes its customer's name beside it, and the new number is
+    answered. None where no carried-over invoice holds it.
+
+    A client that numbers from 1 each year has a "7" still unpaid from last year and a "7" of this one, and it is this year's that goes on a return under its
+    number (POST-A-946)."""
+    from domain.tally.open_bills import apart
+    held = (db.table("client_sales_invoices").select("id, customer_id, notes, customers(name)").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("invoice_no", invoice_no).eq("is_opening", True).is_("deleted_at", "null").limit(1).execute().data) or []
+    if not held:
+        return None
+    number = apart(invoice_no, (held[0].get("customers") or {}).get("name") or "old books")
+    if live_numbers(db, firm_id, client_id, od.RECEIVABLE, [], [number]):
+        return None
+    note = f"The number in the old books is {invoice_no}, which an invoice made here carries."
+    (privileged_for(db).table("client_sales_invoices").update({"invoice_no": number, "notes": f"{held[0]['notes']} {note}" if held[0].get("notes") else note})
+     .eq("id", held[0]["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute())
+    return number
+
+
 def _write_receivables(db, firm_id: str, client_id: str, verdicts: list,
                        actor_id: Optional[str]) -> list[dict]:
     """INSERT opening invoices in ONE statement, so the batch is atomic.
@@ -324,6 +362,7 @@ def _write_receivables(db, firm_id: str, client_id: str, verdicts: list,
             "total_paise": v.outstanding_paise,
             "status": od.OPEN_STATUS[od.RECEIVABLE],
             "is_opening": True,
+            "opening_day_paise": v.opening_day_paise,
             "notes": v.notes,
             "is_interstate": False,
             "created_by": actor_id,
@@ -353,6 +392,7 @@ def _write_payables(db, firm_id: str, client_id: str, verdicts: list) -> list[di
             "total_paise": v.outstanding_paise,
             "status": od.OPEN_STATUS[od.PAYABLE],
             "is_opening": True,
+            "opening_day_paise": v.opening_day_paise,
             "tds_paise": 0,
             "tds_rate_bps": 0,
             "net_payable_paise": v.outstanding_paise,
@@ -364,6 +404,38 @@ def _write(db, firm_id, client_id, kind, verdicts, actor_id):
     if kind == od.RECEIVABLE:
         return _write_receivables(db, firm_id, client_id, verdicts, actor_id)
     return _write_payables(db, firm_id, client_id, verdicts)
+
+
+def write_verdicts(db, firm_id: str, client_id: str, kind: str, new: list,
+                   actor_id: Optional[str]) -> tuple[dict[int, str], dict[int, str]]:
+    """Write what was judged new, a chunk a statement: ({row: its id}, {row: why it was refused})."""
+    written_ids: dict[int, str] = {}
+    failed: dict[int, str] = {}
+    from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, document_failure_detail
+    for i in range(0, len(new), _INSERT_CHUNK):
+        chunk = new[i:i + _INSERT_CHUNK]
+        try:
+            got = _write(db, firm_id, client_id, kind, chunk, actor_id)
+            # POST-A-573: an answer shorter than the chunk says nothing about the rest. They are neither recorded-with-no-id
+            # nor sent again one at a time (which could record them twice): each is reported as not confirmed.
+            pairs, unanswered = confirmed_pairs(chunk, got)
+            for v, row in pairs:
+                written_ids[v.row] = str(row.get("id") or "")
+            for v in unanswered:
+                failed[v.row] = ROW_NOT_CONFIRMED
+            continue
+        except Exception as chunk_error:                    # noqa: BLE001
+            _logger.warning("opening-document chunk of %d refused (%s); "
+                            "retrying one at a time", len(chunk),
+                            type(chunk_error).__name__)
+        for v in chunk:
+            try:
+                got = _write(db, firm_id, client_id, kind, [v], actor_id)
+                written_ids[v.row] = str((got[0] if got else {}).get("id") or "")
+            except Exception as one_error:                  # noqa: BLE001
+                failed[v.row] = document_failure_detail(
+                    one_error, action="record this opening document")
+    return written_ids, failed
 
 
 def bulk_create(db, firm_id: str, client_id: str, *, kind: str, rows: list,
@@ -406,30 +478,7 @@ def bulk_create(db, firm_id: str, client_id: str, *, kind: str, rows: list,
     written_ids: dict[int, str] = {}
     failed: dict[int, str] = {}
     if new and not dry_run:
-        from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, document_failure_detail
-        for i in range(0, len(new), _INSERT_CHUNK):
-            chunk = new[i:i + _INSERT_CHUNK]
-            try:
-                got = _write(db, firm_id, client_id, kind, chunk, actor_id)
-                # POST-A-573: an answer shorter than the chunk says nothing about the rest. They are neither recorded-with-no-id
-                # nor sent again one at a time (which could record them twice): each is reported as not confirmed.
-                pairs, unanswered = confirmed_pairs(chunk, got)
-                for v, row in pairs:
-                    written_ids[v.row] = str(row.get("id") or "")
-                for v in unanswered:
-                    failed[v.row] = ROW_NOT_CONFIRMED
-                continue
-            except Exception as chunk_error:                    # noqa: BLE001
-                _logger.warning("opening-document chunk of %d refused (%s); "
-                                "retrying one at a time", len(chunk),
-                                type(chunk_error).__name__)
-            for v in chunk:
-                try:
-                    got = _write(db, firm_id, client_id, kind, [v], actor_id)
-                    written_ids[v.row] = str((got[0] if got else {}).get("id") or "")
-                except Exception as one_error:                  # noqa: BLE001
-                    failed[v.row] = document_failure_detail(
-                        one_error, action="record this opening document")
+        written_ids, failed = write_verdicts(db, firm_id, client_id, kind, new, actor_id)
 
     results = []
     for v in verdicts:
@@ -453,14 +502,15 @@ def bulk_create(db, firm_id: str, client_id: str, *, kind: str, rows: list,
 
     # The reconciliation the CA is going to read — after the write, or, for a
     # dry run, as it WOULD stand. Both go through `od.reconcile`, the one rule.
+    moved = carried_over_voucher_service.moved_by_party(db, firm_id, client_id, kind)
     if dry_run:
         docs = _documents(db, firm_id, client_id, kind)
         docs = docs + [{od.PARTY_COLUMN[kind]: v.party_id,
                         "outstanding_paise": v.outstanding_paise}
                        for v in new]
-        recs = od.reconcile(parties, docs, kind=kind)
+        recs = od.reconcile(parties, docs, kind=kind, moved=moved)
     else:
-        recs = od.reconcile(parties, _documents(db, firm_id, client_id, kind), kind=kind)
+        recs = od.reconcile(parties, _documents(db, firm_id, client_id, kind), kind=kind, moved=moved)
     names = {p["id"]: p.get("name") for p in parties if p.get("id")}
 
     return {
@@ -479,6 +529,7 @@ def bulk_create(db, firm_id: str, client_id: str, *, kind: str, rows: list,
                 "party_id": r.party_id,
                 "party_name": r.party_name or names.get(r.party_id),
                 "opening_balance_paise": r.opening_balance_paise,
+                "moved_paise": r.moved_paise,
                 "documents_paise": r.documents_paise,
                 "document_count": r.document_count,
                 "difference_paise": r.difference_paise,

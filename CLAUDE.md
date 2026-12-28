@@ -344,7 +344,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (11 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (13 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
@@ -358,8 +358,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A VOUCHER OF THE OLD BOOKS IS POSTED AS IT STOOD THERE, NAMES WHO IT MOVED, AND DECLARES NOTHING HERE
 - THIS YEAR'S TALLY SALES AND PURCHASES COME IN AS DRAFT INVOICES AND BILLS WITH THE TAX THEY WERE ISSUED WITH
 - A REPORT THAT READS DOCUMENTS SAYS WHAT THE CLIENT'S OLD BOOKS HOLD FOR THE SAME TIME
+- AFTER THE OLD VOUCHERS THE UNPAID BILLS ARE THE ONES THEY LEAVE UNPAID, WORKED FROM THE OPENING DAY EVERY TIME
 
-### `docs/design-record/payroll.md` (30 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (31 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS

@@ -633,6 +633,11 @@ def _in_turns(waiting: list[dict]) -> Iterator[list[dict]]:
             yield rows[at:at + size]
 
 
+def _when_all_is_in(sb: Any, client_id: str | None, year: str | None, waiting: list[dict], openings: "ImportOpenings | None") -> list[str]:
+    """The last call of a run, with no items: what is worked out once everything of the file is in the books (POST-A-946)."""
+    return openings(sb, client_id, year, [])[1] if waiting and openings is not None else []
+
+
 def _mock_import(job_id: str, is_dry_run: bool) -> dict:
     job = _MOCK_JOBS.get(job_id, {})
     items = _MOCK_ITEMS.get(job_id, [])
@@ -821,6 +826,7 @@ def execute_import(
         first_failure = first_failure or (went_wrong[0] if went_wrong else None)
         _heartbeat(sb, firm_id, job_id, imported, failed)
 
+    said.extend(_when_all_is_in(sb, job_client_id, job_res[0].get("target_financial_year"), waiting, openings))
     message = _run_sentence(failed_now, first_failure, failed - failed_now, not_written, said)
 
     if is_dry_run:
