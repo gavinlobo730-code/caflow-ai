@@ -390,7 +390,8 @@ def test_the_defects_observed_while_writing_the_record_are_still_there():
 def test_nothing_reads_the_clients_external_view():
     """EXPIRES. §3 G2 says the view was meant to be the single source and nothing reads it."""
     quoted = re.compile(r"""["']clients_external["']""")
-    readers = [rel for rel, text in _production().items() if quoted.search(text)]
+    # `person_record` names it in a list of what a search for a person does not read (POST-A-954).
+    readers = [rel for rel, text in _production().items() if quoted.search(text) and rel != "domain/dpdp/person_record.py"]
     web = REPO / "apps" / "web"
     for folder in ("app", "components", "lib"):
         readers += [str(p.relative_to(REPO)) for p in (web / folder).rglob("*.ts*") if quoted.search(p.read_text(errors="ignore"))]

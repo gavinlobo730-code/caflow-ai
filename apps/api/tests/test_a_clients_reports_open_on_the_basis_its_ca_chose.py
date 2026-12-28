@@ -95,4 +95,4 @@ def test_no_statutory_working_reads_the_default():
     """It is what a report shows first. A return, an ageing or a year end that followed it would change a figure when a CA changed a view."""
     readers = sorted(str(f.relative_to(API)) for d in ("services", "routers", "domain", "jobs", "repositories") for f in (API / d).rglob("*.py")
                      if "report_basis" in f.read_text())
-    assert readers == ["routers/accounting.py", "services/report_basis_service.py"]
+    assert readers == ["domain/dpdp/person_record.py", "routers/accounting.py", "services/report_basis_service.py"]

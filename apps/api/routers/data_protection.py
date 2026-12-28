@@ -39,7 +39,7 @@ from core.permissions import rbac
 from domain.dpdp import retention
 from domain.dpdp import rights_notice
 from models.common import api_response
-from services import data_rights_service
+from services import data_rights_service, person_answer_service
 from services.audit_service import log_event
 
 router = APIRouter(prefix="/api/data-protection", tags=["data_protection"])
@@ -177,7 +177,7 @@ def _one(table: str, firm_id: str, row_id: str) -> Optional[dict]:
         return next((dict(r) for r in _MOCK[table] if r["id"] == row_id and r["firm_id"] == firm_id), None)
     if table == "data_principal_requests":
         rows = (db.table("data_principal_requests")
-                .select("id, client_id, kind, received_on, respond_by, status, outcome, closed_on")
+                .select("id, client_id, kind, requester_name, requester_contact, received_on, respond_by, status, outcome, closed_on")
                 .eq("firm_id", firm_id).eq("id", row_id).limit(1).execute().data) or []
     else:
         rows = (db.table("personal_data_breaches")
@@ -261,6 +261,61 @@ def record_request(body: RequestIn, current_user: dict = Depends(rbac("firm", "a
     made = _insert("data_principal_requests", row)
     _audit(current_user, "data_principal_request", row["id"], "create", {"kind": row["kind"], "client_id": row["client_id"]})
     return api_response(True, {**made, "respond_by_note": note})
+
+
+# ── the answer to "what do you hold about me?" (DPDP Act, section 11(1); POST-A-954) ──────────────────────────────────────
+class PersonIn(BaseModel):
+    kind: str = Field(min_length=1, max_length=40)
+    id: str = Field(min_length=1, max_length=60)
+
+
+class SharedWithIn(BaseModel):
+    who: str = Field(min_length=2, max_length=200)
+    what: str = Field(min_length=2, max_length=500)
+
+
+class AnswerIn(BaseModel):
+    """The records the firm says are the person."""
+    people: list[PersonIn] = Field(min_length=1, max_length=50)
+
+
+class AnswerLetterIn(AnswerIn):
+    """And who the firm says each was shared with: the lines it ticked, and any it added in its own words."""
+    ticked: list[str] = Field(default_factory=list, max_length=200)
+    others: list[SharedWithIn] = Field(default_factory=list, max_length=30)
+
+
+def _the_request(current_user: dict, request_id: str) -> dict:
+    row = _one("data_principal_requests", current_user["firm_id"], request_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=NOT_FOUND_REQUEST)
+    return row
+
+
+@router.get("/requests/{request_id}/people")
+def find_people(request_id: str, name: str = Query("", max_length=200), email: str = Query("", max_length=200), phone: str = Query("", max_length=40), pan: str = Query("", max_length=20),
+                current_user: dict = Depends(rbac("firm", "admin"))):
+    """The records that may be the person who asked, across every kind the caller may see. Which of them are is the firm's answer."""
+    _the_request(current_user, request_id)
+    return api_response(True, person_answer_service.people(current_user, {"name": name, "email": email, "phone": phone, "pan": pan},
+                                                           route="/api/data-protection/requests/{request_id}/people"))
+
+
+@router.post("/requests/{request_id}/answer")
+def prepare_answer(request_id: str, body: AnswerIn, current_user: dict = Depends(rbac("firm", "admin"))):
+    """What is held about the person in the records ticked, what is done with it, and who it may have been shared with, for the firm to confirm. Nothing is sent or stored."""
+    row = _the_request(current_user, request_id)
+    return api_response(True, person_answer_service.build(current_user, row, [p.model_dump() for p in body.people], route="/api/data-protection/requests/{request_id}/answer"))
+
+
+@router.post("/requests/{request_id}/answer.pdf")
+def answer_letter(request_id: str, body: AnswerLetterIn, current_user: dict = Depends(rbac("firm", "admin"))):
+    """The answer as a letter for the firm to read and send. The request stays open until the firm records what it answered."""
+    row = _the_request(current_user, request_id)
+    pdf, filename = person_answer_service.letter(current_user, row, [p.model_dump() for p in body.people], body.ticked, [o.model_dump() for o in body.others],
+                                                 route="/api/data-protection/requests/{request_id}/answer.pdf")
+    _audit(current_user, "data_principal_request", request_id, "answer_prepared", {"records": [p.model_dump() for p in body.people]})
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 # ── what the firm publishes (DPDP Rules 2025, rules 9 and 14) ─────────────────────────────────────────────────────────────

@@ -60,6 +60,9 @@ BANKING_MODULE = {
 SERVICE_CLIENT = {
     "jobs/bank_trusted_rules_job.py",        # the nightly sweep, a job of the firm and not of a person
     "services/bank_draft_staleness.py",      # marks a client's open lines for re-proposal, on the privileged client, after the route's checks
+    "services/person_answer_service.py",     # how many bank lines are held for a client who is a person and asks (POST-A-954): a count, on the privileged
+                                             # client, on the firm-admin's data-rights screen; no line is shown
+    "domain/dpdp/person_record.py",          # the list that service counts by: it names the table and reads nothing
     "services/export_sections.py",           # the Partner's books export (POST-A-205): `privileged_for(db)`, after firm:admin, the Partner role,
                                              # the client scope and two-factor; a Partner blocked from banking still owns the firm's data and may take it
     "services/first_run_service.py",         # the first-day checklist, `service_db` after the access check
