@@ -23,6 +23,7 @@ import logging
 from typing import Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from services.statement_currency import with_minor_units
 
 _logger = logging.getLogger("caflow.fx_reporting")
 
@@ -300,22 +301,7 @@ class FXReportingService:
                 "net_paise": sum(s["net_paise"] for s in by_ccy.values())}
 
     # ── Minor units ─────────────────────────────────────────────────────────────
-    @staticmethod
-    def _with_minor_units(db, rows: list[dict]) -> list[dict]:
-        """Each row carries the master's minor-unit exponent for its currency (JPY 0, INR 2, KWD 3).
-
-        A foreign amount is integer minor units, and how many of them make one major unit is a fact about the CURRENCY,
-        held in `currencies.minor_unit`. The browser used to divide every foreign amount by 100, so a yen figure read a
-        hundredth of itself and a dinar was cut to two places (POST-A-129). One read of the master, not one per row; a
-        code the master does not hold gets `None`, which the screen shows as unknown and never as a guess."""
-        if not rows:
-            return rows
-        from domain.currency.currency_service import list_currencies
-        units = {c["code"]: c.get("minor_unit") for c in list_currencies(db, active_only=False)}
-        for r in rows:
-            u = units.get(r.get("currency"))
-            r["minor_unit"] = int(u) if u is not None else None
-        return rows
+    _with_minor_units = staticmethod(with_minor_units)
 
     # ── 3. Currency exposure ───────────────────────────────────────────────────
     def currency_exposure(self, db, firm_id, client_id, as_of=None) -> dict:

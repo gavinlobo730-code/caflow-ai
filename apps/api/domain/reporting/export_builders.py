@@ -39,6 +39,7 @@ from domain.accounting.voucher_numbers import cited_as
 from domain.day_text import day_text
 from domain.income_tax.act_2025 import return_year
 from domain.money_sentence import rupee_text
+from domain.money_text import minor_units_text
 from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.export_document import (
     BALANCE, DATE, EMPHASIS, INT, MONEY, SECTION, TEXT,
@@ -543,6 +544,19 @@ def _sorted_by_age(docs: Iterable[dict], number_key: str) -> list[dict]:
                                        str(d.get(number_key) or "")))
 
 
+def _advances_by_currency(lines: Iterable[dict]) -> Table:
+    """What is left of the advances in each currency, in that currency's own money beside the rupees it is carried at (POST-B-192)."""
+    def own(line: dict) -> str:
+        left, unit = line.get("unapplied_foreign_minor"), line.get("minor_unit")
+        return "" if line["currency"] == "INR" else minor_units_text(left, unit) if left is not None and unit is not None else "Not on record"
+    return Table(
+        heading="Unapplied, by currency",
+        columns=(Column("currency", "Currency", TEXT, 1.0), Column("documents", "Documents", INT, 0.8), Column("own", "In its own money", TEXT, 1.6),
+                 Column("amount", "Carried at", MONEY, 1.4)),
+        rows=tuple(Row((ln["currency"], int(ln["documents"]), own(ln), int(ln["unapplied_base_paise"]))) for ln in lines))
+
+
+
 def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
     """Open invoices (or bills) by age, with the advances kept apart.
 
@@ -631,6 +645,8 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
             ),
             rows=tuple(adv_rows),
         ))
+        if ageing.get("advances_by_currency"):
+            tables.append(_advances_by_currency(ageing["advances_by_currency"]))
         notes.append(
             "Advances are money that no document has absorbed. They are shown "
             "apart and never enter the buckets, because an advance is not an "

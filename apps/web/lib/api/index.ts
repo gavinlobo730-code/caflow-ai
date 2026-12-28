@@ -3273,10 +3273,16 @@ export type AgeingAdvance = {
   unapplied_paise: number;
   days_old: number;
   aging_bucket: string;
-  /** Present only on a non-INR document. There is no stored
-   *  transaction-currency counterpart to the base figure, so this is a label
-   *  and the amount above stays the authoritative one. */
+  /** Present only on a non-INR document: its currency, and what is left of it in that currency's smallest unit (POST-B-192). `null` where the
+   *  document records no amount in it. The rupee figure above is what ties to the ledger. */
   txn_currency?: string;
+  unapplied_foreign_minor?: number | null;
+  minor_unit?: number | null;
+};
+
+/** What is left of the advances in one currency. `unapplied_foreign_minor` is absent on the rupee line and `null` where one of them records no amount. */
+export type AdvanceCurrencyLine = {
+  currency: string; documents: number; unapplied_base_paise: number; unapplied_foreign_minor?: number | null; minor_unit?: number | null;
 };
 
 /** The per-document ageing payload. `K` names which key carries the rows. */
@@ -3296,6 +3302,8 @@ export type AgeingDetail<K extends "invoices" | "bills"> = {
   /** A stored unapplied balance that disagrees with the document's own
    *  allocation rows, stated rather than absorbed. */
   advance_gaps: string[];
+  /** Only where an advance is in a foreign currency. */
+  advances_by_currency?: AdvanceCurrencyLine[];
   /** One line per customer (receivables) or supplier (payables), the same buckets added up on the server (POST-A-707). */
   by_customer?: AgeingParty[];
   by_vendor?: AgeingParty[];

@@ -128,10 +128,37 @@ def test_age_buckets_run_from_the_document_date():
 
 
 def test_a_foreign_advance_carries_its_label_and_its_base_amount():
-    pos = unapplied_advances([_adv(currency="usd")], today=date(2025, 6, 15))
-    assert pos.advances[0]["txn_currency"] == "USD"
-    # No invented foreign minor — there is no stored counterpart to divide back.
-    assert "unapplied_foreign_minor" not in pos.advances[0]
+    pos = unapplied_advances([_adv(currency="usd", left_minor=1_200)], today=date(2025, 6, 15))
+    assert pos.advances[0]["txn_currency"] == "USD" and pos.advances[0]["unapplied_paise"] == 1_00_000
+    assert pos.advances[0]["unapplied_foreign_minor"] == 1_200
+    assert pos.gaps == []
+
+
+def test_a_foreign_advance_with_no_amount_on_record_says_so_and_is_never_divided_back():
+    pos = unapplied_advances([_adv(currency="USD"), _adv(document_id="P2", currency="USD", left_minor=500)], today=date(2025, 6, 15), document_label="payment")
+    assert [a["unapplied_foreign_minor"] for a in pos.advances] == [None, 500]
+    assert len(pos.gaps) == 1 and "the amount in that currency is not on record" in pos.gaps[0]
+    # A total that leaves one out would read as the whole.
+    assert pos.by_currency == [{"currency": "USD", "documents": 2, "unapplied_base_paise": 2_00_000, "unapplied_foreign_minor": None}]
+
+
+def test_a_part_applied_foreign_payment_is_checked_in_its_own_money():
+    """The bill left the ledger at ITS rate (84) and the money moved at the payment's (80), so settlement less allocations is out by the exchange
+    difference on a payment that is perfectly right. The rupee check told the CA to reconcile it."""
+    right = _adv(currency="USD", settlement_paise=80_000_00, allocated_paise=50_400_00, unallocated_paise=32_000_00, left_minor=400_00)
+    pos = unapplied_advances([right], today=date(2025, 6, 15), document_label="payment")
+    assert pos.gaps == [] and pos.advances[0]["unapplied_foreign_minor"] == 400_00
+    used_up = unapplied_advances([_adv(currency="USD", allocated_paise=1, left_minor=0)], today=date(2025, 6, 15), document_label="payment")
+    assert "have used all of its USD" in used_up.gaps[0] and used_up.total_paise == 1_00_000
+
+
+def test_the_split_by_currency_is_only_for_a_client_with_a_foreign_advance():
+    assert unapplied_advances([_adv()], today=date(2025, 6, 15)).by_currency == []
+    pos = unapplied_advances([_adv(), _adv(document_id="P2", currency="JPY", left_minor=9_000), _adv(document_id="P3", currency="JPY", left_minor=1_000)],
+                             today=date(2025, 6, 15))
+    assert pos.by_currency == [{"currency": "INR", "documents": 1, "unapplied_base_paise": 1_00_000},
+                               {"currency": "JPY", "documents": 2, "unapplied_base_paise": 2_00_000, "unapplied_foreign_minor": 10_000}]
+    assert sum(line["unapplied_base_paise"] for line in pos.by_currency) == pos.total_paise
 
 
 def test_an_inr_advance_carries_no_currency_label():
@@ -308,6 +335,30 @@ def test_a_receipt_settlement_is_cash_plus_the_tax_withheld(monkeypatch):
     ag = customer_statement_service.ar_aging(db, FIRM, "CLI", as_of="2025-06-15")
     assert ag["total_advances_paise"] == 20_000
     assert ag["advance_gaps"] == []      # 90,000 + 10,000 − 80,000 == 20,000
+
+
+def test_the_ageing_serves_what_is_left_abroad_with_the_currencys_own_decimals(monkeypatch):
+    """USD 1,000 received at 80, USD 600 of it on an invoice booked at 84, and the live rows only: 400 dollars are left, carried at 32,000 rupees."""
+    db = _ar_db(monkeypatch)
+    db.seed("currencies", {"code": "USD", "symbol": "$", "display_name": "US dollar", "minor_unit": 2, "is_active": True})
+    db.seed("receipts", {"id": "R1", "firm_id": FIRM, "client_id": "CLI", "customer_id": "CUST1", "receipt_no": "RCPT-1", "receipt_date": "2025-06-05",
+                         "amount_paise": 80_000_00, "tds_paise": 0, "unallocated_paise": 32_000_00, "txn_currency": "USD", "txn_amount": 1_000_00,
+                         "is_reversed": False})
+    db.seed("receipt_allocations", {"receipt_id": "R1", "allocated_paise": 50_400_00, "allocated_txn": 600_00, "is_voided": False})
+    db.seed("receipt_allocations", {"receipt_id": "R1", "allocated_paise": 8_400_00, "allocated_txn": 100_00, "is_voided": True})
+    ag = customer_statement_service.ar_aging(db, FIRM, "CLI", as_of="2025-06-15")
+    assert ag["advance_gaps"] == []
+    assert ag["advances"][0]["unapplied_foreign_minor"] == 400_00 and ag["advances"][0]["minor_unit"] == 2
+    assert ag["advances_by_currency"] == [{"currency": "USD", "documents": 1, "unapplied_base_paise": 32_000_00, "unapplied_foreign_minor": 400_00, "minor_unit": 2}]
+
+
+def test_the_printed_ageing_carries_the_split():
+    from domain.reporting.export_builders import _advances_by_currency
+    table = _advances_by_currency([{"currency": "INR", "documents": 1, "unapplied_base_paise": 5_000_00, "minor_unit": 2},
+                                   {"currency": "JPY", "documents": 2, "unapplied_base_paise": 6_000_00, "unapplied_foreign_minor": 10_000, "minor_unit": 0},
+                                   {"currency": "XXX", "documents": 1, "unapplied_base_paise": 1_00, "unapplied_foreign_minor": 5, "minor_unit": None}])
+    assert [r.cells[2] for r in table.rows] == ["", "10,000", "Not on record"]
+    assert table.rows[1].cells[3] == 6_000_00
 
 
 # ── one bucket function ───────────────────────────────────────────────────────

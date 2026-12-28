@@ -27,7 +27,7 @@ from fastapi import HTTPException
 
 from services import foreign_advance_service
 from services.carried_over_voucher_service import statement_events
-from services.statement_currency import attach_currency_outstanding, summarize_by_currency
+from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
 from domain.reporting.party_advances import (
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
 )
@@ -348,9 +348,11 @@ class VendorStatementService:
                # (CLAUDE.md: zero business logic in the frontend).
                "net_payable_paise": total - advances.total_paise,
                "advance_gaps": advances.gaps}
-        # Advances are deliberately OUT of ccy_entries: the per-currency block
-        # reconciles to total_outstanding_paise, the DOCUMENT total, and there
-        # is no stored transaction-currency counterpart to unallocated_paise.
+        if advances.by_currency:
+            with_minor_units(db, out["advances"], "txn_currency")
+            out["advances_by_currency"] = with_minor_units(db, advances.by_currency)
+        # Advances are deliberately OUT of ccy_entries: that block reconciles to total_outstanding_paise, the DOCUMENT total.
+        # `advances_by_currency` is their own split (POST-B-192).
         base_cur, by_ccy = summarize_by_currency(ccy_entries)
         if by_ccy is not None:
             out["base_currency"] = base_cur
@@ -370,7 +372,7 @@ class VendorStatementService:
         """
         pays = fetch_all(lambda: db.table("purchase_payments")
                 .select("id, payment_no, payment_date, vendor_id, amount_paise, "
-                        "unallocated_paise, is_reversed, txn_currency")
+                        "unallocated_paise, is_reversed, txn_currency, txn_amount")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .gt("unallocated_paise", 0))
         # A reversed payment moved no money — same Python-side filter and same
@@ -385,18 +387,20 @@ class VendorStatementService:
         # than deleted (migration 226), so counting them would imply the
         # payment is still applied.
         allocated: dict[str, int] = {}
+        taken_abroad: dict[str, int] = {}
         seen_bridge: set[str] = set()
         ids = [p["id"] for p in pays if p.get("id")]
         for i in range(0, len(ids), 200):
             chunk = ids[i:i + 200]
             for a in fetch_all(lambda chunk=chunk: db.table("purchase_payment_allocations")
-                    .select("id, purchase_payment_id, allocated_paise, is_voided")
+                    .select("id, purchase_payment_id, allocated_paise, allocated_txn, is_voided")
                     .in_("purchase_payment_id", chunk)):
                 if a.get("is_voided"):
                     continue
                 pid = a.get("purchase_payment_id")
                 seen_bridge.add(pid)
                 allocated[pid] = allocated.get(pid, 0) + int(a.get("allocated_paise") or 0)
+                taken_abroad[pid] = taken_abroad.get(pid, 0) + int(a.get("allocated_txn") or 0)
 
         return unapplied_advances([
             AdvanceInput(
@@ -413,6 +417,8 @@ class VendorStatementService:
                 allocated_paise=(allocated.get(p.get("id"), 0)
                                  if p.get("id") in seen_bridge else None),
                 currency=(p.get("txn_currency") or "INR"),
+                # What `foreign_advance_service` offers for application: the payment in its own money less what its live rows took.
+                left_minor=(int(p["txn_amount"]) - taken_abroad.get(p.get("id"), 0) if p.get("txn_amount") else None),
             )
             for p in pays
         ], today=today, document_label="payment")

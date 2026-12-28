@@ -8,9 +8,9 @@ import {
 } from "lucide-react";
 import {
   api, type ApiResp, type AgeingSchedule, type AgeingTable, type AgeingDocument,
-  type AgeingAdvance, type AgeingClassifyBody, type AgeingParty,
+  type AdvanceCurrencyLine, type AgeingAdvance, type AgeingClassifyBody, type AgeingParty,
 } from "@/lib/api";
-import { formatPaise } from "@/lib/services/formatting";
+import { formatMoney, formatPaise } from "@/lib/services/formatting";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -262,6 +262,7 @@ export default function ClientAgeingSchedulePage() {
         total_outstanding_paise: ar.data.total_outstanding_paise ?? 0,
         net_paise: ar.data.net_receivable_paise ?? ar.data.total_outstanding_paise ?? 0,
         gaps: ar.data.advance_gaps ?? [],
+        byCurrency: ar.data.advances_by_currency ?? [],
       } : null);
       setApAdvances(ap.success ? {
         advances: ap.data.advances ?? [],
@@ -269,6 +270,7 @@ export default function ClientAgeingSchedulePage() {
         total_outstanding_paise: ap.data.total_outstanding_paise ?? 0,
         net_paise: ap.data.net_payable_paise ?? ap.data.total_outstanding_paise ?? 0,
         gaps: ap.data.advance_gaps ?? [],
+        byCurrency: ap.data.advances_by_currency ?? [],
       } : null);
       if (!ar.success) setDetailError(ar.error ?? "Could not load the open invoices");
       else if (!ap.success) setDetailError(ap.error ?? "Could not load the open bills");
@@ -672,7 +674,14 @@ type AdvanceSection = {
    *  server-side (CLAUDE.md: zero business logic in the frontend). */
   net_paise: number;
   gaps: string[];
+  /** What is left in each currency, only where an advance is in a foreign one. */
+  byCurrency: AdvanceCurrencyLine[];
 };
+
+/** An amount in its own currency, with that currency's own decimals, or a sentence where it is not on record. */
+function ownMoney(minor: number | null | undefined, currency: string, minorUnit: number | null | undefined): string {
+  return minor === null || minor === undefined ? `amount in ${currency} not on record` : formatMoney(minor, currency, minorUnit ?? null);
+}
 
 /**
  * MONEY THAT HAS MOVED WITH NO DOCUMENT TO SIT AGAINST (PUR-24).
@@ -752,6 +761,9 @@ function AdvancesPanel({ kind, section }: {
                   <td className="px-3 py-2 text-ps-label">{formatDate(a.document_date)}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-ps-ink">
                     {formatPaise(a.unapplied_paise)}
+                    {a.txn_currency && a.unapplied_foreign_minor !== undefined && (
+                      <p className="text-3xs text-ps-hint">{ownMoney(a.unapplied_foreign_minor, a.txn_currency, a.minor_unit)}</p>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums text-ps-label">{a.days_old}</td>
                   <td className="px-4 py-2 text-ps-hint">{a.aging_bucket}</td>
@@ -759,6 +771,21 @@ function AdvancesPanel({ kind, section }: {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {section.byCurrency.length > 0 && (
+        <div className="px-4 py-3 border-t border-ps-border space-y-1">
+          <p className="text-3xs font-semibold text-ps-label">Not set against anything yet, by currency</p>
+          {section.byCurrency.map((line) => (
+            <div key={line.currency} className="flex justify-between text-2xs text-ps-label">
+              <span>{line.currency} ({line.documents} {line.documents === 1 ? noun : `${noun}s`})</span>
+              <span className="tabular-nums">
+                {line.currency !== "INR" && <>{ownMoney(line.unapplied_foreign_minor, line.currency, line.minor_unit)}, carried at </>}
+                {formatPaise(line.unapplied_base_paise)}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
