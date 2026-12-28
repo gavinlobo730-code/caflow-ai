@@ -41,6 +41,7 @@ BOTH ENTRY POINTS, BECAUSE THE SPLIT IS THE DESIGN
 """
 from __future__ import annotations
 
+import datetime
 import os
 import shutil
 import subprocess
@@ -337,6 +338,41 @@ def test_the_closure_question_agrees_too_and_ignores_a_filed_return(
     assert from_sql == expected, f"the SQL closure function is wrong for: {name}"
     assert from_python == expected, f"the Python closure twin is wrong for: {name}"
     assert from_sql == from_python
+
+
+def _gstr3b_expected(expect, filings, date):
+    """What migration 973's question answers: the GSTR-1 set aside, a filing of anything else as before."""
+    if not (expect and "was filed on" in expect):
+        return expect
+    left = [f for f in filings if f[0] == CLIENT and f[1] != "GSTR-1" and f[4] and not f[5] and f[2] <= date <= f[3]]
+    if not left:
+        return None
+    first = min(left, key=lambda f: f[4])
+    day = datetime.date.fromisoformat(first[4]).strftime("%d %b %Y")
+    return f"{first[1]} covering this date was filed on {day}. Correct it with a reversal and an amendment in the next return."
+
+
+_BOTH_FILED = ("both returns are filed, the GSTR-1 first", [], [],
+               [(CLIENT, "GSTR-1", "2026-06-01", "2026-06-30", "2026-07-11", False), (CLIENT, "GSTR-3B", "2026-06-01", "2026-06-30", "2026-07-20", False)],
+               "2026-06-15", _FILED)
+
+
+@pytest.mark.parametrize("name,locked_fys,client_locks,filings,date,expect", [*SCENARIOS, _BOTH_FILED], ids=[s[0] for s in [*SCENARIOS, _BOTH_FILED]])
+def test_what_only_the_gstr_3b_carries_is_closed_by_everything_but_a_filed_gstr_1(dsn, name, locked_fys, client_locks, filings, date, expect):
+    """Migration 973 (POST-A-963): a purchase bill is not shut out by the return that reports sales. The SQL, the twin and the expected answer, over every scenario."""
+    _seed_sql(dsn, locked_fys, client_locks, filings)
+    src = _python_source(locked_fys, client_locks, filings)
+    expected = _gstr3b_expected(expect, filings, date)
+
+    from_sql = _scalar(dsn, f"SELECT public.period_lock_reason_gstr3b('{FIRM}'::uuid, '{CLIENT}'::uuid, '{date}'::date)")
+    from_python = period_lock_service.gstr3b_reason_from_tables(src, FIRM, CLIENT, date)
+    assert (from_sql, from_python) == (expected, expected), name
+
+
+def test_the_scenarios_tell_the_two_lock_questions_apart():
+    """Without a scenario the two answer differently, the test above would pass over one function under two names."""
+    apart = [s[0] for s in [*SCENARIOS, _BOTH_FILED] if _gstr3b_expected(s[5], s[3], s[4]) != s[5]]
+    assert len(apart) >= 3 and _BOTH_FILED[0] in apart
 
 
 def test_the_lock_is_the_closure_plus_the_filed_return_and_nothing_else(dsn):

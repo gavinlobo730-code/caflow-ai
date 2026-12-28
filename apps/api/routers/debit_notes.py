@@ -291,7 +291,7 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
         if not _USE_MOCK:
             from core.supabase_client import get_supabase
             period_lock_service.assert_open(
-                get_supabase(), firm_id or "", client_id, data["debit_note_date"])
+                get_supabase(), firm_id or "", client_id, data["debit_note_date"], only_in_gstr3b=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from
         # today (SALES-24). A March-dated document keyed in April used to be
         # numbered into next year's series and sat out of order in the year it
@@ -446,9 +446,9 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
                 # Both dates: moving a note OUT of a filed period changes that
                 # return's figures as much as moving one in.
                 period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", dn.get("client_id"), dn.get("debit_note_date"))
+                    get_supabase(), firm_id or "", dn.get("client_id"), dn.get("debit_note_date"), only_in_gstr3b=True)
                 period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", dn.get("client_id"), data["debit_note_date"])
+                    get_supabase(), firm_id or "", dn.get("client_id"), data["debit_note_date"], only_in_gstr3b=True)
 
         if lines_data is not None:
             is_interstate = data.get("is_interstate", dn.get("is_interstate", False))
@@ -598,7 +598,7 @@ def issue_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting",
             # and issued in September posts with its June date, and GSTR-3B for
             # June may have been filed in between.
             period_lock_service.assert_open(
-                db, firm_id or "", dn.get("client_id"), dn["debit_note_date"])
+                db, firm_id or "", dn.get("client_id"), dn["debit_note_date"], only_in_gstr3b=True)
 
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.

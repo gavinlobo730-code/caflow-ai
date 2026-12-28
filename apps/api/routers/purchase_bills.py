@@ -1141,6 +1141,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     # says where that credit actually goes: the CURRENT return, not the closed
     # one. The sales side has refused this on create since SALES-15; the
     # purchase side is the half that matters most, because a bill is a CLAIM.
+    # A filed GSTR-1 does not shut it out (POST-A-963): that return reports what
+    # was sold, and this month's bills are still being entered against GSTR-2B
+    # (made available on the 14th) until the GSTR-3B of the 20th.
     # Memoized on its OWN cache, not the FY one above: that key is the FIRM's
     # year, and a filed return is a fact about one client and one month, so a
     # year-keyed entry would report March's filed 3B over an open February.
@@ -1148,7 +1151,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         from core.supabase_client import get_supabase
         period_lock_service.assert_open(
             get_supabase(), firm_id or "", client_id, data["bill_date"],
-            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None)
+            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, only_in_gstr3b=True)
 
     if _USE_MOCK:
         bill_id = str(uuid.uuid4())
@@ -1927,9 +1930,9 @@ def update_purchase_bill(
         # Filed-return lock, same reasoning as the sales side. A purchase bill
         # inside a filed period carries ITC already claimed in that GSTR-3B.
         _client_id = resp.data[0].get("client_id")
-        period_lock_service.assert_open(db, firm_id, _client_id, existing_date)
+        period_lock_service.assert_open(db, firm_id, _client_id, existing_date, only_in_gstr3b=True)
         if data.get("bill_date"):
-            period_lock_service.assert_open(db, firm_id, _client_id, data["bill_date"])
+            period_lock_service.assert_open(db, firm_id, _client_id, data["bill_date"], only_in_gstr3b=True)
 
         # Keep due_date and credit_days in sync whichever one was edited
         # directly (credit_days -> due_date, or due_date -> credit_days), so
@@ -2141,7 +2144,7 @@ def receive_purchase_bill(
             # checking at the moment nothing was posted.
             period_lock_service.assert_open(
                 db, current_user.get("firm_id") or "", bill.get("client_id"),
-                bill["bill_date"])
+                bill["bill_date"], only_in_gstr3b=True)
 
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.

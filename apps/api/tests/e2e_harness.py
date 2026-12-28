@@ -835,6 +835,13 @@ class _Rpc:
             self.db, self.params.get("p_firm"), self.params.get("p_client"),
             self.params.get("p_date"))
 
+    def _fn_period_lock_reason_gstr3b(self):
+        """Migration 973's question, for a document only the GSTR-3B carries. Delegates to its twin for the same reason."""
+        from services.period_lock_service import gstr3b_reason_from_tables
+        return gstr3b_reason_from_tables(
+            self.db, self.params.get("p_firm"), self.params.get("p_client"),
+            self.params.get("p_date"))
+
     # journal_period_lock_reason is migration 267's delegate to the same
     # function, kept because edit_posted_journal calls it by that name.
     _fn_journal_period_lock_reason = _fn_period_lock_reason

@@ -42,6 +42,12 @@ TWO KINDS OF CLOSED, AND WHY THAT MATTERS HERE
     credit and debit notes, and a manual journal, which can move any account
     including the tax ledgers.
 
+    WHICH RETURN, SINCE MIGRATION 973 (POST-A-963). A GSTR-1 reports outward
+    supplies and nothing else, so a document only the GSTR-3B carries says so
+    (`only_in_gstr3b`) and is refused by a filed GSTR-3B alone. Until then a
+    filed GSTR-1 shut out the month's purchase bills from the 11th, while the
+    GSTR-3B that claims their credit was open to the 20th.
+
     It is deliberately NOT asked by the kernel, and the calendar is the reason.
     GSTR-1 for June is filed on 11 July and GSTR-3B on the 20th, while June's
     bank reconciliation happens after both — every month, for every client. A
@@ -59,6 +65,7 @@ FAIL CLOSED
 from __future__ import annotations
 
 import logging
+from functools import partial
 import re
 from typing import Optional
 
@@ -114,7 +121,7 @@ def closure_reason(db, firm_id: str, client_id: Optional[str],
 
 
 def lock_reason(db, firm_id: str, client_id: Optional[str],
-                date_str: Optional[str], cache: Optional[dict] = None) -> Optional[str]:
+                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False) -> Optional[str]:
     """The WHOLE rule — a closure, or a return covering the date has been filed.
     NULL when the date is open, else the sentence explaining why it is not.
 
@@ -141,9 +148,19 @@ def lock_reason(db, firm_id: str, client_id: Optional[str],
     most a handful of distinct answers. Pass None (the default) for the
     single-row behaviour — one call, one question, unchanged.
 
+    `only_in_gstr3b` is said by a document that no GSTR-1 reports (POST-A-963,
+    migration 973): a purchase bill, a bill of entry, a purchase return, an asset
+    bought or sold, a credit reversed. GSTR-1 is filed by the 11th, GSTR-2B
+    comes on the 14th and GSTR-3B is due on the 20th, so a filed GSTR-1 must
+    not shut out the purchases a CA enters while matching GSTR-2B. It is OFF
+    unless the caller says it, so a path nobody has judged keeps the wider lock.
+
     A lock cannot appear mid-request: nothing in an import files a return or
     finalises a year, so the batch legitimately sees one consistent answer.
     """
+    if only_in_gstr3b:
+        return _reason(db, "period_lock_reason_gstr3b", gstr3b_reason_from_tables,
+                       firm_id, client_id, date_str, cache)
     return _reason(db, "period_lock_reason", reason_from_tables,
                    firm_id, client_id, date_str, cache)
 
@@ -255,8 +272,12 @@ def _closure_from_tables(db, firm_id: str, client_id: Optional[str],
     return None
 
 
+#: The one filing that reports none of what `only_in_gstr3b` is said of (`gst_filing_record_service.FILING_TYPE_GSTR1`, a test holds the two equal).
+_GSTR1 = "GSTR-1"
+
+
 def reason_from_tables(db, firm_id: str, client_id: Optional[str],
-                       date_str: Optional[str]) -> Optional[str]:
+                       date_str: Optional[str], *, leaving_out: Optional[str] = None) -> Optional[str]:
     """The Python twin of public.period_lock_reason — the closures, then a
     return covering the date.
 
@@ -280,7 +301,7 @@ def reason_from_tables(db, firm_id: str, client_id: Optional[str],
                 .eq("client_id", client_id).execute().data) or []
         covering = [
             r for r in rows
-            if not r.get("deleted_at") and r.get("filed_date")
+            if not r.get("deleted_at") and r.get("filed_date") and r.get("filing_type") != (leaving_out or "")
             and str(r.get("period_start") or "9999")[:10] <= d.isoformat()
             <= str(r.get("period_end") or "0000")[:10]
         ]
@@ -293,6 +314,10 @@ def reason_from_tables(db, firm_id: str, client_id: Optional[str],
         _logger.warning("period lock could not be read from tables (%s)", e)
         return UNVERIFIABLE
     return None
+
+
+#: The Python twin of public.period_lock_reason_gstr3b (migration 973): the closures, then any filed return but the GSTR-1.
+gstr3b_reason_from_tables = partial(reason_from_tables, leaving_out=_GSTR1)
 
 
 def assert_not_closed(db, firm_id: str, client_id: Optional[str],
@@ -314,16 +339,17 @@ def assert_not_closed(db, firm_id: str, client_id: Optional[str],
 
 
 def assert_open(db, firm_id: str, client_id: Optional[str],
-                date_str: Optional[str], cache: Optional[dict] = None) -> None:
+                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False) -> None:
     """Raise 422 carrying the reason, or return quietly.
 
     422 rather than 403: the request is well-formed and the caller is allowed to
     make it — the period is what refuses. The message is written for the CA and
     is surfaced verbatim, since it names the action that would work.
 
-    `cache` is passed straight through to `lock_reason` — see its docstring for
-    what is and is not remembered.
+    `cache` and `only_in_gstr3b` are passed straight through to `lock_reason` —
+    see its docstring for what is and is not remembered, and for which documents
+    may say the second.
     """
-    reason = lock_reason(db, firm_id, client_id, date_str, cache)
+    reason = lock_reason(db, firm_id, client_id, date_str, cache, only_in_gstr3b=only_in_gstr3b)
     if reason:
         raise HTTPException(status_code=422, detail=reason)

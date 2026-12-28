@@ -275,7 +275,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
                 direction=p.direction, reverse_itc=p.line.reverse_itc,
                 gst_rate_bps=(rates.get(p.line.service_catalogue_id) or {}).get("gst_rate_bps"))
                for p in reversing):
-            period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"])
+            period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)
 
     from domain.inventory_service import apply_stock_adjustment, resolve_costing_policy
     # ONE read of the client's cost formula for the whole sheet — a

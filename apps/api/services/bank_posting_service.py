@@ -684,7 +684,9 @@ class BankPostingService:
         by_leg = carries_gst(splits)
         if gst_rate_bps or by_leg:
             try:
-                period_lock_service.assert_open(db, firm_id or "", client_id, entry_date)
+                # Money paid out claims a credit, which only the GSTR-3B carries. Money received with GST in it is an outward supply, which section 37 puts in
+                # the GSTR-1 as well, so a filed GSTR-1 closes the month to it (POST-A-963).
+                period_lock_service.assert_open(db, firm_id or "", client_id, entry_date, only_in_gstr3b=not _amount(txn)[1])
             except HTTPException as locked:
                 # The way out depends on WHICH lock refused. Only a filed return is got round by posting the line as an
                 # ordinary charge: a closed year stops that post too (the kernel asks the closures), and an unverifiable

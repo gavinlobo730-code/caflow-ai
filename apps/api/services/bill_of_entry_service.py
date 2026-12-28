@@ -309,7 +309,7 @@ def post(db, firm_id: str, be_id: str, *, client_id: str, actor_id: Optional[str
     from services.period_validation_service import period_validation_service
     from services import period_lock_service
     period_validation_service.validate_posting_date(firm_id, be_date)
-    period_lock_service.assert_open(db, firm_id, client_id, be_date)
+    period_lock_service.assert_open(db, firm_id, client_id, be_date, only_in_gstr3b=True)
 
     from services.phase2_journal_service import phase2_journal_service as pjs
 
