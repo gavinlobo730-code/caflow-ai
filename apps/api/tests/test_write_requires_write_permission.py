@@ -172,6 +172,10 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         # and closes a PF account; none of that is something a preview should do
         # as a side effect, so the handler reads and returns and writes nothing.
         "/api/payroll/employees/{employee_id}/settlement",
+        # Two more of the same shape (POST-B-166): what a payment after leaving comes to after tax, and the section 89 relief on a sum in lieu of salary. Each is
+        # worked out and shown. The payment is recorded on /after-leaving/record, which asks payroll:finalize.
+        "/api/payroll/employees/{employee_id}/after-leaving",
+        "/api/payroll/employees/{employee_id}/in-lieu-relief",
         # NOTE: .../settlement/record is NOT here — it writes, posts to the
         # ledger and closes an employment, and is guarded at payroll:finalize.
         # §89(1) relief is likewise computed and returned. Nothing is

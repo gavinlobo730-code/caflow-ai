@@ -77,10 +77,21 @@ from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
 from domain.tds.provisions import both, provision
 
 # The kinds a CA can record. Deliberately a closed set mirrored by migration
-# 861's CHECK — an open text field would make the statutory defaults below
+# 968's CHECK — an open text field would make the statutory defaults below
 # unanswerable and would put whatever somebody typed on a Form 16.
 KINDS = ("incentive", "bonus", "ex_gratia", "arrears",
-         "commission", "reimbursement", "overtime", "other")
+         "commission", "reimbursement", "overtime", "other",
+         "joining", "terms_changed", "keyman")
+
+#: The kinds that are PROFITS IN LIEU OF SALARY, section 17(3), and not salary under section 17(1): the clause, as a name in `provisions`
+#: (POST-B-166; the text is in `in_lieu.py`). The tax is the same; the year's salary statement carries them on a line of their own.
+IN_LIEU_CLAUSE = {"joining": "in_lieu_before_joining", "terms_changed": "in_lieu_terms_changed", "keyman": "in_lieu_keyman"}
+_IN_LIEU_SAYS = {
+    "joining": ("Paid or due before the day the person joined, so it is a profit in lieu of salary under {clause}. A bonus that falls due only after they "
+                "have joined is ordinary salary: record that one as Bonus."),
+    "terms_changed": "Compensation for a change in the terms of the employment is a profit in lieu of salary under {clause}.",
+    "keyman": "A sum received under a Keyman insurance policy, with any bonus on it, is a profit in lieu of salary under {clause}.",
+}
 
 # ESI Act §2(22): "any additional remuneration, if any, paid at intervals not
 # exceeding two months". The line is at two, inclusive.
@@ -143,7 +154,7 @@ _CODE_COUNTS_TOWARD_THE_HALF = (" Left out of wages, it still counts toward the 
 #: The kinds whose row, once left out of wages, is one of s.2(88)'s exclusions (a) to (i) and so counts toward the one-half
 #: (POST-A-524). Not `reimbursement` (the Ministry's FAQs: reimbursements are no part of it), not `ex_gratia` (left out only
 #: where it is paid on termination, exclusion (k), which the proviso does not reach) and not `arrears` (another month's pay).
-_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other"})
+_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other", "joining", "terms_changed", "keyman"})
 
 
 def _salary_words(month: Optional[str], name: str = "salary") -> str:
@@ -155,7 +166,22 @@ def _salary_words(month: Optional[str], name: str = "salary") -> str:
     return provision(name, event_date=date(int(found.group(1)), int(found.group(2)), 1))
 
 
+#: A month before the Code is before 1 April 2026 too, so only the 1961 Act can govern it, named or not.
+_A_MONTH_BEFORE_THE_CODE = "2025-10"
+
+
+def _in_lieu_words(k: str, month: Optional[str]) -> str:
+    """Why this kind is a profit in lieu of salary, naming the clause of the Act of the month it is paid in."""
+    return _IN_LIEU_SAYS[k].format(clause=_salary_words(month, IN_LIEU_CLAUSE[k]))
+
+
 def _code_defaults(k: str, month: Optional[str] = None) -> Defaults:
+    if k in IN_LIEU_CLAUSE:
+        return Defaults(
+            pf_wages=True, esi_wages=True, taxable=True,
+            reason="s.2(88) of the Code on Social Security counts \"all remuneration\" payable in respect of the employment unless one of its "
+                   "exclusions (a) to (k) names it, and none names this kind of payment. Untick PF and ESI wages if an exclusion applies: the payment "
+                   "then counts toward the one-half in s.2(88)'s first proviso for the month." + _CODE_SAME_FOR_ESI + " " + _in_lieu_words(k, month))
     if k == "reimbursement":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=False,
@@ -257,7 +283,7 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
 
     return Defaults(
         pf_wages=pf, esi_wages=esi, taxable=True,
-        reason=f"{pf_why} {esi_why} Salary under IT Act s.17(1)(iv).")
+        reason=f"{pf_why} {esi_why} " + (_in_lieu_words(k, _A_MONTH_BEFORE_THE_CODE) if k in IN_LIEU_CLAUSE else "Salary under IT Act s.17(1)(iv)."))
 
 
 @dataclass(frozen=True)
@@ -272,6 +298,8 @@ class Bundle:
     pf_wages_paise: int = 0
     esi_wages_paise: int = 0
     taxable_paise: int = 0
+    #: The part of `taxable_paise` that is a profit in lieu of salary (`IN_LIEU_CLAUSE`), for the year's salary statement.
+    in_lieu_paise: int = 0
     #: What s.2(88) leaves out of PF wages at (a) to (i), and so counts toward its one-half (POST-A-524). Two figures, because
     #: a row may be PF wages and not ESI wages; `wage_base` ignores both for a month before the Code.
     pf_excluded_paise: int = 0
@@ -295,7 +323,7 @@ def bundle(rows: Iterable[dict]) -> Bundle:
     Amounts are signed — a negative row recovers an earlier overpayment of the
     same kind, and it has to reduce the same bases it inflated.
     """
-    total = pf = esi = taxable = pf_out = esi_out = 0
+    total = pf = esi = taxable = pf_out = esi_out = in_lieu = 0
     lines = []
     for r in rows or ():
         amount = int(r.get("amount_paise") or 0)
@@ -308,6 +336,7 @@ def bundle(rows: Iterable[dict]) -> Bundle:
             esi += amount
         if r.get("taxable"):
             taxable += amount
+            in_lieu += amount if str(r.get("kind") or "").strip().lower() in IN_LIEU_CLAUSE else 0
         if str(r.get("kind") or "").strip().lower() in _COUNTS_TOWARD_THE_HALF:
             pf_out += 0 if r.get("pf_wages") else amount
             esi_out += 0 if r.get("esi_wages") else amount
@@ -317,7 +346,7 @@ def bundle(rows: Iterable[dict]) -> Bundle:
             "amount_paise": amount,
         })
     return Bundle(total_paise=total, pf_wages_paise=pf, esi_wages_paise=esi,
-                  taxable_paise=taxable, pf_excluded_paise=pf_out, esi_excluded_paise=esi_out,
+                  taxable_paise=taxable, in_lieu_paise=in_lieu, pf_excluded_paise=pf_out, esi_excluded_paise=esi_out,
                   lines=tuple(lines))
 
 

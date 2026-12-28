@@ -1599,7 +1599,7 @@ class Phase2JournalService:
                 entry_date=str(settlement.get("payment_date")
                                or settlement.get("leaving_date")),
                 reference_no=f"SETTLE-{settlement.get('id')}",
-                narration=f"Full and final settlement — {settlement.get('employee_name') or ''}".strip(" —"),
+                narration=f"{settlement.get('what') or 'Full and final settlement'} — {settlement.get('employee_name') or ''}".strip(" —"),
                 entry_type="Journal",
                 lines=lines,
                 source_type=JS.SETTLEMENT, source_id=settlement.get("id"),

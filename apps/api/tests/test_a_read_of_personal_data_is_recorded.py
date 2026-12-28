@@ -44,6 +44,7 @@ NOT_A_MEMBERS_READ = {
 PAYROLL_READS_WITH_NO_PERSON = {
     "employee_import_template": "a blank CSV template",
     "list_salary_structures": "salary structure templates, no employee",
+    "profits_in_lieu_kinds": "the kinds of sum paid in lieu of salary and their limits, no employee",
     "list_runs": "the runs of a client with their totals and headcount, no employee",
     "get_run_summaries": "totals per run",
     "payroll_department_cost": "cost per department, a total",

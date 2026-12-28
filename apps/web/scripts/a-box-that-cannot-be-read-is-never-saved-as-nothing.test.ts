@@ -36,6 +36,8 @@ const DEFAULT_IS_UNREACHABLE: Record<string, string> = {
     "the cess-per-unit box is a number box, and this line only draws the Amount cell",
   "components/payroll/ApplyStructureModal.tsx":
     "a gross that reads as nothing is 'missing' and holds both Preview and Apply (missingGross)",
+  "lib/payroll/inLieu.ts":
+    "it only builds what is sent; both forms that call it ask unreadableBoxesSentence(inLieuBoxes(lines)) first",
 };
 
 function sourceFiles(dir: string, found: string[] = []): string[] {

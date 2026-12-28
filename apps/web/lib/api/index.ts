@@ -2028,6 +2028,34 @@ export type SettlementInput = {
   leave_exemption_already_used_paise?: number | null;
   gratuity_amount_actually_paid_paise?: number | null;
   average_last_ten_months_paise?: number | null;
+  /** Compensation for the employment ending, retrenchment or voluntary-retirement money, a Keyman policy's sum (POST-B-166). */
+  in_lieu?: InLieuPayment[];
+};
+
+/** One payment in lieu of salary, with the facts its exemption turns on. A fact nobody stated is null, which is not a no. */
+export type InLieuPayment = {
+  kind: string; amount_paise: number; label: string; approved_scheme: boolean; section_25f_paise: number; vrs_conditions_met: boolean | null;
+};
+/** The kinds each door offers (`domain/payroll/in_lieu.py`), with what each is and where the Act says it. */
+export type InLieuKind = { key: string; label: string; hint: string; section: string };
+export type InLieuKinds = { at_leaving: InLieuKind[]; after_leaving: InLieuKind[]; voluntary_retirement_limit: string; retrenchment_limit: string };
+
+/** Money paid to somebody who has already left. `leaving_date` is asked only where no settlement of theirs is on record. */
+export type AfterLeavingInput = { client_id: string; paid_on: string; leaving_date?: string | null; payments: InLieuPayment[] };
+export type AfterLeavingResult = {
+  financial_year?: string | null; paid_on?: string; leaving_date?: string; components: SettlementComponent[];
+  gross_paise?: number; taxable_paise?: number; tds_paise?: number; net_paid_paise?: number; workings?: string[]; gaps?: string[]; problems?: string[];
+};
+
+/** Section 89 relief on gratuity, compensation or a commuted pension: Rule 21A(3) to (5), by averaging rates. */
+export type InLieuReliefInput = {
+  client_id: string; kind: string; receipt_fy: string; amount_in_income_paise: number; total_income_receipt_year_paise: number; use_new_regime: boolean;
+  service_years: number | null; unexpired_years: number | null; voluntary_retirement_exemption_claimed: boolean; form_10e_acknowledgement: string | null;
+  earlier: { fy: string; total_income_paise: number | null; use_new_regime: boolean | null }[];
+};
+export type InLieuReliefResult = {
+  available?: boolean; relief_paise?: number; blocked_reason?: string; receipt_year_rate_percent?: string; average_rate_percent?: string;
+  per_year: { fy: string; regime: string; income_with_its_part_paise: number; tax_paise: number; rate_percent: string }[]; gaps?: string[]; notes?: string[];
 };
 
 export type SettlementComponent = {
@@ -2061,6 +2089,8 @@ export type SettlementResult = {
   };
   gaps: string[];
   problems: string[];
+  /** How the exemption on retrenchment or voluntary-retirement money was worked. */
+  workings?: string[];
 };
 
 /** A full-and-final settlement AS IT WAS RECORDED (POST-A-096): `GET /api/payroll/settlements/{id}`. Nothing in it is recomputed.
@@ -2071,6 +2101,8 @@ export type RecordedSettlement = {
   employee: { id: string; name: string | null; employee_code: string | null; status: string | null } | null;
   financial_year: string | null;
   leaving_date: string | null;
+  /** Set where this is a payment made after they had left, and not the settlement itself. */
+  later_payment_on?: string | null;
   gross_paise: number | null;
   exempt_paise: number | null;
   taxable_paise: number | null;
@@ -8660,6 +8692,19 @@ export const api = {
                 error: string | null }>(
         `/api/payroll/employees/${employeeId}/settlement/record`,
         { method: "POST", body: JSON.stringify(body) }),
+
+    /** The payments in lieu of salary a settlement may hold, and what may be paid to somebody who has already left (POST-B-166). */
+    profitsInLieuKinds: () => request<{ success: boolean; data: InLieuKinds; error: string | null }>("/api/payroll/profits-in-lieu/kinds"),
+    previewPaidAfterLeaving: (employeeId: string, body: AfterLeavingInput) =>
+      request<{ success: boolean; data: AfterLeavingResult; error: string | null }>(
+        `/api/payroll/employees/${employeeId}/after-leaving`, { method: "POST", body: JSON.stringify(body), asked: "read" }),
+    /** Keeps it, deducts the tax and posts it. `payroll:finalize`, as a settlement is. */
+    recordPaidAfterLeaving: (employeeId: string, body: AfterLeavingInput) =>
+      request<{ success: boolean; data: AfterLeavingResult; error: string | null }>(
+        `/api/payroll/employees/${employeeId}/after-leaving/record`, { method: "POST", body: JSON.stringify(body) }),
+    inLieuRelief: (employeeId: string, body: InLieuReliefInput) =>
+      request<{ success: boolean; data: InLieuReliefResult; error: string | null }>(
+        `/api/payroll/employees/${employeeId}/in-lieu-relief`, { method: "POST", body: JSON.stringify(body), asked: "read" }),
 
     /** A settlement already recorded, as it was stored: what a ledger row's drill-through opens (POST-A-096). */
     getSettlement: (settlementId: string, clientId: string) =>

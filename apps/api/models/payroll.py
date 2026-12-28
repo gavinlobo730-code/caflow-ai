@@ -561,8 +561,8 @@ class EmployeeUpdateIn(BaseModel):
         if v is None:
             return v
         s = v.strip().lower()
-        if s not in ("active", "resigned", "terminated"):
-            raise ValueError("status must be one of: active, resigned, terminated.")
+        if s not in ("active", "resigned", "retired", "terminated", "deceased"):
+            raise ValueError("status must be one of: active, resigned, retired, terminated, deceased.")
         return s
 
     @field_validator("aadhaar_last4")

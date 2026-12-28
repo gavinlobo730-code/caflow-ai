@@ -121,7 +121,7 @@ def rates_exist_for(fy: str) -> bool:
     return fy in RATES_BY_FY or fy in earlier_year_rates.YEARS
 
 
-def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
+def tax_of_a_year(income_paise: int, fy: str, use_new_regime: bool) -> int:
     """Tax on a total income for one financial year, at THAT year's rates.
 
     Taxing an earlier year's slice at the current year's slabs would defeat the
@@ -139,14 +139,14 @@ def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
     )).total_tax_paise
 
 
-def _year_refusal(fy: str, income_paise: int, use_new_regime: bool) -> str | None:
+def year_refusal(fy: str, income_paise: int, use_new_regime: bool) -> str | None:
     """Why an earlier year's tax cannot be worked on this income, or None (always None for a year the return's registry holds)."""
     if fy in RATES_BY_FY or fy not in earlier_year_rates.YEARS:
         return None
     return earlier_year_rates.refusal(fy, income_paise, use_new_regime)
 
 
-def _without_the_form(relief_paise: int, receipt_fy: str) -> str:
+def without_the_form(relief_paise: int, receipt_fy: str) -> str:
     """Why a relief with no form recorded is not applied, in the words of the receipt year's own Act and Rules (module docstring)."""
     if vocabulary.act_for_fy(receipt_fy) == vocabulary.ACT_2025:
         return (f"Relief of {rupee_text(relief_paise)} is computed but NOT AVAILABLE: no Form No. 39 is recorded. To claim relief under "
@@ -187,15 +187,15 @@ def compute_relief(
         out.gaps.append(out.blocked_reason)
         return out
 
-    refused = _year_refusal(receipt_fy, total_income_receipt_year_paise, use_new_regime)
+    refused = year_refusal(receipt_fy, total_income_receipt_year_paise, use_new_regime)
     if refused:
         out.blocked_reason = refused
         out.gaps.append(refused)
         return out
 
     # ── A: the receipt year, with and without the arrears ────────────────────
-    with_arrears = _tax(total_income_receipt_year_paise, receipt_fy, use_new_regime)
-    without = _tax(max(0, total_income_receipt_year_paise - total_arrears),
+    with_arrears = tax_of_a_year(total_income_receipt_year_paise, receipt_fy, use_new_regime)
+    without = tax_of_a_year(max(0, total_income_receipt_year_paise - total_arrears),
                    receipt_fy, use_new_regime)
     out.tax_on_receipt_year_with_arrears_paise = with_arrears
     out.tax_on_receipt_year_without_arrears_paise = without
@@ -229,12 +229,12 @@ def compute_relief(
                 f"{slice_.fy}: the regime the employee was taxed under in that year was not stated, so its tax is worked under "
                 f"the {'new' if use_new_regime else 'old'} regime, the one given for {receipt_fy}. If the return of {slice_.fy} "
                 f"was on the other regime, state it for that year: the relief changes with it.")
-        refused = _year_refusal(slice_.fy, base + max(0, slice_.amount_paise), year_regime)
+        refused = year_refusal(slice_.fy, base + max(0, slice_.amount_paise), year_regime)
         if refused:
             out.gaps.append(refused)
             continue
-        before = _tax(base, slice_.fy, year_regime)
-        after = _tax(base + max(0, slice_.amount_paise), slice_.fy, year_regime)
+        before = tax_of_a_year(base, slice_.fy, year_regime)
+        after = tax_of_a_year(base + max(0, slice_.amount_paise), slice_.fy, year_regime)
         delta = max(0, after - before)
         b_total += delta
         out.per_year.append({
@@ -262,7 +262,7 @@ def compute_relief(
     # ── The form: §192(2A) with Rule 21AA; rule 73 of the 2026 Rules from tax year 2026-27 ──
     if not (form_10e_acknowledgement or "").strip():
         out.available = False
-        out.blocked_reason = _without_the_form(out.relief_paise, receipt_fy)
+        out.blocked_reason = without_the_form(out.relief_paise, receipt_fy)
         return out
 
     out.available = True

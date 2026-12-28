@@ -107,6 +107,9 @@ const EARNING_KINDS = [
   { value: "reimbursement", label: "Reimbursement" },
   { value: "overtime",      label: "Overtime" },
   { value: "other",         label: "Other" },
+  { value: "joining",       label: "Paid or due before joining" },
+  { value: "terms_changed", label: "Compensation for changed terms" },
+  { value: "keyman",        label: "Keyman insurance policy" },
 ];
 
 type LeaveBalance = {

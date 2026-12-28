@@ -669,19 +669,24 @@ async function openEmployeeForm(env) {
 }
 
 /** An employee's drawer (Profile, Full & final, Salary revisions, Loans & advances) on the client's payroll screen, open at one tab, for a person who may finalise. */
-export function openEmployeeDrawer(tab) {
+export function openEmployeeDrawer(tab, { status = "active" } = {}) {
   return async (env) => {
     const { page, stub } = env;
     stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
     stub.route({ method: "GET", re: /api\/payroll\/employees\?/, reply: () => ok([{
       id: "emp-1", name: "Asha Rao", designation: "Accountant", basic_paise: 40_000_00, hra_percent: 40, pf_applicable: true, esi_applicable: false,
-      pt_applicable: true, status: "active" }]) });   // no joining date recorded: a short date in a box that already holds one is read in THAT date's year (DateInput's anchor), so a stored one would change what 15/1 means
+      pt_applicable: true, status }]) });   // no joining date recorded: a short date in a box that already holds one is read in THAT date's year (DateInput's anchor), so a stored one would change what 15/1 means
     stub.route({ method: "GET", re: /employees\/emp-1\/salary-revisions\?/, reply: () => ok({ revisions: [] }) });
     stub.route({ method: "GET", re: /employees\/emp-1\/loans\?/, reply: () => ok({ loans: [] }) });
     stub.route({ method: "PATCH", re: /api\/payroll\/employees\/emp-1$/, reply: () => ok({ id: "emp-1" }) });
     stub.route({ method: "POST", re: /employees\/emp-1\/salary-revisions$/, reply: () => ok({ id: "rev-1" }) });
     stub.route({ method: "POST", re: /employees\/emp-1\/loans$/, reply: () => ok({ loan: { id: "loan-1" }, notes: [] }) });
     stub.route({ method: "POST", re: /employees\/emp-1\/settlement$/, reply: () => ok({ employee_id: "emp-1", components: [], deductions: [], totals: { gross_paise: 0, taxable_paise: 0, net_payable_paise: 0 }, gaps: [], problems: [] }) });
+    stub.route({ method: "GET", re: /payroll\/profits-in-lieu\/kinds$/, reply: () => ok({
+      at_leaving: [{ key: "termination", label: "Compensation for ending the employment", hint: "All of it is taxed.", section: "s.18(1)(a)(i)" }],
+      after_leaving: [{ key: "after_leaving", label: "Paid after leaving", hint: "All of it is taxed.", section: "s.18(1)(b)(ii)" }],
+      voluntary_retirement_limit: "₹5,00,000", retrenchment_limit: "₹5,00,000" }) });
+    stub.route({ method: "POST", re: /employees\/emp-1\/after-leaving$/, reply: () => ok({ financial_year: "2026-27", paid_on: "2026-07-15", components: [], gross_paise: 0, tds_paise: 0, net_paid_paise: 0, gaps: [] }) });
     await page.goto(env.at("/payroll/?tab=inputs"), { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Open", exact: true }).first().click();
     if (tab) await page.getByRole("button", { name: tab, exact: true }).click();
@@ -2917,6 +2922,15 @@ const EDITORS = [
     heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#drawer-last-working-day"), label: "Last working day", key: "leaving_date", full: "31/03/2026", iso: "2026-03-31" }],
     save: (p) => p.getByRole("button", { name: "Compute", exact: true }), write: /employees\/emp-1\/settlement$/,
+  },
+  {
+    id: "employee-drawer-paid-after-leaving", title: "employee drawer, Full & final: a payment to somebody who has already left",
+    open: openEmployeeDrawer("Full & final", { status: "resigned" }), heldWhileUnreadable: true,
+    fields: [
+      { box: (p) => p.locator("#after-leaving-paid-on"), label: "Paid on", key: "paid_on", full: "15/07/2026", iso: "2026-07-15" },
+      { box: (p) => p.locator("#after-leaving-left-on"), label: "Last working day", key: "leaving_date", full: "30/04/2026", iso: "2026-04-30" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Work out the tax", exact: true }), write: /employees\/emp-1\/after-leaving$/,
   },
   // The seventh slice (4-11-2026): single-purpose panels.
   {

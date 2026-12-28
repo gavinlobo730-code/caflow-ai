@@ -73,9 +73,11 @@ def test_a_one_time_payment_is_salary_under_the_act_of_the_month_it_is_paid_in(k
     between = once.statutory_defaults(kind, code_governs=True, month="2026-03").reason
     after = once.statutory_defaults(kind, code_governs=True, month="2026-04").reason
     unsaid = once.statutory_defaults(kind, code_governs=True).reason
-    assert "IT Act s.17(1)" in before and "IT Act s.17(1)" in between and "Income-tax Act 2025" not in before + between
-    assert "of the Income-tax Act 2025" in after and "s.17(1)" not in after
-    assert "IT Act s.17(1)" in unsaid and "of the Income-tax Act 2025 from FY 2026-27" in unsaid
+    # A profit in lieu of salary is section 17(3) and not 17(1) (POST-B-166).
+    where = "§17(3)" if kind in once.IN_LIEU_CLAUSE else "IT Act s.17(1)"
+    assert where in before and where in between and "Income-tax Act 2025" not in before + between
+    assert "of the Income-tax Act 2025" in after and where not in after and "s.17(1)" not in after
+    assert where in unsaid and "of the Income-tax Act 2025 from FY 2026-27" in unsaid
 
 
 def test_the_salary_details_columns_are_headed_in_the_acts_own_words():

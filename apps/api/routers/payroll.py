@@ -128,6 +128,7 @@ from domain.payroll import bonus as bonus_domain
 from domain.payroll import leave_encashment as leave_domain
 from domain.payroll import settlement as settlement_domain
 from domain.payroll import arrears as arrears_domain
+from domain.payroll import in_lieu, in_lieu_relief
 from domain.payroll import one_time_earnings as one_time_domain
 from domain.payroll import perquisites as perq_domain
 from domain.payroll import pf_wage_election as pf_election
@@ -2296,6 +2297,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         "one_time_pf_wages_paise":  ot.pf_wages_paise,
         "one_time_esi_wages_paise": ot.esi_wages_paise,
         "one_time_taxable_paise":   ot.taxable_paise,
+        # The part of it that is a profit in lieu of salary, for the year's salary statement (migration 968).
+        "one_time_in_lieu_paise":   ot.in_lieu_paise,
         # The client's own pay heads, each line as it was paid (migration 967). The deductions among them are added by `pay_heads.with_deductions`.
         "own_heads": list(own.lines), "own_earnings_paise": own.total_paise, "own_taxable_paise": own.total_paise - own.not_taxable_paise,
         "own_deductions_paise": 0,
@@ -8052,14 +8055,15 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
     # assembly path for the same statement is how the two annexures came to
     # disagree in the first place.
     settlements = (db.table("payroll_settlements")
-                   .select("employee_id, leaving_date, taxable_paise, tds_paise")
+                   .select("employee_id, leaving_date, later_payment_on, taxable_paise, tds_paise")
                    .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
                    .in_("fy", [financial_year]).execute().data) or []
     for st in settlements:
-        leaving = str(st.get("leaving_date") or "")
-        month = leaving[:7]
         # The quarter is decided by the date the sum was PAID, which for a full
-        # and final is the leaving date the settlement was computed on.
+        # and final is the leaving date the settlement was computed on, and for
+        # a payment made to somebody who had already left is its own day.
+        paid_day = settlement_domain.paid_on(st)
+        month = paid_day[:7]
         if month not in months:
             continue
         slips_by_month.setdefault(month, []).append({
@@ -8069,8 +8073,8 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
             # — not `gross_paise`, which includes the exempt part.
             "gross_paise": int(st.get("taxable_paise") or 0),
             "tds_paise": int(st.get("tds_paise") or 0),
-            # The row is dated the day the settlement was paid, the leaving date it was computed on (POST-A-745).
-            "paid_on": leaving[:10],
+            # The row is dated the day the money was paid (POST-A-745).
+            "paid_on": paid_day,
         })
         if st.get("employee_id"):
             emp_ids.add(st.get("employee_id"))
@@ -8505,6 +8509,26 @@ def form_24q_csv(
     )
 
 
+def _settlements_of_the_year(db, firm_id: str, client_id: str, financial_year: str) -> dict:
+    """Each leaver's settlement of the year, and anything paid to them after they had left, by the line of the salary statement it belongs on.
+
+    A settlement is salary of the year of receipt (§15) and belongs in the statement like any other month's pay. It is read as head-wise totals so the
+    builder can put leave encashment (§17(1)(va)) on the salary line and gratuity and compensation (§17(3)) on their own. ADDED UP, because one person
+    may have the settlement and a later payment in the same year (POST-B-166)."""
+    out: dict = {}
+    for row in ((db.table("payroll_settlements").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+                 .eq("fy", financial_year).execute().data) or []):
+        parts = (db.table("payroll_settlement_components").select("*")
+                 .eq("settlement_id", row["id"]).execute().data) or []
+        earnings = [p for p in parts if p.get("kind") != "deduction"]
+        so_far = out.setdefault(str(row.get("employee_id")), {"gross_17_1_paise": 0, "gross_17_3_paise": 0, "exempt_paise": 0, "tds_paise": 0})
+        for key, head in (("gross_17_1_paise", settlement_domain.HEAD_17_1), ("gross_17_3_paise", settlement_domain.HEAD_17_3)):
+            so_far[key] += sum(int(p.get("gross_paise") or 0) for p in earnings if p.get("tax_head") == head)
+        so_far["exempt_paise"] += int(row.get("exempt_paise") or 0)
+        so_far["tds_paise"] += int(row.get("tds_paise") or 0)
+    return out
+
+
 def _assemble_annexure_ii(current_user: dict, client_id: str,
                           financial_year: str) -> "annexure2_domain.AnnexureII":
     """The annual salary detail that TRACES turns into Form 16 Part B.
@@ -8549,7 +8573,8 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
     # What this employer paid and deducted before the product ran its payroll (POST-A-082): the statement is the whole year's.
     # Read without a net: a failed read must stop the annexure, never leave those months out of it in silence.
     openings = {str(o["employee_id"]): o for o in _opening_positions(db, current_user["firm_id"], client_id, financial_year)}
-    emp_ids |= set(openings)
+    settlements = _settlements_of_the_year(db, current_user["firm_id"], client_id, financial_year)
+    emp_ids |= set(openings) | set(settlements)
 
     employees = []
     if emp_ids:
@@ -8581,26 +8606,6 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
                  .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
                  .eq("fy", financial_year).execute().data) or []):
         perquisites.setdefault(row.get("employee_id"), []).append(row)
-
-    # A leaver's settlement is salary of the year of receipt (§15) and belongs
-    # in this annexure like any other month's pay. Read as head-wise totals so
-    # the builder can put §17(1)(va) leave encashment and §17(3) gratuity on
-    # their own lines rather than lumping both into salary.
-    settlements: dict = {}
-    for row in ((db.table("payroll_settlements").select("*")
-                 .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
-                 .eq("fy", financial_year).execute().data) or []):
-        parts = (db.table("payroll_settlement_components").select("*")
-                 .eq("settlement_id", row["id"]).execute().data) or []
-        earnings = [p for p in parts if p.get("kind") != "deduction"]
-        settlements[row.get("employee_id")] = {
-            "gross_17_1_paise": sum(int(p.get("gross_paise") or 0)
-                                    for p in earnings if p.get("tax_head") == "17(1)"),
-            "gross_17_3_paise": sum(int(p.get("gross_paise") or 0)
-                                    for p in earnings if p.get("tax_head") == "17(3)"),
-            "exempt_paise": int(row.get("exempt_paise") or 0),
-            "tds_paise": int(row.get("tds_paise") or 0),
-        }
 
     rates = rates_for(financial_year)
     ann = build_annexure_ii(
@@ -9697,6 +9702,19 @@ def statutory_position(
 
 # ─── Full and final settlement ───────────────────────────────────────────────
 
+class InLieuIn(BaseModel):
+    """One other payment for leaving, with the facts its exemption turns on (section 17(3); domain/payroll/in_lieu.py)."""
+    kind: str
+    amount_paise: int
+    label: str = Field(default="", max_length=80)
+    approved_scheme: bool = False
+    section_25f_paise: int = 0
+    vrs_conditions_met: Optional[bool] = None
+
+    def payment(self) -> "in_lieu.Payment":
+        return in_lieu.Payment(**self.model_dump())
+
+
 class SettlementIn(BaseModel):
     """What only a human knows about a departure.
 
@@ -9741,6 +9759,9 @@ class SettlementIn(BaseModel):
     leave_exemption_already_used_paise: Optional[int] = None
     gratuity_amount_actually_paid_paise: Optional[int] = None
     average_last_ten_months_paise: Optional[int] = None
+
+    # Compensation for the employment ending, retrenchment or voluntary-retirement money, a Keyman policy's sum (POST-B-166).
+    in_lieu: list[InLieuIn] = []
 
 
 def _parse_leaving_date(value: str) -> date:
@@ -9837,6 +9858,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
     if body.bonus_accounting_year:
         bon = _leavers_bonus(emp, body)
 
+    other_lines, workings, unknown = _in_lieu_lines(body.in_lieu, in_lieu.AT_LEAVING, leaving)
     s_ = settlement_domain.build(
         salary_to_last_day_paise=body.salary_to_last_day_paise,
         gratuity=grat if (grat.eligible or grat.reasons) else None,
@@ -9846,12 +9868,24 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
         loans_outstanding_paise=body.loans_outstanding_paise,
         other_recoveries_paise=body.other_recoveries_paise,
         left_on=leaving,
+        in_lieu=other_lines,
     )
+    s_.workings.extend(workings)
+    s_.gaps.extend(unknown)
     # A gratuity that is simply not due yet is an answer, not a gap — but it has
     # to be visible, or a CA cannot tell "nil" from "not computed".
     if grat.reasons:
         s_.gaps.extend(grat.reasons)
     return s_, grat, leaving
+
+
+def _in_lieu_lines(asked: list[InLieuIn], kinds: dict, paid_on: date) -> tuple:
+    """The lines a settlement or a later payment is made of, or a 422 naming each line that cannot be read."""
+    payments = [x.payment() for x in asked]
+    wrong = in_lieu.problems(payments, kinds)
+    if wrong:
+        raise HTTPException(status_code=422, detail=" ".join(wrong))
+    return in_lieu.components(payments, paid_on=paid_on, fy=_fy_for_month(paid_on.isoformat()[:7]) or "", kinds=kinds)
 
 
 def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
@@ -9928,9 +9962,17 @@ def _settlement_payload(employee_id: str, emp: dict, s, grat, body) -> dict:
             "basis": grat.basis,
             "payable_on_basic_and_da_paise": grat.payable_on_basic_and_da_paise,
         },
+        "workings": s.workings,
         "gaps": s.gaps,
         "problems": s.problems,
     }
+
+
+@router.get("/profits-in-lieu/kinds")
+def profits_in_lieu_kinds(current_user: dict = Depends(rbac("payroll", "read"))):
+    """The other payments a settlement may hold and what may be paid to somebody who has already left: what each is and where the Act says it.
+    No table is read and no client is named; the list is the same for every firm."""
+    return api_response(True, in_lieu.for_the_screen(ist_today()))
 
 
 @router.post("/employees/{employee_id}/settlement")
@@ -9973,6 +10015,122 @@ def preview_settlement(
     payload["disclaimer"] = ("CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing "
                              "here is written, paid or filed.")
     return api_response(True, payload)
+
+
+def _tax_on_a_last_payment(db, current_user: dict, client_id: str, emp: dict, *, taxable_paise: int, fy: Optional[str], on: date, what: str) -> tuple:
+    """(the §192 tax to deduct, a sentence about another employer's salary or None) on a settlement or on a payment made after leaving.
+
+    Salary of the year of RECEIPT (§15). Added to what the year has already paid, by payslip, by settlement and by an earlier later payment, with the tax
+    already deducted credited against it: §192(3)'s adjustment, exactly as a monthly run makes it. Floored at zero: §192 deducts tax, it does not refund it.
+
+    A failed read of what the year has paid stops the act. It would otherwise be worked on this payment alone and deduct too little, and there is no later
+    month to put it right."""
+    firm_id, employee_id = current_user["firm_id"], str(emp["id"])
+    ytd = _tds_already_deducted_this_fy(db, firm_id, client_id, "9999-99", fy)
+    if getattr(ytd, "unread", False):
+        raise HTTPException(status_code=503, detail="What this person was paid earlier in the year could not be read, so the tax cannot be worked out. "
+                                                    "Nothing was recorded. Try again.")
+    tds_paid, _months, gross_paid = ytd.get(employee_id, (0, 0, 0))
+    for row in ((db.table("payroll_settlements").select("taxable_paise, tds_paise").eq("firm_id", firm_id).eq("client_id", client_id)
+                 .eq("employee_id", employee_id).eq("fy", fy or "").execute().data) or []):
+        gross_paid += int(row.get("taxable_paise") or 0)
+        tds_paid += int(row.get("tds_paise") or 0)
+    declarations = _declarations_for_run(db, firm_id, client_id, fy)
+
+    def tax(extra_salary_paise: int, extra_tds_paise: int) -> int:
+        annual_tax = decl_domain.withholding_tax_paise(
+            decl=declarations.get(employee_id), month=on.month,
+            projected_annual_salary_paise=gross_paid + taxable_paise + extra_salary_paise,
+            fy=fy,
+            # The end of the employment, so nothing is coming that could still be
+            # proved. Only what was verified counts.
+            verified_only=True,
+            date_of_birth=emp.get("date_of_birth"),
+        )
+        return max(0, annual_tax - max(0, tds_paid) - extra_tds_paise)
+
+    alone = tax(0, 0)
+    # Salary the employee furnished from another employer in the year is taken into the last deduction as it is into a month's
+    # (POST-A-084; s.192(2), s.392(4) of the 2025 Act), by the same rule for the year where the 2025 Act's s.392(4)(b) is open.
+    # Read strictly: this releases money, and one worked without a record that exists is not put right by a later month.
+    other = other_employer_domain.reported_for(
+        _other_employer_records(db, firm_id, client_id, fy or ""), on.isoformat()[:7]).get(employee_id)
+    if other is None:
+        return alone, None
+    taken = other_employer_domain.month_tax(
+        with_particulars_paise=tax(max(0, other.salary_paise), max(0, other.tds_paise)), stand_alone_paise=alone, fy=fy)
+    return taken.tds_paise, (
+        other_employer_domain.held_sentence(emp.get("name") or "This employee", what, taken.with_particulars_paise, taken.stand_alone_paise)
+        if taken.held_at_stand_alone else
+        f"The tax on this {what} takes into account {rupee_text(other.salary_paise)} of salary and "
+        f"{rupee_text(other.tds_paise)} of tax reported from another employer ({other_employer_domain.form_for(fy)[0]}).")
+
+
+def _store_and_post(db, current_user: dict, client_id: str, emp: dict, s, *, fy: Optional[str], leaving: date, tds: int, net_paid: int, paid_on: str,
+                    loan_recovery_paise: int = 0, cost_reductions_paise: int = 0, later_payment_on: Optional[date] = None) -> tuple:
+    """(the stored row's id, its ledger entry or None): a settlement, or a payment to somebody who had already left, kept with its lines and posted.
+
+    The row is kept before the posting. Rolling it back because the ledger refused would lose the computation a Partner just approved, and an unposted one is
+    visible because `journal_entry_id` is null."""
+    firm_id = current_user["firm_id"]
+    row = (db.table("payroll_settlements").insert({
+        "firm_id": firm_id,
+        "client_id": client_id,
+        "employee_id": emp["id"],
+        "fy": fy or "",
+        "leaving_date": leaving.isoformat(),
+        "later_payment_on": later_payment_on.isoformat() if later_payment_on else None,
+        "gross_paise": s.gross_paise,
+        "exempt_paise": s.exempt_paise,
+        "taxable_paise": s.taxable_paise,
+        "deductions_paise": s.deductions_paise,
+        "tds_paise": tds,
+        "net_paid_paise": net_paid,
+        "created_by": current_user.get("id"),
+    }).execute().data or [{}])[0]
+    settlement_id = row.get("id")
+    for kind, lines in (("earning", s.components), ("deduction", s.deductions)):
+        for c in lines:
+            db.table("payroll_settlement_components").insert({
+                "firm_id": firm_id,
+                "settlement_id": settlement_id,
+                "kind": kind,
+                "label": c.label,
+                "gross_paise": c.gross_paise,
+                "exempt_paise": c.exempt_paise,
+                "tax_head": c.tax_head,
+                "exempt_section": c.exempt_section,
+                "statute": c.statute,
+            }).execute()
+
+    journal_id = None
+    try:
+        from services.phase2_journal_service import Phase2JournalService
+        journal_id = Phase2JournalService().journal_for_settlement(
+            settlement={
+                "id": settlement_id,
+                "leaving_date": leaving.isoformat(),
+                "payment_date": paid_on,
+                "gross_paise": s.gross_paise,
+                "tds_paise": tds,
+                "net_paid_paise": net_paid,
+                "loan_recovery_paise": loan_recovery_paise,
+                "cost_reductions_paise": cost_reductions_paise,
+                "employee_name": emp.get("name") or "",
+                "what": "Paid after leaving" if later_payment_on else "Full and final settlement",
+            },
+            firm_id=firm_id, client_id=client_id, created_by=current_user.get("id"))
+        if journal_id:
+            db.table("payroll_settlements").update(
+                {"journal_entry_id": journal_id}).eq("id", settlement_id).execute()
+    except Exception:
+        # Kept above, and said to the person below: the row is retryable against the ledger and shows as unposted until then.
+        _logger.exception("could not post the settlement journal for %s", settlement_id)
+    return settlement_id, journal_id
+
+
+#: How somebody can have left. The screen offered all four while the server and the database took the first and third (POST-B-166).
+LEFT_STATUSES = ("resigned", "retired", "terminated", "deceased")
 
 
 class SettlementRecordIn(SettlementIn):
@@ -10028,10 +10186,10 @@ def record_settlement(
     assert_client_access(current_user, body.client_id)
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
 
-    if body.new_status not in ("resigned", "terminated"):
+    if body.new_status not in LEFT_STATUSES:
         raise HTTPException(
             status_code=422,
-            detail="new_status must be 'resigned' or 'terminated'.")
+            detail="Say how they left: resigned, retired, terminated or deceased.")
     _parse_leaving_date(body.leaving_date)
 
     db = _db()
@@ -10048,11 +10206,11 @@ def record_settlement(
     if s.problems:
         raise HTTPException(status_code=409, detail={"problems": s.problems})
 
-    already = (db.table("payroll_settlements").select("id")
+    already = (db.table("payroll_settlements").select("id, later_payment_on")
                .eq("firm_id", current_user["firm_id"])
                .eq("employee_id", employee_id)
                .eq("leaving_date", leaving.isoformat()).execute().data) or []
-    if already:
+    if any(not a.get("later_payment_on") for a in already):
         raise HTTPException(
             status_code=409,
             detail="This departure has already been settled. Settling it twice "
@@ -10061,117 +10219,12 @@ def record_settlement(
 
     fy = _fy_for_month(leaving.isoformat()[:7])
 
-    # ── §192 on the taxable part ─────────────────────────────────────────────
-    # Salary of the year of RECEIPT (§15). Added to what the year has already
-    # paid, with the tax already deducted credited against it — §192(3)'s
-    # adjustment, exactly as a monthly run makes it.
-    ytd = _tds_already_deducted_this_fy(
-        db, current_user["firm_id"], body.client_id, "9999-99", fy)
-    tds_paid, _months, gross_paid = ytd.get(employee_id, (0, 0, 0))
-    declarations = _declarations_for_run(
-        db, current_user["firm_id"], body.client_id, fy)
-
-    def _settlement_tax(extra_salary_paise: int, extra_tds_paise: int) -> int:
-        annual_tax = decl_domain.withholding_tax_paise(
-            decl=declarations.get(employee_id), month=leaving.month,
-            projected_annual_salary_paise=gross_paid + s.taxable_paise + extra_salary_paise,
-            fy=fy,
-            # A settlement is the end of the employment, so nothing is coming that
-            # could still be proved. Only what was verified counts.
-            verified_only=True,
-            date_of_birth=emp.get("date_of_birth"),
-        )
-        return max(0, annual_tax - max(0, tds_paid) - extra_tds_paise)
-
-    tds = _settlement_tax(0, 0)
-    # Salary the employee furnished from another employer in the year is taken into the last deduction as it is into a month's
-    # (POST-A-084; s.192(2), s.392(4) of the 2025 Act), by the same rule for the year where the 2025 Act's s.392(4)(b) is open.
-    # Read strictly: a settlement releases money, and one worked without a record that exists is not put right by a later month.
-    other = other_employer_domain.reported_for(
-        _other_employer_records(db, current_user["firm_id"], body.client_id, fy or ""), leaving.isoformat()[:7]).get(str(employee_id))
-    other_employer_note = None
-    if other is not None:
-        taken = other_employer_domain.month_tax(
-            with_particulars_paise=_settlement_tax(max(0, other.salary_paise), max(0, other.tds_paise)),
-            stand_alone_paise=tds, fy=fy)
-        tds = taken.tds_paise
-        other_employer_note = (
-            other_employer_domain.held_sentence(emp.get("name") or "This employee", "settlement", taken.with_particulars_paise,
-                                                taken.stand_alone_paise)
-            if taken.held_at_stand_alone else
-            f"The tax on this settlement takes into account {rupee_text(other.salary_paise)} of salary and "
-            f"{rupee_text(other.tds_paise)} of tax reported from another employer ({other_employer_domain.form_for(fy)[0]}).")
+    tds, other_employer_note = _tax_on_a_last_payment(db, current_user, body.client_id, emp, taxable_paise=s.taxable_paise, fy=fy, on=leaving, what="settlement")
     net_paid = max(0, s.net_payable_paise - tds)
 
-    # ── Store ────────────────────────────────────────────────────────────────
-    row = (db.table("payroll_settlements").insert({
-        "firm_id": current_user["firm_id"],
-        "client_id": body.client_id,
-        "employee_id": employee_id,
-        "fy": fy or "",
-        "leaving_date": leaving.isoformat(),
-        "gross_paise": s.gross_paise,
-        "exempt_paise": s.exempt_paise,
-        "taxable_paise": s.taxable_paise,
-        "deductions_paise": s.deductions_paise,
-        "tds_paise": tds,
-        "net_paid_paise": net_paid,
-        "created_by": current_user.get("id"),
-    }).execute().data or [{}])[0]
-    settlement_id = row.get("id")
-
-    for c in s.components:
-        db.table("payroll_settlement_components").insert({
-            "firm_id": current_user["firm_id"],
-            "settlement_id": settlement_id,
-            "kind": "earning",
-            "label": c.label,
-            "gross_paise": c.gross_paise,
-            "exempt_paise": c.exempt_paise,
-            "tax_head": c.tax_head,
-            "exempt_section": c.exempt_section,
-            "statute": c.statute,
-        }).execute()
-    for d in s.deductions:
-        db.table("payroll_settlement_components").insert({
-            "firm_id": current_user["firm_id"],
-            "settlement_id": settlement_id,
-            "kind": "deduction",
-            "label": d.label,
-            "gross_paise": d.gross_paise,
-            "exempt_paise": 0,
-            "tax_head": settlement_domain.HEAD_17_1,
-            "exempt_section": "",
-            "statute": d.statute,
-        }).execute()
-
-    # ── Post ─────────────────────────────────────────────────────────────────
-    journal_id = None
-    try:
-        from services.phase2_journal_service import Phase2JournalService
-        journal_id = Phase2JournalService().journal_for_settlement(
-            settlement={
-                "id": settlement_id,
-                "leaving_date": leaving.isoformat(),
-                "payment_date": body.payment_date or leaving.isoformat(),
-                "gross_paise": s.gross_paise,
-                "tds_paise": tds,
-                "net_paid_paise": net_paid,
-                "loan_recovery_paise": max(0, body.loans_outstanding_paise),
-                "cost_reductions_paise": (max(0, body.notice_pay_recovered_paise)
-                                          + max(0, body.other_recoveries_paise)),
-                "employee_name": emp.get("name") or "",
-            },
-            firm_id=current_user["firm_id"], client_id=body.client_id, created_by=current_user.get("id"))
-        if journal_id:
-            db.table("payroll_settlements").update(
-                {"journal_entry_id": journal_id}).eq("id", settlement_id).execute()
-    except Exception:
-        # The settlement is already stored. Rolling it back because the ledger
-        # refused would lose the computation a Partner just approved, and the
-        # posting is retryable against a stored settlement; an unposted one is
-        # visible because journal_entry_id is null.
-        _logger.exception("could not post the settlement journal for %s", settlement_id)
+    settlement_id, journal_id = _store_and_post(
+        db, current_user, body.client_id, emp, s, fy=fy, leaving=leaving, tds=tds, net_paid=net_paid, paid_on=str(body.payment_date or leaving.isoformat()),
+        loan_recovery_paise=max(0, body.loans_outstanding_paise), cost_reductions_paise=max(0, body.notice_pay_recovered_paise) + max(0, body.other_recoveries_paise))
 
     # ── Close the employee ───────────────────────────────────────────────────
     db.table("payroll_employees").update({
@@ -10261,6 +10314,8 @@ def get_settlement(
                       "status": emp[0].get("status")} if emp else None),
         "financial_year": s.get("fy"),
         "leaving_date": s.get("leaving_date"),
+        # The day of a payment made to somebody who had already left; null for the settlement itself.
+        "later_payment_on": s.get("later_payment_on"),
         "gross_paise": s.get("gross_paise"),
         "exempt_paise": s.get("exempt_paise"),
         "taxable_paise": s.get("taxable_paise"),
@@ -10272,10 +10327,111 @@ def get_settlement(
         "recorded_at": s.get("created_at"),
         "recorded_by": recorder,
         "components": [{**{k: c.get(k) for k in ("kind", "label", "gross_paise", "exempt_paise", "tax_head", "exempt_section", "statute")},
-                        "head_words": settlement_domain.head_words(c.get("tax_head"), s.get("leaving_date")),
-                        "exempt_words": settlement_domain.exempt_words(c.get("exempt_section"), s.get("leaving_date"))}
+                        "head_words": settlement_domain.head_words(c.get("tax_head"), settlement_domain.paid_on(s)),
+                        "exempt_words": settlement_domain.exempt_words(c.get("exempt_section"), settlement_domain.paid_on(s))}
                        for c in components],
     })
+
+
+# ─── A payment to somebody who has already left ─────────────────────────────
+
+class AfterLeavingIn(BaseModel):
+    """Money paid to a former employee after their settlement: section 17(3)(iii)(B), or salary they had earned (domain/payroll/in_lieu.AFTER)."""
+    client_id: str
+    paid_on: IsoDate
+    payments: list[InLieuIn] = []
+    # Asked only where no settlement of theirs is on record, because they left before the product kept this client's payroll.
+    leaving_date: OptionalIsoDate = None
+
+
+def _after_leaving(db, current_user: dict, emp: dict, body: AfterLeavingIn) -> tuple:
+    """(the employee, the payment, the day they left, its day, its year, the tax, what is said about the tax): one computation for the preview and the record."""
+    employee_id = str(emp["id"])
+    if emp.get("status") not in LEFT_STATUSES:
+        raise HTTPException(status_code=409, detail=f"{emp.get('name') or 'This employee'} is still on the payroll. Pay them through the month's run, or record their "
+                                                    "full and final settlement first.")
+    settled = (db.table("payroll_settlements").select("leaving_date, later_payment_on").eq("firm_id", current_user["firm_id"]).eq("client_id", body.client_id)
+               .eq("employee_id", employee_id).order("leaving_date", desc=True).order("id").execute().data) or []
+    day = next((str(r["leaving_date"])[:10] for r in settled if not r.get("later_payment_on")), None) or str(body.leaving_date or "")[:10]
+    if not day:
+        raise HTTPException(status_code=422, detail="No settlement of theirs is recorded here, so enter the day they left.")
+    left, paid = date.fromisoformat(day), date.fromisoformat(str(body.paid_on)[:10])
+    if paid <= left:
+        raise HTTPException(status_code=422, detail=f"They left on {day_text(left)}. A payment made on or before that day belongs in their settlement.")
+    if any(str(r.get("later_payment_on") or "")[:10] == paid.isoformat() for r in settled):
+        raise HTTPException(status_code=409, detail=f"A payment to them on {day_text(paid)} is already recorded. Recording it again would double it in the ledger and in the "
+                                                    "year's salary statement.")
+    if not body.payments:
+        raise HTTPException(status_code=422, detail="Enter what is being paid.")
+    s = settlement_domain.Settlement()
+    lines, workings, unknown = _in_lieu_lines(body.payments, in_lieu.AFTER, paid)
+    s.components, s.workings, s.gaps = lines, workings, unknown
+    fy = _fy_for_month(paid.isoformat()[:7])
+    tds, note = _tax_on_a_last_payment(db, current_user, body.client_id, emp, taxable_paise=s.taxable_paise, fy=fy, on=paid, what="payment")
+    if note:
+        s.gaps.append(note)
+    return emp, s, left, paid, fy, tds
+
+
+def _after_leaving_payload(employee_id: str, emp: dict, s, left: date, paid: date, fy: Optional[str], tds: int) -> dict:
+    return {
+        "employee_id": employee_id, "employee_name": emp.get("name"), "leaving_date": left.isoformat(), "paid_on": paid.isoformat(), "financial_year": fy,
+        "components": [{"label": c.label, "gross_paise": c.gross_paise, "exempt_paise": c.exempt_paise, "taxable_paise": c.taxable_paise, "statute": c.statute,
+                        "tax_head": c.tax_head, "exempt_section": c.exempt_section,
+                        "exempt_words": settlement_domain.exempt_words(c.exempt_section, paid)} for c in s.components],
+        "gross_paise": s.gross_paise, "taxable_paise": s.taxable_paise, "tds_paise": tds, "net_paid_paise": max(0, s.gross_paise - tds),
+        "workings": s.workings, "gaps": s.gaps, "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here has been filed with any authority.",
+    }
+
+
+@router.post("/employees/{employee_id}/after-leaving")
+def preview_payment_after_leaving(
+    employee_id: str,
+    body: AfterLeavingIn,
+    current_user: dict = Depends(rbac("payroll", "read"))
+):
+    """What a payment to a former employee comes to after tax. Computed and shown; nothing is written.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, body.client_id)
+    db = _db()
+    if not db:
+        return api_response(True, {"employee_id": employee_id, "components": [], "workings": [], "gaps": []})
+    emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
+    return api_response(True, _after_leaving_payload(employee_id, *_after_leaving(db, current_user, emp, body)))
+
+
+@router.post("/employees/{employee_id}/after-leaving/record", dependencies=_NEEDS_PAYROLL_READ)
+@audited("employee", "record_payment_after_leaving", wrote=lambda d: not (isinstance(d, dict) and d.get("recorded") is False))
+def record_payment_after_leaving(
+    employee_id: str,
+    body: AfterLeavingIn,
+    current_user: dict = Depends(rbac("payroll", "finalize"))
+):
+    """Keep a payment to a former employee, deduct its tax and post it. It goes on the quarter's TDS statement of the day it is paid and on the year's salary
+    statement, as the settlement does. Finalize, as the settlement is: it releases money.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, body.client_id)
+    assert_practice_payroll_is_the_partners(body.client_id, current_user)
+    db = _db()
+    assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
+    if not db:
+        return api_response(True, {"employee_id": employee_id, "recorded": False})
+    emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
+    _emp, s, left, paid, fy, tds = _after_leaving(db, current_user, emp, body)
+    payload = _after_leaving_payload(employee_id, emp, s, left, paid, fy, tds)
+    settlement_id, journal_id = _store_and_post(db, current_user, body.client_id, emp, s, fy=fy, leaving=left, tds=tds, net_paid=payload["net_paid_paise"],
+                                                paid_on=paid.isoformat(), later_payment_on=paid)
+    timeline_service.log(
+        body.client_id, "work", "Payment After Leaving Recorded",
+        f"{emp.get('name') or 'Former employee'} paid on {day_text(paid)}: net {rupee_text(payload['net_paid_paise'])}", "info",
+        firm_id=current_user.get("firm_id", ""), entity_type="payroll_settlement", entity_id=settlement_id, actor_id=current_user.get("auth_user_id"))
+    payload.update({"settlement_id": settlement_id, "journal_entry_id": journal_id, "posted": bool(journal_id), "problems": [] if journal_id else [
+        "The payment is recorded but its ledger entry did not post. Until it does the cost is missing from the books: see the server log for why."]})
+    return api_response(True, payload)
 
 
 # ─── Arrears and §89(1) relief ───────────────────────────────────────────────
@@ -10363,6 +10519,52 @@ def arrears_relief(
                       "from tax year 2026-27) is the employee's to furnish; nothing "
                       "here files it.",
     })
+
+
+class EarlierYearIn(BaseModel):
+    fy: FYLabel
+    # Off the employee's own return of that year; payroll never held it.
+    total_income_paise: Optional[int] = Field(default=None, ge=0)
+    use_new_regime: Optional[bool] = None
+
+
+class InLieuReliefIn(BaseModel):
+    """Relief on gratuity, compensation or a commuted pension, by averaging rates (domain/payroll/in_lieu_relief.py)."""
+    client_id: str
+    kind: str
+    receipt_fy: FYLabel
+    # Only what is in the total income: an exempt part is left out before this is asked.
+    amount_in_income_paise: int
+    total_income_receipt_year_paise: int
+    use_new_regime: bool = True
+    service_years: Optional[int] = Field(default=None, ge=0, le=80)
+    unexpired_years: Optional[int] = Field(default=None, ge=0, le=80)
+    voluntary_retirement_exemption_claimed: bool = False
+    earlier: list[EarlierYearIn] = []
+    form_10e_acknowledgement: Optional[str] = None
+
+
+@router.post("/employees/{employee_id}/in-lieu-relief")
+def in_lieu_relief_on_a_payment(
+    employee_id: str,
+    body: InLieuReliefIn,
+    current_user: dict = Depends(rbac("payroll", "read"))
+):
+    """§89 relief on a payment that is not arrears: Rule 21A(3) to (5), rule 73(1) of the 2026 Rules. Computes and returns; writes nothing.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, body.client_id)
+    if body.kind not in in_lieu_relief.KINDS:
+        raise HTTPException(status_code=422, detail="Choose what the payment was: " + ", ".join(v.lower() for v in in_lieu_relief.KINDS.values()) + ".")
+    r = in_lieu_relief.compute(
+        kind=body.kind, amount_in_income_paise=body.amount_in_income_paise, receipt_fy=body.receipt_fy,
+        total_income_receipt_year_paise=body.total_income_receipt_year_paise, use_new_regime=body.use_new_regime,
+        earlier=[in_lieu_relief.EarlierYear(fy=e.fy, total_income_paise=e.total_income_paise, use_new_regime=e.use_new_regime) for e in body.earlier],
+        service_years=body.service_years, unexpired_years=body.unexpired_years,
+        voluntary_retirement_exemption_claimed=body.voluntary_retirement_exemption_claimed, form_acknowledgement=body.form_10e_acknowledgement)
+    return api_response(True, {"employee_id": employee_id, "kind": body.kind, "receipt_fy": body.receipt_fy, **r.__dict__,
+                               "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. The form is the employee's to furnish; nothing here files it."})
 
 
 # ─── §17(2) perquisites, valued under Rule 3 ─────────────────────────────────

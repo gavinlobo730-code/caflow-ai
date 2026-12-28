@@ -67,6 +67,11 @@ PROVISIONS: dict[str, tuple[str, str]] = {
     "leave_as_salary": ("IT Act §17(1)(va)", "s.16(h)" + _ACT),
     "perquisites": ("§17(2)", "s.17(1)" + _ACT),
     "profits_in_lieu": ("§17(3)", "s.18(1)" + _ACT),
+    "in_lieu_termination": ("§17(3)(i)", "s.18(1)(a)(i)" + _ACT),
+    "in_lieu_terms_changed": ("§17(3)(i)", "s.18(1)(a)(ii)" + _ACT),
+    "in_lieu_before_joining": ("§17(3)(iii)(A)", "s.18(1)(b)(i)" + _ACT),
+    "in_lieu_after_leaving": ("§17(3)(iii)(B)", "s.18(1)(b)(ii)" + _ACT),
+    "in_lieu_keyman": ("§17(3)(ii)", "s.18(1)(c)(iii)" + _ACT),
     "standard_deduction": ("§16(ia)", "s.19(1), Table Sl. No. 2," + _ACT),
     # A salary relief was an exemption in section 10; the 2025 Act keeps rent and leave travel in Schedule III and makes gratuity and leave
     # encashment deductions from salary in section 19(1).
@@ -74,6 +79,8 @@ PROVISIONS: dict[str, tuple[str, str]] = {
     "rent_allowance": ("§10(13A)", "Schedule III, Table Sl. No. 11," + _ACT),
     "leave_travel": ("§10(5)", "Schedule III, Table Sl. No. 8," + _ACT),
     "gratuity_relief": ("§10(10)", "s.19(1)" + _ACT),
+    "retrenchment_relief": ("§10(10B)", "s.19(1), Table Sl. Nos. 10 and 11," + _ACT),
+    "voluntary_retirement_relief": ("§10(10C)", "s.19(1), Table Sl. No. 12," + _ACT),
     "leave_encashment": ("§10(10AA)", "s.19(1), Table Sl. No. 14," + _ACT),
     "leave_encashment_government": ("§10(10AA)(i)", "s.19(1), Table Sl. No. 13," + _ACT),
     "leave_encashment_others": ("§10(10AA)(ii)", "s.19(1), Table Sl. No. 14," + _ACT),
