@@ -148,11 +148,12 @@ def test_a_signed_in_member_still_reads_the_table_and_is_refused_every_write(dsn
     assert got.returncode != 0 and "permission denied" in got.stderr, got.stderr
 
 
-def test_a_member_reads_their_firms_invoice_settings_and_a_reviewer_cannot_change_the_bank_details(dsn):
+def test_a_member_a_route_shows_them_to_reads_their_firms_invoice_settings_and_a_reviewer_cannot_change_the_bank_details(dsn):
+    # A Reviewer read them too until migration 958: no route a Reviewer may open does (POST-A-008).
     for who in PEOPLE:
         got = _as(dsn, who, "SELECT count(*) FROM invoice_settings;")
         assert got.returncode == 0, got.stderr
-        assert got.stdout.split()[-1] == "1", (who, got.stdout)
+        assert got.stdout.split()[-1] == ("0" if who == "reviewer" else "1"), (who, got.stdout)
     forged = _as(dsn, "reviewer", "UPDATE invoice_settings SET bank_name = 'Forged Bank', account_number = '1';")
     assert forged.returncode != 0 and "permission denied" in forged.stderr, forged.stderr
     assert _rows(dsn, "SELECT count(*) FROM invoice_settings WHERE bank_name = 'Forged Bank'") == [["0"]]

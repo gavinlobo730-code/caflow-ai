@@ -295,7 +295,7 @@ ALSO_COVERED = {
 
 #: rows seeded per table: label -> (firm, client). Anything else is per table.
 KEYS = {"A": (FIRM1, CLIENT_A), "B": (FIRM1, CLIENT_B), "X": (FIRM2, CLIENT_X)}
-GLOBAL_TABLES = {"currencies", "fx_rates"}
+GLOBAL_TABLES = {"currencies", "fx_rates", "hsn_master"}        # hsn_master: not a table of the matrix; the read half (958) seeds it
 
 #: The stored files. Migrations 005/204/426/469 scope `storage.objects` by the
 #: path `{firm}/{client}/...`, so a bucket is one more table to the matrix, with
@@ -534,7 +534,11 @@ SEED_VALUES: dict[tuple[str, str], dict] = {
 SPECIAL_LABELS = {
     "firms": ["F1", "F2"],
     "users": [s[0] for s in STAFF],
+    # one row for a firm, keyed by the firm: not tables of the matrix, seeded by the read half (test_a_role_reads_only_what_a_route_of_theirs_reads_pg)
+    "ai_firm_budgets": ["A", "X"],
+    "reminder_settings": ["A", "X"],
 }
+KEYED_BY_THE_FIRM = ("ai_firm_budgets", "reminder_settings")
 FOREIGN_LABELS = {"firms": {"F2"}, "users": {"other"}}
 
 
@@ -563,6 +567,8 @@ def seed_pk(table: str, label: str) -> str:
         return USER_ID[label]
     if table == "currencies":
         return "ZZG"
+    if table in KEYED_BY_THE_FIRM:
+        return KEYS[label][0]
     return _uuid_of(table, label)
 
 

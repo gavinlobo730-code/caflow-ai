@@ -82,8 +82,12 @@ class PermissionWriteRefused(ValueError):
 # (`tests/test_the_per_person_grid_reaches_the_database_pg.py`, with the privilege
 # given back in a throwaway database); a regrant would put them back to work.
 #
-# Outside the payroll and bank tables and the fee tables (495), no table's SELECT
-# policy reads the grid, so a screen that reads any other table straight from the
+# SINCE MIGRATION 958 (POST-A-008) the tables with a `<table>_read_tier` policy ask
+# for AT LEAST ONE of the permissions of the routes that show them. So the grid is
+# asked there and one block may not close one: that is said, with some of them named.
+#
+# Outside those, the payroll and bank tables and the fee tables (495), no table's
+# SELECT policy reads the grid, so a screen that reads any other table straight from the
 # browser over PostgREST (the clients list and the task board, say) is governed
 # there by the person's firm, their client assignments and, on a few tables,
 # their role. A Partner who unticked a permission for a Manager and believed the
@@ -93,8 +97,8 @@ class PermissionWriteRefused(ValueError):
 #
 # KEPT TRUE BY `tests/test_the_per_person_grid_reaches_the_database_pg.py`,
 # which reads `pg_policies` on a migrated database and fails the day a public
-# table's SELECT or ALL policy outside the payroll, fee and bank-line tables
-# asks the grid, or the day no write policy does, and by
+# table's SELECT or ALL policy outside the payroll, fee, bank-line and read-tier
+# tables asks the grid, or the day no write policy does, and by
 # `tests/test_a_denial_says_what_it_reaches.py` for the payroll and bank claims.
 # Whoever makes either change rewrites this sentence in the same commit.
 # Deliberately says nothing about counts (tables, screens) because those go
@@ -121,7 +125,11 @@ DENIAL_REACH_NOTICE = (
     "the browser either. The list of client assignments is read the same "
     "way: from the browser a person reads their own, and the whole firm's "
     "only if they may change assignments, which a Partner may unless "
-    "blocked here. Nothing else is checked against this grid when a "
+    "blocked here. Some other records (quotations, sales orders, purchase "
+    "orders, goods receipts, cost centres, budgets, stock counts, engagement "
+    "letters and year-end papers among them) are read from the browser only "
+    "by a person who has any one permission that opens a screen showing "
+    "them, so blocking one may leave another that still opens them. Nothing else is checked against this grid when a "
     "table is read, and several screens read tables directly from the "
     "browser: there only the person's firm, client assignments and, on a few "
     "tables, role decide. Direct writes are checked against this grid on some "

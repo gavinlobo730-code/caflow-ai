@@ -475,3 +475,17 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `test_the_last_twenty_tables_a_signed_in_session_could_write_are_written_with_the_privileged_client.py`. **PART 2, migration 957,** takes INSERT, UPDATE, DELETE and TRUNCATE on the twenty away from the
   signed-in role, the anonymous role and PUBLIC; SELECT and the policies stay. The writable half of the list is empty and its ceiling is 0, so a new table that a signed-in session may write is
   a finding on the day it is added.
+
+- **A MEMBER READS WITH THEIR OWN SIGN-IN ONLY WHAT A ROUTE OF THEIRS READS, AND THE FIRM'S OWN PRACTICE IS NOBODY'S BY ASSIGNMENT** (POST-A-008, the read half, 28-12-2026; migration 958). **WHAT WAS
+  WRONG:** the role-by-table matrix observed the tables the browser reads; the other hundred and seventy-odd were only listed. Observed for the first time: (1) `can_access_client` and
+  `my_assigned_client_ids` did not leave the practice out as `core/authz.py` does, so an assignment row that named it opened the practice's fee invoices and its ledger to that member's own sign-in; (2)
+  six tables no route of any role reads were readable; (3) a Reviewer, who holds no accounting, year-end, team or billing permission, could read some sixty kinds of record no screen shows them. **WHAT IS
+  DONE:** the two functions leave the practice out, so every policy that asks either does; SELECT is taken on the tables of (2); and each table of (3) has ONE restrictive policy, `<table>_read_tier`, that
+  asks for one of the permissions a route that reads the table asks for. **THE PAIRS ARE NOT A JUDGEMENT:** `tests/_read_map.py` reads them off the running application, erring on the side of too many, and
+  the test fails both ways, because a policy narrower than a screen shows that screen an EMPTY LIST and not a refusal. So a new route that reads one of these tables under another pair needs that pair in
+  a new migration, in the same change. **WHAT IT DOES NOT DO:** the journal, the invoices, the bills and the parties stay readable by a Reviewer assigned to the client, because the GST, TDS and
+  income-tax work a Reviewer may open is built from them on their own sign-in; a portal contact has no role, so the portal's own policies judge them as before. Who reads each table is a reviewed file
+  (`who_reads_a_table_outside_the_matrix.txt`), and three attacks nobody had tried are tests there: a row moved into another firm or client by an update, an assignment that names the practice, and a
+  person whose ticks differ from their role. Before and after it, 791 read addresses answered a Manager, an Executive and a Reviewer alike. An older test that measures an earlier rule by reading as a
+  member no route shows the table to asks `hand_back_reads` first.
+

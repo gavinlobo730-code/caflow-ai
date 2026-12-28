@@ -16,6 +16,7 @@ back, so a module can assert it measured what it meant to. The first lock itself
 """
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -36,3 +37,26 @@ def hand_back(dsn: str, tables) -> list[str]:
         done = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", sql], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr
     return given
+
+
+_READS = next(p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("958_*.sql") if not p.name.endswith("_rollback.sql"))
+
+
+def reads_taken() -> tuple[frozenset[str], frozenset[str]]:
+    """(the tables migration 958 took SELECT on away from the signed-in role, the ones it reads only by a permission)."""
+    sql = _READS.read_text(encoding="utf-8")
+    return (frozenset(re.findall(r"^REVOKE SELECT ON public\.([a-z0-9_]+)", sql, re.M)),
+            frozenset(re.findall(r"^CREATE POLICY ([a-z0-9_]+)_read_tier ON", sql, re.M)))
+
+
+def hand_back_reads(dsn: str, tables) -> list[str]:
+    """The same for reading (POST-A-008, migration 958): give `authenticated` SELECT back on those of `tables` it was taken from, and drop the read tier of
+    those that have one. For a module that measures an older rule by READING as a member no route shows the table to. What keeps them unread is
+    `test_a_role_reads_only_what_a_route_of_theirs_reads_pg.py`. Returns the tables it changed, sorted."""
+    revoked, tiered = reads_taken()
+    sql = "".join(f"GRANT SELECT ON public.{t} TO authenticated; " for t in sorted(set(tables) & revoked))
+    sql += "".join(f"DROP POLICY {t}_read_tier ON public.{t}; " for t in sorted(set(tables) & tiered))
+    if sql:
+        done = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", sql], capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+    return sorted(set(tables) & (revoked | tiered))

@@ -397,6 +397,11 @@ READ_THROUGH_THE_GRID = {"payroll_employees", "payroll_runs", "payroll_slips",
                          # 811: the assignment list, whose firm-wide read follows assignment:write (a Partner's by default);
                          # a member's own rows need no grant
                          "user_client_assignments"}
+#: 958: these ask for at least ONE of the permissions of the routes that show them, in a policy of this name. The notice names some of them.
+_READ_TIER = "_read_tier"
+READ_TIER_RECORDS = {"quotations": "sales_quotations", "sales orders": "sales_orders", "purchase orders": "purchase_orders", "goods receipts": "goods_receipt_lines",
+                     "cost centres": "cost_centres", "budgets": "account_budgets", "stock counts": "stock_count_sessions", "engagement letters": "engagement_letters",
+                     "year-end papers": "year_end_notes"}
 
 
 def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn):
@@ -406,8 +411,9 @@ def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn
     A Partner who unticks Documents or Bank for a Manager leaves that Manager
     able to select the data straight from the browser, because no read policy
     on those tables asks `user_permissions`. That is what the Team screen says.
-    Payroll is the exception since migration 485, the fee tables since 495 and
-    a client's bank lines since 524, and the notice says so. The
+    Payroll is the exception since migration 485, the fee tables since 495,
+    a client's bank lines since 524 and the read-tier tables since 958, and the
+    notice says so. The
     day a SELECT or ALL policy on any OTHER public table asks the grid, that
     sentence is wrong in the SAFE direction and still wrong, and this is where
     it is found; the day payroll stops asking, it is wrong in the other.
@@ -415,6 +421,10 @@ def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn
     names = _functions_that_ask_the_grid(dsn)
     reads = {t for s, t, p, c, qual, _wc in _policies(dsn)
              if s == "public" and c in ("SELECT", "ALL") and _asks(qual, names)}
+    tiered = {t for s, t, p, c, _q, _wc in _policies(dsn) if s == "public" and p == t + _READ_TIER and c == "SELECT"}
+    tiered -= READ_THROUGH_THE_GRID            # the bonus records' own policy (490) has the same ending
+    assert tiered and tiered <= reads, sorted(tiered - reads)
+    named, reads = reads, reads - tiered
     assert reads == READ_THROUGH_THE_GRID, (
         f"the tables read through the per-person grid are {sorted(reads)}, and the notice names exactly "
         f"{sorted(READ_THROUGH_THE_GRID)}. If that is deliberate, rewrite {_NOTICE} in the same commit "
@@ -426,6 +436,9 @@ def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn
     for family, table in (("payroll", "payroll_employees"), ("billing", "fee_engagements"),
                           ("banking", "bank_transactions"), ("the list of client assignments", "user_client_assignments")):
         assert table in reads and family in text, (family, table)
+    for record, table in READ_TIER_RECORDS.items():
+        assert table in tiered and table in named and record in text, (record, table)
+    assert "any one permission that opens a screen showing them" in text and "may leave another that still opens them" in text
 
 
 def test_some_but_not_all_tables_are_written_through_the_grid(dsn):

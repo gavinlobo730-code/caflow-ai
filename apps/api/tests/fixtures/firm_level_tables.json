@@ -37,14 +37,14 @@
       "why": "The firm's append-only edit log; read by a Partner only, written by the server and its triggers."
     },
     "automation_executions": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's automation run history, one firm-wide log. The signed-in role holds no write; the server writes it."
+      "why": "The firm's automation run history, one firm-wide log. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "automation_rules": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "What the firm's automation does; the firm's own rules, not any client's. The signed-in role holds no write; the server writes it."
+      "why": "What the firm's automation does; the firm's own rules, not any client's. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "cross_client_matches": {
       "category": "scoped",
@@ -67,9 +67,9 @@
       "why": "The firm's own reading of the tax treaty rates it withholds under, one row per country and nature of income (its table comment says why it ships empty). The signed-in role holds no write; the server writes it."
     },
     "email_templates": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's email templates with merge fields, one set for all its clients. The signed-in role holds no write."
+      "why": "The firm's email templates with merge fields, one set for all its clients. The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "engagement_templates": {
       "category": "firm_wide",
@@ -82,24 +82,24 @@
       "why": "After how many days, and to which role, the firm escalates an overdue task; one set for the firm. The signed-in role holds no write."
     },
     "firm_branding": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's logo, colours and fonts, one row per firm. The signed-in role holds no write."
+      "why": "The firm's logo, colours and fonts, one row per firm. The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "firm_hsn_library": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's own HSN and SAC master that every client's invoices draw on. The signed-in role holds no write; the server writes it."
+      "why": "The firm's own HSN and SAC master that every client's invoices draw on. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "firm_hsn_rate_history": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The history of the rates the firm's HSN master carried. The signed-in role holds no write; the server writes it."
+      "why": "The history of the rates the firm's HSN master carried. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "firm_profiles": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's own profile (name, registrations, contact), one row per firm. The signed-in role holds no write."
+      "why": "The firm's own profile (name, registrations, contact), one row per firm. The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "firms": {
       "category": "firm_wide",
@@ -111,20 +111,15 @@
       "writes": "aw",
       "why": "Exchange rates are global, one row per currency and date for all firms. A signed-in write is allowed only for a manual rate and only to a person holding the settings write permission."
     },
-    "hsn_master": {
-      "category": "reference",
-      "writes": "",
-      "why": "The HSN and SAC code list, the same for every firm; it has no firm column and nobody signed in can change it."
-    },
     "invoice_settings": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's invoice numbering and payment details, one row per firm. The signed-in role holds no write."
+      "why": "The firm's invoice numbering and payment details, one row per firm. The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "invoice_templates": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's invoice layouts, shared by all its clients. The signed-in role holds no write."
+      "why": "The firm's invoice layouts, shared by all its clients. The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "leads": {
       "category": "personal",
@@ -142,14 +137,14 @@
       "why": "A record of a mail the practice sent; read by a Partner or by the person it was addressed to, and carries no client of its own on purpose (its table comment says why)."
     },
     "reminder_settings": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's payment-reminder switches (on or off, the interval, the maximum number, whether the PDF is attached), one row per firm. The signed-in role holds no write; the server writes it."
+      "why": "The firm's payment-reminder switches (on or off, the interval, the maximum number, whether the PDF is attached), one row per firm. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "scheduler_runs": {
-      "category": "firm_wide",
+      "category": "tiered",
       "writes": "",
-      "why": "The firm's record of each scheduled job having run (job, day, status). The signed-in role holds no write."
+      "why": "The firm's record of each scheduled job having run (job, day, status). The signed-in role holds no write. Read by whoever a route that reads it is open to (migration 958)."
     },
     "task_dependencies": {
       "category": "parent",
