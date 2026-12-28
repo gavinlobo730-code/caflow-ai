@@ -114,3 +114,20 @@ def summarize_by_currency(entries: list[tuple]) -> tuple:
             row["outstanding_foreign_minor"] = s["foreign"]
         lines.append(row)
     return "INR", lines
+
+
+def with_minor_units(db, rows: list[dict], currency_key: str = "currency") -> list[dict]:
+    """Each row carries the master's minor-unit exponent for its currency (JPY 0, INR 2, KWD 3).
+
+    A foreign amount is integer minor units, and how many of them make one major unit is a fact about the CURRENCY,
+    held in `currencies.minor_unit`. The browser used to divide every foreign amount by 100, so a yen figure read a
+    hundredth of itself and a dinar was cut to two places (POST-A-129). One read of the master, not one per row; a
+    code the master does not hold gets `None`, which the screen shows as unknown and never as a guess."""
+    if not rows:
+        return rows
+    from domain.currency.currency_service import list_currencies
+    units = {c["code"]: c.get("minor_unit") for c in list_currencies(db, active_only=False)}
+    for r in rows:
+        u = units.get(r.get(currency_key))
+        r["minor_unit"] = int(u) if u is not None else None
+    return rows

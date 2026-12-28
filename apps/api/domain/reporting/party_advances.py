@@ -44,11 +44,22 @@ WHAT IS DELIBERATELY NOT DONE HERE.
     one year (MCA G.S.R. 207(E), 24-03-2021). The buckets here are the
     OPERATIONAL ones a collections or payments run is worked from. Do not
     reconcile one to the other.
-  • No foreign-currency split. `unallocated_paise` is a BASE-currency figure
-    (`purchase_payment_service` writes `unalloc_base`) and there is no stored
-    transaction-currency counterpart, so an advance carries its base amount
-    and its currency label and nothing more. The ageing's `by_currency`
-    block reconciles to the DOCUMENT total and advances stay out of it.
+  • The ageing's own `by_currency` block reconciles to the DOCUMENT total and
+    advances stay out of it. They have a split of their own (`by_currency` on
+    the position, POST-B-192).
+
+WHAT IS LEFT OF AN ADVANCE ABROAD, IN ITS OWN MONEY (POST-B-192). The rupee
+figure is stored (`unallocated_paise`); the foreign one is not and does not need
+to be, because both its parts are: what was paid (`txn_amount`) less what its
+live allocation rows took (`allocated_txn`). It is the figure `foreign_advance_
+service` offers for application, so the report and the dialog cannot disagree.
+
+AND IT IS WHAT A FOREIGN ADVANCE IS CHECKED ON. An allocation takes a bill off
+the ledger at the BILL's booked rate while the money moved at the payment's, so
+`settlement − Σ allocated_paise` differs from the stored balance by the exchange
+gain or loss on every part-applied foreign payment. The rupee cross-check below
+used to run on those too, and told a CA that rows which were right needed
+reconciling.
 """
 from __future__ import annotations
 
@@ -112,6 +123,8 @@ class AdvanceInput:
     unallocated_paise: int
     allocated_paise: Optional[int] = None
     currency: str = "INR"
+    #: What is left of it in its own currency's smallest unit; None in rupees, and where a foreign document records no amount.
+    left_minor: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +133,44 @@ class AdvancePosition:
     total_paise: int = 0
     buckets: dict[str, int] = field(default_factory=empty_buckets)
     gaps: list[str] = field(default_factory=list)
+    #: One line per currency, only where an advance is in a foreign one.
+    by_currency: list[dict] = field(default_factory=list)
+
+
+def _what_disagrees(row: AdvanceInput, stored: int, named: str) -> Optional[str]:
+    """The cross-check of one document, in the money its allocations were made in. None where they agree or there is nothing to compare."""
+    if (row.currency or "INR").upper() != "INR":
+        if row.left_minor is None:
+            return f"{named} is in {row.currency.upper()} and the amount in that currency is not on record, so only its rupee balance is shown."
+        if stored > 0 and row.left_minor <= 0:
+            return (f"{named}: {rupee_text(stored)} is stored as unapplied, but its allocation rows have used all of its {row.currency.upper()}. "
+                    f"The stored figure is reported; the two need reconciling.")
+        return None
+    # THE RUPEE CHECK, and only where the bridge table was actually used. See the module docstring: on the single-bill path there are
+    # no allocation rows and the derivation would call the whole payment an advance.
+    if row.allocated_paise is None:
+        return None
+    derived = int(row.settlement_paise or 0) - int(row.allocated_paise or 0)
+    if derived == stored:
+        return None
+    return (f"{named}: the stored unapplied balance is {rupee_text(stored)} but its allocation rows imply {rupee_text(derived)}. "
+            f"The stored figure is reported; the two need reconciling.")
+
+
+def _split_by_currency(advances: Sequence[Mapping]) -> list[dict]:
+    """One line per currency, in the shape of the ageing's own split; nothing for a client whose advances are all in rupees. A currency holding a
+    document with no amount on record has no foreign total: a sum that leaves one out reads as the whole."""
+    if not any(a.get("txn_currency") for a in advances):
+        return []
+    out = []
+    for currency in sorted({a.get("txn_currency") or "INR" for a in advances}):
+        mine = [a for a in advances if (a.get("txn_currency") or "INR") == currency]
+        line = {"currency": currency, "documents": len(mine), "unapplied_base_paise": sum(a["unapplied_paise"] for a in mine)}
+        if currency != "INR":
+            left = [a.get("unapplied_foreign_minor") for a in mine]
+            line["unapplied_foreign_minor"] = None if None in left else sum(int(v) for v in left if v is not None)
+        out.append(line)
+    return out
 
 
 def unapplied_advances(
@@ -157,18 +208,9 @@ def unapplied_advances(
             )
             stored = 0
 
-        # THE CROSS-CHECK, and only where the bridge table was actually used.
-        # See the module docstring: on the single-bill path there are no
-        # allocation rows and the derivation would call the whole payment an
-        # advance.
-        if row.allocated_paise is not None:
-            derived = int(row.settlement_paise or 0) - int(row.allocated_paise or 0)
-            if derived != stored:
-                gaps.append(
-                    f"{document_label.capitalize()} {ref}: the stored unapplied balance is "
-                    f"{rupee_text(stored)} but its allocation rows imply {rupee_text(derived)}. "
-                    f"The stored figure is reported; the two need reconciling."
-                )
+        disagrees = _what_disagrees(row, stored, f"{document_label.capitalize()} {ref}")
+        if disagrees:
+            gaps.append(disagrees)
 
         if stored <= 0:
             continue
@@ -190,11 +232,10 @@ def unapplied_advances(
         }
         cur = (row.currency or "INR").upper()
         if cur != "INR":
-            # Label only — there is no stored transaction-currency counterpart
-            # to `unallocated_paise`, and inventing one by re-dividing by the
-            # rate would put a float in a paise figure.
+            # What is left in its own money is counted off the rows, never re-divided by the rate: that would put a float in an amount.
             entry["txn_currency"] = cur
+            entry["unapplied_foreign_minor"] = max(row.left_minor, 0) if row.left_minor is not None else None
         advances.append(entry)
 
     advances.sort(key=lambda a: (a["document_date"] or "", str(a["document_no"] or "")))
-    return AdvancePosition(advances=advances, total_paise=total, buckets=buckets, gaps=gaps)
+    return AdvancePosition(advances=advances, total_paise=total, buckets=buckets, gaps=gaps, by_currency=_split_by_currency(advances))

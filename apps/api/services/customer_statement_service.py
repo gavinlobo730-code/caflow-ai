@@ -30,7 +30,7 @@ from fastapi import HTTPException
 
 from services import foreign_advance_service
 from services.carried_over_voucher_service import statement_events
-from services.statement_currency import attach_currency_outstanding, summarize_by_currency
+from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
 from domain.reporting.party_advances import (
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
 )
@@ -383,7 +383,10 @@ class CustomerStatementService:
                # What ties to the Trade Receivables control account.
                "net_receivable_paise": total - advances.total_paise,
                "advance_gaps": advances.gaps}
-        # Advances stay out of ccy_entries — see the AP mirror for why.
+        if advances.by_currency:
+            with_minor_units(db, out["advances"], "txn_currency")
+            out["advances_by_currency"] = with_minor_units(db, advances.by_currency)
+        # Advances stay out of ccy_entries: that block adds up to the invoices. `advances_by_currency` is their own.
         base_cur, by_ccy = summarize_by_currency(ccy_entries)
         if by_ccy is not None:
             out["base_currency"] = base_cur
@@ -405,7 +408,7 @@ class CustomerStatementService:
         """
         rcpts = fetch_all(lambda: db.table("receipts")
                  .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, "
-                         "unallocated_paise, is_reversed, txn_currency")
+                         "unallocated_paise, is_reversed, txn_currency, txn_amount")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .gt("unallocated_paise", 0))
         rcpts = [r for r in rcpts if not r.get("is_reversed")]
@@ -413,18 +416,20 @@ class CustomerStatementService:
             return unapplied_advances([], today=today, document_label="receipt")
 
         allocated: dict[str, int] = {}
+        taken_abroad: dict[str, int] = {}
         seen_bridge: set[str] = set()
         ids = [r["id"] for r in rcpts if r.get("id")]
         for i in range(0, len(ids), 200):
             chunk = ids[i:i + 200]
             for a in fetch_all(lambda chunk=chunk: db.table("receipt_allocations")
-                    .select("id, receipt_id, allocated_paise, is_voided")
+                    .select("id, receipt_id, allocated_paise, allocated_txn, is_voided")
                     .in_("receipt_id", chunk)):
                 if a.get("is_voided"):
                     continue
                 rid = a.get("receipt_id")
                 seen_bridge.add(rid)
                 allocated[rid] = allocated.get(rid, 0) + int(a.get("allocated_paise") or 0)
+                taken_abroad[rid] = taken_abroad.get(rid, 0) + int(a.get("allocated_txn") or 0)
 
         return unapplied_advances([
             AdvanceInput(
@@ -438,6 +443,8 @@ class CustomerStatementService:
                 allocated_paise=(allocated.get(r.get("id"), 0)
                                  if r.get("id") in seen_bridge else None),
                 currency=(r.get("txn_currency") or "INR"),
+                # What `foreign_advance_service` offers for application: the receipt in its own money less what its live rows took.
+                left_minor=(int(r["txn_amount"]) - taken_abroad.get(r.get("id"), 0) if r.get("txn_amount") else None),
             )
             for r in rcpts
         ], today=today, document_label="receipt")
