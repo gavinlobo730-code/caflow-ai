@@ -24,6 +24,9 @@ A FOURTH NAME, `settle_payment_atomic` (migration 784, POST-A-575), is a supplie
 settles, the allocation rows and a foreign payment's realised exchange difference in one transaction, on the receipt function's shape. It
 writes the ledger itself, is the server's alone, and carries the person the same way.
 
+A FIFTH NAME, `apply_foreign_advance_atomic` (migration 955, POST-A-957), puts what is left of a foreign-currency payment or receipt against
+bills or invoices recorded since. Its exchange difference is posted by `post_journal_atomic` inside it, so it writes no ledger row itself.
+
 WHAT THE PRIVILEGED CALL KEEPS. The two wrappers still ask the closure (`period_closure_reason`: the firm's locked year and the
 client's finalised year-end), the reversal's ownership and the receipt-and-journal agreement for every caller, the service role
 included. What they do not ask of the service role is the caller's firm, client reach and role pair, because there is no caller. From
@@ -71,7 +74,7 @@ log = logging.getLogger("caflow.ledger_door")
 
 #: the payload each function reads the posting person from, and where the reserved key goes
 _ENTRY_KEY = {"post_journal_atomic": "p_entry", "settle_receipt_atomic": "p_journal_entry", "issue_sales_invoice_atomic": "p_entry",
-              "settle_payment_atomic": "p_journal_entry"}
+              "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply"}
 AUDIT_ACTOR_KEY = "audit_actor"
 
 
@@ -117,6 +120,8 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
         return client.rpc("issue_sales_invoice_atomic", params)
     if fn == "settle_payment_atomic":
         return client.rpc("settle_payment_atomic", params)
+    if fn == "apply_foreign_advance_atomic":
+        return client.rpc("apply_foreign_advance_atomic", params)
     return client.rpc("settle_receipt_atomic", params)
 
 

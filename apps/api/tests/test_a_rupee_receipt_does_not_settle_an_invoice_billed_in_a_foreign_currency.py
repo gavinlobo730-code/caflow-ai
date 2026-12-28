@@ -136,7 +136,7 @@ def test_re_allocating_a_receipt_that_is_itself_in_a_foreign_currency_is_refused
             allocations=[{"sales_invoice_id": usd["id"], "allocated_paise": 100_000}]), CALLER)
     assert refused.value.status_code == 422
     assert refused.value.detail == rc.FOREIGN_RECEIPT_IS_NOT_REALLOCATED.format(currency="USD")
-    assert "Reverse the receipt and record it again" in refused.value.detail and "Nothing was changed" in refused.value.detail
+    assert "use Apply on the receipt" in refused.value.detail and "reverse the receipt and record it again" in refused.value.detail and "Nothing was changed" in refused.value.detail
     assert _row(db, "client_sales_invoices", usd["id"]) == before and db._tables["receipt_allocations"] == allocations
 
 

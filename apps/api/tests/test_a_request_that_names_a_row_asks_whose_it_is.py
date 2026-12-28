@@ -131,6 +131,10 @@ DEPTH = 5
 
 # A door the rule flags that is safe, and why. Shrink-only: each key must still be flagged.
 REVIEWED: dict[tuple[str, str, str], str] = {
+    **{("foreign_advances", route, "document"):
+        "the planner that settles a bill or an invoice reads each document by its id AND the firm AND the client of the payment or receipt the route has already "
+        "asserted (`_plan_foreign_payment`, `_plan_foreign_settlement`), and answers one that is absent and one that is another client's in the same words; "
+        "nothing is written before it, and the database function reads each again under the same three" for route in ("apply_foreign_advance", "preview_foreign_advance")},
     ("inventory", "retry_stock_effect", "document"):
         "the service loads the document by its id AND the firm AND the client before it does anything (`stock_effect_retry_service._load`, one "
         "literal table per kind), and a document that is absent and one that is another client's raise the same NotFound, which the route "

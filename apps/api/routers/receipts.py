@@ -19,7 +19,7 @@ from core.authz import assert_client_access, can_access_client
 from core.query_day import query_day
 from services.audit_service import log_event
 from services.document_header_writer import update_header
-from services import receipt_service
+from services import foreign_advance_service, receipt_service
 from services import cheque_return_service, reversal_service
 # Re-exported for backward compat — collections_service and tests import these here.
 from services.receipt_service import MOCK_RECEIPTS, MOCK_RECEIPT_ALLOCATIONS
@@ -34,8 +34,8 @@ router = APIRouter(prefix="/api/receipts", tags=["receipts"])
 
 #: What a person reads when they try to re-allocate a receipt in a foreign currency (POST-A-576): re-allocation moves rupees only.
 FOREIGN_RECEIPT_IS_NOT_REALLOCATED = (
-    "This receipt is in {currency}. A receipt in a foreign currency cannot be re-allocated yet, because re-allocation moves the rupee "
-    "amounts only. Reverse the receipt and record it again with the allocations you want. Nothing was changed.")
+    "This receipt is in {currency}. What is left of it is put against an invoice in {currency}, not in rupees: use Apply on the receipt. To take it "
+    "off an invoice it already settled, reverse the receipt and record it again. Nothing was changed.")
 
 
 def _currency_of(row: dict) -> str:
@@ -200,7 +200,8 @@ def list_exchange_differences(
 
     A foreign-currency receipt relieves each invoice at the invoice's own booked rate, and the gap from the rate the money came in at
     goes to the foreign exchange account, written with the receipt in one transaction (`settle_receipt_atomic`, migration 781) as an
-    `fx_adjustments` row (kind realized, document type receipt, a gain positive). So the receipt's Allocated plus Unallocated is not its
+    `fx_adjustments` row (kind realized, document type receipt, a gain positive), and so does each part of an advance applied to an invoice later
+    (POST-A-957, document type receipt_allocation). So the receipt's Allocated plus Unallocated is not its
     Amount, and the Receipts tab shows this figure beside them. The browser reads no FX record table (POST-A-299), so the figure is
     served here, under the caller's own client scope. A foreign receipt with no row had no difference: the function writes none for a
     nil. Mock mode records no FX row at all, so it answers with none."""
@@ -218,6 +219,8 @@ def list_exchange_differences(
         for r in rows:
             if r.get("document_id"):
                 by_receipt[r["document_id"]] = by_receipt.get(r["document_id"], 0) + int(r.get("base_delta_paise") or 0)
+        for receipt_id, paise in foreign_advance_service.applied_differences(db, current_user["firm_id"], client_id).items():
+            by_receipt[receipt_id] = by_receipt.get(receipt_id, 0) + paise
         return api_response(True, {"differences": [{"receipt_id": k, "base_delta_paise": v} for k, v in by_receipt.items()]})
     except HTTPException:
         raise

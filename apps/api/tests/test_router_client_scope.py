@@ -709,6 +709,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/purchase-payments": (
         "assert_client_access", "can_access_client", "_assert_payment_scope",
     ),
+    # routers/foreign_advances.py (POST-A-957): every route names a payment or a receipt, so the row is read under the firm and its client is asked.
+    "/api/foreign-advances": ("_advance_in_reach",),
     # document_intelligence_v2.py — AI government-notice extraction
     # (Chapter "CA REVIEW REQUIRED" — no government portal is ever touched
     # here, only Groq extraction + task/notification creation).
@@ -1911,7 +1913,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/income-tax": 11, "/api/compliance": 12,
               "/api/ai-insights": 5, "/api/eway-bill": 6, "/api/inventory": 6,
               "/api/public/engagement-letters": 3,
-              "/api/receipts": 5, "/api/purchase-payments": 5,
+              "/api/receipts": 5, "/api/purchase-payments": 5, "/api/foreign-advances": 3,
               "/api/document-intelligence-v2": 5, "/api/payments": 6,
               "/api/insights": 2, "/api/assignments": 5, "/api/risks": 1,
               "/api/notifications": 9, "/api/workload": 4,

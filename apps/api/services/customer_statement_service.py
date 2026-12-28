@@ -28,6 +28,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services import foreign_advance_service
 from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency
 from domain.reporting.party_advances import (
@@ -263,11 +264,14 @@ class CustomerStatementService:
         alloc_sum: dict[str, int] = {}
         if receipt_ids:
             allocs = fetch_all(lambda: db.table("receipt_allocations")
-                      .select("id, receipt_id, allocated_paise")
+                      .select("id, receipt_id, allocated_paise, advance_paise")
                       .in_("receipt_id", receipt_ids))
             for a in allocs:
                 rid = a.get("receipt_id")
-                alloc_sum[rid] = alloc_sum.get(rid, 0) + int(a.get("allocated_paise") or 0)
+                # A part of an advance applied LATER came off the customer on the receipt's day at what it was carried at; the gap from the
+                # invoice's booked rate is a movement of the day it was applied (`foreign_advance_service.statement_events`).
+                relieved = a.get("advance_paise") if a.get("advance_paise") is not None else a.get("allocated_paise")
+                alloc_sum[rid] = alloc_sum.get(rid, 0) + int(relieved or 0)
         for r in receipts:
             r["ar_relief_paise"] = alloc_sum.get(r.get("id"), 0) + int(r.get("unallocated_paise") or 0)
 
@@ -284,7 +288,10 @@ class CustomerStatementService:
         debit_notes = [d for d in dns if (d.get("status") or "") not in _DEAD_DEBIT_NOTE]
 
         # What the client's old books moved for this customer, brought in as it stood (POST-C-154).
-        old_books = statement_events(db, firm_id, client_id, "customer", customer_id, *((None, None) if opening_position is None else (_d(start_date), _d(end_date))))
+        window = (None, None) if opening_position is None else (_d(start_date), _d(end_date))
+        old_books = statement_events(db, firm_id, client_id, "customer", customer_id, *window)
+        # And the exchange difference of each foreign advance applied to an invoice in these days (POST-A-957).
+        old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["receipt"], customer_id, *window)
 
         return build_statement(customer, start_date, end_date, invoices, receipts,
                                credit_notes, debit_notes, opening_position=opening_position,

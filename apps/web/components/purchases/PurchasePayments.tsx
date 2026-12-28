@@ -25,6 +25,7 @@ import { amountReader, currencyAmountHint } from "@/lib/money/currencyAmount";
 import { formatMoney } from "@/lib/services/formatting";
 import { DataTable } from "@/components/ui/data-table";
 import AllocatePaymentModal from "@/components/purchases/AllocatePaymentModal";
+import ApplyForeignAdvanceModal from "@/components/allocation/ApplyForeignAdvanceModal";
 import { unallocatedOf } from "@/lib/purchases/paymentAllocation";
 import type { Column, FilterDef } from "@/lib/table/types";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
@@ -77,7 +78,11 @@ interface PaymentRow {
   // create_payment_core and rewritten by update_allocations_core.
   allocated_paise?: number | null;
   unallocated_paise?: number | null;
+  /** The currency it was paid in. What is left of one abroad is applied in that currency (POST-A-957). */
+  txn_currency?: string | null;
 }
+
+const isAbroad = (p: PaymentRow) => !!p.txn_currency && p.txn_currency !== "INR";
 
 export default function Payments({ clientId, financialYear, onFinancialYearChange, openDoc }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; openDoc?: string | null }) {
   // The key the payment form sends with its save (POST-B-279): made afresh each time the form opens, so a second press after a lost
@@ -843,7 +848,11 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           doc={{ id: returnedFor.id, no: returnedFor.payment_no, date: returnedFor.payment_date, amountPaise: returnedFor.amount_paise, tdsPaise: returnedFor.tds_paise ?? 0 }}
           onDone={(m) => { setReturnedFor(null); setMsg({ type: "ok", text: m }); load(); }} />
       )}
-      {allocateFor && (
+      {allocateFor && isAbroad(allocateFor) && (
+        <ApplyForeignAdvanceModal kind="payment" paidId={allocateFor.id} onClose={() => setAllocateFor(null)}
+          onSaved={(m) => { setAllocateFor(null); setMsg({ type: "ok", text: m }); load(); }} />
+      )}
+      {allocateFor && !isAbroad(allocateFor) && (
         <AllocatePaymentModal
           payment={{
             id: allocateFor.id,

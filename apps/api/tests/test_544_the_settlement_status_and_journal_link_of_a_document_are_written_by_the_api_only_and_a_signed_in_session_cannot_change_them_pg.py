@@ -788,6 +788,8 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
         "issue_sales_invoice_atomic",                     # migration 577 (POST-A-092): marks the invoice issued and links its entry, in the entry's own
                                                           # transaction; SECURITY DEFINER, so `current_user` is the owner, which this trigger does not judge;
                                                           # executable by the privileged client alone, and asks who is calling first
+        "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): what is left of an advance in a foreign currency is put against a bill or
+                                                          # an invoice, paid_paise and status, in the entry's own transaction; the same three facts as the one above
     }
     writes = re.compile(r"\b(insert|update)\b", re.I)
     assert {f["n"] for f in functions if dynamic.search(f["s"] or "") and writes.search(f["s"] or "")} == {
@@ -805,6 +807,8 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
         "create_delivery_challan_atomic",                 # migration 585 (POST-A-419): each writes the delivery-challan tables only (the dynamic INSERT or UPDATE
         "correct_draft_challan_lines_atomic",             # names its table in the statement and takes its columns from the table's own definition), none of
         "record_challan_lot_atomic",                      # the six header tables; SECURITY INVOKER, executable by the privileged client alone
+        "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): it runs no dynamic SQL; its own comment says who holds EXECUTE. What it writes
+                                                          # is in the first set above
         "platform_purge_firm_step",                       # migration 822 (POST-A-700): its dynamic INSERT is into platform_purge_broken only; it DELETES a
                                                           # purged firm's rows, as platform_purge_firm does, and writes no header row; service role alone
     }

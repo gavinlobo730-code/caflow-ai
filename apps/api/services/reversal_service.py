@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from core.db_provider import privileged_for
+from services import foreign_advance_service
 from services.document_header_writer import update_header
 
 from fastapi import HTTPException
@@ -181,6 +182,10 @@ def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
         created_by=created_by,
     )
 
+    # An advance applied to an invoice later has an exchange difference of its own, and with the invoice owed again nothing was settled (POST-A-957).
+    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["receipt"], allocations, reversal_date, created_by=created_by,
+                                                     narration=f"Exchange difference undone with receipt {receipt.get('receipt_no') or receipt_id}")
+
     privileged_for(db).table("receipts").update({
         "is_reversed": True, "updated_at": _now(),
         "cheque_returned_on": reversal_date if cheque_returned else None,
@@ -228,6 +233,7 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
 
     bill_id = payment.get("purchase_bill_id")
     bills_adjusted: list = []
+    allocations: list = []
     if bill_id:
         ap_relief = _payment_ap_relief(db, firm_id, client_id, payment)
         # task #227: for the legacy single-bill FOREIGN payment path
@@ -268,6 +274,10 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
         narration=(cheque_returned or {}).get("narration") or f"Reversal of payment {payment.get('payment_no') or payment_id}",
         created_by=created_by,
     )
+
+    # As on a receipt: the exchange difference of an advance applied later goes with the payment (POST-A-957).
+    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["payment"], allocations, reversal_date, created_by=created_by,
+                                                     narration=f"Exchange difference undone with payment {payment.get('payment_no') or payment_id}")
 
     privileged_for(db).table("purchase_payments").update({
         "is_reversed": True, "updated_at": _now(),

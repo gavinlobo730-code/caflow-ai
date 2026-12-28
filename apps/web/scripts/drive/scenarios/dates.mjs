@@ -1831,6 +1831,22 @@ export async function openVendorPayment(env) {
   await page.getByLabel("Amount (₹)", { exact: true }).fill("25000");
 }
 
+/** Purchases > Payments > Apply on a payment made in dollars before its bill (POST-A-957): the dialog, with the whole of it typed against the one bill it can go to. */
+export async function openForeignAdvance(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { accounting: ["read", "write", "approve"] } }) });
+  stub.setTable("purchase_payments", [{ id: "pp-usd", client_id: "c1", vendor_id: "v1", payment_no: "VPMT-2627-0009", payment_date: "2026-09-10", amount_paise: 8400000, unallocated_paise: 8400000,
+    payment_mode: "bank", txn_currency: "USD", exchange_rate: 84, txn_amount: 100000, is_reversed: false, vendors: { name: "Gamma Supplies" } }]);
+  const said = { currency: "USD", minor_unit: 2, applied_on: "2026-10-05", left: 100000, left_after: 0, carried_paise: 8400000, carried_after_paise: 0, difference_paise: -400000, lines: [],
+    why: "The bills were booked at ₹80,000.00 and this part of the advance is carried at ₹84,000.00. The ₹4,000.00 between them is an exchange loss on 5 Oct 2026." };
+  stub.route({ method: "POST", re: /api\/foreign-advances\/payment\/pp-usd\/(preview|apply)$/, reply: () => ok(said) });
+  stub.route({ method: "GET", re: /api\/foreign-advances\/payment\/pp-usd$/, reply: () => ok({ kind: "payment", paid_no: "VPMT-2627-0009", paid_on: "2026-09-10", currency: "USD", minor_unit: 2,
+    left: 100000, carried_paise: 8400000, documents: [{ document_id: "b-usd", document_no: "US-77", document_date: "2026-09-20", left: 100000, exchange_rate: "80" }] }) });
+  await page.goto(env.at("/purchases/?tab=payments"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Apply", exact: true }).first().click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+}
+
 /** The sales invoice's product picker opened to its pinned "+ Add Product/Service" row, which opens the Products & Services panel (a slide-over). `how` is "new" (its New Product/Service dialog, filled with
  *  a name, the kind Product and an opening quantity, so the box for the day that quantity is on hand as of is drawn) or "import" (its Import button, which asks for the one day an opening-stock file is as of). */
 function openCatalogue(how) {
@@ -3123,6 +3139,11 @@ const EDITORS = [
     id: "trial-balance-import-opening-date", title: "A client's Accounting > Opening Balances > Import a trial balance: the opening date the balances are posted as at", open: openTrialBalanceImport,
     fields: [{ box: (p) => p.locator("#tb-opening-date"), label: "Opening date", key: "opening_date", full: "01/04/2026", iso: "2026-04-01" }],
     save: (p) => p.getByRole("button", { name: /^Import \d+ Accounts$/ }), write: /api\/accounting\/trial-balance\/import$/,
+  },
+  {
+    id: "foreign-advance-applied-on", title: "Purchases > Payments > Apply, on a payment made in dollars before its bill: the day it is applied (its exchange difference is dated by it)", open: openForeignAdvance,
+    fields: [{ box: (p) => p.locator("#advance-applied-on"), label: "Applied on", key: "applied_on", full: "05/10/2026", iso: "2026-10-05" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }), write: /api\/foreign-advances\/payment\/pp-usd\/apply$/,
   },
   {
     id: "vendor-payment-date", title: "Purchases > Payments > Record Payment: the date a payment to a vendor was made (it posts to the books)", open: openVendorPayment,

@@ -27,6 +27,7 @@ import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportResult, ImportRow } from "@/components/CsvImportModal";
 import { importRowKeys, wasReplayed } from "@/lib/api/importRowKeys";
 import AllocateReceiptModal from "@/components/sales/AllocateReceiptModal";
+import ApplyForeignAdvanceModal from "@/components/allocation/ApplyForeignAdvanceModal";
 import { AdvanceVoucherPanel } from "@/components/sales/AdvanceVoucherPanel";
 import { unallocatedOf } from "@/lib/sales/receiptAllocation";
 import { buildReceipts, RECEIPT_IMPORT_COLUMNS } from "@/lib/imports/mappers";
@@ -375,7 +376,8 @@ export default function Receipts({
         onRetry={load}
         rowActions={(r) => (
           <div className="flex items-center gap-3">
-            {!r.is_reversed && (
+            {/* A foreign receipt is only ever added to, so with nothing left of it there is nothing to apply. */}
+            {!r.is_reversed && (!isForeignReceipt(r) || unallocatedOf(r) > 0) && (
               <button onClick={() => setAllocating(r)}
                 className="text-2xs text-link hover:text-link-hover hover:underline">
                 Apply
@@ -409,7 +411,11 @@ export default function Receipts({
           doc={{ id: returnedFor.id, no: returnedFor.receipt_no, date: returnedFor.receipt_date, amountPaise: returnedFor.amount_paise, tdsPaise: returnedFor.tds_paise ?? 0 }}
           onDone={(m) => { setReturnedFor(null); load(); showToast(m, "success"); }} />
       )}
-      {allocating && (
+      {allocating && isForeignReceipt(allocating) && (
+        <ApplyForeignAdvanceModal kind="receipt" paidId={allocating.id} onClose={() => setAllocating(null)}
+          onSaved={(msg) => { setAllocating(null); load(); showToast(msg, "success"); }} />
+      )}
+      {allocating && !isForeignReceipt(allocating) && (
         <AllocateReceiptModal
           receipt={allocating}
           clientId={clientId}

@@ -791,7 +791,10 @@ def test_no_trigger_function_writes_the_six_tables_and_the_functions_that_do_are
     # (SECURITY DEFINER, executable by the privileged client alone, and it asks who is calling before it writes anything)
     # ...and migration 784's `settle_payment_atomic__unguarded` (POST-A-575), the supplier-payment twin of the receipt settlement: paid_paise
     # and status on a bill, reached only through its guarded wrapper
-    assert writers == {"settle_receipt_atomic__unguarded", "settle_payment_atomic__unguarded", "issue_sales_invoice_atomic"}, sorted(writers)
+    # ...and migration 955's `apply_foreign_advance_atomic` (POST-A-957), what is left of an advance in a foreign currency put against a bill or an invoice:
+    # paid_paise and status in the entry's own transaction (SECURITY DEFINER, executable by the privileged client alone, and it asks who is calling first)
+    assert writers == {"settle_receipt_atomic__unguarded", "settle_payment_atomic__unguarded", "issue_sales_invoice_atomic",
+                       "apply_foreign_advance_atomic"}, sorted(writers)
     assert {"numbered_document_atomic__unguarded", "platform_purge_firm"} <= {f["n"] for f in functions}
     triggers = _rows(world.dsn, "SELECT tgrelid::regclass::text, tgname FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text = ANY(ARRAY["
                                 + ", ".join(f"'{t}'" for t in TABLES) + "]) ORDER BY 1, 2")

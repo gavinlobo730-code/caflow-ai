@@ -44,7 +44,8 @@ the base (INR) amounts (authoritative — GL, GST, reports, TDS read these); new
   A receipt from which the customer withheld tax is taken too (POST-B-339), and a
   payment that leaves a sum no bill has credited bears its TDS that day, at a rate
   of its own where the supplier is outside India (POST-B-136, `docs/design-record/tax-tds.md`).
-  **Still refused:** putting a foreign advance against a bill afterwards (POST-A-957).
+  An advance left on either is put against a bill or an invoice recorded later, with
+  its exchange difference on that day (POST-A-957, `docs/design-record/banking-and-multicurrency.md`).
 - **Statements** — customer & vendor statements now show `txn_currency`,
   `exchange_rate` and `txn_amount` beside the authoritative base amounts.
 - **Kernel** — `_currency_kwargs()` reconstructs the frozen rate from the document
