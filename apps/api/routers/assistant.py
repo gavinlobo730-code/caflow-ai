@@ -11,6 +11,7 @@ from core.permissions import rbac
 from domain.ai import groq_text
 from middleware.rate_limit import ai_limit
 from domain.money_sentence import rupee_whole_text
+from services import ai_books_switch_service
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 logger = logging.getLogger("caflow.assistant")
@@ -357,9 +358,11 @@ def _books_brief(client_id: str, current_user: dict) -> str:
     (POST-A-677). A statement that cannot be read is said so in the brief, never left out silently. A person who may not read the
     books is refused these totals by the statements' own routes, so the AI is not given them either (POST-A-447)."""
     from core.permissions import can_user
-    from domain.ai.client_brief import withheld_books_brief
+    from domain.ai.client_brief import books_off_brief, withheld_books_brief
     if not can_user(current_user, "accounting", "read"):
         return withheld_books_brief()
+    if not ai_books_switch_service.may_read(current_user.get("firm_id")):
+        return books_off_brief()
     from core.ist_clock import fy_bounds, ist_fy_label, ist_today
     from domain.ai.client_brief import build_books_brief
     from services.reporting_engine import scoped_reporting_service
@@ -389,14 +392,14 @@ def _book_facts(question: str, client_id: str, current_user: dict) -> list:
     from services import ai_book_lookups as book_lookups
 
     firm_id = current_user.get("firm_id")
-    if not book_lookups.enabled_for(firm_id):
+    if not book_lookups.enabled_for(firm_id) or not ai_books_switch_service.may_read(firm_id):
         return []
     keys = book_lookups.chosen(question)
     if not keys:
         return []
     from core.permissions import can_user
     return book_lookups.run(keys, firm_id, client_id, db_provider.service_db_or_none(), ist_today(),
-                            may=lambda resource, action: can_user(current_user, resource, action))
+                            may=lambda resource, action: can_user(current_user, resource, action), question=question)
 
 
 def _client_chat(current_user: dict, client_id: str, conversation_id: Optional[str]) -> tuple[Optional[str], list[dict]]:
@@ -449,6 +452,13 @@ def _client_brief(client_id: str, current_user: dict) -> Optional[str]:
     # No name is read for the brief: it is "this client" plus the entity type
     # (domain/ai/client_brief, 02-10-2026).
     return build_client_brief(client.get("entity_type"), payload)
+
+
+@router.get("/books")
+def reads_the_books(current_user: dict = Depends(rbac("ai", "read"))) -> dict:
+    """Whether this firm's AI is given its clients' books, so the chat says what it is sent before a question is asked (POST-B-082)."""
+    on = ai_books_switch_service.may_read(current_user.get("firm_id"))
+    return api_response(True, {"reads_books": on, "why_not": None if on else ai_books_switch_service.OFF})
 
 
 @router.post("")

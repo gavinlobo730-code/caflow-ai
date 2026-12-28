@@ -952,6 +952,8 @@ FOLLOW: dict[str, str] = {
 # endpoint nobody looked at — which is the whole point of listing them here
 # rather than loosening the sweep.
 EXEMPT: dict[str, str] = {
+    # ── /api/assistant: whether this firm lets its AI read client books ─────
+    "/api/assistant/books": "the firm's one switch (POST-B-082): it takes no client, reads no client's row and answers the same for every member of the firm.",
     # ── /api/accounting: the Schedule III vocabulary, which holds no data ────
     # A list of the captions a mapping may be set to. It reads no table, takes
     # no client_id, and returns the same words for every firm in India, because

@@ -171,7 +171,7 @@ def store(monkeypatch):
     monkeypatch.setattr(authz, "assert_client_access", lambda user, cid: None)
     monkeypatch.setattr(assistant_router, "_client_brief", lambda cid, user: None)
     monkeypatch.setattr(assistant_router, "_books_brief", lambda cid, user: "BOOKS: net profit Rs 13,67,200.00")
-    monkeypatch.setattr(book_lookups, "run", lambda keys, firm, cid, db, today, may=None: _fact(12345678))
+    monkeypatch.setattr(book_lookups, "run", lambda keys, firm, cid, db, today, may=None, question="": _fact(12345678))
     yield
     MOCK_CONVERSATIONS[:] = convs
     MOCK_MESSAGES[:] = msgs

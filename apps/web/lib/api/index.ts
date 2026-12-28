@@ -807,6 +807,14 @@ export interface AiAllowance {
     near?: string | null;
   };
 }
+/** Whether the firm's AI may read its clients' books (POST-B-082). `looks_figures_up` is the platform's own switch, not the firm's. */
+export interface AiBooksSwitchState {
+  reads_books: boolean;
+  off_at: string | null;
+  off_by: string | null;
+  looks_figures_up: boolean;
+}
+
 export interface AiUsage {
   month: AiUsageMonth;
   current_month: AiUsageMonth;
@@ -10043,6 +10051,11 @@ export const api = {
         : "/api/ai-status/usage";
       return request<ApiResp<AiUsage>>(url);
     },
+    booksSwitch: () => request<ApiResp<AiBooksSwitchState>>("/api/ai-status/books"),
+    setBooksSwitch: (readsBooks: boolean) =>
+      request<ApiResp<AiBooksSwitchState>>("/api/ai-status/books", { method: "PUT", body: JSON.stringify({ reads_books: readsBooks }) }),
+    /** Whether the assistant is given the books, for whoever is asking it. */
+    readsTheBooks: () => request<ApiResp<{ reads_books: boolean; why_not: string | null }>>("/api/assistant/books"),
     /** Replace the allowance. EVERY key travels and `null` is no limit (or no notice), so what is sent is
      *  what the allowance is afterwards. The server judges the figures and answers a
      *  refusal in words. */

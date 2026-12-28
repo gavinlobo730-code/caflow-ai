@@ -32,7 +32,7 @@ from __future__ import annotations
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, StrictInt
+from pydantic import BaseModel, StrictBool, StrictInt
 
 from core import db_provider
 from core.auth import mfa_guard
@@ -42,7 +42,7 @@ from domain.ai import budget as ai_budget
 from domain.ai import probe as ai_probe
 from middleware.rate_limit import ai_limit
 from models.common import api_response
-from services import ai_status_service, ai_usage_service, named_row_ownership
+from services import ai_books_switch_service, ai_status_service, ai_usage_service, named_row_ownership
 from services.audit_service import log_event
 
 router = APIRouter(prefix="/api/ai-status", tags=["ai"])
@@ -112,6 +112,33 @@ def _limits_from(token_limit: Optional[int], page_limit: Optional[int]) -> "ai_b
     return ai_budget.Limits(
         monthly_tokens=ai_budget.validate_limit(token_limit, name="The token limit", maximum=ai_budget.MAX_TOKEN_LIMIT),
         monthly_pages=ai_budget.validate_limit(page_limit, name="The page limit", maximum=ai_budget.MAX_PAGE_LIMIT))
+
+
+class BooksSwitchIn(BaseModel):
+    """Whether the AI may read this firm's clients' books (POST-B-082)."""
+    reads_books: StrictBool
+
+
+@router.get("/books", dependencies=[Depends(mfa_guard)])
+def ai_books_switch(current_user: dict = Depends(rbac("firm", "admin"))) -> dict:
+    db = _db()
+    if db is None:
+        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
+    return api_response(True, ai_books_switch_service.state(db, current_user["firm_id"]))
+
+
+@router.put("/books", dependencies=[Depends(mfa_guard)])
+def set_ai_books_switch(body: BooksSwitchIn, current_user: dict = Depends(rbac("firm", "admin"))) -> dict:
+    """Turn the AI's reading of client books on or off for the whole firm. Off is felt at the next question asked."""
+    db = _db()
+    if db is None:
+        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
+    firm_id = current_user["firm_id"]
+    was = ai_books_switch_service.turn(db, firm_id, current_user.get("id"), on=body.reads_books)
+    if was != body.reads_books:
+        log_event(firm_id, "ai_reads_books", firm_id, "update", actor_id=current_user.get("auth_user_id"),
+                  old_data={"reads_books": was}, new_data={"reads_books": body.reads_books})
+    return api_response(True, ai_books_switch_service.state(db, firm_id))
 
 
 @router.put("/budget", dependencies=[Depends(mfa_guard)])

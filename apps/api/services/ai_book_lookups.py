@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable, Optional
 
+from domain.ai.which_month import month_named
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
@@ -88,8 +89,10 @@ class Fact:
         return {"key": self.key, "title": self.title, "lines": self.lines, "unread": self.unread}
 
 
-def _line(label: str, paise: Optional[int] = None, note: Optional[str] = None) -> dict:
-    return {"label": label, "amount_paise": None if paise is None else int(paise), "note": note}
+def _line(label: str, paise: Optional[int] = None, note: Optional[str] = None, record: Optional[tuple[str, Optional[str]]] = None) -> dict:
+    """`record` is what the line is about, (kind, id), for the screen to open. It is never put in the prompt."""
+    return {"label": label, "amount_paise": None if paise is None else int(paise), "note": note,
+            "record": {"kind": record[0], "id": str(record[1])} if record and record[1] else None}
 
 
 # ── The lookups, each over an engine a screen already uses ───────────────────────────────────────────────────────────────────
@@ -120,11 +123,44 @@ def gst_position(firm_id: str, client_id: str, db) -> Fact:
     for row in latest.values():
         period = str(row.get("period") or "")
         when = f"{period[:2]}/{period[2:]}" if len(period) == 6 else period
-        head = f"Return for {when} ({row.get('status') or 'status not recorded'})"
-        fact.lines.append(_line(f"{head}: tax on outward supplies", row.get("tax_liability_paise")))
-        fact.lines.append(_line(f"{head}: input tax credit claimed", row.get("itc_claimed_paise")))
-        fact.lines.append(_line(f"{head}: net tax", row.get("net_tax_paise")))
-        fact.lines.append(_line(f"{head}: cash payable", row.get("cash_payable_paise")))
+        fact.lines += _gst_lines(f"Return for {when} ({row.get('status') or 'status not recorded'})", row, row.get("id"))
+    return fact
+
+
+def _gst_lines(head: str, figures: dict, return_id: Optional[str]) -> list[dict]:
+    record = ("gstr3b", return_id) if return_id else None
+    return [_line(f"{head}: {what}", figures.get(column), record=record) for what, column in (
+        ("tax on outward supplies", "tax_liability_paise"), ("input tax credit claimed", "itc_claimed_paise"), ("net tax", "net_tax_paise"),
+        ("cash payable", "cash_payable_paise"))]
+
+
+def gst_for_month(firm_id: str, client_id: str, db, month: tuple[int, int]) -> Fact:
+    """The GSTR-3B position of one month, for each of the client's registrations: the return built for it where there is one, and otherwise what the books
+    give for it as they stand now, by the function the GST screen builds the return with. A quarterly registration's month is its quarter."""
+    from domain.gst import return_period
+    from services import client_gst_registration_service, gst_return_service
+    period = f"{month[1]:02d}{month[0]:04d}"
+    fact = Fact("gst", f"GSTR-3B position for {date(month[0], month[1], 1).strftime('%B %Y')}")
+    held = [r for r in client_gst_registration_service.held(db, firm_id, client_id) if r.gstin]
+    if not held:
+        fact.unread = "This client has no GST registration on record."
+        return fact
+    rows = (db.table("gstr3b_returns")
+            .select("id, gstin, period, status, tax_liability_paise, itc_claimed_paise, net_tax_paise, cash_payable_paise")
+            .eq("firm_id", firm_id).eq("client_id", client_id).in_("period", sorted({return_period.resolve(period, r.filing_frequency).key for r in held}))
+            .order("created_at", desc=True).limit(24).execute().data) or []
+    for r in held:
+        where = f" of the registration in state {r.state_code}" if len(held) > 1 else ""
+        if not r.files_gstr1_and_3b:
+            fact.lines.append(_line(f"The registration{where} files another return and no GSTR-3B.", note="none"))
+            continue
+        window = return_period.resolve(period, r.filing_frequency)
+        built = next((x for x in rows if x.get("gstin") == r.gstin and x.get("period") == window.key), None)
+        if built:
+            fact.lines += _gst_lines(f"Return for {window.label}{where} ({built.get('status') or 'status not recorded'})", built, built.get("id"))
+            continue
+        books = gst_return_service.gstr3b_from_books(db, firm_id, client_id, window.key, r.gstin, frequency=r.filing_frequency, state_code=r.state_code)
+        fact.lines += _gst_lines(f"{window.label}{where}, from the books as they stand now (no return built yet)", books, None)
     return fact
 
 
@@ -140,7 +176,7 @@ def receivables(firm_id: str, client_id: str, db) -> Fact:
     invoices = sorted(data.get("invoices") or [], key=lambda r: -int(r.get("outstanding_paise") or 0))[:5]
     for inv in invoices:
         fact.lines.append(_line(f"Invoice {inv.get('invoice_no') or '(no number)'} due {day_text(inv.get('due_date') or 'on its date')}",
-                                inv.get("outstanding_paise")))
+                                inv.get("outstanding_paise"), record=("invoice", inv.get("invoice_id"))))
     return fact
 
 
@@ -155,7 +191,7 @@ def payables(firm_id: str, client_id: str, db) -> Fact:
     bills = sorted(data.get("bills") or [], key=lambda r: -int(r.get("outstanding_paise") or 0))[:5]
     for bill in bills:
         fact.lines.append(_line(f"Bill {bill.get('bill_no') or '(no number)'} due {day_text(bill.get('due_date') or 'on its date')}",
-                                bill.get("outstanding_paise")))
+                                bill.get("outstanding_paise"), record=("bill", bill.get("bill_id"))))
     return fact
 
 
@@ -202,13 +238,15 @@ def overdue_obligations(firm_id: str, client_id: str, db, today: date) -> Fact:
 TITLES = {"gst": "GST", "receivables": "What customers owe", "payables": "What is owed to suppliers", "tds": "TDS", "compliance": "Overdue obligations"}
 
 
-def run(keys: list[str], firm_id: str, client_id: str, db, today: date, may: Callable[[str, str], bool] = lambda _r, _a: True) -> list[Fact]:
+def run(keys: list[str], firm_id: str, client_id: str, db, today: date, may: Callable[[str, str], bool] = lambda _r, _a: True, question: str = "") -> list[Fact]:
     """Run the chosen lookups. One that fails is said in words and the others still run. With no database (mock mode) each says
-    the books are not connected here. One the person may not read (`may`, asked with the pair in `ASKS`) is not run, and says so."""
+    the books are not connected here. One the person may not read (`may`, asked with the pair in `ASKS`) is not run, and says so. A month the
+    question names is the month its GST is read for."""
     if db is None:
         return [Fact(key, key, unread="The books are not connected in this mode.") for key in keys]
+    month = month_named(question, today)
     table: dict[str, Callable[[], Fact]] = {
-        "gst": lambda: gst_position(firm_id, client_id, db),
+        "gst": lambda: gst_for_month(firm_id, client_id, db, month) if month else gst_position(firm_id, client_id, db),
         "receivables": lambda: receivables(firm_id, client_id, db),
         "payables": lambda: payables(firm_id, client_id, db),
         "tds": lambda: tds_this_month(firm_id, client_id, db, today),
