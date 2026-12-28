@@ -35,6 +35,7 @@ from domain.income_tax import minimum_tax as mt
 from domain.income_tax.capital_gains_engine import (
     CII_BY_FY, cii_for, cii_is_notified, compute_capital_gains,
 )
+from tests._split_screens import read_screen
 
 WEB = Path("../web")
 
@@ -240,7 +241,7 @@ def test_the_response_carries_the_flag_so_the_screen_can_say_so():
 # ── IT-30: the review endpoint is reachable, and the filing asks ─────────────
 
 def test_the_computation_screen_marks_a_snapshot_reviewed():
-    page = (WEB / "app/clients/[id]/tax/computation/page.tsx").read_text()
+    page = read_screen("app/clients/[id]/tax/computation/page.tsx")
     assert "/api/itr/snapshots/${snapshotId}/review" in page, (
         "the endpoint had no caller at all, so every snapshot's status was "
         "permanently 'draft' while this very panel rendered a green tick for "
@@ -443,7 +444,7 @@ def test_the_screen_renders_the_notice_as_a_warning_not_an_error():
     What the test is FOR is in its own name: attention, not problem. So it
     asserts that, in both vocabularies — the token is the destination and the
     raw shade is what the judgement half of the rename has not reached yet."""
-    page = (WEB / "components/fixed-assets/FixedAssetsWorkspace.tsx").read_text()
+    page = read_screen("components/fixed-assets/FixedAssetsWorkspace.tsx")
     assert "foreclosure_notice" in page
     assert "notices[r.asset_id]" in page
     near = page[page.index("notices[r.asset_id]") - 200:

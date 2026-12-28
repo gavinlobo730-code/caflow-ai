@@ -41,6 +41,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
+import { readScreen } from "./screenParts.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
@@ -56,7 +57,7 @@ function sources(dir: string): string[] {
 }
 
 // The GST screen is five files since POST-A-133; a rule about it reads all five.
-const read = (rel: string) => stripComments(rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : fs.readFileSync(path.join(WEB, rel), "utf8"));
+const read = (rel: string) => stripComments(rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : readScreen(path.join(WEB, rel)));
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
 const TDS = "components/tds/TdsWorkspace.tsx";
 const GST = "components/gst/GstWorkspace.tsx";

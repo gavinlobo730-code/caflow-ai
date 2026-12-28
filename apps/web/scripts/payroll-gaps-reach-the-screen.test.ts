@@ -17,11 +17,11 @@
 import { gapsNamedBy } from "../lib/payroll/runGaps.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const PAGE = path.join(import.meta.dirname, "..", "components/payroll/PayrollWorkspace.tsx");
-const page = () => fs.readFileSync(PAGE, "utf8");
+const page = () => readScreen(PAGE);
 
 test("the run's response is read, not discarded", () => {
   const s = page();

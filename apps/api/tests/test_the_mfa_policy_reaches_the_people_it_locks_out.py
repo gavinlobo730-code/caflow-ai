@@ -38,6 +38,7 @@ from fastapi import HTTPException
 import core.auth as auth
 from core.permissions import Role
 from routers.security_policy import mfa_policy
+from tests._split_screens import read_screen, screen_parts
 
 _WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
 ROLES = [r.value for r in Role]
@@ -194,10 +195,12 @@ def test_every_browser_reader_of_a_guarded_refusal_translates_it():
     sources = _browser_sources()
     assert any(p.suffix == ".ts" for p in sources) and any(p.suffix == ".tsx" for p in sources)
     offenders = []
+    # A part of a split screen (POST-A-133) reads a refusal its screen's one request helper has already translated, so it is asked together with the screen.
+    whole = {part: _code(read_screen(screen)) for screen, parts in screen_parts().items() for part in (screen, *parts)}
     for path in sources:
         src = _code(path.read_text())
         names_a_guarded_path = any(re.search(re.escape(p) + r"(?![\w-])", src) for p in prefixes)
-        if names_a_guarded_path and _REFUSAL_DETAIL_READ.search(src) and "explainMfaRefusal" not in src:
+        if names_a_guarded_path and _REFUSAL_DETAIL_READ.search(src) and "explainMfaRefusal" not in whole.get(path.relative_to(_WEB).as_posix(), src):
             offenders.append(str(path.relative_to(_WEB)))
     assert not offenders, f"these read a guarded refusal's detail without translating it: {offenders}"
 

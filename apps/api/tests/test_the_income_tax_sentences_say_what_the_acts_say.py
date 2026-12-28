@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests._split_screens import read_screen
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 
@@ -129,7 +130,7 @@ _WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
 
 
 def _screen(path: str) -> str:
-    return re.sub(r"\s+", " ", (_WEB / path).read_text(encoding="utf-8"))
+    return re.sub(r"\s+", " ", read_screen(path))
 
 
 def test_the_hra_hint_counts_dearness_allowance_only_where_the_terms_of_employment_do(act_61, rules_62):

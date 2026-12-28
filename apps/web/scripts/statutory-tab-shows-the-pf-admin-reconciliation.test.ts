@@ -20,15 +20,15 @@
 //     and this tab renders it verbatim, never recomposing it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = "components/payroll/PayrollWorkspace.tsx";
 
 function read(): string {
-  return stripComments(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
+  return stripComments(readScreen(path.join(WEB, PAGE)));
 }
 
 test("StatutoryData carries the three new reconciling fields", () => {

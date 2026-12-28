@@ -26,6 +26,8 @@ const DEFAULTED = /(paiseFromRupeeInput|bpsFromPercentInput|parseQuantity)\([^()
 const DEFAULT_IS_UNREACHABLE: Record<string, string> = {
   "app/clients/[id]/tax/computation/page.tsx":
     "the compute refuses every box by name at its top (the list of [label, text] pairs) before these lines run",
+  "components/tax/ClaimableCreditPanel.tsx":
+    "it only words the TDS box against Form 26AS and saves nothing; the compute refuses the box by name",
   "components/tax/AdvanceTaxTracker.tsx":
     "the estimated-tax box is a number box, which cannot hold text that is not a number, and a nil estimate computes nothing",
   "components/tax/CapitalGains.tsx":

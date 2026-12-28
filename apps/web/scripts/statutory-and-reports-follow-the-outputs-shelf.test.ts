@@ -23,15 +23,15 @@
 //     `loadFailed`, so a loaded-and-empty answer gets its own sentence.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = "components/payroll/PayrollWorkspace.tsx";
 
 function read(): string {
-  return fs.readFileSync(path.join(WEB, PAGE), "utf8");
+  return readScreen(path.join(WEB, PAGE));
 }
 
 /** The source of one top-level `function <name>(` declaration through to the

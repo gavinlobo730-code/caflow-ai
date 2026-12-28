@@ -8,14 +8,11 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useTabInView } from "@/lib/ui/tabInView";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Upload, AlertCircle, AlertTriangle, CheckCircle, Trash2, X, Paperclip, MoreHorizontal } from "lucide-react";
-import { PurchaseBillViewDrawer } from "@/components/purchases/PurchaseBillViewDrawer";
+import { LazyPurchaseBillViewDrawer } from "@/components/documents/LazyDocumentDrawers";
 import { billDrawerHref } from "@/lib/invoices/workspaceNav";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillUploadQueue } from "@/components/purchases/BillUploadQueue";
-import { BillsOfEntryTab } from "@/components/purchases/BillsOfEntryTab";
-import PurchaseCycleTab from "@/components/purchases/PurchaseCycleTab";
-import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
 import { writePurchaseBillDuplicateSeed } from "@/lib/purchases/duplicateSeed";
@@ -29,7 +26,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
-import { ProductServiceFormModal } from "@/components/catalogue/ProductServiceFormModal";
+import { LazyProductServiceFormModal } from "@/components/documents/LazyImportForms";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
 import type { ImportRow, ReferenceResolver } from "@/components/CsvImportModal";
@@ -38,7 +35,6 @@ import PeriodPicker from "@/components/PeriodPicker";
 import { resolvePeriodRange, periodOptionLabel, type PeriodMode } from "@/lib/dates/periods";
 import { mapWithConcurrency } from "@/lib/table/concurrency";
 import { TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-import { RecurringBills } from "@/components/purchases/RecurringBills";
 
 
 import { Callout } from "@/components/ui/callout";
@@ -53,6 +49,19 @@ import dynamic from "next/dynamic";
 import { fmt, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
 import { statusWords } from "@/lib/text/statusWords";
 
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const BillsOfEntryTab = dynamic(() => import("@/components/purchases/BillsOfEntryTab").then((m) => m.BillsOfEntryTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the bills of entry"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PurchaseCycleTab = dynamic(() => import("@/components/purchases/PurchaseCycleTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the purchase cycle"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PostDatedChequesPanel = dynamic(() => import("@/components/banking/PostDatedChequesPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cheques"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const RecurringBills = dynamic(() => import("@/components/purchases/RecurringBills").then((m) => m.RecurringBills), {
+  ssr: false, loading: () => <LoadingRegion label="Opening recurring bills"><SkeletonText lines={4} /></LoadingRegion>,
+});
 /** The Vendors, Payments and two note tabs load when they are opened (POST-A-133): their code is not part of the page's first load,
  * and a tab whose code is on its way says so. */
 const Vendors = dynamic(() => import("@/components/purchases/PurchaseVendors"), {
@@ -904,7 +913,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       label: "Products & Services",
       isKnown: (name) => services.some((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase()),
       renderCreate: (name, onDone) => (
-        <ProductServiceFormModal
+        <LazyProductServiceFormModal
           clientId={clientId}
           existing={null}
           seedName={name}
@@ -1136,7 +1145,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       })()}
 
       {detailId && (
-        <PurchaseBillViewDrawer
+        <LazyPurchaseBillViewDrawer
           billId={detailId}
           clientId={clientId}
           vendorName={

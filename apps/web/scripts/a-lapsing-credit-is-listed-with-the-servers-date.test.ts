@@ -31,7 +31,7 @@ const PAGE = read("components/gst/GstWorkspace.tsx");
 const API = read("lib/api/index.ts");
 
 test("the radar sits above the ITC register on the client GST tab", () => {
-  assert.match(PAGE, /import \{ ItcTimeBarRadar \} from "@\/components\/gst\/ItcTimeBarRadar"/);
+  assert.match(PAGE, /const ItcTimeBarRadar = dynamic\(\(\) => import\("@\/components\/gst\/ItcTimeBarRadar"\)/);
   const at = PAGE.indexOf('{tab === "itc" && (');
   assert.ok(at >= 0);
   const block = PAGE.slice(at, PAGE.indexOf(")}", at));

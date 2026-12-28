@@ -25,11 +25,11 @@
 //     screen was the one the CA read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const PAGE = path.join(import.meta.dirname, "..", "components/fixed-assets/FixedAssetsWorkspace.tsx");
-const raw = () => fs.readFileSync(PAGE, "utf8");
+const raw = () => readScreen(PAGE);
 
 /** The page with comments stripped.
  *

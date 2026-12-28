@@ -40,6 +40,7 @@ from domain.income_tax import chapter_vi_a as c
 from domain.income_tax.itr_engine import (
     Deductions80D, LIMIT_80D_PREVENTIVE_PAISE, LIMIT_80D_SELF_PAISE,
     LIMIT_80D_SELF_SENIOR_PAISE)
+from tests._split_screens import read_screen
 
 
 # ── every figure, read off both Acts and pinned exactly ─────────────────────
@@ -429,8 +430,7 @@ def test_the_boundary_parses_the_date_and_a_bad_one_allows_nothing():
 
 
 def _screen_source(rel: str = "app/clients/[id]/tax/computation/page.tsx") -> str:
-    import pathlib
-    return (pathlib.Path(__file__).resolve().parents[2] / "web" / rel).read_text(encoding="utf-8")
+    return read_screen(rel)
 
 
 @pytest.mark.parametrize("field", [
@@ -461,7 +461,7 @@ def test_the_computation_screen_sends_every_claim(field):
 
 def test_the_screen_renders_the_per_section_lines():
     """A total alone restates exactly what `other_deductions_paise` was."""
-    assert "<ChapterViaLines deductions={computeResult.deductions} />" in _screen_source()
+    assert "<ChapterViaLines deductions={result.deductions} />" in _screen_source()
     drawn = _screen_source("components/tax/ChapterViaLines.tsx")
     assert "deductions.chapter_vi_a_lines.map(" in drawn and "formatWhole(ln.restricted_paise)" in drawn
 

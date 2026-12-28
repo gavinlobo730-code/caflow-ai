@@ -173,9 +173,9 @@ def test_the_schedule_ii_table_is_in_the_domain_and_re_exported():
 # FA-07 — the form collects what the journal needs
 # ═══════════════════════════════════════════════════════════════════════════
 
-_SCREEN = FA_PAGE.read_text()
+_SCREEN = FA_PAGE.read_text(encoding="utf-8")
 _DRAWER = _strip_comments(
-    _SCREEN[_SCREEN.index("function AddAssetDrawer("):_SCREEN.index("// ── Depreciation Tab")])
+    _SCREEN[_SCREEN.index("function AddAssetDrawer("):_SCREEN.index("/** Its own copy, as CwipTab has one")])
 
 #: The drawer split into the two halves that mean different things. Scanning
 #: the WHOLE drawer for a field name is the weakness four negative controls

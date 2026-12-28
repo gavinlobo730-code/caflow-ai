@@ -24,14 +24,14 @@
 // Run with: node --experimental-strip-types --test scripts/the-register-tab-imports-an-opening-register.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { readScreen } from "./screenParts.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (...p: string[]) =>
-  stripComments(fs.readFileSync(path.join(__dirname, "..", ...p), "utf8"));
+  stripComments(readScreen(path.join(__dirname, "..", ...p)));
 
 const screen = read("components", "fixed-assets", "OpeningRegisterImport.tsx");
 const lib = read("lib", "fixedAssets", "openingRegister.ts");

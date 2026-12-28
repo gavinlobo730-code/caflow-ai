@@ -77,10 +77,10 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Every `<ProductServiceFormModal ...>` use in a source, with whether it passes `onNotice`. */
+/** Every `<ProductServiceFormModal ...>` use in a source, by its own name or the name of the one loaded when asked for (LazyImportForms), with whether it passes `onNotice`. */
 export function formUses(src: string): { line: number; passesNotice: boolean }[] {
   const found: { line: number; passesNotice: boolean }[] = [];
-  const re = /<ProductServiceFormModal\b([\s\S]*?)\/>/g;
+  const re = /<(?:Lazy)?ProductServiceFormModal\b([\s\S]*?)\/>/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     found.push({ line: src.slice(0, m.index).split("\n").length, passesNotice: /\bonNotice=/.test(m[1]) });
   }
@@ -91,7 +91,7 @@ test("every host of the product form passes onNotice", () => {
   const hosts = [...walk("app"), ...walk("components")]
     .filter((f) => !f.endsWith("ProductServiceFormModal.tsx"))
     .map((f) => [f, read(f)] as const)
-    .filter(([, src]) => src.includes("<ProductServiceFormModal"));
+    .filter(([, src]) => /<(?:Lazy)?ProductServiceFormModal\b/.test(src));
   assert.ok(hosts.length >= 3, `only ${hosts.length} hosts of the form were found - the scan is broken`);
   const without = hosts.flatMap(([f, src]) => formUses(src).filter((u) => !u.passesNotice).map((u) => `${f}:${u.line}`));
   assert.deepEqual(without, [], "a host that passes no onNotice shows the sentence as a red error for something that is not a failure");

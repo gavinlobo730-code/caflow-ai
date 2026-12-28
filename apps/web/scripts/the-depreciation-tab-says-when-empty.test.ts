@@ -20,14 +20,14 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = path.join(WEB, "components", "fixed-assets", "FixedAssetsWorkspace.tsx");
 
 function depreciationTabSource(): string {
-  const src = fs.readFileSync(PAGE, "utf8");
+  const src = readScreen(PAGE);
   const start = src.indexOf("// ── Depreciation Tab ");
   const end = src.indexOf("// ── Disposal Tab ");
   assert.ok(start >= 0, "the Depreciation Tab section marker is missing");

@@ -20,6 +20,8 @@
  * is its own file under components/banking/. The chart of accounts is loaded
  * once here because Entries and Rules both read it.
  */
+import dynamic from "next/dynamic";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTabInView } from "@/lib/ui/tabInView";
 import { useSearchParams } from "next/navigation";
@@ -29,10 +31,18 @@ import { getFirmId } from "@/lib/data/getFirmId";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import type { Account } from "@/components/banking/shared";
 import { EntriesTab } from "@/components/banking/EntriesTab";
-import { BankReconciliation } from "@/components/banking/ReconcileTab";
-import { RulesTab } from "@/components/banking/RulesTab";
-import { WorthALookTab } from "@/components/banking/WorthALookTab";
 import { openedAt } from "@/lib/accounting/sourceDocument";
+
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const BankReconciliation = dynamic(() => import("@/components/banking/ReconcileTab").then((m) => m.BankReconciliation), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the bank reconciliation"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const WorthALookTab = dynamic(() => import("@/components/banking/WorthALookTab").then((m) => m.WorthALookTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the list"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const RulesTab = dynamic(() => import("@/components/banking/RulesTab").then((m) => m.RulesTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the rules"><SkeletonText lines={4} /></LoadingRegion>,
+});
 
 type BankTab = "entries" | "reconcile" | "worth-a-look" | "rules";
 

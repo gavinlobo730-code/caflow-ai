@@ -64,6 +64,8 @@ TESTS = pathlib.Path(__file__).resolve().parent
 HELPERS = {
     "__init__.py",
     "conftest.py",
+    # The files a screen that was split is made of, for the tests that read a screen's source (POST-A-133).
+    "_split_screens.py",
     # Which route reads which table, for the test of who may read what with their own sign-in (POST-A-008, migration 958).
     "_read_map.py",
     # Migration 788's one edit (accounting write re-tiered to Executive, POST-B-349), undone or re-applied by the real-Postgres tests

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useJournalApprovalRule } from "@/lib/accounting/journalApprovalRule";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -14,13 +15,9 @@ import { api } from "@/lib/api";
 import { bankCountDecision, readingFromAnswer, unmatchedBankTile, type UnmatchedBankReading } from "@/lib/accounting/unmatchedBankTile";
 import { figureText, netReading, reportReading, unreadReportsSentence, type FigureReading } from "@/lib/accounting/dashboardFigures";
 import { usePermissions } from "@/lib/auth/AuthContext";
-import LoansAndDeposits from "@/components/accounting/LoansAndDeposits";
-import RecurringJournals from "@/components/accounting/RecurringJournals";
-import { TableSkeleton, MetricCardSkeleton, LoadingRegion } from "@/components/ui/skeleton";
+import { TableSkeleton, MetricCardSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { formatDate } from "@/lib/dates/format";
-import OpeningBalancesTab from "@/components/accounting/OpeningBalancesTab";
-import { CostCentresTab } from "@/components/accounting/CostCentresTab";
 import { fyDateRange } from "@/lib/accounting/statementShapes";
 import { Callout } from "@/components/ui/callout";
 import { useTabInView } from "@/lib/ui/tabInView";
@@ -32,6 +29,20 @@ import { LedgerDrillDown } from "@/components/accounting/books/LedgerDrillDown";
 import { useClientAccounts } from "@/components/accounting/books/useClientAccounts";
 import { readAtText } from "@/lib/cache/readCache";
 import { ACCOUNTING_TAB_REPORTS } from "@/lib/reports/clientReportDirectory";
+
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const OpeningBalancesTab = dynamic(() => import("@/components/accounting/OpeningBalancesTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the opening balances"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const CostCentresTab = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const LoansAndDeposits = dynamic(() => import("@/components/accounting/LoansAndDeposits"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening loans and deposits"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const RecurringJournals = dynamic(() => import("@/components/accounting/RecurringJournals"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening recurring journals"><SkeletonText lines={4} /></LoadingRegion>,
+});
 
 // ── Tab definitions ────────────────────────────────────────────────────────
 

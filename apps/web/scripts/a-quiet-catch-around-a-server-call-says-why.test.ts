@@ -31,12 +31,12 @@
 //     whose call is behind a name declared elsewhere, and what a screen does with the stand-in value a handler hands back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { scanSource, scanTree } from "./quietCatches.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.join(import.meta.dirname, "..");
-const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
+const read = (rel: string) => readScreen(path.join(WEB, rel));
 const flagged = (src: string) => scanSource("app/x/page.tsx", src).findings.map((f) => `${f.kind}:${f.fn}`);
 
 // ═══ THE TREE ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

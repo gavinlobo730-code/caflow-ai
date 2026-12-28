@@ -7,27 +7,25 @@ import { partnerPaymentsBody, type PartnerRow } from "@/lib/tax/partnerPayments"
 import type { DonationRow } from "@/lib/tax/donations";
 import type { PresumptiveResult } from "@/lib/tax/presumptive";
 import { NO_80D_CLAIMS, section80dAmounts, section80dBody, section80dFields } from "@/lib/tax/section80dClaims";
-import { MatCreditRows, MinimumTaxAnswer, matCreditPayload, matCreditProblem, type MatCreditRow, type MinimumTaxAnswerData } from "@/components/tax/MinimumTaxAnswer";
+import { MatCreditRows, matCreditPayload, matCreditProblem, type MatCreditRow } from "@/components/tax/MinimumTaxAnswer";
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
 import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
-import { formatWhole } from "@/lib/money/format";
-import { ChapterViaLines, RoundedNote, type ChapterViaDeductions } from "@/components/tax/ChapterViaLines";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
-import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
+import { LossAssessment } from "@/components/tax/LossAssessmentModal";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { LossPeriods, RecordLossForm, lossLabel, type LossTypeRule } from "@/components/tax/RecordLossForm";
-import { GAINS_BOXES, LossSetOffWorking, LossesAgainstGains, NO_GAINS_CHOICE, type BroughtForwardSetOff, type CurrentYearSetOff } from "@/components/tax/LossSetOffWorking";
+import { GAINS_BOXES, LossesAgainstGains, NO_GAINS_CHOICE } from "@/components/tax/LossSetOffWorking";
 import { lossUsesOf, type LossUse, type LossUsesView } from "@/lib/tax/lossUses";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { assessmentYearFor } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
-import { api, errorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
 import RegimeElectionPanel from "@/components/tax/RegimeElectionPanel";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
@@ -37,170 +35,15 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
-import Link from "next/link";
-import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
-import { PRODUCT_NAME } from "@/lib/brand";
 import type { ClaimableCredit } from "@/lib/tax/claimableCredit";
 import { statusWords } from "@/lib/text/statusWords";
 
-// WHAT THE PAYABLE FIGURE IS CALLED. The engine sets payable.net_payable_paise
-// to total_tax_paise - tds_and_advance_paise (domain/income_tax/itr_engine.py):
-// the tax less TDS and advance tax already paid, and nothing else. It carries
-// no §234A/B/C interest and no §234F fee, which are worked on the Advance Tax
-// screen, so a bare "Net Payable" reads as what the client pays with the return
-// and is short by exactly those (IT-13). Every place this figure is shown uses
-// these two labels; the figure itself is unchanged.
-const PAYABLE_LABEL = "Net payable, before interest and fee";
-const REFUND_LABEL = "Refund, before interest";
-
-const BASE =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 import { RETURN_YEAR_LABEL, returnYearText } from "@/lib/income-tax/assessmentYear";
 import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/gainsBeforeSplit"; // the years offered are the server's
-
-const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
-
-/** What a snapshot's `regime` means, in words.
- *
- *  This screen used to render `regime === "new" ? "New Regime" : "Old Regime"`,
- *  which is s.115BAC's election — an INDIVIDUAL or HUF question. A company's
- *  choice is s.115BAA / s.115BAB and a firm has no election at all, so every
- *  entity snapshot read "Old Regime", a label with no statute behind it. */
-function regimeLabel(regime: string | null | undefined): string {
-  switch (regime) {
-    case "new": return "New Regime";
-    case "old": return "Old Regime";
-    case "normal": return "Company — normal rates";
-    case "115BAA": return "Company — §115BAA";
-    case "115BAB": return "Company — §115BAB";
-    case "firm": return "Firm — flat 30%";
-    case "llp": return "LLP — flat 30%";
-    default: return regime ? regime : "—";
-  }
-}
-
-/** A refusal comes back in the envelope every caller already reads.
- *
- *  An HTTPException body is `{"detail": "..."}` with no `error` key, so every
- *  `res.error ?? "Failed"` on this screen showed the fallback word where the
- *  server had written the sentence saying what to fix. Normalised ONCE here
- *  rather than at each call site, through lib/api's `errorMessage`, which also
- *  reads a 422's array of messages. */
-async function apiFetch(path: string, opts?: RequestInit) {
-  const { supabase } = await import("@/lib/supabase/client");
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
-  const doing = doingOf(opts?.method);
-  const res = await fetchBounded(`${BASE}${path}`, {
-    ...opts,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(opts?.headers ?? {}),
-    },
-  }, doing);
-  if (!res.ok) return { success: false, data: null, error: await errorMessage(res) };
-  return jsonPlain<UntypedJson>(res, doing);
-}
-
-const paise = formatWhole;
-
-interface Snapshot {
-  id: string;
-  version: number;
-  regime: string;
-  financial_year: string;
-  taxable_income_paise: number;
-  tax_liability_paise: number;
-  net_payable_paise: number;
-  is_refund: boolean;
-  status: string;
-  created_at: string;
-}
-
-interface Disallowance {
-  id: string;
-  section: string;
-  description: string;
-  amount_paise: number;
-  status: string;
-  auto_detected: boolean;
-}
-
-interface ComputeResult {
-  income: { taxable_income_paise: number; rounding_note?: string };
-  tax: { total_tax_paise: number; rebate_87a_paise: number; surcharge_paise?: number; surcharge_basis?: string };
-  payable: { net_payable_paise: number; is_refund: boolean; rounding_note?: string };
-  warnings: string[];
-  validation_errors?: string[];
-  /** Where each loss went: the year's own (s.71), then the ones brought forward (IT-10, POST-A-074). */
-  current_year?: CurrentYearSetOff;
-  brought_forward?: BroughtForwardSetOff;
-  /** WHO was assessed, and on what basis. A firm, an LLP and a company are
-   *  each taxed differently from an individual and from each other; until
-   *  IT-01 this screen ran individual slabs for every client, so a Private
-   *  Limited company's profit was taxed nil to Rs 4 lakh with a Rs 60,000
-   *  s.87A rebate against the 22%/25%/30% it actually owes. */
-  assessee?: {
-    kind: string;
-    rate_percent: number;
-    /** The year the 25%/30% turnover test looks at — two back, never the year
-     *  being taxed. */
-    turnover_reference_fy: string | null;
-    workings: string[];
-    /** False for a HUF, an AOP, a BOI and every entity — s.87A reaches only a
-     *  resident individual. Absent from an older backend, which reads as the
-     *  rebate line being shown as it always was. */
-    rebate_87a_applies?: boolean;
-    /** s.167B, for an AOP or a BOI: "maximum_marginal_rate" or "slab". */
-    basis?: string;
-    /** What the basis leaves out, named. */
-    caveats?: string[];
-  };
-  /** s.115JB / s.115JC and the s.115JAA credit brought forward (POST-A-637): the server's, drawn by MinimumTaxAnswer. */
-  minimum_tax?: MinimumTaxAnswerData;
-  /** The capital-gains working, section by section.
-   *
-   *  The engine has computed `basic_exemption_absorbed_paise` and a per-bucket
-   *  explanation since IT-08, documented as existing "so a CA can see WHICH
-   *  gain the exemption was set against" — and a grep across the routers and
-   *  the whole frontend found no reader. So this screen showed ₹20,800 of tax
-   *  on a ₹5,00,000 STCG and nothing about the ₹4,00,000 that vanished.
-   *
-   *  The allocation is a CHOICE: the provisos to §111A(1), §112(1)(a)(ii) and
-   *  §112A(2) fix no order between the three, and the engine takes the highest
-   *  rate first because that is most beneficial to the assessee. A reader is
-   *  entitled to check that, and cannot from a total. */
-  capital_gains?: {
-    lines: {
-      section: string;
-      gross_paise: number;
-      exempt_paise: number;
-      absorbed_paise: number;
-      charged_paise: number;
-      rate_percent: number;
-      tax_paise: number;
-    }[];
-    tax_paise: number;
-    basic_exemption_absorbed_paise: number;
-    basic_exemption_absorption: string[];
-  };
-  deductions?: ChapterViaDeductions;
-  /** §10 income, echoed. The field on this form was live, sent, accepted and
-   *  then read by nothing — the tax is right without it (§10 income is not
-   *  part of total income) but a CA typed a figure that changed nothing and
-   *  nothing said so. */
-  exempt_income?: { reported_paise: number; note: string };
-  // The year whose rates were ACTUALLY applied, and whether they are
-  // confirmed against the Finance Act. The backend has always returned both;
-  // this screen used to discard them, which is how a computation at another
-  // year's rates could reach a CA looking entirely normal.
-  fy: string;
-  rates_verified: boolean;
-}
-
-/** A loss record as the list draws it; the assessment fields are `AssessedLoss`'s (POST-A-367, migration 856). */
-type BFLoss = AssessedLoss & { original_amount_paise: number; remaining_amount_paise: number; expiry_assessment_year: string | null };
+import { ClaimableCreditPanel } from "@/components/tax/ClaimableCreditPanel";
+import { ComputationResult } from "@/components/tax/ComputationResult";
+import { DisallowancesSection } from "@/components/tax/DisallowancesSection";
+import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss, type ComputeResult, type Disallowance, type Snapshot } from "@/components/tax/computationShared";
 
 export default function TaxComputationPage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
@@ -228,19 +71,7 @@ export default function TaxComputationPage() {
   // §74 and §71B sat behind it fully built. §72 carries a business loss eight
   // assessment years; letting it lapse because there was nowhere to type it is
   // relief the client never gets back.
-  // A DISALLOWANCE IS RECORDED `pending` AND ONLY AN `accepted` ONE REACHES
-  // THE COMPUTATION — the filter a few hundred lines below says so, and its
-  // own comment records that this total "used to be computed after the compute
-  // call ... so accepting a disallowance changed the tax by exactly ₹0". That
-  // fix moved the filter to the right side of the call and left the state it
-  // filters on unreachable: PATCH /api/itr/disallowances/{id}/status had no
-  // caller, so nothing could ever be accepted. Every §40A(3) cash disallowance
-  // and every §43B unpaid liability a CA recorded sat amber and was silently
-  // left out of the return — and §40A(3) ADDS to income, so the tax came out
-  // too low.
   const { can } = usePermissions();
-  const [statusBusy, setStatusBusy] = useState<string | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
   const [lossTypes, setLossTypes] = useState<LossTypeRule[]>([]);
   const [showAddLoss, setShowAddLoss] = useState(false);
   const [againstGains, setAgainstGains] = useState(NO_GAINS_CHOICE);
@@ -423,11 +254,6 @@ export default function TaxComputationPage() {
   // so they are two messages: the figures below are right, the record is not.
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
 
-  // Disallowance form
-  const [showDisallForm, setShowDisallForm] = useState(false);
-  const [disallSection, setDisallSection] = useState("40A(3)");
-  const [disallDesc, setDisallDesc] = useState("");
-  const [disallAmount, setDisallAmount] = useState("");
   const [savingDisall, setSavingDisall] = useState(false);
   // One action at a time: every button that starts work waits for whichever
   // is already running. Guarding each on its own flag alone let two fire at
@@ -466,23 +292,6 @@ export default function TaxComputationPage() {
       }
     })();
   }, []);
-
-  const setDisallowanceStatus = async (id: string, status: "accepted" | "rejected") => {
-    setStatusError(null);
-    setStatusBusy(id);
-    try {
-      const res = await apiFetch(`/api/itr/disallowances/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
-      });
-      if (res?.success) await load();
-      else setStatusError(res?.error ?? "The status was not changed.");
-    } catch (e) {
-      setStatusError(e instanceof Error ? e.message : "The status was not changed.");
-    } finally {
-      setStatusBusy(null);
-    }
-  };
 
   const load = useCallback(async () => {
     // `fy` starts at "" and is only set once GET /api/income-tax/financial-years
@@ -1041,39 +850,6 @@ export default function TaxComputationPage() {
     }
   }
 
-  async function handleSaveDisallowance() {
-    // A disallowance is an ADD-BACK to business income, so a mis-read amount
-    // moves the tax directly.
-    const disallPaise = paiseFromRupeeInput(disallAmount);
-    if (disallPaise === null) {
-      setComputeError("The disallowance amount must be in rupees, e.g. 50000 or "
-                      + "50000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
-      return;
-    }
-    setSavingDisall(true);
-    try {
-      const res = await apiFetch("/api/itr/disallowances", {
-        method: "POST",
-        body: JSON.stringify({
-          client_id: clientId,
-          financial_year: fy,
-          section: disallSection,
-          description: disallDesc,
-          amount_paise: disallPaise,
-        }),
-      });
-      if (!res.success) throw new Error(res.error);
-      setShowDisallForm(false);
-      setDisallDesc("");
-      setDisallAmount("");
-      await load();
-    } catch (err) {
-      toast({ title: err instanceof Error ? err.message : "Failed", variant: "destructive" });
-    } finally {
-      setSavingDisall(false);
-    }
-  }
-
   const toggle = (s: string) => setActiveSection(prev => prev === s ? null : s);
   const latestSnap = snapshots[0];
 
@@ -1301,83 +1077,7 @@ export default function TaxComputationPage() {
               </div>
             )}
 
-            {/* IT-31 — the credit Form 26AS supports, beside the box the CA
-                used to retype it into. Rule 37BA(1) gives credit on the basis
-                of the deductor's own statement to the department, so this is
-                the claim and the books are the check on it. */}
-            {claim && (
-              <div className={`rounded-lg border px-4 py-3 ${
-                claim.available ? "border-brand-light bg-brand-surface/50" : "border-state-attention-border bg-state-attention-surface"}`}>
-                {!claim.available ? (
-                  <p className="text-2xs text-state-attention">{claim.reason}</p>
-                ) : (
-                  <>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-2xs font-medium text-ps-body">
-                        Form 26AS supports {paise(claim.tds_claimable_paise ?? 0)} of TDS
-                        {(claim.tcs_claimable_paise ?? 0) > 0 &&
-                          <> and {paise(claim.tcs_claimable_paise ?? 0)} of TCS</>}
-                        {(claim.tax_paid_by_client_paise ?? 0) > 0 &&
-                          <>, with {paise(claim.tax_paid_by_client_paise ?? 0)} paid by the client itself</>}
-                        .
-                      </p>
-                      {tdsTouched && (
-                        <button
-                          onClick={() => { setTds(String((claim.tds_claimable_paise ?? 0) / 100)); }}
-                          className="text-3xs text-brand border border-brand-light rounded-md px-2 py-0.5 hover:bg-brand-surface flex-shrink-0"
-                        >
-                          Use the 26AS figure
-                        </button>
-                      )}
-                    </div>
-                    {/* THE VARIANCE, STATED AND NOT RESOLVED. The CA may know
-                        something 26AS does not yet show; what they must not do
-                        is claim a different number without noticing. */}
-                    {/* ONE money parser, and only one (CLAUDE.md).
-                        `Math.round(parseFloat(tds) * 100)` reads as harmless
-                        and turns a CA's "1,25,000" into ₹1 — the guard in
-                        scripts/every-amount-field-uses-the-one-parser.test.ts
-                        caught exactly that here. */}
-                    {tdsTouched
-                      && (paiseFromRupeeInput(tds || "0") ?? 0) !== (claim.tds_claimable_paise ?? 0) && (
-                      <p className="text-2xs text-state-attention mt-1">
-                        You have entered {paise(paiseFromRupeeInput(tds || "0") ?? 0)}, which is
-                        not the 26AS figure. Under Rule 37BA(1) the department gives credit on the
-                        deductor&apos;s statement — a claim above it is the one that comes back as a
-                        §143(1) adjustment.
-                      </p>
-                    )}
-                    {(claim.caveats ?? []).map((c, i) => (
-                      <p key={i} className="text-3xs text-ps-label mt-1">{c}</p>
-                    ))}
-                    {(claim.by_deductor ?? []).length > 0 && (
-                      <details className="mt-1.5">
-                        <summary className="text-3xs text-brand cursor-pointer">
-                          Per deductor ({(claim.by_deductor ?? []).length})
-                        </summary>
-                        <div className="ps-table-scroll"><table className="w-full text-3xs mt-1">
-                          <tbody>
-                            {(claim.by_deductor ?? []).map((d, i) => (
-                              <tr key={i} className="border-t border-ps-border">
-                                <td className="py-0.5 pr-2 text-ps-body">{d.deductor_name}</td>
-                                <td className="py-0.5 pr-2 text-ps-hint">{d.deductor_tan ?? "—"}</td>
-                                <td className="py-0.5 pr-2 uppercase text-ps-hint">{d.kind}</td>
-                                <td className="py-0.5 text-right tabular-nums text-ps-body">
-                                  {paise(d.claimable_paise)}
-                                </td>
-                                <td className="py-0.5 pl-2 text-right tabular-nums text-state-attention">
-                                  {d.provisional_paise > 0 ? `+${paise(d.provisional_paise)} not final` : ""}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table></div>
-                      </details>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+            {claim && <ClaimableCreditPanel claim={claim} typed={tds} touched={tdsTouched} onUse={setTds} />}
 
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               {([
@@ -1983,168 +1683,7 @@ export default function TaxComputationPage() {
               Compute &amp; Save Snapshot
             </Button>
 
-            {computeResult && computeResult.fy && computeResult.fy !== fy && (
-              <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 mb-3">
-                <p className="text-2xs text-state-attention">
-                  Computed at <strong>FY {computeResult.fy}</strong> rates, not
-                  FY {fy} — this build has no rate table for the year you
-                  selected. Treat the figures as indicative only.
-                </p>
-              </div>
-            )}
-            {computeResult && computeResult.rates_verified === false && (
-              <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 mb-3">
-                <p className="text-2xs text-state-attention">
-                  FY {computeResult.fy} rates are <strong>provisional</strong> —
-                  carried forward pending the Finance Act.
-                </p>
-              </div>
-            )}
-            {computeResult && (
-              <div className="bg-ps-bg rounded-xl p-4 space-y-2">
-                <p className="text-xs font-semibold text-ps-body">Result</p>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <p className="text-ps-hint">Taxable Income</p>
-                    <p className="font-medium">{paise(computeResult.income?.taxable_income_paise ?? 0)}<RoundedNote text={computeResult.income?.rounding_note} /></p>
-                  </div>
-                  <div>
-                    <p className="text-ps-hint">Tax Liability</p>
-                    <p className="font-medium">{paise(computeResult.tax?.total_tax_paise ?? 0)}</p>
-                    {(computeResult.tax?.surcharge_paise ?? 0) > 0 && (
-                      <p className="text-3xs text-ps-hint">Includes {paise(computeResult.tax.surcharge_paise ?? 0)} of surcharge.</p>
-                    )}
-                  </div>
-                  {/* §87A reaches "an individual, being a resident". Showing a
-                      "Rebate 87A" line reading ₹0 to a company implies a relief
-                      it was never eligible for; the rate it WAS charged at is
-                      the useful figure in its place. */}
-                  {computeResult.assessee && computeResult.assessee.rebate_87a_applies === false
-                    && computeResult.assessee.rate_percent === 0 ? (
-                    // A HUF, or an AOP or BOI on the slabs: no flat rate to show
-                    // and no rebate to show either — §87A never reached them.
-                    // The server says so (`rebate_87a_applies`); a "Rebate 87A
-                    // ₹0" line here would imply a relief that was claimed and
-                    // refused.
-                    <div>
-                      <p className="text-ps-hint">Rebate 87A</p>
-                      <p className="font-medium">Not available</p>
-                    </div>
-                  ) : computeResult.assessee && computeResult.assessee.kind !== "individual" ? (
-                    <div>
-                      <p className="text-ps-hint">Rate charged</p>
-                      <p className="font-medium">
-                        {computeResult.assessee.rate_percent}%
-                        {computeResult.assessee.turnover_reference_fy
-                          ? ` · turnover test on FY ${computeResult.assessee.turnover_reference_fy}`
-                          : ""}
-                      </p>
-                    </div>
-                  ) : (
-                    <div>
-                      <p className="text-ps-hint">Rebate 87A</p>
-                      <p className="font-medium">{paise(computeResult.tax?.rebate_87a_paise ?? 0)}</p>
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-ps-hint">{computeResult.payable?.is_refund ? REFUND_LABEL : PAYABLE_LABEL}</p>
-                    <p className={`font-medium ${computeResult.payable?.is_refund ? "text-state-ready" : "text-state-problem"}`}>
-                      {paise(Math.abs(computeResult.payable?.net_payable_paise ?? 0))}<RoundedNote text={computeResult.payable?.rounding_note} />
-                    </p>
-                  </div>
-                </div>
-                {/* The figure above is tax less TDS and advance tax, nothing
-                    more. Where the rest is worked is stated, and linked with
-                    the client: the Advance Tax screen opens in this client's Tax
-                    (tax?tool=advance-tax), drawn for this client (as the tax hub's
-                    own tool links do). The fee is said to be absent because
-                    nothing in the product computes a §234F fee. */}
-                <p className="text-3xs text-ps-hint">
-                  This is the tax less TDS and advance tax paid. It carries no
-                  §234A/B/C interest and no §234F fee: the interest and the
-                  §140A self-assessment challan are worked on the{" "}
-                  <Link
-                    href={`/clients/${clientId}/tax?tool=advance-tax`}
-                    className="text-brand underline"
-                  >
-                    Advance Tax screen
-                  </Link>
-                  ; a §234F fee is not computed by {PRODUCT_NAME}.
-                </p>
-                <MinimumTaxAnswer minimum={computeResult.minimum_tax} />
-                {computeResult.assessee?.workings?.length ? (
-                  <div className="mt-2 space-y-0.5">
-                    {computeResult.assessee.workings.map((w: string, i: number) => (
-                      <p key={i} className="text-3xs text-ps-label">{w}</p>
-                    ))}
-                  </div>
-                ) : null}
-                {/* What §167B's basis leaves out, named: an AOP or BOI answer
-                    that does not say so reads as complete. */}
-                {arrayOrEmpty<string>(computeResult.assessee?.caveats).length > 0 && (
-                  <Callout tone="note">
-                    {arrayOrEmpty<string>(computeResult.assessee?.caveats).map((c, i) => (
-                      <p key={i}>{c}</p>
-                    ))}
-                  </Callout>
-                )}
-                {/* IT-08's own working, which used to stop inside the engine.
-                    Only the rows that carry a figure are listed: three zero
-                    rows on a return with no capital gains is noise, and the
-                    absorption line below states the total whether or not a
-                    row shows it. */}
-                {computeResult.capital_gains?.lines?.some(
-                  l => l.gross_paise > 0) ? (
-                  <div className="mt-3 border-t border-ps-border pt-2 space-y-1.5">
-                    <p className="text-3xs font-semibold text-ps-body">
-                      Capital gains — {paise(computeResult.capital_gains.tax_paise)} tax
-                    </p>
-                    {computeResult.capital_gains.lines
-                      .filter(l => l.gross_paise > 0)
-                      .map((l, i) => (
-                        <p key={i} className="text-3xs text-ps-ink">
-                          <span className="font-mono">{l.section}</span> —{" "}
-                          {paise(l.gross_paise)} gain
-                          {l.exempt_paise > 0 ? `, less ${paise(l.exempt_paise)} exempt` : ""}
-                          {l.absorbed_paise > 0
-                            ? `, less ${paise(l.absorbed_paise)} basic exemption`
-                            : ""}
-                          , {paise(l.charged_paise)} charged at {l.rate_percent}% ={" "}
-                          {paise(l.tax_paise)}
-                        </p>
-                      ))}
-                    {computeResult.capital_gains.basic_exemption_absorption.map((w, i) => (
-                      <p key={i} className="text-3xs text-ps-label pl-3">{w}</p>
-                    ))}
-                    {computeResult.capital_gains.basic_exemption_absorbed_paise > 0 && (
-                      <p className="text-3xs text-ps-hint pl-3">
-                        The order is the engine&apos;s choice — the provisos to §111A(1),
-                        §112(1)(a)(ii) and §112A(2) fix none, so the exemption is set
-                        against the highest-rate gain first.
-                      </p>
-                    )}
-                  </div>
-                ) : null}
-                {/* Received, not taxable — said rather than left to be inferred
-                    from a figure that does not appear anywhere in the result. */}
-                {(computeResult.exempt_income?.reported_paise ?? 0) > 0 && (
-                  <p className="mt-2 text-3xs text-ps-label">
-                    Exempt income {paise(computeResult.exempt_income!.reported_paise)} —{" "}
-                    {computeResult.exempt_income!.note}
-                  </p>
-                )}
-                <ChapterViaLines deductions={computeResult.deductions} />
-                {computeResult.tax?.surcharge_basis && <p className="mt-2 text-3xs text-ps-hint">{computeResult.tax.surcharge_basis}</p>}
-                <LossSetOffWorking currentYear={computeResult.current_year} broughtForward={computeResult.brought_forward} lossTypes={lossTypes} />
-                {(computeResult.warnings?.length > 0) && (
-                  <div className="mt-2 space-y-1">
-                    {computeResult.warnings.map((w: string, i: number) => (
-                      <p key={i} className="text-3xs text-state-attention">⚠ {w}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            {computeResult && <ComputationResult result={computeResult} fy={fy} clientId={clientId} lossTypes={lossTypes} />}
           </div>
         )}
       </div>)}
@@ -2194,146 +1733,8 @@ export default function TaxComputationPage() {
         )}
       </div>
 
-      {/* Disallowances Section */}
-      <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
-        <button
-          onClick={() => toggle("disallowances")} aria-expanded={activeSection === "disallowances"}
-          className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
-        >
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold text-ps-body">Disallowances</p>
-            <span className="text-3xs px-1.5 py-0.5 bg-state-problem-surface text-state-problem rounded-full">
-              {disallowances.length}
-            </span>
-          </div>
-          {activeSection === "disallowances" ? <ChevronUp size={14} className="text-ps-hint" /> : <ChevronDown size={14} className="text-ps-hint" />}
-        </button>
-
-        {activeSection === "disallowances" && (
-          <div className="px-5 pb-5 border-t border-ps-border pt-4 space-y-3">
-            <p className="text-2xs text-ps-label">
-              IT Act §40A(3): Cash payments &gt;₹10,000 | §43B: Unpaid statutory liabilities
-            </p>
-
-            {disallowances.length === 0 ? (
-              <EmptyState
-                className="py-4"
-                title="No disallowances recorded"
-                description="Record a cash payment over the limit or an unpaid statutory liability with Add Disallowance below; it is added back to business income."
-              />
-            ) : (
-              <div className="space-y-2">
-                {disallowances.map(d => (
-                  <div key={d.id} className="flex items-center justify-between p-3 bg-ps-bg rounded-lg">
-                    <div>
-                      <p className="text-xs font-medium text-ps-ink">{d.description}</p>
-                      <p className="text-3xs text-ps-hint">§{d.section} · {d.auto_detected ? "Auto-detected" : "Manual"}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs font-semibold text-state-problem">{paise(d.amount_paise)}</p>
-                      <span className={`text-3xs ${d.status === "accepted" ? "text-state-ready" : d.status === "rejected" ? "text-state-problem" : "text-state-attention"}`}>
-                        {statusWords(d.status)}
-                        {d.status !== "accepted" && <span className="text-ps-hint"> · not in the computation</span>}
-                      </span>
-                      {/* ACCEPTING IS `income_tax: approve`, which is Manager+.
-                          The tier is the server's and is read from
-                          GET /api/identity/permissions rather than restated
-                          here — the Team screen's own hardcoded ROLE_DEFAULTS
-                          had drifted from PERMISSIONS in both directions. An
-                          Executive sees who to ask instead of a button that
-                          would 403. */}
-                      {can("income_tax", "approve") ? (
-                        <div className="flex gap-1 justify-end mt-1">
-                          {d.status !== "accepted" && (
-                            <Button variant="plain" size="none"
-                              type="button"
-                              onClick={() => setDisallowanceStatus(d.id, "accepted")}
-                              disabled={statusBusy === d.id || actionInFlight}
-                              className="text-3xs px-2 py-0.5 rounded border border-state-ready-border text-state-ready hover:bg-state-ready-surface disabled:opacity-40"
-                            >
-                              {statusBusy === d.id ? "…" : "Accept"}
-                            </Button>
-                          )}
-                          {d.status !== "rejected" && (
-                            <Button variant="plain" size="none"
-                              type="button"
-                              onClick={() => setDisallowanceStatus(d.id, "rejected")}
-                              disabled={statusBusy === d.id || actionInFlight}
-                              className="text-3xs px-2 py-0.5 rounded border border-ps-border text-ps-label hover:bg-ps-bg disabled:opacity-40"
-                            >
-                              {statusBusy === d.id ? "…" : "Reject"}
-                            </Button>
-                          )}
-                        </div>
-                      ) : d.status === "pending" ? (
-                        <p className="text-3xs text-ps-hint mt-1">a Manager accepts this</p>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* The figure the return will actually carry. A CA looking at four
-                amber rows totalling ₹4,00,000 has no way to tell, from the
-                rows alone, that the computation is using none of them. */}
-            {disallowances.length > 0 && (
-              <p className="text-2xs text-ps-label border-t border-ps-border pt-2">
-                Added back to income:{" "}
-                <span className="font-mono text-ps-body">
-                  {paise(disallowances.filter(d => d.status === "accepted")
-                                      .reduce((t, d) => t + d.amount_paise, 0))}
-                </span>{" "}
-                — only an accepted disallowance reaches the computation.
-              </p>
-            )}
-
-            {statusError && <Callout tone="problem">{statusError}</Callout>}
-
-            {!showDisallForm ? (
-              <button
-                onClick={() => setShowDisallForm(true)}
-                className="flex items-center gap-1 text-xs text-link hover:underline"
-              >
-                <Plus size={12} /> Add Disallowance
-              </button>
-            ) : (
-              <div className="border border-ps-border rounded-xl p-4 space-y-3">
-                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-                  <div>
-                    <label className="text-3xs text-ps-label mb-1 block">Section</label>
-                    <select aria-label="Section" value={disallSection} onChange={e => setDisallSection(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
-                      {SECTION_OPTIONS.map(s => <option key={s}>{s}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-3xs text-ps-label mb-1 block">Amount (₹)</label>
-                    <input aria-label="Amount (₹)" type="number" value={disallAmount} onChange={e => setDisallAmount(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="0" />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-3xs text-ps-label mb-1 block">Description</label>
-                  <input aria-label="Description" value={disallDesc} onChange={e => setDisallDesc(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="Payment description" />
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => setShowDisallForm(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded">Cancel</button>
-                  <Button variant="plain" size="none" spinner={false}
-                    onClick={handleSaveDisallowance}
-                    disabled={actionInFlight || !disallDesc || !disallAmount}
-                    className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50 flex items-center gap-1"
-                  >
-                    {savingDisall && <Loader2 size={10} className="animate-spin" />}
-                    Save
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <DisallowancesSection clientId={clientId} fy={fy} rows={disallowances} open={activeSection === "disallowances"} onToggle={() => toggle("disallowances")}
+        mayAccept={can("income_tax", "approve")} inFlight={actionInFlight} onBusy={setSavingDisall} reload={load} />
 
       {/* Brought Forward Losses */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">

@@ -25,8 +25,8 @@
 //     nobody sees.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 // The employee FORM moved to components/payroll/AddEmployeeModal.tsx on
@@ -43,11 +43,11 @@ const FILES = [
 /** A file with its comments stripped — the assertions are about CODE, and the
  *  notes left behind quote the very forms they replaced. */
 function code(rel: string): string {
-  return fs.readFileSync(path.join(ROOT, rel), "utf8")
+  return readScreen(path.join(ROOT, rel))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }
-const src = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const src = (rel: string) => readScreen(path.join(ROOT, rel));
 
 test("no payroll form parses a number with parseFloat", () => {
   for (const f of FILES) {

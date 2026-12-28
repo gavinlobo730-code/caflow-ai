@@ -17,14 +17,14 @@
 //     questions is a correct engine nobody reaches.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAGE = "app/clients/[id]/tax/computation/page.tsx";
 
 function code(rel: string): string {
-  return fs.readFileSync(path.join(ROOT, rel), "utf8")
+  return readScreen(path.join(ROOT, rel))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }
@@ -64,7 +64,7 @@ test("the s.115JB / s.115JC inputs exist and say what they are", () => {
   assert.match(src, /claimedSpecifiedDeduction/,
     "s.115JC applies only where a s.10AA / s.35AD / VI-A Part C deduction was CLAIMED");
   // The answer is drawn by components/tax/MinimumTaxAnswer.tsx since POST-A-637, which the page renders.
-  assert.match(src, /<MinimumTaxAnswer minimum=\{computeResult\.minimum_tax\} \/>/, "the page draws the minimum tax answer");
+  assert.match(src, /<MinimumTaxAnswer minimum=\{result\.minimum_tax\} \/>/, "the page draws the minimum tax answer");
   assert.match(code("components/tax/MinimumTaxAnswer.tsx"), /credit_paise/,
     "the CREDIT is the point — s.115JAA and s.115JD carry the excess for fifteen years");
 });

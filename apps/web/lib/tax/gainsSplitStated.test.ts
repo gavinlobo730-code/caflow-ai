@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { splitIsStated } from "./gainsSplitStated.ts";
+import { readScreen } from "../../scripts/screenParts.ts";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -31,7 +32,7 @@ test("every gain entered needs its own box", () => {
 });
 
 test("the screen shows the boxes, checks them and sends them through the one helper", () => {
-  const page = readFileSync(join(WEB, "app/clients/[id]/tax/computation/page.tsx"), "utf8");
+  const page = readScreen(join(WEB, "app/clients/[id]/tax/computation/page.tsx"));
   for (const use of ["...gainsSplit.boxes", "...gainsSplit.fields", "...gainsSplit.payload(toP)"]) {
     assert.ok(page.includes(use), `the computation screen no longer has ${use}`);
   }

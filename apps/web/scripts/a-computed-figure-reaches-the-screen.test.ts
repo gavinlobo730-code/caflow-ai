@@ -27,13 +27,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 
 function code(file: string): string {
-  return fs.readFileSync(path.join(WEB, file), "utf8")
+  return readScreen(path.join(WEB, file))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }

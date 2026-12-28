@@ -19,17 +19,13 @@ import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
 import type { ImportRow, ReferenceResolver } from "@/components/CsvImportModal";
-import SalesCycleTab from "@/components/sales/SalesCycleTab";
-import OverdueInterestPanel from "@/components/sales/OverdueInterestPanel";
-import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { buildSalesInvoices, SALES_INVOICE_IMPORT_COLUMNS } from "@/lib/invoices/importMapping";
 import PeriodPicker from "@/components/PeriodPicker";
 import { resolvePeriodRange, periodOptionLabel, type PeriodMode } from "@/lib/dates/periods";
-import { InvoiceViewDrawer } from "@/components/invoices/InvoiceViewDrawer";
+import { LazyInvoiceViewDrawer } from "@/components/documents/LazyDocumentDrawers";
 import { UnfinishedInvoicesPanel } from "@/components/invoices/UnfinishedInvoicesPanel";
-import { CustomerFormModal } from "@/components/customers/CustomerFormModal";
-import { ProductServiceFormModal } from "@/components/catalogue/ProductServiceFormModal";
+import { LazyCustomerFormModal, LazyProductServiceFormModal } from "@/components/documents/LazyImportForms";
 import { type ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { useRouter, useSearchParams } from "next/navigation";
 import { newInvoiceHref, editInvoiceHref, invoiceDrawerHref } from "@/lib/invoices/workspaceNav";
@@ -51,6 +47,16 @@ import dynamic from "next/dynamic";
 import { Toast, type SalesTab } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
 
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const SalesCycleTab = dynamic(() => import("@/components/sales/SalesCycleTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the sales cycle"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const OverdueInterestPanel = dynamic(() => import("@/components/sales/OverdueInterestPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening overdue interest"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PostDatedChequesPanel = dynamic(() => import("@/components/banking/PostDatedChequesPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cheques"><SkeletonText lines={4} /></LoadingRegion>,
+});
 /** Every tab but the first two loads when it is opened (POST-A-133): their code is not part of the page's first load, and a
  * tab whose code is on its way says so, as every other read here does. */
 const RecurringInvoices = dynamic(() => import("@/components/sales/RecurringInvoices"), {
@@ -866,7 +872,7 @@ function SalesInvoices({
       label: "Customers",
       isKnown: (name) => customers.some((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase()),
       renderCreate: (name, onDone) => (
-        <CustomerFormModal
+        <LazyCustomerFormModal
           clientId={clientId}
           existing={null}
           seedName={name}
@@ -880,7 +886,7 @@ function SalesInvoices({
       label: "Products & Services",
       isKnown: (name) => services.some((s) => s.name.trim().toLowerCase() === name.trim().toLowerCase()),
       renderCreate: (name, onDone) => (
-        <ProductServiceFormModal
+        <LazyProductServiceFormModal
           clientId={clientId}
           existing={null}
           seedName={name}
@@ -1000,7 +1006,7 @@ function SalesInvoices({
       )}
 
       {detailId && (
-        <InvoiceViewDrawer
+        <LazyInvoiceViewDrawer
           invoiceId={detailId}
           clientId={clientId}
           onClose={() => setDetailId(null)}

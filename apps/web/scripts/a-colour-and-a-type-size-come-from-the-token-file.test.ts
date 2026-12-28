@@ -915,7 +915,8 @@ test("money direction is used where money has a direction", () => {
     "app/payroll/reports/page.tsx",
     "app/payroll/statutory/page.tsx",
     "app/payroll/page.tsx",
-    "components/payroll/PayrollWorkspace.tsx",
+    "components/payroll/RunsTab.tsx",
+    "components/payroll/ReportsTab.tsx",
   ];
   const stray = BODIES
     .filter(({ file }) => !WHERE_MONEY_MOVES.some((p) => file.includes(p)))

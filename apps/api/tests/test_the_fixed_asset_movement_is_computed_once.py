@@ -36,6 +36,7 @@ from pathlib import Path
 import pytest
 
 from domain.reporting import fixed_asset_movement as fam
+from tests._split_screens import read_screen
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
 FA_PAGE = WEB / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx"
@@ -334,7 +335,7 @@ def test_the_ledger_read_moved_with_the_movement():
 # ── and the screen reads it rather than deriving it ─────────────────────────
 
 def test_the_reports_tab_asks_for_the_year_it_is_titled_with():
-    src = FA_PAGE.read_text()
+    src = read_screen(FA_PAGE)
     assert "/api/fixed-assets/movement?client_id=" in src
     assert "financial_year=${encodeURIComponent(financialYear)}" in src
 
@@ -343,7 +344,7 @@ def test_the_reports_tab_no_longer_derives_the_block_in_the_browser():
     """`grossBlock`/`accumDep` were `active.reduce(...)` over the asset list —
     a Schedule III figure computed in the frontend, over every asset the client
     ever owned, under a heading naming one financial year."""
-    src = FA_PAGE.read_text()
+    src = read_screen(FA_PAGE)
     for derived in ("const grossBlock = active.reduce",
                     "const accumDep   = active.reduce",
                     "const byCategory = active.reduce"):
@@ -351,7 +352,7 @@ def test_the_reports_tab_no_longer_derives_the_block_in_the_browser():
 
 
 def test_the_reports_tab_renders_the_movement_columns():
-    src = FA_PAGE.read_text()
+    src = read_screen(FA_PAGE)
     for col in ("opening_gross_paise", "additions_paise", "deductions_paise",
                 "closing_gross_paise", "charge_paise", "closing_net_paise"):
         assert col in src, f"the movement's {col} column is not rendered"
@@ -374,7 +375,7 @@ def test_the_reports_tab_renders_the_caveats_it_is_given():
     its rule (CLAUDE.md records the earlier ones). What the rule needs is that
     the array reaches SOMETHING that renders it.
     """
-    src = _strip_comments(FA_PAGE.read_text())
+    src = _strip_comments(read_screen(FA_PAGE))
     assert "statutory_gaps: string[]" in src, "the field must be declared"
     assert re.search(r"gaps=\{movement\??\.?!?\.statutory_gaps|statutory_gaps\.map\(", src), (
         "the tab declares the caveats and renders none of them — the figures "
@@ -383,7 +384,7 @@ def test_the_reports_tab_renders_the_caveats_it_is_given():
 
 def test_the_disposal_panel_is_scoped_to_the_year_it_names():
     """It said "No disposals this year." over every disposal ever recorded."""
-    src = FA_PAGE.read_text()
+    src = read_screen(FA_PAGE)
     assert "No disposals in this financial year." in src
     assert "fyRangeFor" in src, (
         "the year's window must come from lib/dates/periods, not be parsed "

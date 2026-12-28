@@ -1,9 +1,9 @@
 /** An employee's voluntary provident fund contribution has a place on the screen, and what the screen says about it is the server's (POST-A-806). */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { readScreen } from "./screenParts.ts";
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const read = (p: string) => readScreen(p);
 const panel = read("components/payroll/VoluntaryPf.tsx");
 
 test("the employee's details have the section and it is wired to its three doors", () => {

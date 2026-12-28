@@ -4,13 +4,13 @@
 // that POST-A-455 gated are in `a-filing-or-books-button-asks-what-its-route-asks.test.ts`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gatedBy, gatePair, routePair } from "./buttonGates.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = join(import.meta.dirname, "..");
-const read = (...p: string[]) => readFileSync(join(WEB, ...p), "utf8");
-const router = (name: string) => readFileSync(join(WEB, "..", "api", "routers", name), "utf8");
+const read = (...p: string[]) => readScreen(join(WEB, ...p));
+const router = (name: string) => readScreen(join(WEB, "..", "api", "routers", name));
 const C = ["app", "clients", "[id]"];
 
 type Row = { what: string; file: string[]; anchor: string; gate: string; nth?: number; route: [string, string, string] };

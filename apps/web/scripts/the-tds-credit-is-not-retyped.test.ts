@@ -10,14 +10,14 @@
 // Run with: node --experimental-strip-types --test scripts/the-tds-credit-is-not-retyped.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { readScreen } from "./screenParts.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "tax", "computation", "page.tsx");
-const code = stripComments(fs.readFileSync(PAGE, "utf8"));
+const code = stripComments(readScreen(PAGE));
 
 test("the screen asks the server what 26AS supports", () => {
   assert.match(code, /\/api\/form-26as\/claimable\?client_id=/,

@@ -1,0 +1,147 @@
+"use client";
+
+/**
+ * What the fixed-asset tabs share (POST-A-133): the shapes the server sends, the money and refusal words, and the form field.
+ */
+import { formatPaise } from "@/lib/money/format";
+import type { UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+
+export interface Asset {
+  id: string;
+  asset_code?: string;
+  asset_name: string;
+  asset_category: string;
+  location?: string;
+  /** Who keeps it (migration 591); its history is the movement panel's. */
+  custodian?: string | null;
+  purchase_date: string;
+  purchase_cost_paise: number;
+  salvage_value_paise: number;
+  depreciation_method: "WDV" | "SL";
+  wdv_rate_percent?: number;
+  useful_life_years?: number;
+  accumulated_depreciation_paise: number;
+  is_disposed: boolean;
+  /** Set only where is_disposed. The Reports tab needs it to tell a
+   *  disposal IN THE YEAR BEING REPORTED from every disposal ever
+   *  recorded, which is what that panel used to show (FA-15). */
+  disposal_date?: string | null;
+  current_wdv_paise?: number;
+  /** DERIVED IN THE BROWSER, and not a column — which is why it is not called
+   *  `status`. `fixed_assets` has no status; this is computed from
+   *  `is_disposed` and how far the accumulated depreciation has got.
+   *
+   *  The rename came from a guard: `test_frontend_status_values_match_the_check_pg`
+   *  reads every status literal a screen uses and checks it against the CHECK
+   *  constraints of the tables that screen reads. This page only started
+   *  reading `purchase_bills` (for the FA-07 bill picker), and the moment it
+   *  did, "disposed" and "fully_depreciated" began failing against that
+   *  table's CHECK — correctly, because a reader cannot tell a browser label
+   *  from a column value when both are spelled `status`. */
+  lifecycle: "active" | "disposed" | "fully_depreciated";
+  notes?: string;
+  /** IT Act §32, not Schedule II — a different system, per BLOCK. Read here so
+   *  the correction drawer shows what is already recorded rather than a blank
+   *  that reads as "not set". */
+  it_block_key?: string | null;
+  put_to_use_date?: string | null;
+  /** The asset this row is a significant part of (Schedule II para 4(a), POST-B-214, migration 825); null for a whole asset. */
+  component_of?: string | null;
+  /** An asset brought over, and the input credit on its purchase (POST-B-226): read here so the correction drawer shows what is recorded. */
+  opening_position_date?: string | null;
+  igst_paise?: number | null;
+  cgst_paise?: number | null;
+  sgst_paise?: number | null;
+  itc_eligible?: boolean | null;
+}
+
+// fixed_assets has no status column (migration 025/054) — routers/
+// fixed_assets.py never computes one either, only current_wdv_paise. Derive
+// the display status the same way the backend's own "fully depreciated"
+// check does (_compute_annual_depreciation: wdv_now <= salvage).
+export function assetLifecycle(a: Pick<Asset, "is_disposed" | "purchase_cost_paise" | "accumulated_depreciation_paise" | "salvage_value_paise">): Asset["lifecycle"] {
+  if (a.is_disposed) return "disposed";
+  const wdv = a.purchase_cost_paise - a.accumulated_depreciation_paise;
+  return wdv <= a.salvage_value_paise ? "fully_depreciated" : "active";
+}
+
+/** What one asset's range run did, as routers/fixed_assets.run_depreciation
+ *  reports it. `reason` is the sentence the single-month endpoint would have
+ *  raised — a locked period, an asset with no statutory rate, a fully
+ *  depreciated one. A batch that says only "done" cannot be acted on. */
+export interface RunAssetResult {
+  asset_id: string;
+  asset_code: string | null;
+  asset_name: string | null;
+  months_posted: number;
+  depreciation_paise: number;
+  stopped_at: string | null;
+  reason: string | null;
+}
+
+/** One call of the chunked run. `remaining_months` is non-zero only when the
+ *  server's cap was hit, and the same request resumes from where it stopped. */
+export interface DepreciationRun {
+  months_posted: number;
+  depreciation_paise: number;
+  assets_considered: number;
+  assets: RunAssetResult[];
+  remaining_months: number;
+  chunk_limit: number;
+}
+
+/** A schedule row as routers/fixed_assets.py computes it — the charge, and the
+ *  basis it was computed on. Nothing on this page recomputes any of it. */
+export interface ScheduleRow {
+  asset_id: string;
+  asset_code?: string | null;
+  asset_name: string;
+  asset_category: string;
+  purchase_cost_paise: number;
+  accumulated_paise: number;
+  current_wdv_paise: number;
+  annual_depreciation_paise: number;
+  monthly_depreciation_paise: number;
+  depreciation_method: "WDV" | "SL";
+  salvage_value_paise: number;
+  wdv_rate_percent?: number | null;
+  useful_life_years?: number | null;
+  depreciation_posted_through?: string | null;
+  /** A reversal that claimed this asset and did not finish (POST-A-349), in the server's own words. `can_finish_now` is false while
+   *  that reversal may still be running; the sentence says until when, in IST. */
+  unfinished_reversal?: UnfinishedReversal | null;
+  /** Set where the asset has no statutory basis for a charge — shown as a
+   *  reason beside the zero, because a zero with no reason reads as "nothing
+   *  to depreciate". */
+  statutory_gap?: string | null;
+}
+
+/** The sentence out of a refusal. FastAPI answers with {"detail": "..."} and
+ *  these details are written for the CA — "Depreciation for 2026-09 has not
+ *  been posted". Swallowing them is what made a skipped month invisible. */
+/** Every backend response is { success, data, error } (models/common.api_response); `detail` is FastAPI's own shape for a 4xx
+ *  and rides along so refusalMessage can read either, the authenticator's refusal said as the set-up sentence. */
+export interface ApiEnvelope<T = unknown> { success: boolean; data?: T; error?: string; detail?: unknown }
+
+export function refusalMessage(body: { detail?: unknown; error?: unknown }, fallback: string): string {
+  const detail = body?.detail ?? body?.error;
+  if (typeof detail === "string" && detail.trim()) return explainMfaRefusal(detail.trim());
+  return fallback;
+}
+
+// The one formatter (lib/money/format.ts). This page wrote its own with a MINIMUM
+// of 0 decimals and a maximum of 2, so a cost of ₹5,83,333.30 printed
+// "₹5,83,333.3" (and ₹5,83,333.00 as "₹5,83,333"), a column no one can add up by
+// eye: D5 says two decimals, always (PRE-A-001). An absent figure is a dash.
+export function fmt(paise: number) {
+  return formatPaise(paise);
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+export const INPUT = "w-full border border-ps-border rounded-lg px-3 py-1.5 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand-light bg-white";
+
+// A label that WRAPS its control names it. This one used to draw the label BESIDE the control (no htmlFor, no id), so none of the 28 controls it
+// held had a name. A group of radio buttons is labelled one by one and a label may not contain another label, so those three are named as a
+// group instead (`group`).

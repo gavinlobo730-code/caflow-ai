@@ -44,6 +44,7 @@ import pytest
 
 from domain.income_tax import additional_depreciation as ad
 from domain.income_tax.section_32 import Addition, Block, compute
+from tests._split_screens import read_screen
 
 FY_END = date(2026, 3, 31)
 L = 1_00_000_00  # one lakh in paise
@@ -360,9 +361,7 @@ def test_the_asset_field_is_tier_a():
 # ── the screens ──────────────────────────────────────────────────────────────
 
 def _web(path: str) -> str:
-    import pathlib
-    return (pathlib.Path(__file__).resolve().parents[2] / "web" / path
-            ).read_text(encoding="utf-8")
+    return read_screen(path)
 
 
 def test_the_section_32_screen_records_the_business_and_renders_the_reason():

@@ -26,17 +26,17 @@
 //      client MCA screen divided PAISE by the RUPEE crore — capital 100× large.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { formatCroreLakh, NO_FIGURE } from "../lib/money/format.ts";
 import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = join(import.meta.dirname, "..");
 
 /** Source with comments stripped — several of these files now EXPLAIN the
  *  defect they removed by quoting it, and prose is not code. */
 function code(rel: string): string {
-  return (rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : readFileSync(join(WEB, rel), "utf8"))
+  return (rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : readScreen(join(WEB, rel)))
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, " ")
     .replace(/^\s*\/\/.*$/gm, " ");
