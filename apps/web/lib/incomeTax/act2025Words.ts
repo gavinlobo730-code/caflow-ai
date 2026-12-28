@@ -94,6 +94,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Fee §428 (was §234F) (₹)",
   "Follows the financial year — IT Act §2(9)":
     "Follows the financial year — §2(9)",
+  "For a resident who paid tax in another country (§90, §90A and §91). Each income is worked by itself: the credit is the lower of the tax paid there and the tax payable here on it.":
+    "For a resident who paid tax in another country (§159(1), §159(2) and §160, 2025 Act). Each income is worked by itself: the credit is the lower of the tax paid there and the tax payable here on it.",
   "Gain (s. 48)":
     "Gain (s. 72, 2025 Act)",
   "Gratuity — §10(10)":
@@ -264,6 +266,10 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Short-term capital gain under §74 (was §50)",
   "Subject to the §80G(4) qualifying limit":
     "Subject to the §133(2) (was §80G(4)) qualifying limit",
+  "Tax paid abroad: credit, no treaty (§91) (₹)":
+    "Tax paid abroad: credit, no treaty (§160, was §91) (₹)",
+  "Tax paid abroad: credit, treaty country (§90) (₹)":
+    "Tax paid abroad: credit, treaty country (§159(1; was §90)) (₹)",
   "The due date is not settled on what is recorded for this client, so the earlier of the two was used and the §234A interest above is a floor.":
     "The due date is not settled on what is recorded for this client, so the earlier of the two was used and the §423 (was §234A) interest above is a floor.",
   "The least of ₹60,000, rent over 10% of income, and 25% of income. Withheld where the HRA box above carries a figure — §10(13A) is that assessee's relief.":
@@ -272,8 +278,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "The order is the engine's choice — §196(2), §197(2) and §198(3) (was §111A(1), §112(1)(a)(ii) and §112A(2)) fix none, so the exemption is set against the highest-rate gain first.",
   "The §50 figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.":
     "The §74 (2025 Act) figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.",
-  "This is the tax less TDS and advance tax paid. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the":
-    "This is the tax less TDS and advance tax paid. It carries no §423, §424 and §425 (2025 Act) interest and no §428 fee: the interest and the §266 self-assessment challan are worked on the",
+  "This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the":
+    "This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §423, §424 and §425 (2025 Act) interest and no §428 fee: the interest and the §266 self-assessment challan are worked on the",
   "Total income with the §10AA, §35AD and Chapter VI-A Part C deductions":
     "Total income with the §144, §46 (was §10AA, §35AD) and Chapter VIII-C deductions",
   "Total income with the §10AA, §35AD and Chapter VI-A Part C deductions added back.":
@@ -288,6 +294,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — §196(2), §197(2) and §198(3) (2025 Act). Clearing this withdraws it.",
   "Voluntary retirement — §10(10C)":
     "Voluntary retirement — section 19(1) (Table: Sl. No. 12; was §10(10C))",
+  "What a resident holds outside India: accounts, shares, insurance, property, trusts and signing powers (§139(1), Schedule FA). It is listed even where it earned nothing.":
+    "What a resident holds outside India: accounts, shares, insurance, property, trusts and signing powers (§263(1), 2025 Act, Schedule FA). It is listed even where it earned nothing.",
   "What was sold, for the s.54 family":
     "What was sold, for the s.82 (was §54) family",
   "s. 54F needs this and no ledger holds it. Blank is not zero — the working says the claim cannot be tested until it is recorded.":

@@ -125,13 +125,16 @@ def _tax(c: dict, fy: str) -> Table:
     credit = _n(((c.get("minimum_tax") or {}).get("brought_forward_credit") or {}).get("set_off_paise"))
     if credit:
         rows.append(Row(("Less: minimum tax credit brought forward and set off", -credit)))
+    abroad = _n(payable.get("relief_90_90a_paise")) + _n(payable.get("relief_91_paise"))
+    if abroad:
+        rows.append(Row(("Less: credit for tax paid abroad", -abroad)))
     paid, net = _n(payable.get("tds_and_advance_paise")), _n(payable.get("net_payable_paise"))
     rounding = _n(payable.get("rounding_paise"))
     rows.append(Row(("Less: tax deducted and advance tax paid", -paid)))
     if rounding:
         rows.append(Row((f"Rounded to the nearest ten rupees ({act_2025.section_label('288B', fy)})", rounding)))
     rows.append(Row(("Refund due" if net < 0 else "Left to pay, before interest and any late fee", abs(net)), EMPHASIS))
-    _must_foot("tax payable", total - credit - paid + rounding, net)
+    _must_foot("tax payable", total - credit - abroad - paid + rounding, net)
     return Table(columns=_COLUMNS, rows=tuple(rows), heading="Tax")
 
 

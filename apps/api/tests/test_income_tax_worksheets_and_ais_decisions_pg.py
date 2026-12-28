@@ -110,13 +110,13 @@ def _decision(dsn, key="salary", decision="accepted", amount=100, ay="2026-27"):
 
 # ── income_tax_worksheets ─────────────────────────────────────────────────
 
-@pytest.mark.parametrize("kind", ["house_property", "salary"])
-def test_the_two_worksheet_kinds_are_accepted(db, kind):
+@pytest.mark.parametrize("kind", ["house_property", "salary", "foreign_tax_credit", "foreign_assets"])
+def test_the_four_worksheet_kinds_are_accepted(db, kind):
     assert _worksheet(db, kind=kind).returncode == 0
 
 
 @pytest.mark.parametrize("kind", ["capital_wip", "House_Property", ""])
-def test_a_third_kind_is_refused_by_the_check(db, kind):
+def test_any_other_kind_is_refused_by_the_check(db, kind):
     r = _worksheet(db, kind=kind)
     assert r.returncode != 0 and "worksheet_kind" in r.stderr
 

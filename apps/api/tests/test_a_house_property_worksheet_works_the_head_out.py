@@ -510,4 +510,4 @@ def test_a_worksheet_is_one_firms_and_one_clients():
 def test_the_payload_model_and_the_domain_agree_on_the_vocabulary():
     assert set(HousePropertyPayload.model_fields["properties"].annotation.__args__[0]
                .model_fields) >= {"use", "share_bps", "loan_purpose"}
-    assert set(svc.KINDS) == {"house_property", "salary"}
+    assert set(svc.KINDS) == {"house_property", "salary", "foreign_tax_credit", "foreign_assets"}

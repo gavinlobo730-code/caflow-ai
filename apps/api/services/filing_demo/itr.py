@@ -201,6 +201,8 @@ def _figures_from_snapshot(db, firm_id: str, client_id: str, filing: dict):
     # refund-or-payable line leads because it is the number the client asks
     # about; the magnitude is shown and the label carries the direction.
     net = paise("net_payable_paise")
+    payable = (snap.get("computation_json") or {}).get("payable") or {}
+    abroad = int(payable.get("relief_90_90a_paise") or 0) + int(payable.get("relief_91_paise") or 0)
     is_refund = bool(snap.get("is_refund"))
     headline = {"label": "Refund due" if is_refund else "Net tax payable",
                 "paise": abs(net) if is_refund else net}
@@ -209,6 +211,7 @@ def _figures_from_snapshot(db, firm_id: str, client_id: str, filing: dict):
         headline,
         {"label": "Taxable income", "paise": paise("taxable_income_paise")},
         {"label": "Tax liability", "paise": paise("tax_liability_paise")},
+        *([{"label": "Credit for tax paid abroad", "paise": abroad}] if abroad else []),
         {"label": "TDS deducted", "paise": paise("tds_deducted_paise")},
         {"label": "Advance tax paid", "paise": paise("advance_tax_paid_paise")},
     ]

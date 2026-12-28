@@ -244,6 +244,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR2.PartB-TI.DeductionsUnderScheduleVIA",
             "total_income": "ITR.ITR2.PartB-TI.TotalIncome",
+            "relief_90_90a": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
+            "relief_91": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
         },
     ),
@@ -264,6 +266,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR3.PartB-TI.DeductionsUndSchVIADtl.TotDeductUndSchVIA",
             "total_income": "ITR.ITR3.PartB-TI.TotalIncome",
+            "relief_90_90a": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
+            "relief_91": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
         },
     ),
@@ -302,6 +306,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR5.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR5.PartB-TI.DeductionsUndSchVIADtl.TotDeductUndSchVIA",
             "total_income": "ITR.ITR5.PartB-TI.TotalIncome",
+            "relief_90_90a": "ITR.ITR5.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
+            "relief_91": "ITR.ITR5.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR5.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
         },
     ),
@@ -321,6 +327,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR6.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR6.PartB-TI.DeductionsUndSchVIADtl.TotDeductUndSchVIA",
             "total_income": "ITR.ITR6.PartB-TI.TotalIncome",
+            "relief_90_90a": "ITR.ITR6.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
+            "relief_91": "ITR.ITR6.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR6.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
         },
     ),
@@ -339,6 +347,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "surcharge": "ITR.ITR7.PartB_TTI.ComputationOfTaxLiability.TotalSurcharge",
             "tax_on_total_income": "ITR.ITR7.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_income": "ITR.ITR7.PartB_TI.TotalIncome",
+            "relief_90_90a": "ITR.ITR7.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
+            "relief_91": "ITR.ITR7.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR7.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
         },
     ),
@@ -701,6 +711,8 @@ def build_itr_payload(
     surcharge_paise: int = 0,
     cess_paise: int = 0,
     total_tax_paise: int = 0,
+    relief_90_90a_paise: int = 0,
+    relief_91_paise: int = 0,
     tds_tcs_paise: int = 0,
     advance_tax_paid_paise: int = 0,
     self_assessment_tax_paise: int = 0,
@@ -737,6 +749,11 @@ def build_itr_payload(
                 f"unknown {what} key(s): {', '.join(unknown)}. "
                 f"Known: {', '.join(known)}")
 
+    # A return with none leaves both boxes alone: a nil here would be an instruction to key nil.
+    relief = [PayloadValue(key, label, paise, "Part B-TTI", ref) for key, label, paise, ref in (
+        ("relief_90_90a", "Relief for tax paid in a country with a treaty", relief_90_90a_paise, "IT Act §90"),
+        ("relief_91", "Relief for tax paid in a country with no treaty", relief_91_paise, "IT Act §91")) if paise]
+
     values = [
         PayloadValue("gross_total_income", "Gross Total Income",
                      gross_total_income_paise, "Part B-TI", "IT Act §14"),
@@ -752,8 +769,10 @@ def build_itr_payload(
                      surcharge_paise, "Part B-TTI", "Finance Act, First Schedule"),
         PayloadValue("cess", "Health and Education Cess",
                      cess_paise, "Part B-TTI", "Finance Act"),
-        PayloadValue("total_tax", "Total Tax Liability",
-                     total_tax_paise, "Part B-TTI", "IT Act §4"),
+        *relief,
+        # The box is the form's NET tax liability, so the relief is off it.
+        PayloadValue("total_tax", "Tax liability after the relief for tax paid abroad" if relief else "Total Tax Liability",
+                     max(0, total_tax_paise - relief_90_90a_paise - relief_91_paise), "Part B-TTI", "IT Act §4"),
         PayloadValue("tds_tcs", "Tax Deducted / Collected at Source",
                      tds_tcs_paise, "Schedule TDS / TCS", "IT Act Chapter XVII-B and XVII-BB"),
         PayloadValue("advance_tax_paid", "Advance Tax Paid",

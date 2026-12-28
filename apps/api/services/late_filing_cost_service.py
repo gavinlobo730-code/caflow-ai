@@ -110,7 +110,7 @@ class Facts:
             "client_id", self._of("ITR"), label="late_filing_cost.itr_filings"))
         filing = next((f for f in filings if f["client_id"] == row["client_id"] and f["financial_year"] == _fy(row) and (f.get("return_type") or "original") == "original"), None)
         snapshots = self._once("tax_computation_snapshots", lambda: fetch_all_in(
-            lambda: self.db.table("tax_computation_snapshots").select("id, taxable_income_paise, tax_liability_paise, tds_deducted_paise, advance_tax_paid_paise")
+            lambda: self.db.table("tax_computation_snapshots").select("id, taxable_income_paise, tax_liability_paise, tds_deducted_paise, advance_tax_paid_paise, computation_json")
             .eq("firm_id", self.firm_id), "id", [f["computation_snapshot_id"] for f in filings if f.get("computation_snapshot_id")], label="late_filing_cost.snapshots"))
         return filing, next((s for s in snapshots if filing and s["id"] == filing.get("computation_snapshot_id")), None)
 
@@ -226,6 +226,12 @@ def _tds_deposit(facts: Facts, row: dict) -> LateCost:
     return LateCost(why="No interest is recorded on the challans that paid this month late, though interest is charged for it.")
 
 
+def _relief_for_tax_paid_abroad(computed: dict) -> int:
+    """The credit the computation took off the tax: section 234A(1)(iii) and (iv) charge interest on what is left after it."""
+    payable = (computed.get("computation_json") or {}).get("payable") or {}
+    return int(payable.get("relief_90_90a_paise") or 0) + int(payable.get("relief_91_paise") or 0)
+
+
 def _itr(facts: Facts, row: dict) -> LateCost:
     _filing, computed = facts.itr(row)
     fy, filed, due = _fy(row), _day(row["filed_date"]), _day(row["due_date"])
@@ -235,7 +241,8 @@ def _itr(facts: Facts, row: dict) -> LateCost:
                                                 exempt_up_to_paise=statutory_rates.rates_for(fy).new_regime_slabs[0].upto_paise or 0)
     interest = None if computed is None else compute_234a_interest(
         tax_on_total_income_paise=int(computed.get("tax_liability_paise") or 0), tds_tcs_paise=int(computed.get("tds_deducted_paise") or 0),
-        advance_tax_paid_paise=int(computed.get("advance_tax_paid_paise") or 0), due_date=due, return_furnished_on=filed).interest_paise
+        advance_tax_paid_paise=int(computed.get("advance_tax_paid_paise") or 0), relief_paise=_relief_for_tax_paid_abroad(computed),
+        due_date=due, return_furnished_on=filed).interest_paise
     return LateCost(fee_paise=fee, interest_paise=interest, why=None if fee is not None else said,
                     basis="The fee for a late return, and interest on the tax still unpaid when it was due." if fee is not None or interest is not None else None)
 

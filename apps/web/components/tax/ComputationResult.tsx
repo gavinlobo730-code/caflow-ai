@@ -21,6 +21,7 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
   lossTypes: LossTypeRule[];
 }) {
   const say = actWords(fy);
+  const abroad = (result.payable?.relief_90_90a_paise ?? 0) + (result.payable?.relief_91_paise ?? 0);
   return (
     <>
       {result.fy && result.fy !== fy && (
@@ -99,7 +100,8 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             own tool links do). The fee is said to be absent because
             nothing in the product computes a §234F fee. */}
         <p className="text-3xs text-ps-hint">
-          {say("This is the tax less TDS and advance tax paid. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the")}{" "}
+          {abroad > 0 && `${paise(abroad)} of credit for tax paid abroad is taken off the tax. `}
+          {say("This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the")}{" "}
           <Link
             href={`/clients/${clientId}/tax?tool=advance-tax`}
             className="text-brand underline"

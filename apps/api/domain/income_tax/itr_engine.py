@@ -39,7 +39,7 @@ from domain.income_tax.minimum_tax import (
 from domain.income_tax.chapter_vi_a import (
     ChapterVIAClaims, add_section_80gg, compute as compute_chapter_vi_a)
 from domain.income_tax.rounding import nearest_ten_rupees
-from domain.money_sentence import rupee_whole_text
+from domain.money_sentence import rupee_text, rupee_whole_text
 
 
 # ── Constants (all paise) ─────────────────────────────────────────────────────
@@ -618,6 +618,10 @@ class ITRComputeRequest:
     # TDS already deducted (for net payable computation)
     tds_deducted_paise: int = 0
     advance_tax_paid_paise: int = 0
+    #: Credit for tax paid abroad (POST-C-103), as the CA claims it: with a country that has a treaty (s.90, s.90A) and with one that has none (s.91). Two figures,
+    #: because the return has a box for each. `domain/income_tax/foreign_tax_credit` is the working.
+    relief_90_90a_paise: int = 0
+    relief_91_paise: int = 0
 
 
 @dataclass
@@ -710,6 +714,9 @@ class ITRComputeResult:
     exempt_income_reported_paise: int = 0
 
     # Payable
+    #: What was allowed of the credit for tax paid abroad: it comes off the tax, before what was paid.
+    relief_90_90a_paise: int = 0
+    relief_91_paise: int = 0
     tds_and_advance_paise: int = 0
     net_payable_paise: int = 0  # negative = refund; to the nearest ten rupees (s.288B; s.516 of the 2025 Act)
     net_payable_rounding_paise: int = 0
@@ -781,6 +788,24 @@ def _state_net_payable(result: "ITRComputeResult", computed_paise: int) -> None:
     """What is left to pay, or the refund, to the nearest ten rupees (s.288B of the 1961 Act; s.516 of the 2025 Act)."""
     result.net_payable_paise = nearest_ten_rupees(computed_paise)
     result.net_payable_rounding_paise = result.net_payable_paise - computed_paise
+
+
+def _state_foreign_tax_relief(req: "ITRComputeRequest", result: "ITRComputeResult", tax_paise: int) -> int:
+    """The credit for tax paid abroad, taken off `tax_paise` (s.90, s.90A and s.91; ss.159 and 160 of the 2025 Act; rule 128, now rule 76).
+
+    A resident's alone, and never more than the tax: it is "the lower of" the two taxes on each income, so it cannot make a refund by itself."""
+    asked = [max(0, int(req.relief_90_90a_paise)), max(0, int(req.relief_91_paise))]
+    if not sum(asked):
+        return 0
+    if not req.is_resident:
+        result.warnings.append("The credit for tax paid abroad is a resident's, and this client is recorded as not resident in India for the year, so none is taken off.")
+        return 0
+    result.relief_90_90a_paise = min(asked[0], tax_paise)
+    result.relief_91_paise = min(asked[1], tax_paise - result.relief_90_90a_paise)
+    allowed = result.relief_90_90a_paise + result.relief_91_paise
+    if allowed < sum(asked):
+        result.warnings.append(f"The credit for tax paid abroad entered ({rupee_text(sum(asked))}) is more than the tax it comes off ({rupee_text(tax_paise)}), so it is limited to that tax.")
+    return allowed
 
 
 def _stamp_rate_provenance(result, requested_fy: str, rates) -> None:
@@ -1277,7 +1302,7 @@ class ITREngine:
 
         # 9. Net payable / refund
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        _state_net_payable(result, result.total_tax_paise - result.tds_and_advance_paise)
+        _state_net_payable(result, result.total_tax_paise - _state_foreign_tax_relief(req, result, result.total_tax_paise) - result.tds_and_advance_paise)
 
         # 10. Warnings
         if req.use_new_regime and (req.s80c.total_paise() > 0 or req.nps_80ccd1b_paise > 0):
@@ -1752,7 +1777,8 @@ class ITREngine:
 
         # ── Paid, and left to pay ──────────────────────────────────────────
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        _state_net_payable(result, result.total_tax_paise - result.mat_credit_set_off_paise - result.tds_and_advance_paise)
+        left = result.total_tax_paise - result.mat_credit_set_off_paise
+        _state_net_payable(result, left - _state_foreign_tax_relief(req, result, left) - result.tds_and_advance_paise)
         return result
 
     @staticmethod

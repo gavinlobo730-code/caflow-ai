@@ -1,9 +1,9 @@
-"""The house-property and salary worksheets, kept and worked out
-(TDS-INCOME-TAX-14, -15).
+"""The income-tax worksheets, kept and worked out: house property and salary
+(TDS-INCOME-TAX-14, -15), tax paid abroad and foreign assets (POST-C-103).
 
 WHAT THIS DOES AND WHAT IT LEAVES TO THE DOMAIN
-    The rules are in `domain/income_tax/house_property` and `schedule_s`, which
-    read nothing. This module is the I/O around them: it keeps the CA's INPUTS
+    The rules are in `domain/income_tax/house_property`, `schedule_s`,
+    `foreign_tax_credit` and `foreign_assets`, which read nothing. This module is the I/O around them: it keeps the CA's INPUTS
     (`income_tax_worksheets`, migration 455) and hands every read back with the
     result recomputed — for the regime and the year ASKED, because neither is a
     property of the stored row. A figure stored beside the inputs would be wrong
@@ -29,7 +29,10 @@ from datetime import datetime, timezone
 from typing import Optional
 from uuid import uuid4
 
+from domain.income_tax import foreign_assets as fa
+from domain.income_tax import foreign_tax_credit as ftc
 from domain.income_tax import house_property as hp
+from domain.income_tax import return_countries
 from domain.income_tax import schedule_s as ss
 from models.income_tax_worksheets import PAYLOADS
 from core import db_provider
@@ -43,7 +46,7 @@ _MOCK_ROWS: dict[tuple, dict] = {}
 KINDS: tuple[str, ...] = tuple(PAYLOADS)
 
 #: The refusals the domain modules raise, caught together at the door.
-Refused = (hp.WorksheetRefused, ss.WorksheetRefused)
+Refused = (hp.WorksheetRefused, ss.WorksheetRefused, ftc.WorksheetRefused, fa.WorksheetRefused)
 
 
 class UnknownKind(LookupError):
@@ -55,6 +58,18 @@ _supabase = db_provider.request_db
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def choices(kind: str) -> dict:
+    """The return's own lists the screen offers for this kind; empty for a kind that has none."""
+    if kind not in ("foreign_tax_credit", "foreign_assets"):
+        return {}
+    out: dict = {"countries": [{"code": c, "name": n} for c, n in return_countries.countries()]}
+    if kind == "foreign_assets":
+        out["tables"] = fa.choices()
+    else:
+        out["heads"] = [{"key": k, "label": v, "rate_day": ftc.INCOME_RATE_DAY[k]} for k, v in ftc.HEADS.items()]
+    return out
 
 
 def _check_kind(kind: str) -> None:
@@ -75,6 +90,8 @@ def work_out(kind: str, payload: dict, *, fy: str, use_new_regime: bool) -> dict
     if kind == "house_property":
         return hp.compute(model.to_domain(), fy=fy,
                           use_new_regime=use_new_regime).to_dict()
+    if kind in ("foreign_tax_credit", "foreign_assets"):
+        return model.result(fy)
     employers, hra = model.to_domain()
     return ss.compute(employers, fy=fy, use_new_regime=use_new_regime, hra=hra).to_dict()
 
@@ -92,6 +109,7 @@ def get(*, firm_id: str, client_id: str, fy: str, kind: str,
         "updated_at": (row or {}).get("updated_at"),
         "payload": payload,
         "result": work_out(kind, payload, fy=fy, use_new_regime=use_new_regime),
+        "choices": choices(kind),
     }
 
 
