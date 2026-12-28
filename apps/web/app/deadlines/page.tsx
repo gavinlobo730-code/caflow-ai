@@ -37,6 +37,8 @@ import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { statusWords } from "@/lib/text/statusWords";
+import { usePaintedList } from "@/lib/cache/paintedList";
+import { PaintedListNote } from "@/components/ui/painted-list-note";
 
 // ─── Who prepares and who reviews (POST-A-206) ─────────────────────────────
 const UNASSIGNED = "__unassigned__";
@@ -179,26 +181,36 @@ function DeadlinesContent() {
     return () => { live = false; };
   }, [canReopen]);
 
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const { paintedFrom, read: readPainted } = usePaintedList();
   const loadData = useCallback(async () => {
     const read = firstRead.begin();
     setError(null);
-    try {
+    setRefreshFailed(false);
+    // The deadlines as they were last read are drawn at once and the real read always follows (POST-A-124); any change this tab makes empties what was remembered.
+    const outcome = await readPainted(["deadlines"], async () => {
       const [recs, cls] = await Promise.all([
         getComplianceCalendar(undefined),
         getClients().catch(() => [] as Client[]),
       ]);
+      return { records: recs, clients: cls };
+    }, (last) => {
       if (!firstRead.isLatest(read)) return;   // a later read has been asked for: its answer is the one to show
-      setRecords(recs);
-      setClients(cls);
+      setRecords(last.records);
+      setClients(last.clients);
       firstRead.landed(read);
-    } catch (err) {
-      if (!firstRead.isLatest(read)) return;
-      firstRead.failed(read);
-      setError(err instanceof Error ? err.message : "Failed to load deadline data");
-    } finally {
       firstRead.settled(read);
+    });
+    if (!outcome.latest || !firstRead.isLatest(read)) return;
+    if (outcome.error) {
+      if (outcome.painted) setRefreshFailed(true);
+      else {
+        firstRead.failed(read);
+        setError(outcome.error instanceof Error ? outcome.error.message : "Failed to load deadline data");
+      }
     }
-  }, [firstRead]);
+    firstRead.settled(read);
+  }, [firstRead, readPainted]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -642,6 +654,7 @@ function DeadlinesContent() {
           clients; renders nothing when none is near it, and says so when it could not check. */}
       <GstFilingBarPanel />
 
+      <PaintedListNote from={paintedFrom} failed={refreshFailed} />
       {/* Registry table — shared DataTable (search, sort, filters, pagination, export, prefs).
           `key` includes urlType so switching type views resets the ephemeral table state. */}
       <DataTable

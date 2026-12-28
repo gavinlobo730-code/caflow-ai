@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 from tests._signed_in_payroll_writes import give_the_signed_in_payroll_access_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -123,7 +125,7 @@ def test_two_sessions_claiming_at_the_same_moment_are_serialised_and_only_one_ge
         ["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-tA", "-c",
          f"BEGIN; {CLAIM_FREE}; SELECT pg_sleep(2.5); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(0.8)
+    wait_until_a_session_sleeps(db)
     started = time.monotonic()
     second = _psql(db, CLAIM_FREE, tuples=True)
     waited = time.monotonic() - started
@@ -186,7 +188,7 @@ def test_the_release_claim_changes_one_row_once_and_is_serialised_across_two_ses
         ["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-tA", "-c",
          f"BEGIN; SET LOCAL ROLE service_role; {RELEASE}; SELECT pg_sleep(2.5); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(0.8)
+    wait_until_a_session_sleeps(db)
     started = time.monotonic()
     second = _psql(db, f"BEGIN; SET LOCAL ROLE service_role; {RELEASE}; COMMIT;", tuples=True)
     waited = time.monotonic() - started

@@ -48,6 +48,8 @@ import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/sh
 import dynamic from "next/dynamic";
 import { fmt, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import { usePaintedList } from "@/lib/cache/paintedList";
+import { PaintedListNote } from "@/components/ui/painted-list-note";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const BillsOfEntryTab = dynamic(() => import("@/components/purchases/BillsOfEntryTab").then((m) => m.BillsOfEntryTab), {
@@ -352,85 +354,96 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     [periodMode, customFrom, customTo, financialYear],
   );
 
+  const { paintedFrom, read: readPainted } = usePaintedList();
   const load = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
-    const supabase = getSupabaseClient();
     const { start, end } = range;
+    // The period's bills as they were last read are drawn at once and the real read always follows (POST-A-124). Any change this tab makes empties what was
+    // remembered, so a list is never painted from before it.
+    let latest = true; // a read overtaken by a later one leaves the flag to it
     try {
-      const [billsRes, vendorsRes, servicesRes, reconRes, doneRes] = await Promise.all([
-        selectAll(() => supabase
-          .from("purchase_bills")
-          .select("*, vendors(name)")
-          .eq("client_id", clientId)
-          .is("deleted_at", null)
-          .gte("bill_date", start)
-          .lte("bill_date", end)
-          .order("bill_date", { ascending: false })
-          .order("id")),
-        selectAll(() => supabase
-          .from("vendors")
-          .select("id, name, gstin, tds_applicable, tds_section, tds_rate_bps")
-          .eq("client_id", clientId)
-          .eq("is_active", true)
-          .order("name")
-          .order("id")),
-        selectAll(() => supabase
-          .from("service_catalogue")
-          .select("id, name, description, hsn_sac, gst_rate_bps, purchase_price_paise, unit, kind, is_active")
-          .eq("client_id", clientId)
-          .eq("is_active", true)
-          .order("name")
-          .order("id")),
-        // PUR-11: what GSTR-2B says about each of these bills. There was no way
-        // to see, from this tab, that a specific bill was unmatched — so the one
-        // purchase-side question a CA asks every month ("which of my client's
-        // bills has the supplier not filed") had no answer here at all.
-        //
-        // A plain client-scoped read of the persisted reconciliation, like every
-        // other read on this page: the MATCHING happens in apps/api.
-        selectAll(() => supabase
-          .from("gstr2a_records")
-          .select("purchase_bill_id, match_status, match_difference_paise, "
-                  + "itc_available, itc_unavailable_reason, supplier_filed_on, return_period")
-          .eq("client_id", clientId)
-          .not("purchase_bill_id", "is", null)
-          .order("purchase_bill_id")),
-        // WHICH PERIODS HAVE BEEN RECONCILED — a SEPARATE read, and it has to be.
-        //
-        // The set used to be derived from the rows above, which carry
-        // `purchase_bill_id IS NOT NULL` and therefore only exist where a
-        // document MATCHED a bill. So a client whose suppliers filed nothing
-        // produced no rows, the period never entered the set, and every bill
-        // read "not reconciled" — for precisely the client who needs chasing.
-        // Migration 341 records the reconciliation itself.
-        selectAll(() => supabase
-          .from("gstr2b_reconciliations")
-          .select("return_period")
-          .eq("client_id", clientId)
-          .order("return_period")),
-      ]);
-      setVendors((vendorsRes.data as Vendor[]) ?? []);
-      const reconRows = (reconRes.data as unknown as Recon2BRow[]) ?? [];
-      setRecon2B(Object.fromEntries(
-        reconRows.filter((r) => r.purchase_bill_id)
-                 .map((r) => [r.purchase_bill_id as string, r])));
-      setReconciledPeriods(new Set(
-        ((doneRes.data as unknown as { return_period: string }[]) ?? [])
-          .map((r) => r.return_period).filter(Boolean)));
-      setServices((servicesRes.data as ServiceCatalogueItem[]) ?? []);
-      // M17: a failed bills fetch — a thrown network error OR a non-null
-      // PostgREST error — must surface as retryable, not read as an empty
-      // period; otherwise a real book renders as ₹0 payable + "No purchase bills".
-      if (billsRes.error) throw billsRes.error;
-      setBills((billsRes.data as PurchaseBillRow[]) ?? []);
-    } catch {
-      setBills([]);
-      setLoadFailed(true);
+      const outcome = await readPainted(["bills", clientId, start, end], async () => {
+        const supabase = getSupabaseClient();
+        const [billsRes, vendorsRes, servicesRes, reconRes, doneRes] = await Promise.all([
+          selectAll(() => supabase
+            .from("purchase_bills")
+            .select("*, vendors(name)")
+            .eq("client_id", clientId)
+            .is("deleted_at", null)
+            .gte("bill_date", start)
+            .lte("bill_date", end)
+            .order("bill_date", { ascending: false })
+            .order("id")),
+          selectAll(() => supabase
+            .from("vendors")
+            .select("id, name, gstin, tds_applicable, tds_section, tds_rate_bps")
+            .eq("client_id", clientId)
+            .eq("is_active", true)
+            .order("name")
+            .order("id")),
+          selectAll(() => supabase
+            .from("service_catalogue")
+            .select("id, name, description, hsn_sac, gst_rate_bps, purchase_price_paise, unit, kind, is_active")
+            .eq("client_id", clientId)
+            .eq("is_active", true)
+            .order("name")
+            .order("id")),
+          // PUR-11: what GSTR-2B says about each of these bills. There was no way
+          // to see, from this tab, that a specific bill was unmatched — so the one
+          // purchase-side question a CA asks every month ("which of my client's
+          // bills has the supplier not filed") had no answer here at all.
+          //
+          // A plain client-scoped read of the persisted reconciliation, like every
+          // other read on this page: the MATCHING happens in apps/api.
+          selectAll(() => supabase
+            .from("gstr2a_records")
+            .select("purchase_bill_id, match_status, match_difference_paise, "
+                    + "itc_available, itc_unavailable_reason, supplier_filed_on, return_period")
+            .eq("client_id", clientId)
+            .not("purchase_bill_id", "is", null)
+            .order("purchase_bill_id")),
+          // WHICH PERIODS HAVE BEEN RECONCILED — a SEPARATE read, and it has to be.
+          //
+          // The set used to be derived from the rows above, which carry
+          // `purchase_bill_id IS NOT NULL` and therefore only exist where a
+          // document MATCHED a bill. So a client whose suppliers filed nothing
+          // produced no rows, the period never entered the set, and every bill
+          // read "not reconciled" — for precisely the client who needs chasing.
+          // Migration 341 records the reconciliation itself.
+          selectAll(() => supabase
+            .from("gstr2b_reconciliations")
+            .select("return_period")
+            .eq("client_id", clientId)
+            .order("return_period")),
+        ]);
+        // M17: a failed bills fetch — a thrown network error OR a non-null
+        // PostgREST error — must surface as retryable, not read as an empty
+        // period; otherwise a real book renders as ₹0 payable + "No purchase bills".
+        if (billsRes.error) throw billsRes.error;
+        return {
+          bills: (billsRes.data as PurchaseBillRow[]) ?? [], vendors: (vendorsRes.data as Vendor[]) ?? [], services: (servicesRes.data as ServiceCatalogueItem[]) ?? [],
+          recon: (reconRes.data as unknown as Recon2BRow[]) ?? [],
+          reconciled: ((doneRes.data as unknown as { return_period: string }[]) ?? []).map((r) => r.return_period).filter(Boolean),
+        };
+      }, (last) => {
+        setVendors(last.vendors);
+        setRecon2B(Object.fromEntries(last.recon.filter((r) => r.purchase_bill_id).map((r) => [r.purchase_bill_id as string, r])));
+        setReconciledPeriods(new Set(last.reconciled));
+        setServices(last.services);
+        setBills(last.bills);
+        setLoading(false);
+      });
+      latest = outcome.latest;
+      if (!latest) return;
+      if (outcome.error) {
+        if (!outcome.painted) setBills([]);
+        setLoadFailed(true);
+      }
     } finally {
-      setLoading(false);
+      if (latest) setLoading(false);
     }
-  }, [clientId, range]);
+  }, [clientId, range, readPainted]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -1006,6 +1019,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
         />
       )}
 
+      <PaintedListNote from={paintedFrom} failed={loadFailed} />
       {/* Bills table — shared DataTable (search, sort, filters, pagination, export, prefs) */}
       <DataTable
         data={bills}

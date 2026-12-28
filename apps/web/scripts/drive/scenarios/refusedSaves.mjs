@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { DRIVE_REFUSAL } from "./dates.mjs";
-import { CLIENT_ID } from "../fixtures.mjs";
+import { CLIENT_ID, CLIENT_ROW } from "../fixtures.mjs";
 import { ok } from "../stub.mjs";
 
 export const group = "refused-saves";
@@ -200,11 +200,15 @@ export const scenarios = [
     id: "the-tally-migration-says-a-refused-job",
     title: "Migration: a new Tally migration job, refused by the server, says the server's sentence",
     async run(env) {
-      const { page } = env;
+      const { page, stub } = env;
+      stub.route({ method: "GET", re: /\/api\/clients(\?|$)/, reply: () => ok({ clients: [CLIENT_ROW], total: 1 }) });
       await page.goto(`${env.base}/migration/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "New Import" }).first().click();
       await page.getByLabel("Job Name").fill("Acme FY 2025-26 masters");
       await page.getByLabel("Source File Name").fill("Master.xml");
+      // A job names the client whose books it brings in, since the import writes them.
+      await page.getByLabel("Client — whose books these are").click();
+      await page.getByRole("option", { name: /Acme Traders/ }).first().click();
       await refusedAt(env, /tally-migration\/jobs$/, page.getByRole("button", { name: /Create Job/ }), { what: "a migration job" });
     },
   },

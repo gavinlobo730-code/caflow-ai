@@ -34,6 +34,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { taskHref, usePanelAddress } from "@/lib/navigation/panelAddress";
+import { usePaintedList } from "@/lib/cache/paintedList";
+import { PaintedListNote } from "@/components/ui/painted-list-note";
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const PRIORITY_BADGE: Record<TaskPriority, string> = {
@@ -471,44 +473,59 @@ export default function TasksPage() {
   // The server's status machine; null until read (or if it could not be), when every move is offered.
   const [transitions, setTransitions] = useState<Record<string, string[]> | null>(null);
 
+  // True once the list on screen has failed to refresh under a painted one, which stays up and says so.
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const { paintedFrom, read: readPainted } = usePaintedList();
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setRefreshFailed(false);
+    // The tasks as they were last read are drawn at once and the real read always follows (POST-A-124); any change this tab makes empties what was remembered.
+    let latest = true; // a read overtaken by a later one leaves the flag to it
     try {
-      const [taskWindow, clientList, memberList] = await Promise.all([
-        // Raised from 200 → 1000: the DataTable paginates client-side, so the old
-        // 200-row ceiling silently hid tasks. Fetch the full working set and let
-        // the table handle search/sort/filter/pagination in-browser.
-        //
-        // The ceiling is still a ceiling. A firm past it gets a table whose
-        // "of N" is the CAP, not the truth, and nothing on screen says so —
-        // which is how a task goes missing without anyone noticing. Detected
-        // below and stated, the way the Relationships registry already does it.
-        getTasksWindow({ limit: TASK_FETCH_LIMIT }),
-        getClients(),
-        getTeamMembers().catch(() => [] as FirmUser[]),
-      ]);
-      // Enrich tasks with client names and assignee info
-      // The database's answer (one row more than the window was asked for), not a
-      // guess from the window being full: a firm with exactly this many tasks is
-      // not told there may be more.
-      const taskList = taskWindow.tasks;
-      setTasksCapped(taskWindow.hasMore);
-      const clientMap = new Map(clientList.map(c => [c.id, c.client_name]));
-      const enriched = taskList.map(t => ({
-        ...t,
-        client_name: clientMap.get(t.client_id) ?? t.client_name,
-        assignee_name: assigneeName(t.assignee_id, memberList) ?? undefined,
-      }));
-      setTasks(enriched);
-      setClients(clientList);
-      setTeamMembers(memberList);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load tasks");
+      const outcome = await readPainted(["tasks"], async () => {
+        const [taskWindow, clientList, memberList] = await Promise.all([
+          // Raised from 200 → 1000: the DataTable paginates client-side, so the old
+          // 200-row ceiling silently hid tasks. Fetch the full working set and let
+          // the table handle search/sort/filter/pagination in-browser.
+          //
+          // The ceiling is still a ceiling. A firm past it gets a table whose
+          // "of N" is the CAP, not the truth, and nothing on screen says so —
+          // which is how a task goes missing without anyone noticing. Detected
+          // below and stated, the way the Relationships registry already does it.
+          getTasksWindow({ limit: TASK_FETCH_LIMIT }),
+          getClients(),
+          getTeamMembers().catch(() => [] as FirmUser[]),
+        ]);
+        // Enrich tasks with client names and assignee info
+        // The database's answer (one row more than the window was asked for), not a
+        // guess from the window being full: a firm with exactly this many tasks is
+        // not told there may be more.
+        const taskList = taskWindow.tasks;
+        const clientMap = new Map(clientList.map(c => [c.id, c.client_name]));
+        const enriched = taskList.map(t => ({
+          ...t,
+          client_name: clientMap.get(t.client_id) ?? t.client_name,
+          assignee_name: assigneeName(t.assignee_id, memberList) ?? undefined,
+        }));
+        return { tasks: enriched, capped: taskWindow.hasMore, clients: clientList, members: memberList };
+      }, (last) => {
+        setTasks(last.tasks);
+        setTasksCapped(last.capped);
+        setClients(last.clients);
+        setTeamMembers(last.members);
+        setLoading(false);
+      });
+      latest = outcome.latest;
+      if (!latest) return;
+      if (outcome.error) {
+        if (outcome.painted) setRefreshFailed(true);
+        else setError(outcome.error instanceof Error ? outcome.error.message : "Failed to load tasks");
+      }
     } finally {
-      setLoading(false);
+      if (latest) setLoading(false);
     }
-  }, []);
+  }, [readPainted]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -517,8 +534,9 @@ export default function TasksPage() {
   const missingTask = useCallback(() => tasksCapped
     ? `The task this address names is not among the first ${TASK_FETCH_LIMIT.toLocaleString("en-IN")} tasks shown here, or it was deleted, so it is not open.`
     : "The task this address names is not in this list: it was deleted, or it is not one you can see. Nothing is open.", [tasksCapped]);
+  // A list painted from the last read may not hold a task made since, so a task is not called missing until the current one is in.
   const taskAddressMiss = usePanelAddress("task", {
-    ready: !loading && !error, rows: tasks, openId: detailTask?.id ?? null, open: setDetailTask, missing: missingTask,
+    ready: !loading && !error && paintedFrom === null, rows: tasks, openId: detailTask?.id ?? null, open: setDetailTask, missing: missingTask,
   });
   useEffect(() => { getStatusTransitions().then(setTransitions).catch(() => setTransitions(null)); }, []);
 
@@ -785,6 +803,7 @@ export default function TasksPage() {
           clientName={(id) => clients.find((c) => c.id === id)?.client_name ?? "—"} />
       )}
 
+      <PaintedListNote from={paintedFrom} failed={refreshFailed} className="mb-2" />
       {/* Task list — shared DataTable (global search, sort, filters, pagination, export, prefs) */}
       {view === "list" && <DataTable
         data={tasks}

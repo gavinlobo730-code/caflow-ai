@@ -15,8 +15,9 @@
  * `failureSentence`. A refusal the SERVER wrote (a 4xx's `detail`, an envelope's `error`) is never touched: it is the
  * product's own sentence and `lib/api`'s `errorMessage` is its one reader.
  *
- * NO IMPORTS, so a test can run it under plain node and `lib/api/index.ts` can import it without a cycle.
+ * ONE IMPORT, which has none of its own, so a test can run it under plain node and `lib/api/index.ts` can import it without a cycle.
  */
+import { announceRequest } from "./writeSignal.ts";
 
 /** "read" is a request that changes nothing: a list, a lookup, and a compute that persists nothing. "write" may have changed something. */
 export type Doing = "read" | "write";
@@ -199,6 +200,8 @@ export async function fetchPlain(input: RequestInfo | URL, init: RequestInit | u
     return await fetch(input, init);
   } catch (e) {
     throw plainFailure(e, doing);
+  } finally {
+    announceRequest(init?.method, String(input));
   }
 }
 

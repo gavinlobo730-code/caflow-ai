@@ -11,6 +11,7 @@
 // progress is bytes SENT. When the last byte has left, the server still reads and checks the file, and the
 // screen says so ("Processing…") and never "done".
 import { plainFailure, type Doing } from "./failureSentence.ts";
+import { announceRequest } from "./writeSignal.ts";
 
 export type UploadProgress = { loaded: number; total: number };
 
@@ -26,7 +27,11 @@ export function fetchUpload(
   doing: Doing,
   onProgress?: (p: UploadProgress) => void,
 ): Promise<Response> {
-  return new Promise<Response>((resolve, reject) => {
+  return new Promise<Response>((settle, fail) => {
+    // Said once the upload has ended, however it ended (lib/api/writeSignal.ts).
+    const ended = () => announceRequest("POST", url);
+    const resolve = (r: Response) => { ended(); settle(r); };
+    const reject = (e: unknown) => { ended(); fail(e); };
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     for (const [k, v] of Object.entries(init.headers ?? {})) xhr.setRequestHeader(k, v);

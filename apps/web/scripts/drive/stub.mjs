@@ -64,10 +64,16 @@ export function wholeMapFor(answer, signedInRole) {
 const IS_PERMISSIONS = /\/api\/identity\/permissions$/;
 const IS_SESSION_REPORT = /\/api\/identity\/session-seen$/;
 
-const unroutedGet = (pathname) =>
-  /\/api\/identity\/permissions$/.test(pathname)
-    ? ok({ role: "Partner", permissions: structuredClone(PARTNER_PERMISSIONS), role_defaults: structuredClone(PARTNER_PERMISSIONS), has_overrides: false })
-    : ok([]);
+const unroutedGet = (pathname, users) => {
+  if (/\/api\/identity\/permissions$/.test(pathname)) {
+    return ok({ role: "Partner", permissions: structuredClone(PARTNER_PERMISSIONS), role_defaults: structuredClone(PARTNER_PERMISSIONS), has_overrides: false });
+  }
+  // The firm's people come from the server and not from the `users` table a browser may read only its own row of (POST-A-924): the scenario's own rows, as
+  // `routers/team.firm_people` answers them. Until 28-12-2026 the stub answered an empty list, so every picker of a person offered nobody.
+  return /\/api\/team\/people$/.test(pathname) ? ok({ people: (users ?? []).map(personOf) }) : ok([]);
+};
+const personOf = (u) => ({ id: u.id, auth_user_id: u.auth_user_id ?? null, full_name: u.full_name ?? u.email ?? "", role: u.role, is_active: u.is_active !== false,
+  removed: !!u.deleted_at, can_be_given_work: u.is_active !== false && !u.deleted_at && u.role !== "Client" });
 
 const MIME = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -245,7 +251,7 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
         const answered = forced ? { detail: forced.sentence } : route
           ? route.reply(req, body, url)
           // A route's `status` may be a function of the request, for a door that answers 422 for some bodies and 200 for others (a date before the period ended).
-          : (req.method === "GET" ? unroutedGet(pathname) : ok({ id: "new-1" }));
+          : (req.method === "GET" ? unroutedGet(pathname, tables.users) : ok({ id: "new-1" }));
         const out = route && !route.whole && req.method === "GET" && IS_PERMISSIONS.test(pathname)
           ? wholeMapFor(answered, tables.users?.[0]?.role) : answered;
         const status = forced ? 422 : typeof route?.status === "function" ? route.status(req, body, url) : (route?.status ?? 200);

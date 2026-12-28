@@ -12,12 +12,15 @@
  *   2. IDEMPOTENT READS ONLY, AND NEVER A FIGURE THAT MUST BE CURRENT AT THE MOMENT OF A WRITE. A stale answer is a first paint, always followed by a real
  *      read; it is never what a form validates against, a posting, a balance check or a statutory figure is built from.
  *   3. A SCREEN SAYS WHEN THE ANSWER IT PAINTED WAS READ (`readAt`), and says it is refreshing until the real answer lands.
- *   4. A PERSON'S OWN WRITE CLEARS WHAT IT CHANGED (`forgetReads(prefix)`), and a SIGN-OUT OR A DIFFERENT PERSON CLEARS EVERYTHING (`bindReadCacheToUser`): one
+ *   4. A PERSON'S OWN WRITE CLEARS EVERYTHING: any request of this tab that is not a read empties the store when it ends (`lib/api/writeSignal.ts`), so no list
+ *      has to know who writes it. `forgetReads(prefix)` stays for a write made another way, and for clearing one family by hand. So does
+ *      A SIGN-OUT OR A DIFFERENT PERSON (`bindReadCacheToUser`): one
  *      browser tab can be handed to another member, and their list must not be painted from the last one's.
  *   5. THE STORE IS IN MEMORY. Nothing is written to localStorage, so a reload starts empty and nothing outlives the tab.
  *
  * Keys are `|`-joined parts, the first of which is the family (`clients`, a client id for the reports); `forgetReads("clients")` clears every key of a family.
  */
+import { onAnyWrite } from "../api/writeSignal.ts";
 import { formatTime } from "../dates/format.ts";
 
 type Entry = { ts: number; data: unknown };
@@ -82,6 +85,8 @@ export function forgetReads(family?: string): void {
   for (const k of Array.from(store.keys())) if (k === family || k.startsWith(family + "|")) store.delete(k);
   for (const k of Array.from(inFlight.keys())) if (k === family || k.startsWith(family + "|")) inFlight.delete(k);
 }
+
+onAnyWrite(() => forgetReads());
 
 /** Tell the cache who is signed in. A different person, or nobody, empties it. */
 export function bindReadCacheToUser(userId: string | null): void {

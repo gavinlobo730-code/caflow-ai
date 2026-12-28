@@ -12,6 +12,7 @@ import { signupStartedHere } from "@/lib/auth/signupStash";
 import { withReference } from "@/lib/api/requestReference";
 import { doingOf, errorPageSentence, fetchPlain, LONG_REQUEST_BOUND_MS, REQUEST_BOUND_MS, jsonPlain, looksLikeMarkup, modelSentence, plainFailure, stillNoAnswerSentence, timedOutSentence, type UntypedJson } from "@/lib/api/failureSentence";
 import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
+import { announceRequest } from "@/lib/api/writeSignal";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 import { recordsUrl, type RecordsOf } from "@/lib/einvoice/invoiceRecords";
 import { completionBody, movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
@@ -4503,6 +4504,7 @@ async function fetchWithTimeout(path: string, options: RequestInit | undefined, 
     });
   } finally {
     clearTimeout(timeoutId);
+    announceRequest(options?.method, path);
   }
 }
 

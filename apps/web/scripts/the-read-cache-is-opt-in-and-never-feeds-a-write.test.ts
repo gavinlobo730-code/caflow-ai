@@ -1,7 +1,7 @@
 // POST-A-124: the shared read cache (lib/cache/readCache.ts) is held by RULE, from the source.
 //   node --experimental-strip-types --test scripts/the-read-cache-is-opt-in-and-never-feeds-a-write.test.ts
 //
-// 1. OPT-IN: the request layer and the Supabase client never import the cache, so no read is cached by being made.
+// 1. OPT-IN: the request layer and the Supabase client never import the cache, so no read is cached by being made (it announces a change, and the cache listens).
 // 2. A LISTED SET OF READERS: only the files named below call `readStale`/`cachedReport`/`getClientsStale`; a new one is added here with its reason, which
 //    is the review that "this is a list a person returns to and nothing that must be current at a write reads it".
 // 3. A STALE ANSWER IS NEVER A WRITE'S INPUT: the cached client list is read only by the Clients screen; no data-layer WRITE function reads the cache.
@@ -59,6 +59,13 @@ const READERS: Record<string, string> = {
   "components/journal/QuickAddLedger.tsx": "does not read: a ledger added from a journal forgets the cached charts",
   "components/accounting/books/AccountModals.tsx": "does not read: an account added or edited forgets the cached charts",
   "components/accounting/TrialBalanceImport.tsx": "does not read: a trial-balance import makes accounts and forgets the cached charts",
+  // The lists with many writers (POST-A-124, fourth slice, 28-12-2026): no writer is named, because any request of this tab that is not a read empties the store.
+  "lib/cache/paintedList.ts": "the list screens' door: draws the last answer, always reads again, and lets the latest question win",
+  "components/ui/painted-list-note.tsx": "does not read: words when a painted list was read",
+  "app/clients/[id]/sales/page.tsx": "the Sales Invoices list of a client and a period",
+  "app/clients/[id]/purchases/page.tsx": "the Purchase Bills list of a client and a period",
+  "app/tasks/page.tsx": "the task list; a task in the address is not called missing until the current list is in",
+  "app/deadlines/page.tsx": "the firm's deadline list",
 };
 
 const files = walk("app").concat(walk("components"), walk("lib"));
@@ -71,7 +78,7 @@ test("the request layer and the Supabase client do not import the cache: a read 
 });
 
 test("only the listed files use the cache", () => {
-  const users = importers(/readCache|reportCache|getClientsStale|partyLists|accountLists/).filter((f) => !f.endsWith(".test.ts"));
+  const users = importers(/readCache|reportCache|getClientsStale|partyLists|accountLists|paintedList|painted-list-note/).filter((f) => !f.endsWith(".test.ts"));
   const unlisted = users.filter((f) => !(f in READERS));
   assert.deepEqual(unlisted, [], `a file uses the read cache without being listed (and reviewed) in READERS: ${unlisted.join(", ")}`);
   for (const f of Object.keys(READERS)) assert.ok(fs.existsSync(path.join(WEB, f)), `${f} is listed but does not exist`);
@@ -197,4 +204,40 @@ test("every write of an account is followed by the forget of the cached charts",
   }
   assert.ok(seen >= 7, `only ${seen} account writes found: the scan has gone blind`);
   assert.deepEqual(missing, []);
+});
+
+// ── Any change empties the store (POST-A-124, fourth slice) ───────────────────────────────────────
+
+test("every request to our API goes through one of three functions, and each says when a request has ended", () => {
+  // The functions, and the call each makes once its request has ended.
+  assert.match(strip(read("lib/api/failureSentence.ts")), /return await fetch\(input, init\);[\s\S]{0,90}\} finally \{\s*announceRequest\(init\?\.method, String\(input\)\);/);
+  assert.match(strip(read("lib/api/index.ts")), /\} finally \{\s*clearTimeout\(timeoutId\);\s*announceRequest\(options\?\.method, path\);/);
+  assert.match(strip(read("lib/api/uploadWithProgress.ts")), /const ended = \(\) => announceRequest\("POST", url\);/);
+  // Nothing else in the browser app starts a request of its own: a fourth would change a list and leave the remembered one standing.
+  const own = files.map((f) => f.split(path.sep).join("/"))
+    .filter((f) => /(?<![\w.])fetch\(|new XMLHttpRequest\(|navigator\.sendBeacon\(/.test(strip(read(f))));
+  assert.deepEqual(own.sort(), [
+    "lib/api/failureSentence.ts", "lib/api/index.ts",
+    "lib/api/keepAwake.ts",          // a GET that keeps the server awake
+    "lib/api/uploadWithProgress.ts",
+    "lib/edge/serveSectionPage.ts",  // the site's own files, on Cloudflare
+    "lib/supabase/plainRestFetch.ts", // PostgREST; the browser's one write there is a shared report's deletion, which no list here shows
+  ]);
+  assert.match(strip(read("lib/cache/readCache.ts")), /onAnyWrite\(\(\) => forgetReads\(\)\);/);
+});
+
+test("a screen that paints a list says when it was read, and names what the list is of", () => {
+  const screens: [string, RegExp][] = [
+    ["app/clients/[id]/sales/page.tsx", /readPainted\(\["invoices", clientId, range\.start, range\.end\]/],
+    ["app/clients/[id]/purchases/page.tsx", /readPainted\(\["bills", clientId, start, end\]/],
+    ["app/tasks/page.tsx", /readPainted\(\["tasks"\]/],
+    ["app/deadlines/page.tsx", /readPainted\(\["deadlines"\]/],
+  ];
+  assert.deepEqual(importers(/usePaintedList\b/).filter((f) => f !== "lib/cache/paintedList.ts").sort(), screens.map(([f]) => f).sort());
+  for (const [f, key] of screens) {
+    const src = strip(read(f));
+    assert.match(src, key, `${f}: the key does not say whose list it is`);
+    assert.match(src, /<PaintedListNote from=\{paintedFrom\} failed=\{/, `${f} paints a list without saying when it was read`);
+  }
+  assert.match(strip(read("app/tasks/page.tsx")), /ready: !loading && !error && paintedFrom === null/);
 });

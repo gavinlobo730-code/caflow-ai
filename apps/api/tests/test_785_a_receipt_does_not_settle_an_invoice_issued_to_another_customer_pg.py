@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -205,11 +207,7 @@ def test_two_receipts_across_the_same_two_invoices_named_in_opposite_orders_are_
     holder = subprocess.Popen(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", f"BEGIN; {first} SELECT pg_sleep(3); COMMIT;"],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.time() + 20
-        while time.time() < deadline:
-            if _scalar(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'client_sales_invoices' AND l.mode = 'RowShareLock';") != "0":
-                break
-            time.sleep(0.1)
+        wait_until_a_session_sleeps(db)
         started = time.time()
         r = _run(db, second)
         waited = time.time() - started

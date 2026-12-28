@@ -49,6 +49,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -525,11 +527,7 @@ def test_two_payments_racing_for_one_bill_from_the_same_read_record_one_and_refu
     holder = subprocess.Popen(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c",
                                f"BEGIN; {_call_sql(first)} SELECT pg_sleep(3); COMMIT;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.time() + 20
-        while time.time() < deadline:      # wait until the first session holds the bill's row lock
-            if _scalar(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'purchase_bills' AND l.mode = 'RowShareLock';") != "0":
-                break
-            time.sleep(0.1)
+        wait_until_a_session_sleeps(db)
         started = time.time()
         r = _settle(db, second)
         waited = time.time() - started
@@ -550,11 +548,7 @@ def test_two_rupee_payments_racing_for_one_bill_cannot_both_take_what_is_left(db
     holder = subprocess.Popen(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c",
                                f"BEGIN; {_call_sql(first)} SELECT pg_sleep(3); COMMIT;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.time() + 20
-        while time.time() < deadline:
-            if _scalar(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'purchase_bills' AND l.mode = 'RowShareLock';") != "0":
-                break
-            time.sleep(0.1)
+        wait_until_a_session_sleeps(db)
         r = _settle(db, second)
     finally:
         _out, err = holder.communicate(timeout=30)
@@ -569,11 +563,7 @@ def _race(db, first: dict, second: dict) -> tuple[subprocess.CompletedProcess, f
     holder = subprocess.Popen(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c",
                                f"BEGIN; {_call_sql(first)} SELECT pg_sleep(3); COMMIT;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.time() + 20
-        while time.time() < deadline:      # until the first session holds a row lock on the bill
-            if _scalar(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'purchase_bills' AND l.mode = 'RowShareLock';") != "0":
-                break
-            time.sleep(0.1)
+        wait_until_a_session_sleeps(db)
         started = time.time()
         r = _settle(db, second)
         waited = time.time() - started
@@ -621,11 +611,7 @@ def test_a_key_share_held_on_the_bill_by_another_transaction_does_not_make_the_p
                                f"BEGIN; SELECT 1 FROM purchase_bills WHERE id = '{B_INR}' FOR KEY SHARE; SELECT pg_sleep(3); COMMIT;"],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.time() + 20
-        while time.time() < deadline:
-            if _scalar(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'purchase_bills' AND l.mode = 'RowShareLock';") != "0":
-                break
-            time.sleep(0.1)
+        wait_until_a_session_sleeps(db)
         started = time.time()
         r = _settle(db, _rupee("VPMT-784-R9", 40000, [_alloc(B_INR, 40000)], single=B_INR))
         waited = time.time() - started

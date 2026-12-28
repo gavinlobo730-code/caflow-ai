@@ -46,6 +46,8 @@ import uuid
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(not _ADMIN or not shutil.which("psql"), reason="needs HARNESS_PG and psql on PATH")
@@ -75,18 +77,6 @@ def _rows(dsn: str, sql: str) -> list:
     r = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-c", sql], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return [line for line in r.stdout.strip().splitlines() if line]
-
-
-def _wait_until_a_session_sleeps(dsn: str, timeout: float = 15.0) -> None:
-    """Block until another session is inside its `pg_sleep(2)`, i.e. the transaction the race needs open is open (not a guess at how long
-    psql takes to start)."""
-    stop = time.time() + timeout
-    while time.time() < stop:
-        if _rows(dsn, "SELECT count(*) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND state = 'active' "
-                      "AND query LIKE '%pg_sleep(2)%' AND query NOT LIKE '%pg_stat_activity%';") != ["0"]:
-            return
-        time.sleep(0.05)
-    raise AssertionError("the first session never reached its sleep")
 
 
 def _json(value) -> str:
@@ -348,7 +338,7 @@ def test_two_lots_in_flight_at_once_cannot_both_fit(db):
     first = subprocess.Popen(["psql", db, "-X", "-q", "-tA", "-c",
         f"SET ROLE service_role; BEGIN; SELECT {LOT.split('(')[0]}('{FIRM}', '{CLIENT}', '{cid}', {_json(_lot(lid, back='6'))}); SELECT pg_sleep(2); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(db)
+    wait_until_a_session_sleeps(db)
     started = time.time()
     second = _lot_call(db, cid, _lot(lid, back="6", on="2026-08-25"))
     waited = time.time() - started
@@ -432,7 +422,7 @@ def test_a_cancel_that_arrives_while_a_lot_is_being_recorded_waits_and_is_refuse
     first = subprocess.Popen(["psql", db, "-X", "-q", "-tA", "-c",
         f"SET ROLE service_role; BEGIN; SELECT {LOT.split('(')[0]}('{FIRM}', '{CLIENT}', '{cid}', {_json(_lot(lid, back='4'))}); SELECT pg_sleep(2); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(db)
+    wait_until_a_session_sleeps(db)
     done = _psql(db, f"UPDATE delivery_challans SET status = 'cancelled' WHERE id = '{cid}';")
     first.communicate(timeout=30)
     assert first.returncode == 0
@@ -445,7 +435,7 @@ def test_a_cancel_in_flight_wins_and_the_lot_is_refused(db):
     cancel = subprocess.Popen(["psql", db, "-X", "-q", "-tA", "-c",
         f"BEGIN; UPDATE delivery_challans SET status = 'cancelled' WHERE id = '{cid}'; SELECT pg_sleep(2); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(db)
+    wait_until_a_session_sleeps(db)
     done = _lot_call(db, cid, _lot(lid, back="4"))
     cancel.communicate(timeout=30)
     assert done.returncode != 0 and "challan_not_issued" in done.stderr and "status is cancelled" in done.stderr
@@ -533,7 +523,7 @@ def test_a_correction_that_arrives_while_the_draft_is_being_issued_waits_and_is_
     issuing = subprocess.Popen(["psql", db, "-X", "-q", "-tA", "-c",
         f"BEGIN; UPDATE delivery_challans SET status = 'issued', issued_at = now() WHERE id = '{cid}'; SELECT pg_sleep(2); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(db)
+    wait_until_a_session_sleeps(db)
     started = time.time()
     done = _correct_call(db, cid, {}, [{"id": a, "hsn_sac": "9999"}])
     issuing.communicate(timeout=30)

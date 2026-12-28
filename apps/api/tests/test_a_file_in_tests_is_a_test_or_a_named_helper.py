@@ -64,6 +64,8 @@ TESTS = pathlib.Path(__file__).resolve().parent
 HELPERS = {
     "__init__.py",
     "conftest.py",
+    # How a real-Postgres race knows that the other session has reached its pause (29-12-2026).
+    "pg_race.py",
     # The files a screen that was split is made of, for the tests that read a screen's source (POST-A-133).
     "_split_screens.py",
     # Which route reads which table, for the test of who may read what with their own sign-in (POST-A-008, migration 958).

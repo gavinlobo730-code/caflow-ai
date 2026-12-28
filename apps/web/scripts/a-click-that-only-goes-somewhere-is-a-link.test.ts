@@ -183,7 +183,7 @@ test("a list whose row opens a panel inside the page keeps the open row in its a
     "an address naming a row the list does not hold is said, never ignored");
   assert.match(hook, /window\.history\.replaceState\(null, "", next\)/, "the open row is mirrored into the address");
   const tasks = readFileSync(join(WEB, "app/tasks/page.tsx"), "utf8");
-  assert.match(tasks, /usePanelAddress\("task", \{\s*\n\s*ready: !loading && !error, rows: tasks, openId: detailTask\?\.id \?\? null, open: setDetailTask/);
+  assert.match(tasks, /usePanelAddress\("task", \{\s*\n\s*ready: !loading && !error && paintedFrom === null, rows: tasks, openId: detailTask\?\.id \?\? null, open: setDetailTask/);
   assert.match(tasks, /onRowClick=\{\(t\) => setDetailTask\(t\)\}\s*\n\s*\/\/[^\n]*\n\s*rowHref=\{\(t\) => taskHref\(t\.id\)\}/);
   assert.match(tasks, /\{taskAddressMiss && <Callout tone="attention">\{taskAddressMiss\}<\/Callout>\}/);
   const stock = readFileSync(join(WEB, "app/clients/[id]/inventory/page.tsx"), "utf8");

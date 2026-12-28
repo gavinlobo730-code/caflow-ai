@@ -19,11 +19,12 @@ import os
 import re
 import shutil
 import subprocess
-import time
 import uuid
 from pathlib import Path
 
 import pytest
+
+from tests.pg_race import wait_until_a_session_sleeps
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -180,7 +181,7 @@ def test_two_writers_on_one_receipt_at_once_both_end_in_the_total(db):
         ["psql", db, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c",
          f"INSERT INTO receipt_allocations (receipt_id, sales_invoice_id, allocated_paise) VALUES ('{receipt}','{INV_A}',40000); SELECT pg_sleep(3);"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(1.0)
+    wait_until_a_session_sleeps(db)
     second = subprocess.Popen(
         ["psql", db, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c",
          f"INSERT INTO receipt_allocations (receipt_id, sales_invoice_id, allocated_paise) VALUES ('{receipt}','{INV_B}',60000);"],
