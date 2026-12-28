@@ -10,6 +10,8 @@
 // (core/platform_auth.py, services/platform_notice.py). What this page adds is asking for a code before each destructive
 // action, so that the server's five-minute rule is always met.
 
+import { ratesPage } from "./rates.js";
+
 const CFG = window.PLATFORM_CONFIG || {};
 const IDLE_MS = 15 * 60 * 1000;
 const IST = new Intl.DateTimeFormat("en-IN", {
@@ -23,6 +25,12 @@ const ACTION_WORDS = {
   platform_purge: "Permanently deleted a firm",
   platform_purge_requested: "Asked for a firm to be deleted permanently",
   platform_purge_cancelled: "Cancelled a permanent delete",
+  platform_gst_rates_checked: "Checked entries of the GST rate list",
+  platform_gst_rates_unchecked: "Took the check off entries of the GST rate list",
+  platform_gst_rate_added: "Added an entry to the GST rate list",
+  platform_gst_rate_ended: "Gave an entry of the GST rate list its last day",
+  platform_gst_rate_settled: "Settled an open point on the GST rate list",
+  platform_gst_rate_removed: "Removed an entry from the GST rate list",
   platform_firmless_rule_on: "An account that belongs to no firm was listed: accounts that belong to a firm are refused from now on",
 };
 
@@ -41,7 +49,7 @@ function show(step) {
   openMenu(false);
 }
 
-// ── the frame (POST-A-679): the side menu of the site's four parts, a drawer below 1024px ─────────────────────────────
+// ── the frame (POST-A-679): the side menu of the site's five parts, a drawer below 1024px ─────────────────────────────
 // Below 1024px the menu sits off the window until the Menu button opens it, and is inert while it does, so the keyboard
 // does not walk through links nobody can see. A link, the shade behind it or Escape closes it.
 const NARROW = window.matchMedia("(max-width: 1023.98px)");
@@ -57,7 +65,7 @@ function openMenu(open) {
 }
 
 // ── one part at a time (POST-A-923, the owner, 27-12-2026 IST) ────────────────────────────────────────────────────────
-// The address says which part is open: #part-platform, #part-firms, #part-purges, #part-activity, or #firm-<id> for one
+// The address says which part is open: #part-platform, #part-firms, #part-purges, #part-rates, #part-activity, or #firm-<id> for one
 // firm's people. An address that names none of them, and none at all, is the first part. The opened part's heading takes the
 // keyboard, so a screen reader says where it is and Tab goes on from there; the browser's Back and Forward are the address
 // changing, so they need nothing of their own.
@@ -94,6 +102,7 @@ async function openPage() {
   window.scrollTo(0, 0);
   heading.focus({ preventScroll: true });
   if (firm) await readPeople(firm, asked);
+  if (page === "part-rates") await rates.read();
 }
 
 function frame() {
@@ -339,6 +348,8 @@ function refreshWhileUnderWay(running) {
   if (running) underWayTimer = setTimeout(() => { load().catch(() => {}); }, 4000);
 }
 
+const rates = ratesPage({ api, run, say, cell, labelCells, when });
+
 async function run(button, fn) {
   if (button.disabled) return;
   button.disabled = true;
@@ -502,6 +513,7 @@ function signOut(reason) {
   session = null;
   clearTimeout(idleTimer);
   for (const id of ["firms", "people-rows", "purges", "activity", "stats"]) $(id).replaceChildren();
+  rates.clear();
   $("people-title").textContent = "";
   $("purges-count").hidden = true;
   firmsById = new Map();
@@ -525,6 +537,7 @@ function start() {
     return;
   }
   frame();
+  rates.start();
   keyboard();
   show("step-password");
   for (const kind of ["click", "keydown"]) document.addEventListener(kind, touch);

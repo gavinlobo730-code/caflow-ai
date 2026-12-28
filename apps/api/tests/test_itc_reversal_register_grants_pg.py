@@ -147,6 +147,7 @@ NOT_FOR_THE_API = {
     "gst_exempt_turnover_exclusions",   # migration 971
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974
+    "gst_rate_list",   # migration 976
     "client_equity_shares",
     # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.
     "production_voucher_outputs",

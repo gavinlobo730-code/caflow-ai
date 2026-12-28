@@ -1,0 +1,209 @@
+GST Council Newsletter, April 2026 (85th edition). Source: https://gstcouncil.gov.in/sites/default/files/2026-05/newsletter_april_issue.pdf, read 29-12-2026 (IST). Text only.
+
+    GST
+NEWSLETTER                                    GST COUNCIL SECRETARIAT
+                                                                                  ISSUE-85, APRIL 2026
+
+
+
+
+                                             MESSAGE
+
+
+The GST ecosystem continues to evolve with focused improvements aimed at enhancing clarity, ease of
+compliance and system efficiency for taxpayers. GST collections reached an all-time high of ₹2.42 lakh
+crore in April 2026, reflecting a robust year-on-year growth of 8.7 per cent.
+
+In a key system enhancement, the GST portal now allows editing of the pre-deposit amount while filing
+appeals (APL-01), effective 6th April 2026, addressing earlier constraints faced by taxpayers. Further, to
+address issues arising from “NIL” demand orders that restrict appeal filing on the GST portal, it has
+been observed that such cases typically occur where payments are made at the Show Cause Notice stage
+without admission of liability, and ‘NIL’ demand is recorded in the adjudication order. This results in a
+zero entry value, preventing filing of appeal (APL-01). Taxpayers have been advised to seek
+rectification from the adjudicating authority so that the correct demand is reflected, enabling them to
+file appeals within the prescribed timelines.
+
+To improve ease of compliance, an IMS Offline Tool has also been introduced, enabling efficient bulk
+and individual invoice management through an MS Excel-based utility. These measures reflect
+continued efforts to strengthen taxpayer services and streamline compliance under GST.
+
+
+
+
+                                                                                   Pankaj Kumar Singh
+                                                                                   Additional Secretary
+                                             NOTIFICATIONS
+
+            Notification No. 01/2026 – Central Tax       17.09.2025 to align GST tariff entries with
+            dated 21.04.2026 issued to extend the due    revised classifications for beverages under
+            date for furnishing the return in FORM       heading 2202. The amendments rationalise
+            GSTR-3B for the month of March, 2026
+                                                         the tax treatment of non-alcoholic beverages
+         The Central Government vide this                by clearly classifying fruit juice-based drinks
+         Notification has extended the due date for      and milk-based beverages under Schedule I,
+         furnishing the return in FORM GSTR-3B           attracting GST at 5%, through inclusion of
+         for the month of March, 2026 till the           tariff items 2202 99 21, 2202 99 29, 2202 99
+         twenty-first day of April, 2026.                31 and 2202 99 39. At the same time, other
+                                                         non-alcoholic beverages (other than those
+            Notification No. 01/2026 – Central Tax
+                                                         specified in Schedule I), and caffeinated
+            (Rate) dated 30.04.2026 issued to amend
+                                                         beverages, have been placed under Schedule
+            Notification No 9/2025 - Central tax
+                                                         III attracting GST at 40%, with revised tariff
+            (Rate) to align them with changes made
+                                                         entries including 2202 99 90, 2202 99 91 and
+            vide Finance Act, 2026
+                                                         2202 99 99.
+         The Central Government vide this
+         Notification on the recommendations of the
+         GST Council, has issued the said notification   [Corresponding Notifications issued under
+         under Sections 9(1) and 15(5) of the CGST       UTGST (Notification No. 01/2026-UTR) and
+         Act, 2017, amending Notification No.            IGST (Notification No. 01/2026-ITR) dated
+         09/2025–Central Tax (Rate) dated                30.04.2026.]
+
+                                         GST PORTAL UPDATES
+
+            Advisory: Introduction of IMS Offline        For detailed advisory on the IMS offline tool
+            Tool                                         kindly click on the link.
+         The Invoice Management System (IMS) was                           Portal update on 21.04.2026
+         introduced on the GST portal from the
+         October, 2024 tax period enabling the               Advisory on Re-Computation of Interest
+         taxpayers to take actions on invoices               under Table 5.1 of GSTR-3B
+         uploaded by their suppliers through GSTR-
+         1, GSTR-1A, or IFF, including accepting,        Please click on the link below to access the
+         rejecting, or keeping such records pending in   detailed advisory for taxpayers wherein the
+         the system.                                     system-calculated interest for the February,
+                                                         2026 period which has been wrongly
+         To continuously enhance the taxpayer
+                                                         calculated and auto-populated in the March,
+         convenience      and   facilitate ease   of
+         compliance, an IMS Offline Tool has now         2026 GSTR-3B. The advisory elaborates the
+         been introduced in the GST system. The said     process that needs to be followed by
+         offline tool is based on MS excel making it     taxpayer for correct calculation of the
+         easy to use by the taxpayers and it enables     interest.
+         them to undertake actions on both               Link for the attached pdf
+         individual as well as bulk invoices in an
+                                                                           Portal update on 16.04.2026
+         efficient manner.
+
+
+www.gstcouncil.gov.in                                                                                  Page 2 of 5
+             Advisory: Pre-deposit Percentage in the        recording the liability.
+             GST Portal
+                                                            When a demand order is issued by the tax
+         While filing an appeal in Form APL-01 on           officer, the GST portal creates a Demand ID
+         the GST portal, the pre-deposit percentage is      in the Demand and Collection Register
+         auto-populated as 10% in accordance with           (DCR), also known as the liability ledger. In
+         Section 107(6) of the CGST Act, 2017, and          cases where the tax officer issues a demand
+         was previously non-editable. Due to this           order with a NIL amount, an entry is created
+         restriction, taxpayers faced difficulties in       with zero value, indicating that there is no
+         cases where the pre-deposit had already been       outstanding liability. When the taxpayer
+         made through other means or where the              attempts to file an appeal application (APL-
+         demand amount was incorrectly reflected            01) against such a demand order, the portal
+         under the appropriate head.                        restricts the filing of the appeal and may
+                                                            display an error such as: "Disputed amount
+         To address these issues, GSTN has now              cannot be more than demand amount itself."
+         made the pre-deposit field editable at the
+         time of filing the appeal, from April 6th,         It is clarified that payments made at the SCN
+         2026. This allows taxpayers to modify the          stage without explicit admission of the
+         pre-deposit percentage as applicable to their      liability, do not amount to acceptance of
+         specific case and calculate and pay the            demand, and the taxpayer retains the right to
+         required    amount      accordingly    while       appeal under Section 107 of the CGST Act,
+         submitting the appeal. The appellate               2017; however, this right is hindered where
+         authority will subsequently verify the             the order incorrectly reflects NIL demand.
+         correctness of the pre-deposit amount and          As an alternative, taxpayers are advised to
+         the mode of payment during the                     approach the adjudicating authority for
+         adjudication of the appeal.                        issuance of a rectification order through the
+                                                            GST portal, and upon correction reflecting
+                           Portal update on 10.04.2026      the appropriate demand amount, proceed to
+                                                            file the appeal within the prescribed
+             Advisory : Difficulty in filing appeals on     timelines.
+             the GST portal in cases where                  In cases where a dispute regarding liability
+             adjudication orders reflect "NIL" demand       exists but is not captured by the department
+             due to prior voluntary payment                 in the demand order, and payment has been
+                                                            made prior to the issuance of the demand
+         GSTN has observed that certain taxpayers           order, GSTN has advised the taxpayer to
+         are facing difficulties in filing appeals on the   approach the adjudicating authority for
+         GST portal against demand orders where the         issuance of a rectification order.
+         demand amount is reflected as “NIL,”
+         despite an existing dispute regarding tax          The taxpayer may file such rectification
+         liability. This issue typically arises where       requests using the option available on the
+         payments of tax, interest or penalty are made      GST portal. Upon receipt of the rectification
+         (fully or partially) at the Show Cause Notice      order reflecting the correct demand amount,
+         stage without admission of liability, and the      the taxpayer may proceed to file an appeal
+         adjudicating authority subsequently issues         on the GST portal within the prescribed time
+         an order treating such payment as full             limits.
+         discharge without explicitly determining and                          Portal update on 03.04.2026
+
+
+www.gstcouncil.gov.in                                                                                    Page 3 of 5
+            Gross and Net GST revenue collections for the month of March, 2026
+
+         Please click on the link below to view the gross and net GST revenue collections for the
+         month of March, 2026:
+         https://tutorial.gst.gov.in/downloads/news/final_approved_monthly_gst_data_for_website_fe
+         b_2026_01032026.pdf
+
+                                                                         Portal update on 01.04.2026
+
+                   BEST PRACTICES/OUTREACH PROGRAMMES ACROSS INDIA
+
+           Stakeholder Interaction at Bomdila to Enhance GST Compliance
+
+
+
+
+       An interaction with stakeholders, including members of trade and industry, was organised by
+       the Itanagar CGST & CX Commissionerate at Bomdila. Sh. Surjit Bhujabal, Member , Central
+       Board of Indirect Taxes and Customs, held a detailed interactive session. During the session,
+       various GST-related compliance issues and grievances were discussed, and guidance was
+       provided to facilitate smoother compliance and strengthen taxpayer services. The
+       Commissioner, CGST and the District Deputy Commissioner were also present. It was decided
+       that a joint training and awareness programme will be conducted for local residents in May,
+       along with the introduction of regular monthly dialogues between trade and administration to
+       ensure timely resolution of grievances and queries.
+
+                                            LEGAL CORNER
+
+
+            Per Incuriam
+        The doctrine of per incuriam derived from the Latin phrase meaning “through lack of care,”
+        applies where a court delivers a judgment in ignorance of a binding statutory provision or an
+        authoritative precedent. Since such a decision overlooks applicable law, it does not possess
+        binding precedential value and may be departed from by a coordinate or subordinate court.
+        However, the exception is applied narrowly and with caution. A judgment is not per incuriam
+        merely because it contains an incorrect interpretation or flawed reasoning; the omission must
+        relate to a binding law or precedent that could have materially affected the outcome. The
+        doctrine operates as a limited exception to the principle of stare decisis.
+
+
+
+
+www.gstcouncil.gov.in                                                                               Page 4 of 5
+             Sub Silentio
+         The expression sub silentio, meaning “under silence,” refers to situations where a legal point is
+         assumed or passed over without conscious consideration or argument. A decision is binding
+         only for what it actually decides (ratio decidendi) and not for points that were neither raised
+         nor examined by the court. Thus, where an issue is silently overlooked or incidentally
+         assumed, the ruling does not constitute a binding precedent on that aspect. The principle
+         ensures that only deliberated and reasoned determinations attain precedential authority.
+
+         Professor P.J. Fitzgerald in Salmond on Jurisprudence, clarifies the concept of sub silentio -
+         "A decision passes sub silentio, in the technical sense that has come to be attached to that
+         phrase, when the particular point of law involved in the decision is not perceived by the court
+         or present to its mind.”
+
+
+
+
+Printed & Published by                                    DISCLAIMER: This newsletter is the in-house effort of the
+GST COUNCIL SECRETARIAT                                   GST Council Secretariat. The contents of this newsletter do not
+5th Floor, Tower-II, Jeevan Bharati Building,             represent the views of GST Council and are for reference
+Connaught Place, New Delhi 110 001                        purpose only.
+Ph: 011- 23762656
+
+
+
+www.gstcouncil.gov.in                                                                                          Page 5 of 5
+

@@ -637,6 +637,8 @@ app.include_router(billing_router, dependencies=_MFA_GUARD)
 # allowlist-based auth (require_platform_admin); no firm guard applies.
 from routers.platform import router as platform_router
 app.include_router(platform_router)
+from routers import platform_rate_list  # POST-B-107: the GST rate list, checked row by row on the administration site
+app.include_router(platform_rate_list.router)
 # Amendment v1.1 Batch 6 — Knowledge Base + Client Instructions. The client-scoped
 # endpoints (/api/clients/{client_id}/...) are gated by require_client_access (G1);
 # firm /api/knowledge endpoints carry no client_id so the guard is a no-op there.

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Combobox, type ComboboxHandle } from "@/components/ui/combobox";
 import { api, type ApiResp } from "@/lib/api";
-import { ProductServiceManagerPanel } from "@/components/catalogue/ProductServiceManagerPanel";
+import { LazyProductServiceManagerPanel } from "@/components/documents/LazyDocumentDrawers";
 import {
   serviceSecondaryLine, type ServiceCatalogueItem,
 } from "@/lib/catalogue/service";
@@ -147,7 +147,7 @@ export const ServiceCataloguePicker = React.forwardRef<ComboboxHandle, {
         emptyText="No Product/Service Found"
       />
       {showManager && (
-        <ProductServiceManagerPanel
+        <LazyProductServiceManagerPanel
           clientId={clientId}
           onClose={() => setShowManager(false)}
           onPick={onPick}

@@ -37,6 +37,7 @@ import {
 } from "@/lib/invoices/hub";
 import { CompliancePanel } from "@/components/invoices/CompliancePanel";
 import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
+import { RateListNotes } from "@/components/gst/RateListNotes";
 import { SavedClassificationNotice, SavedDocumentNotice, SavedOperatorNotice } from "@/components/invoices/ClassificationNotice";
 import { INVOICE_RECORDS_WINDOW, recordsReadNote, recordsUrl } from "@/lib/einvoice/invoiceRecords";
 import { readWindow } from "@/lib/lists/readWindow";
@@ -317,6 +318,7 @@ export function InvoiceViewDrawer({
 
           {/* ── Line items ──────────────────────────────────────────────── */}
           <SavedCessNotice notice={inv.cess_notice} />
+          <RateListNotes on={inv.invoice_date} lines={inv.lines} />
           <SavedClassificationNotice notice={inv.classification_notice} />
           <SavedDocumentNotice notice={inv.document_notice} />
           <SavedOperatorNotice notice={inv.operator_notice} />

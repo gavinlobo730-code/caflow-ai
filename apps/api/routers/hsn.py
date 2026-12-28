@@ -9,6 +9,10 @@ a code the firm itself added to its own library. `hsn_master` is retained
 elsewhere purely as an internal, non-exposed implementation detail and is not
 read by this file.
 
+THE GST RATE LIST IS NOT THAT MASTER COME BACK (POST-B-107, `/rate-list`). It offers no code: the firm still chooses every code from its own
+library. It says what a rate notification gives a code the firm already has, each row citing its notification and ticked by a person, as a hint and a
+question.
+
 CGST Rule 46(g): HSN/SAC is a mandatory tax-invoice field. This endpoint only
 reduces manual entry — the returned rate is a *pre-fill hint*, never used in any
 GST or journal computation without the existing CA-review path. The CA can always
@@ -27,6 +31,7 @@ from core.authz import assert_client_access
 from core.search_text import typed
 from domain.gst import cess_in_force
 from domain.gst.goods_or_services import kind_word
+from services import gst_rate_list_service
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.hsn")
@@ -89,6 +94,28 @@ def _rank_library_rows(term: str, rows: list[dict]) -> list[dict]:
         return (bucket, has_no_rate, len(code), code)
 
     return sorted(rows, key=rank)
+
+
+def _coded_rate(asked: str) -> tuple[str, Optional[int]]:
+    """"3305:1800" as (code, basis points); a line with no rate yet is a code alone."""
+    code, _, bps = asked.partition(":")
+    return code, int(bps) if bps.isdigit() else None
+
+
+@router.get("/rate-list")
+def rate_list_says(
+    on: Annotated[date, Query(description="The day the rate is asked for: the document's date, or today for an item")],
+    line: Annotated[list[str], Query(max_length=200, description="Each line's HSN and, after a colon, its GST rate in basis points: 3305:1800")],
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """What the GST rate list says of each code (POST-B-107): the rates the notification in force on the day gives it, each with the notification's
+    words, and a sentence where the rate used is none of them. A hint and a question: nothing is changed or refused, and no calculation reads it.
+    A code no person has checked the entries of has no rates and no sentence. The rule is `domain/gst/rate_list`."""
+    if _USE_MOCK:
+        return api_response(True, {"lines": []})
+    from core.supabase_client import get_supabase
+    said = gst_rate_list_service.asked(get_supabase(), on, [_coded_rate(x) for x in line])
+    return api_response(True, {"lines": said})
 
 
 @router.get("/cess-in-force")

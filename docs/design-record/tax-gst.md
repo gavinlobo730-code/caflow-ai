@@ -1871,3 +1871,18 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   A draft is in no return, so one found after its month was filed is asked about the new day alone and can be moved. The draft made from a GSTR-2B document or from a scanned bill of a filed
   month is dated today with its own date beside it. FORM GSTR-9 asks the CA for the credit of one year claimed in the next (6A1, 8C, 13): what the books hold of it is said beside the box and
   never put in it, because a supplier may also have filed late.
+- **A LIST OF GST RATES SAYS ONLY WHAT A PERSON HAS CHECKED AGAINST THE NOTIFICATION, AND NO TAX IS WORKED FROM IT** (POST-B-107, 29-12-2026, migration 976; `domain/gst/rate_list.py`,
+  `services/gst_rate_list_service.py`, `routers/platform_rate_list.py`, `RateListNotes.tsx`, the "GST rate list" page of the administration site). Notification 9/2025-Central Tax (Rate)
+  re-made the goods rates from 22-09-2025 and every firm's catalogue kept the old ones. The owner decided on 1-12-2026: a list, narrow, each row citing its notification, a hint and a
+  warning and never in arithmetic, each row checked by a person (POST-C-938).
+  **ITS 1,195 ROWS WERE READ OFF THE STORED TEXT AND NONE WAS TYPED** (`scripts/read_gst_rate_schedules.py`). A test reads the text again and holds that no word of the seven schedules was
+  lost or put in another entry, and that the migration carries exactly that.
+  **AN UNCHECKED ROW IS SILENT AND SILENCES EVERY CODE IT REACHES**: with one entry of a code unread the list cannot say that a rate is not in it. The residual entry (Schedule II S. No. 639)
+  and fifteen others are for any Chapter, so nothing is said to anybody until those sixteen are ticked; the page puts them first.
+  **A CODE DOES NOT DECIDE A RATE.** An entry is a code and a description, so each rate a code can carry is offered with the notification's words. It WARNS where the rate used is none of
+  them, and NOTES where the rate is right only for goods the code's own entries do not describe (jewellery at 18%). It never questions nil, because the exempt goods are another
+  notification's (10/2025) and are not held; services (Chapter 99) are not asked about; a note is not asked, because section 34 adjusts the original supply.
+  **THREE LATER NOTIFICATIONS AMEND IT AND HAVE NOT BEEN READ**: 19/2025, 1/2026 and 2/2026. The first two are known from the GST Council's newsletters of December 2025 and April 2026, the
+  third only from what others report. The thirty-one entries they are said to touch carry an open point, and the database refuses a tick beside one.
+  The list belongs to no firm and is reached by the server alone. The rate a document was saved with is never changed, and the old rate is still right for a supply made before the change
+  (sections 12 and 14), which is why it asks and does not refuse.

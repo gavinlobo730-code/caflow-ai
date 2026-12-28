@@ -68,7 +68,7 @@ import {
   type VendorHistory,
 } from "@/lib/purchases/vendorHistory";
 import { Callout } from "@/components/ui/callout";
-import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
+import { LineRateNotices } from "@/components/gst/RateListNotes";
 import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
@@ -1912,7 +1912,7 @@ export function PurchaseBillEditor({
           {fieldErr(validation.errors.lines)}
           {fieldErr(validation.errors.itc)}
           {!isReverseCharge && <UntaxedLineReasons lines={lines} onChange={(i, kind) => setLine(i, { untaxed_kind: kind })} />}
-          {!isLocked && <CessInForceNotice on={billDate} lines={lines} side="purchase" />}
+          {!isLocked && <LineRateNotices on={billDate} lines={lines} side="purchase" onUse={(i, gst_rate) => setLine(i, { gst_rate })} />}
         </section>
 
         {!nearDupes && dupeAhead.length > 0 && (

@@ -53,13 +53,13 @@ test("the page may talk to the API and the sign-in service exactly, and to nothi
 });
 
 test("the page keeps no session anywhere but its own memory", () => {
-  const app = code(src("app.js"));
+  const app = code(src("app.js")) + code(src("rates.js"));
   assert.doesNotMatch(app, /localStorage|sessionStorage|indexedDB|document\.cookie/);
   assert.match(app, /credentials: "omit"/);
 });
 
 test("text from the server reaches the page as text, never as markup", () => {
-  const app = code(src("app.js"));
+  const app = code(src("app.js")) + code(src("rates.js"));
   assert.doesNotMatch(app, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/);
 });
 
@@ -132,11 +132,11 @@ test("on a phone a table row is a card with each cell under its heading, and a l
     const at = css.indexOf(needle);
     assert.ok(at > phone, `${needle} is outside the phone's query`);
   }
-  assert.match(css, /@media screen and \(pointer: coarse\) \{\s*input \{ font-size: 16px; \}/, "a phone zooms into a box under 16px");
+  assert.match(css, /@media screen and \(pointer: coarse\) \{\s*input, select \{ font-size: 16px; \}/, "a phone zooms into a box under 16px");
   // Every table body the page fills has its cells labelled from that table's own headings.
   const bodies = [...src("index.html").matchAll(/<tbody id="([^"]+)">/g)].map((m) => m[1]);
-  const app = code(src("app.js"));
-  assert.equal(bodies.length, 4);
+  const app = code(src("app.js")) + code(src("rates.js"));
+  assert.equal(bodies.length, 5);
   assert.equal((app.match(/^\s*labelCells\(\w+\);$/gm) ?? []).length, bodies.length, "a table body is filled without its labels");
   assert.match(app, /td\.dataset\.label = heads\[i\] \|\| "";/);
 });
@@ -153,13 +153,13 @@ test("a part marked hidden stays hidden, so a confirmation shows only the boxes 
   }
 });
 
-test("the page wears the product's frame: a navy bar, a menu of its four parts and a drawer on a phone (POST-A-679)", () => {
+test("the page wears the product's frame: a navy bar, a menu of its five parts and a drawer on a phone (POST-A-679)", () => {
   const html = src("index.html");
   const app = code(src("app.js"));
   const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  // The menu's four entries each point at a heading this page has.
+  // The menu's five entries each point at a heading this page has.
   const parts = [...html.matchAll(/<a href="#([^"]+)" data-part="([^"]+)">/g)];
-  assert.equal(parts.length, 4);
+  assert.equal(parts.length, 5);
   for (const [, href, part] of parts) {
     assert.equal(href, part);
     assert.match(html, new RegExp(`<h2 id="${part}" tabindex="-1">`), `${part} names no heading`);
@@ -213,7 +213,7 @@ test("each menu entry opens a page of its own, and a firm's people open in the f
   const app = code(src("app.js"));
   // Every heading a menu entry names sits in a section of its own, hidden until its address is asked for, and so does the people list.
   const pages = [...html.matchAll(/<section[^>]*\bdata-page="([^"]+)"[^>]*\bhidden>/g)].map((m) => m[1]);
-  assert.deepEqual(pages, ["part-platform", "part-firms", "firm", "part-purges", "part-activity"]);
+  assert.deepEqual(pages, ["part-platform", "part-firms", "firm", "part-purges", "part-rates", "part-activity"]);
   for (const page of pages.filter((p) => p !== "firm")) {
     const from = html.indexOf(`data-page="${page}"`);
     const section = html.slice(from, html.indexOf("</section>", from));
@@ -274,4 +274,17 @@ test("reopening a firm asks for the authenticator code like the suspension it un
   assert.match(app, /n === 1 \? "1 person was"/);
   assert.doesNotMatch(app, /sessions_ended\} people/, "a count of people is worded without asking whether it is one");
   assert.match(app, /\["Deleted", "deleted_firms"\]/, "the totals have no figure for the deleted firms");
+});
+
+test("every script the page imports is in the build, and the GST rate list sends only what was ticked (POST-B-107)", () => {
+  const app = src("app.js");
+  const built = fs.readFileSync(path.join(ROOT, "scripts", "build.mjs"), "utf8");
+  const imported = [...app.matchAll(/^import .* from "\.\/([^"]+)";$/gm)].map((m) => m[1]);
+  assert.deepEqual(imported, ["rates.js"]);
+  for (const f of imported) assert.ok(built.includes(`"${f}"`), `${f} is imported and never copied: the page would not start`);
+  const rates = code(src("rates.js"));
+  assert.match(rates, /const ids = ticked\(\);\s*if \(ids\.length === 0\) throw new Error/, "a press with nothing ticked would be sent");
+  assert.doesNotMatch(rates, /window\.(prompt|confirm|alert)/, "a browser pop-up");
+  assert.match(code(app), /if \(page === "part-rates"\) await rates\.read\(\);/, "the list is not read when its page opens");
+  assert.match(code(app), /rates\.clear\(\);/, "signing out leaves the list on the page");
 });

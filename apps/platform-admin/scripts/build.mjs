@@ -63,7 +63,7 @@ export function build(env, outDir = path.join(ROOT, "dist")) {
   if (problems.length) throw new Error(`The platform administration site was not built:\n  ${problems.join("\n  ")}`);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
-  for (const f of ["index.html", "app.js", "style.css", "robots.txt"]) {
+  for (const f of ["index.html", "app.js", "rates.js", "style.css", "robots.txt"]) {
     fs.copyFileSync(path.join(ROOT, "src", f), path.join(outDir, f));
   }
   fs.writeFileSync(path.join(outDir, "config.js"), `window.PLATFORM_CONFIG = Object.freeze(${JSON.stringify(settings)});\n`);
