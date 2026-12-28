@@ -146,6 +146,102 @@ def test_a_line_left_out_of_the_boxes_fails_the_tie_out(monkeypatch):
     assert tie["ok"] is False and tie["lines_misplaced"] == 1 and tie["difference_paise"] > 0
 
 
+# ── the heads of the return (POST-A-956) ───────────────────────────────────────
+
+HEADS = {"Sales": "sale_of_goods", "Interest Received": "interest_income", "Salaries": "salaries_and_wages", "Rent": "rents", "Bank Interest": None}
+
+
+def _by_head(heads: dict, stock=None) -> dict:
+    statements = _statements()
+    placed = _placed(statements)
+    accounts = [{**a, "name": a["account_id"], "itr_head": heads.get(a["account_id"])} for a in statements["accounts"]]
+    given = B.profit_loss_by_head(placed, accounts, stock, "2026-27")
+    return B.assemble(assessment_year="2026-27", financial_year="2025-26", statements=statements, placed=placed, by_head=given)
+
+
+def _everything(pl: dict) -> dict[str, int]:
+    found = {}
+    for s in pl["slots"]:
+        for b in [s, *s["parts"]]:
+            found[b["json_path"].split("ITR6.")[-1]] = b["amount_paise"]
+    return found
+
+
+def test_a_head_fills_its_box_on_the_ind_as_accounts_and_the_books_still_tie():
+    out = _by_head(HEADS)
+    pl = out["profit_loss"]
+    boxes = _everything(pl)
+    assert boxes["TradingAccountIndAS.SaleOfGoods"] == 10_00_000_00
+    assert boxes["PARTA_PLIndAS.CreditsToPL.OthIncome.InterestInc"] == 30_000_00
+    assert boxes["PARTA_PLIndAS.DebitsToPL.DebitPlAcnt.RentExpdr"] == 60_000_00
+    assert out["tie_out"]["ok"] is True, out["tie_out"]
+    assert pl["by_head"] is True and pl["reconciliation"]["boxes_difference_paise"] == 0
+
+
+def test_no_box_filled_by_a_head_is_a_division_i_one_and_each_is_in_the_schema():
+    for path in _everything(_by_head(HEADS)["profit_loss"]):
+        assert path.split(".")[0].endswith("IndAS"), path
+        assert itr_schema.resolve("ITR-6", f"ITR.ITR6.{path}") is not None, path
+
+
+def test_what_the_ca_put_in_other_comprehensive_income_or_a_closed_unit_is_in_no_head():
+    given = _by_head({**HEADS, "Actuarial Gain": "interest_income", "Closed Unit": "rent_income"})["profit_loss"]
+    boxes = _everything(given)
+    assert boxes["PARTA_PLIndAS.CreditsToPL.OthIncome.InterestInc"] == 30_000_00 and "PARTA_PLIndAS.CreditsToPL.OthIncome.RentInc" not in boxes
+    assert {u["line"]: u["amount_paise"] for u in given["unplaced"]}["discontinued_operations"] == 35_000_00
+    assert next(s for s in given["slots"] if s["key"] == "oci_not_reclassified")["amount_paise"] == 10_000_00
+
+
+def test_an_expense_moved_to_exceptional_items_keeps_its_figure_there():
+    listed = {u["line"]: u["amount_paise"] for u in _by_head(HEADS)["profit_loss"]["unplaced"]}
+    assert listed["exceptional_items"] == 25_000_00
+
+
+def test_the_stock_at_the_two_ends_of_the_year_is_shown_as_the_form_asks():
+    from domain.income_tax.books_profit_loss import Stock
+    out = _by_head({**HEADS, "Purchases": "cost_of_goods_sold"}, Stock(opening_finished=1_00_000_00, closing_finished=1_50_000_00))
+    boxes = _everything(out["profit_loss"])
+    assert boxes["TradingAccountIndAS.OpngStckOfFinishedStcks"] == 1_00_000_00 and boxes["TradingAccountIndAS.ClsngStckOfFinishedStcks"] == 1_50_000_00
+    assert boxes["TradingAccountIndAS.Purchases"] == 5_50_000_00 and out["tie_out"]["ok"] is True
+    assert {c["label"]: c["amount_paise"] for c in out["profit_loss"]["checks"]}["Gross profit, from what is placed so far"] == 5_00_000_00
+
+
+def test_the_list_of_other_income_takes_the_names_of_the_ind_as_part():
+    given = _by_head({"Interest Received": "other_income_by_nature"})["profit_loss"]
+    lists = [b for s in given["slots"] for b in [s, *s["parts"]] if b.get("named_by")]
+    assert [b["named_by"] for b in lists] == [["OthersDesc", "OthersAmount"]]
+    rows = itr_schema.resolve("ITR-6", lists[0]["json_path"])["items"]
+    schema = itr_schema.load_schema("ITR-6", "2026-27")
+    assert set(_object(schema, rows)) == {"OthersDesc", "OthersAmount"}
+
+
+def test_the_two_accounts_have_the_same_boxes_but_for_the_list_of_other_income_and_oci():
+    """The premise of filling one by the other's rule: read from the schema, so a year that parts them fails here."""
+    def leaves(node, path=""):
+        while "$ref" in node:
+            node = schema["definitions"][node["$ref"].split("/")[-1]]
+        if node.get("type") == "array":
+            return leaves(node.get("items", {}), path)
+        if not node.get("properties"):
+            return {path}
+        return {x for k, v in node["properties"].items() for x in leaves(v, f"{path}.{k}")}
+    schema = itr_schema.load_schema("ITR-6", "2026-27")
+    top = schema["properties"]["ITR"]
+    parts = {k: v for k, v in _object(schema, _object(schema, top)["ITR6"]).items()}
+    for name in ("TradingAccount", "ManufacturingAccount"):
+        assert leaves(parts[name]) == leaves(parts[f"{name}IndAS"]), name
+    ordinary, ind = leaves(parts["PARTA_PL"]), leaves(parts["PARTA_PLIndAS"])
+    apart = {p for p in ordinary - ind if not p.startswith((".GoodsDtlsUs44AE", ".NatOfBus44AE", ".NoBooksOfAcc", ".TotalPrsumptvIncUs44E", ".TotalNumOfMonths"))}
+    assert apart == {".CreditsToPL.OthIncome.OtherIncDtls.NatureOfIncome", ".CreditsToPL.OthIncome.OtherIncDtls.Amount"}, apart
+    assert {p for p in ind - ordinary if not p.startswith(".OtherComprnsvInc")} == {".CreditsToPL.OthIncome.OtherIncDtls.OthersDesc", ".CreditsToPL.OthIncome.OtherIncDtls.OthersAmount"}
+
+
+def _object(schema: dict, node: dict) -> dict:
+    while "$ref" in node:
+        node = schema["definitions"][node["$ref"].split("/")[-1]]
+    return node["properties"]
+
+
 # ── which layout a return gets ───────────────────────────────────────────────
 
 FILING = {"itr_form": "ITR-6", "client_id": "c1", "financial_year": "2025-26", "assessment_year": "2026-27"}
@@ -160,14 +256,21 @@ def _served(monkeypatch, form: str, recorded: dict) -> dict:
     client = {"id": "c1", "entity_type": "Private Limited", "accounting_framework": None, "ind_as_from_fy": None, **recorded}
     monkeypatch.setattr(ind_as_service, "for_return", lambda firm, cid, fy: ind_as_service.view(client, fy))
     monkeypatch.setattr(ind_as_service, "placed_year", lambda *a, **k: _placed(_statements()))
-    # The heads a CA gave the ledgers (POST-A-343) are for a company on the other standards; none is given here.
-    return service.for_filing(FakeDB(), firm_id="f1", filing={**FILING, "itr_form": form})
+    db = FakeDB()
+    for name, line, _ in BOOKS:
+        db.seed("chart_of_accounts", {"id": name, "firm_id": "f1", "client_id": "c1", "account_code": None, "account_name": name, "itr_head": HEADS.get(name),
+                                      "system_account_key": None, "account_type": "Income" if line in books.PL_INCOME_LINES else "Expense"})
+    return service.for_filing(db, firm_id="f1", filing={**FILING, "itr_form": form})
 
 
 def test_a_company_that_follows_ind_as_gets_the_ind_as_parts(monkeypatch):
     out = _served(monkeypatch, "ITR-6", {"accounting_framework": "ind_as", "ind_as_from_fy": "2025-26"})
     assert out["framework"] == B.FRAMEWORK
     assert any("that answer is Yes" in g for g in out["gaps"])
+    # And the accounts it may give a head to are offered, each with the one it has; what the CA put elsewhere on Division II is not.
+    heads = {a["account_id"]: a["head"] for a in out["return_heads"]["accounts"]}
+    assert heads["Sales"] == "sale_of_goods" and heads["Bank Interest"] is None and "Actuarial Gain" not in heads
+    assert _everything(out["profit_loss"])["TradingAccountIndAS.SaleOfGoods"] == 10_00_000_00 and out["tie_out"]["ok"] is True
 
 
 @pytest.mark.parametrize("recorded,words", [

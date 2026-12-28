@@ -16,14 +16,21 @@ the form splits is shown as a total, and nothing is guessed. What the form leave
     row for either, so both are listed. Its own profit figures are shown with them inside, which is what item 62 then needs.
   * AN ACCOUNT NOT PLACED ON DIVISION II YET is in no box until the CA chooses its line on the Schedule III report.
 
+THE MANUFACTURING, TRADING AND PROFIT AND LOSS ACCOUNTS ARE FILLED FROM THE HEADS OF THE RETURN TOO (POST-A-956). The Ind AS accounts have the boxes of
+the ordinary ones, name for name, but for the two names of the list of other income and for other comprehensive income (a test compares the two in the
+schema). So `profit_loss_by_head` hands `books_profit_loss` the same accounts on the lines Division II gave them, and puts its answer on the Ind AS parts.
+
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to the Income Tax Portal
 """
 from __future__ import annotations
 
+import re
 from dataclasses import replace
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
+from domain.income_tax import books_profit_loss as heads_of
 from domain.income_tax import books_schedules as books
+from domain.income_tax import itr_heads
 from domain.income_tax.books_schedules import Part, Slot, Unplaced
 from domain.reporting import ind_as
 
@@ -205,10 +212,13 @@ def _balance_sheet(amounts: Mapping[str, int], register: Optional[dict]) -> dict
     }
 
 
+def _as_keyed(amounts: Mapping[str, int]) -> dict[str, int]:
+    """The form adds the tax on other comprehensive income to the items above it, so a charge is entered as a minus figure (rules 159, 160)."""
+    return {**amounts, **{c: -amounts.get(c, 0) for c in ("oci_not_reclassified_tax", "oci_reclassified_tax")}}
+
+
 def _profit_loss(amounts: Mapping[str, int]) -> dict:
-    # The form adds the tax on other comprehensive income to the items above it, so a charge is entered as a minus figure (rules 159, 160).
-    keyed = {**amounts, **{c: -amounts.get(c, 0) for c in ("oci_not_reclassified_tax", "oci_reclassified_tax")}}
-    slots, gaps = _slots(PL_SLOTS, keyed, None)
+    slots, gaps = _slots(PL_SLOTS, _as_keyed(amounts), None)
     steps = ind_as._profit_steps(amounts)
     before_tax = steps["before_tax"] + amounts.get("discontinued_operations", 0)
     tax = steps["tax"] + amounts.get("discontinued_operations_tax", 0)
@@ -227,6 +237,71 @@ def _profit_loss(amounts: Mapping[str, int]) -> dict:
     }
 
 
+#: Division II's name of a line -> the ordinary statement's, for the lines the profit and loss account shares with it.
+_AS_DIVISION_I = {_AS_DIVISION_II.get(n, n): n for n in (*books.PL_INCOME_LINES, *books.PL_EXPENSE_LINES, *books.PL_EXCEPTIONAL_LINES, *books.PL_TAX_LINES)}
+_PARTS = re.compile(r"(?<![\w])(PARTA_PL|TradingAccount|ManufacturingAccount)(?=\.|$)")
+#: The list of other income is the same box under another pair of names here.
+_NAMED_IN_ORDINARY = next(list(h.named[:2]) for h in itr_heads.HEADS if h.key == "other_income_by_nature" and h.named)
+_NAMED_HERE = ["OthersDesc", "OthersAmount"]
+
+
+def shared_accounts(placed: ind_as.Placed, accounts: Sequence[Mapping[str, Any]]) -> list[dict]:
+    """The income and expense accounts Division II keeps on a line the ordinary account has too, on that line and signed for it. An account the CA has put in
+    other comprehensive income or in discontinued operations is in neither account and has no head of the return."""
+    where = {str(a["account_id"]): a for a in placed.accounts}
+    out = []
+    for a in accounts:
+        at = where.get(str(a["account_id"]))
+        line = _AS_DIVISION_I.get((at or {}).get("line") or "")
+        if at and line:
+            out.append({**a, "schedule_line": line, "balance_paise": ind_as._signed(at["from_line"], at["line"], at["paise"])})
+    return out
+
+
+def _on_the_ind_as_parts(value: Any) -> Any:
+    """An answer of the ordinary account with every box named on the Ind AS part, and every line by Division II's name."""
+    if isinstance(value, str):
+        return _PARTS.sub(r"\1IndAS", value)
+    if isinstance(value, dict):
+        out = {k: v if k in ("label", "note", "question", "name") else _on_the_ind_as_parts(v) for k, v in value.items()}
+        if out.get("named_by") == _NAMED_IN_ORDINARY:
+            out["named_by"] = _NAMED_HERE
+        for k in ("line", "key"):
+            if k in out:
+                out[k] = _AS_DIVISION_II.get(out[k], out[k])
+        return out
+    return [_on_the_ind_as_parts(v) for v in value] if isinstance(value, list) else value
+
+
+def profit_loss_by_head(placed: ind_as.Placed, accounts: Sequence[Mapping[str, Any]], stock: Optional[heads_of.Stock], assessment_year: str) -> dict:
+    """The Ind AS manufacturing, trading and profit and loss accounts from the heads the CA has given the accounts, with other comprehensive income as before."""
+    amounts, whole = placed.amounts, _profit_loss(placed.amounts)
+    line = {ordinary: amounts.get(here, 0) for here, ordinary in _AS_DIVISION_I.items()}
+    before_tax = sum(line[n] for n in books.PL_INCOME_LINES) - sum(line[n] for n in (*books.PL_EXPENSE_LINES, *books.PL_EXCEPTIONAL_LINES))
+    ordinary = {"profit_loss": {
+        "income": {n: line[n] for n in books.PL_INCOME_LINES}, "expenses": {n: line[n] for n in books.PL_EXPENSE_LINES},
+        "exceptional_items_paise": line["exceptional_items"], "current_tax_paise": line["current_tax"], "deferred_tax_paise": line["deferred_tax"],
+        "profit_before_tax_paise": before_tax, "profit_after_tax_paise": before_tax - sum(line[n] for n in books.PL_TAX_LINES)}}
+    filled = heads_of.profit_loss(FORM, ordinary, shared_accounts(placed, accounts), stock, assessment_year)
+    given = _on_the_ind_as_parts({k: filled[k] for k in ("slots", "unplaced", "checks")})
+    # The form's own two profits are `_profit_loss`'s, which has discontinued operations inside them; what is above them is the accounts' own.
+    carried = [c for c in given["checks"] if ".GrossProfit" in c["json_path"] or ".CostOfGoods" in c["json_path"]]
+    oci = [s for s in whole["slots"] if s["key"].startswith("oci_")]
+    only_here = [u for u in whole["unplaced"] if u["line"] not in _AS_DIVISION_I]
+    return {**whole, "slots": given["slots"] + oci, "unplaced": given["unplaced"] + only_here, "checks": carried + whole["checks"],
+            "gaps": [*filled["gaps"], *whole["gaps"]], "by_head": True,
+            "reconciliation": {**whole["reconciliation"], **{k: filled["reconciliation"][k] for k in ("boxes_paise", "boxes_difference_paise")}}}
+
+
+def _lines_not_whole(pl: Mapping[str, Any], amounts: Mapping[str, int]) -> int:
+    """How many lines of the account are not placed in full: a line's accounts may be in several boxes, and with what is unplaced they add to the line."""
+    found: dict[str, int] = {}
+    for row in [ln for s in pl["slots"] for ln in s["lines"]] + list(pl["unplaced"]):
+        found[row["line"]] = found.get(row["line"], 0) + int(row["amount_paise"])
+    keyed = _as_keyed(amounts)
+    return sum(1 for code in PL_LINES if found.get(code, 0) != keyed.get(code, 0))
+
+
 def _register_statements(amounts: Mapping[str, int]) -> dict:
     """The two lines the fixed-asset register is tied to, under the names the tie-out reads. Goodwill and investment property have boxes of
     their own, so a register that holds either does not tie and its cost and depreciation are left for the CA, in the tie-out's own words."""
@@ -235,11 +310,12 @@ def _register_statements(amounts: Mapping[str, int]) -> dict:
 
 
 def assemble(*, assessment_year: str, financial_year: str, statements: dict, placed: ind_as.Placed,
-             section_32: Optional[dict] = None, register: Optional[dict] = None) -> dict:
-    """The answer `books_schedules.assemble` gives, on the Ind AS parts. `placed` is the same ledger as `statements`, on Division II's lines."""
+             section_32: Optional[dict] = None, register: Optional[dict] = None, by_head: Optional[dict] = None) -> dict:
+    """The answer `books_schedules.assemble` gives, on the Ind AS parts. `placed` is the same ledger as `statements`, on Division II's lines, and `by_head`
+    `profit_loss_by_head`'s answer where the accounts were read one by one."""
     amounts = placed.amounts
     usable, register_gaps, register_checks = books.register_figures(FORM, register, _register_statements(amounts))
-    bs, pl = _balance_sheet(amounts, usable), _profit_loss(amounts)
+    bs, pl = _balance_sheet(amounts, usable), by_head or _profit_loss(amounts)
     dep = books.depreciation(FORM, section_32) if section_32 is not None else None
 
     def listed(slots: list[dict], unplaced: list[dict]) -> list[dict]:
@@ -263,10 +339,12 @@ def assemble(*, assessment_year: str, financial_year: str, statements: dict, pla
         books._check("balance_sheet_assets", "Assets assembled equal the statements'", bs["reconciliation"]["total_assets_paise"], assets),
         books._check("balance_sheet_balances", "The assembled balance sheet balances", 0, funds - assets),
         books._check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0,
-                     misplaced(PL_LINES, in_account), unit="count"),
+                     _lines_not_whole(pl, amounts) if by_head else misplaced(PL_LINES, in_account), unit="count"),
         # The whole of the ledger's profit is in Division II's account, other comprehensive income included.
         books._check("comprehensive_income", "Total comprehensive income equals the ledger's profit for the year",
                      int(ledger["profit_after_tax_paise"]), ind_as._profit_steps(amounts)["comprehensive"]),
+        *([books._check("profit_from_the_boxes", "The boxes, with the stock and what is not placed, come to the profit before tax", 0,
+                        int(pl["reconciliation"]["boxes_difference_paise"]))] if by_head else []),
         *register_checks, *books._depreciation_checks(FORM, dep),
     ]
     gaps = [f"The statements are {FRAMEWORK}, the standards recorded for this company, so the Division I parts of the form stay empty. "
