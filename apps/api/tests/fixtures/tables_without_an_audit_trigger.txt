@@ -138,6 +138,8 @@ itr_filings
 journal_lines
 journal_narration_templates
 late_interest_charges
+llp_form_papers
+llp_partners
 login_events
 login_sessions
 manufacturing_ledgers

@@ -51,6 +51,8 @@ OBLIGATION_NAMES: dict[str, str] = {
     "MCA_ADT1": "Form ADT-1",
     "MCA_AOC4": "Form AOC-4",
     "MCA_MGT7": "Form MGT-7",
+    "LLP_FORM_8": "LLP Form 8",
+    "LLP_FORM_11": "LLP Form 11",
 }
 
 

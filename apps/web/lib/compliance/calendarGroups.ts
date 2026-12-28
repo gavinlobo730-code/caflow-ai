@@ -39,7 +39,7 @@ export function isPayrollDeposit(complianceType: string): boolean {
 /** Which type a calendar chip names, read off the stored obligation type. */
 export function categoryOf(complianceType: string): CalendarCategory {
   const t = (complianceType ?? "").toUpperCase();
-  if (t.startsWith("MCA")) return "MCA";
+  if (t.startsWith("MCA") || t.startsWith("LLP_")) return "MCA";      // an LLP files with the same Registrar under its own Act (POST-A-614)
   // Asked before TDS because TDS_SALARY_DEPOSIT is the one that would otherwise match it.
   if (isPayrollDeposit(t)) return "Payroll";
   if (t.startsWith("TDS") || t === "TCS_RETURN") return "TDS";

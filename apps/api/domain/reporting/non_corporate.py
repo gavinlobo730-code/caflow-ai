@@ -5,7 +5,7 @@ a proprietorship have no statutory format for their final accounts: the owner de
 out the way practices do (a trading account, a profit and loss account, for a firm or an LLP an appropriation account, and the
 partners' or the proprietor's accounts), and that a practising CA signs off a sample pack before the layout is relied on. So
 this module states its layout as a practice layout, never as a prescribed form, and it does not stand in for the LLP's
-Statement of Account and Solvency (LLP Act 2008 s.34(2), Form 8 under the LLP Rules 2009), which it does not produce.
+Statement of Account and Solvency (LLP Act 2008 s.34(2), Form 8 under the LLP Rules 2009), which `domain/mca/llp_form_8` lays out from the same statements.
 
 It REARRANGES the figures the Schedule III statements already compute and adds nothing to them: the same per-account balances
 (services/year_end_financial_service.generate_financial_statements, with_accounts=True), the same line for each account, the
@@ -22,7 +22,7 @@ same profit. The two things it decides are written down here:
 
 What it does NOT do, and says so on the layout: it does not divide the profit between the partners (the ratio is the deed's,
 s.13(b) makes it equal only where the deed is silent, and the product does not hold the deed); it does not test remuneration
-or interest against Income-tax Act s.40(b), which is a question for the return; it does not produce Form 8.
+or interest against Income-tax Act s.40(b), which is a question for the return; Form 8 is `domain/mca/llp_form_8`.
 """
 from __future__ import annotations
 
@@ -214,7 +214,7 @@ def build_layout(kind: LayoutKind, accounts: list[dict], names: dict[str, str], 
         notes.append("Remuneration and interest are not tested against s.40(b) of the Income-tax Act: that belongs to the return.")
     if kind == "llp":
         notes.append("It is not the LLP's Statement of Account and Solvency (s.34(2) of the LLP Act; Form 8 under rule 24(4) of the "
-                     "LLP Rules 2009), which is not produced.")
+                     "LLP Rules 2009), which is prepared under Compliance, MCA Workspace, Form 8.")
     notes.append(
         "Until a journal transfers it, the year's profit is carried in the surplus on the balance sheet; each owner's or "
         "partner's account below shows only what the books posted to it.")

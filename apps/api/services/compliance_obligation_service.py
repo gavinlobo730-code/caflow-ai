@@ -89,7 +89,7 @@ RETURN_OBLIGATION_TYPES = frozenset({
     "GSTR5", "GSTR6", "GSTR7", "GSTR8",
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
-    "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
+    "MCA_ADT1", "MCA_AOC4", "MCA_MGT7", "LLP_FORM_8", "LLP_FORM_11",
     "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN", "LABOUR_ANNUAL_RETURN",
 })
 
@@ -1607,6 +1607,28 @@ def _roc_obligations(financial_year: str, agm_date: Optional[str] = None,
     ]
 
 
+def _llp_obligations(financial_year: str) -> list[dict]:
+    """An LLP's two yearly filings with the Registrar: Form 11 (LLP Act 2008 s.35(1)) and Form 8 (s.34(3) with rule 24(4))."""
+    fye = fy_end_year(financial_year)
+    ps, pe = date(fye - 1, 4, 1), date(fye, 3, 31)
+    return [
+        _spec("LLP_FORM_11", "MCA", f"LLP Form 11 FY {financial_year}", ps, pe, ce.llp_form_11_due_date(fye)),
+        _spec("LLP_FORM_8", "MCA", f"LLP Form 8 FY {financial_year}", ps, pe, ce.llp_form_8_due_date(fye)),
+    ]
+
+
+def _registrar_obligations(financial_year: str, entity_type: Optional[str], agm_date: Optional[str], company_kinds: tuple[bool, bool]) -> list[dict]:
+    """What the client files with the Registrar in a year, by what it is (POST-A-614). A company files AOC-4 and MGT-7 under the Companies Act and an LLP files Forms 11
+    and 8 under its own; an LLP was given the company's two. A client whose kind is not recorded keeps the company's, as before: every caller that has read the client
+    has it. A proprietorship, a partnership firm, a trust and the rest file nothing there."""
+    kind = normalise_entity_type(entity_type)
+    if kind == "llp":
+        return _llp_obligations(financial_year)
+    if kind and not is_companies_act_company(entity_type):
+        return []
+    return _roc_obligations(financial_year, agm_date, company_kinds)
+
+
 def _tax_audit_obligation(financial_year: str) -> list[dict]:
     """The s.44AB audit report — due on the SPECIFIED DATE, not the return's.
 
@@ -1721,7 +1743,7 @@ def obligations_for_service(service_type: str, financial_year: str,
             # its own question without a second lookup.
             has_tax_audit_engagement=client_has_tax_audit_engagement or "audit" in s)
     if names_annual_mca_filings(s):
-        specs += _roc_obligations(financial_year, agm_date, company_kinds)
+        specs += _registrar_obligations(financial_year, entity_type, agm_date, company_kinds)
     if "audit" in s:
         specs += _tax_audit_obligation(financial_year)
     if "payroll" in s or "salary" in s:

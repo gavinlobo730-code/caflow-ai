@@ -38,6 +38,8 @@ DEADLINE_KINDS: dict[str, str] = {
     "MCA_ADT1": "Auditor's appointment (ADT-1)",
     "MCA_AOC4": "Financial statements (AOC-4)",
     "MCA_MGT7": "Annual return (MGT-7)",
+    "LLP_FORM_8": "Statement of Account and Solvency (LLP Form 8)",
+    "LLP_FORM_11": "Annual return of an LLP (LLP Form 11)",
     "PT_MH_YEARLY_DEPOSIT": "Yearly professional tax, Maharashtra",
     "PT_KA_RETURN": "Yearly professional tax return, Karnataka",
     "PT_WB_RETURN": "Yearly professional tax return, West Bengal",

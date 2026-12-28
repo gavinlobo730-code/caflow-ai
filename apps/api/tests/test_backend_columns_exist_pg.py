@@ -467,7 +467,9 @@ UNFIXED: dict[str, str] = {}
 # stored, so the insert takes the name and not a literal. Its columns were read against the migrated table when it was written.
 # 469 (28-12-2026, POST-A-204): two more, a document a workflow asks a client for (stored and handed back as one row) and the one schedule of a workflow
 # that runs on days, moved when it is saved again. The columns of both were read against the migrated tables when they were written.
-MAX_UNREADABLE = 469
+# 471 (28-12-2026, POST-A-614): two more, a partner of an LLP added and changed: the columns are the request model's own fields, each a column of
+# `llp_partners` (read against migration 956 when it was written).
+MAX_UNREADABLE = 471
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

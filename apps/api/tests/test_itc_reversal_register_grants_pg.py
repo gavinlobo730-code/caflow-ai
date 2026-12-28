@@ -59,6 +59,9 @@ pytestmark = pytest.mark.skipif(
 # platform-operator machinery or migration scaffolding, and none of them is
 # read by apps/api on the user-JWT path or by the frontend's PostgREST calls.
 NOT_FOR_THE_API = {
+    # Migration 956 (POST-A-614): an LLP's partners and the papers behind its Form 11 and Form 8. `services/llp_annual_service` is their one reader and writer, on
+    # the service-role client and scoped to the firm and the client; a partner's name, capital and address are personal data no screen reads directly.
+    "llp_partners", "llp_form_papers",
     # Migration 951 (POST-A-201): how an accepted proposal is billed, said by a Partner. Read and written by `services/proposal_follow_on_service`
     # with the service-role client only, because a proposal itself may be written by anybody who may write a client.
     "proposal_billing_terms",

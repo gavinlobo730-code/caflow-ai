@@ -159,7 +159,7 @@ class UpdateDirectorRequest(BaseModel):
 class CreateFilingRequest(BaseModel):
     client_id: str
     company_id: Optional[str] = None
-    form_type: str = Field(..., description="AOC-4, MGT-7, MGT-7A, ADT-1, DIR-12, INC-22, SH-7, CHG-1, CHG-4")
+    form_type: str = Field(..., description="AOC-4, MGT-7, MGT-7A, ADT-1, LLP-8, LLP-11, DIR-12, INC-22, SH-7, CHG-1, CHG-4")
     #: The CIN as the CA typed it, read only where no company of the client's is named or the one named holds no CIN of its own
     #: (POST-A-442: the firm-level form types one when the Company Master holds none). A named company's own CIN always wins.
     cin: Optional[str] = Field(None, max_length=40)
@@ -193,7 +193,7 @@ class UpdateFilingStatusRequest(BaseModel):
 # Annual filing forms. MGT-7A is the annual return of a One Person Company or a small company from FY 2020-21 (Rule 11(1) of the
 # Management and Administration Rules as substituted in 2021), so it closes the annual return's obligation as MGT-7 does and is
 # asked for its year like it (POST-A-734, `mca_filing_closes_obligation.mgt7a_year_problem`).
-_ANNUAL_FORMS = {"AOC-4", "MGT-7", "MGT-7A", "ADT-1"}
+_ANNUAL_FORMS = {"AOC-4", "MGT-7", "MGT-7A", "ADT-1", "LLP-8", "LLP-11"}
 # Event filing forms
 _EVENT_FORMS = {"DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"}
 
@@ -699,7 +699,7 @@ def create_filing(
 ):
     """
     Create an MCA filing record.
-    Annual: AOC-4 (§137), MGT-7 (§92), MGT-7A, ADT-1 (§139).
+    Annual: AOC-4 (§137), MGT-7 (§92), MGT-7A, ADT-1 (§139); an LLP's Form 8 and Form 11 (LLP Act §34, §35).
     Event: DIR-12 (§165), INC-22, SH-7, CHG-1, CHG-4.
     """
     try:

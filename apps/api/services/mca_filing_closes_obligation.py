@@ -75,7 +75,8 @@ COMPLIANCE_TYPE = "MCA"
 #: The annual form a filing is made on -> the obligation it discharges. ADT-1 is named in
 #: `compliance_obligation_service.RETURN_OBLIGATION_TYPES` although nothing generates one yet, so a filing of it answers
 #: "not on the calendar" until something does.
-OBLIGATION_FOR_FORM = {"AOC-4": "MCA_AOC4", "MGT-7": "MCA_MGT7", "MGT-7A": "MCA_MGT7", "ADT-1": "MCA_ADT1"}
+OBLIGATION_FOR_FORM = {"AOC-4": "MCA_AOC4", "MGT-7": "MCA_MGT7", "MGT-7A": "MCA_MGT7", "ADT-1": "MCA_ADT1",
+                       "LLP-8": "LLP_FORM_8", "LLP-11": "LLP_FORM_11"}
 
 #: Rule 11(1) of the Companies (Management and Administration) Rules 2014 as substituted in 2021: a One Person Company and a small
 #: company "shall file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A" (POST-A-734).

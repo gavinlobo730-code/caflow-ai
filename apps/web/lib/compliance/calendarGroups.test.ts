@@ -93,7 +93,7 @@ for (const [type, category] of [
   ["GSTR1", "GST"], ["GSTR3B", "GST"], ["GSTR9", "GST"], ["PMT06", "GST"], ["CMP08", "GST"], ["GSTR7", "GST"],
   ["ITR", "IncomeTax"], ["ADVANCE_TAX", "IncomeTax"], ["TAX_AUDIT", "IncomeTax"],
   ["TDS24Q", "TDS"], ["TDS26Q", "TDS"], ["TDS27Q", "TDS"], ["TCS_RETURN", "TDS"],
-  ["MCA_AOC4", "MCA"], ["MCA_MGT7", "MCA"],
+  ["MCA_AOC4", "MCA"], ["MCA_MGT7", "MCA"], ["LLP_FORM_11", "MCA"], ["LLP_FORM_8", "MCA"],
   ["ITR_E_VERIFICATION", "IncomeTax"], ["EPF_DEPOSIT", "Payroll"], ["ESI_DEPOSIT", "Payroll"], ["ESI_FORM_8B", "Payroll"], ["LABOUR_ANNUAL_RETURN", "Payroll"], ["TDS_SALARY_DEPOSIT", "Payroll"],
   ["PT_MH_DEPOSIT", "Payroll"], ["PT_MH_YEARLY_DEPOSIT", "Payroll"], ["PT_KA_RETURN", "Payroll"], ["PT_WB_RETURN", "Payroll"],
   // A §194-series deposit is owed by a TDS engagement, not a payroll one.
