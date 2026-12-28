@@ -9,6 +9,7 @@ import { useEngagementId } from "../_engagementId";
 import { useRefreshEngagement } from "../_engagementRefresh";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
+import { GratuityProvision } from "@/components/year-end/GratuityProvision";
 
 // ── Status cycle: pending → in_progress → complete ─────────────────────────
 const STATUS_CYCLE: Record<ChecklistItemStatus, ChecklistItemStatus> = {
@@ -218,6 +219,8 @@ export default function ChecklistPage() {
           />
         </div>
       </div>
+
+      <GratuityProvision engagementId={engagementId} />
 
       {/* Grouped items */}
       {Object.entries(grouped).map(([category, catItems]) => (

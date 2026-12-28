@@ -56,6 +56,7 @@ STAYS = {
     "164(2)": "said of FY 2025-26 or earlier only: s.334(1)(b) of the 2025 Act settles the question it leaves open", "25F(b)": "the Industrial Disputes Act 1947's", "16(ii)": "said of FY 2025-26 or earlier only: the 2025 Act gives no such deduction",
     "21(6)": "quoted from section 202(2)(a)(v) of the 2025 Act", "22(1)(b)": "quoted from the same", "22(1)(c)": "the 2025 Act's own, set beside it",
     "143": "Companies Act 2013 s.143", "3(4)(b)": "Finance Act 2026", "38(2)": "the printed return of AY 2026-27", "40(a)(ii)": "the 1961 half of a pair chosen by year",
+    "40A(7)(a)": "the 1961 half of a pair chosen by year (book_to_tax_bridge)",
     "112(1)(c)(iii)": "said of a transfer before 23 July 2024 only", "115JAA": "the credit of the 1961 Act, by its own name", "115JD": "the credit of the 1961 Act, by its own name",
     "115JEE(2)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(4)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
     "115JC(4)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(5)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
@@ -115,7 +116,7 @@ def test_every_place_is_one_the_stored_act_prints():
 ALSO_SPEAK = ("routers/income_tax.py", "services/filing_season_service.py", "services/income_tax_worksheet_service.py", "services/msme_43bh_service.py",
               "services/section_32_service.py", "services/section_80jjaa_service.py", "services/self_assessment_service.py")
 #: Sections of the 2025 Act that a module speaking by year already writes itself.
-ALREADY = {"35", "58", "61", "62", "63", "146", "149", "200", "201", "202", "206", "263", "536"}
+ALREADY = {"29", "35", "58", "61", "62", "63", "146", "149", "200", "201", "202", "206", "263", "536"}
 
 
 def _sentences():

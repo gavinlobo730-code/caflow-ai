@@ -72,7 +72,13 @@ SCREENS = {"form_26as_reconciliations": {"income_tax:read"}}      # the income-t
 #: A read the server makes on its OWN client, which no row policy judges, so no policy has to name the pair. The assistant's look-ups in a client's books
 #: (`services/ai_book_lookups.run`, POST-B-082) build a GSTR-3B from the books on the server's client, after asking the pair of the screen that shows it; the other
 #: two pairs reach the same function only because the document readers call something of the name `run`.
-ON_THE_SERVERS_CLIENT = {"bills_of_entry": {"ai:read", "compliance:write", "document:write"}}
+#: The gratuity a year end owes (`services/gratuity_provision_service`, POST-B-163) looks its own entry up on the server's client, for the hub, the risk register and
+#: the finalising of a year.
+ON_THE_SERVERS_CLIENT = {
+    "bills_of_entry": {"ai:read", "compliance:write", "document:write"},
+    "year_end_adjustments": {"accounting:read", "accounting:write", "ai:read", "client:read", "payroll:read", "report:read", "risk:read", "task:write", "team:write",
+                             "year_end:final_approve"},
+}
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
@@ -237,6 +243,13 @@ def test_the_assistants_look_ups_run_on_the_servers_client():
     body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_book_facts")
     run = next(n for n in ast.walk(body) if isinstance(n, ast.Call) and ast.unparse(n.func) == "book_lookups.run")
     assert ast.unparse(run.args[3]) == "db_provider.service_db_or_none()" and any(k.arg == "may" for k in run.keywords)
+
+
+def test_the_gratuity_service_looks_its_entry_up_on_the_servers_client():
+    import re
+    code = (API_ROOT / "services" / "gratuity_provision_service.py").read_text(encoding="utf-8")
+    named, on_the_server = re.findall(r'\.table\("year_end_adjustments"\)', code), re.findall(r'privileged_for\(db\)\.table\("year_end_adjustments"\)', code)
+    assert named and len(named) == len(on_the_server)
 
 
 # ── 3. a person's own ticks ─────────────────────────────────────────────────

@@ -39,6 +39,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.rate_window import SlidingWindowLimiter
 from domain.firm import lock_pin
@@ -340,6 +341,12 @@ def is_client_year_locked(db, firm_id: str, client_id: str,
             .eq("financial_year", financial_year)
             .limit(1).execute())
     return bool(resp.data)
+
+
+def clients_with_the_year_closed(db, firm_id: str, financial_year: str) -> set[str]:
+    """Every client of the firm whose own financial year is closed."""
+    return {str(r["client_id"]) for r in fetch_all(
+        lambda: db.table("client_year_locks").select("id, client_id").eq("firm_id", firm_id).eq("financial_year", financial_year), label="year_lock.closed_clients")}
 
 
 def set_client_lock(db, firm_id: str, client_id: str, financial_year: str,

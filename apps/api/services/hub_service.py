@@ -46,8 +46,9 @@ from core.authz import effective_client_ids
 from domain.banking import entry as bank_entry
 from domain.hub.tiles import describe, not_recorded_caveat, tiles_for_scope
 from core import db_provider
-from services import tds_position_service
+from services import gratuity_provision_service, tds_position_service
 from core.ist_clock import ist_today
+from domain.payroll import gratuity_provision
 from domain.practice.compliance_overdue import SETTLED, overdue_filter
 
 logger = logging.getLogger("caflow.hub")
@@ -64,12 +65,16 @@ _MAX_PARALLEL_TILE_FETCHES = 16
 
 #: The key under which `_signals` carries the TDS tax it cannot judge. It is not a tile; `hub` turns it into the TDS tile's caveat.
 _TDS_NOT_RECORDED = "tds_not_recorded"
+#: And the clients whose ended year is silent on gratuity (POST-B-163), which is the year-end tile's.
+_GRATUITY_SILENT = "gratuity_silent"
 
 
 def _caveat_for(tile_id: str, signals: dict) -> Optional[str]:
-    """The caveat a tile carries beside its figure, if its figure alone would mislead (only the TDS tile has one)."""
+    """The caveat a tile carries beside its figure, if its figure alone would mislead (the TDS tile and the year-end tile have one)."""
     if tile_id == "tds":
         return not_recorded_caveat(signals.get(_TDS_NOT_RECORDED))
+    if tile_id == "year_end":
+        return gratuity_provision.on_the_dashboard(gratuity_provision_service.last_ended_year(), signals.get(_GRATUITY_SILENT))
     return None
 
 
@@ -376,6 +381,9 @@ def _signals(firm_id: str, scope: Optional[list[str]],
             in_=("status", _outstanding("itr_filings", _ITR_DONE))),
         "fixed_assets": worklist_tiles["fixed_assets"],
         "year_end": worklist_tiles["year_end"],
+        # One row a client from the database (migration 979) and one a client that has answered: no employee is read here.
+        _GRATUITY_SILENT: lambda: len(gratuity_provision_service.clients_that_are_silent(
+            _db(), firm_id, gratuity_provision_service.last_ended_year(), only=scope, leave_out=_not_practice() or (), or_count_here=False)),
     }
     # ── The one tile with a figure at one scope and not the other ──────────
     #

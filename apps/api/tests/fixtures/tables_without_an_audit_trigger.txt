@@ -107,6 +107,7 @@ fx_revaluations
 godowns
 goods_receipt_lines
 goods_receipt_notes
+gratuity_provisions
 gst_credit_ledger_openings
 gst_exempt_turnover_exclusions
 gst_iff_furnished

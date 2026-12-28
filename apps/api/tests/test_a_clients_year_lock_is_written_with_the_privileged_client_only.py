@@ -258,6 +258,7 @@ def test_the_table_name_is_used_in_code_by_two_modules_and_only_the_year_lock_se
     assert bad == [], bad
     assert sorted({(r, f) for r, f, _k in uses}) == [
         ("services/period_lock_service.py", "_closure_from_tables"),
+        ("services/year_lock_service.py", "clients_with_the_year_closed"),
         ("services/year_lock_service.py", "is_client_year_locked"),
         ("services/year_lock_service.py", "set_client_lock"),
     ], uses

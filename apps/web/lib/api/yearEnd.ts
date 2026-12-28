@@ -21,6 +21,47 @@ export interface YearEndEngagement {
   updated_at: string;
 }
 
+/** Gratuity owed to the staff at a year end (migration 979). Figures are paise. */
+export type GratuityBasis = "actuary" | "formula" | "not_provided";
+export type GratuityState = "nobody" | "open" | "prepared" | "settled";
+export interface GratuityAnswerInput {
+  basis: GratuityBasis;
+  obligation_paise: number | null;
+  fund_paise: number;
+  valued_by: string | null;
+  valued_on: string | null;
+  reason: string | null;
+}
+export interface GratuityAnswer {
+  basis: GratuityBasis;
+  obligation_paise: number | null;
+  fund_paise: number;
+  ledger_paise: number | null;
+  entry_paise: number | null;
+  people: number | null;
+  payable_now_paise: number | null;
+  valued_by: string | null;
+  valued_on: string | null;
+  reason: string | null;
+}
+export interface GratuityPosition {
+  state: GratuityState;
+  said: string;
+  people: number;
+  answer: GratuityAnswer | null;
+  notes: { formula: string; tax: string; short_term: string; company?: string };
+  ledger_paise: number | null;
+  ledger_name: string | null;
+  ledger_gap?: string | null;
+}
+export interface GratuityWorking {
+  rows: { employee_id: string; name: string; years: number; wages_paise: number; earned_paise: number; payable_now_paise: number }[];
+  earned_paise: number;
+  payable_now_paise: number;
+  gaps: string[];
+  changed: string | null;
+}
+
 // Matches the status CHECK on `year_end_checklist_items` (migration 252) — the
 // table routers/year_end_checklist.py reads and the one production has — and
 // the router's _VALID_ITEM_STATUSES. NOT the older checklist table migrations
@@ -338,6 +379,20 @@ export const yearEndApi = {
         `/api/year-end/engagements/${engagementId}/reviews/submit-for-review`,
         { method: "POST" }
       ),
+  },
+
+  // POST-B-163: gratuity owed at the year end, and the entry it asks for.
+  gratuity: {
+    get: (engagementId: string) =>
+      request<{ success: boolean; data: GratuityPosition; error: string | null }>(`/api/year-end/${engagementId}/gratuity-provision`),
+    working: (engagementId: string) =>
+      request<{ success: boolean; data: GratuityWorking; error: string | null }>(`/api/year-end/${engagementId}/gratuity-provision/working`),
+    record: (engagementId: string, body: GratuityAnswerInput) =>
+      request<{ success: boolean; data: GratuityAnswer; error: string | null }>(
+        `/api/year-end/${engagementId}/gratuity-provision`, { method: "PUT", body: JSON.stringify(body) }),
+    open: (clientId: string) =>
+      request<{ success: boolean; data: { financial_year: string; state: GratuityState; said: string }; error: string | null }>(
+        `/api/year-end/gratuity-provision/open?${new URLSearchParams({ client_id: clientId })}`),
   },
 
   adjustments: {

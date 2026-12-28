@@ -1858,6 +1858,26 @@ async function openComputationLoanDate(env) {
   await page.locator("#computation-loan-sanctioned-on").waitFor();
 }
 
+/** Year-end > Checklist for a finished year whose gratuity is not answered (POST-B-163), the form open on an actuary's figure with the figure and the name typed. */
+export const openGratuityProvision = async (env, { put } = {}) => {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { year_end: ["read", "write", "approve"], payroll: ["read", "write"], accounting: ["read", "write"] } }) });
+  stub.route({ method: "GET", re: /api\/year-end\/engagements\/eng-1$/, reply: () => ok({ id: "eng-1", client_id: CLIENT_ID, financial_year: "2025-26", status: "draft", version: 1, created_at: "2026-04-05T00:00:00Z", updated_at: "2026-04-05T00:00:00Z" }) });
+  stub.route({ method: "GET", re: /api\/year-end\/eng-1\/checklist$/, reply: () => ok([{ id: "c1", category: "Payroll", item_label: "Payroll reconciled", status: "pending", notes: null, completed_by: null, completed_at: null }]) });
+  stub.route({ method: "GET", re: /api\/year-end\/eng-1\/gratuity-provision$/, reply: () => ok({
+    state: "open", said: "Gratuity is not provided for in FY 2025-26: 2 people were on the payroll on 31 Mar 2026. Work it out, type an actuary's figure, or say why none is provided.",
+    people: 2, answer: null, ledger_paise: 0, ledger_name: "Provision for Gratuity", ledger_gap: null,
+    notes: { formula: "This is what each person has earned so far. It is not an actuary's valuation.", tax: "The provision is not deducted.", short_term: "The whole figure is shown under long-term provisions." } }) });
+  stub.route({ method: "PUT", re: /api\/year-end\/eng-1\/gratuity-provision$/, ...(put ?? { reply: (_req, raw) => ok({ id: "gp-1", ...JSON.parse(raw) }) }) });
+  await page.goto(env.at("/year-end/eng-1/?tab=checklist"), { waitUntil: "networkidle" });
+  const panel = page.getByRole("region", { name: "Gratuity owed to the staff", exact: true });
+  await panel.getByRole("button", { name: "Answer it", exact: true }).click();
+  await panel.getByLabel("What this year's accounts carry", { exact: true }).selectOption("actuary");
+  await panel.getByLabel("Gratuity owed at the year end (₹)", { exact: true }).fill("5,00,000");
+  await panel.getByLabel("Valued by", { exact: true }).fill("A Rao, FIAI");
+  return panel;
+};
+
 const YEAR_END_DEBIT = "00000000-0000-4000-8000-0000000000a1";
 const YEAR_END_CREDIT = "00000000-0000-4000-8000-0000000000a2";
 
@@ -3591,6 +3611,11 @@ const EDITORS = [
     id: "computation-loan-sanctioned-on", title: "Tax > Computation: the date the housing loan was sanctioned (it decides section 80EE or 80EEA; blank claims nothing)", open: openComputationLoanDate,
     fields: [{ box: (p) => p.locator("#computation-loan-sanctioned-on"), label: "Loan sanctioned on", key: "housing_loan_sanctioned_on", full: "15/03/2019", iso: "2019-03-15", read: (b) => b.chapter_vi_a.housing_loan_sanctioned_on }],
     save: (p) => p.getByRole("button", { name: "Compute & Save Snapshot", exact: true }), write: /api\/income-tax\/compute$/,
+  },
+  {
+    id: "gratuity-valued-on", shortForm: "15/01/2026", title: "Year-end > Checklist > Gratuity owed to the staff: the day an actuary valued it", open: openGratuityProvision,
+    fields: [{ box: (p) => p.locator("#gratuity-valued-on"), label: "Date of the valuation", key: "valued_on", full: "31/03/2026", iso: "2026-03-31" }],
+    save: (p) => p.getByRole("button", { name: "Record it and prepare the entry", exact: true }), write: /api\/year-end\/eng-1\/gratuity-provision$/,
   },
   {
     id: "year-end-adjustment-date", title: "Year-end > Adjustments > New Adjustment: the date an adjusting entry is posted at (it posts to the audited books)", open: openYearEndAdjustment("2026-27"),

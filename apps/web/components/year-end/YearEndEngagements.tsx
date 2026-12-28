@@ -20,6 +20,7 @@ import { errorMessage } from "@/lib/api";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { GratuityNotice } from "@/components/year-end/GratuityNotice";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -173,6 +174,7 @@ export default function YearEndPage() {
           ? <p role="alert" className="text-xs text-state-problem">{opening.problem}</p>
           : <p role="status" className="text-xs text-ps-label">Opening the adjustment the ledger named…</p>
       )}
+      <GratuityNotice clientId={clientId} />
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Year-End Engagements</h2>

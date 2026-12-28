@@ -150,6 +150,7 @@ NOT_FOR_THE_API = {
     "gst_rate_list",   # migration 976
     "tds_challan_statement_payees",   # migration 977
     "tds_challan_statements",   # migration 977
+    "gratuity_provisions",   # migration 979
     "payroll_employer_nps",   # migration 978
     "client_equity_shares",
     # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.

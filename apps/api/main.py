@@ -121,7 +121,7 @@ from routers import income_tax_worksheets
 # Phase 6 — Year End
 from routers import year_end, year_end_checklist, year_end_adjustments
 from routers import year_end_statements, year_end_notes, year_end_reviews
-from routers import year_end_exports, year_end_mappings
+from routers import year_end_exports, year_end_gratuity, year_end_mappings
 # Phase 7 — Unified Intelligence Layer
 from routers.lifecycle import router as lifecycle_router
 from routers.relationships import router as relationships_router
@@ -569,6 +569,7 @@ app.include_router(banking.router, dependencies=_STAFF)
 app.include_router(timeline.router, dependencies=_STAFF)
 # Phase 6 — Year End routers (client-scoped reads guarded by G1)
 app.include_router(year_end.router, prefix="/api", dependencies=_STAFF)
+app.include_router(year_end_gratuity.router, prefix="/api", dependencies=_MFA_GUARD)
 app.include_router(year_end_checklist.router, prefix="/api", dependencies=_MFA_GUARD)
 app.include_router(year_end_adjustments.router, prefix="/api", dependencies=_MFA_GUARD)
 app.include_router(year_end_statements.router, prefix="/api", dependencies=_MFA_GUARD)

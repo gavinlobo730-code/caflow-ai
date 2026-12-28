@@ -105,6 +105,7 @@ function riskActionHref(r: RiskRow): string | null {
   // button. Decided BEFORE the substring tests below: its particulars hold the issuing authority and a reference ("MCA21",
   // "DIR-3") that would send it to a sub-tab it is not on.
   if (r.risk_type === "Notice Awaiting Review") return `/clients/${r.client_id}/compliance`;
+  if (r.risk_type === "Gratuity Not Provided") return `/clients/${r.client_id}/year-end`;
   const text = [r.risk_type, ...Object.values(r.particulars ?? {})].join(" ");
   if (/GSTR/i.test(text)) return `/clients/${r.client_id}/compliance/gst`;
   if (/TDS|24Q|26Q/i.test(text)) return `/clients/${r.client_id}/compliance/tds`;

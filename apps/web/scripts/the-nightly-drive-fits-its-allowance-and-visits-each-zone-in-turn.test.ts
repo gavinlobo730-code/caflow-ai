@@ -416,8 +416,8 @@ test("choosing a zone or a part never removes a scenario from the drive: across 
 
 test("a scenario's part is a stable function of its id, so adding or removing a scenario moves no other", () => {
   // FNV-1a over the id, modulo the count, pinned on ids so a change of the hash is a change of every part, on purpose.
-  assert.equal(SHARDS, 6, "the count of parts changed: the pins below are for six (they were [3, 2, 3, 0, 1] for four, until 18-12-2026)");
-  assert.deepEqual(["shipping-bill", "vendor-no-pe-declaration", "bank-account-opening-date", "a", "scenario-1"].map(shardOf), [1, 4, 3, 4, 1]);
+  assert.equal(SHARDS, 8, "the count of parts changed: the pins below are for eight (they were [1, 4, 3, 4, 1] for six, until 29-12-2026)");
+  assert.deepEqual(["shipping-bill", "vendor-no-pe-declaration", "bank-account-opening-date", "a", "scenario-1"].map(shardOf), [3, 2, 7, 4, 5]);
   const ids = Array.from({ length: 200 }, (_, i) => `scenario-${i}`);
   const counts = Array(SHARDS).fill(0);
   for (const id of ids) counts[shardOf(id)] += 1;

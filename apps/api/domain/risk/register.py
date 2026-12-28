@@ -603,6 +603,17 @@ def maturing_deposits(
     return sorted(rows, key=lambda r: r.on_date or "")
 
 
+def gratuity_not_provided(silent: Iterable[tuple[str, str, str]], client_map: dict[str, str]) -> list[RiskRow]:
+    """A client with staff whose ended year neither provides for gratuity nor says why (POST-B-163). `silent`: (client id, financial year, where it stands).
+
+    HIGH, by the owner's decision of 30-11-2026: it stays until the entry is posted or the answer recorded, and the year is not finalised over it."""
+    return [RiskRow(
+        client_id=client_id, client_name=_name(client_map, client_id), risk_type="Gratuity Not Provided", description=said, severity="high",
+        action="Open the year end for that year. Its checklist works the figure out from payroll, takes an actuary's, or records why none is provided, and prepares the entry.",
+        particulars={"Financial Year": financial_year},
+    ) for client_id, financial_year, said in silent]
+
+
 # ── The register ───────────────────────────────────────────────────────────
 
 def build(
@@ -617,6 +628,7 @@ def build(
     loans: Iterable[dict],
     deposits: Iterable[dict],
     notices: Iterable[dict] = (),
+    silent_on_gratuity: Iterable[tuple[str, str, str]] = (),
     as_at: Optional[date] = None,
 ) -> RiskRegister:
     """Assemble the register from rows somebody else read."""
@@ -647,6 +659,7 @@ def build(
     reg.rows.extend(missing_pans(clients))
     notice_rows = notices_awaiting_review(notices, client_map, as_at=as_at)
     reg.rows.extend(notice_rows)
+    reg.rows.extend(gratuity_not_provided(silent_on_gratuity, client_map))
 
     reg.notes.append(OVERDUE_LADDER_NOTE)
     if notice_rows:

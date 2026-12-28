@@ -44,6 +44,7 @@ from core.ist_clock import ist_today
 from domain.practice.compliance_overdue import as_calendar_entry
 from domain.risk import register as rule
 from domain.compliance import dates_in_force
+from services import gratuity_provision_service
 
 _logger = logging.getLogger("caflow.risk.register")
 
@@ -177,6 +178,12 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
         label="risk_register.government_notices",
     )
 
+    # Clients with staff whose last ended year is silent on gratuity (POST-B-163), the practice's own left out like the rest of it.
+    year = gratuity_provision_service.last_ended_year()
+    here = {str(c["id"]) for c in clients}
+    silent = [(client_id, year, placed.said) for client_id, placed in gratuity_provision_service.clients_that_are_silent(db, firm_id, year, leave_out=practice)
+              if client_id in here]
+
     left_out = 0
     if practice:
         def _not_the_practice(rows: list[dict]) -> list[dict]:
@@ -201,6 +208,7 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
         loans=loans,
         deposits=deposits,
         notices=notices,
+        silent_on_gratuity=silent,
         as_at=as_at,
     )
     if left_out:

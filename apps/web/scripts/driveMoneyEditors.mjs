@@ -37,7 +37,7 @@
  *                  a new one each INDIAN day, with the part below) or the id of one zone (`Asia/Kolkata`). A scenario with no context in the
  *                  chosen zone runs all of its own.
  * --shard <which>  which part of the date group to drive: `all` (the default for a zone that is not `rotate`), `rotate` (the default for
- *                  `--zone rotate`: one part, a new one every third Indian day) or a number from 0 to SHARDS - 1 (six parts since 18-12-2026).
+ *                  `--zone rotate`: one part, a new one every third Indian day) or a number from 0 to SHARDS - 1 (eight parts since 29-12-2026).
  *                  The part cuts the date group only. What the nightly asks for is `--zone rotate`: a zone and a part a night, so a night fits
  *                  its allowance and over 3 x SHARDS nights every zone sees every date scenario once (`drive/kit.mjs` holds the rule,
  *                  `the-nightly-drive-...test.ts` the proof).
