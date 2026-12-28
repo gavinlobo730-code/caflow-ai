@@ -61,9 +61,9 @@ from typing import Any, Optional
 
 from domain.income_tax.current_year_set_off import HEAD_WORDS
 from domain.income_tax.itr_json import (
-    FIELD_MAPPINGS, INCOME_HEAD_KEYS, build_itr_payload,
+    INCOME_HEAD_KEYS, build_itr_payload, mapping_for,
     itr_field_placements)
-from domain.income_tax.itr_schema import SchemaUnavailable, resolve
+from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR, SchemaUnavailable, resolve
 from domain.money_sentence import rupee_whole_text
 
 #: A filing with no pinned snapshot has no computation to key. Refused rather
@@ -240,12 +240,12 @@ _NO_LOSS_TO_CARRY = {
 }
 
 
-def _takes_a_minus_figure(form: str, path: Optional[str]) -> bool:
+def _takes_a_minus_figure(form: str, path: Optional[str], assessment_year: str) -> bool:
     """Whether the Department's schema lets this box hold a figure below nil: an integer field with no minimum, or one below nil."""
     if not path:
         return False
     try:
-        leaf = resolve(form, path)
+        leaf = resolve(form, path, assessment_year)
     except SchemaUnavailable:
         return False
     if not leaf or leaf.get("type") != "integer":
@@ -254,19 +254,21 @@ def _takes_a_minus_figure(form: str, path: Optional[str]) -> bool:
     return not isinstance(floor, (int, float)) or floor < 0
 
 
-def losses_of_the_year_in_their_own_box(form: str, computation: Optional[dict]) -> tuple[dict[str, int], list[str]]:
+def losses_of_the_year_in_their_own_box(form: str, computation: Optional[dict],
+                                        assessment_year: str = LATEST_ASSESSMENT_YEAR) -> tuple[dict[str, int], list[str]]:
     """A loss of the year on a form with no line for one: the minus figure for the head's own box, and what the sheet says of it.
 
     ITR-2, 3, 5 and 6 take a loss of the year off BELOW the heads (Part B-TI's `CurrentYearLoss`), and their head boxes are nil
     where the head is a loss: `IncomeFromHP` carries "minimum": 0. ITR-1 and ITR-4 have no such line, and their House Property
-    field (`TotalIncomeChargeableUnHP`) carries no minimum: the loss is keyed there as a minus figure, which is the commonest
+    field takes one (`TotalIncomeChargeableUnHP` carries no minimum, and the two years before it `TotalIncomeOfHP` carries minus
+    2,00,000, the most of it section 71(3A) sets off): the loss is keyed there as a minus figure, which is the commonest
     loss there is (the interest on a home loan for a house the client lives in). Until 25-12-2026 the sheet showed that box as
     nil with the loss on a line the form does not have, so a CA keying it left the loss out. Which box takes a minus figure is
     ASKED OF THE SCHEMA, never listed by form.
 
     Nothing is derived: the figure is the engine's own set-off, read off the computation's `current_year` lines.
     """
-    mapping = FIELD_MAPPINGS.get(form)
+    mapping = mapping_for(form, assessment_year)
     if not mapping or "current_year_set_off" in mapping.paths:
         return {}, []
     by_words = {HEAD_WORDS[k]: (k, payload_key) for k, payload_key in _LOSS_HEAD_KEYS.items()}
@@ -279,7 +281,7 @@ def losses_of_the_year_in_their_own_box(form: str, computation: Optional[dict]) 
         _, payload_key = by_words[words]
         set_off = sum(int(a.get("amount_paise") or 0) for a in line.get("against") or [])
         left = int(line.get("left_paise") or 0)
-        if set_off > 0 and _takes_a_minus_figure(form, mapping.paths.get(payload_key)):
+        if set_off > 0 and _takes_a_minus_figure(form, mapping.paths.get(payload_key), assessment_year):
             own_box[payload_key] = -set_off
             said.append(
                 f"The {words} loss of {rupee_whole_text(set_off)} set off this year is on this sheet as a minus figure in the head's "
@@ -328,7 +330,7 @@ def keying_sheet(
             + ". The figures are on the computation and have to be keyed by "
               "hand.")
     heads = income_heads_from_computation(computation)
-    own_box, said_of_losses = losses_of_the_year_in_their_own_box(form, computation)
+    own_box, said_of_losses = losses_of_the_year_in_their_own_box(form, computation, assessment_year)
     heads.update({k: v for k, v in own_box.items() if k in heads})
     gaps.extend(said_of_losses)
     missing_heads = [k for k in INCOME_HEAD_KEYS if k not in heads]

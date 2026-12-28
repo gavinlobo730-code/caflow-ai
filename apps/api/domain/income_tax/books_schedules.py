@@ -27,7 +27,8 @@ WHAT IS NOT KNOWN, AND SAYS SO
     * WHERE EACH LINE GOES IS READ FROM THE PRINTED FORMS, AND FOR ONE ASSESSMENT YEAR (POST-A-657). The Department publishes no
       instructions for these forms for AY 2026-27 (its downloads page was searched on 19-12-2026), so what settles a placement is the
       form as notified (G.S.R. 228(E), 229(E) and 230(E) of 30-03-2026), the Department's e-Filing validation rules and its schemas,
-      all stored under docs/compliance/sources/income-tax/. `MAPPING_READ_FOR` names the years read; for any other year the answer
+      all stored under docs/compliance/sources/income-tax/. `MAPPING_READ_FOR` names the years read; the two years before it rest on
+      their own schemas and validation rules compared with that year's (`ROWS_COMPARED_FOR`), and for any other year the answer
       says the table is not confirmed. What the forms settled, each held to the stored text by a test:
         - a debit balance in reserves is ITR-3 and ITR-5's own row 4c on the application side, "Profit and loss account/ Accumulated
           balance", and not a negative reserve, which their schemas refuse;
@@ -81,6 +82,13 @@ from domain.money_sentence import rupee_text
 #: The assessment years whose printed forms the line-to-box table was read against. See the module docstring. A year is added here only
 #: by reading that year's notified forms, because a row moves between years.
 MAPPING_READ_FOR = ("2026-27",)
+
+#: The two years before it, whose printed forms were NOT read and whose rows are nevertheless settled, by the Department's own two
+#: documents for each year, compared on 28-12-2026 (POST-A-609). ITS SCHEMA has every box this module and `books_profit_loss` use under
+#: the same name, but for the row for futures and options (new in AY 2026-27, `itr_heads.Head.since`), and has the same rows in
+#: Schedules DPM, DOA and DEP. ITS VALIDATION RULES give those rows the same numbers (stored under docs/compliance/sources/income-tax/).
+#: `tests/test_the_returns_of_two_earlier_years_have_their_own_boxes.py` holds the first; a year with neither document stays unconfirmed.
+ROWS_COMPARED_FOR = ("2025-26", "2024-25")
 
 FORMS = rows.FORMS
 
@@ -453,9 +461,9 @@ def _amount(lines: dict[str, int], names: tuple[str, ...]) -> int:
 
 
 @lru_cache(maxsize=None)
-def _form_minimum(form: str, path: str) -> Optional[int]:
+def _form_minimum(form: str, path: str, assessment_year: str = itr_schema.LATEST_ASSESSMENT_YEAR) -> Optional[int]:
     """The least whole-rupee figure the Department's schema accepts in a box (its `minimum`), or None where it states none."""
-    minimum = (itr_schema.resolve(form, root_path(form, path)) or {}).get("minimum")
+    minimum = (itr_schema.resolve(form, root_path(form, path), itr_schema.held_or_latest(assessment_year)) or {}).get("minimum")
     return minimum if isinstance(minimum, int) and not isinstance(minimum, bool) else None
 
 
@@ -472,20 +480,21 @@ def _below_minimum(label: str, amount: int, minimum: int) -> str:
             f"and is not a figure to key as it stands: where a balance of this kind belongs on the form is the CA's decision.")
 
 
-def _box(form: str, path: str, label: str, amount: Optional[int]) -> dict:
+def _box(form: str, path: str, label: str, amount: Optional[int], assessment_year: str = itr_schema.LATEST_ASSESSMENT_YEAR) -> dict:
     out = {"label": label, "json_path": root_path(form, path), "amount_paise": amount,
            "amount_rupees": None if amount is None else _to_rupees(amount)}
     # A box the schema bounds from below does not take a figure under the bound, and a figure the engine nets by Schedule III line can
     # come out under it (an overdrawn account in cash and bank, customers' advances inside receivables). Said on the box, because the
     # tie-out cannot: the books tie, and the form would still refuse the figure.
-    minimum = _form_minimum(form, path)
+    # Which year's schema matters for one box alone of the years held: ITR-6's any other income takes a minus figure before AY 2026-27.
+    minimum = _form_minimum(form, path, assessment_year)
     if amount is not None and minimum is not None and out["amount_rupees"] < minimum:
         out["below_form_minimum"] = {"minimum_rupees": minimum, "sentence": _below_minimum(label, amount, minimum)}
     return out
 
 
 def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[dict],
-              labels: Mapping[str, str] = LINE_LABELS) -> tuple[dict, list[str]]:
+              labels: Mapping[str, str] = LINE_LABELS, assessment_year: str = itr_schema.LATEST_ASSESSMENT_YEAR) -> tuple[dict, list[str]]:
     gaps: list[str] = []
     amount = _amount(lines, slot.lines) * (-1 if slot.reverse else 1)
     parts_out: list[dict] = []
@@ -493,15 +502,15 @@ def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[d
     for part in slot.parts:
         if part.register:
             figure = (register or {}).get(part.register)
-            parts_out.append({**_box(form, part.path, part.label, figure),
+            parts_out.append({**_box(form, part.path, part.label, figure, assessment_year),
                               "state": "placed" if figure is not None else "not_recorded", "source": "fixed-asset register"})
             continue
         part_amount = _amount(lines, part.lines)
-        parts_out.append({**_box(form, part.path, part.label, part_amount), "state": "placed", "source": "ledger"})
+        parts_out.append({**_box(form, part.path, part.label, part_amount, assessment_year), "state": "placed", "source": "ledger"})
         placed += part_amount
     out = {
         "key": slot.key, "label": slot.label,
-        **_box(form, slot.path, slot.label, amount),
+        **_box(form, slot.path, slot.label, amount, assessment_year),
         # A single box to key, or the total of a group whose parts the CA keys under `parts_under`.
         "role": "group_total" if slot.group else "box",
         "parts_under": root_path(form, slot.group) if slot.group else None,
@@ -594,14 +603,14 @@ def profit_loss_lines(statements: dict) -> dict[str, int]:
             "deferred_tax": int(pl.get("deferred_tax_paise") or 0)}
 
 
-def profit_loss(form: str, statements: dict) -> dict:
+def profit_loss(form: str, statements: dict, assessment_year: str = itr_schema.LATEST_ASSESSMENT_YEAR) -> dict:
     """Part A-P&L for one form from the year-end statements, line by line. `books_profit_loss` takes it further, by the head each account has been given."""
     plan = plan_for(form)
     pl = statements["profit_loss"]
     lines = profit_loss_lines(statements)
     slots, gaps = [], []
     for s in plan["pl_slots"]:
-        out, g = _slot_out(form, s, lines, None)
+        out, g = _slot_out(form, s, lines, None, assessment_year=assessment_year)
         slots.append(out)
         gaps += g
     unplaced = []
@@ -1021,14 +1030,25 @@ def _depreciation_checks(form: str, dep: Optional[dict]) -> list[dict]:
                          if _dep_summary_path(rows.row_by_key(form, r["row_key"])) is None))]
 
 
+def _basis(assessment_year: str) -> str:
+    """What each placement of this year's return rests on, in words."""
+    read = ", ".join(map(return_year, MAPPING_READ_FOR))
+    if assessment_year in MAPPING_READ_FOR:
+        return (f"Each figure is placed by the printed forms for {read}; the Department has published no separate "
+                f"instructions for them. A figure the form does not settle is listed and placed in no box.")
+    if assessment_year in ROWS_COMPARED_FOR:
+        return (f"The printed forms for {return_year(assessment_year)} were not read. The Department's own file layout for that year has "
+                f"these boxes under the same names, and its validation rules number the rows the same way, as for {read}, "
+                f"whose printed forms were read. A figure the form does not settle is listed and placed in no box.")
+    return (f"Where each figure goes was read from the forms for {read}, not from this year's. "
+            f"Check each placement against the form before keying a return from it.")
+
+
 def assembled(*, form: str, assessment_year: str, financial_year: str, statements: dict, framework: str,
               balance_sheet: dict, profit_loss: dict, depreciation: Optional[dict], checks: list[dict], gaps: list[str]) -> dict:
     """The answer, whichever form of statements it was laid out from: the mapping's own basis, what is left to split, and the tie-out."""
-    confirmed = assessment_year in MAPPING_READ_FOR
-    basis = (f"Each figure is placed by the printed forms for {return_year(assessment_year)}; the Department has published no separate "
-             f"instructions for them. A figure the form does not settle is listed and placed in no box." if confirmed else
-             f"Where each figure goes was read from the forms for {', '.join(map(return_year, MAPPING_READ_FOR))}, not from this year's. "
-             f"Check each placement against the form before keying a return from it.")
+    confirmed = assessment_year in MAPPING_READ_FOR + ROWS_COMPARED_FOR
+    basis = _basis(assessment_year)
     gaps = list(gaps)
     if not confirmed:
         gaps.append(basis)
@@ -1082,7 +1102,7 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
         raise ValueError(f"{form} is not one of {', '.join(FORMS)}; Part A schedules are assembled for those.")
     usable, register_gaps, register_checks = register_figures(form, register, statements)
     bs = balance_sheet(form, statements, usable)
-    pl = by_head or profit_loss(form, statements)
+    pl = by_head or profit_loss(form, statements, assessment_year)
     dep = depreciation(form, section_32) if section_32 is not None else None
 
     st_bs = statements["balance_sheet"]

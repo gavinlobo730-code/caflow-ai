@@ -1,7 +1,7 @@
-# ITR JSON schemas — AY 2026-27
+# ITR JSON schemas — AY 2026-27, AY 2025-26 and AY 2024-25
 
 The Income Tax Department's own JSON schemas, downloaded from the e-filing
-portal (Downloads → Income Tax Returns → AY 2026-27 → per form → "Schema").
+portal (Downloads → Income Tax Returns → the assessment year → per form → "Schema").
 
 They are committed rather than fetched because `domain/income_tax/itr_json.py`
 maps this product's payload keys onto their field names, and that mapping has to
@@ -21,6 +21,37 @@ at build time would let the field names shift under the mapping silently.
 | `ITR7_2026_Main_V0.1.json` | Ver1.0 | 2026-27 | Trusts and institutions. File version V0.1 — a DRAFT |
 
 All seven forms are here.
+
+## The two years before it (added 28-12-2026, POST-A-609)
+
+A belated, revised or updated return is filed on the form of its own year. These
+fourteen were fetched from the same page with the year changed, and are kept as
+served; their SHA-256 are in
+`docs/compliance/sources/income-tax/SHA256SUMS-2026-12-28.txt`.
+
+| AY 2025-26 | AY 2024-25 |
+|---|---|
+| `ITR1_2025_Main_V1.3.json` | `ITR1_2024_Main_V1.4.json` |
+| `ITR2_2025_Main_V1.3.json` | `ITR2_2024_Main_V1.5.json` |
+| `ITR3_2025_Main_V1.4.json` | `ITR3_2024_Main_V1.4.json` |
+| `ITR4_2025_Main_V1.4.json` | `ITR4_2024_Main_V1.4.json` |
+| `ITR5_2025_Main_V1.3.json` | `ITR5_2024_Main_V1.3.json` |
+| `ITR6_2025_Main_V1.4.json` | `ITR6_2024_Main_V1.3.json` |
+| `ITR7_2025_Main_V1.2.json` | `ITR7_2024_Main_V1.4.json` |
+
+What differs from AY 2026-27 among the boxes this product fills, all held by
+`tests/test_the_returns_of_two_earlier_years_have_their_own_boxes.py`:
+
+- the house property box of ITR-1 and ITR-4 is `TotalIncomeOfHP`, not
+  `TotalIncomeChargeableUnHP`, and goes no lower than minus 2,00,000;
+- the trading account has no row for futures and options (12c and 12d);
+- ITR-6's any other income takes a minus figure;
+- ITR-1 and ITR-4 of AY 2024-25 take no capital gain at all: the block for a gain
+  under section 112A begins with AY 2025-26.
+
+ITR-3, ITR-5 and ITR-6 of AY 2025-26 also have a box of their own for other income
+that is not turnover (`OtherIncomeNotTurnover`; ITR-3 spells it
+`Otherincomenotturnover`). Nothing read says what it takes, so nothing is put in it.
 
 ## Two things the schemas settle
 

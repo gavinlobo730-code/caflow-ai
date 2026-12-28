@@ -379,14 +379,18 @@ def test_no_act_between_the_two_years_and_fy_2025_26_moved_a_deduction_limit_the
 
 # ── The return's field paths are one assessment year's ──────────────────────────────────────────────────────────────────────
 
-def test_the_field_paths_of_ay_2026_27_are_not_offered_for_an_earlier_years_return():
+def test_an_earlier_years_return_is_placed_on_that_years_own_form_or_on_none():
     from domain.income_tax.itr_json import build_itr_payload, itr_field_placements
     held = build_itr_payload(form="ITR-2", assessment_year="2026-27", total_tax_paise=1_000_00)
-    earlier = build_itr_payload(form="ITR-2", assessment_year="2025-26", total_tax_paise=1_000_00)
+    # POST-A-609: the two years before it are held now, each on its own schema; the year before those is held on none.
+    for year in ("2025-26", "2024-25"):
+        own = build_itr_payload(form="ITR-2", assessment_year=year, total_tax_paise=1_000_00)
+        assert own.schema_is_verified and any(p["json_path"] for p in itr_field_placements(own)), year
+    earlier = build_itr_payload(form="ITR-2", assessment_year="2023-24", total_tax_paise=1_000_00)
     assert held.schema_is_verified and any(p["json_path"] for p in itr_field_placements(held))
     assert not earlier.schema_is_verified and not earlier.can_emit_file
     assert not any(p["json_path"] for p in itr_field_placements(earlier))
-    assert any("AY 2025-26" in n for n in earlier.notes)
+    assert any("2023-24" in n for n in earlier.notes)
 
 
 # ── What a screen is offered ─────────────────────────────────────────────────────────────────────────────────────────────────

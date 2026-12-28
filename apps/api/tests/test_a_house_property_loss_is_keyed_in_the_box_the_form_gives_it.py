@@ -134,7 +134,7 @@ def test_a_client_with_no_loss_sees_nothing_new():
 
 def test_a_box_that_takes_no_minus_figure_is_never_given_one(monkeypatch):
     """The rule is the schema's: were the House Property field to gain a floor of nil, the loss is named and not placed."""
-    monkeypatch.setattr(ks, "resolve", lambda form, path: {"type": "integer", "minimum": 0})
+    monkeypatch.setattr(ks, "resolve", lambda form, path, year: {"type": "integer", "minimum": 0})
     sheet, by_key = _sheet("ITR-1", gross_salary_paise=15 * L, house_property_income_paise=-2 * L)
     assert by_key["house_property"]["amount_rupees"] == 0
     assert any("has no place on ITR-1" in g for g in sheet["gaps"])

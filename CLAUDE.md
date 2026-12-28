@@ -516,7 +516,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SALE THROUGH AN E-COMMERCE OPERATOR SAYS WHO PAYS ITS TAX
 - A REFUND OF UNUSED CREDIT IS WORKED FROM THE BOOKS AND THE SAVED RETURNS
 
-### `docs/design-record/tax-income-tax.md` (32 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (33 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -549,6 +549,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 - A FILED RETURN SAYS WHETHER IT IS VERIFIED AND COUNTS THE DAYS LEFT, AND A TICK DOES NOT END THE COUNT
+- A RETURN OF AN EARLIER YEAR IS PLACED ON THAT YEAR'S OWN FORM
 - TOTAL INCOME, AND THE ONE SUM LEFT TO PAY OR REFUND, ARE TO THE NEAREST TEN RUPEES, AND NOTHING BETWEEN THEM IS
 
 ### `docs/design-record/tax-tds.md` (42 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
