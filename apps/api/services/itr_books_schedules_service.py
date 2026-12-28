@@ -124,7 +124,13 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
     framework = ind_as_service.for_return(firm_id, client_id, financial_year) if form == books_schedules_ind_as.FORM else None
     if framework and framework["applies"]:
         placed = ind_as_service.placed_year(db, firm_id=firm_id, client_id=client_id, fy_start=fy_start.isoformat(), fy_end=fy_end.isoformat())
-        return books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register)
+        if db is None:
+            return books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register)
+        accounts = books_schedules_ind_as.shared_accounts(placed, return_heads_service.accounts_of(db, firm_id, statements))
+        stock = return_heads_service.stock_of(db, firm_id, client_id, statements, fy_start, fy_end)
+        ind_as_head = books_schedules_ind_as.profit_loss_by_head(placed, accounts, stock, year["assessment_year"] or LATEST_ASSESSMENT_YEAR)
+        sheet = books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register, by_head=ind_as_head)
+        return {**sheet, "return_heads": return_heads_service.listed(accounts, form)}
     if db is None:
         return books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework)
     accounts = return_heads_service.accounts_of(db, firm_id, statements)
