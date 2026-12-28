@@ -3,8 +3,7 @@
 The owner decided on 29-11-2026: one appraisal per member per financial year, beside the year's performance figures, with a rating
 from 1 to 5 the Partner chooses, the Partner's notes, and the increment decided with the date it takes effect. No formula proposes
 an increment or a rating, so this module only says what cannot be saved. The increment is a monthly amount in paise from a date;
-carrying it into the practice's own payroll is not built, because how arrears of a back-dated increment are treated for PF wages
-and for section 192 is a statutory reading not yet taken from the primary text.
+`domain/payroll/increment` carries it into the firm's own payroll once somebody who runs that payroll says so.
 """
 from __future__ import annotations
 

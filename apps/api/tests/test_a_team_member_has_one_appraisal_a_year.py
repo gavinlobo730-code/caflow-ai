@@ -54,7 +54,7 @@ def test_a_partner_records_and_replaces_and_reads_the_year(clean):
     rows = p.get("/api/team/appraisals", params={"financial_year": "2026-27"}).json()["data"]
     by = {a["member_id"]: a for a in rows["appraisals"]}
     assert set(by) == {"u-asha", "u-ravi"} and by["u-asha"]["rating"] == 5 and by["u-asha"]["increment_monthly_paise"] is None
-    assert "does not yet change the practice's own payroll" in rows["payroll_note"]
+    assert "changes no salary by itself" in rows["payroll_note"]
 
 
 def test_a_refusal_comes_back_in_words(clean):

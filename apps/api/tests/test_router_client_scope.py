@@ -76,6 +76,9 @@ AUDITED: dict[str, tuple[str, ...]] = {
     ),
     # An employee's own papers (POST-A-736): the service finds the employee under the firm and asks the client before it reads or writes.
     "/api/payroll/employee-papers": ("can_access_client",),
+    # A member's increment goes into the firm's OWN payroll, which is no client of the caller's list: `_the_practice` finds the firm's internal client and asks
+    # for a Partner (guardrail G4) before anything is read (POST-A-589).
+    "/api/payroll/increments": ("_the_practice",),
     "/api/payroll": (
         "assert_client_access", "filter_by_client", "_assert_run_scope",
         "_assert_employee_scope", "_assert_slip_scope",
@@ -1878,7 +1881,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/workflows": 20, "/api/knowledge": 7,
               "/api/clients/{client_id}/instructions": 4,
               "/api/clients/{client_id}/knowledge": 1,
-              "/api/lifecycle": 19, "/api/payroll": 16, "/api/payroll/employee-papers": 4,
+              "/api/lifecycle": 19, "/api/payroll": 16, "/api/payroll/increments": 2, "/api/payroll/employee-papers": 4,
               "/api/recurring-invoices": 11,
               "/api/recurring-journals": 9,
               "/api/memory": 13,

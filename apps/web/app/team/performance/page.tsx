@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type TeamAppraisal, type TeamPerformance, type TeamPerformanceMember } from "@/lib/api";
 import { AppraisalDialog, appraisalSummary } from "@/components/team/Appraisals";
+import { IncrementToPayrollDialog } from "@/components/team/IncrementToPayroll";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
@@ -71,6 +73,9 @@ export default function TeamPerformancePage() {
   const [appraisals, setAppraisals] = useState<Record<string, TeamAppraisal>>({});
   const [payrollNote, setPayrollNote] = useState("");
   const [appraising, setAppraising] = useState<TeamPerformanceMember | null>(null);
+  const [carrying, setCarrying] = useState<TeamPerformanceMember | null>(null);
+  const { can } = usePermissions();
+  const waitsForPayroll = (a: TeamAppraisal | undefined) => Boolean(a?.increment_monthly_paise && a.increment_effective_from && !a.in_payroll) && can("payroll", "write");
   const [appraisalError, setAppraisalError] = useState("");
   useEffect(() => {
     let live = true;
@@ -159,6 +164,9 @@ export default function TeamPerformancePage() {
                     <button type="button" onClick={() => setAppraising(m)} className="mt-1 text-3xs text-link hover:underline">
                       {appraisals[m.user_id] ? "Change" : "Appraise"}
                     </button>
+                    {waitsForPayroll(appraisals[m.user_id]) && (
+                      <button type="button" onClick={() => setCarrying(m)} className="ml-3 mt-1 text-3xs text-link hover:underline">Carry into payroll</button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -171,6 +179,14 @@ export default function TeamPerformancePage() {
           financialYear={fy} existing={appraisals[appraising.user_id]} payrollNote={payrollNote}
           onClose={() => setAppraising(null)}
           onSaved={(a) => { setAppraisals((all) => ({ ...all, [a.member_id]: a })); setAppraising(null); }} />
+      )}
+      {carrying && (
+        <IncrementToPayrollDialog memberName={carrying.name || carrying.email || "this member"} memberId={carrying.user_id} financialYear={fy}
+          onClose={() => setCarrying(null)}
+          onCarried={() => {
+            const id = carrying.user_id;
+            setAppraisals((all) => (all[id] ? { ...all, [id]: { ...all[id], in_payroll: true } } : all)); setCarrying(null);
+          }} />
       )}
       {data?.sent_back_note && <p className="text-xs text-ps-label">{data.sent_back_note}</p>}
       {data && (data.not_counted ?? []).length > 0 && (
