@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 // ── Types ──────────────────────────────────────────────────────────────────
-type TemplateType = "invoice" | "engagement" | "document_request" | "reminder";
+type TemplateType = "invoice" | "engagement" | "document_request";
 
 interface EmailTemplate {
   id?: string;
@@ -25,10 +25,9 @@ interface EmailTemplate {
 // against the email service and its callers (SALES-13). These descriptions say
 // what each wording is FOR; the panel below says whether it is used.
 const TEMPLATE_TABS: { type: TemplateType; label: string; desc: string }[] = [
-  { type: "invoice", label: "Invoice", desc: "For the practice's own fee invoice to a client." },
+  { type: "invoice", label: "Invoice", desc: "Sent when you email the practice's own fee invoice to a client." },
   { type: "engagement", label: "Engagement", desc: "Sent when an engagement letter is ready for client review." },
   { type: "document_request", label: "Document Request", desc: "Sent to the client's portal contact when you create a document request." },
-  { type: "reminder", label: "Reminder", desc: "For a compliance deadline reminder to a client." },
 ];
 
 /** Whether a kind's mail exists, and why not — served, never spelled here. */
@@ -50,6 +49,7 @@ const MERGE_FIELDS = [
 // WHERE EACH APPLIED KIND'S WORDING IS USED. Said per kind: the one sentence for all of them said
 // "every engagement letter" under a kind that is not one.
 const APPLIED_SENTENCE: Partial<Record<TemplateType, string>> = {
+  invoice: "This wording is used when you email a fee invoice from My practice. A client's invoice to its own customer goes in the client's name and never carries it. If it uses {{due_date}}, an invoice with no due date goes out in our standard wording.",
   engagement: "This wording is used on every engagement letter you send.",
   document_request: "This wording is used in the email to your client's portal contact when you create a document request. If it uses {{due_date}}, a request with no needed-by date goes out in the built-in wording.",
 };
@@ -57,23 +57,20 @@ const APPLIED_SENTENCE: Partial<Record<TemplateType, string>> = {
 // WHAT THE MAIL ADDS UNDER THE FIRM'S WORDING. The wording replaces the subject and the opening
 // paragraph and nothing else, because the rest is what the mail is for. Said where it is written.
 const WORDING_NOTE: Partial<Record<TemplateType, string>> = {
+  invoice: "The invoice is attached, and its number, dates and amount are listed under your wording.",
   engagement: "The engagement letter itself and the closing note are added under your wording.",
   document_request: "The request, the date it is needed by (where it has one) and the sign-in link are added under your wording.",
 };
 
 const DEFAULT_TEMPLATES: Record<TemplateType, Omit<EmailTemplate, "id">> = {
+  // NO DUE DATE, YEAR OR PORTAL LINK, AND THAT IS NOT A TRIM: an invoice may have no due date, holds no year the work was for, and the figures follow
+  // the wording in the mail anyway. The shipped default has to be one that is always used.
   invoice: {
     template_type: "invoice",
     subject: "Invoice {{invoice_number}} from {{firm_name}}",
     body: `Dear {{client_name}},
 
-Please find attached Invoice {{invoice_number}} for professional services rendered during {{financial_year}}.
-
-Amount Due: {{invoice_amount}}
-Payment Due: {{due_date}}
-
-You can view and download your invoice through our secure client portal:
-{{portal_link}}
+Please find attached our invoice {{invoice_number}} for {{invoice_amount}}.
 
 For any queries, please reply to this email.
 
@@ -113,22 +110,6 @@ With regards,
 {{firm_name}} has asked you for the following: {{request_title}}.
 
 The details of the request, and the date it is needed by where there is one, are below.`,
-    is_active: true,
-  },
-  reminder: {
-    template_type: "reminder",
-    subject: "Compliance Reminder — {{due_date}} | {{firm_name}}",
-    body: `Dear {{client_name}},
-
-This is a reminder that your compliance obligation is due on {{due_date}}.
-
-Please log in to the client portal to review the status and upload any pending documents:
-{{portal_link}}
-
-If you have already taken care of this, please disregard this message.
-
-With regards,
-{{firm_name}}`,
     is_active: true,
   },
 };
@@ -266,7 +247,6 @@ export default function EmailTemplatesPage() {
     invoice: null,
     engagement: null,
     document_request: null,
-    reminder: null,
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -293,7 +273,7 @@ export default function EmailTemplatesPage() {
       }>;
       if (res.success) {
         const map: Record<TemplateType, EmailTemplate | null> = {
-          invoice: null, engagement: null, document_request: null, reminder: null,
+          invoice: null, engagement: null, document_request: null,
         };
         for (const t of res.data.templates ?? []) {
           map[t.template_type] = t;

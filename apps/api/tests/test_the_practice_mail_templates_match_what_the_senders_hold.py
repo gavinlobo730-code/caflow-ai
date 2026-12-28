@@ -79,14 +79,10 @@ def test_the_screens_merge_fields_are_the_servers():
     assert _merge_fields_on_the_screen() == list(et.MERGE_FIELDS.items())
 
 
-def test_two_kinds_are_live_and_the_rest_say_why_not():
-    live = [k for k, v in et.KIND_IS_LIVE.items() if v]
-    assert live == ["engagement", "document_request"]
-    for kind in live:
-        assert et.kind_status(kind)["reason"] is None
-    assert set(et.FIELDS_BY_KIND) == set(live)
-    reasons = {k: et.kind_status(k)["reason"] for k in ("invoice", "reminder")}
-    assert all(reasons.values()) and len(set(reasons.values())) == 2
+def test_every_kind_is_live_and_has_a_measured_set_of_fields():
+    assert [k for k, v in et.KIND_IS_LIVE.items() if v] == list(et.KIND_IS_LIVE)
+    assert set(et.FIELDS_BY_KIND) == set(et.TEMPLATE_KINDS)
+    assert all(et.kind_status(kind)["reason"] is None for kind in et.TEMPLATE_KINDS)
 
 
 # ── the shipped defaults ─────────────────────────────────────────────────────
@@ -136,7 +132,8 @@ def _firm_wording_calls(func) -> list[ast.Call]:
 
 
 @pytest.mark.parametrize("kind,func", [("engagement", es.send_engagement_letter),
-                                       ("document_request", es.send_document_request_notice)])
+                                       ("document_request", es.send_document_request_notice),
+                                       ("invoice", es.send_fee_invoice_to_client)])
 def test_the_sender_supplies_every_field_its_kind_promises(kind, func):
     """FIELDS_BY_KIND is a CONTRACT. A sender that stops supplying one breaks the template silently:
     the render refuses and the stock wording goes out, with nobody told."""
@@ -162,6 +159,48 @@ def test_what_the_firms_wording_returned_reaches_the_document_request_mail():
     assert bound
     loads = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
     assert bound & loads
+
+
+def test_the_default_of_a_fee_invoice_is_one_every_invoice_can_fill():
+    """An invoice may have no due date, and a wording that uses it gives way to the built-in one: the default must not depend on it."""
+    subject, body = _shipped_default("invoice")
+    assert "{{due_date}}" not in subject + body and "{{invoice_amount}}" in body
+
+
+class _Sent:
+    def __init__(self, monkeypatch, wording):
+        self.mails = []
+        monkeypatch.setattr(es, "_send_with_attachment", lambda to, subject, html, pdf, name, **kw: (self.mails.append((to, subject, html, kw)), (True, "m1"))[1])
+        from repositories.branding_repository import branding_repo
+        monkeypatch.setattr(branding_repo, "get_active_email_template", lambda firm, kind: wording if (firm, kind) == ("f1", "invoice") else None)
+
+
+LETTER = {"to": "a@example.com", "client_name": "Acme <b>Traders</b>", "firm_name": "Rao & Co", "invoice_no": "RC/26-27/014", "invoice_date": "2026-12-01",
+          "due_date": "2026-12-31", "total_paise": 1_18_000_00, "pdf_bytes": b"%PDF", "pdf_filename": "RC-014.pdf", "firm_id": "f1"}
+
+
+def test_a_fee_invoice_goes_out_in_the_firms_own_words_with_the_figures_under_them(monkeypatch):
+    sent = _Sent(monkeypatch, {"subject": "Our invoice {{invoice_number}}", "body": "Dear {{client_name}}, please pay {{invoice_amount}} by {{due_date}}."})
+    assert es.send_fee_invoice_to_client(**LETTER) == (True, "m1")
+    _, subject, html, _ = sent.mails[0]
+    assert subject == "Our invoice RC/26-27/014"
+    assert "please pay" in html and "1,18,000" in html and "31 Dec" in html and "<b>Traders</b>" not in html
+
+
+def test_a_fee_invoice_with_no_wording_or_no_value_for_a_field_is_the_built_in_mail(monkeypatch):
+    built_in = _Sent(monkeypatch, None)
+    es.send_fee_invoice_to_client(**LETTER)
+    assert built_in.mails[0][1] == "Invoice RC/26-27/014 from Rao & Co"
+    wants_a_date = _Sent(monkeypatch, {"subject": "Due {{due_date}}", "body": "x"})
+    es.send_fee_invoice_to_client(**{**LETTER, "due_date": None})
+    assert wants_a_date.mails[0][1] == "Invoice RC/26-27/014 from Rao & Co"
+
+
+def test_only_an_invoice_of_the_practice_itself_is_sent_in_the_practices_words():
+    import routers.sales_invoices as si
+    src = inspect.getsource(si._do_send_invoice)
+    fork = src[src.index('if supplier_row.get("is_internal"):'):]
+    assert fork.index("send_fee_invoice_to_client") < fork.index("else:") < fork.index("send_invoice_to_customer")
 
 
 def test_the_portal_notice_hands_the_sender_the_firm():
