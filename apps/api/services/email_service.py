@@ -543,6 +543,25 @@ def send_document_request_chase(
     return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
 
 
+def send_deadline_reminder(to: str, contact_name: str, firm_name: str, deadlines: list[tuple[str, str]], firm_message: Optional[str], *,
+                           sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> bool:
+    """Remind a client's portal contact of filings that fall due soon (POST-B-322).
+
+    Sent only by a firm's own rule, switched on by the firm (`services/client_deadline_reminder_service`). THE PRACTICE IS THE SENDER. The firm's own words, where it
+    wrote some, open the mail as plain text; what is due and on which day always follows, so its words cannot leave the client without them. It says nothing of how
+    far the work has got and asks for nothing by itself: what the firm needs from the client is for its own words to say."""
+    first_day = deadlines[0][1]
+    subject = _oneline(f"{deadlines[0][0]} is due on {first_day}" if len(deadlines) == 1 else f"{len(deadlines)} filings are due soon")
+    words = (f"<p>{_esc(firm_message).replace(chr(10), '<br>')}</p>" if firm_message and firm_message.strip()
+             else f"<p>A reminder from <strong>{_esc(firm_name)}</strong> of what falls due soon for your business.</p>")
+    rows = "".join(f"<tr><td>{_esc(what)}</td><td>{_esc(day)}</td></tr>" for what, day in deadlines)
+    html = (f"<p>Dear {_esc(contact_name or 'Client')},</p>{words}"
+            f'<table cellpadding="8"><tr><td><strong>What</strong></td><td><strong>Due on</strong></td></tr>{rows}</table>'
+            "<p>If anything is still with you for these, please send it, or reply to this email.</p>"
+            f"<p>This reminder was sent because {_esc(firm_name)} has switched on automatic reminders of coming deadlines.</p>")
+    return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_workflow_mail(to: str, contact_name: str, firm_name: str, subject: str, message: str, *, sender_name: Optional[str] = None,
                        reply_to: Optional[str] = None) -> bool:
     """A step of a firm's own workflow writing to its client (POST-A-204). THE PRACTICE IS THE SENDER; its words are plain text (escaped, line breaks kept)."""

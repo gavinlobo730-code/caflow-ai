@@ -129,10 +129,10 @@ KIND_NOT_LIVE_REASON: dict[str, str] = {
         "their customer and carries your client's name, not yours.)"
     ),
     "reminder": (
-        "Not applied yet. This wording is for a compliance reminder sent to "
-        "the CLIENT, and the product sends none — the deadline mails it does "
-        "send (`send_compliance_due_soon` and its digest) go to the practice's "
-        "own staff, in built-in wording. The payment reminders that ARE sent "
+        "Not applied yet. The reminder of coming filings a client can be sent "
+        "(Settings, Client reminders) has a box of its own for your words: one "
+        "mail lists every filing due, and a due date here could name only one. "
+        "The payment reminders that ARE sent "
         "go from your client to their customer about your client's own sales "
         "invoice, and they carry your client's name rather than the practice's."
     ),

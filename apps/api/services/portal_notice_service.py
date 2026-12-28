@@ -84,7 +84,7 @@ def _active_contacts(firm_id: str, client_id: str) -> list[dict]:
     return out
 
 
-def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, sender,
+def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref | list[Ref], sender,
                      still: str = " The request is saved and visible on the client's portal.") -> dict:
     """Mail every active contact; return what happened, for the CA to be told.
 
@@ -109,7 +109,7 @@ def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref, se
     emailed = 0
     for contact in contacts:
         status = mail.deliver(
-            firm_id, event_type, contact, [ref],
+            firm_id, event_type, contact, ref if isinstance(ref, list) else [ref],
             lambda _r, c=contact: sender(c, firm_name, practice_name, practice_email),
             day=ist_today(), kind="client_contact")
         if status in ("sent", "queued"):
@@ -169,6 +169,23 @@ def document_request_chased(firm_id: str, client_id: str, request: dict, firm_me
                                 Ref("document_request", str(request.get("id"))), send)
     except Exception:                                           # noqa: BLE001
         _logger.warning("caflow.portal_notice: document-request reminder failed", exc_info=True)
+        return {"contacts": 0, "emailed": 0, "reason": "The client could not be reminded right now."}
+
+
+def deadlines_coming(firm_id: str, client_id: str, deadlines: list[dict], firm_message: Optional[str]) -> dict:
+    """Remind the client's portal contacts of the deadlines whose reminder is due today, in ONE mail, by the firm's own rule (POST-B-322).
+
+    Called only by `services/client_deadline_reminder_service`, and only for a firm whose rule is on and names deadlines. The log keeps a row for each deadline in the
+    mail, so each has its own count; a run made twice in one day sends nothing again."""
+    try:
+        listed = [(d["what"], mail.pretty_date(d["due_date"])) for d in deadlines]
+
+        def send(contact, firm_name, practice_name, practice_email) -> bool:
+            return email_service.send_deadline_reminder(contact["email"], contact.get("name") or "", firm_name, listed, firm_message, sender_name=practice_name,
+                                                        reply_to=practice_email)
+        return _notify_contacts(firm_id, client_id, "deadline_reminder", [Ref("compliance_record", d["id"]) for d in deadlines], send)
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: deadline reminder failed", exc_info=True)
         return {"contacts": 0, "emailed": 0, "reason": "The client could not be reminded right now."}
 
 
