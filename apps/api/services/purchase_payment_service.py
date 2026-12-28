@@ -995,8 +995,8 @@ PAYMENT_THAT_NAMES_ITS_BILL_IS_NOT_REALLOCATED = (
 DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED = ("This payment took a discount on the bills it settled, so its allocations are not moved: the "
                                          "discount belongs to those bills. Reverse the payment and record it again to apply it differently.")
 FOREIGN_PAYMENT_IS_NOT_REALLOCATED = (
-    "This payment is in {currency}. A payment in a foreign currency cannot be re-allocated yet, because re-allocation moves the rupee "
-    "amounts only. Reverse the payment and record it again with the allocations you want. Nothing was changed.")
+    "This payment is in {currency}. What is left of it is put against a bill in {currency}, not in rupees: use Apply on the payment. To take it off "
+    "a bill it already settled, reverse the payment and record it again. Nothing was changed.")
 
 
 def _bills_a_payment_may_be_re_allocated_to(db, firm_id: str, client_id: str, vendor_id, requested_by_bill: dict, prior_by_bill: dict) -> None:

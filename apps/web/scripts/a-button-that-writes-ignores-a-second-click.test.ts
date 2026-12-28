@@ -344,6 +344,7 @@ const MONEY_SCREENS = [
   "components/purchases/DebitNoteEditor.tsx",
   "components/purchases/PurchaseCreditNoteEditor.tsx",
   "components/purchases/AllocatePaymentModal.tsx",
+  "components/allocation/ApplyForeignAdvanceModal.tsx",
   "components/purchases/BillsOfEntryTab.tsx",
   "components/purchases/RecurringBills.tsx",
   "components/purchases/RcmDocumentPanel.tsx",

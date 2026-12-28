@@ -370,5 +370,5 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   and is refused one where it settles one bill, whose own rate it is. The supplier is sent the foreign sum less the tax; TDS Payable is credited in rupees at
   the tax's rate and the bank with what leaves it, so the advance account holds the sum paid plus the tax. `POST /api/purchase-payments/tds-preview`
   answers from the function that saves, and the payment form shows it for a rupee advance too. `tds_advance_adjusted_txn` on the bill and
-  `tds_base_txn` on the payment are what the next bill reads. **WHAT IS NOT BUILT.** Putting a foreign advance against its bill once the bill is recorded:
-  the server refuses it in words (POST-A-957).
+  `tds_base_txn` on the payment are what the next bill reads. Putting a foreign advance against its bill once that is recorded is
+  POST-A-957 (`docs/design-record/banking-and-multicurrency.md`), and moves no tax.

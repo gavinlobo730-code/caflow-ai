@@ -72,7 +72,9 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 _IN_PARTS = "migration 949 (POST-B-214, POST-A-953): an asset split into parts, and a life revised part way through it"
 _EXPORT_KINDS = "migration 952 (POST-A-205): which kind of export a job is, and the files of one kept in parts"
 _PAID_FIRST = "migration 954 (POST-B-136): the tax on an advance paid in a foreign currency, and what a bill takes of it"
+_APPLIED_LATER = "migration 955 (POST-A-957): the day part of a foreign advance was applied, what it was carried at and its exchange difference's entry"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    **{(table, column): _APPLIED_LATER for table in ("purchase_payment_allocations", "receipt_allocations") for column in ("applied_on", "advance_paise", "fx_entry_id")},
     ("purchase_payments", "tds_exchange_rate"): _PAID_FIRST, ("purchase_payments", "tds_exchange_rate_date"): _PAID_FIRST,
     ("purchase_payments", "tds_base_txn"): _PAID_FIRST, ("purchase_bills", "tds_advance_adjusted_txn"): _PAID_FIRST,
     ("chart_of_accounts", "itr_head"): "migration 953 (POST-A-343): which head of the income-tax return an account is",

@@ -42,9 +42,13 @@ class _Query:
         self.filters.append((col, val))
         return self
 
+    def in_(self, col, vals):
+        self.filters.append((col, tuple(vals)))
+        return self
+
     def execute(self):
         self.db.reads.append((self.table, tuple(self.filters)))
-        rows = [r for r in self.db.rows.get(self.table, []) if all(r.get(c) == v for c, v in self.filters)]
+        rows = [r for r in self.db.rows.get(self.table, []) if all(r.get(c) in v if isinstance(v, tuple) else r.get(c) == v for c, v in self.filters)]
         return type("R", (), {"data": rows})()
 
 
@@ -66,10 +70,12 @@ def db(monkeypatch):
     rows = {"fx_adjustments": [
         _fx("r-gain", 20_000), _fx("r-loss", -15_000),
         _fx("p-1", 9_999, doc_type="purchase_payment"),        # a supplier payment's difference: not a receipt's
+        _fx("ra-later", 3_000, doc_type="receipt_allocation"),  # a part of r-gain's advance applied to an invoice later (POST-A-957)
+        _fx("pa-later", 8_888, doc_type="purchase_payment_allocation"),      # the same of a supplier's payment: not a receipt's
         _fx("r-gain", 7_777, kind="unrealized"),                # a revaluation's: not realised
         _fx("r-theirs", 5_000, client=THEIRS),                  # another client of the firm
         _fx("r-other-firm", 4_000, firm=OTHER_FIRM),            # another firm
-    ]}
+    ], "receipt_allocations": [{"id": "ra-later", "receipt_id": "r-gain"}, {"id": "ra-settled-at-once", "receipt_id": "r-loss"}]}
     fake = _DB(rows)
     monkeypatch.setattr(rc, "_USE_MOCK", False)
     import core.supabase_client as sc
@@ -84,10 +90,10 @@ def test_the_route_serves_each_realised_receipt_difference_of_the_client_asked(d
     out = rc.list_exchange_differences(client_id=MINE, current_user=USER)
     assert out["success"] is True
     got = {d["receipt_id"]: d["base_delta_paise"] for d in out["data"]["differences"]}
-    assert got == {"r-gain": 20_000, "r-loss": -15_000}
-    (table, filters), = db.reads
-    assert table == "fx_adjustments"
-    assert dict(filters) == {"firm_id": FIRM, "client_id": MINE, "document_type": "receipt", "kind": "realized"}
+    assert got == {"r-gain": 23_000, "r-loss": -15_000}
+    asked = [dict(filters) for table, filters in db.reads if table == "fx_adjustments"]
+    assert asked == [{"firm_id": FIRM, "client_id": MINE, "document_type": of, "kind": "realized"} for of in ("receipt", "receipt_allocation")]
+    assert {table for table, _filters in db.reads} == {"fx_adjustments", "receipt_allocations"}, "an allocation row is read only by the ids those rows name"
 
 
 def test_a_client_the_caller_is_not_assigned_to_is_refused_before_anything_is_read(db):

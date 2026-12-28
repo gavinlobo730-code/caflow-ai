@@ -564,6 +564,10 @@ class _Query:
         self._filters.append(("eq", col, val))
         return self
 
+    def neq(self, col, val):
+        self._filters.append(("neq", col, val))
+        return self
+
     def is_(self, col, val):
         self._filters.append(("is", col, val))
         return self
@@ -603,6 +607,8 @@ class _Query:
                 else:
                     quoted = ",".join("'" + str(v).replace("'", "''") + "'" for v in val)
                     where.append(f"{col} IN ({quoted})")
+            elif kind == "neq":
+                where.append(f"{col} <> '{str(val).replace(chr(39), chr(39) * 2)}'")
             else:  # eq
                 if val is None:
                     where.append(f"{col} IS NULL")

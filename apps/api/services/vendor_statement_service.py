@@ -25,6 +25,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services import foreign_advance_service
 from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency
 from domain.reporting.party_advances import (
@@ -255,7 +256,10 @@ class VendorStatementService:
         credit_notes = [x for x in cn if (x.get("status") or "") not in _DEAD_CREDIT_NOTE]
 
         # What the client's old books moved for this vendor, brought in as it stood (POST-C-154).
-        old_books = statement_events(db, firm_id, client_id, "vendor", vendor_id, *((None, None) if opening_position is None else (_d(start_date), _d(end_date))))
+        window = (None, None) if opening_position is None else (_d(start_date), _d(end_date))
+        old_books = statement_events(db, firm_id, client_id, "vendor", vendor_id, *window)
+        # And the exchange difference of each foreign advance applied to a bill in these days (POST-A-957).
+        old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["payment"], vendor_id, *window)
 
         return build_statement(vendor, start_date, end_date, bills, payments, debit_notes,
                                credit_notes, opening_position=opening_position,
