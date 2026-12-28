@@ -7,8 +7,8 @@ import { join } from "node:path";
 import { toCsv } from "../lib/table/process.ts";
 import { ATTENDANCE_STATUS, attendanceExportRows } from "../lib/payroll/attendanceExport.ts";
 
-const seed = { working_days: 26, days_present: 26, casual_leaves: 0, sick_leaves: 0, earned_leaves: 0 };
-const saved = { working_days: 26, days_present: 24, casual_leaves: 1, sick_leaves: 0, earned_leaves: 0 };
+const seed = { working_days: 26, days_present: 26, casual_leaves: 0, sick_leaves: 0, earned_leaves: 0, other_leaves: 0 };
+const saved = { working_days: 26, days_present: 24, casual_leaves: 1, sick_leaves: 0, earned_leaves: 0, other_leaves: 0 };
 const figures = (r: typeof seed) => ({ lop: r.working_days - r.days_present - r.casual_leaves, net_pay_days: r.days_present + r.casual_leaves });
 const roster = [{ id: "a", name: "Asha" }, { id: "b", name: "Ravi", designation: "Clerk" }, { id: "c", name: "Mira" }];
 
@@ -17,7 +17,7 @@ test("an employee nobody entered goes out with blank days and the status says th
   const ravi = rows[1];
   assert.equal(ravi.status, ATTENDANCE_STATUS.notEntered);
   assert.match(ravi.status, /full month/);
-  for (const key of ["working_days", "days_present", "casual_leaves", "sick_leaves", "earned_leaves", "lop", "net_pay_days"] as const) {
+  for (const key of ["working_days", "days_present", "casual_leaves", "sick_leaves", "earned_leaves", "other_leaves", "lop", "net_pay_days"] as const) {
     assert.equal(ravi[key], null, `${key} of a not-entered row is blank, not the seed`);
   }
 });

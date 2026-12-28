@@ -35,6 +35,7 @@ import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeduction
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
 import { atTheEntry } from "./bankDialogs.mjs";
+import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -1859,6 +1860,26 @@ async function openComputationLoanDate(env) {
 }
 
 /** Year-end > Checklist for a finished year whose gratuity is not answered (POST-B-163), the form open on an actuary's figure with the figure and the name typed. */
+/** Payroll > Leave > Record a leave, with somebody and a kind chosen. */
+const openRecordLeave = async (env) => {
+  const { page, stub } = env;
+  stub.route({ method: "POST", re: /payroll\/leave\/requests$/, reply: () => ok({ id: "r-1" }) });
+  await openLeaveTab(env, { requests: [] });
+  await page.getByRole("button", { name: "Record a leave", exact: true }).click();
+  const form = page.getByRole("group", { name: "Record the leave" });
+  await form.getByLabel("Employee").selectOption("emp-1");
+  await form.getByLabel("Kind of leave").selectOption("k-el");
+};
+
+/** Payroll > Setup > Leave rules, with a holiday half typed. */
+const openLeaveHoliday = async (env) => {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /payroll\/leave\/setup/, reply: () => ok(leaveSetup()) });
+  stub.route({ method: "PUT", re: /payroll\/leave\/holidays$/, reply: () => ok({ saved: 1, approved_on_new_holidays: 0 }) });
+  await page.goto(env.at("/payroll/?tab=setup"), { waitUntil: "networkidle" });
+  await page.getByRole("region", { name: "Holidays" }).getByLabel("Holiday", { exact: true }).fill("Diwali");
+};
+
 export const openGratuityProvision = async (env, { put } = {}) => {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { year_end: ["read", "write", "approve"], payroll: ["read", "write"], accounting: ["read", "write"] } }) });
@@ -3611,6 +3632,19 @@ const EDITORS = [
     id: "computation-loan-sanctioned-on", title: "Tax > Computation: the date the housing loan was sanctioned (it decides section 80EE or 80EEA; blank claims nothing)", open: openComputationLoanDate,
     fields: [{ box: (p) => p.locator("#computation-loan-sanctioned-on"), label: "Loan sanctioned on", key: "housing_loan_sanctioned_on", full: "15/03/2019", iso: "2019-03-15", read: (b) => b.chapter_vi_a.housing_loan_sanctioned_on }],
     save: (p) => p.getByRole("button", { name: "Compute & Save Snapshot", exact: true }), write: /api\/income-tax\/compute$/,
+  },
+  {
+    id: "leave-days", title: "Payroll > Leave > Record a leave: the first and the last day", open: openRecordLeave,
+    fields: [
+      { box: (p) => p.locator("#leave-first-day"), label: "First day", key: "first_day", full: "12/10/2026", iso: "2026-10-12" },
+      { box: (p) => p.locator("#leave-last-day"), label: "Last day", key: "last_day", full: "14/10/2026", iso: "2026-10-14" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Record the leave", exact: true }), write: /payroll\/leave\/requests$/,
+  },
+  {
+    id: "leave-holiday", title: "Payroll > Setup > Leave rules: the day of a holiday", open: openLeaveHoliday,
+    fields: [{ box: (p) => p.locator("#leave-holiday-on"), label: "Day of the holiday", key: "on_date", full: "08/11/2026", iso: "2026-11-08", read: (body) => body.days[0].on_date }],
+    save: (p) => p.getByRole("button", { name: "Add the holiday", exact: true }), write: /payroll\/leave\/holidays$/,
   },
   {
     id: "gratuity-valued-on", shortForm: "15/01/2026", title: "Year-end > Checklist > Gratuity owed to the staff: the day an actuary valued it", open: openGratuityProvision,

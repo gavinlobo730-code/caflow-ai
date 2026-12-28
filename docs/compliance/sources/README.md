@@ -404,6 +404,7 @@ release from pib.gov.in printed to PDF); `SHA256SUMS-2026-12-08.txt` records eac
 | File | What it is |
 |---|---|
 | `code-on-social-security-2020.txt` | the Code on Social Security, 2020 (36 of 2020), the Gazette of 29-09-2020, in two PDFs (pages 1 to 60, and 61 on). Section 2(88) defines wages; its first proviso adds back the excluded payments of sub-clauses (a) to (i) beyond one-half of all remuneration "or such other per cent. as may be notified". Section 164(2)(b) keeps the EPF, EDLI and Pension schemes and the ESI regulations in force "to the extent they are not inconsistent with the provisions of this Code" for one year from commencement (POST-A-656) |
+| `osh-code-2020.txt` | the Occupational Safety, Health and Working Conditions Code, 2020 (37 of 2020), India Code's copy (`2020-37.pdf`, read 29-12-2026), whole. Section 32 is annual leave with wages, section 26 the weekly holiday, section 27 overtime at twice the rate; "worker" is section 2(1)(zzl) and "establishment" section 2(1)(v) |
 | `code-on-wages-2019.txt` | the Code on Wages, 2019 (29 of 2019), the Gazette of 08-08-2019, whole |
 | `pib-2192463-labour-codes-in-force-2025-11-21.txt` | PIB release 2192463 of 21-11-2025, the Labour Ministry's announcement that the four Codes are in force: it says the existing Acts' rules, notifications and schemes "will continue to remain in force" during the transition, and says nothing of the one-half test |
 

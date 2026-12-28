@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useFirstRead } from "@/lib/loading/firstRead";
 import { useSearchParams } from "next/navigation";
-import { Users, Plus, Play, FileText, TrendingUp, IndianRupee, Download, Upload, CreditCard, Settings, Scale, History } from "lucide-react";
+import { Users, CalendarDays, Plus, Play, FileText, TrendingUp, IndianRupee, Download, Upload, CreditCard, Settings, Scale, History } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -58,6 +58,9 @@ const OpeningPositionsTab = dynamic(() => import("@/components/payroll/OpeningPo
 const RunsTab = dynamic(() => import("@/components/payroll/RunsTab").then((m) => m.RunsTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the register"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const ClientLeaveTab = dynamic(() => import("@/components/payroll/ClientLeaveTab").then((m) => m.ClientLeaveTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the leave record"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const ReleaseTab = dynamic(() => import("@/components/payroll/ReleaseTab").then((m) => m.ReleaseTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the release"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -79,7 +82,7 @@ const StatutoryIdentityTab = dynamic(() => import("@/components/payroll/Statutor
  *  `setup` is deliberately NOT a verb and sits after them: the client's
  *  statutory registrations are a fact about the client, not a step in a month.
  */
-type Tab = "inputs" | "register" | "release" | "outputs" | "file" | "bonus" | "opening" | "setup";
+type Tab = "inputs" | "leave" | "register" | "release" | "outputs" | "file" | "bonus" | "opening" | "setup";
 
 // ─── Dashboard Tab ────────────────────────────────────────────────────────────
 
@@ -587,6 +590,8 @@ export default function PayrollPage() {
 
   const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "inputs",   label: "Inputs",   icon: Users },
+    // LEAVE — balances, requests and what each person brought in (POST-B-154). It reaches pay through the attendance sheet, never by itself.
+    { id: "leave",    label: "Leave",    icon: CalendarDays },
     { id: "register", label: "Register", icon: Play },
     { id: "release",  label: "Release",  icon: TrendingUp },
     { id: "outputs",  label: "Outputs",  icon: Download },
@@ -697,6 +702,8 @@ export default function PayrollPage() {
             }} />
         )}
         {/* REGISTER — compute the month and read it employee by employee. */}
+        {tab === "leave"    && <ClientLeaveTab clientId={clientId} />}
+
         {tab === "register" && <RunsTab clientId={clientId} firmId={firmId} openDoc={openDoc} />}
         {/* RELEASE — lock, pay, and (rarely) reverse. One lifecycle, one place. */}
         {tab === "release"  && <ReleaseTab clientId={clientId} />}

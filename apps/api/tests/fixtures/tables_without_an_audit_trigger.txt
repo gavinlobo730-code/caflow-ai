@@ -162,6 +162,11 @@ payroll_employee_pay_heads
 payroll_employer_nps
 payroll_it_declaration_items
 payroll_it_declarations
+payroll_leave_holidays
+payroll_leave_kinds
+payroll_leave_openings
+payroll_leave_requests
+payroll_leave_settings
 payroll_loan_recoveries
 payroll_loans
 payroll_one_time_earnings

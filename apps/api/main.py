@@ -96,7 +96,7 @@ from routers import compliance_ops
 from routers import purchase_bills, purchase_payments, foreign_advances, document_intelligence_v1, llp_annual
 from routers import party_credits
 from routers import gst_workspace, tds_workspace, mca_workspace, document_intelligence_v2
-from routers import payroll, payroll_increment, payroll_lwf, payroll_employer_nps, payroll_pay_heads, payroll_pf_rate, payroll_voluntary_pf, fixed_assets, banking
+from routers import payroll, payroll_increment, payroll_lwf, payroll_employer_nps, payroll_leave, payroll_pay_heads, payroll_pf_rate, payroll_voluntary_pf, fixed_assets, banking
 from routers import salary_tds_certificates  # POST-B-147: the TRACES salary certificates, shown to employees in the portal
 from routers import fixed_asset_movements
 from routers import fixed_asset_shift_days
@@ -134,7 +134,7 @@ from routers.ai_copilot_v2 import router as ai_copilot_v2_router
 from routers.memory_intelligence import router as memory_intelligence_router
 # Client Portal
 from routers.portal import router as portal_router
-from routers import portal_access, portal_self, portal_data, portal_employee
+from routers import portal_access, portal_self, portal_data, portal_employee, portal_employee_leave
 # Phase 4.6 — Online Payments (links + public gateway webhook)
 from routers import payments
 from routers import email_webhooks  # ops-21 — the email provider's signed bounce / complaint webhook
@@ -549,6 +549,7 @@ app.include_router(payroll_increment.router, dependencies=_STAFF)
 app.include_router(payroll_pf_rate.router, dependencies=_STAFF)
 app.include_router(payroll_lwf.router, dependencies=_STAFF)
 app.include_router(payroll_pay_heads.router, dependencies=_STAFF)
+app.include_router(payroll_leave.router, dependencies=_STAFF)
 # The TRACES salary certificates (POST-B-147): payroll data, so the same client scope and two-factor guard as payroll.
 app.include_router(salary_tds_certificates.router, dependencies=_STAFF)
 app.include_router(fixed_assets.router, dependencies=_STAFF)
@@ -600,6 +601,7 @@ app.include_router(portal_data.router)
 # The employee-facing API (PAY-26). Read-only and self-scoped — its principal
 # is core.portal_auth.get_current_portal_employee, not rbac().
 app.include_router(portal_employee.router)
+app.include_router(portal_employee_leave.router)
 # Phase 4.6 — Online Payments. Staff endpoints carry their own accounting rbac;
 # the gateway webhook is public (signature-verified). NOT behind _CLIENT_GUARD.
 app.include_router(payments.router)

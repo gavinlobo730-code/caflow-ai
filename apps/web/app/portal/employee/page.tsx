@@ -15,6 +15,7 @@ import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2, UserLock } from "lucide-react";
 import { DataRightsTab } from "@/components/portal/DataRightsTab";
 import { PayslipEmailChoice } from "@/components/portal/PayslipEmailChoice";
+import { LeaveTab } from "@/components/portal/LeaveTab";
 import { TaxDeclarationTab } from "@/components/portal/TaxDeclarationTab";
 import { TdsProjectionTab } from "@/components/portal/TdsProjectionTab";
 import { TaxCertificatesTab } from "@/components/portal/TaxCertificatesTab";
@@ -267,7 +268,7 @@ export default function EmployeePortalPage() {
 
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: "payslips", label: "Payslips", icon: <FileText size={15} /> },
-    { id: "leave", label: "Leave Balance", icon: <Calendar size={15} /> },
+    { id: "leave", label: "Leave", icon: <Calendar size={15} /> },
     { id: "declaration", label: "Tax Declaration", icon: <Receipt size={15} /> },
     { id: "tds", label: "Tax Deducted", icon: <TrendingUp size={15} /> },
     { id: "certificates", label: "TDS Certificates", icon: <FileCheck2 size={15} /> },
@@ -365,7 +366,7 @@ export default function EmployeePortalPage() {
         )}
 
         {/* Leave Balance Tab */}
-        {activeTab === "leave" && (
+        {activeTab === "leave" && <LeaveTab typed={(
           <div className="space-y-3">
             {leaveLoading ? (
               <LoadingRegion label="Loading leave balances" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
@@ -423,7 +424,7 @@ export default function EmployeePortalPage() {
               </div>
             )}
           </div>
-        )}
+        )} />}
 
         {/* Tax declaration — the employee's own Form 12BB (Rule 26C). */}
         {activeTab === "declaration" && (

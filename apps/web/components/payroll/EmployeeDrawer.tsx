@@ -51,6 +51,7 @@ import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierVal
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { LeaveOwed } from "@/components/payroll/LeaveOwed";
 import { OwnPayHeadsSection } from "@/components/payroll/OwnPayHeads";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
 import { EmployerNpsSection } from "@/components/payroll/EmployerNps";
@@ -636,6 +637,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <label className={LABEL}>Leave days encashed
           <input value={leaveDays} onChange={(e) => setLeaveDays(e.target.value.replace(/[^0-9]/g, ""))}
             inputMode="numeric" className={`${FIELD} mt-1`} />
+          <LeaveOwed clientId={clientId} employeeId={employee.id} leftOn={leavingDate} />
         </label>
         <Money label="Average of the last ten months (basic + DA)"
           value={averageTenMonths} onChange={setAverageTenMonths}
