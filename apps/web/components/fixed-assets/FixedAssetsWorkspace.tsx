@@ -24,6 +24,7 @@ import { VerificationTab } from "@/components/fixed-assets/VerificationTab";
 import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRegisterImport";
 import { AmortisationReclassification } from "@/components/fixed-assets/AmortisationReclassification";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
+import { AssetSplit } from "@/components/fixed-assets/AssetSplit";
 import { DisposalFigures } from "@/components/fixed-assets/DisposalFigures";
 import { DisposalReviewNotice, RecordedDisposals } from "@/components/fixed-assets/RecordedDisposals";
 import { ExtraShiftDays } from "@/components/fixed-assets/ExtraShiftDays";
@@ -545,12 +546,11 @@ export function RegisterTab({ clientId, openDoc }:
                           <div><span className="text-ps-hint">Salvage Value:</span> <span className="text-ps-ink font-mono">{fmt(a.salvage_value_paise)}</span></div>
                           <div><span className="text-ps-hint">Notes:</span> <span className="text-ps-ink">{a.notes ?? "—"}</span></div>
                         </div>
-                        {/* Where it has been and who has kept it (POST-A-112): the server's history, and a move recorded with its date. */}
-                        {/* The row takes the place and keeper the server answered with, in place: reading the whole register again would
-                            swap the table for its loading state and take this panel, and what it just said, with it. */}
+                        {/* A move (POST-A-112) is put on its row in place: a fresh read would swap the table, and this panel, for a loading state. */}
                         <AssetMovements assetId={a.id}
                           onMoved={(moved) => setAssets((rows) => rows.map((r) => (r.id === a.id
                             ? { ...r, location: moved.to_location ?? undefined, custodian: moved.to_custodian } : r)))} />
+                        <AssetSplit asset={a} onChanged={load} />
                       </div></td>
                     </tr>
                   )}

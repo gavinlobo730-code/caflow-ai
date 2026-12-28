@@ -845,8 +845,9 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # depreciate/dispose are financial WRITES that post a journal — the same
     # IDOR family as the task #241 read-side fix on depreciation-schedule, but
     # capable of moving another book's ledger rather than just reading it.
+    # `_asset_in_reach` is fixed_asset_splits' resolve-then-assert guard: the asset under the firm, then `can_access_client`, one 404 for both.
     "/api/fixed-assets": (
-        "assert_client_access", "can_access_client",
+        "assert_client_access", "can_access_client", "_asset_in_reach",
     ),
     # analytics.py — three of the five routes build NAMED per-client lists
     # (client_name alongside revenue, cost, margin, realization rate). clients

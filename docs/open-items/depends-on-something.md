@@ -7,4 +7,3 @@
 | Item | Size | What it is | What it depends on | What lifts it |
 |---|---|---|---|---|
 | POST-A-051 | weeks | AI steps inside workflow automation, each ending in an approval | POST-A-204 (workflow triggers and actions that actually fire) first | POST-A-204 built |
-| POST-B-222 | months | Fixed-asset revaluation (AS-10) and impairment (AS-28) as value-only movements | POST-B-214, Schedule II componentisation, which the owner chose to build first | POST-B-214 built |

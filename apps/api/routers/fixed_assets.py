@@ -29,12 +29,13 @@ from models.fy import FYLabel
 from models.accounting import (FixedAssetIn, FixedAssetUpdateIn, DepreciationIn,
                                DepreciationRunIn, DisposalIn)
 from core.db_paging import fetch_all
+from domain.fixed_assets import estimate as fa_estimate
 from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accumulated_account_pointer
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
 from services import (
-    fixed_asset_components, fixed_asset_disposal_undo, fixed_asset_shift_days, income_tax_block_names, named_row_ownership, register_tie_out_service)
+    fixed_asset_components, fixed_asset_disposal_undo, fixed_asset_shift_days, fixed_asset_split_service, income_tax_block_names, named_row_ownership, register_tie_out_service)
 from services.fixed_asset_ledger_links import fetch_ledger_links
 from domain.fixed_assets import disposal_month, extra_shift, opening_register, schedule_ii
 from domain.gst import section_18_6 as s186
@@ -291,7 +292,33 @@ def _least_it_may_stand_at(asset: dict) -> int:
     salvage = asset.get("salvage_value_paise", 0) or 0
     if asset.get("depreciation_method", "WDV") == "SL":
         return salvage
+    if fa_estimate.revised_from(asset) and asset.get("useful_life_years"):
+        # Revised part way: the rate runs from what the asset stood at then, over the life that was left (POST-A-953).
+        return max(salvage, fa_estimate.reducing_balance_ends_at(asset, int(asset["useful_life_years"]), _wdv_rate(asset)))
     return max(salvage, _wdv_residual_at_end_of_life(asset, _wdv_rate(asset)))
+
+
+def _straight_line_life(asset: dict) -> int:
+    """The life a straight-line asset is charged over: the row's own, else its category's from Schedule II."""
+    category = asset.get("asset_category") or "Other"
+    life = asset.get("useful_life_years") or _default_schedule_ii_class(category)["useful_life_years"]
+    if not life:
+        raise ValueError(_no_statutory_basis(category, "SL"))
+    return int(life)
+
+
+def _on_a_revised_straight_line(asset: dict, period: str) -> bool:
+    """Whether `period` is charged on a straight-line estimate that was revised part way through the asset's life (POST-A-953)."""
+    start = fa_estimate.revised_from(asset)
+    return bool(start and period >= start and asset.get("depreciation_method", "WDV") == "SL"
+                and (asset.get("asset_category") or "Other") not in _NOT_DEPRECIABLE)
+
+
+def _revised_straight_line_share(asset: dict, period: str) -> int:
+    """A month's charge on a revised straight-line estimate: what it has charged by the end of the month, less by the end of the month before."""
+    life, floor = _straight_line_life(asset), _least_it_may_stand_at(asset)
+    return (fa_estimate.straight_line_charged_by(asset, life, floor, period)
+            - fa_estimate.straight_line_charged_by(asset, life, floor, _previous_month(period)))
 
 
 def _compute_annual_depreciation(asset: dict) -> int:
@@ -326,16 +353,14 @@ def _compute_annual_depreciation(asset: dict) -> int:
         return 0
 
     if method == "SL":
-        # `or`, not `is None`, DELIBERATELY (FA-14). The door now refuses a
+        # `_straight_line_life` reads the row with `or`, not `is None`, DELIBERATELY (FA-14). The door now refuses a
         # life below 1 (models.accounting.FixedAssetIn), so a 0 reaching here
         # is a row written before that validator or straight over PostgREST —
         # and for those `is None` would divide by zero two lines down and
         # answer a 500 instead of a charge. The honesty lives at the door,
         # where a CA can be told; here the only safe reading of a stored 0 is
         # "no life recorded".
-        life = asset.get("useful_life_years") or _default_schedule_ii_class(category)["useful_life_years"]
-        if not life:
-            raise ValueError(_no_statutory_basis(category, "SL"))
+        life = _straight_line_life(asset)
         floor_paise = _least_it_may_stand_at(asset)
         if wdv_now <= floor_paise:
             return 0  # fully depreciated
@@ -414,7 +439,16 @@ def _annual_depreciation_for_period(asset: dict, period: str) -> tuple[int, str,
     # The charge is judged from the year's OPENING balance for every method: for WDV it is the
     # base the rate is taken on, for straight line it is what the cap on the year's figure (what
     # is left to depreciate) is measured against.
-    snapshot = dict(asset, accumulated_depreciation_paise=fy_start_accum)
+    # Where the estimate was revised inside this year, the year's figure is judged from what had accumulated by then (POST-A-953): the
+    # accumulated figure only grows, so the larger of the two is the opening of whichever began later.
+    revised = fa_estimate.revised_from(asset)
+    opened_at = max(fy_start_accum, int(asset["estimate_accumulated_paise"])) if revised and period >= revised else fy_start_accum
+    snapshot = dict(asset, accumulated_depreciation_paise=opened_at)
+    if _on_a_revised_straight_line(asset, period):
+        life, floor = _straight_line_life(asset), _least_it_may_stand_at(asset)
+        this_year = (fa_estimate.straight_line_charged_by(asset, life, floor, f"{int(fy[:4]) + 1}-03")
+                     - fa_estimate.straight_line_charged_by(asset, life, floor, f"{fy[:4]}-03"))
+        return max(0, min(this_year, int(asset["purchase_cost_paise"]) - opened_at - floor)), fy, fy_start_accum
     annual = _compute_annual_depreciation(snapshot)
     return annual, fy, fy_start_accum
 
@@ -956,12 +990,24 @@ def _month_share(annual: int, period: str, purchase_date) -> int:
     return share
 
 
+def _share_of_the_month(asset: dict, annual: int, period: str) -> int:
+    """`_month_share`, or on a revised straight-line estimate the month's own part of the life that was left (POST-A-953)."""
+    if _on_a_revised_straight_line(asset, period):
+        return _revised_straight_line_share(asset, period)
+    return _month_share(annual, period, asset.get("purchase_date"))
+
+
+def _full_month(asset: dict, annual: int, period: str) -> int:
+    """What a whole month costs on single shift, which is what an extra shift adds to and a sale takes the days of."""
+    return _revised_straight_line_share(asset, period) if _on_a_revised_straight_line(asset, period) else _whole_month_share(annual, period)
+
+
 def _with_the_extra_shift(asset: dict, annual: int, period: str, base: int, shift: extra_shift.ShiftDays, floor: int) -> int:
     """`base`, what the days held in the month cost on single shift, with what its extra shift days add (Schedule II Part C Note 6), never more
     than is left to depreciate. The year's figure bounds the twelve shares and not what a shift adds, so the bound is asked here."""
     if annual <= 0:
         return 0
-    extra = extra_shift.uplift(_whole_month_share(annual, period), calendar.monthrange(int(period[:4]), int(period[5:7]))[1], shift)
+    extra = extra_shift.uplift(_full_month(asset, annual, period), calendar.monthrange(int(period[:4]), int(period[5:7]))[1], shift)
     left = int(asset["purchase_cost_paise"]) - int(asset.get("accumulated_depreciation_paise") or 0) - floor
     return max(0, min(base + extra, left))
 
@@ -974,7 +1020,7 @@ def _month_charge(asset: dict, period: str, shift: extra_shift.ShiftDays = extra
     annual, fy, fy_start_accum = _annual_depreciation_for_period(asset, period)
     if annual <= 0:
         return 0, annual, fy, fy_start_accum
-    base = _month_share(annual, period, asset.get("purchase_date"))
+    base = _share_of_the_month(asset, annual, period)
     return _with_the_extra_shift(asset, annual, period, base, shift, _least_it_may_stand_at(asset)), annual, fy, fy_start_accum
 
 
@@ -1028,7 +1074,7 @@ def _projected_month(sim: dict, period: str, year_of: str, asked: dict, shift: e
     annual, fy, fy_start_accum, floor = asked[year_of]
     if annual <= 0:
         return 0, annual, fy, fy_start_accum
-    return (_with_the_extra_shift(sim, annual, period, _month_share(annual, period, sim.get("purchase_date")), shift, floor),
+    return (_with_the_extra_shift(sim, annual, period, _share_of_the_month(sim, annual, period), shift, floor),
             annual, fy, fy_start_accum)
 
 
@@ -1557,6 +1603,7 @@ def _month_of_sale(db, asset: dict, disposal_date: str) -> Optional[disposal_mon
         return None
     if asset.get("depreciation_reversal_month"):
         raise HTTPException(status_code=409, detail=unfinished_reversal(asset)["sentence"])
+    fixed_asset_split_service.refuse_before_the_split(asset, disposal_date[:7], asking="the days of it up to a sale cannot be told apart")
     bought, posted_through = str(asset["purchase_date"])[:10], asset.get("depreciation_posted_through")
     problem = disposal_month.cannot_be_charged_to(disposal_date, bought, posted_through, asset.get("opening_position_date"))
     if problem:
@@ -1572,12 +1619,18 @@ def _month_of_sale(db, asset: dict, disposal_date: str) -> Optional[disposal_mon
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     shift = fixed_asset_shift_days.of_month(db, asset, period)
+    revised = fa_estimate.revised_from(asset)
+    if revised and period < revised and shift.any:
+        raise HTTPException(status_code=422, detail=(
+            f"The life, rate, method or salvage value of this asset was revised from {_month_words(revised)}, and {shift.words()} are recorded for {_month_words(period)}, "
+            "so what the days up to the sale cost cannot be worked out from the register. Put the earlier estimate back, or date the sale after the revision."))
     held = int(disposal_date[8:10]) - (int(bought[8:10]) if bought[:7] == period else 1) + 1
     if shift.total > held:
         raise HTTPException(status_code=422, detail=(
             f"{shift.words().capitalize()} are recorded for {_month_words(period)}, and the asset was held for {held} days of it. Correct the shift "
             "days first."))
-    whole = _whole_month_share(annual, period)
+    # A month charged before the estimate was revised cost what its own entry charged: the row no longer holds the estimate it was charged on.
+    whole = _charged_in(db, asset, period, period) if revised and period < revised else _full_month(asset, annual, period)
     return disposal_month.work_out(disposal_date, bought, already, lambda days, days_in_month: _with_the_extra_shift(
         before, annual, period, whole * days // days_in_month, shift, floor))
 
@@ -2212,6 +2265,45 @@ def _settle_the_extra_shift_class(db, asset: dict, changes: dict) -> None:
 _CREDIT_FACTS = frozenset({"igst_paise", "cgst_paise", "sgst_paise", "itc_eligible", "itc_blocked_reason"})
 
 
+def _as_a_change_of_estimate(asset: dict, revised: dict, of_the_estimate: set) -> dict:
+    """What the register keeps when the life, rate, method or salvage of an asset already depreciated is revised (POST-A-953): the first month the new estimate
+    charges and what had accumulated by then, so what is left is spread over the life that is left (AS 10 paragraphs 52, 53 and 63 with AS 5 paragraph 24).
+    Nothing for an asset never depreciated: its life still runs from the day it was bought."""
+    month = _next_unposted_month(asset)
+    accumulated = int(asset.get("accumulated_depreciation_paise") or 0)
+    if not of_the_estimate or not month or accumulated <= 0 or (asset.get("asset_category") or "Other") in _NOT_DEPRECIABLE:
+        return {}
+    now = {**asset, **revised}
+    try:
+        life = _straight_line_life(now) if now.get("depreciation_method", "WDV") == "SL" else int(now.get("useful_life_years") or 0)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    if life:
+        refuse_a_life_that_is_over(asset, life, month)
+    return {"estimate_from": f"{month}-01", "estimate_accumulated_paise": accumulated}
+
+
+def refuse_a_life_that_is_over(asset: dict, life: int, month: str) -> None:
+    """There is no life left to spread a charge over, which is a sentence for the CA and never a division by nothing."""
+    if fa_estimate.months_left(asset["purchase_date"], life, month) > 0:
+        return
+    raise HTTPException(status_code=422, detail=(
+        f"A life of {life} year{'' if life == 1 else 's'} from {day_text(asset['purchase_date'])} ended on {day_text(fa_estimate.life_ends_on(asset['purchase_date'], life).isoformat())}, "
+        f"before {_month_words(month)}, the next month to be charged, so there is no life left to spread the rest over. Give a life that is still running, or dispose of the "
+        "asset if it is no longer in use."))
+
+
+def _estimate_after_taking_back(asset: dict, period: str, posted_through: Optional[str], accumulated: int) -> dict:
+    """The revised estimate once `period` is taken back: where the month was charged before the revision, the estimate begins at that month instead, so the
+    month is charged again on the life the register now holds; with nothing posted any more the life runs from the purchase. Empty where it stands."""
+    revised = fa_estimate.revised_from(asset)
+    if revised is None or (posted_through and period >= revised):
+        return {}
+    if posted_through is None:
+        return {"estimate_from": None, "estimate_accumulated_paise": None}
+    return {"estimate_from": f"{period}-01", "estimate_accumulated_paise": accumulated}
+
+
 def _credit_of_an_opening_asset(asset: dict, changes: dict, tier_a: set, tier_b: set) -> tuple[set, set]:
     """(tier A, tier B) for a correction of an asset brought over: the credit facts are a RECORD there and not part of an acquisition.
 
@@ -2269,6 +2361,9 @@ def correct_asset(
     # Recording the asset as a part of another, or as a whole asset again (POST-B-214): the parent is asked as the create door asks it,
     # and an asset with components of its own is not made a component.
     fixed_asset_components.assert_parent(db, firm_id, client_id, changes.get("component_of"), asset_id=asset_id)
+    fixed_asset_split_service.refuse_what_the_one_entry_carries(
+        db, asset, asking="its cost, category and purchase are not corrected on their own", about=bool(tier_b))
+    fixed_asset_split_service.refuse_another_place_for_a_part(asset, changes)
 
     # THE ROWS A CORRECTION NAMES ARE THIS CLIENT'S (POST-A-338), asked before anything is reversed or reposted: the create door asks
     # the same three, and this door copies them onto the register and into the new acquisition journal.
@@ -2355,6 +2450,7 @@ def correct_asset(
     if "depreciation_method" in update and update["depreciation_method"] is not None:
         update["depreciation_method"] = getattr(
             update["depreciation_method"], "value", update["depreciation_method"])
+    update.update(_as_a_change_of_estimate(asset, update, tier_c))
 
     journal_id = asset.get("journal_entry_id")
     claimed = False
@@ -2473,6 +2569,7 @@ def delete_asset(
     if not asset or not can_access_client(current_user, asset.get("client_id")):
         raise HTTPException(status_code=404, detail="Asset not found")
     firm_id, client_id = current_user["firm_id"], asset["client_id"]
+    fixed_asset_split_service.refuse_what_the_one_entry_carries(db, asset, asking="it is not deleted on its own")
     fixed_asset_components.refuse_deletion_with_live_components(db, firm_id, client_id, asset_id)
 
     posted_month = _month_label(asset.get("depreciation_posted_through"))
@@ -2715,7 +2812,7 @@ def _reverse_month_claiming_the_register(db, asset: dict, update: dict, new_accu
             f"Reversal of depreciation on {asset.get('asset_code')} for {period}", actor_id)
     except Exception:
         try:
-            # The five columns a month's depreciation or reversal can move, named so that the column check reads them, and the
+            # The seven columns a month's depreciation or reversal can move, named so that the column check reads them, and the
             # reversal marker this claim wrote (POST-A-349). The row was read whole (`select("*")`), so a column this request did not
             # change is put back as itself.
             if marking:
@@ -2728,6 +2825,8 @@ def _reverse_month_claiming_the_register(db, asset: dict, update: dict, new_accu
                     "depreciation_posted_through": asset.get("depreciation_posted_through"),
                     "depreciation_fy": asset.get("depreciation_fy"),
                     "depreciation_fy_start_accum_paise": asset.get("depreciation_fy_start_accum_paise"),
+                    "estimate_from": asset.get("estimate_from"),
+                    "estimate_accumulated_paise": asset.get("estimate_accumulated_paise"),
                     "depreciation_reversal_month": None,
                     "depreciation_reversal_claimed_at": None,
                 }).eq("depreciation_reversal_claimed_at", stamp))
@@ -2834,7 +2933,7 @@ def _was_passed(asset: dict, period: str) -> bool:
         return False
     # Nil because nothing was left, not because its share is nil: only an asset that can reach its residual inside a year is passed for that, one
     # charged extra shifts or brought over inside the year. For any other, a missing entry of the last month is one reversed outside the register.
-    return (_month_share(annual, period, asset.get("purchase_date")) <= 0
+    return (_share_of_the_month(asset, annual, period) <= 0
             or bool(asset.get("extra_shift_class") or asset.get("opening_position_date")))
 
 
@@ -2876,6 +2975,9 @@ def _posted_through_before(db, asset: dict, period: str) -> Optional[str]:
     passing them again posts nothing."""
     firm_id, client_id = asset["firm_id"], asset["client_id"]
     previous = _previous_month(period)
+    if asset.get("split_through") and previous <= str(asset["split_through"])[:7]:
+        # The months up to a split were charged on the asset as one, under its own code, so a part has no entry of them (POST-B-214).
+        return str(asset["split_through"])[:10]
     prev_ref = f"FA-DEPN-{asset.get('asset_code') or asset['id'][:8]}-{previous}"
     prev_entry = ((db.table("journal_entries").select("id")
                    .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -2913,6 +3015,10 @@ def _the_year_it_rolls_back_into(db, asset: dict, posted_through: Optional[str],
     fy = get_fy_for_date(posted_through)
     if fy == asset.get("depreciation_fy"):
         return {}
+    if asset.get("split_through") and get_fy_for_date(str(asset["split_through"])[:10]) == fy:
+        # The year it was split in: its entries before the split were for the asset as one, so its opening is the share kept at the split (POST-B-214).
+        opened = asset.get("split_year_opening_paise")
+        return {"depreciation_fy": None if opened is None else fy, "depreciation_fy_start_accum_paise": opened}
     position = str(asset.get("opening_position_date") or "")[:10]
     if position and get_fy_for_date(position) == fy:
         stated = asset.get("opening_year_accumulated_paise")
@@ -2941,6 +3047,7 @@ def _reverse_a_passed_month(db, asset: dict, period: str, current_user: dict):
     new_posted_through = _posted_through_before(db, asset, period)
     update = {"depreciation_posted_through": new_posted_through, "updated_at": datetime.now(timezone.utc).isoformat()}
     update.update(_the_year_it_rolls_back_into(db, asset, new_posted_through, int(asset.get("accumulated_depreciation_paise") or 0)))
+    update.update(_estimate_after_taking_back(asset, period, new_posted_through, int(asset.get("accumulated_depreciation_paise") or 0)))
     q = (db.table("fixed_assets").update(update).eq("id", asset["id"]).eq("firm_id", firm_id)
          .eq("accumulated_depreciation_paise", int(asset.get("accumulated_depreciation_paise") or 0))
          .eq("depreciation_posted_through", str(asset.get("depreciation_posted_through"))[:10]))
@@ -3017,6 +3124,7 @@ def reverse_depreciation(
             status_code=422,
             detail="This asset has been disposed and the gain or loss was computed "
                    "from its written-down value, so its depreciation is settled.")
+    fixed_asset_split_service.refuse_before_the_split(asset, period, asking="it is not taken back on one of them")
 
     entry_date = _period_end_date(period)
     period_lock_service.assert_open(db, firm_id, client_id, entry_date)
@@ -3077,6 +3185,7 @@ def reverse_depreciation(
     # The FY's fixed annual charge is worked out from an opening kept on the row,
     # and that opening is the year the register now stands in.
     update.update(_the_year_it_rolls_back_into(db, asset, new_posted_through, new_accum))
+    update.update(_estimate_after_taking_back(asset, period, new_posted_through, new_accum))
 
     # The edit log is written AFTER the claim and the reversal, because the claim can refuse (a reclassification or another month landed
     # first): a row saying the register was reduced and the month reversed must not exist for a request that was answered 409.
@@ -3177,7 +3286,7 @@ def depreciation_schedule(
             # The share TODAY's month takes of the year's figure (POST-A-436); the twelve shares add up to it and differ from one
             # another by a paisa at most. It is not the charge of the next month due where postings are behind, nor of a purchase
             # month (pro-rated by the days held), which the remaining-life projection shows month by month.
-            "monthly_depreciation_paise": _month_share(annual, today_period, a.get("purchase_date")) if annual > 0 else 0,
+            "monthly_depreciation_paise": _share_of_the_month(a, annual, today_period) if annual > 0 else 0,
             "depreciation_method":    a["depreciation_method"],
             "salvage_value_paise":    a.get("salvage_value_paise", 0),
             # Both bases travel with the row so the screen can SHOW what it is
