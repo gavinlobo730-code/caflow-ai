@@ -46,7 +46,7 @@ def _setup(monkeypatch):
         db.seed("chart_of_accounts", {
             "firm_id": FIRM, "client_id": "CLI", "account_name": name,
             "account_code": f"FA{abs(hash(name)) % 9000 + 1000}",
-            "account_type": "Expense" if name == "Depreciation" else "Asset",
+            "account_type": "Expense" if name == "Depreciation Expense" else "Asset",
             "is_active": True})
     return db
 

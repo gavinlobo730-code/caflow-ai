@@ -19,12 +19,13 @@ from fastapi import HTTPException
 # providers are imported lazily in exchange_rate_service() to keep the hot path light.
 from core.ist_clock import _as_ist_date, month_end_date, ist_today
 from domain.day_text import day_text
-from services import income_ledger
+from services import control_ledger_service, income_ledger
 from services.ledger_door import carry_over_rpc, ledger_rpc
 from core.observability import capture_posting_failure
 from domain.currency.lines_in_rupees import in_rupees
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
-from domain.accounting import journal_figures, journal_source as JS
+from domain.accounting import control_accounts, journal_figures, journal_source as JS
+from domain.accounting.ledger_choice import LedgerError
 from domain.accounting.voucher_numbers import cited_as
 from domain.gst import note_blocked_credit, tax_control_accounts
 from domain.sales import issue_readiness
@@ -555,10 +556,7 @@ class Phase2JournalService:
             payables_id = self._find_account(
                 db, firm_id, client_id, "%Trade Payable%", system_key="ap"
             )
-            try:
-                purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
-            except ValueError:
-                purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
+            purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
 
             # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked was never credit, so the bill put it on
             # the cost; the note takes it back off the cost, and the credit ledgers move by the creditable tax only, as the bill's did.
@@ -734,10 +732,7 @@ class Phase2JournalService:
             payables_id = self._find_account(
                 db, firm_id, client_id, "%Trade Payable%", system_key="ap"
             )
-            try:
-                purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
-            except ValueError:
-                purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
+            purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
 
             # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked is cost, as on the bill, and only the
             # creditable tax reaches the credit ledgers.
@@ -821,11 +816,7 @@ class Phase2JournalService:
             if bill.get("expense_account_id"):
                 purchases_id = bill["expense_account_id"]
             else:
-                # Try Purchase account first, then Professional Fees / Expense as fallback
-                try:
-                    purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
-                except ValueError:
-                    purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
+                purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
 
             payables_id = self._find_account(
                 db, firm_id, client_id, "%Trade Payable%", system_key="ap"
@@ -2314,70 +2305,23 @@ class Phase2JournalService:
         name_pattern: str,
         system_key: Optional[str] = None,
     ) -> str:
-        """
-        Resolve a chart_of_accounts row by system_account_key first, then by
-        account_name ILIKE as fallback. Mirrors the pattern in
-        domain/reporting/resolver.py._by_key_or_name.
+        """The ledger a posting means by this pattern and key, for this client: the account carrying the key, whatever a CA has renamed it to,
+        else the one whose name fits (POST-B-174). The vocabulary is `domain/accounting/control_accounts.py`, where a posting that names a
+        pattern alone is given its key too; the choice is `domain/accounting/ledger_choice.py`'s, which refuses to pick between two.
 
-        system_key lookup: the client's own row carrying the key, then a firm-level row carrying it (POST-B-174). It used to be
-        firm-wide, so a key on ANOTHER client's ledger could be returned and the journal then refused by migration 360's trigger;
-        the client's own keyed ledger now also wins over the firm's, as the name fallback already let a client's own account in.
-        name_pattern fallback: the firm's own chart first, then the client's own accounts (POST-C-155). It was one unordered look at both, and a
-        client brought over from Tally has ledgers of its own that fit the words ("Purchase", "Profit & Loss A/c" for a loss), so which account
-        a posting met would have been whichever the database handed back first.
+        The client's own keyed ledger wins over the firm's, and another client's is never seen. By name the firm's chart comes first and
+        then the client's own accounts (POST-C-155): a client brought over from Tally has ledgers of its own that fit the words.
 
-        Raises:
-            ValueError: If neither key nor name lookup finds an active account.
-        """
-        if system_key:
-            try:
-                q = (
-                    db.table("chart_of_accounts")
-                    .select("id, client_id")
-                    .eq("firm_id", firm_id)
-                    .eq("system_account_key", system_key)
-                    .eq("is_active", True)
-                )
-                q = q.or_(f"client_id.eq.{client_id},client_id.is.null") if client_id else q.is_("client_id", "null")
-                rows = q.execute().data or []
-                own = [r for r in rows if client_id and str(r.get("client_id") or "") == str(client_id)]
-                firm = [r for r in rows if not r.get("client_id")]
-                for tier in (own, firm):
-                    if tier:
-                        return tier[0]["id"]
-            except Exception as e:
-                from core.observability import capture_posting_failure
-                capture_posting_failure(
-                    e, operation="_find_account.system_key_lookup",
-                    firm_id=firm_id, client_id=client_id, system_key=system_key,
-                )
-
-        # Name-pattern fallback — preserves pre-key behaviour for all accounts
+        Raises ValueError (`LedgerMissing` or `LedgerAmbiguous`) with a sentence for the CA."""
+        ledger = control_accounts.asked_for(name_pattern, system_key)
         try:
-            rows = (
-                db.table("chart_of_accounts")
-                .select("id, client_id")
-                .eq("firm_id", firm_id)
-                .or_(f"client_id.eq.{client_id},client_id.is.null")
-                .ilike("account_name", name_pattern)
-                .eq("is_active", True)
-                .execute()
-            ).data or []
-            # Sorted by the tier alone, so within one the database's own order stands as it always did.
-            rows.sort(key=lambda r: bool(r.get("client_id")))
-            if rows:
-                return rows[0]["id"]
+            return control_ledger_service.resolve(db, firm_id=firm_id, client_id=client_id, ledger=ledger, required=True).id
+        except LedgerError:
+            raise
         except Exception as e:
             from core.observability import capture_posting_failure
-            capture_posting_failure(
-                e, operation="_find_account.name_pattern_lookup",
-                firm_id=firm_id, client_id=client_id, name_pattern=name_pattern, system_key=system_key,
-            )
-
-        raise ValueError(
-            f"Required account not found: {name_pattern}. "
-            "Please set up Chart of Accounts before posting."
-        )
+            capture_posting_failure(e, operation="_find_account", firm_id=firm_id, client_id=client_id, name_pattern=name_pattern, system_key=system_key)
+            raise
 
     def gst_input_ledgers(self, db, firm_id: str, client_id: str) -> tax_control_accounts.InputLedgers:
         """The input-credit ledgers of this client's chart (POST-B-176): the keyed ones, or by name on a chart with none keyed. The

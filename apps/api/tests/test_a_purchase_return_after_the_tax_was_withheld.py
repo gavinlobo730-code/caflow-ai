@@ -397,6 +397,7 @@ class _BooksDB:
 
     def select(self, *a, **k): return self
     def or_(self, *a): return self
+    def ilike(self, *a): return self
     def limit(self, *a): return self
     def order(self, *a, **k): return self
     def gt(self, *a): return self

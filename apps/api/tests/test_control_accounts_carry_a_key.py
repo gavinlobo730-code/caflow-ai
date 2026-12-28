@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
 from pathlib import Path
 
 from domain.accounting import control_accounts as C
@@ -96,8 +97,12 @@ def test_a_new_firm_is_seeded_with_every_control_key_on_the_standard_row():
     assert sorted(k for k in keyed.values() if k and not k.startswith("payroll_")) == sorted(ledger.key for ledger in seeded)
 
 
-def test_each_vocabulary_pattern_is_one_the_kernel_itself_searches_that_key_with():
+def test_every_name_a_posting_looks_for_is_a_ledger_of_the_vocabulary():
+    """A pattern outside it would be looked for by its words alone: with no key, no type and nothing to choose by, the shape that sent stock lost to the loss on
+    selling a machine. And the eleven ledgers migration 827 keyed are each still asked for by their key and the pattern it was keyed on."""
     asked: dict[str, set[str]] = {}
+    strays: list[str] = []
+    seen = 0
     for f in list((API / "services").rglob("*.py")) + list((API / "domain").rglob("*.py")):
         try:
             tree = ast.parse(f.read_text())
@@ -110,10 +115,27 @@ def test_each_vocabulary_pattern_is_one_the_kernel_itself_searches_that_key_with
                 key = next((k.value.value for k in n.keywords if k.arg == "system_key" and isinstance(k.value, ast.Constant)), None)
                 if pattern and key:
                     asked.setdefault(key, set()).add(pattern)
+                if pattern:
+                    seen += 1
+                    known = C.BY_KEY.get(key) if key else C.BY_PATTERN.get(pattern)
+                    if not known:
+                        strays.append(f"{f.relative_to(API)}:{n.lineno} {pattern} {key or ''}")
     # The input-tax ledger is found by a finder of its own, because there may be one for each head (POST-B-176): the same key and name.
     finder = inspect.getsource(K.gst_input_ledgers)
     assert "tax_control_accounts.INPUT_KEYS" in finder and "tax_control_accounts.INPUT_NAME" in finder
     assert {C.GST_INPUT.key, *(ledger.key for ledger in C.GST_INPUT_BY_HEAD)} == tax_control_accounts.INPUT_KEYS
     asked.setdefault(C.GST_INPUT.key, set()).add(tax_control_accounts.INPUT_NAME)
-    for ledger in C.ALL:
+    assert seen > 40, "the scan is not reading the postings"
+    assert not strays, strays
+    for ledger in C.KEYED_BY_827:
         assert ledger.pattern in asked.get(ledger.key, set()), (ledger.key, sorted(asked.get(ledger.key, set())))
+
+
+def test_migration_950_keys_the_vocabulary_and_nothing_else():
+    """The SQL is a second telling of `C.ALL`; `tests/test_950_..._pg.py` asks both the same questions of the same charts."""
+    sql = next((API / "migrations").glob("950_*_key.sql")).read_text(encoding="utf-8")
+    told = sql[sql.index("ledger(key, pattern, name, kind, also, never)"):sql.index("could_be AS")]
+    rows = re.findall(r"\('([a-z_]+)', '([^']*)', '((?:[^']|'')*)', '(\w+)', ARRAY\[([^\]]*)\]::text\[\], ARRAY\[([^\]]*)\]::text\[\]\)", told)
+    words = lambda listed: tuple(w.strip().strip("'") for w in listed.split(",") if w.strip())     # noqa: E731
+    assert [(k, p, n.replace("''", "'"), t, words(also), tuple(w.strip("%") for w in words(never))) for k, p, n, t, also, never in rows] == [
+        (ledger.key, ledger.pattern, ledger.name, ledger.account_type, ledger.also, ledger.never) for ledger in C.ALL]

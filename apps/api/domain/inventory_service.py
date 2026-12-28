@@ -1083,10 +1083,7 @@ def post_inventory_receipt_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         inventory_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Inventor%", system_key="inventory")
-        try:
-            purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
-        except ValueError:
-            purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Expense%")
+        purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
 
         by_account: dict = {}
         for i in items:
@@ -1145,10 +1142,7 @@ def post_inventory_trueup_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         cogs_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Cost of Goods Sold%", system_key="cogs")
-        try:
-            purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
-        except ValueError:
-            purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Expense%")
+        purchases_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
 
         by_account: dict = {}
         for i in items:
@@ -1968,8 +1962,8 @@ def post_purchase_return_journal_entry(
 ) -> Optional[str]:
     """Dr [Purchases/Expense] / Cr Inventory — the mirror of
     post_inventory_receipt_journal_entry, for the returned-goods value on a
-    debit note. Resolves the debit side with the SAME fallback order
-    journal_for_debit_note itself uses ("%Purchase%" then "%Expense%") since
+    debit note. The debit side is the ledger journal_for_debit_note itself uses (purchases, else
+    general expenses, domain/accounting/control_accounts) since
     a debit note line carries no per-line expense_account_id override."""
     if value_paise <= 0:
         return None
@@ -1977,10 +1971,7 @@ def post_purchase_return_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         inventory_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Inventor%", system_key="inventory")
-        try:
-            expense_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
-        except ValueError:
-            expense_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Expense%")
+        expense_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Purchase%")
         return phase2_journal_service._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=movement_date,
             reference_no=f"{reference_no}-INVRET", narration=f"Inventory reduced — purchase return {item_name}",
@@ -2445,13 +2436,7 @@ def post_stock_writeoff_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         inventory_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Inventor%", system_key="inventory")
-        try:
-            writeoff_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Write%off%")
-        except ValueError:
-            try:
-                writeoff_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Loss%")
-            except ValueError:
-                writeoff_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Expense%")
+        writeoff_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Write%off%")
 
         lines = [
             {"account_id": writeoff_id, "debit_paise": value_paise, "credit_paise": 0, "narration": f"Stock write-off — {item_name}"},
@@ -2503,10 +2488,7 @@ def post_stock_surplus_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         inventory_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Inventor%", system_key="inventory")
-        try:
-            income_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Miscellaneous Income%")
-        except ValueError:
-            income_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Other Income%")
+        income_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Miscellaneous Income%")
         return phase2_journal_service._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=movement_date,
             reference_no=f"{reference_no}-SURP", narration=f"Stock surplus — {item_name}",
@@ -2700,16 +2682,7 @@ def post_nrv_writedown_journal_entry(
         from services.phase2_journal_service import phase2_journal_service
 
         inventory_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Inventor%", system_key="inventory")
-        try:
-            writedown_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Write%down%")
-        except ValueError:
-            try:
-                writedown_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Write%off%")
-            except ValueError:
-                try:
-                    writedown_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Loss%")
-                except ValueError:
-                    writedown_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Expense%")
+        writedown_id = phase2_journal_service._find_account(db, firm_id, client_id, "%Write%down%")
 
         return phase2_journal_service._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=movement_date,

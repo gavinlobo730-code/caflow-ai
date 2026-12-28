@@ -408,6 +408,7 @@ def test_a_multi_bill_foreign_payment_records_its_exchange_difference_inside_the
 def test_a_revaluation_records_its_run_and_its_adjustment_on_the_privileged_client(monkeypatch):
     from domain.currency.fx_revaluation_service import fx_revaluation_service
     inner, request, privileged, _mods = _world(monkeypatch)
+    inner._tables["chart_of_accounts"] = []     # one chart: two of each ledger is refused, and the ids are wanted here
     ids = seed_standard_coa(inner, FIRM, "CLI")
     bank_coa = ids["bank"]
     inner.seed("bank_accounts", {"id": "bank-usd", "firm_id": FIRM, "client_id": "CLI", "currency": "USD", "coa_account_id": bank_coa})

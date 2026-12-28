@@ -182,6 +182,13 @@ class AccountIn(BaseModel):
         return v.strip()
 
 
+class LedgerUseIn(BaseModel):
+    """Which of the practice's ledgers the product should post something to (POST-B-174): a key of
+    `services/control_ledger_service.EVERY_USE`, and the ledger."""
+    key: str = Field(..., min_length=1, max_length=60)
+    account_id: str = Field(..., min_length=1, max_length=60)
+
+
 class AccountUpdateIn(BaseModel):
     """A correction to a ledger. account_type is deliberately absent — it
     decides which side of the trial balance the account falls on, so changing

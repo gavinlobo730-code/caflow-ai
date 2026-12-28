@@ -56,6 +56,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
+from domain.accounting import control_accounts
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.fixed_asset_movement")
@@ -262,11 +263,12 @@ def has_nothing_to_depreciate(db, firm_id: str, client_id: str, fy_start: str, f
         # The chart is asked directly and not through `_find_account`, which raises "not found" for a lookup that FAILED as well as for
         # an account that is not there. An INACTIVE account is looked at too (`_find_account` skips it): postings on one are depreciation
         # in the ledger, and not finding them would call the year nil.
-        accounts = (db.table("chart_of_accounts").select("id").eq("firm_id", firm_id)
-                    .or_(f"client_id.eq.{client_id},client_id.is.null")
-                    .ilike("account_name", "%Depreciation Expense%").execute().data) or []
-        for account in accounts:
-            if _depreciation_balances(db, firm_id, client_id, account["id"], fy_start, fy_end):
+        def chart():
+            return db.table("chart_of_accounts").select("id").eq("firm_id", firm_id).or_(f"client_id.eq.{client_id},client_id.is.null")
+        accounts = {a["id"] for a in (chart().eq("system_account_key", control_accounts.DEPRECIATION.key).execute().data or [])
+                    + (chart().ilike("account_name", control_accounts.DEPRECIATION.pattern).execute().data or [])}
+        for account_id in sorted(accounts):
+            if _depreciation_balances(db, firm_id, client_id, account_id, fy_start, fy_end):
                 return False
         return True
     except Exception as e:                                        # noqa: BLE001

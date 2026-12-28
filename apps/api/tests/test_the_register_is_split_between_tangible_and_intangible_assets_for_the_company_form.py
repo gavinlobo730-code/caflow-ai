@@ -306,7 +306,7 @@ class _Result:
 
 class _ChartQuery:
     """The two reads the split makes of the chart, evaluated: a lookup that forgets the firm finds another firm's account."""
-    COLUMNS = {"id", "firm_id", "client_id", "account_name", "account_type", "account_subtype", "schedule_iii_mapping", "is_active"}
+    COLUMNS = {"id", "firm_id", "client_id", "account_name", "account_type", "account_subtype", "schedule_iii_mapping", "system_account_key", "is_active"}
 
     def __init__(self, db, table):
         self.db, self.table, self.filters, self.cols, self.n = db, table, [], None, None
@@ -482,9 +482,9 @@ def test_the_account_is_found_by_the_pattern_the_journals_use_and_read_under_the
     assert ("chart_of_accounts", "ilike", "account_name", ledger_pattern("Intangibles")) in db.log
     assert ("chart_of_accounts", "ilike", "account_name", ledger_pattern("Plant & Machinery")) in db.log
     assert ("chart_of_accounts", "eq", "id", "a-int") in db.log
-    # EVERY read of the chart, the lookup by pattern and the read of the account found, names the firm.
+    # EVERY read of the chart (by the key, by the pattern where no account carries the key, and the account found) names the firm.
     reads = [conds for table, conds in db.queries if table == "chart_of_accounts"]
-    assert len(reads) == 4 and all(("eq", "firm_id", FIRM) in conds for conds in reads), reads
+    assert len(reads) == 6 and all(("eq", "firm_id", FIRM) in conds for conds in reads), reads
 
 
 def test_a_category_is_looked_up_once_and_only_when_it_holds_a_figure(books):

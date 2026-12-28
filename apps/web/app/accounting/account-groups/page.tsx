@@ -13,6 +13,7 @@ import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Can } from "@/components/Can";
+import { LedgerUses } from "@/components/accounting/LedgerUses";
 
 interface CoaRow {
   id: string;
@@ -286,6 +287,8 @@ export default function AccountGroupsPage() {
           </Can>
         }
       />
+
+      <LedgerUses ledgers={accounts} />
 
       <div className="space-y-5">
         {parentGroups.map(pg => {

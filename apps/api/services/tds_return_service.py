@@ -72,6 +72,8 @@ from __future__ import annotations
 
 import logging
 
+from domain.accounting import control_accounts
+from domain.accounting.ledger_choice import LedgerAmbiguous
 from domain.day_text import day_text
 from domain.tds import vocabulary as _vocabulary
 from domain.tds import deductee_payment_code as _deductee_payment_code
@@ -91,6 +93,7 @@ from domain.tds.purchase_return import credit_moved_after_deduction, deposit_pos
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from services import carried_over_voucher_service as old_books
+from services import control_ledger_service
 from services import tds_nothing_deducted_service as nothing_deducted
 
 #: What a deduction made in the client's old books means for a statement prepared here (POST-A-945): it has no payee and no section, so it cannot be a row.
@@ -110,30 +113,14 @@ _BILL_POSTED = ("received", "partially_paid", "paid")
 _PAYROLL_POSTED = ("finalized", "paid")
 
 
-def _find_account_by_exact_name(db, firm_id: str, client_id: str, account_name: str) -> str | None:
-    """Resolve a chart_of_accounts id by EXACT name match (firm-wide or this
-    client's own account), not the ILIKE-substring pattern
-    phase2_journal_service._find_account uses elsewhere.
-
-    "TDS Payable" and "TDS Payable - Salary" are two distinct real accounts
-    in the seeded chart (confirmed in the live DB), and the latter's name
-    contains the former's as a substring — an ILIKE '%TDS Payable%' lookup
-    with no ORDER BY before its .limit(1) can non-deterministically resolve
-    to either one. That ambiguity already exists in
-    phase2_journal_service.journal_for_purchase_bill's own account lookup;
-    not fixed here (out of scope, and a live posting-path change deserves its
-    own dedicated verification), but this reconciliation must not repeat it —
-    an exact match can never be ambiguous between the two.
-    """
-    resp = (
-        db.table("chart_of_accounts").select("id")
-        .eq("firm_id", firm_id)
-        .or_(f"client_id.eq.{client_id},client_id.is.null")
-        .eq("account_name", account_name)
-        .eq("is_active", True)
-        .limit(1).execute()
-    )
-    return resp.data[0]["id"] if resp.data else None
+def _tds_payable_account(db, firm_id: str, client_id: str) -> tuple[str | None, str | None]:
+    """(id, note) of the account tax deducted from suppliers is credited to, found as the posting finds it (POST-B-174): by its key, else by
+    its name, and never "TDS Payable - Salary", which is another debt. It was found by the exact words "TDS Payable" before, so a renamed
+    account was one the bill still posted to and this tie-out could not see. Two that could be it is (None, the sentence naming both)."""
+    try:
+        return control_ledger_service.resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.TDS_PAYABLE), None
+    except LedgerAmbiguous as two:
+        return None, two.sentence
 
 
 def _salary_tds_account(db, firm_id: str, client_id: str) -> tuple[str | None, str | None, str | None]:
@@ -864,7 +851,7 @@ def tds_26q_from_books(
     # carries, asked of the rows the PAYLOAD holds (26Q drops §192 rows).
     _pay_rows, _pay_notes = _payment_codes(fy, payload.deductees)
 
-    tds_payable_id = _find_account_by_exact_name(db, firm_id, client_id, "TDS Payable")
+    tds_payable_id, two_accounts = _tds_payable_account(db, firm_id, client_id)
     journal_ids = [e["journal_entry_id"] for e in events if e.get("journal_entry_id")]
     gl_paise = _gl_movement_for_entries(db, firm_id, client_id, tds_payable_id, journal_ids)
     # THE TIE-OUT IS THE DOCUMENTS' (POST-A-078). Nothing records which journal, if any, carries a typed deduction, so the books side of the tie-out is the bills and
@@ -880,7 +867,7 @@ def tds_26q_from_books(
         # belated or revised one filed today. See domain/tds/vocabulary.py.
         "form": _vocabulary.statement_form(_vocabulary.RESIDENT_NON_SALARY, fy_label=fy),
         "act": _vocabulary.vocabulary_for(fy).act_name,
-        "statutory_gaps": (_pay_notes + _sec_gaps
+        "statutory_gaps": (([two_accounts] if two_accounts else []) + _pay_notes + _sec_gaps
                            + _credit_moved_gaps(db, firm_id, events, mapping)
                            + mirror_gaps + untaxed.gaps
                            + nothing_deducted.deducted_all_the_same([e for e in events if not e.get("reason")], vendors, untaxed.declared, fy)),
@@ -1139,7 +1126,7 @@ def tds_27q_from_books(
     # one challan series (ITNS 281), two statements. So the reconciliation is
     # over THIS return's own documents' journals, which is what makes it mean
     # something when both returns exist for one quarter.
-    tds_payable_id = _find_account_by_exact_name(db, firm_id, client_id, "TDS Payable")
+    tds_payable_id, two_accounts = _tds_payable_account(db, firm_id, client_id)
     journal_ids = [e["journal_entry_id"] for e in events if e.get("journal_entry_id")]
     gl_paise = _gl_movement_for_entries(db, firm_id, client_id, tds_payable_id, journal_ids)
     # The typed rows' tax is outside the tie-out, as on the 26Q: nothing records which journal, if any, carries a deduction typed on the TDS screen.
@@ -1155,7 +1142,7 @@ def tds_27q_from_books(
         # belated or revised one filed today. See domain/tds/vocabulary.py.
         "form": _vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy),
         "act": _vocabulary.vocabulary_for(fy).act_name,
-        "statutory_gaps": (_pay_notes + _sec_gaps
+        "statutory_gaps": (([two_accounts] if two_accounts else []) + _pay_notes + _sec_gaps
                            + _credit_moved_gaps(db, firm_id, events, mapping)
                            + ([TYPED_NON_RESIDENT_SPLIT] if typed_events else [])),
         "source": "posted_purchase_bills_and_advances_and_typed_deductions",

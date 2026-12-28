@@ -52,6 +52,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 from core.db_provider import privileged_for
+from domain.accounting.ledger_choice import LedgerAmbiguous
 
 _logger = logging.getLogger("caflow.payment_account")
 
@@ -62,10 +63,9 @@ _logger = logging.getLogger("caflow.payment_account")
 CASH_PAYMENT_MODES = frozenset({"cash", "petty_cash", "petty cash"})
 
 #: The seeded Cash in Hand ledger (coa_seed_service.STANDARD_COA "1001").
-#: Matched by name because the seed sets no `system_account_key` for it.
+#: Found by its key first (POST-B-174); a client brought over from Tally keeps its own, which Tally calls "Cash"
+#: (`control_accounts.CASH.tallys_name`, the whole name, so "Petty Cash" is not it).
 CASH_ACCOUNT_PATTERN = "%Cash in Hand%"
-#: What Tally calls the cash ledger it gives every company. The whole name and not a part of it, so "Petty Cash" is not it.
-TALLYS_CASH = "Cash"
 
 
 @dataclass(frozen=True)
@@ -241,14 +241,12 @@ def resolve_payment_account(
     # 2 — physical cash.
     if is_cash_mode(payment_mode):
         try:
-            try:
-                # A client brought over from Tally has a ledger of its own called Cash, with its opening cash and every cash entry in it (POST-B-175).
-                cash_id = find_account(db, firm_id, client_id, TALLYS_CASH)
-            except ValueError:
-                cash_id = find_account(db, firm_id, client_id, CASH_ACCOUNT_PATTERN)
+            cash_id = find_account(db, firm_id, client_id, CASH_ACCOUNT_PATTERN, system_key="cash")
             return PaymentAccount(
                 account_id=cash_id, source="cash", is_fallback=False,
                 reason="Cash payment — posted to Cash in Hand.")
+        except LedgerAmbiguous:
+            raise       # two could be the cash ledger, which is not the same as none: the bank's is not a third
         except Exception as e:  # noqa: BLE001
             # A chart of accounts without Cash in Hand is not one this product
             # seeded. Falling through to Bank is wrong but it is not silent: the

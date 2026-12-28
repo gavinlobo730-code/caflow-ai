@@ -17,7 +17,7 @@ WHAT THIS DOES
     A link is refused in words unless: the challan has none already; the entry is a live entry of THIS client (posted, not deleted, not
     reversed, not itself a reversal: `remittance_match.entry_state`); the entry debits the
     TDS Payable account the challan's section belongs to (a salary challan clears "TDS Payable - Salary", every other section clears
-    "TDS Payable": two distinct accounts, and a substring lookup of one finds the other); and no other challan of the client is tied to
+    "TDS Payable": two distinct accounts, each found by its own key or name); and no other challan of the client is tied to
     the same entry (one bank debit cannot be the payment of two challans). The update names "no link yet" as its condition, so two
     people linking at the same moment tie it once and the second is told.
 
@@ -61,17 +61,19 @@ import re
 from typing import Any, Mapping, Optional
 
 from core.db_provider import privileged_for
+from domain.accounting import control_accounts
 from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.payroll import remittance_match
 from domain.tds import deposit_due
+from services import control_ledger_service
 from services import statutory_remittance_service as remittances
 
 _logger = logging.getLogger("caflow.tds.challan_ledger")
 
 #: The two real accounts the chart holds. The salary one is a payroll ledger and is found the way the payroll accrual finds it
-#: (`services/payroll_ledger_accounts`, POST-A-083); the other by its exact name, never a pattern: "TDS Payable - Salary"
-#: contains "TDS Payable".
+#: (`services/payroll_ledger_accounts`, POST-A-083); the other as the bill's posting finds it (POST-B-174),
+#: which never takes "TDS Payable - Salary" for it.
 SALARY_ACCOUNT = payroll_ledgers.TDS_PAYABLE_SALARY.name
 OTHER_ACCOUNT = "TDS Payable"
 
@@ -180,18 +182,12 @@ def liability_account_id(db, *, firm_id: str, client_id: str, section: Optional[
     """The id of the account a challan of `section` clears, or None when the client's chart has none (a client that never accrued TDS).
 
     A firm-level account (client_id IS NULL) is allowed on any of that firm's entries (migration 360); this client's own account wins
-    where both exist. A salary section asks the payroll resolver, which raises `PayrollLedgerAmbiguous` when two accounts could
-    be the one; the callers say that sentence rather than "no account"."""
+    where both exist. Each is found as its posting finds it, by the key and then by the name (POST-B-174), and either raises
+    `ledger_choice.LedgerAmbiguous` when two accounts could be the one; the callers say that sentence rather than "no account"."""
     if deposit_due.is_salary(str(section or "")):
         from services.payroll_ledger_accounts import resolve_id
         return resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=payroll_ledgers.TDS_PAYABLE_SALARY, required=False)
-    rows = (db.table("chart_of_accounts").select("id, client_id")
-            .eq("firm_id", firm_id).eq("account_name", account_name_for(section))
-            .eq("is_active", True).execute().data) or []
-    own = [r for r in rows if r.get("client_id") == client_id]
-    shared = [r for r in rows if not r.get("client_id")]
-    pick = (own or shared)
-    return pick[0]["id"] if pick else None
+    return control_ledger_service.resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.TDS_PAYABLE)
 
 
 def payment_candidates(db, *, firm_id: str, client_id: str, challan: dict,

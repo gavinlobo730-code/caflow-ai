@@ -170,7 +170,13 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     # A receipt that settles an invoice short writes the rest off, books-only (POST-B-172, migration 826 adds both to existing charts).
     ("5401", "Bad Debts",                    "Expense", "Other Expense"),      # %Bad Debts%
     ("5411", "Discount Allowed",             "Expense", "Other Expense"),      # %Discount Allowed%
+    # Stock lost or damaged (POST-B-174, migration 950 adds it to existing charts). It went to Loss on Asset Disposal, the first ledger
+    # named as a loss: the loss on selling a machine.
+    ("5421", "Stock Write-offs",             "Expense", "Other Expense"),      # %Write%off%
     ("5901", "Loss on Asset Disposal",       "Expense", "Other Expense"),      # %Loss on Asset Disposal%
+    # One net account each, a debit a loss and a credit a gain. Migration 149 gave them to the firms of its day only.
+    ("9910", "Foreign Exchange Gain/Loss (Realized)",   "Expense", "Finance Costs"),   # fx_realized
+    ("9920", "Foreign Exchange Gain/Loss (Unrealized)", "Expense", "Finance Costs"),   # fx_unrealized
 ]
 
 

@@ -148,7 +148,7 @@ class TestKeyResolutionBothFail(unittest.TestCase):
             svc._find_account(mock_db, "firm-1", "client-1", "%Missing Account%", system_key="revenue")
 
         self.assertIn("Required account not found", str(ctx.exception))
-        self.assertIn("Chart of Accounts", str(ctx.exception))
+        self.assertIn("chart of accounts", str(ctx.exception))
 
     def test_no_key_name_fails_raises_value_error(self):
         """ValueError raised when no system_key given and name lookup finds nothing."""
@@ -160,7 +160,7 @@ class TestKeyResolutionBothFail(unittest.TestCase):
             svc._find_account(mock_db, "firm-1", "client-1", "%Trade Receivable%")
 
         self.assertIn("Required account not found", str(ctx.exception))
-        self.assertIn("%Trade Receivable%", str(ctx.exception))
+        self.assertIn("Trade Receivable", str(ctx.exception))
 
 
 # ---------------------------------------------------------------------------

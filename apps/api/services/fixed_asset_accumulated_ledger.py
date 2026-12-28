@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from core.db_paging import fetch_all
-from domain.fixed_assets.asset_ledger import OWN_ACCUMULATED_PATTERN, SHARED_ACCUMULATED_PATTERN, ledger_pattern
+from domain.accounting.control_accounts import ACCUMULATED_AMORTISATION, ControlLedger
+from domain.fixed_assets.asset_ledger import SHARED_ACCUMULATED_PATTERN, ledger_pattern
 from domain.fixed_assets.integrity import AccumulatedLedgerFacts
 from domain.reporting.year_end_lines import schedule_line_for_account
 
@@ -49,9 +50,11 @@ def asset_ledgers_query(db, firm_id: str, client_id: str):
             .eq("is_active", True).eq("account_type", "Asset"))
 
 
-def _chart_rows_like(db, firm_id: str, client_id: str, pattern: str) -> list[dict]:
-    """ACTIVE asset ledgers of the practice (firm-level, or this client's own) whose name matches, ordered so the answer is stable."""
-    rows = asset_ledgers_query(db, firm_id, client_id).ilike("account_name", pattern).execute().data or []
+def _chart_rows_for(db, firm_id: str, client_id: str, ledger: ControlLedger) -> list[dict]:
+    """ACTIVE asset ledgers of the practice (firm-level, or this client's own) that carry the ledger's key, or, where none does, whose name
+    matches (POST-B-174), ordered so the answer is stable."""
+    rows = (asset_ledgers_query(db, firm_id, client_id).eq("system_account_key", ledger.key).execute().data
+            or asset_ledgers_query(db, firm_id, client_id).ilike("account_name", ledger.pattern).execute().data or [])
     return sorted(rows, key=lambda r: (str(r.get("account_code") or ""), str(r.get("id") or "")))
 
 
@@ -67,7 +70,7 @@ def own_ledger(db, firm_id: str, client_id: str) -> OwnLedger:
 
     EXACTLY ONE, because `_find_account` is an unordered `limit(1)` lookup: a client-level ledger and a firm-level one of the same
     name would be told apart by whichever Postgres returned first, and an asset's history would sit in either."""
-    rows = _chart_rows_like(db, firm_id, client_id, OWN_ACCUMULATED_PATTERN)
+    rows = _chart_rows_for(db, firm_id, client_id, ACCUMULATED_AMORTISATION)
     if not rows:
         return OwnLedger(None, "This practice's chart has no Accumulated Amortisation ledger, so an intangible asset's amortisation cannot "
                                "be kept apart from the tangible assets'. Add an active asset ledger named Accumulated Amortisation to "

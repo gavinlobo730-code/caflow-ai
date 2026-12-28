@@ -297,7 +297,7 @@ def test_a_missing_chart_of_accounts_stays_an_http_200_that_did_not_succeed_and_
     inv = _new_invoice("INV-COA2")
     db._tables["chart_of_accounts"] = []
     res = si.issue_invoice(inv, CALLER)
-    assert res["success"] is False and res["error"].startswith("Cannot issue — the chart of accounts has no account for:")
+    assert res["success"] is False and res["error"].startswith("Cannot issue — the chart of accounts has no one ledger for:")
     assert res["data"]["code"] == ir.COA_MISSING and res["data"]["action"]["kind"] == "seed_chart_of_accounts"
     assert _row(db, inv)["status"] == "draft"
 

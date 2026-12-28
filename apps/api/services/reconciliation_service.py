@@ -30,38 +30,16 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from domain.accounting import journal_exceptions, journal_source, ledger_anomalies
+from domain.accounting import control_accounts, journal_exceptions, journal_source, ledger_anomalies
+from domain.accounting.ledger_choice import LedgerAmbiguous
 from domain.tds import nothing_withheld
 from domain.money_sentence import rupee_text
 from domain.reporting.sources import SupabaseLedgerSource
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
+from services.control_ledger_service import resolve_id
 
 _logger = logging.getLogger("caflow.reconciliation")
-
-
-def _find_account_id(db, firm_id: str, client_id: str, account_name: str) -> Optional[str]:
-    """EXACT account_name match (firm-wide or this client's own), never ILIKE
-    substring — mirrors services/tds_return_service.py's
-    _find_account_by_exact_name for the same reason: "Trade Receivables" and
-    a hypothetical near-namesake must never resolve ambiguously. Confirmed
-    live (task #244 follow-up) that this client's chart also carries an
-    UNUSED "Accounts Receivable"/"Accounts Payable" pair (system_account_key
-    'ar'/'ap', zero posted lines) alongside the real "Trade Receivables"/
-    "Trade Payables" accounts (system_account_key NULL, everything actually
-    posts here) — system_account_key lookup alone would silently resolve to
-    the wrong, empty account for this exact pair. Not fixed here (a separate,
-    pre-existing chart-of-accounts seeding question); flagged, and this
-    reconciliation depends only on the exact name real postings use."""
-    resp = (
-        db.table("chart_of_accounts").select("id")
-        .eq("firm_id", firm_id)
-        .or_(f"client_id.eq.{client_id},client_id.is.null")
-        .eq("account_name", account_name)
-        .eq("is_active", True)
-        .limit(1).execute()
-    )
-    return resp.data[0]["id"] if resp.data else None
 
 
 def _account_balance(entries, account_id: Optional[str]) -> int:
@@ -290,7 +268,10 @@ _LIVE_INVOICE_STATUSES = ["issued", "partially_paid", "paid"]
 def check_ar_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[dict]:
     """GL Trade Receivables balance must equal the sum of what is still open on
     the client's live sales invoices (total - paid - credited + debit notes)."""
-    account_id = _find_account_id(db, firm_id, client_id, "Trade Receivables")
+    try:
+        account_id = resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.AR)
+    except LedgerAmbiguous as two:
+        return [_finding("ar_subledger_vs_gl", "warning", two.sentence)]
     if not account_id:
         return []
     gl_paise = _account_balance(entries, account_id)
@@ -319,7 +300,10 @@ def check_ar_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[
 
 def check_ap_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[dict]:
     """Mirror of check_ar_subledger_vs_gl for Trade Payables / purchase bills."""
-    account_id = _find_account_id(db, firm_id, client_id, "Trade Payables")
+    try:
+        account_id = resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.AP)
+    except LedgerAmbiguous as two:
+        return [_finding("ap_subledger_vs_gl", "warning", two.sentence)]
     if not account_id:
         return []
     gl_paise = -_account_balance(entries, account_id)  # AP is credit-normal

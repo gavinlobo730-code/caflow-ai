@@ -27,7 +27,9 @@ that migration stamped on BOTH TDS accounts, is the reason the salary account ne
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Optional, Sequence
+from typing import Mapping
+
+from domain.accounting import ledger_choice
 
 
 @dataclass(frozen=True)
@@ -37,27 +39,28 @@ class PayrollLedger:
     code: str       # its code on the standard chart
     pattern: str    # the ILIKE pattern an unkeyed chart is still searched with (the posting's own, unchanged)
     what: str       # what the account is for, in a person's words
+    account_type: str = ""   # the only type of account that may be it
 
 
 SALARIES_EXPENSE = PayrollLedger("payroll_salaries_expense", "Salaries Expense", "5002", "%Salaries Expense%",
-                                 "salaries and wages (the gross pay debited on a payroll accrual)")
+                                 "salaries and wages (the gross pay debited on a payroll accrual)", "Expense")
 EMPLOYER_CONTRIBUTION = PayrollLedger("payroll_employer_contribution", "Contribution to Provident and Other Funds", "5016",
                                       "%Contribution to Provident%",
-                                      "the employer's PF, EDLI, EPF administration charge, ESI and Labour Welfare Fund")
+                                      "the employer's PF, EDLI, EPF administration charge, ESI and Labour Welfare Fund", "Expense")
 NET_SALARY_PAYABLE = PayrollLedger("payroll_net_salary_payable", "Net Salary Payable", "2008", "%Net Salary Payable%",
-                                   "net pay owed to employees")
+                                   "net pay owed to employees", "Liability")
 PF_PAYABLE = PayrollLedger("payroll_pf_payable", "PF Payable", "2005", "%PF Payable%",
-                           "provident fund contributions owed to the EPFO")
+                           "provident fund contributions owed to the EPFO", "Liability")
 ESI_PAYABLE = PayrollLedger("payroll_esi_payable", "ESI Payable", "2006", "%ESI Payable%",
-                            "ESI contributions owed to the ESIC")
+                            "ESI contributions owed to the ESIC", "Liability")
 PT_PAYABLE = PayrollLedger("payroll_pt_payable", "PT Payable", "2007", "%PT Payable%",
-                           "professional tax deducted and not yet paid")
+                           "professional tax deducted and not yet paid", "Liability")
 LWF_PAYABLE = PayrollLedger("payroll_lwf_payable", "Labour Welfare Fund Payable", "2011", "%Labour Welfare Fund Payable%",
-                            "Labour Welfare Fund contributions owed to a State's Labour Welfare Board")
+                            "Labour Welfare Fund contributions owed to a State's Labour Welfare Board", "Liability")
 TDS_PAYABLE_SALARY = PayrollLedger("payroll_tds_payable_salary", "TDS Payable - Salary", "2004", "%TDS Payable - Salary%",
-                                   "tax deducted from salary and not yet deposited")
+                                   "tax deducted from salary and not yet deposited", "Liability")
 EMPLOYEE_LOANS = PayrollLedger("payroll_employee_loans", "Employee Loans & Advances", "1240", "%Employee Loans%",
-                               "loans and advances given to employees and recovered from pay")
+                               "loans and advances given to employees and recovered from pay", "Asset")
 
 ALL: tuple[PayrollLedger, ...] = (SALARIES_EXPENSE, EMPLOYER_CONTRIBUTION, NET_SALARY_PAYABLE, PF_PAYABLE, ESI_PAYABLE,
                                   PT_PAYABLE, LWF_PAYABLE, TDS_PAYABLE_SALARY, EMPLOYEE_LOANS)
@@ -68,84 +71,16 @@ BY_CODE: Mapping[str, PayrollLedger] = {ledger.code: ledger for ledger in ALL}
 STATUTORY_LIABILITY_KEYS = frozenset({NET_SALARY_PAYABLE.key, PF_PAYABLE.key, ESI_PAYABLE.key, PT_PAYABLE.key, LWF_PAYABLE.key,
                                       TDS_PAYABLE_SALARY.key})
 
-#: How a resolution was made, carried on the answer so a screen can say it.
-BY_KEY_VIA, BY_NAME_VIA = "key", "name"
-
-
-@dataclass(frozen=True)
-class Resolved:
-    id: str
-    account_name: str
-    via: str            # BY_KEY_VIA or BY_NAME_VIA
-
-
-class PayrollLedgerError(ValueError):
-    """A payroll account could not be chosen. A ValueError so every posting path that already re-raises one keeps doing so."""
-
-    def __init__(self, ledger: PayrollLedger, sentence: str):
-        super().__init__(sentence)
-        self.ledger = ledger
-        self.sentence = sentence
-
-
-class PayrollLedgerMissing(PayrollLedgerError):
-    pass
-
-
-class PayrollLedgerAmbiguous(PayrollLedgerError):
-    pass
-
-
-def _matches(name: str, pattern: str) -> bool:
-    """ILIKE with only leading/trailing '%' wildcards, which is every pattern in ALL."""
-    core = pattern.strip("%").lower()
-    hay = (name or "").lower()
-    if pattern.startswith("%") and pattern.endswith("%"):
-        return core in hay
-    if pattern.endswith("%"):
-        return hay.startswith(core)
-    if pattern.startswith("%"):
-        return hay.endswith(core)
-    return hay == core
-
-
-def _tiers(rows: Iterable[Mapping], client_id: Optional[str]) -> tuple[list[Mapping], list[Mapping]]:
-    rows = [r for r in rows if r.get("is_active", True)]
-    own = [r for r in rows if client_id and str(r.get("client_id") or "") == str(client_id)]
-    firm = [r for r in rows if not r.get("client_id")]
-    return own, firm
+#: The choice itself, shared with the posting kernel's other ledgers since POST-B-174 (`domain/accounting/ledger_choice.py`).
+BY_KEY_VIA, BY_NAME_VIA = ledger_choice.BY_KEY_VIA, ledger_choice.BY_NAME_VIA
+Resolved = ledger_choice.Resolved
+PayrollLedgerError = ledger_choice.LedgerError
+PayrollLedgerMissing = ledger_choice.LedgerMissing
+PayrollLedgerAmbiguous = ledger_choice.LedgerAmbiguous
+choose = ledger_choice.choose
 
 
 def missing_sentence(ledger: PayrollLedger) -> str:
     return (f'No active ledger for {ledger.what} was found in this client\'s chart of accounts: the product looks for the '
             f'account marked as the payroll "{ledger.name}" ledger, or one whose name contains "{ledger.pattern.strip("%")}". '
             f'Add or reactivate it before this is posted.')
-
-
-def choose(ledger: PayrollLedger, *, key_rows: Sequence[Mapping], name_rows: Sequence[Mapping],
-           client_id: Optional[str]) -> Optional[Resolved]:
-    """The account for `ledger` in this client's view, or None when there is none. Raises PayrollLedgerAmbiguous rather than
-    pick between two. `key_rows` are the firm's active rows carrying the key and `name_rows` those matching the pattern, each
-    already narrowed to this client's own rows and the firm-level ones (a row of another client is dropped here as well)."""
-    own, firm = _tiers([r for r in key_rows if r.get("system_account_key") == ledger.key], client_id)
-    for tier in (own, firm):
-        if len(tier) == 1:
-            return Resolved(str(tier[0]["id"]), str(tier[0].get("account_name") or ledger.name), BY_KEY_VIA)
-        if len(tier) > 1:
-            raise PayrollLedgerAmbiguous(ledger, _ambiguous(ledger, tier, "are each marked as that ledger"))
-    own, firm = _tiers([r for r in name_rows if _matches(str(r.get("account_name") or ""), ledger.pattern)], client_id)
-    for tier in (own, firm):
-        if len(tier) == 1:
-            return Resolved(str(tier[0]["id"]), str(tier[0].get("account_name") or ledger.name), BY_NAME_VIA)
-        if len(tier) > 1:
-            exact = [r for r in tier if str(r.get("account_name") or "").strip().lower() == ledger.name.lower()]
-            if len(exact) == 1:
-                return Resolved(str(exact[0]["id"]), str(exact[0]["account_name"]), BY_NAME_VIA)
-            raise PayrollLedgerAmbiguous(ledger, _ambiguous(ledger, tier, "each match the name it is looked for by"))
-    return None
-
-
-def _ambiguous(ledger: PayrollLedger, tier: Sequence[Mapping], how: str) -> str:
-    names = sorted(f'"{r.get("account_name")}"' for r in tier)
-    return (f"More than one ledger could be the one for {ledger.what}: {', '.join(names)} {how}. The product will not "
-            f'choose between them. Rename or deactivate all but one, or name one exactly "{ledger.name}".')

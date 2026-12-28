@@ -102,7 +102,7 @@ def _keys(dsn, firm):
 def test_the_standard_chart_gets_every_key_only_one_of_its_accounts_answers(db):
     _apply(db, _FORWARD)
     keys = _keys(db, STANDARD)
-    expected = {ledger.name: ledger.key for ledger in C.ALL if ledger is not C.BANK}
+    expected = {ledger.name: ledger.key for ledger in C.KEYED_BY_827 if ledger is not C.BANK}
     assert {name: keys[name] for name in expected} == expected
     # "%Bank%" also matches "Bank Charges": the name lookup could find either, so the key is left to the CA and to new charts.
     assert keys["Bank Account"] == "-" and keys["Bank Charges"] == "-"
@@ -131,5 +131,5 @@ def test_it_is_safe_to_run_twice_and_the_rollback_changes_nothing(db):
 
 def test_the_migrations_list_is_the_vocabulary():
     sql = _FORWARD.read_text()
-    for ledger in C.ALL:
+    for ledger in C.KEYED_BY_827:
         assert f"('{ledger.key}'," in sql and f"'{ledger.pattern}'" in sql and f"'{ledger.account_type}')" in sql, ledger.key

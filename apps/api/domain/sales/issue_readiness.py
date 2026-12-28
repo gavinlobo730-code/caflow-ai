@@ -172,10 +172,10 @@ def required_accounts(invoice: dict) -> tuple[RequiredAccount, ...]:
 
 
 def missing_accounts_sentence(labels: list[str]) -> str:
-    """The sentence for a chart that lacks accounts the posting needs. Written for the person who has to fix it, so it names the
-    accounts and the way out."""
+    """The sentence for a chart where the posting cannot tell which ledger it needs: there is none, or two could be it. Written for the person who has to fix it,
+    so it names the accounts and the way out."""
     names = ", ".join(labels)
     return (
-        f"Cannot issue — the chart of accounts has no account for: {names}. The invoice remains a draft; set up the chart of "
-        "accounts and issue it again."
+        f"Cannot issue — the chart of accounts has no one ledger for: {names}. The invoice remains a draft. Accounting, Account Groups, says what is "
+        "missing or which two could be it; settle it there and issue it again."
     )

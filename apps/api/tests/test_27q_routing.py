@@ -149,6 +149,9 @@ class _BooksDB:
     def or_(self, *a):
         return self
 
+    def ilike(self, *a):
+        return self
+
     def limit(self, *a):
         return self
 

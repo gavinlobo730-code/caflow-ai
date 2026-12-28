@@ -419,10 +419,11 @@ def _setup(monkeypatch):
     seed_standard_coa(db, FIRM, "CLI")
     for name in ("Plant & Machinery", "Office Equipment", "Depreciation Expense",
                  "Accumulated Depreciation"):
+        # The charge is an expense: a posting no longer takes an asset for it because its name fits (POST-B-174).
         db.seed("chart_of_accounts", {
             "firm_id": FIRM, "client_id": "CLI", "account_name": name,
             "account_code": f"FA{abs(hash(name)) % 9000 + 1000}",
-            "account_type": "Asset", "is_active": True})
+            "account_type": "Expense" if name == "Depreciation Expense" else "Asset", "is_active": True})
     return db
 
 

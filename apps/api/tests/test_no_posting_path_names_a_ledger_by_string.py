@@ -135,9 +135,9 @@ class _DB:
 CHART = {"%Bank%": "generic-bank", "%Cash in Hand%": "cash-in-hand"}
 
 
-def _find_account(db, firm_id, client_id, pattern, system_key=None, chart=None):
+def _find_account(db, firm_id, client_id, pattern, system_key=None):
     try:
-        return (chart or CHART)[pattern]
+        return CHART[pattern]
     except KeyError:
         raise ValueError(f"Required account not found: {pattern}.") from None      # as the kernel's own answers a chart without it
 
@@ -172,9 +172,17 @@ def test_a_client_brought_over_from_tally_keeps_its_cash_in_the_cash_ledger_it_c
     receipt typed here and posted to Cash in Hand would leave the client with two cash books, one of them running below nil. The whole name is asked for,
     so "Petty Cash" is not it."""
     from domain.accounting.payment_account import resolve_payment_account
-    r = resolve_payment_account(None, firm_id="f1", client_id="c1", payment_mode="cash",
-                                find_account=lambda *a, **k: _find_account(*a, **k, chart={**CHART, "Cash": "the-clients-own-cash"}))
+    from services.phase2_journal_service import phase2_journal_service
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    for row in ({"id": "cash-in-hand", "client_id": None, "account_name": "Cash in Hand", "system_account_key": "cash"},
+                {"id": "petty", "client_id": "c1", "account_name": "Petty Cash", "system_account_key": None},
+                {"id": "the-clients-own-cash", "client_id": "c1", "account_name": "Cash", "system_account_key": None}):
+        db.seed("chart_of_accounts", {"firm_id": "f1", "account_type": "Asset", "is_active": True, **row})
+    r = resolve_payment_account(db, firm_id="f1", client_id="c1", payment_mode="cash", find_account=phase2_journal_service._find_account)
     assert r.account_id == "the-clients-own-cash" and r.source == "cash" and r.is_fallback is False
+    other = resolve_payment_account(db, firm_id="f1", client_id="c2", payment_mode="cash", find_account=phase2_journal_service._find_account)
+    assert other.account_id == "cash-in-hand", "another client keeps the firm's"
 
 
 @pytest.mark.parametrize("mode", ["bank", "cheque", "upi", "neft", "rtgs", "online"])
