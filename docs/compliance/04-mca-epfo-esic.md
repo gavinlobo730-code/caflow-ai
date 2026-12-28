@@ -34,6 +34,10 @@ Two honest qualifications:
 
 ## 1. MCA / ROC
 
+### What is prepared here `[P]`
+
+A company's AOC-4, MGT-7 and ADT-1 (`domain/mca/annual_filing_pack`), and an LLP's Form 8 and Form 11 (`domain/mca/llp_form_8`, `llp_form_11`, `llp_filing`; POST-A-614), each to the last click: the CA types or uploads it on the portal and records the SRN here. The LLP forms follow the text of 2022 and MCA's kits of May 2024 and March 2022 (`sources/partnership-and-llp/`, `sources/mca-instruction-kits/`).
+
 ### V3 migration — complete
 
 - **Set 1, 9 forms, live 31 August 2022** (DIR-3 KYC, CHG-*, DPT-3/4). `[P]`

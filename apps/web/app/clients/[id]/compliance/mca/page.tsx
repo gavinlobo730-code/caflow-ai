@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import { McaFilingPack } from "@/components/mca/McaFilingPack";
+import { LlpWorkspace } from "@/components/llp/LlpWorkspace";
 import Link from "next/link";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { useClientEntityType } from "@/lib/clients/useClientEntityType";
@@ -703,7 +704,7 @@ const ANOTHER_YEAR = "__another__";
 /** The forms the annual-filing pack covers (`domain/mca/annual_filing_pack.FORMS`). */
 const PACK_FORMS = new Set(["AOC-4", "MGT-7", "MGT-7A"]);
 
-function FilingsTab({ clientId, category }: { clientId: string; category: "annual" | "event" }) {
+function FilingsTab({ clientId, category, forms }: { clientId: string; category: "annual" | "event"; forms?: string[] }) {
   // Which row's "How to file" pack is open (POST-A-476); one at a time.
   const [packFor, setPackFor] = useState<string | null>(null);
   // Start asks `mca` `write` (an Executive and above) and Mark Filed asks `mca` `approve` (a Manager or a Partner); both
@@ -759,7 +760,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
 
   const annualForms = ["AOC-4", "MGT-7", "ADT-1"];
   const eventForms = ["DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"];
-  const formOptions = category === "annual" ? annualForms : eventForms;
+  const formOptions = forms ?? (category === "annual" ? annualForms : eventForms);
 
   // No filing walk-through is offered for an MCA form: no software can file one, so the owner retired it on 16-12-2026
   // (POST-A-476). The CA files on the MCA portal and records it with Mark Filed.
@@ -1162,6 +1163,9 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
 
 // ── Main Page ──────────────────────────────────────────────────────────────
 
+/** The two forms an LLP files each year, as the filing record names them. */
+const LLP_FORMS = ["LLP-11", "LLP-8"];
+
 const TABS: { id: MCATab; label: string }[] = [
   { id: "companies", label: "Company Master" },
   { id: "directors", label: "Directors" },
@@ -1180,24 +1184,15 @@ const TABS: { id: MCATab; label: string }[] = [
  * for both the classification and this wording.
  */
 function McaOutOfScope({ clientId, entityType }: { clientId: string; entityType: string | null }) {
-  const regime = mcaRegime(entityType);
   const note = mcaScopeNote(entityType);
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <h2 className="text-xl font-semibold">MCA / ROC Compliance</h2>
       <div className="max-w-2xl space-y-3 rounded-lg border border-ps-border bg-ps-bg p-5">
         <p className="text-sm font-medium text-ps-ink">
-          {regime === "llp-act"
-            ? "An LLP does not file the Companies Act annual forms."
-            : "This client has no filings with the Ministry of Corporate Affairs."}
+          This client has no filings with the Ministry of Corporate Affairs.
         </p>
         <p className="text-xs leading-relaxed text-ps-label">{note}</p>
-        {regime === "llp-act" && (
-          <p className="text-xs leading-relaxed text-ps-label">
-            {PRODUCT_NAME} does not prepare Form 11 or Form 8 yet. Until it does, file them on
-            the MCA portal and record the SRN against the client here.
-          </p>
-        )}
         <Link
           href={`/clients/${clientId}/compliance/`}
           className="inline-block text-xs font-medium text-link hover:underline"
@@ -1214,7 +1209,7 @@ export default function MCAWorkspacePage() {
   // MCA/ROC is not universal: AOC-4 (§137), MGT-7 (§92) and ADT-1 (§139) bind
   // companies incorporated under the Companies Act 2013, and those are the
   // only forms this workspace implements. An LLP files on the MCA too, but
-  // Form 11 / Form 8 under the LLP Act 2008, so it is not a company here.
+  // Form 11 / Form 8 under the LLP Act 2008, so it has a workspace of its own.
   const entity = useClientEntityType(clientId);
   const [tab, setTab] = useState<MCATab>("companies");
 
@@ -1228,6 +1223,11 @@ export default function MCAWorkspacePage() {
   // transient failure must not lock a company's CA out of its own filings.
   if (entity.loading) {
     return <div className="p-4 sm:p-6"><ListSkeleton rows={4} /></div>;
+  }
+  if (entity.error === null && mcaRegime(entity.entityType) === "llp-act") {
+    return (
+      <LlpWorkspace clientId={clientId} filings={<FilingsTab clientId={clientId} category="annual" forms={LLP_FORMS} />} history={<FilingHistoryTab clientId={clientId} />} />
+    );
   }
   if (entity.error === null && !isCompaniesActCompany(entity.entityType)) {
     return <McaOutOfScope clientId={clientId} entityType={entity.entityType} />;

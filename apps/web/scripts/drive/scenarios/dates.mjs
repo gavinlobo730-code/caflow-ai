@@ -1847,6 +1847,38 @@ export async function openForeignAdvance(env) {
   await page.getByRole("button", { name: "All", exact: true }).click();
 }
 
+/** The page of a client that is an LLP (POST-A-614), on its Partners tab with nobody recorded, or on Form 11 with one offence compounded in the year waiting for its day. */
+export function openLlp(where) {
+  return async (env) => {
+    const { page, stub } = env;
+    const partner = { id: "lp-1", kind: "individual", name: "Asha Kulkarni", designated: true, identifier_kind: "DPIN", identifier: "00012345", appointed_on: "2020-04-01", ceased_on: null,
+      obligation_paise: 50000000, received_paise: 50000000, resident_in_india: true };
+    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { mca: ["read", "write", "approve"] } }) });
+    stub.route({ method: "GET", re: /api\/llp\/[^/]+\/partners$/, reply: () => ok({ partners: where === "partner" ? [] : [partner], llpin: "AAA-1234" }) });
+    stub.route({ method: "POST", re: /api\/llp\/[^/]+\/partners$/, reply: () => ok(partner) });
+    const form = { client: { name: "Alpha LLP", llpin: "AAA-1234", pan: null }, financial_year: "2025-26", from: "2025-04-01", to: "2026-03-31", due_date: "2026-05-30", small: true, steps: [], before: "",
+      form_version: "", gaps: [], cost: { filed_on: "2026-05-01", days_late: 0, normal_fee_paise: 10000, late_fee_paise: 0, total_paise: 10000, why: null, note: "" }, penalty: null, partners: [partner],
+      partner_count: 1, designated_count: 1, obligation_paise: 50000000, received_paise: 50000000, turnover_paise: 0, turnover_above_five_crore: false, certified_by: { who: null, words: "", rule: "" },
+      summary: [], answers: {} };
+    stub.route({ method: "GET", re: /api\/llp\/[^/]+\/form-11\?/, reply: () => ok(form) });
+    stub.route({ method: "PUT", re: /api\/llp\/[^/]+\/form-11\?/, reply: () => ok(form) });
+    stub.setTable("clients", [{ ...CLIENT_ROW, entity_type: "LLP" }]);
+    await page.goto(`${env.base}/clients/${CLIENT_ID}/compliance/mca/`, { waitUntil: "networkidle" });
+    if (where === "partner") {
+      await page.getByRole("button", { name: "Add a partner", exact: true }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(/^Name/).first().fill("Asha Kulkarni");
+      await dialog.getByLabel("Designated partner", { exact: true }).selectOption("yes");
+      await dialog.getByText("A change of designation or name, and notes").click();
+    } else {
+      await page.getByRole("button", { name: "Form 11", exact: true }).click();
+      await page.getByRole("button", { name: "Add an offence compounded", exact: true }).click();
+      await page.getByLabel("Compounding 1, section", { exact: true }).fill("34(5)");
+      await page.getByLabel("Compounding 1, offence", { exact: true }).fill("Form 8 filed late");
+    }
+  };
+}
+
 /** The sales invoice's product picker opened to its pinned "+ Add Product/Service" row, which opens the Products & Services panel (a slide-over). `how` is "new" (its New Product/Service dialog, filled with
  *  a name, the kind Product and an opening quantity, so the box for the day that quantity is on hand as of is drawn) or "import" (its Import button, which asks for the one day an opening-stock file is as of). */
 function openCatalogue(how) {
@@ -3144,6 +3176,20 @@ const EDITORS = [
     id: "foreign-advance-applied-on", title: "Purchases > Payments > Apply, on a payment made in dollars before its bill: the day it is applied (its exchange difference is dated by it)", open: openForeignAdvance,
     fields: [{ box: (p) => p.locator("#advance-applied-on"), label: "Applied on", key: "applied_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }), write: /api\/foreign-advances\/payment\/pp-usd\/apply$/,
+  },
+  {
+    id: "llp-partner-days", title: "A client that is an LLP > Partners > Add a partner: the day they became one, the day they left and the day their designation changed", open: openLlp("partner"), eachField: true,
+    fields: [
+      { box: (p) => p.locator("#llp-partner-appointed"), label: "Became a partner on", key: "appointed_on", full: "10/06/2026", iso: "2026-06-10" },
+      { box: (p) => p.locator("#llp-partner-ceased"), label: "Left on", key: "ceased_on", full: "15/07/2026", iso: "2026-07-15" },
+      { box: (p) => p.locator("#llp-partner-changed"), label: "Designation changed on", key: "designation_changed_on", full: "20/06/2026", iso: "2026-06-20" },
+    ],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save", exact: true }), write: /api\/llp\/[^/]+\/partners$/,
+  },
+  {
+    id: "llp-form-11-compounded-on", title: "A client that is an LLP > Form 11: the day an offence was compounded", open: openLlp("form-11"),
+    fields: [{ box: (p) => p.getByLabel("Compounding 1, date", { exact: true }), label: "Compounding 1, date", key: "compounded_on", full: "15/07/2026", iso: "2026-07-15", read: (b) => b.compounding[0].compounded_on }],
+    save: (p) => p.getByRole("button", { name: "Save Form 11", exact: true }), write: /api\/llp\/[^/]+\/form-11\?/,
   },
   {
     id: "vendor-payment-date", title: "Purchases > Payments > Record Payment: the date a payment to a vendor was made (it posts to the books)", open: openVendorPayment,

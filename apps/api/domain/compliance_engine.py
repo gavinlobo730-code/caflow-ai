@@ -868,6 +868,23 @@ def opc_financial_statements_due_date(financial_year_end: int) -> date:
     return date(financial_year_end, 3, 31) + timedelta(days=OPC_FINANCIAL_STATEMENTS_DAYS)
 
 
+#: LLP Act 2008 s.35(1): the annual return "within sixty days of closure of its financial year". Section 34(2) and (3) with rule 24(4) of the LLP Rules 2009:
+#: the Statement of Account and Solvency "within a period of thirty days from the end of six months" after the year, which MCA's own guide to the form counts
+#: from 30 September. Both texts are stored (docs/compliance/sources/partnership-and-llp/, mca-instruction-kits/). An LLP holds no AGM, so nothing moves either.
+LLP_FORM_11_DAYS = 60
+LLP_FORM_8_DAYS = 30
+
+
+def llp_form_11_due_date(financial_year_end: int) -> date:
+    """LLP Form 11 for the year ending 31 March `financial_year_end`: 30 May."""
+    return date(financial_year_end, 3, 31) + timedelta(days=LLP_FORM_11_DAYS)
+
+
+def llp_form_8_due_date(financial_year_end: int) -> date:
+    """LLP Form 8 for the year ending 31 March `financial_year_end`: 30 October."""
+    return date(financial_year_end, 9, 30) + timedelta(days=LLP_FORM_8_DAYS)
+
+
 def advance_tax_due_dates(financial_year_end: int) -> list[dict]:
     fy_start = financial_year_end - 1
     results = []

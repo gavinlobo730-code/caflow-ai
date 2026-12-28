@@ -52,6 +52,10 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("accounting.py", "get_schedule_iii"): (
         "Division II is laid out from the year-end engine, which reads the chart's names for the accounts on this client's own balances "
         "(a firm-level account has no client_id, so a client filter would drop its name)"),
+    **{("llp_annual.py", handler): (
+        "the two forms are laid out from the year-end statements, and the chart's names are read for the accounts on this client's own balances "
+        "(a firm-level account has no client_id, so a client filter would drop its name)")
+       for handler in ("read_llp_form_8", "keep_llp_form_8", "read_llp_form_11", "keep_llp_form_11")},
     ("lifecycle.py", "convert_lead"): "the proposal is the one this lead's own signed letter names, and it carries no client until the lead becomes one",
     ("banking.py", "worth_a_look"): "the documents are the ones this client's own bank lines were matched to",
     ("gst.py", "gstr1_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)",

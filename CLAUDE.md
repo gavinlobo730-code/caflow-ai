@@ -246,7 +246,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
 - AN ENGINE IS HELD TO THE PUBLISHER'S OWN WORKED EXAMPLE, AND A RULE WITH NONE IS LISTED AS UNCHECKED
 
-### `docs/design-record/filing-and-compliance.md` (16 entries): Filing to government portals, trackers and the period lock
+### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
 - AND THE PRODUCT WORDS THAT POSITION ONCE
@@ -264,6 +264,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE YEARLY LABOUR RETURN IS ON THE CALENDAR WHERE THE CLIENT'S OWN RECORDS SHOW MORE THAN ONE STATE
 - AN INCOME-TAX NOTICE A CA TYPES IS A ROW OF THE ONE REGISTER OF NOTICES, AND NO SCREEN WRITES A ROW ITSELF
 - A MONTH'S PF PAYMENT IS A RECORD OF ITS OWN BESIDE THE RETURN, AND IT IS WHAT CLOSES THE EPF DEPOSIT
+- AN LLP'S FORM 8 IS THE YEAR-END STATEMENTS IN THE FORM'S LINES, AND FORM 11 IS THE PARTNERS' RECORD
 
 ### `docs/design-record/fixed-assets-and-inventory.md` (26 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
