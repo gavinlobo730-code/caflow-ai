@@ -27,7 +27,7 @@ import type { AnnexureIIResponse, ApiResp } from "@/lib/api";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { runsInFinancialYear } from "@/lib/payroll/runsInYear";
 import { SalaryTdsCertificatesPanel } from "@/components/payroll/SalaryTdsCertificatesPanel";
-import { DisburseModal } from "@/components/payroll/DisburseModal";
+import { DisburseModal } from "@/components/payroll/DisburseModal"; import { OtherDeductions } from "@/components/payroll/OtherDeductions";
 import EmployeeDrawer from "@/components/payroll/EmployeeDrawer";
 import RecordedSettlementDialog from "@/components/payroll/RecordedSettlement";
 import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
@@ -211,7 +211,7 @@ interface Slip {
   pf_employee_paise: number;
   esi_employee_paise: number;
   pt_paise: number;
-  tds_paise: number;
+  tds_paise: number; loan_recovery_paise?: number; lwf_employee_paise?: number;
   // True when this slip's PF was computed on ACTUAL wages above the ceiling by
   // the employer's recorded election (payroll-22, migration 477). Stored on the
   // slip by the server; this table only labels it.
@@ -1081,7 +1081,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                     <div className="ps-table-scroll"><table className="w-full text-2xs">
                       <thead>
                         <tr className="border-b border-ps-border bg-ps-bg">
-                          {["Employee", "Gross", "PF (Emp)", "ESI (Emp)", "PT", "TDS", "Net", "Payslip"].map(h => (
+                          {["Employee", "Gross", "PF (Emp)", "ESI (Emp)", "PT", "TDS", "Other", "Net", "Payslip"].map(h => (
                             <th key={h} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
                           ))}
                         </tr>
@@ -1116,7 +1116,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                             </td>
                             <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>
                             <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.pt_paise)}</td>
-                            <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.tds_paise)}</td>
+                            <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.tds_paise)}</td><OtherDeductions of={s} className="py-1.5 px-2 font-mono text-money-out" />
                             <td className="py-1.5 px-2 font-mono font-semibold text-money-in">{fmt(s.net_paise)}</td>
                             <td className="py-1.5 px-2">
                               <button
@@ -1142,7 +1142,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                           <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.pf_employee_paise, 0))}</td>
                           <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.esi_employee_paise, 0))}</td>
                           <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.pt_paise, 0))}</td>
-                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.tds_paise, 0))}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.tds_paise, 0))}</td><OtherDeductions of={slips} className="py-1.5 px-2 font-mono text-money-out" />
                           <td className="py-1.5 px-2 font-mono text-money-in">{fmt(r.total_net_paise)}</td>
                           <td className="py-1.5 px-2" />
                         </tr>
@@ -2552,7 +2552,7 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
           <table className="w-full text-2xs">
             <thead>
               <tr className="bg-ps-bg border-b border-ps-border">
-                {["Employee", "PAN", "Gross", "PF", "ESI", "PT", "TDS", "Net"].map(h => (
+                {["Employee", "PAN", "Gross", "PF", "ESI", "PT", "TDS", "Other", "Net"].map(h => (
                   <th key={h} className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
                 ))}
               </tr>
@@ -2575,7 +2575,7 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
                   </td>
                   <td className="px-3 py-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>
                   <td className="px-3 py-2 font-mono text-money-out">{fmt(s.pt_paise)}</td>
-                  <td className="px-3 py-2 font-mono text-money-out">{fmt(s.tds_paise)}</td>
+                  <td className="px-3 py-2 font-mono text-money-out">{fmt(s.tds_paise)}</td><OtherDeductions of={s} className="px-3 py-2 font-mono text-money-out" />
                   <td className="px-3 py-2 font-mono font-semibold text-money-in">{fmt(s.net_paise)}</td>
                 </tr>
               ))}

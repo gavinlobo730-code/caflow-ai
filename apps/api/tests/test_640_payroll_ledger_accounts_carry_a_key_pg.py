@@ -96,7 +96,9 @@ def _keys(dsn, firm):
 def test_the_standard_chart_gets_every_payroll_key_and_the_salary_tds_loses_092s(db):
     _apply(db, _FORWARD)
     keys = _keys(db, STANDARD)
-    assert {ledger.name: keys[ledger.name] for ledger in L.ALL} == {ledger.name: ledger.key for ledger in L.ALL}
+    # The Labour Welfare Fund's ledger came later, with its key on it (migration 947, tests/test_947_*_pg.py).
+    then = [ledger for ledger in L.ALL if ledger is not L.LWF_PAYABLE]
+    assert {ledger.name: keys[ledger.name] for ledger in then} == {ledger.name: ledger.key for ledger in then}
     assert keys["TDS Payable"] == "tds_payable"
 
 

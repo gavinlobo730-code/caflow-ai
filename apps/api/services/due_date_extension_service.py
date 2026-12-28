@@ -37,6 +37,7 @@ EXTENDABLE_OBLIGATION_TYPES: frozenset[str] = frozenset({
     "ITR", "TAX_AUDIT", "ADVANCE_TAX",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
+    "LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT",
 })
 
 class ExtensionRefused(ValueError):

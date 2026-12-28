@@ -49,6 +49,7 @@ COLUMNS: list[tuple[str, str]] = [
     ("PF (employee)",       "pf_employee_paise"),
     ("ESI (employee)",      "esi_employee_paise"),
     ("Professional Tax",    "pt_paise"),
+    ("LWF (employee)",      "lwf_employee_paise"),
     ("TDS",                 "tds_paise"),
     ("Loan Recovery",       "loan_recovery_paise"),
     ("Net Pay",             "net_paise"),
@@ -56,6 +57,7 @@ COLUMNS: list[tuple[str, str]] = [
     ("ESI (employer)",      "esi_employer_paise"),
     ("EDLI",                "edli_paise"),
     ("PF Admin",            "pf_admin_paise"),
+    ("LWF (employer)",      "lwf_employer_paise"),
     ("Bank Account",        "bank_account_no"),
     ("Bank IFSC",           "bank_ifsc"),
 ]

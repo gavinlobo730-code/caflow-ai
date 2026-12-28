@@ -120,7 +120,7 @@ def test_the_projection_carries_the_paging_key():
     Phase2JournalService._payroll_employer_contribution(db, {"id": "run-1"})
     import inspect
     src = inspect.getsource(Phase2JournalService._payroll_employer_contribution)
-    assert '"id, pf_employer_paise, esi_employer_paise"' in src
+    assert '"id, pf_employer_paise, esi_employer_paise, lwf_employer_paise"' in src
 
 
 def test_a_run_with_no_id_contributes_nothing_rather_than_reading_every_slip():

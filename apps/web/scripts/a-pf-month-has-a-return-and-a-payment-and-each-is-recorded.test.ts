@@ -24,7 +24,7 @@ test("a payment goes to the register of payments and a return to EPFO's own reco
 });
 
 test("a payment has no 'not paid yet' to tick, because an entry that is not a payment is the return's", () => {
-  assert.match(form, /\{!payment && <label[\s\S]*type="checkbox" checked=\{paid\}/);
+  assert.match(form, /\{!payment && (?:!obligation\.payment_only && )?<label[\s\S]*type="checkbox" checked=\{paid\}/);
 });
 
 test("retracting a payment says the return's record is unchanged", () => {

@@ -51,6 +51,7 @@ DEDUCTION_DEFS: tuple[tuple[str, str], ...] = (
     ("Provident Fund (Employee)", "pf_employee_paise"),  # Code on Social Security, 2020
     ("ESI (Employee)", "esi_employee_paise"),            # Code on Social Security, 2020
     ("Professional Tax", "pt_paise"),                    # IT Act §16(iii)
+    ("Labour Welfare Fund", "lwf_employee_paise"),       # the State's own Labour Welfare Fund Act, in the months it counts
     ("TDS on Salary", "tds_paise"),                      # IT Act §192
     # Migration 300/301.
     ("Loan / Advance Recovery", "loan_recovery_paise"),
@@ -59,7 +60,7 @@ DEDUCTION_DEFS: tuple[tuple[str, str], ...] = (
 # Rows suppressed when nil, because a zero line on every payslip for everyone
 # who has no advance is noise. The statutory four always show, so an employee
 # can see that PF or TDS was considered and came to nothing.
-_HIDE_WHEN_ZERO = {"loan_recovery_paise"}
+_HIDE_WHEN_ZERO = {"loan_recovery_paise", "lwf_employee_paise"}
 
 
 def _voluntary_words(paise) -> str:
@@ -116,6 +117,7 @@ _EMPLOYER_OTHER: tuple[tuple[str, str], ...] = (
     ("ESI (Employer)", "esi_employer_paise"),          # 3.25% (Social Security (Central) Rules, 2026, rule 19)
     ("EDLI", "edli_paise"),                            # 0.5%, the insurance rate "as notified" (Insurance Scheme, 2026)
     ("PF Administrative Charges", "pf_admin_paise"),   # 0.5%
+    ("Labour Welfare Fund (Employer)", "lwf_employer_paise"),
 )
 
 
@@ -793,7 +795,7 @@ def load_ytd(firm_id: Optional[str], client_id: Optional[str],
         rows = (privileged_for(db).table("payroll_slips")
                 .select("employee_id, gross_paise, net_paise, "
                         "pf_employee_paise, esi_employee_paise, pt_paise, "
-                        "tds_paise, loan_recovery_paise")
+                        "tds_paise, loan_recovery_paise, lwf_employee_paise")
                 .in_("run_id", run_ids).in_("employee_id", ids)
                 .execute().data) or []
     except Exception:  # noqa: BLE001 — see the docstring: the pay is not at stake

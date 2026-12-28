@@ -17,7 +17,7 @@ import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 // What the left half says the product does, and nothing it does not (POST-A-446). "All compliance in one place"
 // was the first line here and overstated it: the CA files every return on the portal, and the product does not hold
-// every levy (professional tax is four states, the Labour Welfare Fund none). Nor are all four returns "prepared": the
+// every levy (professional tax is four states, the Labour Welfare Fund two). Nor are all four returns "prepared": the
 // GST returns are built from the books as the portal's file, while income tax and TDS come out as figures laid out to
 // key in (no ITR JSON or FVU file is produced, the claim the marketing guard already refuses). The page also closed on
 // "Trusted by accounting firms across India", which no firm could yet say; the sign-in says nothing about who uses the

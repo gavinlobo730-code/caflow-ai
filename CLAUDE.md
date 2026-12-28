@@ -382,6 +382,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - PROFESSIONAL TAX DATES ARE EACH STATE'S OWN, ADDED ONE STATE AT A TIME
 - GREATER CHENNAI'S PROFESSIONAL TAX IS THE CITY'S, TWICE A YEAR, ON LAST YEAR'S PAY
 - AN EMPLOYER THE NOTIFICATION LEAVES AT TEN PER CENT. PAYS PF AT TEN
+- THE LABOUR WELFARE FUND IS TAKEN IN THE MONTHS THE ACT COUNTS, ONCE THE CA SAYS THE ACT REACHES THE CLIENT
 - AN EMPLOYEE MAY PUT IN MORE PROVIDENT FUND THAN THE EMPLOYER MATCHES
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
 - THE EXEMPTED EMPLOYEE OF ESI IS BACK FROM 21-11-2026
@@ -1393,7 +1394,8 @@ otherwise carry the liability, which is why they differ.
 **Partly a gap: professional tax and the Labour Welfare Fund.** PT rates are
 dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for
 **Maharashtra, Karnataka and West Bengal**, and in `greater_chennai.py` for that
-city alone, read off stored texts. LWF has no amounts.
+city alone, read off stored texts. LWF is dated data in `lwf.ACTS` for **Maharashtra
+and Karnataka**, and nothing is taken until Payroll Setup says the Act reaches the client.
 
 **That list is `[S]`-graded but for the states whose own text is stored**
 (`docs/compliance/sources/state-professional-tax/`). A state that ended its tax is

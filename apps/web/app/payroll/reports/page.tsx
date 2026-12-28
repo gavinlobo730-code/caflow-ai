@@ -31,6 +31,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { useSlips } from "@/lib/payroll/useSlips";
+import { OtherDeductions } from "@/components/payroll/OtherDeductions";
+import { otherDeductionsOf } from "@/lib/payroll/otherDeductions";
 import { employerCostOf } from "@/lib/payroll/types";
 import type {
   Employee, EmployeeYearTotals, PayrollRun, PayrollSlip,
@@ -380,6 +382,7 @@ function PayslipSummaryTab({
                   <th className="text-right py-3 px-4">ESI</th>
                   <th className="text-right py-3 px-4">PT</th>
                   <th className="text-right py-3 px-4">TDS</th>
+                  <th className="text-right py-3 px-4">Other</th>
                   <th className="text-right py-3 px-4">Net Pay</th>
                 </tr>
               </thead>
@@ -393,6 +396,7 @@ function PayslipSummaryTab({
                     <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(s.esi_employee_paise)}</td>
                     <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(s.pt_paise)}</td>
                     <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(s.tds_paise)}</td>
+                    <OtherDeductions of={s} className="py-3 px-4 text-right font-mono text-money-out" />
                     <td className="py-3 px-4 text-right font-mono font-semibold text-money-in">{formatPaise(s.net_paise)}</td>
                   </tr>
                 ))}
@@ -403,6 +407,7 @@ function PayslipSummaryTab({
                   <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(totals.esi)}</td>
                   <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(totals.pt)}</td>
                   <td className="py-3 px-4 text-right font-mono text-money-out">{formatPaise(totals.tds)}</td>
+                  <OtherDeductions of={runSlips} className="py-3 px-4 text-right font-mono text-money-out" />
                   <td className="py-3 px-4 text-right font-mono text-money-in">{formatPaise(totals.net)}</td>
                 </tr>
               </tbody>
@@ -491,6 +496,7 @@ function YtdTab({ employees, runs, fyOptions }: {
     esi: number;
     pt: number;
     tds: number;
+    other: number;
     totalDeductions: number;
     net: number;
     ytdGross: number;
@@ -510,18 +516,19 @@ function YtdTab({ employees, runs, fyOptions }: {
     const esi = slip?.esi_employee_paise ?? 0;
     const pt = slip?.pt_paise ?? 0;
     const tds = slip?.tds_paise ?? 0;
+    const other = slip ? otherDeductionsOf(slip) : 0;
     const net = slip?.net_paise ?? 0;
     ytdGross += gross;
     ytdTds += tds;
     ytdNet += net;
-    rows.push({ month, gross, pf, esi, pt, tds, totalDeductions: pf + esi + pt + tds, net, ytdGross, ytdTds, ytdNet });
+    rows.push({ month, gross, pf, esi, pt, tds, other, totalDeductions: pf + esi + pt + tds + other, net, ytdGross, ytdTds, ytdNet });
   }
 
   function exportCsv(): void {
     // Twelve months of nil pay is what a failed read of the payslips used to export (POST-A-464): refused in words instead.
     const refused = unreadSentence("payslips for this employee and year", slipsError);
     if (refused) { toast({ title: refused, variant: "destructive" }); return; }
-    const header = "Month,Gross,PF,ESI,PT,TDS,Total Deductions,Net Pay,YTD Gross,YTD TDS,YTD Net";
+    const header = "Month,Gross,PF,ESI,PT,TDS,Other (loan and Labour Welfare Fund),Total Deductions,Net Pay,YTD Gross,YTD TDS,YTD Net";
     const csvRows = rows.map(r =>
       [
         formatMonthYear(r.month),
@@ -530,6 +537,7 @@ function YtdTab({ employees, runs, fyOptions }: {
         (r.esi / 100).toFixed(2),
         (r.pt / 100).toFixed(2),
         (r.tds / 100).toFixed(2),
+        (r.other / 100).toFixed(2),
         (r.totalDeductions / 100).toFixed(2),
         (r.net / 100).toFixed(2),
         (r.ytdGross / 100).toFixed(2),
@@ -593,6 +601,7 @@ function YtdTab({ employees, runs, fyOptions }: {
                   <th className="text-right py-3 px-4">ESI</th>
                   <th className="text-right py-3 px-4">PT</th>
                   <th className="text-right py-3 px-4">TDS</th>
+                  <th className="text-right py-3 px-4">Other</th>
                   <th className="text-right py-3 px-4">Total Ded.</th>
                   <th className="text-right py-3 px-4">Net Pay</th>
                   <th className="text-right py-3 px-4 bg-brand-surface">YTD Gross</th>
@@ -612,6 +621,7 @@ function YtdTab({ employees, runs, fyOptions }: {
                     <td className="py-3 px-4 text-right font-mono text-money-out">{r.esi > 0 ? formatPaise(r.esi) : "—"}</td>
                     <td className="py-3 px-4 text-right font-mono text-money-out">{r.pt > 0 ? formatPaise(r.pt) : "—"}</td>
                     <td className="py-3 px-4 text-right font-mono text-money-out">{r.tds > 0 ? formatPaise(r.tds) : "—"}</td>
+                    <td className="py-3 px-4 text-right font-mono text-money-out">{r.other > 0 ? formatPaise(r.other) : "—"}</td>
                     <td className="py-3 px-4 text-right font-mono text-money-out">{r.totalDeductions > 0 ? formatPaise(r.totalDeductions) : "—"}</td>
                     <td className="py-3 px-4 text-right font-mono font-semibold text-money-in">{r.net > 0 ? formatPaise(r.net) : "—"}</td>
                     <td className="py-3 px-4 text-right font-mono bg-brand-surface/50 font-semibold text-ps-ink">{formatPaise(r.ytdGross)}</td>
@@ -644,6 +654,7 @@ type CtcRow = {
   employerEsi: number;
   edli: number;
   admin: number;
+  lwf: number;
   totalCtc: number;
 };
 
@@ -680,6 +691,7 @@ function buildCtcRows(monthSlips: PayrollSlip[]): CtcRow[] {
       employerEsi: cost.esi,
       edli: cost.edli,
       admin: cost.admin,
+      lwf: cost.lwf,
       totalCtc: s.gross_paise + cost.total,
     };
   });
@@ -701,9 +713,10 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       employerEsi: acc.employerEsi + r.employerEsi,
       edli: acc.edli + r.edli,
       admin: acc.admin + r.admin,
+      lwf: acc.lwf + r.lwf,
       totalCtc: acc.totalCtc + r.totalCtc,
     }),
-    { gross: 0, employerPf: 0, employerEsi: 0, edli: 0, admin: 0, totalCtc: 0 },
+    { gross: 0, employerPf: 0, employerEsi: 0, edli: 0, admin: 0, lwf: 0, totalCtc: 0 },
   );
 
   function exportCsv(): void {
@@ -714,7 +727,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
     // client reading a CTC needs to see what the employer actually bears.
     const refused = unreadSentence("payslips for this month", slipsError);
     if (refused) { toast({ title: refused, variant: "destructive" }); return; }
-    const header = "Employee,PAN,Gross Salary,Employer PF,Employer ESI,EDLI,PF Admin Charges,Total CTC";
+    const header = "Employee,PAN,Gross Salary,Employer PF,Employer ESI,EDLI,PF Admin Charges,Labour Welfare Fund,Total CTC";
     const rows = ctcRows.map(r => {
       const emp = r.slip.employee;
       return [
@@ -724,6 +737,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
         (r.employerEsi / 100).toFixed(2),
         (r.edli / 100).toFixed(2),
         (r.admin / 100).toFixed(2),
+        (r.lwf / 100).toFixed(2),
         (r.totalCtc / 100).toFixed(2),
       ];
     });
@@ -734,6 +748,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       (totals.employerEsi / 100).toFixed(2),
       (totals.edli / 100).toFixed(2),
       (totals.admin / 100).toFixed(2),
+      (totals.lwf / 100).toFixed(2),
       (totals.totalCtc / 100).toFixed(2),
     ];
     downloadCsv(`CTC_${selectedMonth}.csv`,
@@ -747,7 +762,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Cost to Company (CTC)</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Gross + Employer PF + ESI + EDLI + admin charges, as computed on each payslip — Code on Social Security, 2020 (s.2(88) for wages)</p>
+          <p className="text-xs text-ps-label mt-0.5">Gross + Employer PF + ESI + EDLI + admin charges + Labour Welfare Fund, as computed on each payslip — Code on Social Security, 2020 (s.2(88) for wages)</p>
           {/* THE ADMIN CHARGE IS FLOORED PER ESTABLISHMENT, NOT PER MEMBER.
               EPFO charges 0.5% of PF wages with a ₹500 monthly minimum for the
               whole establishment, and the floor is applied to the RUN
@@ -790,6 +805,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                   <th className="text-right py-3 px-4">Employer ESI</th>
                   <th className="text-right py-3 px-4">EDLI</th>
                   <th className="text-right py-3 px-4">PF Admin</th>
+                  <th className="text-right py-3 px-4">Labour Welfare Fund</th>
                   <th className="text-right py-3 px-4 bg-brand-surface">Total CTC</th>
                 </tr>
               </thead>
@@ -803,6 +819,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.employerEsi)}</td>
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.edli)}</td>
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.admin)}</td>
+                    <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.lwf)}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-brand bg-brand-surface/50">{formatPaise(r.totalCtc)}</td>
                   </tr>
                 ))}
@@ -813,6 +830,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.employerEsi)}</td>
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.edli)}</td>
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.admin)}</td>
+                  <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.lwf)}</td>
                   <td className="py-3 px-4 text-right font-mono text-brand bg-brand-surface">{formatPaise(totals.totalCtc)}</td>
                 </tr>
               </tbody>

@@ -44,6 +44,10 @@ export type PayrollSlip = {
   pt_paise: number;
   tds_paise: number;
   net_paise: number;
+  /** What else came off the pay (`lib/payroll/otherDeductions`). */
+  loan_recovery_paise?: number;
+  lwf_employee_paise?: number;
+  lwf_employer_paise?: number;
   /**
    * THE EMPLOYER'S SIDE, computed and stored by the server (PAY-09).
    *
@@ -82,13 +86,14 @@ export type PayrollSlip = {
  * this month (Rule 50 fixes it for the contribution period).
  */
 export function employerCostOf(s: PayrollSlip): {
-  pf: number; esi: number; edli: number; admin: number; total: number;
+  pf: number; esi: number; edli: number; admin: number; lwf: number; total: number;
 } {
   const pf = s.pf_employer_paise ?? 0;
   const esi = s.esi_employer_paise ?? 0;
   const edli = s.edli_paise ?? 0;
   const admin = s.pf_admin_paise ?? 0;
-  return { pf, esi, edli, admin, total: pf + esi + edli + admin };
+  const lwf = s.lwf_employer_paise ?? 0;
+  return { pf, esi, edli, admin, lwf, total: pf + esi + edli + admin + lwf };
 }
 
 /** One employee's whole financial year, aggregated BY THE SERVER.

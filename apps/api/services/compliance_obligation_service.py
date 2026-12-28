@@ -23,7 +23,7 @@ import logging
 import re
 from calendar import month_name
 from datetime import date, datetime, timezone, timedelta
-from typing import NamedTuple, Optional, Sequence
+from typing import Any, NamedTuple, Optional, Sequence
 
 from fastapi import HTTPException
 
@@ -730,6 +730,47 @@ def _labour_annual_return_obligation(financial_year: str, found: Optional[tuple[
         return [], [LABOUR_RETURN_NOT_READ]
     return [_spec(ce.LABOUR_ANNUAL_RETURN_TYPE, "Payroll", row["label"], row["period_start"], row["period_end"], row["due_date"])], [
         _labour_return_reason(financial_year, *found)]
+
+
+#: Said when what is recorded of a client and the Labour Welfare Fund could not be read, so no date could be decided.
+LWF_NOT_READ = ("What is recorded for the Labour Welfare Fund could not be read, so no date for it was added. Generate the calendar again; if this stays, "
+                f"tell {PRODUCT_NAME}.")
+
+
+def lwf_answers_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Optional[tuple[dict[str, Any], set[str]]]:
+    """(what is recorded of the client for each State's Labour Welfare Fund, the States its active staff work in), for a payroll engagement; ({}, set()) for
+    any other, and None when it could not be read."""
+    s = (service_type or "").lower()
+    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+        return {}, set()
+    try:
+        from core import db_provider
+        from services import lwf_service
+        db = db_provider.service_db()
+        return lwf_service.registrations(db, firm_id, client_id), set(lwf_service.staff_by_state(db, firm_id, client_id))
+    except Exception as exc:  # noqa: BLE001 - an unreadable record must not stop the other dates; it is reported and said
+        capture_soft_failure(exc, operation="compliance.lwf_answers", firm_id=firm_id, client_id=client_id)
+        return None
+
+
+def _lwf_obligations(financial_year: str, found: Optional[tuple[dict[str, Any], set[str]]]) -> tuple[list[dict], list[str]]:
+    """(the Labour Welfare Fund payments of the year, for each State whose Act the client is recorded as within; a sentence for each State its staff work in
+    where that was never answered)."""
+    from domain.payroll import lwf
+    if found is None:
+        return [], [LWF_NOT_READ]
+    recorded, staffed = found
+    specs, gaps = [], []
+    for state in sorted(lwf.MODELLED_STATES & (set(recorded) | staffed)):
+        rows = lwf.deposits_of_the_year(state, fy_end_year(financial_year))
+        if state not in recorded:
+            if rows:
+                gaps.append(f"No date for {lwf.ACTS[state].name}'s Labour Welfare Fund was added: say under Payroll, Setup, whether this client is an "
+                            "establishment the Act reaches.")
+            continue
+        specs += [_spec(ce.LWF_OBLIGATION_TYPES[state], "Payroll", f"Labour Welfare Fund {lwf.ACTS[state].name}, {d['label']}", d["period_start"], d["period_end"],
+                        d["due_date"]) for d in rows if recorded[state].reaches(d["period_end"])]
+    return specs, gaps
 
 
 def _names_of_states(codes: list[str]) -> str:
@@ -1992,8 +2033,9 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
         financial_year, in_esi_for(engagement.get("service_type", ""), client_id, firm_id))
     labour_specs, labour_said = _labour_annual_return_obligation(
         financial_year, labour_annual_return_for(engagement.get("service_type", ""), client_id, firm_id))
-    specs = owed_since(specs + pt_specs + esi_specs + labour_specs, client_began_on(client_id, firm_id))
-    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | set(esi_gaps) | set(labour_said) | ({gstr9c_gap} if gstr9c_gap else set())
+    lwf_specs, lwf_gaps = _lwf_obligations(financial_year, lwf_answers_for(engagement.get("service_type", ""), client_id, firm_id))
+    specs = owed_since(specs + pt_specs + esi_specs + labour_specs + lwf_specs, client_began_on(client_id, firm_id))
+    said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | set(esi_gaps) | set(labour_said) | set(lwf_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
     final_return = final_gst_return_note(financial_year, registered_until) if gst_leg else None
     return specs, pt_specs, said | ({final_return} if final_return else set())
 
@@ -2214,7 +2256,8 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     pt_specs, pt_gaps = _professional_tax_obligations(financial_year, professional_tax_states_for("payroll", practice, firm_id))
     esi_specs, esi_gaps = _esi_form_8b_obligations(financial_year, in_esi_for("payroll", practice, firm_id))
     labour_specs, labour_said = _labour_annual_return_obligation(financial_year, labour_annual_return_for("payroll", practice, firm_id))
-    specs += pt_specs + esi_specs + labour_specs
+    lwf_specs, lwf_gaps = _lwf_obligations(financial_year, lwf_answers_for("payroll", practice, firm_id))
+    specs += pt_specs + esi_specs + labour_specs + lwf_specs
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=practice)
     stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
     for r in stale_pt:
@@ -2238,7 +2281,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left) | set(esi_gaps) | set(labour_said))
+    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left) | set(esi_gaps) | set(labour_said) | set(lwf_gaps))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, practice) if generated else None)

@@ -99,18 +99,15 @@ def test_an_unmodelled_state_still_returns_zero_rupees():
 
 # ── LWF ──────────────────────────────────────────────────────────────────────
 
-def test_lwf_models_no_state_yet_and_says_so():
-    """Honest about its own state: the amounts are not carried, so nothing may
-    claim to be modelled."""
-    assert lwf.MODELLED_STATES == frozenset()
+def test_lwf_is_modelled_only_where_the_states_own_act_is_held():
+    """Two Acts give the amounts, the days and who is counted (POST-A-934). A State added here without its text is a guess at people's pay."""
+    assert lwf.MODELLED_STATES == {"MH", "KA"}
 
 
-@pytest.mark.parametrize("code", ["MH", "KA", "TN", "DL", "GJ"])
-def test_every_lwf_levying_state_is_a_gap(code):
+@pytest.mark.parametrize("code", sorted(set(lwf.LEVYING_STATES) - lwf.MODELLED_STATES))
+def test_every_other_lwf_levying_state_is_a_gap(code):
     r = lwf.classify_state(code)
-    assert r.is_gap
-    assert r.employee_paise == 0 and r.employer_paise == 0
-    assert "not modelled" in r.note
+    assert r.is_gap and "not modelled" in r.note
 
 
 def test_a_state_without_an_lwf_act_is_not_a_gap():
@@ -128,12 +125,9 @@ def test_a_gujarat_employee_produces_both_gaps():
     assert all(g.startswith("Asha:") for g in gaps)
 
 
-def test_a_karnataka_employee_reports_only_the_lwf_gap():
-    """PT is modelled for Karnataka, LWF is not — so exactly one gap, and it is
-    the right one."""
-    gaps = _statutory_gaps({"name": "Ravi", "pt_applicable": True, "pt_state": "KA"})
-    assert len(gaps) == 1
-    assert "Labour Welfare Fund" in gaps[0]
+def test_a_karnataka_employee_has_no_gap_of_their_own():
+    """Both are worked out there. What the fund still asks is asked once for the client, in the month it matters (`lwf.gaps`)."""
+    assert _statutory_gaps({"name": "Ravi", "pt_applicable": True, "pt_state": "KA"}) == []
 
 
 def test_no_pt_gap_is_raised_when_pt_is_not_applicable():

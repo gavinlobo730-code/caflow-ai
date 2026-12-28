@@ -164,6 +164,8 @@ class Employee:
     hra_percent: float
     special_paise: int
     esi: bool
+    #: Employed mainly in a managerial capacity, whom Maharashtra's Labour Welfare Fund Act does not count.
+    manager: bool = False
 
 
 #: Every name says it is made up. Their PANs, UANs and bank accounts are invented; a UAN starts 9999 and an account number
@@ -175,7 +177,7 @@ EMPLOYEES = (
     Employee("DFW003", "Anita Demo-Painter", "Painter", "ZZDPA3003C", "999900000003", 10_500_00, 20.0, 2_500_00, True),
     Employee("DFW004", "Imran Demo-Helper", "Helper", "ZZDPI3004D", "999900000004", 9_500_00, 20.0, 2_000_00, True),
     Employee("DFW005", "Kavita Demo-Clerk", "Stores clerk", "ZZDPK3005E", "999900000005", 11_000_00, 20.0, 3_000_00, True),
-    Employee("DFW006", "Mahesh Demo-Manager", "Plant manager", "ZZDPM3006F", "999900000006", 60_000_00, 40.0, 46_000_00, False),
+    Employee("DFW006", "Mahesh Demo-Manager", "Plant manager", "ZZDPM3006F", "999900000006", 60_000_00, 40.0, 46_000_00, False, manager=True),
 )
 
 DEMO_IFSC = "DEMO0000001"

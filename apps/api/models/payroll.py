@@ -13,7 +13,7 @@ import re
 
 from core.validators import validate_pan
 from domain.pan import NOT_THE_SHAPE, pan_problem
-from domain.payroll import greater_chennai
+from domain.payroll import greater_chennai, lwf
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from models.fy import FYLabel, OptionalFYLabel
@@ -93,6 +93,8 @@ class EmployeeIn(BaseModel):
     pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
     pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
     pt_half_yearly_income_fy: OptionalFYLabel = None
+    #: POST-A-934, migration 947: why the State's Labour Welfare Fund Act does not count this person (`domain/payroll/lwf`). None: it does.
+    lwf_left_out_as: Optional[Literal[lwf.LEFT_OUT_AS]] = None
     uan: Optional[str] = None
     esi_number: Optional[str] = None
     bank_account_no: Optional[str] = None
@@ -336,7 +338,7 @@ class EmployeeUpdateIn(BaseModel):
     # POST-A-399, third slice. A designation, a department and a bank name are soft particulars a person typed, so an emptied box clears them
     # (written NULL); every other field still reads a null as "not sent", and the identifiers above are refused when emptied over a stored value.
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from", "pt_local_body",
-                                                 "pt_half_yearly_income_paise", "pt_half_yearly_income_fy"})
+                                                 "pt_half_yearly_income_paise", "pt_half_yearly_income_fy", "lwf_left_out_as"})
 
     name: Optional[str] = None
     employee_code: Optional[str] = None
@@ -360,6 +362,7 @@ class EmployeeUpdateIn(BaseModel):
     pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
     pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
     pt_half_yearly_income_fy: OptionalFYLabel = None
+    lwf_left_out_as: Optional[Literal[lwf.LEFT_OUT_AS]] = None
     bank_account_no: Optional[str] = None
     bank_ifsc: Optional[str] = None
     bank_name: Optional[str] = None

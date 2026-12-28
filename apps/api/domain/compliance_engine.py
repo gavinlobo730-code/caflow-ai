@@ -761,6 +761,19 @@ def greater_chennai_pt_dates(financial_year_end: int) -> list[dict]:
             for start, end in halves]
 
 
+#: The Labour Welfare Fund of the two States whose Acts are held (POST-A-934; both read 27-12-2026): the last day each lets the money be paid on in
+#: the month after the count. Maharashtra's section 6BB(3) says "before the 15th day of July and 15th day of January", which is by the 14th;
+#: Karnataka's section 7A(3) "on or before 15th January of the following year".
+LWF_PAID_BY_DAY: dict[str, int] = {"MH": 14, "KA": 15}
+LWF_OBLIGATION_TYPES: dict[str, str] = {"MH": "LWF_MH_DEPOSIT", "KA": "LWF_KA_DEPOSIT"}
+
+
+def lwf_due_date(state: str, counted_on: date) -> date:
+    """The last day the fund counted on `counted_on` (30 June or 31 December) is paid to the State's Board by."""
+    year, month = (counted_on.year + 1, 1) if counted_on.month == 12 else (counted_on.year, counted_on.month + 1)
+    return date(year, month, LWF_PAID_BY_DAY[state])
+
+
 #: Maharashtra's last change to the Rs 1,00,000 line before the one above was of 06-06-2019, so no earlier year is dated.
 PT_DATES_FROM_FY_END = 2020
 _MH_DAY_15_FROM = (2026, 3)

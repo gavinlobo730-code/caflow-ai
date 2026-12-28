@@ -46,6 +46,8 @@ OBLIGATION_NAMES: dict[str, str] = {
     "PT_WB_DEPOSIT": "Professional tax, West Bengal",
     "PT_TN_CHENNAI_DEPOSIT": "Professional tax, Greater Chennai",
     "PT_WB_RETURN": "Professional tax return, West Bengal",
+    "LWF_MH_DEPOSIT": "Labour Welfare Fund, Maharashtra",
+    "LWF_KA_DEPOSIT": "Labour Welfare Fund, Karnataka",
     "MCA_ADT1": "Form ADT-1",
     "MCA_AOC4": "Form AOC-4",
     "MCA_MGT7": "Form MGT-7",

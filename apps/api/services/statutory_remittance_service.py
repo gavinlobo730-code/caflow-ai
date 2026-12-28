@@ -1,4 +1,4 @@
-"""Recording that an ESI, professional-tax or provident fund payment was made (migrations 365 and 935).
+"""Recording that an ESI, professional-tax, provident fund or Labour Welfare Fund payment was made (migrations 365, 935 and 947).
 
 WHAT THIS IS AND IS NOT
 
@@ -26,7 +26,7 @@ from typing import Optional
 from core.ist_clock import ist_now, ist_today
 from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
-from domain.payroll import remittance_match
+from domain.payroll import lwf, remittance_match
 from domain.payroll.statutory import esi_contribution_period
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
@@ -35,7 +35,9 @@ ESIC = "esic"
 PROFESSIONAL_TAX = "professional_tax"
 #: The month's PAYMENT to EPFO. Its RETURN is another act with its own record and sequence (`epfo_ecr_filing_service`, migration 335).
 EPF = "epf"
-SCHEMES = (ESIC, PROFESSIONAL_TAX, EPF)
+#: A State's Labour Welfare Fund: a payment to its Board, for the month of the count day (migration 947).
+LWF = "lwf"
+SCHEMES = (ESIC, PROFESSIONAL_TAX, EPF, LWF)
 
 SUBMITTED = "submitted"
 PAID = "paid"
@@ -72,7 +74,7 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
     if scheme not in SCHEMES:
         raise RemittanceError(
             f"{scheme!r} is not a scheme this records. It is {ESIC}, "
-            f"{PROFESSIONAL_TAX} or {EPF}.")
+            f"{PROFESSIONAL_TAX}, {EPF} or {LWF}.")
     if not _MONTH.match(wage_month or ""):
         raise RemittanceError(
             f"{wage_month!r} is not a wage month. Use YYYY-MM — the month whose "
@@ -86,6 +88,8 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
         raise RemittanceError(
             "This records the month's PF payment. The PF return is recorded on its own, with its Return File ID and "
             "whether it was approved, so an entry here has to say the money has gone.")
+    if scheme == LWF:
+        _validate_the_fund(wage_month, state, status)
     if scheme == PROFESSIONAL_TAX and not (state or "").strip():
         raise RemittanceError(
             "Professional tax is levied by the STATE, so the remittance has to "
@@ -97,6 +101,17 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
             "filled in from the professional-tax screen.")
     if paid_on and paid_on < submitted_on:
         raise RemittanceError("A remittance cannot be paid before it was filed.")
+
+
+def _validate_the_fund(wage_month: str, state: Optional[str], status: str) -> None:
+    code = (state or "").strip().upper()
+    if code not in lwf.MODELLED_STATES:
+        raise RemittanceError("The Labour Welfare Fund is each State's own, so the payment has to say which: Maharashtra or Karnataka.")
+    if status != PAID:
+        raise RemittanceError("This records the payment to the Labour Welfare Board, so an entry here has to say the money has gone.")
+    if lwf.count_day(code, int(wage_month[:4]), int(wage_month[5:7])) is None:
+        months = " or ".join(f"{date(2000, m, 1):%B}" for m, _d in lwf.ACTS[code].count_days)
+        raise RemittanceError(f"{lwf.ACTS[code].name}'s Labour Welfare Fund is owed for the staff of {months}, so choose that month: not the month it was paid in.")
 
 
 def record(
@@ -115,7 +130,7 @@ def record(
     Recording a correction is therefore the same call, not a different one.
     """
     # The provident fund's return has a date of its own on its own record, so a payment asks for one day: the day it was paid.
-    submitted = submitted_on or (paid_on if scheme == EPF else None) or ist_today().isoformat()
+    submitted = submitted_on or (paid_on if scheme in (EPF, LWF) else None) or ist_today().isoformat()
     state = (state or "").strip() or None
     _validate(scheme, wage_month, state, status, submitted, paid_on)
 
@@ -381,7 +396,8 @@ def stale_links(db, *, firm_id: str, client_id: str) -> list:
 
 
 #: The names the screen shows for each scheme's liability account.
-_ACCOUNT_SHOWN = {ESIC: payroll_ledgers.ESI_PAYABLE.name, PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE.name, EPF: payroll_ledgers.PF_PAYABLE.name}
+_ACCOUNT_SHOWN = {ESIC: payroll_ledgers.ESI_PAYABLE.name, PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE.name, EPF: payroll_ledgers.PF_PAYABLE.name,
+                  LWF: payroll_ledgers.LWF_PAYABLE.name}
 
 
 def _that_stopped_debiting(db, *, firm_id: str, client_id: str, live: list) -> list:
@@ -454,6 +470,7 @@ _LIABILITY_LEDGER = {
     ESIC: payroll_ledgers.ESI_PAYABLE,
     PROFESSIONAL_TAX: payroll_ledgers.PT_PAYABLE,
     EPF: payroll_ledgers.PF_PAYABLE,
+    LWF: payroll_ledgers.LWF_PAYABLE,
 }
 
 

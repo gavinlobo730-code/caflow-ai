@@ -60,6 +60,7 @@ from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
 from domain.payroll import ecr_arrears
 from domain.payroll import greater_chennai as chennai
+from domain.payroll import lwf
 from domain.payroll import pf_wage_election as pf_election
 from domain.payroll import voluntary_pf
 from domain.payroll.professional_tax import LEVYING_STATES, state_name
@@ -68,6 +69,7 @@ from domain.payroll.statutory import admin_charge_caveat
 EPF = "epf"
 ESIC = "esic"
 PROFESSIONAL_TAX = "professional_tax"
+LABOUR_WELFARE_FUND = "lwf"
 
 #: Where the CA actually goes. Named, not linked from a stored config, because
 #: a portal hostname that can be edited is a phishing target: a handoff screen
@@ -728,4 +730,31 @@ def professional_tax_obligations(
             record_back="the challan number and the amount that left the bank",
             recorded=recorded_by_state.get(state),
         ))
+    return out
+
+
+def labour_welfare_fund_obligations(*, wage_month: str, shares: dict[str, tuple[int, int, int]], numbers: dict[str, str],
+                                    recorded_by_state: dict[str, dict]) -> list[Obligation]:
+    """One panel a State whose Labour Welfare Fund this month's payslips carry: `shares` is (people, the employees' paise, the employer's paise). The two
+    shares go to the State's Labour Welfare Board together, once in Karnataka's year and twice in Maharashtra's (POST-A-934)."""
+    year, month = int(wage_month[:4]), int(wage_month[5:7])
+    out = []
+    for state in sorted(set(shares) & lwf.MODELLED_STATES):
+        act, on, number = lwf.ACTS[state], lwf.count_day(state, year, month), (numbers.get(state) or "").strip() or None
+        if on is None:
+            continue
+        people, employees, employer = shares[state]
+        out.append(Obligation(
+            scheme=LABOUR_WELFARE_FUND, key=f"{LABOUR_WELFARE_FUND}:{state}", title=f"Labour Welfare Fund — {act.name}", authority=f"{act.name} Labour Welfare Board",
+            portal="the Board, as its own notice says", portal_host="", wage_month=wage_month, period_label=lwf.period_words(state, on), state=state,
+            due_date=dates_in_force.lwf_deposit(state, lwf.period_start(state, on), on).isoformat(),
+            due_note=f"{act.section}(3) has both shares paid {act.paid_by_words}." + (
+                " From 7 January 2026 it takes the money by net banking, NEFT, RTGS, UPI or demand draft only." if state == "KA" else ""),
+            statute=f"{act.act}, {act.section}",
+            identity=[IdentityField("Number with the Board", number, "the number the Board gave this establishment."
+                                    + ("" if number else " Nothing is recorded: enter it under Payroll → Setup if it has one."))],
+            confirm=[Figure("Employees", count=people), Figure("Employees' contribution", amount_paise=employees),
+                     Figure("Employer's contribution", amount_paise=employer, note="never taken from the employees")],
+            artefact=Artefact(available=False, why_not="This product does not produce the Board's form or statement. The figures above come from the payslips."),
+            blocking=[], warnings=[], record_back="the receipt or challan number and the amount that left the bank", recorded=recorded_by_state.get(state)))
     return out

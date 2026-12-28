@@ -89,6 +89,7 @@ COMPONENTS: tuple[tuple[str, str], ...] = (
     ("pf_employee_paise", "PF (employee)"),
     ("esi_employee_paise", "ESI (employee)"),
     ("pt_paise", "Professional Tax"),
+    ("lwf_employee_paise", "Labour Welfare Fund"),
     ("tds_paise", "TDS"),
     ("loan_recovery_paise", "Loan Recovery"),
 )
