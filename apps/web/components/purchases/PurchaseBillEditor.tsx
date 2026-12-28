@@ -37,6 +37,8 @@ import { OfferTheDocumentsFigures, PrintedFiguresFields } from "@/components/pur
 import { NOTHING_PRINTED, printedBoxes, printedFromReading, printedOnFile, printedPayload, printedTyped } from "@/lib/purchases/printedFigures";
 import { TdsRateFields } from "@/components/purchases/TdsRateFields";
 import { RentMonthsFields } from "@/components/purchases/RentMonthsFields";
+import { BookedOnField } from "@/components/purchases/BookedOnField";
+import { booksDay, datesOnFile, datesToSend, savedAsDraft } from "@/lib/purchases/lateBill";
 import { formatMoney } from "@/lib/services/formatting";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -157,6 +159,7 @@ export interface PurchaseBillDetail {
   bill_no: string;
   our_reference?: string | null;
   bill_date: string;
+  supplier_invoice_date?: string | null;
   due_date: string | null;
   credit_days?: number | null;
   is_reverse_charge?: boolean;
@@ -296,7 +299,8 @@ export function PurchaseBillEditor({
   const [form15caFiledOn, setForm15caFiledOn] = useState(existing?.form_15ca_filed_on ?? "");
   const [form15cbUdin, setForm15cbUdin] = useState(existing?.form_15cb_udin ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? duplicateSeed?.notes ?? "");
-  const [billDate, setBillDate] = useState(existing?.bill_date ?? today);
+  const [billDate, setBillDate] = useState(datesOnFile(existing, today).billDate);
+  const [bookedOn, setBookedOn] = useState(datesOnFile(existing, today).bookedOn);
   const [dueDate, setDueDate] = useState(existing?.due_date ?? "");
   const [isReverseCharge, setIsReverseCharge] = useState(existing?.is_reverse_charge ?? duplicateSeed?.is_reverse_charge ?? false);
   // THE MONTHS A RENT BILL IS FOR (POST-A-723). s.194-I's ₹50,000 is the rent for a month to the landlord, so a rent bill says which
@@ -473,7 +477,7 @@ export function PurchaseBillEditor({
     form15caFiledOn: existing?.form_15ca_filed_on ?? "",
     form15cbUdin: existing?.form_15cb_udin ?? "",
     notes: existing?.notes ?? "",
-    billDate: existing?.bill_date ?? today,
+    ...datesOnFile(existing, today),
     dueDate: existing?.due_date ?? "",
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines, currency, exchangeRate,
@@ -483,7 +487,7 @@ export function PurchaseBillEditor({
     tdsRate: recordedTdsRate, tdsRateDay: existing?.tds_exchange_rate_date ?? "",
     printed: printedOnFile(existing),
   });
-  const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, dueDate, isReverseCharge, lines, currency, exchangeRate,
+  const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, bookedOn, dueDate, isReverseCharge, lines, currency, exchangeRate,
     form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount, tdsRate, tdsRateDay, printed };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
@@ -497,7 +501,7 @@ export function PurchaseBillEditor({
   // offer a bill back to itself after every reload.
   const draftFields: BillDraftFields = {
     vendorId, billNo, ourReference, form15caAckNo, form15caFiledOn, form15cbUdin,
-    notes, billDate, dueDate, isReverseCharge, currency, exchangeRate,
+    notes, billDate, bookedOn, dueDate, isReverseCharge, currency, exchangeRate,
     documentAttached: !!documentUrl,
     lines: lines.map(draftLineOf),
   };
@@ -543,6 +547,7 @@ export function PurchaseBillEditor({
     setForm15cbUdin(f.form15cbUdin);
     setNotes(f.notes);
     setBillDate(f.billDate);
+    setBookedOn(f.bookedOn);
     setDueDate(f.dueDate);
     const restored: EditorLine[] = f.lines.length > 0
       ? f.lines.map((l) => ({ ...editorLineOf(l), _k: nextKey() }))
@@ -697,7 +702,7 @@ export function PurchaseBillEditor({
   // The figures are the server's wherever the supplier's own are in the bill: which paise go where is its rule, and nothing here copies it.
   const byTheServer = !!printedSent || linesRead.some((l) => l.printedValuePaise !== undefined);
   const tds = useServerTdsPreview({
-    clientId, vendorId, billDate, lines: buildLinePayload(linesRead), isReverseCharge,
+    clientId, vendorId, billDate, bookedOn, lines: buildLinePayload(linesRead), isReverseCharge,
     currency: isForeign ? currency : undefined,
     exchangeRate: isForeign ? exchangeRate : undefined,
     excludeBillId: isEdit ? existing?.id : undefined,
@@ -1055,6 +1060,7 @@ export function PurchaseBillEditor({
     try {
       const token = await getAuthToken();
       const linePayload = buildLinePayload(linesRead);
+      let lateNote: string | undefined;
 
       if (isEdit && existing) {
         // Once received, the backend only accepts our_reference/notes/due_date/
@@ -1074,10 +1080,7 @@ export function PurchaseBillEditor({
               our_reference: editedText(ourReference, softOnFile.ourReference),
               notes: editedText(notes, softOnFile.notes),
               document_url: documentUrl || undefined,
-              // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
-              // Form 15CA is filed at the time of remittance, which is after
-              // the bill is booked. `_SOFT_BILL_UPDATE_FIELDS` allows all
-              // three for exactly that reason.
+              // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose: Form 15CA is filed at the time of remittance, after the bill is booked.
               form_15ca_ack_no: form15Drawn ? form15caAckNo.trim() || undefined : undefined,
               form_15ca_filed_on: form15Drawn ? form15caFiledOn || undefined : undefined,
               form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
@@ -1085,7 +1088,7 @@ export function PurchaseBillEditor({
               line_untaxed_kinds: changedUntaxedKinds(lines, existing.lines),
             }
           : {
-              bill_date: billDate,
+              ...datesToSend(billDate, bookedOn, true),
               due_date: dueDate || undefined,
               bill_no: billNo.trim() || undefined,
               our_reference: editedText(ourReference, softOnFile.ourReference),
@@ -1094,10 +1097,7 @@ export function PurchaseBillEditor({
               lines: linePayload,
               ...rentSent, ...tdsRateSent, printed: printedSent,
               ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
-              // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
-              // Form 15CA is filed at the time of remittance, which is after
-              // the bill is booked. `_SOFT_BILL_UPDATE_FIELDS` allows all
-              // three for exactly that reason.
+              // Rule 37BB, as above.
               form_15ca_ack_no: form15Drawn ? form15caAckNo.trim() || undefined : undefined,
               form_15ca_filed_on: form15Drawn ? form15caFiledOn || undefined : undefined,
               form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
@@ -1114,7 +1114,7 @@ export function PurchaseBillEditor({
           {
             client_id: clientId,
             vendor_id: vendorId,
-            bill_date: billDate,
+            ...datesToSend(billDate, bookedOn, false),
             due_date: dueDate || undefined,
             bill_no: billNo.trim() || undefined,
             our_reference: ourReference.trim() || undefined,
@@ -1139,19 +1139,18 @@ export function PurchaseBillEditor({
         // screen open: a draft left behind would be offered back as a bill that
         // was never recorded, and restoring it would record it twice.
         draft.clear();
-        const warned = (result.data as { near_duplicates?: NearDuplicate[] } | undefined)
-          ?.near_duplicates;
+        const answer = result.data as { near_duplicates?: NearDuplicate[]; late_note?: string } | undefined;
+        lateNote = answer?.late_note;
+        const warned = answer?.near_duplicates;
         if (warned?.length) {
-          // Stay open. The bill is saved; what the CA has to do now is look at
-          // the other document, and closing the drawer takes both the warning
-          // and the context away.
+          // Stay open: the bill is saved, and what is left is to look at the other document beside this one.
           setNearDupes(warned);
           setSaving(false);
           return;
         }
       }
       const label = billNo.trim() || "Purchase bill";
-      onDone(isEdit ? `${label} updated` : `${label} saved as draft`);
+      onDone(isEdit ? `${label} updated` : savedAsDraft(label, lateNote));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save purchase bill");
     } finally {
@@ -1475,6 +1474,7 @@ export function PurchaseBillEditor({
               {!dates.problems.billDate && fieldErr(validation.errors.billDate)}
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once received — issue a Debit Note to correct (CGST Act §34).</p>}
             </div>
+            <BookedOnField value={bookedOn} billDate={billDate} locked={isLocked} onChange={setBookedOn} onState={dates.watch("bookedOn", "Date in our books")} />
             <div>
               <label htmlFor="bill-due-date" className="block text-xs font-medium text-ps-label mb-1">Due Date</label>
               <DateInput id="bill-due-date" value={dueDate} onChange={setDueDate} onStateChange={dates.watch("dueDate", "Due date")}
@@ -1523,7 +1523,7 @@ export function PurchaseBillEditor({
                 </div>
               )}
               {tdsRateDrawn && (
-                <TdsRateFields currency={currency} billDate={billDate} rate={tdsRate} day={tdsRateDay} locked={isLocked}
+                <TdsRateFields currency={currency} billDate={booksDay(billDate, bookedOn)} rate={tdsRate} day={tdsRateDay} locked={isLocked}
                   onRate={setTdsRate} onDay={setTdsRateDay} onDayState={dates.watch("tdsRateDay", "Day of the rate for the TDS")} />
               )}
             </div>

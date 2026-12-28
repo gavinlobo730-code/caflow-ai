@@ -36,6 +36,8 @@ def wired(monkeypatch):
     monkeypatch.setattr(regs, "resolve", lambda db, firm, client, gstin: seen.setdefault("asked_gstin", gstin) and _Reg() or _Reg())
     monkeypatch.setattr(W, "save_gstr9", lambda data, user: seen.setdefault("saved", data) and {"success": True})
     import services.gstr9_service as svc
+    import services.late_credit_service as late
+    monkeypatch.setattr(late, "beside_the_figures", lambda db, firm, client, fy, gstin: {"itc_availed_next_fy": f"The books of {gstin} hold a late bill."})
     # The year's draft holds no annual figures unless a test says so (POST-A-630).
     monkeypatch.setattr(svc, "saved_figures",
                         lambda db, firm, client, fy, gstin: seen.setdefault("figures_gstin", gstin) and seen.get("saved_figures"))
@@ -123,6 +125,8 @@ def test_the_working_tab_reads_the_drafts_figures_with_no_body_to_send(monkeypat
     assert got["figures_from"] == "saved draft" and got["figures"] == {"itc_inputs": HEADS}
     assert _working.inputs.itc_inputs == HEADS and wired["figures_gstin"] == _Reg.gstin
     assert [r["code"] for r in got["figure_rows"]] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "12", "13", "14", *TABLE_15, "19"]
+    said = {r["code"]: r.get("books_say") for r in got["figure_rows"]}
+    assert said["8C"] == f"The books of {_Reg.gstin} hold a late bill." and said["6A1"] is None, "said beside the box, for the registration asked"
 
 
 def test_the_working_says_where_its_figures_came_from(monkeypatch, wired):

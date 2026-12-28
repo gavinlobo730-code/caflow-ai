@@ -15,6 +15,7 @@ from domain.accounting import opening_documents
 from domain.day_text import day_text
 from domain.gst import rcm_documents as rd
 from domain.gst import self_invoice_clock as rule
+from domain.purchases import supplier_date
 from services import rcm_timing_service
 from services.bill_payments import iso_day
 
@@ -39,13 +40,13 @@ def _tax(bill: dict) -> int:
 
 
 def clock_of(bill: dict, received: Optional[date], on: date) -> Optional[rule.Clock]:
-    day = received or iso_day(bill.get("bill_date"))
+    day = received or iso_day(supplier_date.document_day(bill))
     return rule.clock(day, rule.RECEIPT_NOTE if received else rule.BILL_DATE, on) if day else None
 
 
 def _named(bill: dict, vendor: dict) -> dict:
     return {"bill_id": str(bill.get("id")), "bill_no": str(bill.get("bill_no") or bill.get("our_reference") or ""), "vendor_id": bill.get("vendor_id"),
-            "supplier": vendor.get("name") or "", "bill_date": str(bill.get("bill_date"))[:10], "tax_paise": _tax(bill)}
+            "supplier": vendor.get("name") or "", "bill_date": supplier_date.document_day(bill), "tax_paise": _tax(bill)}
 
 
 def of_bills(db: Any, firm_id: str, client_id: str, bills: list[dict]) -> dict:
@@ -97,7 +98,7 @@ def _after_the_registration_ended(db: Any, firm_id: str, client_id: str, bills: 
     rows = []
     for bill in charging:
         vendor = ended.get(str(bill.get("vendor_id")))
-        if vendor and rd.registration_of(vendor, iso_day(bill.get("bill_date")))[0] == rd.UNREGISTERED:
+        if vendor and rd.registration_of(vendor, iso_day(supplier_date.document_day(bill)))[0] == rd.UNREGISTERED:
             rows.append({**_named(bill, vendor), "ended_on": str(vendor["gst_registration_ended_on"])[:10],
                          "why": f"The supplier's registration ended on {day_text(vendor['gst_registration_ended_on'])}. From that day they may not collect GST "
                                 "(CGST Act section 32(1)), and the credit needs a tax invoice from a registered supplier (section 16(2)(a))."})

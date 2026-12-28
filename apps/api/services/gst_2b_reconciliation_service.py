@@ -45,7 +45,9 @@ from domain.accounting import opening_documents as _opening
 from domain.gst import draft_bill_from_2b, gstr2b_intake, itc_probable
 from domain.gst.gstr2b_routing import Holder, normalise as _normalise_gstin
 from services import carried_over_voucher_service, gst_registration_scope
+from services import supplier_dated_bills
 from domain.gst.gstr2b import GSTR2BFile, parse_gstr2b, table_3_totals
+from domain.purchases import supplier_date
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, Reconciliation, defaulters, reconcile,
 )
@@ -89,14 +91,17 @@ def read_book_bills(db, firm_id: str, client_id: str, period: str) -> list[BookB
     # supplier about a bill from before the engagement started.
     # `is_opening` is in the projection on purpose: the filter reads the key off
     # the row, so a select that omitted it would quietly match nothing.
-    rows = _opening.without_carried_over(fetch_all(
+    # BY THE DAY ON THE SUPPLIER'S INVOICE (POST-A-964): a bill that came late is
+    # in the books of a later month, and the supplier reported it in the month
+    # of its invoice, whose 2B is the one that carries it.
+    rows = _opening.without_carried_over(supplier_dated_bills.read(
         lambda: db.table("purchase_bills")
-            .select("id, vendor_id, bill_no, bill_date, taxable_amount_paise, "
+            .select("id, vendor_id, bill_no, bill_date, supplier_invoice_date, taxable_amount_paise, "
                     "igst_paise, cgst_paise, sgst_paise, status, is_opening, registration_gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .in_("status", list(BILL_ON_THE_BOOKS))
-            .is_("deleted_at", "null")
-            .gte("bill_date", start).lte("bill_date", end)))
+            .is_("deleted_at", "null"),
+        start, end, label="gstr2b.book_bills"))
 
     # THE BILLS OF THE REGISTRATION THE 2B IS FOR (POST-B-091): a 2B lists what suppliers reported to one GSTIN, so it is matched
     # against the bills received under that GSTIN (the scope `reconcile_2b` opens); with no scope open, every bill, as before.
@@ -117,7 +122,7 @@ def read_book_bills(db, firm_id: str, client_id: str, period: str) -> list[BookB
             supplier_gstin=gstins.get(r.get("vendor_id"), ""),
             supplier_name=names.get(r.get("vendor_id"), ""),
             bill_no=r.get("bill_no") or "",
-            bill_date=str(r.get("bill_date") or "") or None,
+            bill_date=supplier_date.document_day(r),
             taxable_paise=int(r.get("taxable_amount_paise") or 0),
             igst_paise=int(r.get("igst_paise") or 0),
             cgst_paise=int(r.get("cgst_paise") or 0),

@@ -301,6 +301,14 @@ test("purchase bills: rows sharing bill_no group into one multi-line bill", () =
   assert.equal(bills[0].lines[1].gst_rate_percent, 18);
 });
 
+test("purchase bills: a bill that came late is booked on the day the file gives and keeps its supplier's date (POST-A-964)", () => {
+  const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-06-28", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
+  const { bills, errors } = buildPurchaseBills([row({ ...line, booked_on: "2026-07-25" }), row({ ...line, bill_no: "B-2" }), row({ ...line, bill_no: "B-3", booked_on: "25/07/2026" })],
+    "c1", VENDORS, PURCHASE_SERVICES);
+  assert.deepEqual(bills.map((b) => [b.bill_date, b.supplier_invoice_date]), [["2026-07-25", "2026-06-28"], ["2026-06-28", undefined]]);
+  assert.match(errors[0], /Row 3: booked_on must be YYYY-MM-DD/);
+});
+
 test("purchase bills: the tax and the total printed on the bill are the whole bill's, taken from any one of its rows (POST-A-949)", () => {
   const line = { vendor: "Supplier A", bill_no: "B-1", bill_date: "2026-04-10", product_service: "General Purchase", description: "L", quantity: "1", rate: "100", gst_rate: "18" };
   const good = buildPurchaseBills([row({ ...line }), row({ ...line, bill_cgst: "18.01", bill_total: "1,236.00" }), row({ ...line, bill_total: "1236" })], "c1", VENDORS, PURCHASE_SERVICES);

@@ -13,6 +13,7 @@ from domain.accounting import opening_documents
 from domain.gst import goods_or_services, rcm_documents
 from domain.gst import rcm_time_of_supply as rule
 from domain.money_sentence import rupee_text
+from domain.purchases import supplier_date
 from services import gst_registration_scope
 from services.bill_payments import iso_day, paid_by_bill
 
@@ -94,7 +95,7 @@ def build(db: Any, firm_id: str, client_id: str, *, bills: list[dict], start: st
     """{"due_earlier": bills of this return whose tax fell due before it, "due_here": later bills whose tax fell due inside it, "not_seen": sentence}."""
     declared = [b for b in bills if b.get("is_reverse_charge")]
     later = _bills_dated_after(db, firm_id, client_id, end)
-    asked = [b for b in [*declared, *later] if b.get("id") and iso_day(b.get("bill_date"))]
+    asked = [b for b in [*declared, *later] if b.get("id") and iso_day(supplier_date.document_day(b))]
     if not asked:
         return {"due_earlier": [], "due_here": [], "not_seen": None}
     ids = [str(b["id"]) for b in asked]
@@ -108,7 +109,7 @@ def build(db: Any, firm_id: str, client_id: str, *, bills: list[dict], start: st
         bill_id = str(bill["id"])
         purchase = rule.Purchase(
             bill_id=bill_id, bill_no=str(bill.get("bill_no") or bill.get("our_reference") or ""), supplier=vendor_names.get(bill.get("vendor_id"), ""),
-            bill_date=date.fromisoformat(str(bill["bill_date"])[:10]), kind=kinds.get(bill_id), total_paise=int(bill.get("net_payable_paise") or 0),
+            bill_date=date.fromisoformat(str(supplier_date.document_day(bill))), kind=kinds.get(bill_id), total_paise=int(bill.get("net_payable_paise") or 0),
             payments=tuple((p.paid_on, p.amount_paise) for p in paid.get(bill_id, []) if p.paid_on),
             received_on=received.get(bill_id), own_invoice_on=own.get(bill_id))
         due = rule.fell_due(purchase)

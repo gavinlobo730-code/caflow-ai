@@ -26,7 +26,7 @@ import { formatPaise } from "@/lib/money/format";
 import type {
   BankLineTotals, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
   Gstr1TieOutDocuments, Gstr1TieOutRow, LateFilingBlock, ReturnPeriodWindow,
-  PaperMissingRow, PapersBehindTheCredit, ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
+  LateBillRow, PaperMissingRow, PapersBehindTheCredit, ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
 } from "@/lib/data/gst";
 import { formatDate } from "@/lib/dates/format";
 
@@ -289,6 +289,31 @@ export function Gstr3bReverseChargeTiming({ timing }: { timing?: ReverseChargeTi
   );
 }
 
+/** BILLS THAT CAME LATE (POST-A-964): their invoice is of a month whose GSTR-3B was already filed, so they were booked in this one and their credit is
+ *  claimed here. Which bills, and whether the time to take the credit is over, are the server's. Renders nothing where there are none. */
+export function Gstr3bLateBills({ bills }: { bills?: LateBillRow[] | null }) {
+  const rows = arrayOrEmpty<LateBillRow>(bills);
+  if (rows.length === 0) return null;
+  const over = rows.some((b) => b.credit_time_over);
+  return (
+    <Callout tone={over ? "problem" : "note"} title="Bills of an earlier month in this return">
+      <p>
+        {rows.length === 1 ? "This bill was" : `These ${rows.length} bills were`} booked in this period and {rows.length === 1 ? "is" : "are"} matched with the GSTR-2B of the
+        invoice&apos;s own month.
+      </p>
+      <ul className="mt-1.5 space-y-1">
+        {rows.map((b) => (
+          <li key={b.bill_id}>
+            <span className="font-mono">{b.bill_no || "No number"}</span>{b.supplier ? ` from ${b.supplier}` : ""}, dated {formatDate(b.invoice_date)}, booked on {formatDate(b.booked_on)}:
+            credit {formatPaise(b.credit_paise)}.
+            {b.credit_time_over && b.credit_until && ` The time the law gives to take it ended on ${formatDate(b.credit_until)}: mark its tax as not claimable before you file.`}
+          </li>
+        ))}
+      </ul>
+    </Callout>
+  );
+}
+
 /** The sign alone. The figure is `formatPaise`'s, so the grouping and the unit
  *  stay in the one formatter and this screen builds no money string of its own. */
 function signOf(paise: number): string {
@@ -500,7 +525,7 @@ export function Gstr3bPapersBehindTheCredit({ papers }: { papers?: PapersBehindT
  *  a figure for that window. */
 export function Gstr3bFindings({
   lateFiling, reconciliation, bankLineCaveats, undeclarableRows,
-  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, papersBehindTheCredit, importsWaiting,
+  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, lateBills, papersBehindTheCredit, importsWaiting,
 }: {
   lateFiling?: LateFilingBlock;
   reconciliation?: GLReconciliation;
@@ -511,6 +536,7 @@ export function Gstr3bFindings({
   registrationCaveat?: string | null;
   gstr1TieOut?: Gstr1TieOutBlock | null;
   reverseChargeTiming?: ReverseChargeTiming | null;
+  lateBills?: LateBillRow[] | null;
   papersBehindTheCredit?: PapersBehindTheCredit | null;
   /** Tax on imports whose customs duty was deferred and not yet paid: the server's sentence, or null (POST-B-198). */
   importsWaiting?: string | null;
@@ -522,6 +548,7 @@ export function Gstr3bFindings({
                           monthsWithout2b={monthsWithout2b} />
       <Gstr3bGstr1TieOut tieOut={gstr1TieOut} />
       <Gstr3bReverseChargeTiming timing={reverseChargeTiming} />
+      <Gstr3bLateBills bills={lateBills} />
       <Gstr3bPapersBehindTheCredit papers={papersBehindTheCredit} />
       {importsWaiting && <Callout tone="attention" title="Tax on imports left out of this return">{importsWaiting}</Callout>}
       <Gstr3bLateFiling lateFiling={lateFiling} />

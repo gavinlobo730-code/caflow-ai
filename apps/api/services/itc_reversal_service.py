@@ -36,6 +36,7 @@ from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
 from domain.day_text import day_text
 from services import carried_over_voucher_service, itc_register_service
+from domain.purchases import supplier_date
 from domain.gst.itc_reversal import (
     RULE37_DAYS, days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
     reversal_period,
@@ -65,7 +66,7 @@ def _all_bills(db, firm_id: str, client_id: Optional[str]) -> list[dict]:
     # row — a select that omitted it would match nothing, silently.
     def query():
         q = (db.table("purchase_bills")
-             .select("id, client_id, bill_no, bill_date, vendor_id, status, total_paise, "
+             .select("id, client_id, bill_no, bill_date, supplier_invoice_date, vendor_id, status, total_paise, "
                      "paid_paise, tds_paise, cgst_paise, sgst_paise, igst_paise, "
                      "debited_paise, credit_note_paise, is_opening, "
                      "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
@@ -238,7 +239,8 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
     totals = {"cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0, "total_paise": 0}
 
     for r in rows:
-        bill_date = parse_iso(r.get("bill_date"))
+        # 180 days "from the date of issue of invoice by the supplier" (section 16(2), the second proviso): the invoice's own day, on a bill that came late too.
+        bill_date = parse_iso(supplier_date.document_day(r))
         if not bill_date or not is_overdue(bill_date, today):
             continue
         # `debited_paise` / `credit_note_paise` are what the BILL row records
@@ -273,7 +275,7 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         items.append({
             "bill_id": r.get("id"),
             "bill_no": r.get("bill_no"),
-            "bill_date": r.get("bill_date"),
+            "bill_date": supplier_date.document_day(r),
             "vendor_id": r.get("vendor_id"),
             "status": r.get("status"),
             "total_paise": int(r.get("total_paise") or 0),

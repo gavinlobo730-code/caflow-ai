@@ -36,6 +36,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { apiCall, getAuthToken } from "@/lib/invoices/shared";
+import { datesToSend } from "./lateBill.ts";
 
 export interface ServerTdsPreview {
   taxable_amount_paise: number;
@@ -80,6 +81,8 @@ export interface TdsPreviewInput {
   clientId: string;
   vendorId: string;
   billDate: string;
+  /** The day it enters the books, where that is a later one (POST-A-964): the tax is of that day. */
+  bookedOn?: string;
   lines: TdsPreviewLine[];
   isReverseCharge: boolean;
   currency?: string;
@@ -114,7 +117,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
   // number that will be saved.
   const seq = useRef(0);
 
-  const { clientId, vendorId, billDate, isReverseCharge, currency,
+  const { clientId, vendorId, billDate, bookedOn, isReverseCharge, currency,
           exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, tdsExchangeRate, tdsExchangeRateDate, enabled } = input;
   const printedKey = JSON.stringify(input.printed ?? null);
   // THE SERIALISED LINES ARE THE DEPENDENCY, and the effect reads the lines
@@ -144,7 +147,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
           {
             client_id: clientId,
             vendor_id: vendorId,
-            bill_date: billDate,
+            ...datesToSend(billDate, bookedOn ?? "", false),
             is_reverse_charge: isReverseCharge,
             lines,
             currency: currency || undefined,
@@ -174,7 +177,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [clientId, vendorId, billDate, linesKey, isReverseCharge, currency,
+  }, [clientId, vendorId, billDate, bookedOn, linesKey, isReverseCharge, currency,
       exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, tdsExchangeRate, tdsExchangeRateDate, printedKey, enabled]);
 
   return state;

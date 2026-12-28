@@ -182,9 +182,12 @@ def test_the_reconciliation_service_paginates_its_reads():
     src = inspect.getsource(svc)
     assert "_paginate_all" not in src, "a private pager is back: use core.db_paging.fetch_all"
     assert "from core.db_paging import" in src
-    for fn in ("read_book_bills", "_read_reconciliation"):   # `read_reconciliation` opens its registration's scope (POST-B-091)
-        body = inspect.getsource(getattr(svc, fn))
-        assert "fetch_all(" in body, f"{fn} must page; a bare execute() caps at 1000"
+    # `read_book_bills` reads by the supplier's day through the one reader that asks both day columns, and that reader pages (POST-A-964).
+    from services import supplier_dated_bills
+    assert "supplier_dated_bills.read(" in inspect.getsource(svc.read_book_bills)
+    # `read_reconciliation` opens its registration's scope (POST-B-091)
+    for name, fn in (("supplier_dated_bills.read", supplier_dated_bills.read), ("_read_reconciliation", svc._read_reconciliation)):
+        assert "fetch_all(" in inspect.getsource(fn), f"{name} must page; a bare execute() caps at 1000"
 
 
 # ── 4. the rate registries do not claim a year they do not hold ─────────────

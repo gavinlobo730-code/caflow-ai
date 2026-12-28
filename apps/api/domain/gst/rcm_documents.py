@@ -73,6 +73,7 @@ from datetime import date
 from typing import Any, Optional
 
 from domain.day_text import day_text
+from domain.purchases import supplier_date
 
 # ── The two kinds ────────────────────────────────────────────────────────────
 
@@ -198,7 +199,7 @@ def self_invoice_due(bill: dict[str, Any], vendor: dict[str, Any], received_on: 
         )
         return Decision(KIND_SELF_INVOICE, False, reasons, gaps)
 
-    state, why = registration_of(vendor, received_on or day_of(bill.get("bill_date")))
+    state, why = registration_of(vendor, received_on or day_of(supplier_date.document_day(bill)))
     if state == REGISTERED:
         reasons.append(
             "The supplier is registered, and s.31(3)(f) reaches only a supply "

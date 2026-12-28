@@ -73,7 +73,7 @@ def _bills(db, firm_id: str, client_id: str) -> list[dict]:
     """
     return _opening.without_carried_over(fetch_all(
         lambda: (db.table("purchase_bills")
-                 .select("id, bill_no, bill_date, vendor_id, status, "
+                 .select("id, bill_no, bill_date, supplier_invoice_date, vendor_id, status, "
                          "total_paise, taxable_amount_paise, tds_paise, "
                          "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, "
                          "ineligible_itc_sgst_paise, is_opening")
@@ -224,7 +224,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
             vendor_id=r.get("vendor_id"),
             vendor_name=str(v.get("name") or r.get("vendor_id") or "—"),
             msme_status=v.get("msme_status"),
-            bill_date=iso_day(r.get("bill_date")),
+            bill_date=iso_day(r.get("bill_date")), invoice_date=iso_day(r.get("supplier_invoice_date")),
             total_paise=int(r.get("total_paise") or 0),
             # What is CLAIMED: the taxable value, plus tax §17(5) blocked
             # (which is not credit and so is expensed or capitalised).

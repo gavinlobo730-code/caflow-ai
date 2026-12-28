@@ -306,6 +306,11 @@ def test_a_window_that_closed_just_now_is_still_reported_not_hidden():
     assert out["totals"]["lapsed_paise"] == 18_000
 
 
+def _bounded_by_a_day(filters) -> bool:
+    """Both ends of one date column: the day in the books, or the supplier's on a bill that came late (POST-A-964)."""
+    return any(("gte", day) in filters and ("lte", day) in filters for day in ("bill_date", "supplier_invoice_date"))
+
+
 def test_a_window_that_closed_long_ago_is_history_and_is_not_read():
     out, db = _radar(_standard(), as_of=date(2027, 3, 1))
     assert "A-UNFILED" not in _labels(out)
@@ -313,7 +318,7 @@ def test_a_window_that_closed_long_ago_is_history_and_is_not_read():
     # and the books were not even asked for the old year's bills
     for table, filters in db.queries:
         if table == "purchase_bills":
-            assert ("gte", "bill_date") in filters and ("lte", "bill_date") in filters
+            assert _bounded_by_a_day(filters)
 
 
 def test_the_reads_are_bounded_scoped_and_narrow():
@@ -322,7 +327,7 @@ def test_the_reads_are_bounded_scoped_and_narrow():
     assert bills_reads, "the radar must read the bills"
     for f in bills_reads:
         assert ("eq", "firm_id") in f and ("eq", "client_id") in f
-        assert ("gte", "bill_date") in f and ("lte", "bill_date") in f
+        assert _bounded_by_a_day(f)
         assert not any(k == "select" and v.strip() == "*" for k, v in f), (
             "a purchase-bill read is a narrow projection, never `*`")
     for table in ("gstr2a_records", "gstr2b_reconciliations"):

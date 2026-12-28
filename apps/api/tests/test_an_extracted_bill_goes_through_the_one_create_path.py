@@ -53,6 +53,7 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
+from core.ist_clock import ist_today
 from models.invoices import BillFromDocumentIn
 from models.parties import VendorIn
 import tests.test_receivables_and_payables_resolve_a_party_of_the_same_client as H
@@ -250,19 +251,28 @@ def test_an_extraction_with_no_lines_is_refused(env):
     assert "clearer scan" in ei.value.detail.lower()
 
 
-def test_a_filed_return_refuses_an_extracted_bill(env):
-    """Neither lock ran on this path. A bill is a CLAIM: booking June's after
-    June's GSTR-3B is filed carries ITC that return never claimed, and §16(4)
-    puts that credit in the CURRENT return rather than the closed one. The
-    ordinary create path has refused it since SALES-15; this one did not."""
+def test_an_extracted_bill_of_a_filed_month_is_booked_today_under_its_own_date(env):
+    """Neither lock ran on this path. A bill is a CLAIM: booking June's after June's GSTR-3B is filed carries ITC that return never claimed, and
+    section 16(4) puts that credit in the CURRENT return. It was refused until the bill could say both days (POST-A-964): the draft is dated today
+    and keeps the invoice's own day, and nothing is written into the closed month."""
     pb, _ve, db = env
     db.seed("filings", {"firm_id": FIRM, "client_id": "CLI-A",
                         "filing_type": "GSTR-3B", "filed_date": "2026-07-20",
                         "period_start": "2026-06-01", "period_end": "2026-06-30"})
+    _make(pb)
+    (bill,) = db.rows("purchase_bills")
+    assert (bill["bill_date"], bill["supplier_invoice_date"]) == (ist_today().isoformat(), "2026-06-01")
+
+
+def test_a_year_that_is_closed_today_still_refuses_an_extracted_bill(env):
+    """With this month closed too there is no day to book it on, and the create door says why."""
+    pb, _ve, db = env
+    for start, end in (("2026-06-01", "2026-06-30"), (ist_today().replace(day=1).isoformat(), "2999-12-31")):
+        db.seed("filings", {"firm_id": FIRM, "client_id": "CLI-A", "filing_type": "GSTR-3B", "filed_date": "2026-07-20", "period_start": start, "period_end": end})
     with pytest.raises(HTTPException) as ei:
         _make(pb)
-    assert ei.value.status_code in (409, 422)
-    assert "gstr-3b" in str(ei.value.detail).lower()
+    assert ei.value.status_code in (409, 422) and "gstr-3b" in str(ei.value.detail).lower()
+    assert db.rows("purchase_bills") == []
 
 
 # ── it is still a draft, and still not posted ────────────────────────────────

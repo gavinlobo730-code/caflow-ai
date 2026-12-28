@@ -451,6 +451,8 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("purchase_bills", "tds_exchange_rate_date"):
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
+    ("purchase_bills", "supplier_invoice_date"):
+        "migration 975 adds it without NOT NULL and test_975_..._pg.py keeps a bill with none",
     ("vendors", "pan_inoperative_from"): "migration 845 adds it without NOT NULL and test_845_..._pg.py keeps a supplier with none",
     **{("bills_of_entry", column): "migration 969 adds it without NOT NULL and test_969_..._pg.py keeps a document with none"
        for column in ("deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id")},
@@ -464,7 +466,8 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
 
 #: The one figure on a document whose NULL is its own answer (POST-A-859): no second exchange rate means the bill's TDS is worked at the bill's own
 #: rate, which the bill then says. It and its day are typed together on a draft, and a received bill refuses either (its lines and its tax are posted).
-DOCUMENT_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {"tds_exchange_rate", "tds_exchange_rate_date"}
+#: The day on a supplier's invoice is one too (POST-A-964): with none, the bill's own day is the invoice's, which is every ordinary bill.
+DOCUMENT_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {"tds_exchange_rate", "tds_exchange_rate_date", "supplier_invoice_date"}
 
 
 def _schema():

@@ -169,7 +169,9 @@ def _gl_gst_movements(db, firm_id: str, client_id: str, start: str, end: str) ->
 
 
 from domain.accounting import opening_documents as _opening
+from domain.gst import correction_window
 from domain.gst import tax_control_accounts as _tax_control_accounts
+from domain.purchases import supplier_date
 from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
 
@@ -624,7 +626,7 @@ def _bills_with_a_cess_that_has_ended(db, bills: list[dict]) -> list[ValidationE
     claim it. The rule and the sentence are `domain/gst/cess_in_force`; the lines are read only for the bills that carry a cess on a
     day it could have ended, which for almost every client is none of them."""
     asked = [b for b in bills if int(b.get("cess_paise") or 0) > 0
-             and str(b.get("bill_date") or "")[:10] >= cess_in_force.MOST_ITEMS_NIL_FROM.isoformat()]
+             and (supplier_date.document_day(b) or "") >= cess_in_force.MOST_ITEMS_NIL_FROM.isoformat()]
     if not asked:
         return []
     by_bill: dict[str, list[dict]] = {}
@@ -635,7 +637,7 @@ def _bills_with_a_cess_that_has_ended(db, bills: list[dict]) -> list[ValidationE
         by_bill.setdefault(str(ln.get("bill_id")), []).append(ln)
     found = []
     for b in asked:
-        said = cess_in_force.for_document(b.get("bill_date"), by_bill.get(str(b["id"]), []), cess_in_force.PURCHASE)
+        said = cess_in_force.for_document(supplier_date.document_day(b), by_bill.get(str(b["id"]), []), cess_in_force.PURCHASE)
         if said:
             found.append(ValidationError("cess", said, str(b.get("bill_no") or b.get("our_reference") or ""), severity="warning"))
     return found
@@ -823,6 +825,43 @@ def _gstr2a_for_periods(db, firm_id, client_id, periods) -> list[dict]:
             .in_("return_period", keys)))
 
 
+def _gstr2a_of_late_bills(db, firm_id: str, client_id: str, bills: list[dict], months) -> list[dict]:
+    """The GSTR-2B rows of the bills that came late and are in this return, read from the 2B of the month of their INVOICE (POST-A-964).
+
+    The supplier reported a June invoice in June, so June's 2B carries it, whatever month the bill was booked in. Section 16(2)(aa) asks whether it was
+    communicated and not in which month, so the credit of that row counts here, once: June's own return never held the bill. A row already in this window
+    is left to `_gstr2a_for_periods`."""
+    late = sorted(str(b["id"]) for b in bills if b.get("id") and supplier_date.came_late(b))
+    if not late:
+        return []
+    here = {str(m) for m in months}
+    rows = fetch_all_in(lambda: db.table("gstr2a_records").select(
+        "id, return_period, document_type, is_amendment, taxable_value_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, purchase_bill_id, match_status, "
+        "itc_available, itc_unavailable_reason_code, registration_gstin").eq("firm_id", firm_id).eq("client_id", client_id), "purchase_bill_id", late,
+        label="gst_return.late_bills_2b")
+    return gst_registration_scope.keep([r for r in rows if str(r.get("return_period")) not in here])
+
+
+def _late_bills(db, firm_id: str, client_id: str, bills: list[dict], names: dict, *, end: str) -> list[dict]:
+    """The bills of this return whose invoice is of an earlier month, each with what section 16(4) says of its credit on the first day this return can be filed."""
+    late = [b for b in bills if supplier_date.came_late(b)]
+    if not late:
+        return []
+    from services.gst_amendment_service import annual_returns_filed_safely
+    filed = annual_returns_filed_safely(db, firm_id, client_id)
+    first_day = (date.fromisoformat(end) + timedelta(days=1)).isoformat()
+    out = []
+    for b in late:
+        day = supplier_date.document_day(b)
+        window = supplier_date.credit_window(day, first_day, annual_returns_filed=filed)
+        credit = sum(int(b.get(f"{h}_paise") or 0) - int(b.get(f"ineligible_itc_{h}_paise") or 0) for h in ("igst", "cgst", "sgst", "cess"))
+        over = bool(window) and window["status"] == correction_window.CLOSED and credit > 0
+        out.append({"bill_id": str(b["id"]), "bill_no": str(b.get("bill_no") or b.get("our_reference") or ""), "supplier": names.get(b.get("vendor_id"), ""),
+                    "invoice_date": day, "booked_on": str(b["bill_date"])[:10], "credit_paise": credit, "credit_time_over": over,
+                    "credit_until": window["closes_on"] if window else None})
+    return sorted(out, key=lambda r: (r["invoice_date"], r["bill_no"]))
+
+
 def _2a_counting_towards_the_cap(rows) -> list[dict]:
     """The rows the AGGREGATE Rule 36(4) ceiling is measured on.
 
@@ -857,8 +896,9 @@ def _documents_the_recon_never_saw(bills, reconciled_at_by_period) -> set:
     """The bill ids recorded AFTER their own period's 2B was reconciled.
 
     `gst_2b_reconciliation_service.read_book_bills` matches against exactly the
-    bills whose `bill_date` falls in the period it is reconciling, at the moment
-    it runs. So a bill's examiner is its own month's reconciliation and no
+    bills whose supplier's date falls in the period it is reconciling, at the moment
+    it runs (POST-A-964: a bill that came late is asked of the month of its
+    INVOICE). So a bill's examiner is its own month's reconciliation and no
     other, and a bill entered after that ran was never looked at — its absence
     from the match map is silence, not evidence. See
     `domain/gst/rule_36_4.NOT_ASSESSED_REASON`.
@@ -884,7 +924,7 @@ def _documents_the_recon_never_saw(bills, reconciled_at_by_period) -> set:
         bid = str(b.get("id") or "")
         if not bid:
             continue
-        bill_date = str(b.get("bill_date") or "")
+        bill_date = supplier_date.document_day(b) or ""
         # MMYYYY, the key every period-scoped table here uses.
         period = f"{bill_date[5:7]}{bill_date[0:4]}" if len(bill_date) >= 7 else ""
         when = _as_instant(reconciled_at_by_period.get(period))
@@ -1036,7 +1076,9 @@ def _detail_row(doc: dict, kind: str, no_field: str, date_field: str,
         "id": doc.get("id"),
         "kind": kind,
         "document_no": doc.get(no_field) or "",
-        "document_date": str(doc.get(date_field) or "")[:10],
+        # A bill is named by the day on its supplier's invoice; `booked_on` is there only where it entered the books later (POST-A-964).
+        "document_date": (supplier_date.document_day(doc) or "") if date_field == "bill_date" else str(doc.get(date_field) or "")[:10],
+        "booked_on": str(doc["bill_date"])[:10] if supplier_date.came_late(doc) else None,
         "party": party,
         "taxable_paise": taxable,
         "igst_paise": igst,
@@ -1099,14 +1141,14 @@ def _reverse_charge_registrations(db, firm_id: str, client_id: str, rows: list[d
     suppliers = _reverse_charge_suppliers(db, firm_id, client_id, documents)
     against = sorted({str(r["purchase_bill_id"]) for r in documents if r.get("purchase_bill_id")
                       and (suppliers.get(r.get("vendor_id")) or {}).get("gst_registration_ended_on")})
-    bill_days = {str(b["id"]): b.get("bill_date") for b in fetch_all_in(
-        lambda: db.table("purchase_bills").select("id, bill_date").eq("firm_id", firm_id).eq("client_id", client_id), "id", against,
+    bill_days = {str(b["id"]): supplier_date.document_day(b) for b in fetch_all_in(
+        lambda: db.table("purchase_bills").select("id, bill_date, supplier_invoice_date").eq("firm_id", firm_id).eq("client_id", client_id), "id", against,
         label="gst_return.notes_bills")} if against else {}
     out: dict = {}
     for r in documents:
         vendor = suppliers.get(r.get("vendor_id"))
         if vendor is not None:
-            day = bill_days.get(str(r.get("purchase_bill_id"))) or r.get("bill_date") or r.get("debit_note_date") or r.get("credit_note_date")
+            day = bill_days.get(str(r.get("purchase_bill_id"))) or supplier_date.document_day(r) or r.get("debit_note_date") or r.get("credit_note_date")
             out[str(r["id"])] = registration_of(vendor, day_of(day))[0]
     return out
 
@@ -1222,7 +1264,7 @@ def _gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
                 "id": b.get("id"),
                 "kind": "Blocked ITC (s.17(5))",
                 "document_no": b.get("bill_no") or "",
-                "document_date": str(b.get("bill_date") or "")[:10],
+                "document_date": supplier_date.document_day(b) or "",
                 "party": vend.get(b.get("vendor_id"), ""),
                 "taxable_paise": 0,
                 "igst_paise": blocked_i,
@@ -2446,7 +2488,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # ONE read, split two ways (GST-19). The AGGREGATE ceiling is measured on
     # the rows the portal allows; the PER-DOCUMENT pass needs the refused ones
     # too, so it can tell a document 2B blocked from one 2B never carried.
-    two_a_all = _gstr2a_for_periods(db, firm_id, client_id, window.months)
+    # What this window's 2B bars is Table 4(D)(2)'s; a late bill's row was in the return of its own month there (POST-A-964).
+    two_a_here = _gstr2a_for_periods(db, firm_id, client_id, window.months)
+    two_a_all = two_a_here + _gstr2a_of_late_bills(db, firm_id, client_id, bills, window.months)
     two_a_rows = _2a_counting_towards_the_cap(two_a_all)
     two_b_by_document = _two_b_by_document(two_a_all)
     gstr2a = [
@@ -2533,7 +2577,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                             imports_of_goods=imports_of_goods,
                             two_b_by_document=two_b_by_document,
                             opening_credit=opening_credit.balance,
-                            itc_barred=_credit_2b_bars(two_a_all),
+                            itc_barred=_credit_2b_bars(two_a_here),
                             inward_untaxed=inward_untaxed_service.table_5(
                                 db, bills=bills, purchase_returns=purchase_returns, price_increases=price_increases, abroad=imps_vendors))
 
@@ -2724,7 +2768,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # literal zero. All three are derived since. A superset, so a screen
         # renders one list.
         "undeclarable_rows": _undeclarable_rows(
-            result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_all) if r.get("is_amendment")),
+            result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_here) if r.get("is_amendment")),
             carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, OLD_BOOKS_SUPPLIES)),
         # Two rows that move no tax, in paise (POST-A-059, POST-A-064): the screen's figures behind Table 5 and Table 4(D)(2).
         "inward_untaxed": result.inward_untaxed.as_dict(),
@@ -2755,6 +2799,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         "bank_line_caveats": list(bank_gst.caveats),
         # A reverse-charge bill is declared in the month it is dated in, and CGST Act ss.12(3) and 13(3) may put its tax in an earlier one
         # (POST-A-887). Named here and moved by nothing.
+        # Bills whose invoice is of an earlier month and are claimed here because this is when they were booked (POST-A-964).
+        "late_bills": _late_bills(db, firm_id, client_id, bills, bill_vendor_names, end=end),
         "reverse_charge_timing": rcm_timing_service.build(db, firm_id, client_id, bills=bills, start=start, end=end, vendor_names=bill_vendor_names),
         # The papers this return's credit rests on that are not there (POST-B-109): a self-invoice not issued, and a bill that charges GST from a
         # supplier whose registration had ended. Named; no figure moves.

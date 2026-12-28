@@ -3707,6 +3707,8 @@ export type GSTR9FigureRow = {
   key: string; code: string; label: string;
   /** The heads the row takes an amount under; absent means all four. */
   heads?: (keyof GSTR9Heads)[];
+  /** What the books hold for this box, in the server's words (POST-A-964). Shown beside it, never put in it. */
+  books_say?: string;
 };
 
 export type GSTR9Working = {

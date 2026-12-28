@@ -847,7 +847,11 @@ class PurchaseBillIn(BaseModel):
     """Create a purchase bill. IT Act §194C/194I/194J: TDS from vendor master."""
     client_id: str
     vendor_id: str
-    bill_date: IsoDate  # YYYY-MM-DD
+    # The day the bill is in the books (YYYY-MM-DD). It is also the day on the supplier's invoice, unless the next field says an earlier one.
+    bill_date: IsoDate
+    # A BILL THAT CAME LATE (POST-A-964, migration 975): the day on the supplier's invoice, where it is before `bill_date`. Its own month's
+    # GSTR-3B is filed, so it is booked now and its credit is claimed in this month's (section 16(4)).
+    supplier_invoice_date: OptionalIsoDate = None
     due_date: OptionalIsoDate = None
     # Optional override of the credit period (days). When neither due_date nor
     # credit_days is given, the vendor's credit_days is used as the default and
@@ -935,8 +939,10 @@ class PurchaseBillUpdateIn(BaseModel):
     evidence texts, which is still POST-A-399's.)
     """
     #: The rate of the tax too (POST-A-859): null takes a draft back to the bill's own rate, and a received bill refuses either as locked content.
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"our_reference", "notes", "tds_exchange_rate", "tds_exchange_rate_date"})
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"our_reference", "notes", "tds_exchange_rate", "tds_exchange_rate_date", "supplier_invoice_date"})
     bill_date: PatchIsoDate = None
+    # A draft's (POST-A-964). Null says the invoice's day is the day in the books.
+    supplier_invoice_date: PatchIsoDate = None
     due_date: PatchIsoDate = None
     credit_days: Optional[int] = None
     bill_no: Optional[str] = None
