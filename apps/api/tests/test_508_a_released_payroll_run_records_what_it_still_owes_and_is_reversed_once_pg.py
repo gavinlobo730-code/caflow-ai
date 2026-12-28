@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATIONS = API_ROOT / "migrations"
@@ -118,7 +120,7 @@ def test_two_sessions_claiming_a_reversal_at_the_same_moment_are_serialised_and_
         ["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-tA", "-c",
          f"BEGIN; {CLAIM_FREE}; SELECT pg_sleep(2.5); COMMIT;"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(0.8)
+    wait_until_a_session_sleeps(db)
     started = time.monotonic()
     second = _psql(db, CLAIM_FREE, tuples=True)
     waited = time.monotonic() - started

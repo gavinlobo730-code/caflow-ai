@@ -19,9 +19,11 @@ from decimal import Decimal
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 from domain.sales import order_cycle as oc
 from tests.test_585_a_delivery_challan_is_written_in_one_transaction_and_says_when_it_was_issued_pg import (  # noqa: F401 — `_challan_world` is a fixture
-    CLIENT, FIRM, OTHER_CLIENT, _ADMIN, _call, _psql, _rows, _run_file, _wait_until_a_session_sleeps, db as _challan_world,
+    CLIENT, FIRM, OTHER_CLIENT, _ADMIN, _call, _psql, _rows, _run_file, db as _challan_world,
 )
 
 pytestmark = pytest.mark.skipif(not _ADMIN, reason="needs HARNESS_PG")
@@ -172,7 +174,7 @@ def _two_issues_at_once(dsn):
     first = subprocess.Popen(["psql", dsn, "-X", "-q", "-tA", "-c",
                               f"SET ROLE service_role; BEGIN; SELECT {FN}('{FIRM}', '{CLIENT}', '{a}', now()); SELECT pg_sleep(2); COMMIT;"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(dsn)
+    wait_until_a_session_sleeps(dsn)
     started = time.time()
     second = _issue(dsn, b)
     waited = time.time() - started

@@ -8,9 +8,11 @@
 import assert from "node:assert/strict";
 import { until } from "../kit.mjs";
 import { ok } from "../stub.mjs";
-import { CUSTOMER, VENDOR } from "../fixtures.mjs";
+import { CUSTOMER, VENDOR, invoiceRow } from "../fixtures.mjs";
 
 export const group = "party-list-cache";
+/** An invoice of the period the list opens on, whichever day the drive runs. */
+const INVOICE = { ...invoiceRow("issued", "inv-6"), invoice_no: "INV-0006" };
 const NOTICE = /Showing the list as it was read at/;
 
 /** Open a tab of a client page, leave it for another tab and come back, with the table held `ms` on the way back. */
@@ -71,6 +73,33 @@ export const scenarios = [
       await new Promise((r) => setTimeout(r, 700));
       assert.equal(await page.getByText(NOTICE).count(), 0, "the list was painted from before the deactivation");
       }
+    },
+  },
+  {
+    id: "coming-back-to-the-invoice-list-paints-at-once-and-any-change-this-tab-makes-forgets-it",
+    title: "Sales > Sales Invoices: with the server held 3 s, coming back to the list paints it at once under a line saying when it was read; and a change made on ANOTHER tab of the page (a customer deactivated) forgets it too",
+    async run(env) {
+      const { page, stub } = env;
+      stub.route({ method: "GET", re: /api\/identity\/permissions/, reply: PERMS });
+      stub.setTable("customers", [CUSTOMER]);
+      stub.setTable("client_sales_invoices", [INVOICE]);
+      const t0 = await backToTab(env, { path: "/sales/", table: "client_sales_invoices", tab: "Sales Invoices", other: "Customers", name: INVOICE.invoice_no, ms: 3000 });
+      await page.getByText(INVOICE.invoice_no).first().waitFor({ timeout: 1500 });
+      await page.getByText(NOTICE).waitFor({ timeout: 1500 });
+      assert.ok(Date.now() - t0 < 2500, `the list took ${Date.now() - t0} ms to come back, against a 3 s server`);
+      await until(async () => (await page.getByText(NOTICE).count()) === 0, "the line to go once the real read landed", 8000);
+      // A change that is no invoice's: a customer deactivated. The invoice list is read afresh, not painted from before it.
+      stub.setReadDelay("client_sales_invoices", 0);
+      await page.getByRole("button", { name: "Customers", exact: true }).first().click();
+      await page.getByLabel(`Actions for ${CUSTOMER.name}`).click();
+      await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
+      await page.getByRole("button", { name: "Deactivate", exact: true }).last().click();
+      await until(async () => stub.writesTo(/customers/, "PATCH").length === 1, "the deactivation to be sent");
+      await new Promise((r) => setTimeout(r, 300));
+      stub.setReadDelay("client_sales_invoices", 3000);
+      await page.getByRole("button", { name: "Sales Invoices", exact: true }).first().click();
+      await new Promise((r) => setTimeout(r, 700));
+      assert.equal(await page.getByText(NOTICE).count(), 0, "the invoice list was painted from before a change this tab made");
     },
   },
 ];

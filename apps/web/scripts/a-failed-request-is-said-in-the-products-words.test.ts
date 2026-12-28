@@ -472,8 +472,10 @@ function imports(rel: string, src: string): number {
 
 // ── the tests ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test("the helper is pure: it imports nothing, so `lib/api` can import it without a cycle and a test can run it under node", () => {
-  assert.equal(imports(HELPER, read(HELPER)), 0);
+test("the helper is pure: its one import (what a change is announced by) imports nothing, so `lib/api` can import it without a cycle and a test can run it under node", () => {
+  assert.equal(imports(HELPER, read(HELPER)), 1);
+  assert.match(read(HELPER), /^import \{ announceRequest \} from "\.\/writeSignal\.ts";$/m);
+  assert.equal(imports("lib/api/writeSignal.ts", read("lib/api/writeSignal.ts")), 0);
 });
 
 test("the readers the findings name call no `fetch`, read no `Response.json()` of their own and read no status line", () => {

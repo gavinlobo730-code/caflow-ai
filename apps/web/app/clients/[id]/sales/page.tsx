@@ -46,6 +46,8 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import dynamic from "next/dynamic";
 import { Toast, type SalesTab } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import { usePaintedList } from "@/lib/cache/paintedList";
+import { PaintedListNote } from "@/components/ui/painted-list-note";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const SalesCycleTab = dynamic(() => import("@/components/sales/SalesCycleTab"), {
@@ -419,119 +421,130 @@ function SalesInvoices({
     [periodMode, customFrom, customTo, financialYear],
   );
 
+  const { paintedFrom, read: readPainted } = usePaintedList();
   const load = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
-    const supabase = getSupabaseClient();
-
+    // The period's invoices as they were last read are drawn at once and the real read always follows (POST-A-124). Any change this tab makes empties what
+    // was remembered, so a list is never painted from before it.
+    let latest = true; // a read overtaken by a later one leaves the flag to it
     try {
-      const [{ data: invData, error: invError }, { data: custData }, { data: servicesData }] = await Promise.all([
-        selectAll(() => supabase
-          .from("client_sales_invoices")
-          .select(
-            "id, invoice_no, invoice_date, due_date, customer_id, taxable_amount_paise, total_gst_paise, total_paise, paid_paise, outstanding_paise, status, supply_state_code, is_interstate, is_overdue, days_overdue, reminder_count, last_reminded_at, customers(name)"
-          )
-          .eq("client_id", clientId)
-          .is("deleted_at", null)
-          .gte("invoice_date", range.start)
-          .lte("invoice_date", range.end)
-          .order("invoice_date", { ascending: false })
-          .order("id")),
-        selectAll(() => supabase
-          .from("customers")
-          .select("id, name, gstin, state_code, pan, tan, email, phone, city, state, opening_balance_paise, credit_days, is_active")
-          .eq("client_id", clientId)
-          .eq("is_active", true)
-          .order("name")
-          .order("id")),
-        // Direct Supabase, not api.serviceCatalogue.list() — that endpoint's
-        // relevance/recency ranking only matters for ServiceCataloguePicker's
-        // typeahead; this list drives the CSV import's product_service
-        // resolver, which just needs the WHOLE active catalogue (matches
-        // purchases/page.tsx's identical direct fetch for the same purpose).
-        selectAll(() => supabase
-          .from("service_catalogue")
-          .select("id, name, description, hsn_sac, gst_rate_bps, default_rate_paise, unit, kind, is_active")
-          .eq("client_id", clientId)
-          .eq("is_active", true)
-          .order("name")
-          .order("id")),
-      ]);
-      // selectAll swallows the PostgREST error into { data: [], error } and
-      // never throws — surface it so a failed fetch isn't mistaken for an
-      // empty period (audit M17). Only the invoice list drives this tab's
-      // rows + summary; the customer/service pickers degrade independently.
-      if (invError) throw invError;
-      setServices((servicesData as ServiceCatalogueItem[]) ?? []);
+      const outcome = await readPainted(["invoices", clientId, range.start, range.end], async () => {
+        const supabase = getSupabaseClient();
+        const [{ data: invData, error: invError }, { data: custData }, { data: servicesData }] = await Promise.all([
+          selectAll(() => supabase
+            .from("client_sales_invoices")
+            .select(
+              "id, invoice_no, invoice_date, due_date, customer_id, taxable_amount_paise, total_gst_paise, total_paise, paid_paise, outstanding_paise, status, supply_state_code, is_interstate, is_overdue, days_overdue, reminder_count, last_reminded_at, customers(name)"
+            )
+            .eq("client_id", clientId)
+            .is("deleted_at", null)
+            .gte("invoice_date", range.start)
+            .lte("invoice_date", range.end)
+            .order("invoice_date", { ascending: false })
+            .order("id")),
+          selectAll(() => supabase
+            .from("customers")
+            .select("id, name, gstin, state_code, pan, tan, email, phone, city, state, opening_balance_paise, credit_days, is_active")
+            .eq("client_id", clientId)
+            .eq("is_active", true)
+            .order("name")
+            .order("id")),
+          // Direct Supabase, not api.serviceCatalogue.list() — that endpoint's
+          // relevance/recency ranking only matters for ServiceCataloguePicker's
+          // typeahead; this list drives the CSV import's product_service
+          // resolver, which just needs the WHOLE active catalogue (matches
+          // purchases/page.tsx's identical direct fetch for the same purpose).
+          selectAll(() => supabase
+            .from("service_catalogue")
+            .select("id, name, description, hsn_sac, gst_rate_bps, default_rate_paise, unit, kind, is_active")
+            .eq("client_id", clientId)
+            .eq("is_active", true)
+            .order("name")
+            .order("id")),
+        ]);
+        // selectAll swallows the PostgREST error into { data: [], error } and
+        // never throws — surface it so a failed fetch isn't mistaken for an
+        // empty period (audit M17). Only the invoice list drives this tab's
+        // rows + summary; the customer/service pickers degrade independently.
+        if (invError) throw invError;
+        const mapped: SalesInvoice[] = ((invData ?? []) as unknown as Array<
+          { id: string; invoice_no: string; invoice_date: string; due_date: string | null;
+            customer_id: string; taxable_amount_paise: number; total_gst_paise: number;
+            total_paise: number; paid_paise: number; outstanding_paise: number | null;
+            status: string; supply_state_code: string | null;
+            is_interstate: boolean; is_overdue: boolean | null; days_overdue: number | null;
+            reminder_count: number | null; last_reminded_at: string | null;
+            customers: { name: string } | null }
+        >).map((r) => ({
+          id: r.id,
+          invoice_no: r.invoice_no,
+          invoice_date: r.invoice_date,
+          due_date: r.due_date,
+          customer_id: r.customer_id,
+          customer_name: r.customers?.name ?? "—",
+          taxable_paise: r.taxable_amount_paise,
+          gst_paise: r.total_gst_paise,
+          total_paise: r.total_paise,
+          paid_paise: r.paid_paise,
+          outstanding_paise: r.outstanding_paise ?? undefined,
+          status: r.status as InvoiceStatus,
+          supply_state_code: r.supply_state_code,
+          is_interstate: r.is_interstate,
+          is_overdue: r.is_overdue ?? false,
+          // A count of days LATE has no negative. The sweep wrote one for an
+          // invoice not yet due until PRE-A-010 and nothing rewrote those rows,
+          // so a stored -12 must not reach "(-12d overdue)" below (the server
+          // clamps at the writer; this is the read-side backstop for old rows).
+          days_overdue: Math.max(r.days_overdue ?? 0, 0),
+          reminder_count: r.reminder_count ?? 0,
+          last_reminded_at: r.last_reminded_at,
+        }));
+        return { invoices: mapped, customers: (custData as Customer[]) ?? [], services: (servicesData as ServiceCatalogueItem[]) ?? [] };
+      }, ({ invoices: rows, customers: people, services: items }) => {
+        setServices(items);
+        setInvoices(rows);
+        setCustomers(people);
+        setLoading(false);
 
-      const mapped: SalesInvoice[] = ((invData ?? []) as unknown as Array<
-        { id: string; invoice_no: string; invoice_date: string; due_date: string | null;
-          customer_id: string; taxable_amount_paise: number; total_gst_paise: number;
-          total_paise: number; paid_paise: number; outstanding_paise: number | null;
-          status: string; supply_state_code: string | null;
-          is_interstate: boolean; is_overdue: boolean | null; days_overdue: number | null;
-          reminder_count: number | null; last_reminded_at: string | null;
-          customers: { name: string } | null }
-      >).map((r) => ({
-        id: r.id,
-        invoice_no: r.invoice_no,
-        invoice_date: r.invoice_date,
-        due_date: r.due_date,
-        customer_id: r.customer_id,
-        customer_name: r.customers?.name ?? "—",
-        taxable_paise: r.taxable_amount_paise,
-        gst_paise: r.total_gst_paise,
-        total_paise: r.total_paise,
-        paid_paise: r.paid_paise,
-        outstanding_paise: r.outstanding_paise ?? undefined,
-        status: r.status as InvoiceStatus,
-        supply_state_code: r.supply_state_code,
-        is_interstate: r.is_interstate,
-        is_overdue: r.is_overdue ?? false,
-        // A count of days LATE has no negative. The sweep wrote one for an
-        // invoice not yet due until PRE-A-010 and nothing rewrote those rows,
-        // so a stored -12 must not reach "(-12d overdue)" below (the server
-        // clamps at the writer; this is the read-side backstop for old rows).
-        days_overdue: Math.max(r.days_overdue ?? 0, 0),
-        reminder_count: r.reminder_count ?? 0,
-        last_reminded_at: r.last_reminded_at,
-      }));
-
-      setInvoices(mapped);
-      setCustomers((custData as Customer[]) ?? []);
-
-      // Summary. OUTSTANDING IS WHAT IS STILL OWING, not what was billed
-      // (SALES-05): this summed the GROSS total of every issued and
-      // partially-paid invoice, so ₹10,00,000 billed with ₹8,00,000 collected
-      // and ₹50,000 credited read as ₹10,00,000 owing instead of ₹1,50,000, and
-      // every partial payment made the tile worse. `outstanding_paise` is a
-      // generated column (migration 278) — total + debit notes − paid −
-      // credited — so it cannot drift from its parts the way a subtraction in
-      // the browser did.
-      //
-      // Issued stays GROSS on purpose: it is "what was billed" for the
-      // period, which is what the word means. Paid used to sum only the
-      // GROSS total of FULLY paid invoices (apex-sales-purchases-08), so a
-      // partially-paid invoice — real cash the client actually collected —
-      // contributed nothing at all; it now sums the cash actually received
-      // (`paid_paise`) across both paid and partially-paid invoices.
-      let outstanding = 0, issued = 0, paid = 0;
-      for (const inv of mapped) {
-        if (inv.status === "issued" || inv.status === "partially_paid") outstanding += outstandingOf(inv);
-        if (inv.status === "issued" || inv.status === "partially_paid" || inv.status === "paid") issued += inv.total_paise;
-        if (inv.status === "paid" || inv.status === "partially_paid") paid += inv.paid_paise ?? 0;
+        // Summary. OUTSTANDING IS WHAT IS STILL OWING, not what was billed
+        // (SALES-05): this summed the GROSS total of every issued and
+        // partially-paid invoice, so ₹10,00,000 billed with ₹8,00,000 collected
+        // and ₹50,000 credited read as ₹10,00,000 owing instead of ₹1,50,000, and
+        // every partial payment made the tile worse. `outstanding_paise` is a
+        // generated column (migration 278) — total + debit notes − paid −
+        // credited — so it cannot drift from its parts the way a subtraction in
+        // the browser did.
+        //
+        // Issued stays GROSS on purpose: it is "what was billed" for the
+        // period, which is what the word means. Paid used to sum only the
+        // GROSS total of FULLY paid invoices (apex-sales-purchases-08), so a
+        // partially-paid invoice — real cash the client actually collected —
+        // contributed nothing at all; it now sums the cash actually received
+        // (`paid_paise`) across both paid and partially-paid invoices.
+        let outstanding = 0, issued = 0, paid = 0;
+        for (const inv of rows) {
+          if (inv.status === "issued" || inv.status === "partially_paid") outstanding += outstandingOf(inv);
+          if (inv.status === "issued" || inv.status === "partially_paid" || inv.status === "paid") issued += inv.total_paise;
+          if (inv.status === "paid" || inv.status === "partially_paid") paid += inv.paid_paise ?? 0;
+        }
+        setStats({ outstanding, issued, paid });
+      });
+      latest = outcome.latest;
+      if (!latest) return;
+      if (outcome.error) {
+        // Never leave the failure looking like an empty FY: clear the rows (unless the last list is up, which says it may not be current), drop
+        // the ₹0 tiles behind the "—" placeholder, and flag the retry banner.
+        if (!outcome.painted) {
+          setInvoices([]);
+          setStats({ outstanding: 0, issued: 0, paid: 0 });
+        }
+        setLoadFailed(true);
       }
-      setStats({ outstanding, issued, paid });
-    } catch {
-      // Never leave the failure looking like an empty FY: clear the rows, drop
-      // the ₹0 tiles behind the "—" placeholder, and flag the retry banner.
-      setInvoices([]);
-      setStats({ outstanding: 0, issued: 0, paid: 0 });
-      setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (latest) setLoading(false);
     }
-  }, [clientId, range]);
+  }, [clientId, range, readPainted]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -1133,6 +1146,7 @@ function SalesInvoices({
         );
       })()}
 
+      <PaintedListNote from={paintedFrom} failed={loadFailed} />
       {/* Table — shared DataTable (search, sort, filters, pagination, export, prefs) */}
       <DataTable
         data={scoped}

@@ -37,6 +37,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -274,7 +276,7 @@ def test_two_refilings_at_once_run_one_after_the_other_and_never_mix(dsn):
     ok, first = _file(dsn, _decl(), _items(("80C", 1)))
     assert ok, first
     a = _session(dsn, _decl(regime="old", rent_paid_declared_paise=111), _items(("80C", 111), ("80D", 111)), hold_seconds=1.5)
-    time.sleep(0.4)
+    wait_until_a_session_sleeps(dsn)
     started = time.time()
     b = _session(dsn, _decl(regime="new", rent_paid_declared_paise=222), _items(("80CCD2", 222)), hold_seconds=0)
     b_out, b_err = b.communicate(timeout=60)
@@ -289,7 +291,7 @@ def test_two_refilings_at_once_run_one_after_the_other_and_never_mix(dsn):
 
 def test_two_first_filings_at_once_make_one_declaration_with_the_second_ones_lines(dsn):
     a = _session(dsn, _decl(rent_paid_declared_paise=111), _items(("80C", 111)), hold_seconds=1.5)
-    time.sleep(0.4)
+    wait_until_a_session_sleeps(dsn)
     b = _session(dsn, _decl(rent_paid_declared_paise=222), _items(("80D", 222)), hold_seconds=0)
     b_out, b_err = b.communicate(timeout=60)
     a_out, a_err = a.communicate(timeout=60)
@@ -309,7 +311,7 @@ def test_a_filing_that_waits_for_a_verification_is_refused_by_it(dsn):
          f"BEGIN; SELECT 1 FROM payroll_it_declarations WHERE id = '{first}' FOR UPDATE; "
          f"UPDATE payroll_it_declarations SET proofs_verified = true, status = 'verified', verified_at = now(), verified_by = '{CA}' WHERE id = '{first}'; "
          "SELECT pg_sleep(1.5); COMMIT;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(0.4)
+    wait_until_a_session_sleeps(dsn)
     ok, out = _file(dsn, _decl(regime="new"), _items(("80C", 99)), refuse=True)
     verifier.communicate(timeout=60)
     assert not ok and out.startswith("declaration_verified:"), out

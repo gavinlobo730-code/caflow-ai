@@ -101,6 +101,7 @@ export const scenarios = [
       await drawer.getByRole("button", { name: "Cancel" }).click();
       drawer = await correct(page, "Lathe");
       const block = drawer.getByLabel("Income-tax block (s.32)");
+      await block.locator("option", { hasText: "Office kit 10%" }).waitFor({ state: "attached" });   // the list is read when the drawer opens
       const options = await block.locator("option").allInnerTexts();
       assert.deepEqual(options, ["Not recorded", "Office kit 10%", "Plant and machinery 15%: Machinery and plant, general",
         "Plant and machinery 40%: Computers and computer software; Books", "Land"]);

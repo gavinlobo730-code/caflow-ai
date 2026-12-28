@@ -48,7 +48,7 @@ export const scenarios = [
       await group.getByLabel("Declarant's PAN").fill("ABCDE1234F");
       await typeAndLeave(page.locator("#ndd-received"), "10/06/2026");
       await group.getByLabel("Identification number").fill("0001");
-      await group.getByLabel("Income of this kind expected in the year").fill("3,00,000");
+      await group.getByLabel("Income this declaration is for", { exact: true }).fill("3,00,000");
       await group.getByRole("button", { name: "Save declaration" }).click();
       await until(async () => stub.writesTo(SAVE, "POST").length === 1, "the save request");
       const body = JSON.parse(stub.writesTo(SAVE, "POST")[0].body);
@@ -82,7 +82,7 @@ export const scenarios = [
       await group.waitFor();
       assert.equal(await group.getByLabel("Declarant", { exact: true }).inputValue(), "Asha Rao");
       assert.equal(await group.getByLabel("Identification number").inputValue(), "0001");
-      assert.equal(await group.getByLabel("Income of this kind expected in the year").inputValue(), "300000.00");
+      assert.equal(await group.getByLabel("Income this declaration is for", { exact: true }).inputValue(), "300000.00");
       await group.getByLabel("Regime the declarant follows").selectOption("new");
       await group.getByRole("button", { name: "Save correction" }).click();
       await until(async () => stub.writesTo(CORRECT, "PUT").length === 1, "the correction request");

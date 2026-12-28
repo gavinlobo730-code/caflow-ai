@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 from domain.sales import order_cycle as oc
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -191,22 +193,12 @@ def test_the_functions_are_closed_to_the_signed_in_roles(dsn):
 
 # ── the race the migration exists for ───────────────────────────────────────────────────────────────────────────────────────────
 
-def _wait_until_a_session_sleeps(dsn: str, timeout: float = 15.0) -> None:
-    stop = time.time() + timeout
-    while time.time() < stop:
-        if _val(dsn, "SELECT count(*) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND state = 'active' "
-                     "AND query LIKE '%pg_sleep(2)%' AND query NOT LIKE '%pg_stat_activity%';") != "0":
-            return
-        time.sleep(0.05)
-    raise AssertionError("the first session never reached its sleep")
-
-
 def _two_issues_at_once(dsn: str) -> tuple[subprocess.CompletedProcess, float, str, str]:
     a, b = _invoice(dsn, 1, "6"), _invoice(dsn, 2, "6")
     first = subprocess.Popen(["psql", dsn, "-X", "-q", "-tA", "-v", "ON_ERROR_STOP=1", "-c",
                               f"BEGIN; UPDATE client_sales_invoices SET status = 'issued' WHERE id = '{a}'; SELECT pg_sleep(2); COMMIT;"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    _wait_until_a_session_sleeps(dsn)
+    wait_until_a_session_sleeps(dsn)
     started = time.time()
     second = _set_status(dsn, b, "issued")
     waited = time.time() - started

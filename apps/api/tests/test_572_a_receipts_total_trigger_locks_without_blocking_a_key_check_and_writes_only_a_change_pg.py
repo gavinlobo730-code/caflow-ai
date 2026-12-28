@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.pg_race import wait_until_a_session_sleeps
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATION = next((API_ROOT / "migrations").glob("572_a_receipts_total_trigger_locks_without_blocking_a_key_check_and_writes_only_a_change.sql"))
@@ -129,7 +131,7 @@ def test_a_held_key_share_on_the_receipt_does_not_stand_in_the_way_of_an_allocat
     with a 2-second lock timeout. Under 571's FOR UPDATE the trigger waits for A and B is refused with 55P03; under FOR NO KEY UPDATE it does not."""
     receipt = _settle(db, "RCPT-572-1", 100000, [])
     holder = _psql_background(db, f"BEGIN; SELECT 1 FROM receipts WHERE id='{receipt}' FOR KEY SHARE; SELECT pg_sleep(4); COMMIT;")
-    time.sleep(1.0)
+    wait_until_a_session_sleeps(db)
     # The control: the premise is real. A FOR UPDATE is refused while the key share is held.
     probe = _run(db, f"SET lock_timeout='300ms'; SELECT 1 FROM receipts WHERE id='{receipt}' FOR UPDATE;")
     assert probe.returncode != 0 and "lock timeout" in probe.stderr, (
@@ -165,7 +167,7 @@ def test_two_writers_without_a_held_key_share_are_still_serialised(db):
     meanwhile, and the final total has both."""
     receipt = _settle(db, "RCPT-572-3", 100000, [])
     first = _psql_background(db, f"INSERT INTO receipt_allocations (receipt_id, sales_invoice_id, allocated_paise) VALUES ('{receipt}','{INV_A}',40000); SELECT pg_sleep(3);")
-    time.sleep(1.0)
+    wait_until_a_session_sleeps(db)
     second = _psql_background(db, f"INSERT INTO receipt_allocations (receipt_id, sales_invoice_id, allocated_paise) VALUES ('{receipt}','{INV_B}',60000);")
     _, err1 = first.communicate(timeout=60)
     _, err2 = second.communicate(timeout=60)
