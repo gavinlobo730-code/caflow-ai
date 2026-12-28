@@ -37,7 +37,7 @@ _GST = ("client_gst_registrations", "gstr1_returns", "gstr3b_returns", "gst_chal
         "client_gst_turnover", "gst_credit_ledger_openings", "gst_iff_furnished", "gst_portal_statement_openings", "gst_portal_snapshots", "gst_sync_jobs",
         "gstr2b_uploads", "gstr4_annual_b2b_supplies", "gstr4_annual_b2b_rc_supplies", "gstr4_annual_urp_supplies", "gstr4_annual_import_of_services",
         "gstr9c_reconciliations", "gstr9c_expense_lines", "gstr9c_rate_wise_lines", "ecommerce_operator_supplies", "ecommerce_operator_supply_amendments",
-        "ecommerce_operator_unregistered_supplies", "ecommerce_operator_unregistered_supply_amendments")
+        "ecommerce_operator_unregistered_supplies", "ecommerce_operator_unregistered_supply_amendments", "gstr2b_variance_reviews")
 _GST_FILES = {f"{t}.csv" for t in _GST} | {"other_government_notices.csv"}
 
 
