@@ -19,7 +19,7 @@ from core import db_provider
 from core.db_paging import fetch_all_in
 from core.db_provider import privileged_for
 from core.ist_clock import fy_bounds, ist_fy_label
-from domain.reporting import ind_as
+from domain.reporting import ageing, ind_as
 from domain.reporting.schedule_iii import round_to_unit
 
 ACCOUNTING_STANDARDS, IND_AS = "as", "ind_as"
@@ -212,16 +212,10 @@ def on_year_end(statements: dict, firm_id: str, client_id: str) -> dict:
     return {**out, "division_ii": doc}
 
 
-#: Division II's ageing schedule for trade receivables has six rows where Division I has four (Schedule III, Division II, note on trade
-#: receivables): the doubtful ones are apart as having a significant increase in credit risk and as credit impaired.
-AGEING_KINDS = {"code": "ind_as_credit_risk", "message": (
-    "This company follows Ind AS, and Division II takes doubtful trade receivables in two kinds: those with a significant increase in credit "
-    "risk and those that are credit impaired. The books record only that one is doubtful, so the doubtful rows are for the CA to split.")}
-
-
 def on_ageing(schedule: dict, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
-    """The Schedule III ageing schedules, saying for a company that follows Ind AS which rows its Division splits further."""
+    """The Schedule III ageing schedules in the form of the client's own Division: six rows of receivables for a company that follows Ind AS
+    (POST-B-185), four for anybody else."""
     framework = for_return(firm_id, client_id, _year_of(None, as_of))
     if not (framework and framework["applies"]):
         return schedule
-    return {**schedule, "gaps": [*(schedule.get("gaps") or []), AGEING_KINDS]}
+    return ageing.division_ii(schedule)
