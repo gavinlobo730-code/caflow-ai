@@ -240,18 +240,27 @@ class TDSSectionRule:
     # reads this with whether the payee is a company (`resolve_tds(payee_is_a_company=...)`); a caller that does not say is given the
     # second rate for any payee that is not an individual or HUF, as before, which cannot under-deduct.
     second_rate_is_a_companys_only: bool = False
+    # A ROW THAT SAYS THE SECTION HAD NOT BEGUN (POST-C-110). True only on the row BEFORE a day inside the year the section began on
+    # (`FYTDSRates.splits`): s.194Q from 1-7-2021, ss.194R and 194S from 1-7-2022. A sum credited or paid before that day bears
+    # no deduction, with or without a PAN, and still counts toward the year's limit, which each of the three sections measures over the
+    # whole year ("aggregate of such value exceeding fifty lakh rupees in any previous year"; "during the financial year").
+    not_in_force: bool = False
 
 
 @dataclass(frozen=True)
 class TDSRatesBeforeSplit:
     """The rows of a year that differ for a sum credited or paid BEFORE a day inside it (POST-A-721).
 
-    FY 2024-25 is the one such year held: the Finance (No. 2) Act 2024 substituted the rates of ss.194G, 194H and 194-O "with effect
-    from the 1st day of October, 2024" (its ss.56, 57 and 61). The year's own `sections` hold the rows FROM that day and this holds
-    the rows before it, for those keys only. `rule_on` is the one reader that picks between them; `split_for` says whether a key has
+    Two kinds. A RATE CHANGED: FY 2024-25, ss.194G, 194H and 194-O (Finance (No. 2) Act 2024 ss.56, 57 and 61, from 1-10-2024); and
+    FY 2020-21, nearly every section (s.197B, three-fourths of the rate from 14-5-2020 to the year's end). A SECTION BEGAN: FY 2020-21
+    (s.194-O, 1 October), FY 2021-22 (s.194Q, 1 July) and FY 2022-23 (ss.194R and 194S, 1 July); the row before that day is
+    `not_in_force` (POST-C-110). The year's own `sections` hold the rows FROM that day and this holds the rows before it, for those
+    keys only. `rule_on` is the one reader that picks between them; `split_for` says whether a key has
     two rows in a year."""
     payments_before: date
     sections: dict[str, TDSSectionRule]
+    #: The Act that made the change, as the sentence on the document names it.
+    act: str = ""
 
 
 #: THE THREE THINGS A VENDOR CAN SAY ABOUT ITS §194A INTEREST (TDS-30).
@@ -320,7 +329,7 @@ THRESHOLD_CLASS_LABELS: dict[str, str] = {
 #: SINCE 25-12-2026 (POST-A-721) the registry holds FY 2023-24 and FY 2024-25
 #: with the limits of their own years (₹40,000 / ₹50,000 / ₹5,000), so a class
 #: is honoured there at those figures. The "ignored" rule above now reaches only
-#: a year the registry does not hold at all (FY 2022-23 and earlier).
+#: a year the registry does not hold at all (FY 2019-20 and earlier, since POST-C-110 read three more years).
 SECTION_194A_CLASS_THRESHOLDS_FIRST_FY = "2025-26"
 
 #: READ 17-12-2026 (POST-A-722): s.194A(3)(i) as amended by the Finance Act 2025 s.58 (in force 01-04-2025, its s.1(2)(a)) gives
@@ -431,8 +440,9 @@ class FYTDSRates:
     # surfaced as a post-hoc validation warning. See tds_computer.py's
     # resolve_tds() for where it is now actually enforced.
     section_206aa_floor_rate_bps: int = 2000
-    # The rows that differ before a day inside the year, where a Finance Act changed a rate mid-year (FY 2024-25 alone today).
-    before_split: TDSRatesBeforeSplit | None = None
+    # The rows that differ before a day inside the year, where an Act changed a rate or began a section on that day. One entry a day;
+    # a key is in at most one of them (a test holds it).
+    splits: tuple[TDSRatesBeforeSplit, ...] = ()
 
 
 # ── FY 2025-26 (Finance Act 2025 + Finance (No. 2) Act 2024) — VERIFIED ──────
@@ -829,7 +839,7 @@ def _sections_before_fa_2025(*, commission_rate_bps: int, ecommerce_rate_bps: in
 
 
 _SECTIONS_2023_24 = _sections_before_fa_2025(commission_rate_bps=500, ecommerce_rate_bps=100, ecommerce_rate_words="1%")
-# FY 2024-25: the year's own rows are those FROM 1 October 2024, and `before_split` holds the three that differ before it.
+# FY 2024-25: the year's own rows are those FROM 1 October 2024, and `splits` holds the three that differ before it.
 _SECTIONS_2024_25 = _sections_before_fa_2025(commission_rate_bps=200, ecommerce_rate_bps=10, ecommerce_rate_words="0.1%")
 
 #: The day the Finance (No. 2) Act 2024's ss.56, 57 and 61 took effect: a sum credited or paid before it bears the earlier rate.
@@ -838,15 +848,107 @@ TDS_RATE_SPLIT_2024 = date(2024, 10, 1)
 _FY_2023_24 = FYTDSRates(fy="2023-24", verified=True, sections=_SECTIONS_2023_24)
 _FY_2024_25 = FYTDSRates(
     fy="2024-25", verified=True, sections=_SECTIONS_2024_25,
-    before_split=TDSRatesBeforeSplit(
-        payments_before=TDS_RATE_SPLIT_2024,
-        sections={key: _SECTIONS_2023_24[key] for key in ("194G", "194H", "194O")}))
+    splits=(TDSRatesBeforeSplit(
+        payments_before=TDS_RATE_SPLIT_2024, act="Finance (No. 2) Act 2024",
+        sections={key: _SECTIONS_2023_24[key] for key in ("194G", "194H", "194O")}),))
+
+# ── FY 2020-21, FY 2021-22 and FY 2022-23 — VERIFIED 28-12-2026 (POST-C-110) ──────────────
+#
+# The same method, three years further back: FY 2023-24's rows with the Finance Acts 2023, 2022 and 2021 taken back out, each read for
+# what it changed and from which day (docs/compliance/sources/income-tax/).
+#
+#   FINANCE ACT 2023 (ss.83 to 96, from 1-4-2023, its s.1(2)(a)): s.193's proviso clause (ix) replaced, s.194B made a year's
+#          aggregate ("in an amount exceeding ten thousand rupees" before it), s.194R given an Explanation; ss.192A, 194BB, 194LC,
+#          194N, 206AB, 206C, 206CC and 206CCA are not held here or carry no figure of this table.
+#   FINANCE ACT 2022 (ss.57 to 64): ss.194R and 194S inserted "with effect from the 1st day of July, 2022" (ss.59 and 60); the rest is
+#          s.194-IA, s.194-IB, ss.201, 206AB, 206C and 206CCA.
+#   FINANCE ACT 2021 (ss.50 to 58): s.194Q inserted "with effect from the 1st day of July, 2021" (s.54), with s.206AA(1)'s second
+#          proviso, 5% where no PAN is furnished, from the same day (s.56); s.194's proviso and s.194A(3)(x) each reach a payee this
+#          table does not name; s.194P is a bank's deduction from a senior citizen.
+#   "THE RATES IN FORCE" of ss.193, 194A, 194B and 194D: Part II of the First Schedule to the Finance Act 2020 for FY 2020-21, the
+#          Finance Act 2021 for FY 2021-22 and the Finance Act 2022 for FY 2022-23, items 1(a)(i), (ii), (iv), (v) and (vi) and 2(a):
+#          10%, 30%, 5% (a domestic company 10%).
+#   FINANCE ACT 2020 (ss.73 to 95, from 1-4-2020 where it names no other day): s.194's "ten per cent." and "five thousand rupees"
+#          (s.74), s.194J's two rates (s.79) and s.194K (s.80) are FY 2020-21's own; s.194-O, 1%, "with effect from the 1st day of
+#          October, 2020" (s.85), and its 5% without a PAN (s.94).
+#   s.197B (Taxation and Other Laws (Relaxation and Amendment of Certain Provisions) Act 2020, s.4(XXIX), deemed inserted from
+#          14-5-2020; taxation-and-other-laws-act-38-of-2020.txt): where ss.193, 194, 194A, 194C, 194D, 194G, 194H, 194-I, 194J, 194K,
+#          194LA and 194-O "require deduction of tax at source during the period commencing from the 14th day of May, 2020 to the 31st
+#          day of March, 2021 ... the deduction of tax shall be made at the rate being the three-fourth of the rate specified in these
+#          sections". It names neither s.194B nor s.206AA, so lottery winnings stay at 30% and a payee with no PAN at the no-PAN rate.
+#
+# FY 2019-20 AND EARLIER ARE NOT HELD: ss.194 and 194J were charged differently before the Finance Act 2020, and `fy_rate_gap` says a
+# year that is not held was worked at another year's figures.
+_193_NOTE_BEFORE_FA_2023 = (
+    _193_NOTE_BEFORE_FA_2025 + " Until 31 March 2023 clause (ix) of the same proviso also excused interest on a company's security "
+    "held in dematerialised form and listed on a recognised stock exchange; the engine does not know that either.")
+
+_SECTIONS_2022_23: dict[str, TDSSectionRule] = {
+    **_SECTIONS_2023_24,
+    "193": replace(_SECTIONS_2023_24["193"], register_note=_193_NOTE_BEFORE_FA_2023),
+    "194B": replace(_SECTIONS_2023_24["194B"], aggregate_threshold_paise=None),
+}
+_SECTIONS_2021_22: dict[str, TDSSectionRule] = {key: rule for key, rule in _SECTIONS_2022_23.items() if key not in ("194R", "194S")}
+
+
+def _not_begun(rule: TDSSectionRule) -> TDSSectionRule:
+    """The row for the days of a year before a section began: its own limit, which those days count toward, and no rate."""
+    return replace(rule, individual_rate_bps=0, company_rate_bps=0, no_pan_rate_bps=0, not_in_force=True)
+
+
+_FY_2022_23 = FYTDSRates(
+    fy="2022-23", verified=True, sections=_SECTIONS_2022_23,
+    splits=(TDSRatesBeforeSplit(
+        payments_before=date(2022, 7, 1), act="Finance Act 2022",
+        sections={key: _not_begun(_SECTIONS_2022_23[key]) for key in ("194R", "194S")}),))
+_FY_2021_22 = FYTDSRates(
+    fy="2021-22", verified=True, sections=_SECTIONS_2021_22,
+    splits=(TDSRatesBeforeSplit(
+        payments_before=date(2021, 7, 1), act="Finance Act 2021", sections={"194Q": _not_begun(_SECTIONS_2021_22["194Q"])}),))
+
+#: The keys held here that s.197B names. s.194-O is one of them and began inside the cut, so it has the lower rate alone.
+_CUT_BY_S_197B = ("193", "194", "194A", "194C", "194D", "194G", "194H", "194I", "194I(A)", "194I(B)", "194J", "194J(A)", "194J(B)",
+                  "194J(BA)", "194K", "194LA")
+_194O_NOTE_FY_2020_21 = _194o_note("0.75% (three-fourths of 1%, section 197B)")
+_BARE_CLAUSE_GAP_FY_2020_21 = (
+    "Section {section} has two rates by the clause a payment falls under, and the bare section is worked at the higher. Record which "
+    "clause it is by choosing {low} or {high} instead, and its own rate applies.")
+
+
+def _three_fourths(rule: TDSSectionRule) -> TDSSectionRule:
+    """The row at "three-fourth of the rate" (s.197B). Every rate held divides by four in whole basis points."""
+    return replace(rule, individual_rate_bps=rule.individual_rate_bps * 3 // 4, company_rate_bps=rule.company_rate_bps * 3 // 4)
+
+
+_SECTIONS_2020_21_FULL: dict[str, TDSSectionRule] = {
+    **{key: rule for key, rule in _SECTIONS_2021_22.items() if key != "194Q"},
+    # The bare sections' own sentences quote 2% and 10%, which this year charged for six weeks only.
+    "194I": replace(_SECTIONS_2021_22["194I"], rate_gap=_BARE_CLAUSE_GAP_FY_2020_21.format(section="194I", low="194I(a)", high="194I(b)")),
+    "194J": replace(_SECTIONS_2021_22["194J"], rate_gap=_BARE_CLAUSE_GAP_FY_2020_21.format(section="194J", low="194J(a)", high="194J(b)")),
+    "194O": replace(_SECTIONS_2021_22["194O"], register_note=_194O_NOTE_FY_2020_21),
+}
+_SECTIONS_2020_21: dict[str, TDSSectionRule] = {
+    key: _three_fourths(rule) if key in _CUT_BY_S_197B or key == "194O" else rule for key, rule in _SECTIONS_2020_21_FULL.items()}
+_FY_2020_21 = FYTDSRates(
+    fy="2020-21", verified=True, sections=_SECTIONS_2020_21,
+    splits=(
+        TDSRatesBeforeSplit(
+            payments_before=date(2020, 5, 14), act="section 197B: three-fourths of the rate until 31 March 2021",
+            sections={key: _SECTIONS_2020_21_FULL[key] for key in _CUT_BY_S_197B}),
+        TDSRatesBeforeSplit(payments_before=date(2020, 10, 1), act="Finance Act 2020", sections={"194O": _not_begun(_SECTIONS_2020_21["194O"])})))
 
 #: WHY A KEY IS NOT HELD FOR A YEAR THE REGISTRY HOLDS, in the words a CA is shown. Not the same as a section the software has never
 #: computed (`residency.deduction_section_refusal`'s last sentence): these have a reason that belongs to the year.
 _194T_NOT_YET = ("Section 194T begins on 1 April 2025 (Finance (No. 2) Act 2024, s.62), so a firm's payment to its partner in "
                  "FY {fy} bears no deduction under it.")
-_NOT_HELD_FOR_FY: dict[str, dict[str, str]] = {fy: {"194T": _194T_NOT_YET.format(fy=fy)} for fy in ("2023-24", "2024-25")}
+_NOT_HELD_FOR_FY: dict[str, dict[str, str]] = {
+    fy: {"194T": _194T_NOT_YET.format(fy=fy)} for fy in ("2020-21", "2021-22", "2022-23", "2023-24", "2024-25")}
+for _fy in ("2020-21", "2021-22"):
+    _NOT_HELD_FOR_FY[_fy].update({
+        key: f"Section {key} begins on 1 July 2022 (Finance Act 2022, s.{act_s}), so a sum of FY {_fy} bears no deduction under it."
+        for key, act_s in (("194R", 59), ("194S", 60))})
+_NOT_HELD_FOR_FY["2020-21"]["194Q"] = ("Section 194Q begins on 1 July 2021 (Finance Act 2021, s.54), so a purchase of FY 2020-21 bears no "
+                                       "deduction under it.")
 
 
 def not_held_reason(section: str | None, fy: str | None = None) -> str | None:
@@ -973,6 +1075,9 @@ def call_centre_is_in_the_2_percent_limb(fy: str | None = None) -> bool:
 _FY_2026_27 = FYTDSRates(fy="2026-27", verified=True, sections=_SECTIONS_2026_27)
 
 TDS_RATES_BY_FY: dict[str, FYTDSRates] = {
+    "2020-21": _FY_2020_21,
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
     "2023-24": _FY_2023_24,
     "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
@@ -1143,13 +1248,15 @@ def tds_rates_for(fy: str | None = None) -> FYTDSRates:
 
 def split_for(section: str | None, fy: str | None = None) -> tuple[date, TDSSectionRule] | None:
     """(the first day of the later row, the row BEFORE that day) where this year changed this key's row on a day inside it, else None.
+    `TDSRatesBeforeSplit` lists the years and the days."""
+    key = str(section or "").upper().strip()
+    split = _split_holding(key, fy)
+    return (split.payments_before, split.sections[key]) if split is not None else None
 
-    FY 2024-25 and ss.194G, 194H and 194-O alone today (the Finance (No. 2) Act 2024, with effect from 1-10-2024)."""
+
+def _split_holding(key: str, fy: str | None) -> TDSRatesBeforeSplit | None:
     rates = TDS_RATES_BY_FY.get(fy or current_fy())
-    if rates is None or rates.before_split is None:
-        return None
-    before = rates.before_split.sections.get(str(section or "").upper().strip())
-    return (rates.before_split.payments_before, before) if before is not None else None
+    return next((s for s in (rates.splits if rates is not None else ()) if key in s.sections), None)
 
 
 def rule_on(section: str | None, fy: str | None, on) -> TDSSectionRule | None:
@@ -1170,10 +1277,21 @@ def split_note(section: str | None, fy: str | None = None) -> str | None:
         return None
     day, before = split
     after = tds_rates_for(fy).sections[key]
+    holding = _split_holding(key, fy)
+    act = holding.act if holding is not None else ""
+    if before.not_in_force:
+        return (f"Section {key} begins on {day.day} {day.strftime('%B %Y')} ({act}): nothing is deducted from a sum credited or paid "
+                "before that day, and it still counts toward the year's limit.")
+    return (f"FY {fy or current_fy()} has two rates for section {key}: {_rates_words(before)} on a sum credited "
+            f"or paid before {day.day} {day.strftime('%B %Y')} and {_rates_words(after)} from that day ({act}). "
+            "Each sum bears the rate of its own day.")
+
+
+def _rates_words(rule: TDSSectionRule) -> str:
+    """ "5%", or "1% or 2%" for a section whose rate depends on who is paid."""
     from domain.money_text import percent_text
-    return (f"FY {fy or current_fy()} has two rates for section {key}: {percent_text(before.individual_rate_bps)} on a sum credited "
-            f"or paid before {day.day} {day.strftime('%B %Y')} and {percent_text(after.individual_rate_bps)} from that day (Finance "
-            "(No. 2) Act 2024). Each sum bears the rate of its own day.")
+    first, second = percent_text(rule.individual_rate_bps), percent_text(rule.company_rate_bps)
+    return first if first == second else f"{first} or {second}"
 
 
 MONTHLY = "month"

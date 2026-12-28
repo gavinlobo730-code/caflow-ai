@@ -1042,3 +1042,10 @@ a rate that a State notifies apart from its Act is NOT in it.
 ### `income-tax/`: the e-filing portal's own pages on TDS statements, fetched by Claude on 27-12-2026 (IST)
 
 The Form 138, 140, 143 and 144 user manuals say how each statement is uploaded: the FVU's file in a .zip, under the TAN login, at e-File, Income Tax Forms, File Income Tax Forms. The e-Pay Tax questions say where a TAN user downloads the list of paid challans (the CSI file), before signing in or after. The older manual, "TDS Statement Upload/View", is of 2016 in its own properties and 2020 in its address, and is the only one found for a quarter up to March 2026.
+
+### `income-tax/`: earlier years' rates, read by Claude on 28-12-2026 (IST)
+
+- `individual-rates-fy-2015-16-to-2019-20.txt`: Paragraph A of Parts I and III of the First Schedule to the Finance Acts 2016, 2017 and 2018 and the Finance (No. 2) Act 2019, with their cess and section 87A provisions, and section 53 of the Finance Act 2020 (section 115BAC as first enacted). From India Code's Gazette copies.
+- `finance-bill-2022-first-schedule-surcharge.txt`: the surcharge ladder for AY 2022-23 as the Bill prints it. It says thirty-five per cent. above Rs 5 crore, as the Department's copy of the Act does; Part III of the Finance Act 2021 says thirty-seven for the same year's salary. Which was charged is in no text held.
+- `finance-bill-2023-memorandum-section-193.txt`: what clause (ix) of the proviso to section 193 excused until 31 March 2023.
+- Section 197B (three-fourths of most TDS rates from 14 May 2020 to 31 March 2021) is in `taxation-and-other-laws-act-38-of-2020.txt`, already held.

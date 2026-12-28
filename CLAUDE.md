@@ -1439,8 +1439,8 @@ the response. Adding any of them is a human step, like the ITR schemas.
 **§89 also refuses a year the rate registry does not hold**, and that is worth
 knowing: `rates_for()` substitutes `LATEST_VERIFIED_FY` for a missing year, and
 §89 is a comparison of years AT THEIR OWN RATES — so a substitute makes the
-whole relief a fiction that looks entirely reasonable. The registries hold FY
-2023-24 to 2026-27 (POST-A-721); an arrear of an earlier year is refused.
+whole relief a fiction that looks entirely reasonable. Rates are held from FY
+2015-16 (`earlier_year_rates` before FY 2023-24, for s.89 alone); an earlier arrear is refused.
 **FY 2024-25 has two capital-gains rates, split on 23-07-2024: read them through
 `gains_by_rate.rows_for`, never off the three rate fields alone.**
 

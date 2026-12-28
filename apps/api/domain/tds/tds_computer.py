@@ -222,7 +222,7 @@ class TDSResolution:
     rate_pct: float
     rate_bps: int            # persisted on the bill for 26Q reconciliation (IT Act §203)
     is_company_rate: bool
-    reason: str              # 'applied' | 'below_threshold'
+    reason: str              # 'applied' | 'below_threshold' | 'not_in_force' (a day before the section began)
     #: IT Act §197 — the certified rate, where a live certificate reached part
     #: or all of the charge base, and how much of it that rate reached. The
     #: CALLER decides what to persist as "the rate deducted at", because where
@@ -300,6 +300,26 @@ def is_company_pan(pan: Optional[str]) -> bool:
     if not pan or len(pan) < 4:
         return True
     return pan[3].upper() not in ("P", "H")
+
+
+def _limits(rule: TDSSectionRule, section: str, fy: Optional[str], threshold_class: Optional[str]) -> tuple[int, Optional[int], Optional[str]]:
+    """(the single-payment limit, the aggregate limit or None, the class that moved them or None) for this payee.
+
+    §194A(3)(i)'s class limits (TDS-30). The class replaces BOTH limbs where the statute names one amount for both, which is why the
+    aggregate is only replaced where the section HAS one."""
+    single, aggregate = rule.single_threshold_paise, rule.aggregate_threshold_paise
+    if threshold_class is None or threshold_class == THRESHOLD_CLASS_ORDINARY:
+        return single, aggregate, None
+    classes = rule.class_thresholds_paise or {}
+    if threshold_class not in classes:
+        carried = ", ".join(sorted(classes)) if classes else "none — it has a single limit"
+        raise ValueError(
+            f"Section {section} has no threshold class '{threshold_class}'. The classes it carries: {carried}. A class recorded against a "
+            "section that does not have it would change nothing and read as though it had, so it is refused.")
+    if not class_thresholds_in_force(fy):
+        return single, aggregate, None
+    limit = classes[threshold_class]
+    return limit, (limit if aggregate is not None else None), threshold_class
 
 
 def _tax_outside_a_certificate(uncertified: int, charge_base: int, own_rate_bps: int, others: list) -> tuple[int, bool]:
@@ -577,30 +597,10 @@ class TDSComputer:
                 section, rule, split, rates, taxable_paise=taxable_paise, fy_prior_taxable_paise=fy_prior_taxable_paise,
                 fy_prior_tds_paise=fy_prior_tds_paise, is_company=is_company, fy=fy, has_pan=has_pan,
                 certified_base_paise=int(certified_base_paise) if certificate_rate_bps is not None else 0, certificate_rate_bps=certificate_rate_bps,
-                threshold_class=threshold_class, on=on, prior_before=fy_prior_taxable_before_split_paise)
+                threshold_class=threshold_class, on=on, prior_before=fy_prior_taxable_before_split_paise, fy_prior_by_key=fy_prior_by_key)
         fy_total = fy_prior_taxable_paise + taxable_paise
 
-        # §194A(3)(i)'s class limits (TDS-30). The class replaces BOTH limbs
-        # where the statute names one amount for both, which is why the
-        # aggregate is only replaced where the section HAS one.
-        single_threshold = rule.single_threshold_paise
-        aggregate_threshold = rule.aggregate_threshold_paise
-        applied_class: Optional[str] = None
-        if threshold_class is not None and threshold_class != THRESHOLD_CLASS_ORDINARY:
-            classes = rule.class_thresholds_paise or {}
-            if threshold_class not in classes:
-                carried = (", ".join(sorted(classes))
-                           if classes else "none — it has a single limit")
-                raise ValueError(
-                    f"Section {section} has no threshold class '{threshold_class}'. "
-                    f"The classes it carries: {carried}. A class recorded against a "
-                    f"section that does not have it would change nothing and read "
-                    f"as though it had, so it is refused.")
-            if class_thresholds_in_force(fy):
-                single_threshold = classes[threshold_class]
-                if aggregate_threshold is not None:
-                    aggregate_threshold = classes[threshold_class]
-                applied_class = threshold_class
+        single_threshold, aggregate_threshold, applied_class = _limits(rule, section, fy, threshold_class)
 
         applies = taxable_paise > single_threshold or (
             aggregate_threshold is not None
@@ -701,8 +701,10 @@ class TDSComputer:
     def _resolve_in_a_year_with_two_rates(self, section: str, rule: TDSSectionRule, split, rates, *, taxable_paise: int,
                                           fy_prior_taxable_paise: int, fy_prior_tds_paise: int, is_company: bool,
                                           fy: Optional[str], has_pan: bool, certified_base_paise: int, certificate_rate_bps: Optional[int],
-                                          threshold_class: Optional[str], on, prior_before: Optional[int]) -> "TDSResolution":
-        """A section whose rate the year changed on a day inside it (POST-A-721): FY 2024-25 and ss.194G, 194H and 194-O.
+                                          threshold_class: Optional[str], on, prior_before: Optional[int],
+                                          fy_prior_by_key: Optional[dict] = None) -> "TDSResolution":
+        """A section whose rate the year changed on a day inside it (POST-A-721), or which began on one (POST-C-110); the years are
+        `section_rates.TDSRatesBeforeSplit`'s.
 
         THE YEAR'S TAX IS EACH PART AT ITS OWN RATE. The substitution took effect on 1-10-2024, so a sum credited or paid before
         that day bears the earlier rate and one from that day the later; the limit is the year's and is the same on both sides.
@@ -714,14 +716,22 @@ class TDSComputer:
         TWO THINGS ARE REFUSED IN WORDS, NEVER GUESSED: no day, and a prior aggregate with no statement of how it divides. A s.197
         certificate lowers the rate up to its amount as it does in any year (POST-A-873); where it reached only part of a year that holds
         both rates, which side's sums it reached is not known here, so the rest is charged at the higher rate first, as two clauses of one
-        section are, and the answer says the figure may be too high."""
+        section are, and the answer says the figure may be too high.
+
+        A SECTION THAT BEGAN ON THE DAY charges nothing before it, with or without a PAN, and those sums still count toward the year's
+        limit. s.194Q charges only what is above its limit, so what it reaches is the smaller of that and what was credited from the day.
+
+        TWO CLAUSES OF ONE SECTION IN SUCH A YEAR (s.194-I and s.194J in FY 2020-21) are four rates, and how much of the other clause's
+        sums fell on each side of the day is not known here: refused in words."""
         day, before_rule = split
         label = fy or rates.fy
         note = split_note(section, label) or ""
         if on is None:
             raise ValueError(f"{note} State the day this sum was credited or paid.")
-        if threshold_class is not None and threshold_class != THRESHOLD_CLASS_ORDINARY:
-            raise ValueError(f"Section {section} has no threshold class '{threshold_class}'.")
+        single, aggregate, applied_class = _limits(rule, section, fy, threshold_class)
+        if any(int(paise or 0) for key, paise in (fy_prior_by_key or {}).items() if str(key or "").upper().strip() not in ("", section)):
+            raise ValueError(f"{note} Earlier sums of the year were recorded under another clause of the section, which has rates of its "
+                             "own. Work this deduction out by hand.")
         if fy_prior_taxable_paise and prior_before is None:
             raise ValueError(f"{note} The earlier sums of the year were given as one figure; how much of it was credited or paid before "
                              "that day has to be stated.")
@@ -733,27 +743,35 @@ class TDSComputer:
         after_base = fy_total - before_base
 
         def rate_of(r: TDSSectionRule) -> int:
+            if r.not_in_force:
+                return 0
             bps = r.company_rate_bps if is_company else r.individual_rate_bps
             if not has_pan:
                 bps = max(bps, r.no_pan_rate_bps if r.no_pan_rate_bps is not None else rates.section_206aa_floor_rate_bps)
             return bps
 
         rate_bps = rate_of(own_rule)
-        applies = taxable_paise > own_rule.single_threshold_paise or (
-            own_rule.aggregate_threshold_paise is not None and fy_total > own_rule.aggregate_threshold_paise)
-        if not applies:
-            return TDSResolution(False, section, 0, rate_bps / 100, rate_bps, is_company, "below_threshold",
-                                 threshold_paise=own_rule.single_threshold_paise)
-        certified = max(0, min(certified_base_paise, fy_total))
+        applies = taxable_paise > single or (aggregate is not None and fy_total > aggregate)
+        if own_rule.not_in_force or not applies:
+            return TDSResolution(False, section, 0, rate_bps / 100, rate_bps, is_company,
+                                 "not_in_force" if own_rule.not_in_force else "below_threshold", threshold_class=applied_class, threshold_paise=single)
+        if rule.charge_on_excess_only:
+            charged = max(0, fy_total - single)
+            after_base = min(after_base, charged)
+            before_base = charged - after_base
+        if before_rule.not_in_force:
+            before_base = 0
+        charge_base = before_base + after_base
+        certified = max(0, min(certified_base_paise, charge_base))
         if certified:
             later = [(section, after_base, rate_of(rule))] if after_base and before_base else []
-            outside, is_a_ceiling = _tax_outside_a_certificate(fy_total - certified, fy_total, rate_of(before_rule if before_base else rule), later)
+            outside, is_a_ceiling = _tax_outside_a_certificate(charge_base - certified, charge_base, rate_of(before_rule if before_base else rule), later)
             cumulative = certified * int(certificate_rate_bps or 0) // 10000 + outside // 10000
         else:
             cumulative, is_a_ceiling = before_base * rate_of(before_rule) // 10000 + after_base * rate_of(rule) // 10000, False
         return TDSResolution(True, section, max(0, cumulative - fy_prior_tds_paise), rate_bps / 100, rate_bps, is_company, "applied",
                              certificate_rate_bps=certificate_rate_bps if certified else None, certified_base_paise=certified,
-                             threshold_paise=own_rule.single_threshold_paise, uncertified_part_is_a_ceiling=is_a_ceiling)
+                             threshold_class=applied_class, threshold_paise=single, uncertified_part_is_a_ceiling=is_a_ceiling)
 
     @staticmethod
     def _quarter_end(financial_year: str, quarter: str) -> str:

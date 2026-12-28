@@ -19,3 +19,10 @@ b76ab6320b443d856afa177488d9257eeb9523bb8b81a7725cf615c459dd07b4      97398  app
 954f55dbf13227df22690050debc4770ec940f09b18848a83091545236c71e63     997072  apps/api/domain/income_tax/schemas/ITR5_2024_Main_V1.3.json  (as served, www.incometax.gov.in)
 4c581e8333c4c6bcb9573dfaef9fddb7134bb3a4c51752938289cd9f8ddb730d     734489  apps/api/domain/income_tax/schemas/ITR6_2024_Main_V1.3.json  (as served, www.incometax.gov.in)
 d213e95071cdd0c7850b075318d49f2612b72fbe405dac6e1b74d5758e7d6ced     405043  apps/api/domain/income_tax/schemas/ITR7_2024_Main_V1.4.json  (as served, www.incometax.gov.in)
+e1c987a2cbfa0ff8c690040bed4d02b3b5c204ef1b8c618e352b5a6788c0c50a  finance-act-2016-india-code.pdf
+7a5551bab08518a7f52eb60c6cb08dc775726a8b2f5b89369413af771d173766  finance-act-2017-india-code.pdf
+907cc21fae645950e73585b835453fe12ae91ce2f7ed084d551e78aec176e1e4  finance-act-2018-india-code.pdf
+68d5a678d8a2853a55d5c3aa2b162bfa74c77f502376fba4585d9d4d132cae96  finance-no-2-act-2019-india-code.pdf
+57b4a63bd3e881d8eb58e7a8683e4ba8cfc4cbd353199d100fd441e077421451  finance-act-2020-india-code.pdf
+9a17c7fec6211b008c5f0df5cc5d1de075b4d7c09015167486fd00bd524f6293  finance-bill-2022.pdf
+7ac4ed24e21c0f2abfe7d45bb414cfab3b1a25bc8859596fa9d559b10e118369  finance-bill-2023-memorandum.pdf

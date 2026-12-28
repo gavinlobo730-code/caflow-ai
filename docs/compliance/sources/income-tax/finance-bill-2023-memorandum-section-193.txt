@@ -1,0 +1,20 @@
+The memorandum explaining the Finance Bill 2023, on section 193: what clause (ix) of its proviso excused until 31 March 2023 (interest on a listed company's dematerialised security), from indiabudget.gov.in (budget2023-24/doc/memo.pdf), fetched by Claude on 28-12-2026 (IST); extracted with pdftotext -layout.
+
+Removal of exemption from TDS on payment of interest on listed debentures to a
+resident
+Section 193 of the Act provides for TDS on payment of any income to a resident by way of
+interest on securities.
+2. The proviso to section 193 of the Act provides exemption from TDS in respect of
+payment of interest on certain securities. Clause (ix) of the proviso to the aforesaid section
+provides that no tax is to be deducted in the case of any interest payable on any security
+issued by a company, where such security is in dematerialized form and is listed on a
+recognized stock exchange in India in accordance with the Securities Contracts
+(Regulation) Act, 1956 (32 of 1956) and the rules made thereunder.
+
+3. It is seen that there is under reporting of interest income by the recipient due to above
+TDS exemption. Hence, it is proposed to omit clause (ix) of the proviso to section 193 of
+the Act.
+
+4. This amendment will take effect from 1st April, 2023.
+                                                                                  [clause 81]
+Preventing misuse of presumptive schemes under section 44BB and section 44BBB
