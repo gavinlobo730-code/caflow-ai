@@ -32,6 +32,7 @@ STAYS = {
     "TaxAuditTracker.tsx": "the list covers every year and names both Acts; the entry form's own labels are handed over",
     "CapitalGains.tsx": "the register covers every year, and the reinvestment note names both Acts; the two forms' own labels are handed over",
     "Msme43bh.tsx": "sections 15 and 16 of the MSMED Act 2006",
+    "RetirementBenefitLines.tsx": "section 25F(b) of the Industrial Disputes Act 1947, which both Acts' retrenchment exemption names",
 }
 #: Where a screen hands some over and keeps others, the ones it keeps: nothing else in the file may stay.
 KEPT = {
@@ -40,6 +41,7 @@ KEPT = {
                             "Section 44AB; section 63 of the Income-tax Act 2025"],
     "CapitalGains.tsx": [">s.54<", "those of sections 54, 54B, 54EC and 54F of the Income-tax Act 1961 (sections 82, 83, 85 and 86 of the Income-tax Act 2025",
                          "of bonds under s. 54EC within six months", "within two years under s. 54B", "cost that ss. 54 and 54F count", "IT Act Section 48 — Base year"],
+    "RetirementBenefitLines.tsx": ["the sum under section 25F(b)", "Sum under section 25F(b), Industrial Disputes Act (₹)"],
     "Msme43bh.tsx": ["MSMED §15", "MSMED §16", "so §16 charges nothing", ">§15 limit<"],
 }
 _COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'])//[^\n]*", re.S)

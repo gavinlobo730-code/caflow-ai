@@ -14,6 +14,7 @@ import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
 import ForeignTaxCreditWorksheet from "@/components/tax/ForeignTaxCreditWorksheet";
 import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
 import { AskedWorksheet } from "@/components/tax/AskedWorksheet";
+import { StartupSharesPanel, useStartupShares } from "@/components/tax/StartupShares";
 import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } from "@/components/tax/TrustAndSociety";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
@@ -162,6 +163,7 @@ export default function TaxComputationPage() {
   // The credit for tax paid abroad, in the return's own two boxes (POST-C-103).
   const [reliefTreaty, setReliefTreaty] = useState("");
   const [reliefNoTreaty, setReliefNoTreaty] = useState("");
+  const startupShares = useStartupShares();
   // IT-31 — what Form 26AS actually supports, so the CA stops retyping a
   // figure they have just reconciled. `tdsTouched` is why the prefill is safe:
   // it fills an EMPTY box once and never overwrites a number somebody typed.
@@ -607,7 +609,7 @@ export default function TaxComputationPage() {
       ["Gross salary", salary], ["Business income", businessIncome],
       ["Other income", otherIncome], ["Dividend", dividend], ["TDS deducted", tds],
       ["Advance tax paid", advanceTax],
-      ["Credit for tax paid abroad, treaty country", reliefTreaty], ["Credit for tax paid abroad, no treaty", reliefNoTreaty],
+      ["Credit for tax paid abroad, treaty country", reliefTreaty], ["Credit for tax paid abroad, no treaty", reliefNoTreaty], ...startupShares.typed,
       ["House property income", housePropertyIncome],
       ["Short-term capital gains", stcg],
       ["Long-term capital gains (equity)", ltcgEquity],
@@ -674,7 +676,7 @@ export default function TaxComputationPage() {
           ...(!isEntity && dividend.trim() ? { dividend_income_paise: toP(dividend) } : {}),
           tds_deducted_paise: toP(tds),
           advance_tax_paid_paise: toP(advanceTax),
-          relief_90_90a_paise: toP(reliefTreaty), relief_91_paise: toP(reliefNoTreaty),
+          relief_90_90a_paise: toP(reliefTreaty), relief_91_paise: toP(reliefNoTreaty), ...(offers("salary_head") && !isEntity ? startupShares.payload(toP) : {}),
           use_new_regime: regime === "new",
 
           // IT-05 — the heads and deductions the endpoint has always accepted.
@@ -885,7 +887,7 @@ export default function TaxComputationPage() {
   // Schedule S's answer, put in the boxes the computation already has: the one
   // salary box (the figure the engine takes) and the HRA fields.
   const useSalaryWorksheet = (e: {
-    gross_salary_paise: number;
+    gross_salary_paise: number; startup_esop_perquisite_paise?: number;
     hra: { basic_salary_paise: number; hra_received_paise: number; rent_paid_paise: number; is_metro: boolean };
   }) => {
     setSalary(rupeeInputFromPaise(e.gross_salary_paise));
@@ -893,6 +895,7 @@ export default function TaxComputationPage() {
     setHraReceived(rupeeInputFromPaise(e.hra.hra_received_paise));
     setHraRent(rupeeInputFromPaise(e.hra.rent_paid_paise));
     setHraMetro(e.hra.is_metro);
+    startupShares.takePerquisite(e.startup_esop_perquisite_paise);
   };
 
   return (
@@ -1724,7 +1727,8 @@ export default function TaxComputationPage() {
               <p className="text-2xs font-semibold text-ps-body">Income from house property</p>
               <HousePropertyWorksheet
                 clientId={clientId} fy={fy} useNewRegime={regime === "new"}
-                onUse={p => setHousePropertyIncome(rupeeInputFromPaise(p))} />
+                onUse={p => setHousePropertyIncome(rupeeInputFromPaise(p))}
+                onUseOther={otherIncome.trim() === "" ? p => setOtherIncome(rupeeInputFromPaise(p)) : undefined} />
             </div>
             {offers("salary_head") && !isEntity && (
               <div className="space-y-2 border-t border-ps-border pt-4">
@@ -1732,6 +1736,8 @@ export default function TaxComputationPage() {
                 <SalaryWorksheet
                   clientId={clientId} fy={fy} useNewRegime={regime === "new"}
                   onUse={useSalaryWorksheet} />
+                <p className="text-2xs font-semibold text-ps-body pt-2">Shares from a start-up employer</p>
+                <StartupSharesPanel shares={startupShares} answer={computeResult?.startup_esop} fy={fy} />
               </div>
             )}
             {trustOrSociety.nature === "charitable" && (

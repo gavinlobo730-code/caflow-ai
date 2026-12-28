@@ -377,7 +377,7 @@ def test_a_loss_is_reported_as_a_loss_and_the_set_off_rule_is_left_to_the_engine
 def test_what_is_not_modelled_is_named_on_every_answer():
     d = run([LET_OUT]).to_dict()
     assert d["verified"] is True, "read against the stored Act on 15-12-2026 (POST-A-719)"
-    assert any("§25A" in c for c in d["not_modelled"])
+    assert any("part way through the year" in c for c in d["not_modelled"])
 
 
 @pytest.mark.parametrize("bad", [

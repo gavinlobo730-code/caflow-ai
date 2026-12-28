@@ -949,7 +949,10 @@ export interface HousePropertyLine {
   interest_disallowed_paise: number;
   pre_construction_instalment_paise: number;
   pre_construction_instalment_number: number | null;
+  recovered_rent_paise?: number; recovered_rent_deduction_paise?: number;
   income_paise: number; workings: string[]; gaps: string[];
+  /** A house let with furniture in one letting: never part of `income_paise`. */
+  other_sources_income_paise?: number;
 }
 export interface HousePropertyResult {
   fy: string; use_new_regime: boolean;
@@ -957,6 +960,8 @@ export interface HousePropertyResult {
   /** The figure the computation's House Property box takes. Negative is a loss;
    *  the computation applies §71(3A) / §115BAC(2) to it, not this worksheet. */
   head_income_paise: number; is_loss: boolean;
+  /** For the computation's Other Income box: a house let with furniture in one letting. */
+  other_sources_income_paise?: number;
   gaps: string[]; caveats: string[]; not_modelled: string[]; verified: boolean;
 }
 
@@ -978,6 +983,8 @@ export interface SalaryResult {
   /** What the computation's own boxes take: the salary box and the HRA fields. */
   engine_inputs: {
     gross_salary_paise: number;
+    /** What of it is an eligible start-up's shares, whose tax is paid later. */
+    startup_esop_perquisite_paise?: number;
     hra: { basic_salary_paise: number; hra_received_paise: number;
            rent_paid_paise: number; is_metro: boolean };
   };

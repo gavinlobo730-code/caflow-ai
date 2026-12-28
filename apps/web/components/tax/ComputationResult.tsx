@@ -100,6 +100,8 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             own tool links do). The fee is said to be absent because
             nothing in the product computes a §234F fee. */}
         <p className="text-3xs text-ps-hint">
+          {(result.payable?.startup_esop_tax_deferred_paise ?? 0) > 0 && `${paise(result.payable.startup_esop_tax_deferred_paise ?? 0)} of tax on a start-up's shares is put off and not in it. `}
+          {(result.payable?.startup_esop_tax_due_now_paise ?? 0) > 0 && `${paise(result.payable.startup_esop_tax_due_now_paise ?? 0)} put off in an earlier year is in it. `}
           {abroad > 0 && `${paise(abroad)} of credit for tax paid abroad is taken off the tax. `}
           {say("This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the")}{" "}
           <Link

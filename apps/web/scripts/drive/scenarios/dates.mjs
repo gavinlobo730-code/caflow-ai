@@ -731,6 +731,30 @@ export async function openHousePropertyWorksheet(env) {
   await page.getByLabel("Loan taken on").waitFor();
 }
 
+/** The same worksheet on a builder's unsold house, whose completion certificate decides when its nil value ends (POST-B-127). */
+export async function openUnsoldHouse(env) {
+  await openHousePropertyWorksheet(env);
+  await env.page.getByLabel("Use", { exact: true }).first().selectOption("stock_in_trade");
+  await env.page.getByLabel("Completion certificate obtained on").waitFor();
+}
+
+/** The salary worksheet of an individual with one employer and a leave encashment, whose day of retirement decides the limit (POST-B-127). */
+export async function openSalaryWorksheet(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "compute", "write"] } }) });
+  stub.route({ method: "GET", re: /income-tax\/financial-years$/,
+               reply: () => ok({ financial_years: [{ fy: "2026-27", verified: true }, { fy: "2025-26", verified: true }], current_fy: "2026-27" }) });
+  stub.route({ method: "GET", re: /api\/income-tax\/assessee-kind\?/, reply: () => ok({ kind: "individual", refusal: null, implies_business_income: false, unavailable_reliefs: [] }) });
+  stub.route({ method: "GET", re: /income-tax\/worksheets\/salary\?/, reply: () => ok({ saved: true, result: null,
+    choices: { retirement_benefits: [{ key: "leave_encashment", label: "Leave encashed on retirement", paid_by: [{ key: "other", label: "Any other employer" }] }] },
+    payload: { employers: [{ key: "e1", name: "Asha Mills", salary_17_1_paise: 200000000,
+      retirement_benefits: [{ kind: "leave_encashment", paid_by: "other", received_paise: 80000000, average_monthly_salary_paise: 6000000, years: 10, leave_days: 300 }] }] } }) });
+  stub.route({ method: "PUT", re: /income-tax\/worksheets\/salary$/, reply: () => ok({ payload: {}, saved: true, result: null }) });
+  await page.goto(`${env.base}/clients/${CLIENT_ID}/tax/computation/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Working papers/ }).click();
+  await page.getByLabel("Retired on").waitFor();
+}
+
 /** The same screen with one income taxed abroad, disputed there, so the day it was paid and the day the dispute was settled are both on it (POST-C-103). */
 async function openForeignTaxCredit(env) {
   const { page, stub } = env;
@@ -2930,13 +2954,28 @@ const EDITORS = [
     save: (p) => p.getByRole("button", { name: "Save and work out", exact: true }).first(), write: /income-tax\/worksheets\/house_property$/,
   },
   {
+    id: "unsold-house-certificate", title: "Income tax > Computation > house-property worksheet: the day a builder's completion certificate was obtained", open: openUnsoldHouse,
+    fields: [{ box: (p) => p.getByLabel("Completion certificate obtained on"), label: "Completion certificate obtained on", key: "completion_certificate_on", full: "10/06/2023", iso: "2023-06-10",
+      read: (b) => b.payload.properties[0].completion_certificate_on }],
+    save: (p) => p.getByRole("button", { name: "Save and work out", exact: true }).first(), write: /income-tax\/worksheets\/house_property$/,
+  },
+  {
+    id: "salary-worksheet-retired-on", title: "Income tax > Computation > salary worksheet: the day of retirement of a leave encashment", open: openSalaryWorksheet,
+    fields: [{ box: (p) => p.getByLabel("Retired on"), label: "Retired on", key: "retired_on", full: "30/06/2025", iso: "2025-06-30",
+      read: (b) => b.payload.employers[0].retirement_benefits[0].retired_on }],
+    // Several worksheets on the screen have a button of this name: the innermost box that holds both this date and one is this worksheet.
+    save: (p) => p.locator("div").filter({ has: p.getByLabel("Retired on") }).filter({ has: p.getByRole("button", { name: "Save and work out", exact: true }) }).last()
+      .getByRole("button", { name: "Save and work out", exact: true }), write: /income-tax\/worksheets\/salary$/,
+  },
+  {
     id: "foreign-tax-credit", title: "Income tax > Computation > tax paid abroad: the day it was paid and the day a dispute was settled", open: openForeignTaxCredit, eachField: true,
     fields: [
       { box: (p) => p.getByLabel("Paid or deducted on"), label: "Paid or deducted on", key: "paid_on", full: "12/05/2026", iso: "2026-05-12", read: (b) => b.payload.incomes[0].paid_on },
       { box: (p) => p.getByLabel("Dispute settled on"), label: "Dispute settled on", key: "settled_on", full: "30/06/2026", iso: "2026-06-30", read: (b) => b.payload.incomes[0].settled_on },
     ],
     // The house-property worksheet above it has a button of the same name, and the salary one between them is not offered for a client with no year read.
-    save: (p) => p.locator("div").filter({ has: p.getByLabel("Paid or deducted on") }).getByRole("button", { name: "Save and work out", exact: true }).last(), write: /income-tax\/worksheets\/foreign_tax_credit$/,
+    save: (p) => p.locator("div").filter({ has: p.getByLabel("Paid or deducted on") }).filter({ has: p.getByRole("button", { name: "Save and work out", exact: true }) }).last()
+      .getByRole("button", { name: "Save and work out", exact: true }), write: /income-tax\/worksheets\/foreign_tax_credit$/,
   },
   {
     id: "foreign-assets", shortForm: "15/01/2022", title: "Income tax > Computation > foreign assets: the day an account was opened", open: openForeignAssets,

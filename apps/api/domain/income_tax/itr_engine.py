@@ -28,7 +28,7 @@ from domain.income_tax import aop_boi, trust_basis
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.relief_reach import reaches, why_not
 from domain.income_tax.entity_rates import compute_entity_tax
-from domain.income_tax import gains_by_rate
+from domain.income_tax import gains_by_rate, startup_esop
 from domain.income_tax.presumptive import under_section_58
 from domain.income_tax.current_year_set_off import HEAD_WORDS, set_off_current_year
 from domain.income_tax.loss_set_off import (
@@ -641,6 +641,11 @@ class ITRComputeRequest:
     #: because the return has a box for each. `domain/income_tax/foreign_tax_credit` is the working.
     relief_90_90a_paise: int = 0
     relief_91_paise: int = 0
+    #: Shares an eligible start-up allotted its employee (POST-B-127): the part of the salary they are, the tax on them the CA puts off, and what an earlier
+    #: year's make payable now. `domain/income_tax/startup_esop` is the rule.
+    startup_esop_perquisite_paise: int = 0
+    startup_esop_tax_deferred_paise: int = 0
+    startup_esop_tax_due_now_paise: int = 0
 
 
 @dataclass
@@ -742,6 +747,8 @@ class ITRComputeResult:
     #: What was allowed of the credit for tax paid abroad: it comes off the tax, before what was paid.
     relief_90_90a_paise: int = 0
     relief_91_paise: int = 0
+    startup_esop_tax_deferred_paise: int = 0
+    startup_esop_tax_due_now_paise: int = 0
     tds_and_advance_paise: int = 0
     net_payable_paise: int = 0  # negative = refund; to the nearest ten rupees (s.288B; s.516 of the 2025 Act)
     net_payable_rounding_paise: int = 0
@@ -1331,7 +1338,8 @@ class ITREngine:
 
         # 9. Net payable / refund
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        _state_net_payable(result, result.total_tax_paise - _state_foreign_tax_relief(req, result, result.total_tax_paise) - result.tds_and_advance_paise)
+        _state_net_payable(result, max(0, result.total_tax_paise - startup_esop.put_off(req, result)
+                                       - _state_foreign_tax_relief(req, result, result.total_tax_paise)) - result.tds_and_advance_paise)
 
         # 10. Warnings
         if req.use_new_regime and (req.s80c.total_paise() > 0 or req.nps_80ccd1b_paise > 0):

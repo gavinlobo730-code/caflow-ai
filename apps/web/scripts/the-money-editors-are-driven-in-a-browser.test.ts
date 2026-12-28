@@ -346,7 +346,8 @@ const DRIVEN: Record<string, string[]> = {
   // The ninth slice (5-11-2026): the payroll File tab, the tax worksheets, the ITR and GST trackers and a GST registration.
   "components/payroll/StatutoryHandoff.tsx": ["[Date of the payment or filing]"],
   "components/tax/UnforeseenIncomePanel.tsx": ["[Date the income arose]"],
-  "components/tax/HousePropertyWorksheet.tsx": ["[Loan taken on]", "[House completed on]"],
+  "components/tax/HousePropertyWorksheet.tsx": ["[Loan taken on]", "[House completed on]", "[Completion certificate obtained on]"],
+  "components/tax/RetirementBenefitLines.tsx": ["[Retired on]"],
   "components/tax/ForeignTaxCreditWorksheet.tsx": ["[Paid or deducted on]", "[Dispute settled on]"],
   "components/tax/ForeignAssetsWorksheet.tsx": ["[${f.label}]"],
   "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date", "#itc04-invoice-date"],

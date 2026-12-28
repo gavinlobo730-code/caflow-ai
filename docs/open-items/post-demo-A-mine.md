@@ -34,7 +34,6 @@ IDs `POST-A-NNN` are stable: never renumber; add new items at the next free numb
 ## GST e-invoice and e-way bill
 
 ## Income tax and ITR
-- **POST-B-127** · `income-tax-itr` · low · weeks · decided — **Decide whether to build the named house-property and Schedule S gaps.** RECEIVED 14-12-2026 (IST): the Income-tax Act 1961 as amended, the Department's consolidated text, stored at docs/compliance/sources/income-tax/ita-1961-pages-*.txt; nothing else is needed, so the build is Claude's alone. WAS WAITING ON (sorted 30-11-2026; the build is decided): the Income-tax Act text (weekend list, rows 2 and 3). DECIDED 30-11-2026 under the owner's standing rule of that day (a feature the law requires is built, and Claude approves it without asking; the rule it rests on is read from the primary text first): build. domain/income_tax/house_property.py and schedule_s.py do not handle arrears (s.25A/25B), letting with furniture, s.192(1C) start-up ESOP deferment, each s.10 exemption's own ceiling or the s.16(ii) allowance; all are named on every answer, and a third self-occupied house is refused because which two is the assessee's choice. Decision question: build any of these now or leave them as named gaps? Recommendation: leave them until a client needs one, then build the specific item. — _Sources:_ CLAUDE.md line 2661 (TDS-INCOME-TAX-14, -15) — _Refs:_ TDS-INCOME-TAX-14, TDS-INCOME-TAX-15
 
 ## TDS and TCS
 

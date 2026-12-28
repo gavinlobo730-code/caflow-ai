@@ -203,6 +203,7 @@ def _figures_from_snapshot(db, firm_id: str, client_id: str, filing: dict):
     net = paise("net_payable_paise")
     payable = (snap.get("computation_json") or {}).get("payable") or {}
     abroad = int(payable.get("relief_90_90a_paise") or 0) + int(payable.get("relief_91_paise") or 0)
+    deferred, due_now = int(payable.get("startup_esop_tax_deferred_paise") or 0), int(payable.get("startup_esop_tax_due_now_paise") or 0)
     is_refund = bool(snap.get("is_refund"))
     headline = {"label": "Refund due" if is_refund else "Net tax payable",
                 "paise": abs(net) if is_refund else net}
@@ -211,6 +212,8 @@ def _figures_from_snapshot(db, firm_id: str, client_id: str, filing: dict):
         headline,
         {"label": "Taxable income", "paise": paise("taxable_income_paise")},
         {"label": "Tax liability", "paise": paise("tax_liability_paise")},
+        *([{"label": "Tax put off on a start-up's shares", "paise": deferred}] if deferred else []),
+        *([{"label": "Tax put off earlier, payable now", "paise": due_now}] if due_now else []),
         *([{"label": "Credit for tax paid abroad", "paise": abroad}] if abroad else []),
         {"label": "TDS deducted", "paise": paise("tds_deducted_paise")},
         {"label": "Advance tax paid", "paise": paise("advance_tax_paid_paise")},

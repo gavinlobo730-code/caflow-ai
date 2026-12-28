@@ -215,6 +215,8 @@ def tax_figures_from_computation(
         "total_tax_paise": int(tax.get("total_tax_paise") or 0),
         "relief_90_90a_paise": int(payable.get("relief_90_90a_paise") or 0),
         "relief_91_paise": int(payable.get("relief_91_paise") or 0),
+        "tax_deferred_startup_esop_paise": int(payable.get("startup_esop_tax_deferred_paise") or 0),
+        "tax_deferred_due_now_paise": int(payable.get("startup_esop_tax_due_now_paise") or 0),
         "donations_115bbc_paise": int((c.get("trust") or {}).get("anonymous_donations_115bbc_paise") or 0),
         "income_115bbi_paise": int((c.get("trust") or {}).get("specified_income_115bbi_paise") or 0),
         "tds_tcs_paise": int(snap.get("tds_deducted_paise") or 0),

@@ -34,6 +34,7 @@ from domain.income_tax import foreign_assets as fa
 from domain.income_tax import foreign_tax_credit as ftc
 from domain.income_tax import house_property as hp
 from domain.income_tax import return_countries
+from domain.income_tax import retirement_benefits as rb
 from domain.income_tax import schedule_s as ss
 from domain.income_tax import section_80p, trust_income
 from models.income_tax_worksheets import PAYLOADS
@@ -68,6 +69,8 @@ def choices(kind: str, fy: str) -> dict:
         return {"groups": trust_income.boxes(fy), "purposes": [{"key": k, "label": v} for k, v in trust_income.PURPOSES.items()]}
     if kind == "section_80p":
         return {"groups": section_80p.boxes(fy)}
+    if kind == "salary":
+        return {"retirement_benefits": [{"key": k, "label": v, "paid_by": [{"key": p, "label": w} for p, w in rb.PAID_BY[k].items()]} for k, v in rb.KINDS.items()]}
     if kind not in ("foreign_tax_credit", "foreign_assets"):
         return {}
     out: dict = {"countries": [{"code": c, "name": n} for c, n in return_countries.countries()]}
