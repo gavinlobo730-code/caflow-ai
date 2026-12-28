@@ -148,3 +148,22 @@ test("the §32 screen waits for one write before starting another", () => {
   assert.match(src, /disabled=\{busy\}\s*\n\s*onChange=\{e => recordRow/);
   assert.equal((src.match(/disabled=\{busy\}/g) ?? []).length >= 3, true, "the two §32(1)(iia) buttons and the row select all wait");
 });
+
+test("the heads of the return are the server's, a suggestion is nothing until it is saved, and the screen adds nothing up", () => {
+  const src = code("components/tax/ReturnHeads.tsx");
+  assert.ok(!/_paise\s*[-+*/]|[-+*/]\s*\w+\.\w*_paise|reduce\(/.test(src), "the list works on a figure");
+  assert.ok(!/["'](rents|sale_of_goods|freight|purchases)["']/.test(src), "a head of the return is typed in the browser");
+  assert.match(src, /api\.itrReturnHeads\.save\(filingId, heads\)/);
+  assert.match(src, /if \(!res\.success\)/);
+  assert.match(src, /a\.shared \? "shared by every client of the firm"/);
+  const filing = code(FILING);
+  assert.match(filing, /mayChangeHeads=\{permissionsRead && canDo\("accounting", "write"\)\}/);
+  assert.match(filing, /loadBooksSchedules\(selectedFiling, true\)/, "the layout goes blank while it is read again after a save");
+});
+
+test("the three accounts of the return are drawn apart and an account left out is named", () => {
+  const src = code(PANEL);
+  assert.match(src, /"manufacturing", "Manufacturing account"\], \["trading", "Trading account"\], \["profit_loss", "Profit and loss account"/);
+  assert.match(src, /u\.accounts\?\.map/);
+  assert.match(src, /role === "named_list"/);
+});

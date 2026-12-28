@@ -22,7 +22,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all_ordered
+from core.db_paging import fetch_all_in, fetch_all_ordered
 from core.ist_clock import ist_today
 from domain.reporting import stock_position
 
@@ -114,6 +114,43 @@ def position(db, firm_id: str, client_id: str, as_of: Optional[str] = None,
     )
 
 
+def opening_position(db, firm_id: str, client_id: str, start: str, end: str) -> dict:
+    """Stock per item as the period from `start` to `end` opened: the day before's, and what was ENTERED as opening stock inside it.
+
+    A client who joined on 1 April has no movement on the day before. What it brought is dated 1 April, and read off the day before alone it is not opening stock
+    at all, so whatever is worked from the opening (the year's purchases, the goods a year made) carries the whole of it by mistake (POST-A-343)."""
+    before = position(db, firm_id, client_id, date.fromordinal(date.fromisoformat(start).toordinal() - 1).isoformat())
+    items = {str(r["service_catalogue_id"]): dict(r) for r in before.get("items") or []}
+    for m in movement_totals(db, firm_id, client_id, start, end).get("movements") or []:
+        if m.get("movement_type") != "opening":
+            continue
+        row = items.setdefault(str(m["service_catalogue_id"]), {"service_catalogue_id": m["service_catalogue_id"], "qty_units": "0", "value_paise": 0})
+        row["value_paise"] = int(row.get("value_paise") or 0) + int(m.get("value_paise") or 0)
+        row["qty_units"] = str(Decimal(str(row.get("qty_units") or "0")) + Decimal(str(m.get("qty") or "0")))
+    return {**before, "items": list(items.values()), "total_value_paise": sum(int(r["value_paise"]) for r in items.values()), "total_items": len(items)}
+
+
+def ledgers_opened_in(db, firm_id: str, client_id: str, account_ids: list[str], start: str, end: str) -> tuple[dict[str, int], Optional[str]]:
+    """What opening-balance entries dated in the period put into each of these ledgers, and the last day one was dated: `opening_position`'s rule for a ledger.
+
+    One line an item at most, and none after a client's first year. An entry later reversed is left out: its reversal takes the same sum off again."""
+    if db is None or not account_ids:
+        return {}, None
+
+    def lines_q():
+        return (db.table("journal_lines")
+                .select("id, account_id, debit_paise, credit_paise, journal_entries!inner(firm_id, client_id, entry_type, entry_date, status, deleted_at, is_reversed)")
+                .eq("journal_entries.firm_id", firm_id).eq("journal_entries.client_id", client_id).eq("journal_entries.entry_type", "Opening")
+                .eq("journal_entries.status", "posted").eq("journal_entries.is_reversed", False).is_("journal_entries.deleted_at", "null")
+                .gte("journal_entries.entry_date", start).lte("journal_entries.entry_date", end))
+    out: dict[str, int] = {}
+    last: Optional[str] = None
+    for ln in fetch_all_in(lines_q, "account_id", account_ids, label="stock_position.opened_in"):
+        out[str(ln["account_id"])] = out.get(str(ln["account_id"]), 0) + int(ln.get("debit_paise") or 0) - int(ln.get("credit_paise") or 0)
+        last = max(last or "", str(ln["journal_entries"]["entry_date"])[:10])
+    return out, last
+
+
 def opening_for_item(db, firm_id: str, client_id: str, item_id: str,
                      before: Optional[str]) -> tuple[Decimal, int]:
     """The item's quantity and value as at the day BEFORE `before`, which is
@@ -179,8 +216,6 @@ def movement_totals(db, firm_id: str, client_id: str, start: str, end: str) -> d
     posted = [str(r["id"]) for r in runs if r.get("status") == "posted"]
     components = []
     if posted:
-        from core.db_paging import fetch_all_in
-
         def components_q():
             return (db.table("production_voucher_components").select("id, production_voucher_id, component_item_id, quantity")
                     .eq("firm_id", firm_id).eq("client_id", client_id))

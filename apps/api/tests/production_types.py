@@ -72,6 +72,7 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 _IN_PARTS = "migration 949 (POST-B-214, POST-A-953): an asset split into parts, and a life revised part way through it"
 _EXPORT_KINDS = "migration 952 (POST-A-205): which kind of export a job is, and the files of one kept in parts"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("chart_of_accounts", "itr_head"): "migration 953 (POST-A-343): which head of the income-tax return an account is",
     ("data_export_jobs", "kind"): _EXPORT_KINDS, ("data_export_jobs", "parts"): _EXPORT_KINDS,
     ("fixed_assets", "estimate_from"): _IN_PARTS, ("fixed_assets", "estimate_accumulated_paise"): _IN_PARTS, ("fixed_assets", "split_through"): _IN_PARTS,
     ("fixed_assets", "split_year_opening_paise"): _IN_PARTS, ("fixed_assets", "carved_out"): _IN_PARTS,

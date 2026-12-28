@@ -8806,6 +8806,11 @@ export const api = {
     for (const code of params.yes) q.append("form_facts", code);
     return request<ApiResp<ItrFormCheckPayload>>(`/api/itr/form-check?${q.toString()}`);
   },
+  /** Which head of the return's trading, manufacturing or profit and loss account each account is (POST-A-343); null takes one away. */
+  itrReturnHeads: {
+    save: (filingId: string, heads: Record<string, string | null>) =>
+      request<ApiResp<{ changed: number }>>(`/api/itr/filings/${filingId}/return-heads`, { method: "PUT", body: JSON.stringify({ heads }) }),
+  },
   /* POST-A-908. Whether a filed return is recorded as verified, and the days left. */
   itrVerification: {
     get: (filingId: string) => request<ApiResp<ItrVerificationPayload>>(`/api/itr/filings/${filingId}/verification`),

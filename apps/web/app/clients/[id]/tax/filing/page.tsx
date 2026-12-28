@@ -626,10 +626,11 @@ export default function ITRFilingPage() {
   // POST-A-070. The books laid out as Part A of the return. The router answers a form with no balance sheet, and books that do not
   // balance, as HTTP 200 with success:false and the sentence saying why, so the call is checked: an unchecked one would render an
   // empty layout, which reads as "nothing to key".
-  async function loadBooksSchedules(filing: Filing) {
+  // `keep`: the layout on the page stays while it is read again, after a head of the return was saved on it (POST-A-343).
+  async function loadBooksSchedules(filing: Filing, keep = false) {
     setBooksLoading(true);
     setBooksError(null);
-    setBooksSchedules(null);
+    if (!keep) setBooksSchedules(null);
     setSheet(null);
     setSheetError(null);
     try {
@@ -1076,7 +1077,10 @@ export default function ITRFilingPage() {
             </p>
           )}
 
-          {booksSchedules && <BooksSchedulesPanel sheet={booksSchedules} />}
+          {booksSchedules && (
+            <BooksSchedulesPanel sheet={booksSchedules} filingId={selectedFiling.id} mayChangeHeads={permissionsRead && canDo("accounting", "write")}
+              onHeadsSaved={() => loadBooksSchedules(selectedFiling, true)} />
+          )}
 
           {showAck && (
             <div className="border border-ps-border rounded-xl p-4 space-y-3">

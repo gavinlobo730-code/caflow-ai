@@ -8,7 +8,6 @@ firm, after the route has asked whether the caller may see the client.
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
@@ -20,6 +19,7 @@ from domain.day_text import day_text
 from domain.income_tax import form_3cd_clause_40 as c40
 from domain.reporting import ratios
 from domain.reporting.schedule_iii import classify
+from services import stock_position_service
 
 _logger = logging.getLogger("caflow.form_3cd")
 
@@ -144,7 +144,7 @@ def _window(fy: str) -> tuple[str, str]:
     return f"{first}-04-01", f"{first + 1}-03-31"
 
 
-def _production(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[dict]:
+def production_totals(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[dict]:
     """The year's production runs in value, or None where they could not be read. With no database there are none."""
     if db is None:
         return {}
@@ -158,16 +158,17 @@ def _production(db, firm_id: str, client_id: str, start: str, end: str) -> Optio
         return None
 
 
-def _stock_ledgers(reporting, firm_id: str, client_id: str, start: str, end: str, marks: dict, stock_ids: set) -> dict[str, tuple[int, int]]:
+def _stock_ledgers(db, reporting, firm_id: str, client_id: str, start: str, end: str, marks: dict, stock_ids: set) -> dict[str, tuple[int, int]]:
     """The balance at the two ends of the year of each stock ledger the CA has marked."""
     held = set(marks) & stock_ids
     if not held:
         return {}
+    entered, _last = stock_position_service.ledgers_opened_in(privileged_for(db) if db is not None else None, firm_id, client_id, sorted(held), start, end)
     rows = {str(r["account_id"]): r for r in reporting.trial_balance(firm_id, client_id, end, start_date=start).get("lines") or []}
 
     def net(row: dict, debit: str, credit: str) -> int:
         return int(row.get(debit) or 0) - int(row.get(credit) or 0)
-    return {a: (net(rows.get(a) or {}, "opening_debit_paise", "opening_credit_paise"),
+    return {a: (net(rows.get(a) or {}, "opening_debit_paise", "opening_credit_paise") + entered.get(a, 0),
                 net(rows.get(a) or {}, "total_debit_paise", "total_credit_paise")) for a in held}
 
 
@@ -183,12 +184,20 @@ def _stock(position: Optional[dict], production: Optional[dict], concern: Option
     return c40.stock_in_trade(position, production, concern)
 
 
-def _position(db, firm_id: str, client_id: str, day: str) -> Optional[dict]:
-    from services import stock_position_service
+def stock_on(db, firm_id: str, client_id: str, day: str) -> Optional[dict]:
     try:
         return stock_position_service.position(privileged_for(db), firm_id, client_id, day)
     except Exception as e:                                        # noqa: BLE001
         _logger.warning("form 3CD clause 40 stock for %s %s: %s", client_id, day, e)
+        return None
+
+
+def stock_at_the_opening(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[dict]:
+    """The stock the year opened with, what was entered as opening stock during it included; None where the stock ledger could not be read."""
+    try:
+        return stock_position_service.opening_position(privileged_for(db), firm_id, client_id, start, end)
+    except Exception as e:                                        # noqa: BLE001
+        _logger.warning("form 3CD clause 40 opening stock for %s %s: %s", client_id, start, e)
         return None
 
 
@@ -218,17 +227,16 @@ def _year(db, reporting, firm_id: str, client_id: str, fy: str, concern: Optiona
         gaps += [said] if said and concern == c40.MANUFACTURING else []
     out |= {"net_profit_before_tax_paise": before_tax, "net_profit_to_turnover_bps": None if before_tax is None else ratios.ratio_bps(before_tax, turnover)}
     if concern != c40.SERVICES:
-        production, closing = _production(db, firm_id, client_id, start, end), _position(db, firm_id, client_id, end)
+        production, closing = production_totals(db, firm_id, client_id, start, end), stock_on(db, firm_id, client_id, end)
         stock, why = _stock(closing, production, concern, end)
         out |= {"stock_in_trade_paise": stock, "stock_to_turnover_bps": None if stock is None else ratios.ratio_bps(stock, turnover)}
         gaps += [why] if why else []
         if concern == c40.MANUFACTURING:
-            day_before = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
-            opening = _position(db, firm_id, client_id, day_before)
+            opening = stock_at_the_opening(db, firm_id, client_id, start, end)
             stock_ids = {a for a, row in chart.items() if _kind(row) == "stock"}
             worked = (c40.material_ratio(lines=costs, marks=marks, names={a: row.get("account_name") for a, row in chart.items()},
                                          production=production, opening_position=opening, closing_position=closing,
-                                         stocks=_stock_ledgers(reporting, firm_id, client_id, start, end, marks, stock_ids))
+                                         stocks=_stock_ledgers(db, reporting, firm_id, client_id, start, end, marks, stock_ids))
                       if opening is not None and closing is not None
                       else {"gaps": ["Material consumed to finished goods produced is not computed: the stock ledger could not be read."]})
             gaps += worked.pop("gaps")

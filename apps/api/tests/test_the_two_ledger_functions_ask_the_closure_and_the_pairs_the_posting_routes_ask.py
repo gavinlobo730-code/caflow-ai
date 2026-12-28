@@ -167,8 +167,6 @@ REVIEWED_NOT_POSTING: dict[str, str] = {
     "gstr4_annual": "the composition annual return; prepares only",
     "income_tax": "income-tax computations, the Form 3CD register and its working paper; the working paper reads the client's letterhead "
                   "through the report export service, which reaches a statement module, and nothing here posts",
-    "itr_workspace": "return preparation and the keying sheets; Part A reads the chart account an asset category is booked to, by the "
-                     "posting kernel's own lookup so that it is the same account, and posts nothing",
     "portal": "portal-contact invitations",
     "portal_data": "the client's own view; the online payment is posted by the gateway's webhook as the backend, with no JWT",
     "report_exports": "reads",
