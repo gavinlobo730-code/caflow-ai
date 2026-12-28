@@ -26,7 +26,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
-import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
+import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
 import type { StaffLinks } from "@/lib/payroll/useStaffLinks";
 import { staffRows, unlinked, type RosterEmployee, type StaffMember, type StaffRow } from "@/lib/payroll/staffLinks";
 
@@ -256,7 +256,7 @@ export function StaffLinksPanel({ links, side, onChanged }: {
       </table>
 
       {adding && (
-        <AddEmployeeModal
+        <LazyAddEmployeeModal
           clients={[{ id: practiceId, client_name: "The firm's own payroll" }]}
           lockedClientId={practiceId}
           teamMember={{ id: adding.id, name: adding.full_name }}

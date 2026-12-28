@@ -240,7 +240,7 @@ def test_payroll_cost_is_gross_plus_the_employer_side_not_net():
         "the employer side is respelled rather than read from PAY-25's own list"
     assert "net_paise" not in src, "net pay is not cost"
     assert set(EMPLOYER_COST_FIELDS) == {
-        "pf_employer_paise", "esi_employer_paise", "edli_paise", "pf_admin_paise", "lwf_employer_paise"}
+        "pf_employer_paise", "esi_employer_paise", "edli_paise", "pf_admin_paise", "lwf_employer_paise", "nps_employer_paise"}
 
 
 def test_tds_deducted_and_deposited_are_two_populations():

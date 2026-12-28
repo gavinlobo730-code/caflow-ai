@@ -8187,14 +8187,25 @@ export const api = {
     /** POST-A-806 — provident fund an employee pays above what the employer matches: recorded from a salary month, stopped, or removed when a mistake. */
     voluntaryPf: (clientId: string, employeeId: string) =>
       request<ApiResp<VoluntaryPfList>>(`/api/payroll/voluntary-pf?${new URLSearchParams({ client_id: clientId, employee_id: employeeId })}`),
-    recordVoluntaryPf: (body: VoluntaryPfInput) =>
-      request<ApiResp<VoluntaryPfRow>>("/api/payroll/voluntary-pf", { method: "POST", body: JSON.stringify(body) }),
+    recordVoluntaryPf: (body: ContributionInput) =>
+      request<ApiResp<ContributionRow>>("/api/payroll/voluntary-pf", { method: "POST", body: JSON.stringify(body) }),
     stopVoluntaryPf: (clientId: string, id: string, lastMonth: string) =>
-      request<ApiResp<VoluntaryPfRow>>(
+      request<ApiResp<ContributionRow>>(
         `/api/payroll/voluntary-pf/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
     removeVoluntaryPf: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/voluntary-pf/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
+    /** POST-B-155 — what the employer pays into an employee's National Pension System account: recorded from a salary month, stopped, or removed when a mistake. */
+    employerNps: (clientId: string, employeeId: string) =>
+      request<ApiResp<EmployerNpsList>>(`/api/payroll/employer-nps?${new URLSearchParams({ client_id: clientId, employee_id: employeeId })}`),
+    recordEmployerNps: (body: ContributionInput) =>
+      request<ApiResp<ContributionRow>>("/api/payroll/employer-nps", { method: "POST", body: JSON.stringify(body) }),
+    stopEmployerNps: (clientId: string, id: string, lastMonth: string) =>
+      request<ApiResp<ContributionRow>>(
+        `/api/payroll/employer-nps/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+    removeEmployerNps: (clientId: string, id: string) =>
+      request<ApiResp<{ removed: number }>>(
+        `/api/payroll/employer-nps/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     /** POST-A-086 — the client's own allowances and deductions, and what each employee has of them. */
     payHeads: (clientId: string) =>
       request<ApiResp<PayHeadList>>(`/api/payroll/pay-heads?${new URLSearchParams({ client_id: clientId })}`),
@@ -12506,17 +12517,18 @@ export interface PayHeadList {
 export interface EmployeePayHeadAmount { id: string; head_id: string; amount_paise: number; from_month: string; last_month: string | null }
 export interface EmployeePayHeads { amounts: EmployeePayHeadAmount[]; heads: PayHead[] }
 
-export interface VoluntaryPfInput {
+/** A contribution recorded from a salary month: the voluntary provident fund, or the employer's NPS. */
+export interface ContributionInput {
   client_id: string;
   employee_id: string;
   /** YYYY-MM. */
   first_month: string;
-  /** Basis points of the wages above the wage ceiling, or a fixed amount a month: one of the two. */
+  /** Basis points of what the kind is a rate on, or a fixed amount a month: one of the two. */
   rate_bps: number | null;
   amount_paise: number | null;
   note?: string | null;
 }
-export interface VoluntaryPfRow {
+export interface ContributionRow {
   id: string;
   /** The first day of the first and of the last salary month. No last month: it goes on. */
   first_month: string;
@@ -12526,10 +12538,14 @@ export interface VoluntaryPfRow {
   note: string | null;
 }
 export interface VoluntaryPfList {
-  rows: VoluntaryPfRow[];
+  rows: ContributionRow[];
   /** The earliest month one may start in, YYYY-MM. */
   from_month: string;
   notes: { what: string; admin: string; file: string; tax: string; stop: string };
+}
+export interface EmployerNpsList {
+  rows: ContributionRow[];
+  notes: { what: string; tax: string; wages: string; declared: string; stop: string };
 }
 
 export interface OtherEmployerSalaryRow extends Omit<OtherEmployerSalaryInput, "client_id"> {

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readScreen } from "./screenParts.ts";
 
 const read = (p: string) => readScreen(p);
-const panel = read("components/payroll/VoluntaryPf.tsx");
+const panel = read("components/payroll/VoluntaryPf.tsx") + read("components/payroll/ContributionRecords.tsx");
 
 test("the employee's details have the section and it is wired to its three doors", () => {
   const drawer = read("components/payroll/EmployeeDrawer.tsx");

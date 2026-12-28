@@ -60,6 +60,7 @@ COLUMNS: list[tuple[str, str]] = [
     ("EDLI",                "edli_paise"),
     ("PF Admin",            "pf_admin_paise"),
     ("LWF (employer)",      "lwf_employer_paise"),
+    ("NPS (employer)",      "nps_employer_paise"),
     ("Bank Account",        "bank_account_no"),
     ("Bank IFSC",           "bank_ifsc"),
 ]

@@ -72,6 +72,7 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 _BOOKS_SWITCH = "migration 959 (POST-B-082): when a firm turned off its AI's reading of client books, and who did"
 _DEADLINES_CHOSEN = "migration 962 (POST-B-322): which deadlines a client is reminded of, how many days before, and in what words"
 _IN_LIEU = "migration 968 (POST-B-166): a profit in lieu of salary on the payslip, and a payment made after somebody has left"
+_EMPLOYER_NPS = "migration 978 (POST-B-155): the employer's NPS contribution on the payslip and in the run's totals"
 _OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
 _CUSTOMS_LATER = "migration 969 (POST-B-197, POST-B-198): a Bill of Entry's items and a duty paid after the goods were cleared"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
@@ -82,6 +83,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_slips", "one_time_in_lieu_paise"): _IN_LIEU, ("payroll_settlements", "later_payment_on"): _IN_LIEU,
     **{("payroll_slips", column): _OWN_HEADS for column in ("own_heads", "own_earnings_paise", "own_taxable_paise", "own_deductions_paise", "esi_wages_paise")},
     ("payroll_runs", "total_own_deductions_paise"): _OWN_HEADS,
+    ("payroll_slips", "nps_employer_paise"): _EMPLOYER_NPS, ("payroll_runs", "total_nps_paise"): _EMPLOYER_NPS,
     ("purchase_bills", "supplier_invoice_date"): "migration 975 (POST-A-964): the day on the supplier's invoice, on a bill that came late",
     ("vendors", "gst_registration_ended_on"): "migration 964 (POST-B-109): the day a supplier's GST registration ended",
     ("client_reminder_settings", "deadline_kinds"): _DEADLINES_CHOSEN,

@@ -258,21 +258,20 @@ def test_a_submitted_declaration_reaches_the_projection_and_lowers_the_tax(app_d
     """The browser copy read no declaration at all, so an employee who had
     declared a deduction was shown the undeclared figure all year.
 
-    §80CCD(2) is the head used here deliberately: payroll withholds on the
-    §115BAC(1A) default, and §115BAC(2) allows §80CCD(2) and nothing else from
-    Chapter VI-A — so it is the one deduction that can move this figure
-    without the employee also switching regime."""
+    The old regime, where §80C is deducted: the default regime allows nothing
+    an employee may declare (§115BAC(2)), the employer's NPS contribution
+    being the employer's to record (POST-B-155)."""
     client, db = app_db
     _employee(db)
+    head = db.seed("payroll_it_declarations", {
+        "firm_id": "F1", "client_id": CLIENT, "employee_id": EMP, "fy": FY,
+        "regime": "old", "status": "submitted"})
     before = _get(client).json()["data"]["projected_monthly_paise"]
     assert before > 0, "the fixture must attract tax for this to mean anything"
 
-    head = db.seed("payroll_it_declarations", {
-        "firm_id": "F1", "client_id": CLIENT, "employee_id": EMP, "fy": FY,
-        "regime": "new", "status": "submitted"})
     db.seed("payroll_it_declaration_items", {
-        "declaration_id": head["id"], "section": "80CCD(2)",
-        "amount_declared_paise": 2_40_000_00, "status": "declared"})
+        "declaration_id": head["id"], "section": "80C",
+        "amount_declared_paise": 1_50_000_00, "status": "declared"})
     after = _get(client).json()["data"]["projected_monthly_paise"]
     assert after < before, "the declaration did not reach the §192 computation"
 

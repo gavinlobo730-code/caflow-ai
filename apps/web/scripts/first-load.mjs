@@ -16,7 +16,7 @@ const COMMON = 300; // KiB, gzip
 const OWN = {
   "/clients/[id]/sales/invoices/[invoiceId]/edit": 313, // the invoice editor, every box of which is on the screen at once
   "/clients/[id]/purchases/bills/[billId]/edit": 310, // the bill editor, the same
-  "/clients/[id]/payroll": 318, // the employee form, drawn on the tab the screen opens on
+  "/clients/[id]/payroll": 318, // the Inputs tab, which the screen opens on, with the month's questions and the salary structures
   "/clients/[id]/purchases": 312,
   "/clients/[id]/bank": 312, // the Entries tab, which the screen opens on
 };

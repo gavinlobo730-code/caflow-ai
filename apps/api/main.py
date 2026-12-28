@@ -96,7 +96,7 @@ from routers import compliance_ops
 from routers import purchase_bills, purchase_payments, foreign_advances, document_intelligence_v1, llp_annual
 from routers import party_credits
 from routers import gst_workspace, tds_workspace, mca_workspace, document_intelligence_v2
-from routers import payroll, payroll_increment, payroll_lwf, payroll_pay_heads, payroll_pf_rate, payroll_voluntary_pf, fixed_assets, banking
+from routers import payroll, payroll_increment, payroll_lwf, payroll_employer_nps, payroll_pay_heads, payroll_pf_rate, payroll_voluntary_pf, fixed_assets, banking
 from routers import salary_tds_certificates  # POST-B-147: the TRACES salary certificates, shown to employees in the portal
 from routers import fixed_asset_movements
 from routers import fixed_asset_shift_days
@@ -544,6 +544,7 @@ app.include_router(document_intelligence_v2.router, dependencies=_STAFF)
 # the guard (POST-B-013, `_STAFF` above).
 app.include_router(payroll.router, dependencies=_STAFF)
 app.include_router(payroll_voluntary_pf.router, dependencies=_STAFF)
+app.include_router(payroll_employer_nps.router, dependencies=_STAFF)
 app.include_router(payroll_increment.router, dependencies=_STAFF)
 app.include_router(payroll_pf_rate.router, dependencies=_STAFF)
 app.include_router(payroll_lwf.router, dependencies=_STAFF)

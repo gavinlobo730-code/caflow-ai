@@ -52,7 +52,7 @@ type Declaration = Omit<EmployeeDeclarationHead, "id">;
 const SECTIONS: ReadonlyArray<{ code: string; label: string; hint: string }> = [
   { code: "80C", label: "§80C", hint: "PPF, ELSS, LIC, home-loan principal, tuition fees, 5-year FD" },
   { code: "80CCD(1B)", label: "§80CCD(1B)", hint: "Additional NPS, over and above §80C" },
-  { code: "80CCD(2)", label: "§80CCD(2)", hint: "Your employer's NPS contribution" },
+  { code: "80CCD(2)", label: "§80CCD(2)", hint: "Your employer's NPS contribution. Your employer records it in payroll, so a figure here changes nothing" },
   { code: "80D-self", label: "§80D — self and family", hint: "Health insurance premium" },
   { code: "80D-parents", label: "§80D — parents", hint: "Health insurance premium for parents" },
   { code: "80TTA", label: "§80TTA", hint: "Interest on a savings account (report the interest below too)" },

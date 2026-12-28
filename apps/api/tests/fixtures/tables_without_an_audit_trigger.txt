@@ -158,6 +158,7 @@ onboarding_checklists
 party_credit_balances
 party_credit_ledger
 payroll_employee_pay_heads
+payroll_employer_nps
 payroll_it_declaration_items
 payroll_it_declarations
 payroll_loan_recoveries

@@ -655,6 +655,7 @@ type CtcRow = {
   edli: number;
   admin: number;
   lwf: number;
+  nps: number;
   totalCtc: number;
 };
 
@@ -692,6 +693,7 @@ function buildCtcRows(monthSlips: PayrollSlip[]): CtcRow[] {
       edli: cost.edli,
       admin: cost.admin,
       lwf: cost.lwf,
+      nps: cost.nps,
       totalCtc: s.gross_paise + cost.total,
     };
   });
@@ -714,9 +716,10 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       edli: acc.edli + r.edli,
       admin: acc.admin + r.admin,
       lwf: acc.lwf + r.lwf,
+      nps: acc.nps + r.nps,
       totalCtc: acc.totalCtc + r.totalCtc,
     }),
-    { gross: 0, employerPf: 0, employerEsi: 0, edli: 0, admin: 0, lwf: 0, totalCtc: 0 },
+    { gross: 0, employerPf: 0, employerEsi: 0, edli: 0, admin: 0, lwf: 0, nps: 0, totalCtc: 0 },
   );
 
   function exportCsv(): void {
@@ -727,7 +730,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
     // client reading a CTC needs to see what the employer actually bears.
     const refused = unreadSentence("payslips for this month", slipsError);
     if (refused) { toast({ title: refused, variant: "destructive" }); return; }
-    const header = "Employee,PAN,Gross Salary,Employer PF,Employer ESI,EDLI,PF Admin Charges,Labour Welfare Fund,Total CTC";
+    const header = "Employee,PAN,Gross Salary,Employer PF,Employer ESI,EDLI,PF Admin Charges,Labour Welfare Fund,Employer NPS,Total CTC";
     const rows = ctcRows.map(r => {
       const emp = r.slip.employee;
       return [
@@ -738,6 +741,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
         (r.edli / 100).toFixed(2),
         (r.admin / 100).toFixed(2),
         (r.lwf / 100).toFixed(2),
+        (r.nps / 100).toFixed(2),
         (r.totalCtc / 100).toFixed(2),
       ];
     });
@@ -749,6 +753,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       (totals.edli / 100).toFixed(2),
       (totals.admin / 100).toFixed(2),
       (totals.lwf / 100).toFixed(2),
+      (totals.nps / 100).toFixed(2),
       (totals.totalCtc / 100).toFixed(2),
     ];
     downloadCsv(`CTC_${selectedMonth}.csv`,
@@ -762,7 +767,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Cost to Company (CTC)</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Gross + Employer PF + ESI + EDLI + admin charges + Labour Welfare Fund, as computed on each payslip — Code on Social Security, 2020 (s.2(88) for wages)</p>
+          <p className="text-xs text-ps-label mt-0.5">Gross + Employer PF + ESI + EDLI + admin charges + Labour Welfare Fund + NPS, as computed on each payslip — Code on Social Security, 2020 (s.2(88) for wages)</p>
           {/* THE ADMIN CHARGE IS FLOORED PER ESTABLISHMENT, NOT PER MEMBER.
               EPFO charges 0.5% of PF wages with a ₹500 monthly minimum for the
               whole establishment, and the floor is applied to the RUN
@@ -806,6 +811,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                   <th className="text-right py-3 px-4">EDLI</th>
                   <th className="text-right py-3 px-4">PF Admin</th>
                   <th className="text-right py-3 px-4">Labour Welfare Fund</th>
+                  <th className="text-right py-3 px-4">Employer NPS</th>
                   <th className="text-right py-3 px-4 bg-brand-surface">Total CTC</th>
                 </tr>
               </thead>
@@ -820,6 +826,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.edli)}</td>
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.admin)}</td>
                     <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.lwf)}</td>
+                    <td className="py-3 px-4 text-right font-mono text-ps-body">+ {formatPaise(r.nps)}</td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-brand bg-brand-surface/50">{formatPaise(r.totalCtc)}</td>
                   </tr>
                 ))}
@@ -831,6 +838,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.edli)}</td>
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.admin)}</td>
                   <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.lwf)}</td>
+                  <td className="py-3 px-4 text-right font-mono text-ps-ink">+ {formatPaise(totals.nps)}</td>
                   <td className="py-3 px-4 text-right font-mono text-brand bg-brand-surface">{formatPaise(totals.totalCtc)}</td>
                 </tr>
               </tbody>

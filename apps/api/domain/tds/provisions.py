@@ -90,6 +90,7 @@ PROVISIONS: dict[str, tuple[str, str]] = {
     "new_regime_leaves_out": ("§115BAC(2)", "s.202(2)" + _ACT),
     "new_regime_house_loss": ("§115BAC(2)(ii)(b)", "s.202(2)(b)(ii)" + _ACT),
     "old_regime_option": ("§115BAC(6)", "s.202(4)" + _ACT),
+    "employer_contributions_perquisite": ("§17(2)(vii)", "s.17(1)(h)" + _ACT),
     "employers_nps": ("§80CCD(2)", "s.124(1)" + _ACT),
     "arrears_relief": ("s.89", "s.157" + _ACT),
     # The heads a declaration's lines are kept under (`payroll_it_declaration_items.section`, a stored key).

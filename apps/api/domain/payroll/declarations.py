@@ -420,6 +420,10 @@ def notices(decl: Declaration) -> list[str]:
                 "against salary under the new regime, so it reduces nothing."
             )
 
+    if decl.total_for(SECTION_80CCD2, verified_only=False) > 0:
+        out.append(
+            f"The employer's own contribution to the employee's NPS account ({provision('employers_nps', fy_label=decl.fy)}) is taken from "
+            "payroll's own record and not from a declaration, because it is salary before it is a deduction. The figure declared here changes nothing.")
     out.extend(_other_tax_notices(decl))
 
     if not decl.proofs_verified and decl.status == STATUS_SUBMITTED:
@@ -509,10 +513,9 @@ def _build_request(
         decl.total_for(SECTION_80TTA, verified_only=verified_only),
         max(0, decl.other_income_declared_paise),
     )
-    # An employee may also route the employer's NPS contribution through a
-    # declaration line; it adds to whatever payroll already knew.
-    req.employer_nps_80ccd2_paise += decl.total_for(
-        SECTION_80CCD2, verified_only=verified_only)
+    # A LINE UNDER §80CCD(2) IS NOT DEDUCTED (POST-B-155, 29-12-2026). Only the employer makes that contribution, and §17(1)(viii) makes it salary before
+    # §80CCD(2) deducts it. Taking the deduction alone, as this did, took it from a salary that never held it and withheld too little. Payroll's own record
+    # is what counts (`employer_nps_paise`), added to the salary by the caller; a declared figure is named by the run (`employer_nps.declared_and_not_recorded`).
 
     req.hra = HRADetails(
         basic_salary_paise=decl.hra_basic_plus_da_paise,

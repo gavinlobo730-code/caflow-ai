@@ -3499,7 +3499,7 @@ const EDITORS = [
     save: (p) => p.getByRole("button", { name: /^Import \d+ Accounts$/ }), write: /api\/accounting\/trial-balance\/import$/,
   },
   {
-    id: "foreign-advance-applied-on", title: "Purchases > Payments > Apply, on a payment made in dollars before its bill: the day it is applied (its exchange difference is dated by it)", open: openForeignAdvance,
+    id: "foreign-advance-applied-on", shortForm: "15/01/2026", title: "Purchases > Payments > Apply, on a payment made in dollars before its bill: the day it is applied (its exchange difference is dated by it)", open: openForeignAdvance,
     fields: [{ box: (p) => p.locator("#advance-applied-on"), label: "Applied on", key: "applied_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }), write: /api\/foreign-advances\/payment\/pp-usd\/apply$/,
   },
