@@ -44,8 +44,7 @@ from services.gst_return_service import (
 )
 
 
-#: The dashboard's tiles in the order the manual lists them (part C, steps 14.1 to 14.12), with the draft's row that totals each. None for a
-#: tile this product fills nothing in: `gstr9_builder.NOT_BUILT` says why.
+#: The dashboard's tiles in the order the manual lists them (part C, steps 14.1 to 14.12), with the draft's row that totals each.
 _TILES = (
     ("4", "Advances, inward and outward supplies on which tax is payable", "4N"),
     ("5", "Outward supplies on which tax is not payable", "5N"),
@@ -55,22 +54,23 @@ _TILES = (
     ("9", "Tax paid as declared in returns filed", "9a"),
     ("10, 11, 12 and 13", "Transactions declared in the next year's returns", "next year"),
     ("14", "Differential tax paid on tables 10 and 11", "14 (payable)"),
-    ("15", "Demands and refunds", None),
-    ("16", "Supplies from composition taxpayers, deemed supply and goods sent on approval", None),
+    ("15", "Demands and refunds", "15"),
+    ("16", "Supplies from composition taxpayers, deemed supply and goods sent on approval", "16A"),
     ("17", "HSN wise summary of outward supplies", "hsn"),
-    ("18", "HSN wise summary of inward supplies", None),
+    ("18", "HSN wise summary of inward supplies", "hsn_inward"),
 )
 #: Two tiles total a value, not a tax: 5N is the form's total turnover (4N + 5M - 4G) and 9a is one figure.
-_BY_VALUE = ("5N", "9a")
+_BY_VALUE = ("5N", "9a", "16A")
 
 
-def _tile_figure(payload: dict, row_code) -> dict:
+def _tile_figure(payload: dict, row_code: str) -> dict:
     """The draft's own total for a tile, or words where the draft holds none. A saved draft without its tables holds none of them."""
     tables = (payload or {}).get("tables") or {}
-    if row_code is None:
-        return {"text": "Not filled here"}
-    if row_code == "hsn":
-        rows = (payload or {}).get("hsn")
+    if row_code == "15":
+        stated = [r for r in tables.get("15") or [] if not r.get("note")]
+        return {"text": f"{len(stated)} of 7 rows stated" if stated else "Left out, or not stated"}
+    if row_code in ("hsn", "hsn_inward"):
+        rows = (payload or {}).get(row_code)
         if rows is None:
             return {"text": "Not in this saved draft"}
         return {"text": f"{len(rows)} HSN {'row' if len(rows) == 1 else 'rows'}"}
@@ -80,7 +80,7 @@ def _tile_figure(payload: dict, row_code) -> dict:
             return {"text": "Not in this saved draft"}
         return {"text": f"{rupee_text(int(ten.get('txval_paise') or 0))} added and {rupee_text(int(eleven.get('txval_paise') or 0))} reduced"
                         + (", and not complete" if ten.get("note") else "")}
-    row = next((r for r in tables.get("14" if row_code.startswith("14") else row_code[0]) or [] if r.get("code") == row_code), None)
+    row = next((r for r in tables.get(row_code[:2] if row_code[:2] in ("14", "16") else row_code[0]) or [] if r.get("code") == row_code), None)
     if row is None:
         return {"text": "Not in this saved draft"}
     if row_code in _BY_VALUE:

@@ -3680,13 +3680,26 @@ export type GSTR9Row = {
   cgst_paise: number;
   sgst_paise: number;
   cess_paise: number;
+  /** A confirmed demand's other heads (Table 15E to 15G). Absent on every other row. */
+  interest_paise?: number;
+  penalty_paise?: number;
+  late_fee_paise?: number;
   /** Set where the figure could not be derived. A row with a note is NOT a
    *  declaration of nil — on an annual return a nil says nothing was owed. */
   note?: string;
 };
+/** A code of Table 17 (what was sold) or Table 18 (what was bought): one row for each unit and rate. */
+export type GSTR9HsnRow = {
+  hsn_sc: string; desc?: string | null; uqc: string | null; rate?: number | null; qty: number;
+  txval_paise: number; igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number;
+};
 
 /** One of the CA's annual GSTR-9 figures, by tax head (POST-A-630). */
-export type GSTR9Heads = { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number };
+export type GSTR9Heads = {
+  igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number;
+  /** Only on a demand's row (POST-B-098). */
+  interest_paise?: number; penalty_paise?: number; late_fee_paise?: number;
+};
 /** The figures the year's monthly returns do not carry, by key; a key left out is not stated. */
 export type GSTR9Figures = Partial<Record<string, GSTR9Heads>>;
 /** A figure the year's form asks the CA for, and the row it fills, as the server lists them. */
@@ -3704,11 +3717,10 @@ export type GSTR9Working = {
   figures_from?: "sent" | "saved draft" | "none";
   figure_rows?: GSTR9FigureRow[];
   tables: Record<string, GSTR9Row[]>;
-  hsn: {
-    hsn_sc: string; desc: string | null; uqc: string | null; qty: number;
-    txval_paise: number; igst_paise: number; cgst_paise: number;
-    sgst_paise: number; cess_paise: number;
-  }[];
+  hsn: GSTR9HsnRow[];
+  /** Table 18, and what the server says about Tables 15 to 18 (POST-B-098). */
+  hsn_inward?: GSTR9HsnRow[];
+  part_vi_notes?: string[];
   months: {
     period: string; gstr1_status: string | null; gstr3b_status: string | null;
     gstr1_payload_held: boolean;
@@ -3717,7 +3729,6 @@ export type GSTR9Working = {
   /** True only when every month of the year has BOTH returns filed — the
    *  condition the portal opens FORM GSTR-9 on. */
   is_complete: boolean;
-  not_built: Record<string, string>;
   source: string;
 };
 

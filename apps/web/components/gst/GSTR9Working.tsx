@@ -18,7 +18,7 @@
  */
 import { useCallback, useState } from "react";
 import { AlertTriangle, Check, Calculator } from "lucide-react";
-import { api, type GSTR9Figures, type GSTR9Working as Working } from "@/lib/api";
+import { api, type GSTR9Figures, type GSTR9HsnRow, type GSTR9Working as Working } from "@/lib/api";
 import { GSTR9AnnualFigures } from "@/components/gst/GSTR9AnnualFigures";
 import { Callout, GapList } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
@@ -34,6 +34,8 @@ const TABLE_TITLES: Record<string, string> = {
   "9": "Table 9 — tax paid as declared in the year's returns",
   "10": "Tables 10 to 13 — this year's transactions declared in the next year's returns",
   "14": "Table 14 — differential tax on Tables 10 and 11",
+  "15": "Table 15 — demands and refunds",
+  "16": "Table 16 — composition suppliers, deemed supply and goods sent on approval",
   "19": "Table 19 — late fee payable and paid",
 };
 
@@ -91,7 +93,7 @@ export default function GSTR9Working({
         ? await api.gstr9WithFigures.working(clientId, financialYear, figures, gstin)
         : await api.gstr9.compute(clientId, financialYear, gstin);
       if (!r.success || !r.data) throw new Error(r.error ?? "Couldn't consolidate the year.");
-      setWorking(objectWithLists<Working>(r.data, "hsn", "figure_rows"));
+      setWorking(objectWithLists<Working>(r.data, "hsn", "hsn_inward", "part_vi_notes", "figure_rows"));
     } catch (e) {
       setWorking(null);
       setError(e instanceof Error ? e.message : "Couldn't consolidate the year.");
@@ -176,6 +178,8 @@ export default function GSTR9Working({
           {Object.entries(TABLE_TITLES).map(([key, title]) => {
             const rows = working.tables[key] ?? [];
             if (rows.length === 0) return null;
+            // A demand can carry three heads a tax cannot (Table 15E to 15G).
+            const demands = rows.some((r) => r.interest_paise !== undefined);
             return (
               <div key={key} className="space-y-1">
                 <p className="text-xs font-semibold text-ps-body">{title}</p>
@@ -190,6 +194,7 @@ export default function GSTR9Working({
                         <th className="py-1.5 font-semibold text-right">CGST</th>
                         <th className="py-1.5 font-semibold text-right">SGST</th>
                         <th className="py-1.5 font-semibold text-right">Cess</th>
+                        {demands && ["Interest", "Penalty", "Late fee"].map((h) => <th key={h} className="py-1.5 font-semibold text-right">{h}</th>)}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ps-border">
@@ -214,6 +219,9 @@ export default function GSTR9Working({
                               {r.note && v === 0 ? "—" : money(v)}
                             </td>
                           ))}
+                          {demands && [r.interest_paise, r.penalty_paise, r.late_fee_paise].map((v, i) => (
+                            <td key={`more-${i}`} className="py-1.5 text-right tabular-nums">{v === undefined || (r.note && v === 0) ? "—" : money(v)}</td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
@@ -223,66 +231,57 @@ export default function GSTR9Working({
             );
           })}
 
-          {working.hsn.length > 0 && (
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-ps-body">
-                Table 17 — HSN summary of outward supplies
-              </p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
-                      <th className="py-1.5 font-semibold">HSN / SAC</th>
-                      <th className="py-1.5 font-semibold">Description</th>
-                      <th className="py-1.5 font-semibold">UQC</th>
-                      <th className="py-1.5 font-semibold text-right">Quantity</th>
-                      <th className="py-1.5 font-semibold text-right">Taxable value</th>
-                      <th className="py-1.5 font-semibold text-right">IGST</th>
-                      <th className="py-1.5 font-semibold text-right">CGST</th>
-                      <th className="py-1.5 font-semibold text-right">SGST</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ps-border">
-                    {working.hsn.map((h) => (
-                      <tr key={h.hsn_sc}>
-                        <td className="py-1.5 font-mono text-ps-ink">{h.hsn_sc}</td>
-                        <td className="py-1.5 text-ps-body">{h.desc ?? "—"}</td>
-                        <td className="py-1.5 text-ps-label">{h.uqc ?? "—"}</td>
-                        <td className="py-1.5 text-right tabular-nums">{h.qty}</td>
-                        <td className="py-1.5 text-right tabular-nums">{money(h.txval_paise)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{money(h.igst_paise)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{money(h.cgst_paise)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{money(h.sgst_paise)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* The parts of the FORM this working does not build, each with the
-              server's own reason — so the screen never implies the working is
-              the whole return. */}
-          {working.not_built && Object.keys(working.not_built).length > 0 && (
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-ps-body">
-                Still to be completed on the portal
-              </p>
-              <dl className="text-2xs text-ps-label space-y-1">
-                {Object.entries(working.not_built).map(([table, why]) => (
-                  <div key={table} className="flex gap-2">
-                    <dt className="font-mono text-ps-hint shrink-0">Table {table}</dt>
-                    <dd className="max-w-2xl">{why}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+          <HsnSummary title="Table 17 — HSN summary of outward supplies" rows={working.hsn} />
+          <HsnSummary title="Table 18 — HSN summary of inward supplies" rows={working.hsn_inward ?? []} />
+          {(working.part_vi_notes ?? []).length > 0 && (
+            <ul className="text-2xs text-ps-label space-y-1 max-w-3xl">{(working.part_vi_notes ?? []).map((n, k) => <li key={k}>{n}</li>)}</ul>
           )}
 
           <p className="text-3xs text-ps-hint">{working.source}</p>
         </>
       )}
+    </div>
+  );
+}
+
+/** Table 17 or Table 18: a code, its unit and its rate, with the year's figures. */
+function HsnSummary({ title, rows }: { title: string; rows: GSTR9HsnRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-semibold text-ps-body">{title}</p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
+              <th className="py-1.5 font-semibold">HSN / SAC</th>
+              {rows.some((r) => r.desc) && <th className="py-1.5 font-semibold">Description</th>}
+              <th className="py-1.5 font-semibold">UQC</th>
+              <th className="py-1.5 font-semibold text-right">Quantity</th>
+              <th className="py-1.5 font-semibold text-right">Rate</th>
+              <th className="py-1.5 font-semibold text-right">Taxable value</th>
+              <th className="py-1.5 font-semibold text-right">IGST</th>
+              <th className="py-1.5 font-semibold text-right">CGST</th>
+              <th className="py-1.5 font-semibold text-right">SGST</th>
+              <th className="py-1.5 font-semibold text-right">Cess</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ps-border">
+            {rows.map((h) => (
+              <tr key={`${h.hsn_sc}-${h.uqc ?? ""}-${h.rate ?? ""}`}>
+                <td className="py-1.5 font-mono text-ps-ink">{h.hsn_sc}</td>
+                {rows.some((r) => r.desc) && <td className="py-1.5 text-ps-body">{h.desc ?? "—"}</td>}
+                <td className="py-1.5 text-ps-label">{h.uqc ?? "—"}</td>
+                <td className="py-1.5 text-right tabular-nums">{h.qty}</td>
+                <td className="py-1.5 text-right tabular-nums">{h.rate === null || h.rate === undefined ? "—" : `${h.rate}%`}</td>
+                {[h.txval_paise, h.igst_paise, h.cgst_paise, h.sgst_paise, h.cess_paise].map((v, i) => (
+                  <td key={i} className="py-1.5 text-right tabular-nums">{money(v)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -2208,6 +2208,13 @@ class GSTR9HeadsIn(BaseModel):
     cess_paise: int = Field(0, ge=0, le=10**15)
 
 
+class GSTR9DemandHeadsIn(GSTR9HeadsIn):
+    """A confirmed demand, which can carry interest, penalty and late fee beside the tax (FORM GSTR-9 Table 15E to 15G)."""
+    interest_paise: int = Field(0, ge=0, le=10**15)
+    penalty_paise: int = Field(0, ge=0, le=10**15)
+    late_fee_paise: int = Field(0, ge=0, le=10**15)
+
+
 class GSTR9FiguresIn(BaseModel):
     """The figures the year's monthly returns do not carry (POST-A-630). A figure left out is not stated, never nil."""
     itc_inputs: Optional[GSTR9HeadsIn] = None
@@ -2226,6 +2233,14 @@ class GSTR9FiguresIn(BaseModel):
     itc_reversed_next_fy: Optional[GSTR9HeadsIn] = None
     itc_of_year_availed_next_fy: Optional[GSTR9HeadsIn] = None
     differential_tax_paid: Optional[GSTR9HeadsIn] = None
+    # Table 15 (POST-B-098).
+    refund_claimed: Optional[GSTR9HeadsIn] = None
+    refund_sanctioned: Optional[GSTR9HeadsIn] = None
+    refund_rejected: Optional[GSTR9HeadsIn] = None
+    refund_pending: Optional[GSTR9HeadsIn] = None
+    demand_confirmed: Optional[GSTR9DemandHeadsIn] = None
+    demand_paid: Optional[GSTR9DemandHeadsIn] = None
+    demand_pending: Optional[GSTR9DemandHeadsIn] = None
 
     def stored(self) -> dict:
         return {k: v.model_dump() for k, v in self if v is not None}
@@ -2284,8 +2299,7 @@ def save_gstr9_working(
     igst, cgst, sgst, cess = (int(headline.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"))
     return save_gstr9(GSTR9In(
         client_id=data.client_id, financial_year=data.financial_year, gstin=registration.gstin,
-        payload_json={"tables": working.get("tables"), "hsn": working.get("hsn"), "months": working.get("months"),
-                      "not_built": working.get("not_built")},
+        payload_json={"tables": working.get("tables"), "hsn": working.get("hsn"), "hsn_inward": working.get("hsn_inward"), "months": working.get("months")},
         summary_json={"headline_row": GSTR9_HEADLINE_ROW, "gaps": working.get("gaps") or [], "source": working.get("source"),
                       # The CA's annual figures the draft was built with (POST-A-630), read back by the working on the next visit.
                       "ca_figures": figures or {}},
