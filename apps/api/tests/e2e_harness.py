@@ -406,8 +406,23 @@ class _Query:
         `col.op.val` or a nested and(…)/or(…) group."""
         return any(cls._or_term(row, t) for t in cls._split_top(expr))
 
+    #: A filter on an embedded parent (`.eq("journal_entries.client_id", x)` over the lines): the parent, and the column that names it. PostgREST answers it
+    #: from the parent's row; read off the line itself it was always missing, so such a read answered nothing here whatever the tables held.
+    _PARENTS = {("journal_lines", "journal_entries"): "journal_entry_id"}
+
     def _match(self, row: dict) -> bool:
-        return all(self._term(row, k, c, v) for (k, c, v) in self._filters)
+        for kind, col, val in self._filters:
+            held, name = self._where(row, col) if col and "." in col else (row, col)
+            if not self._term(held, kind, name, val):
+                return False
+        return True
+
+    def _where(self, row: dict, col: str) -> tuple[dict, str]:
+        parent, _dot, name = col.partition(".")
+        link = self._PARENTS.get((self.table, parent))
+        if link is None:
+            return row, col
+        return next((p for p in self.db._tables.get(parent, []) if p.get("id") == row.get(link)), {}), name
 
     def _apply_order(self, rows: list) -> list:
         if not self._order:

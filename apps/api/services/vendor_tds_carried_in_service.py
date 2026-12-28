@@ -85,6 +85,26 @@ def rows(db, firm_id: str, client_id: str, financial_year: str) -> list[dict]:
     return sorted(out, key=lambda r: (r["vendor_name"].lower(), r["section"]))
 
 
+def suppliers_of_the_old_books(db, firm_id: str, client_id: str, financial_year: str) -> list[dict]:
+    """The suppliers the client's old books credited in the year and nothing is recorded for up to that day (POST-A-945): whoever is under TDS among them needs a row,
+    because the year's limits are tested on what is recorded. The amounts are as credited there, any GST included."""
+    from services.carried_over_voucher_service import credited_to_suppliers
+    first, last = (str(d) for d in fy_bounds(financial_year))
+    held = credited_to_suppliers(db, firm_id, client_id, first, last)
+    if not held:
+        return []
+    covered: dict[str, str] = {}
+    for r in fetch_all(lambda: privileged_for(db).table("vendor_tds_carried_in").select("id, vendor_id, up_to").eq("firm_id", firm_id)
+                       .eq("client_id", client_id).eq("financial_year", financial_year), key="id", label=TABLE_LABEL):
+        covered[str(r["vendor_id"])] = max(covered.get(str(r["vendor_id"]), ""), str(r["up_to"])[:10])
+    vendors = {str(v["id"]): v for v in fetch_all(
+        lambda: db.table("vendors").select("id, name, tds_applicable, residential_status").eq("firm_id", firm_id).eq("client_id", client_id), key="id",
+        label=f"{TABLE_LABEL}: suppliers")}
+    out = [{"vendor_id": v, "vendor_name": (vendors.get(v) or {}).get("name") or "", "marked_for_tds": bool((vendors.get(v) or {}).get("tds_applicable")), **amounts}
+           for v, amounts in held.items() if covered.get(v, "") < amounts["last_day"]]
+    return sorted(out, key=lambda r: (not r["marked_for_tds"], -r["credited_paise"], r["vendor_name"].lower()))
+
+
 def save(db, firm_id: str, client_id: str, *, vendor_id: str, financial_year: str, section: str, credited_paise: int, tds_paise: int,
          up_to: str, note: Optional[str], actor_id: Optional[str]) -> dict:
     """Record one row, or replace the one this supplier, section and year already has."""

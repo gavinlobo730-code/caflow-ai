@@ -213,6 +213,8 @@ export interface TDSReturnPayload {
    *  Present on a 26Q only, and read through `readExcludedTyped` (`lib/tds/excludedTyped.ts`), which draws nothing it cannot read whole; a server that predates it sends
    *  no key. */
   excluded_typed?: unknown;
+  /** POST-A-945: the tax the client's old books deducted in the quarter, which no row of the statement stands for. */
+  old_books_note?: string | null;
   /** POST-A-078. The deductions typed on the TDS screen that the 26Q carries as deductee rows, in the same shape and read the same way. */
   typed_on_statement?: unknown;
   /** TDS-16. Present only on a from-books build — see TDSKeyingSheet above. */
@@ -670,6 +672,8 @@ export interface DepositDueWorksheet {
   /** Why the 30-day figure is shown beside the calendar one, with the rulings (POST-A-726 (3)). */
   interest_by_rulings_note?: string;
   statutory_gaps: { kind: string; message: string; deductees: string[] }[];
+  /** POST-A-945: the tax the client's old books deducted in the month, which is not in this worksheet. */
+  old_books_note?: string | null;
   /** What is payable now in the groups that may share a challan, with their major head (POST-A-904). Absent from a server one deploy behind. */
   challan_groups?: {
     residence: string; payee_kind: string; label: string; major_head: string;

@@ -34,6 +34,7 @@ import { StatementPack } from "@/components/tds/StatementPack";
 import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
 import { BuyerTurnoverPanel } from "@/components/tds/BuyerTurnoverPanel";
 import { EarlierInTheYearPanel } from "@/components/tds/EarlierInTheYearPanel";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
@@ -929,6 +930,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                 <TypedDeductionsOnStatementNote raw={computeResult.typed_on_statement} />
                 <TypedDeductionsNote raw={computeResult.excluded_typed} />
                 <NothingDeductedNote raw={computeResult.nothing_deducted} />
+                <OldBooksNote note={computeResult.old_books_note} />
                 {((computeResult.challan_gaps as ChallanGap[]) ?? []).length > 0 && (
                   <div className="space-y-1 bg-state-attention-surface border border-state-attention-border rounded px-3 py-2">
                     {(computeResult.challan_gaps as ChallanGap[]).map((g, i) => (

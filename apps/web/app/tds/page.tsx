@@ -111,6 +111,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { istToday } from "@/lib/dateMath";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 
 // ─── TDS section names ───────────────────────────────────────────────────────
 //
@@ -709,6 +710,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
               the thing this panel must not be read as. */}
           <p className="mx-5 mb-4 text-2xs text-ps-hint">{state.sheet.covers}</p>
 
+          <OldBooksNote note={state.sheet.old_books_note} className="mx-5 mb-3" />
           {state.sheet.statutory_gaps.map(g => (
             <p key={g.kind} className="mx-5 mb-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
               {g.message}

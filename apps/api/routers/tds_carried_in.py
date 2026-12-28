@@ -44,7 +44,8 @@ def list_earlier(client_id: Annotated[str, Query()], financial_year: Annotated[F
                  current_user: dict = Depends(rbac("tds", "read"))):
     assert_client_access(current_user, client_id)
     return api_response(True, {"rows": svc.rows(_db(), current_user["firm_id"], client_id, financial_year),
-                               "sections": svc.sections_that_add_up(financial_year)})
+                               "sections": svc.sections_that_add_up(financial_year),
+                               "old_books": svc.suppliers_of_the_old_books(_db(), current_user["firm_id"], client_id, financial_year)})
 
 
 @router.put("")

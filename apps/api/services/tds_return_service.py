@@ -90,7 +90,14 @@ from domain.tds.residency import FORM_26Q, is_non_resident
 from domain.tds.purchase_return import credit_moved_after_deduction, deposit_position
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from services import carried_over_voucher_service as old_books
 from services import tds_nothing_deducted_service as nothing_deducted
+
+#: What a deduction made in the client's old books means for a statement prepared here (POST-A-945): it has no payee and no section, so it cannot be a row.
+OLD_BOOKS_NOT_HERE = ("None of it is on this statement, because an old entry does not say who the tax was deducted from or under which section. Take those deductions from the "
+                      "old books: one typed on the TDS screen goes on the statement. Tax on salaries among it belongs on the salary statement.")
+OLD_BOOKS_SALARY = ("None of it is on this statement, which reads the payrolls released here. If salaries of the quarter were paid in the old books, take the tax deducted on them "
+                    "from there. Tax on other payments among it belongs on the other statements.")
 
 _logger = logging.getLogger("caflow.tds_return")
 
@@ -964,6 +971,7 @@ def tds_26q_from_books(
                                       _excluded_typed_reason(typed_left, typed_non_resident, fy)),
         "validation_errors": payload.validation_errors,
         "warnings": payload.warnings,
+        "old_books_note": old_books.tds_deducted(db, firm_id, client_id, start, end).sentence(OLD_BOOKS_NOT_HERE),
         "reconciliation": {
             "books_paise": books_paise,
             "ledger_paise": gl_paise,
@@ -1192,6 +1200,7 @@ def tds_27q_from_books(
         "challan_gaps": mapping.gaps,
         "validation_errors": payload.validation_errors,
         "warnings": payload.warnings,
+        "old_books_note": old_books.tds_deducted(db, firm_id, client_id, start, end).sentence(OLD_BOOKS_NOT_HERE),
         "reconciliation": {
             "books_paise": books_paise,
             "ledger_paise": gl_paise,
@@ -1357,6 +1366,7 @@ def tds_24q_from_books(
         "challans": payload.challans,
         "validation_errors": payload.validation_errors,
         "warnings": payload.warnings,
+        "old_books_note": old_books.tds_deducted(db, firm_id, client_id, start, end).sentence(OLD_BOOKS_SALARY),
         "reconciliation": {
             "books_paise": books_paise,
             "ledger_paise": gl_paise,

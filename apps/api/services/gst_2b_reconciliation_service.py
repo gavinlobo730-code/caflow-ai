@@ -44,7 +44,7 @@ from core.db_provider import privileged_for
 from domain.accounting import opening_documents as _opening
 from domain.gst import draft_bill_from_2b, gstr2b_intake, itc_probable
 from domain.gst.gstr2b_routing import Holder, normalise as _normalise_gstin
-from services import gst_registration_scope
+from services import carried_over_voucher_service, gst_registration_scope
 from domain.gst.gstr2b import GSTR2BFile, parse_gstr2b, table_3_totals
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, Reconciliation, defaulters, reconcile,
@@ -283,6 +283,7 @@ def reconcile_2b(db, *, firm_id: str, client_id: str, period: str,
         "generated_on": parsed.generated_on,
         "sections_seen": parsed.sections_seen,
         "problems": problems,
+        "old_books_note": old_books_note(db, firm_id, client_id, period),
         "persisted": True,
         "book_bill_count": len(bills),
         "portal_document_count": len(parsed.documents),
@@ -486,6 +487,13 @@ def log_discrepancies(timeline, *, firm_id: str, client_id: str, period: str,
     )
 
 
+def old_books_note(db, firm_id: str, client_id: str, period: str) -> Optional[str]:
+    """A month whose purchases came over from the client's old books as entries has suppliers' invoices with no bill to match (POST-A-945)."""
+    return carried_over_voucher_service.bills_left_out(
+        db, firm_id, client_id, *_period_bounds(period),
+        "The suppliers' invoices for them are listed as missing in the books, though the credit may already have been taken there: check those against the old books.")
+
+
 def read_reconciliation(db, *, firm_id: str, client_id: str, period: str, gstin: Optional[str] = None) -> dict:
     """What was persisted, for a screen reopening next month: the reconciliation of the registration `gstin` names (None: the main
     one), since each registration keeps its own for a month (POST-B-091, migration 794).
@@ -522,6 +530,7 @@ def _read_reconciliation(db, *, firm_id: str, client_id: str, period: str) -> di
         "generated_on": (head or {}).get("generated_on"),
         "book_bill_count": (head or {}).get("book_bill_count"),
         "problems": (head or {}).get("problems") or [],
+        "old_books_note": old_books_note(db, firm_id, client_id, period),
         "record_count": len(rows),
         "by_status": counts,
         "records": rows,

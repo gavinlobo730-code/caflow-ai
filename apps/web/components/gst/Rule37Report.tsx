@@ -8,6 +8,7 @@ import { buildMonthOptions, periodBounds } from "@/lib/gst/filingPeriod";
 import { formatPaise } from "@/lib/money/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { failureSentence } from "@/lib/api/failureSentence";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 
 /**
  * A client's purchase bills unpaid 180 days after their date, and the input tax credit CGST Rule 37 takes back with each,
@@ -49,6 +50,7 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
         </select>
         {asOf && <span className="text-ps-hint">as at {formatDate(asOf)}</span>}
       </label>
+      {!loading && <OldBooksNote note={report?.old_books_note} />}
       {loading ? (
         <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>
       ) : error ? (

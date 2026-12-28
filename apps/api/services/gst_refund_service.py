@@ -24,7 +24,7 @@ from domain.day_text import day_text
 from domain.gst import goods_or_services, refund_rule_89 as rule, return_period
 from domain.gst.gstr3b_computer import compute_gstr3b
 from domain.money_sentence import rupee_text
-from services import gst_registration_scope, gst_return_service as grs
+from services import carried_over_voucher_service, gst_registration_scope, gst_return_service as grs
 from services.gst_refund_credit import CreditInTheBills
 
 EXPORTS, SEZ, INVERTED = "exports", "sez", "inverted"
@@ -360,6 +360,10 @@ def _credit_to_check(credit: _Credit, window: dict) -> list[str]:
 
 def _to_check(books: _Books, claim: str, mine: list[dict], paid: list[dict], returns: dict, window: dict, refund_paise: int) -> list[str]:
     said = []
+    old = carried_over_voucher_service.of_the_period(books.db, books.firm_id, books.client_id, window["start"], window["end"], ("Sales", "Purchase"))
+    if old:
+        said.append(f"{carried_over_voucher_service.counted(old, 'sales or purchase voucher')} of these months came from the client's old books and "
+                    f"{carried_over_voucher_service.is_are(old)} not in this working: add what belongs in the claim from there.")
     if returns["not_filed"]:
         said.append("A claim is made after the returns are filed, and these are not recorded as filed here: " + ", ".join(_month_words(p) for p in returns["not_filed"]) + ".")
     gap = books.zero_rated_in_3_1b - returns["zero_rated_declared_paise"]

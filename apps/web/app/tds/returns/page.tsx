@@ -40,6 +40,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { TypedDeductionsOnStatementNote } from "@/components/tds/TypedDeductionsOnStatementNote";
 import { NothingDeducted, NothingDeductedNote } from "@/components/tds/NothingDeducted";
 import { StatementFilePanel } from "@/components/tds/StatementFilePanel";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 function r(paise: number) {
   return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
 }
@@ -473,6 +474,7 @@ export default function TDSReturnsPage() {
                   <TypedDeductionsOnStatementNote raw={result.typed_on_statement} />
                   <TypedDeductionsNote raw={result.excluded_typed} />
                   <NothingDeductedNote raw={result.nothing_deducted} />
+                  <OldBooksNote note={result.old_books_note} />
 
                   <div className="text-xs text-ps-label space-y-1">
                     <p>Form: <strong>{result.form}</strong>{result.act ? ` (${result.act})` : ""}</p>

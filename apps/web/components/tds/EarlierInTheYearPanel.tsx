@@ -42,14 +42,19 @@ interface EarlierRow {
   /** Bills of this supplier recorded here on or before `up_to`, which the figure covers as well: counted twice until one goes. */
   also_recorded_here: { count: number; credited_paise: number };
 }
-interface Reading { rows: EarlierRow[]; sections: { section: string; label: string | null }[] }
+/** A supplier the client's old books credited in the year, after the day its recorded figure runs to (POST-A-945). As credited, any GST included. */
+interface OldBooksSupplier { vendor_id: string; vendor_name: string; marked_for_tds: boolean; credited_paise: number; last_day: string }
+interface Reading { rows: EarlierRow[]; sections: { section: string; label: string | null }[]; oldBooks: OldBooksSupplier[] }
 
 function readReading(data: unknown): Reading | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows) || !Array.isArray(d.sections)) return null;
   const rows = (d.rows as EarlierRow[]).filter((r) => !!r && typeof r === "object" && typeof r.id === "string" && typeof r.credited_paise === "number");
-  return { rows, sections: (d.sections as Reading["sections"]).filter((s) => !!s && typeof s.section === "string") };
+  return {
+    rows, sections: (d.sections as Reading["sections"]).filter((s) => !!s && typeof s.section === "string"),
+    oldBooks: arrayOrEmpty<OldBooksSupplier>(d.old_books).filter((s) => !!s && typeof s.vendor_id === "string" && typeof s.credited_paise === "number"),
+  };
 }
 
 const BLANK = { vendorId: "", section: "", credited: "", tds: "", upTo: "", note: "" };
@@ -153,6 +158,7 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
 
   const reading = state.kind === "ready" ? state.reading : null;
   const rows = reading?.rows ?? [];
+  const oldBooks = reading?.oldBooks ?? [];
   const yearDays = fyRangeFor(fy);
 
   return (
@@ -179,6 +185,19 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
       )}
       {reading && rows.length === 0 && !form && (
         <p role="status" className="text-xs text-ps-hint">None recorded for {fy}. Where the books began on 1 April, there is none to record.</p>
+      )}
+      {oldBooks.length > 0 && !form && (
+        <Callout tone="attention" title={`${oldBooks.length === 1 ? "1 supplier was" : `${oldBooks.length} suppliers were`} credited in the client's old books this year and ${oldBooks.length === 1 ? "is" : "are"} not counted`}>
+          Record each one that is under TDS, with the value before GST. What the old books show, GST included:
+          <ul className="list-disc pl-4 mt-1">
+            {oldBooks.slice(0, 20).map((s) => (
+              <li key={s.vendor_id}>
+                {s.vendor_name || "A supplier no longer on the list"}: {formatPaise(s.credited_paise)} up to {formatDate(s.last_day)}{s.marked_for_tds ? " (marked for TDS)" : ""}
+              </li>
+            ))}
+          </ul>
+          {oldBooks.length > 20 && <p className="mt-1">And {oldBooks.length - 20} more.</p>}
+        </Callout>
       )}
       {rows.length > 0 && (
         <div className="overflow-x-auto">

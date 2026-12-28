@@ -290,6 +290,7 @@ def test_the_live_worksheet_reads_the_quarters_deductions_and_the_quarters_chall
     calls: list = []
     monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _Recorder(calls, t)})())
+    monkeypatch.setattr(reads, "old_books_note", lambda *_a: None)     # its own read, of the old vouchers, tested where it lives
     answers = {"tds.deposit_due": [_row("d1", "194J", "2025-07-23", 10000_00)],
                "tds.deposit_due.challans": [_challan("C1", "194J", "2025-08-07", 10000_00)]}
     monkeypatch.setattr(reads, "fetch_all", lambda make_query, key="id", *, label="", stats=None:
@@ -317,6 +318,7 @@ def test_the_live_worksheet_for_a_later_month_reads_from_the_start_of_its_quarte
     calls: list = []
     monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _Recorder(calls, t)})())
+    monkeypatch.setattr(reads, "old_books_note", lambda *_a: None)
     monkeypatch.setattr(reads, "fetch_all", lambda make_query, key="id", *, label="", stats=None: (make_query(), [])[1])
     tw.deposit_due(client_id=CLIENT, month="2025-09", current_user={"firm_id": FIRM, "id": "u1", "role": "Partner"})
     gte = [a for t, m, a in calls if t == "tds_deductions" and m == "gte"]
@@ -444,7 +446,7 @@ def test_a_quarter_with_more_rows_than_a_page_is_read_whole_and_summed_once(monk
     rng = random.Random(7)
     deductions = [{**_row(str(uuid.UUID(int=rng.getrandbits(128))), "194C", f"2025-06-{1 + i % 28:02d}", 100_00),
                    "client_id": CLIENT, "firm_id": FIRM} for i in range(130)]
-    tables = {"tds_deductions": deductions, "tds_challans": []}
+    tables = {"tds_deductions": deductions, "tds_challans": [], "carried_over_vouchers": []}
     monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _KeysetTable(tables[t])})())
     out = tw.deposit_due(client_id=CLIENT, month="2025-06", current_user={"firm_id": FIRM, "id": "u1", "role": "Partner"})

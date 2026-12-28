@@ -70,6 +70,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { OperatorSupplies3b } from "@/components/gst/OperatorSupplies";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { OldBooksNote } from "@/components/ui/old-books-note";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function r(paise: number): string {
@@ -1050,6 +1051,7 @@ export default function GSTR3BPage() {
           )}
 
           {/* Rule 37 — reported beside the return, never folded into it */}
+          <OldBooksNote note={rule37?.old_books_note} />
           {(rule37 || rule37Error) && (() => {
             if (rule37Error) {
               return (

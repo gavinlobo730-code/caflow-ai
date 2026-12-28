@@ -16,6 +16,7 @@ from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds
 from domain.reporting.document_register import register as register_twin
+from services import carried_over_voucher_service
 
 def register(firm_id: str, client_id: str, kind: str, fy: str) -> dict:
     start, end = fy_bounds(fy)
@@ -35,7 +36,15 @@ def register(firm_id: str, client_id: str, kind: str, fy: str) -> dict:
     return {"kind": kind, "financial_year": fy, "from": start, "to": end, **out,
             "covers": ("Invoices issued, part paid or paid" if kind == "sales" else "Bills received, part paid or paid")
                       + ", dated in the year. Drafts, cancelled documents, documents carried over as opening balances, "
-                        "and credit and debit notes are not in it."}
+                        "and credit and debit notes are not in it." + _old_books(db, firm_id, client_id, kind, start, end)}
+
+
+def _old_books(db, firm_id: str, client_id: str, kind: str, start: str, end: str) -> str:
+    """The year's sales or purchases that came over as entries and have no document to list (POST-A-945)."""
+    old = 0 if db is None else carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, ("Sales" if kind == "sales" else "Purchase",))
+    noun = "sales voucher" if kind == "sales" else "purchase voucher"
+    return (f" Nor {carried_over_voucher_service.is_are(old)} the {carried_over_voucher_service.counted(old, noun)} of the year that came from the client's old books: "
+            f"{'it is' if old == 1 else 'they are'} in the ledger as {'an entry' if old == 1 else 'entries'}.") if old else ""
 
 
 def _party_names(db, firm_id: str, client_id: str, kind: str, ids: list[Optional[str]]) -> dict:
