@@ -10,6 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Mapping, Optional
 
+from core.db_provider import privileged_for
 from domain import notices
 from domain.day_text import day_text
 
@@ -63,7 +64,7 @@ def tell_partners(db, firm_id: str, notice_id: str, notice: Mapping, *, headline
                 continue
             # The body column is `body`, what the row is about goes in `metadata`, and a notice with a response date is a `compliance_due`
             # (the type CHECK has no other word for it).
-            db.table("notifications").insert({
+            privileged_for(db).table("notifications").insert({
                 "firm_id": firm_id,
                 "user_id": partner["id"],
                 "title": f"{headline}: {notice.get('authority') or 'Unknown authority'}",

@@ -54,6 +54,7 @@ class _Q:
         self.db.updates.setdefault(self.t, []).append(p); return self
     def eq(self, *a, **k): return self
     def order(self, *a, **k): return self
+    def is_(self, *a, **k): return self
     def limit(self, *a, **k): return self
     def single(self): self._single = True; return self
     def maybe_single(self): self._single = True; return self

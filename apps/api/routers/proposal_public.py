@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from core import db_provider
+from core.authz import of_client
 from core.client_ip import client_ip
 from core.observability import capture_soft_failure
 from core.ist_clock import ist_today
@@ -137,11 +138,11 @@ def _write_acceptance(row: dict, now: str, name: str, ip: Optional[str], user_ag
         return _mock_answer(row, {"status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
                                   "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
                                   "total_value_paise": offer["fee_paise"]})
-    return _answered_once(db.table("proposals").update({
+    return _answered_once(of_client(db.table("proposals").update({
         "status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
         "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
         "total_value_paise": offer["fee_paise"],
-    }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent").execute())
+    }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent"), row.get("client_id")).execute())
 
 
 def _write_decline(row: dict, now: str, reason: Optional[str]) -> dict:
@@ -149,9 +150,9 @@ def _write_decline(row: dict, now: str, reason: Optional[str]) -> dict:
     db = db_provider.service_db_or_none()
     if db is None:
         return _mock_answer(row, {"status": "Rejected", "rejected_at": now, "rejected_reason": reason, "updated_at": now})
-    return _answered_once(db.table("proposals").update({
+    return _answered_once(of_client(db.table("proposals").update({
         "status": "Rejected", "rejected_at": now, "rejected_reason": reason, "updated_at": now,
-    }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent").execute())
+    }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent"), row.get("client_id")).execute())
 
 
 def _assert_answerable(row: dict) -> None:
@@ -200,7 +201,7 @@ def view_proposal(token: str):
         if db is None:
             row["viewed_at"] = now
         else:
-            db.table("proposals").update({"viewed_at": now}).eq("id", row["id"]).eq("firm_id", row["firm_id"]).execute()
+            of_client(db.table("proposals").update({"viewed_at": now}).eq("id", row["id"]).eq("firm_id", row["firm_id"]), row.get("client_id")).execute()
     return api_response(True, _view(row))
 
 

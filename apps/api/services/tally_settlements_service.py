@@ -172,7 +172,7 @@ def _names_a_party(run: _Settlements, voucher: dict) -> bool:
 # ── when the documents go in the books ───────────────────────────────────────
 
 def _mark(db: Any, firm_id: str, item: dict, table: str, record: str) -> None:
-    db.table("tally_migration_items").update({"created_record_id": record, "created_record_type": table}).eq("id", item["id"]).eq("firm_id", firm_id).execute()
+    privileged_for(db).table("tally_migration_items").update({"created_record_id": record, "created_record_type": table}).eq("id", item["id"]).eq("firm_id", firm_id).execute()
 
 
 def put_money(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor: dict, until: float, told: Callable[[str], None]) -> list[str]:

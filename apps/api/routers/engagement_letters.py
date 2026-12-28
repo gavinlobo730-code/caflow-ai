@@ -27,7 +27,7 @@ from domain.day_text import day_text
 from models.common import api_response
 from models.iso_date import a_real_date
 from core.permissions import rbac
-from core.authz import assert_client_access, assert_lead_access, filter_by_client_or_lead
+from core.authz import assert_client_access, assert_lead_access, filter_by_client_or_lead, of_client
 from services.audit_service import log_event
 from core.ist_clock import ist_date_of, ist_today
 from domain.engagement import expiry
@@ -600,7 +600,7 @@ def _log_engagement_event(
         _MOCK_EVENTS.append(event_row)
     else:
         try:
-            db.table("engagement_events").insert(event_row).execute()
+            privileged_for(db).table("engagement_events").insert(event_row).execute()
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="engagement.event_log", firm_id=firm_id, engagement_id=engagement_id, event_type=event_type)
 
@@ -796,6 +796,13 @@ def _load_engagement(db, engagement_id: str, firm_id: str) -> Optional[dict]:
         return None
 
 
+def _change_letter(db, firm_id: str, engagement_id: str, client_id: Optional[str], changes: dict) -> dict:
+    """The one write to a letter that exists, made by the server (POST-A-008). `client_id` is the client the caller was asked about, or None for a
+    letter of a lead: a letter that has moved to another client since is not written. Returns the letter as it now stands, or {}."""
+    done = of_client(privileged_for(db).table("engagements").update(changes).eq("id", engagement_id).eq("firm_id", firm_id), client_id).execute()
+    return (done.data or [{}])[0]
+
+
 def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict, token: Optional[str] = None) -> dict:
     """
     Re-deliver the SAME letter with a FRESH signing link (POST-B-021): only the link's hash is stored, so the link that went before
@@ -832,7 +839,7 @@ def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict
     new_count = int(eng.get("resend_count") or 0) + 1
     update = {"last_sent_at": now, "updated_at": now, "resend_count": new_count, "sign_token": stored}
     try:
-        db.table("engagements").update(update).eq("id", engagement_id).eq("firm_id", firm_id).execute()
+        _change_letter(db, firm_id, engagement_id, eng.get("client_id"), update)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     eng.update(update)
@@ -1263,7 +1270,7 @@ def create_engagement(
         return api_response(True, {"engagement": row})
 
     try:
-        res = db.table("engagements").insert(row).execute()
+        res = privileged_for(db).table("engagements").insert(row).execute()
         created = (res.data or [row])[0]
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -1326,7 +1333,7 @@ def write_letter_from_proposal(proposal: dict, actor: dict) -> dict:
             _MOCK_ENGAGEMENTS.append(row)
             break
         try:
-            row = (db.table("engagements").insert(row).execute().data or [row])[0]
+            row = (privileged_for(db).table("engagements").insert(row).execute().data or [row])[0]
             break
         except Exception:
             # Two answers at once, or a letter numbered in the same moment. The proposal's letter if it is there now, else the next number once.
@@ -1401,7 +1408,7 @@ def update_engagement(
 ):
     """Update an engagement letter. Only allowed when status is Draft. Manager+."""
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -1459,14 +1466,7 @@ def update_engagement(
         raise HTTPException(status_code=422, detail=_LAPSE_SENTENCE)
 
     try:
-        res = (
-            db.table("engagements")
-            .update(updates)
-            .eq("id", engagement_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, updates)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -1493,7 +1493,7 @@ def generate_engagement(
     Returns the rendered content. Manager+.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
     today = ist_today().isoformat()
@@ -1601,14 +1601,7 @@ def generate_engagement(
     rendered = _render_merge_fields(eng.get("content", ""), fields)
 
     try:
-        res = (
-            db.table("engagements")
-            .update({"status": "Generated", "content": rendered, "updated_at": now})
-            .eq("id", engagement_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        updated = (res.data or [eng])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, {"status": "Generated", "content": rendered, "updated_at": now}) or eng
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -1644,7 +1637,7 @@ def send_engagement(
     portal, and is triggered by this explicit CA action.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
     override = body.to_email if body else None
@@ -1708,15 +1701,7 @@ def send_engagement(
         return api_response(False, {"engagement": eng, "delivery": delivery}, delivery["error"])
 
     try:
-        res = (
-            db.table("engagements")
-            .update({"status": "Sent", "sent_at": now, "last_sent_at": now,
-                     "updated_at": now, "sign_token": stored_token})
-            .eq("id", engagement_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, {"status": "Sent", "sent_at": now, "last_sent_at": now, "updated_at": now, "sign_token": stored_token})
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -1812,7 +1797,7 @@ def change_recipient(
     Optionally resend immediately (resend=true). Manager+.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -1845,10 +1830,7 @@ def change_recipient(
                             detail=f"Cannot change the recipient on a '{eng['status']}' letter.")
 
     try:
-        res = (db.table("engagements")
-               .update({"recipient_email": new_email, "updated_at": now})
-               .eq("id", engagement_id).eq("firm_id", firm_id).execute())
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, {"recipient_email": new_email, "updated_at": now})
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     eng["recipient_email"] = new_email   # reflect for an immediate resend below
@@ -1894,7 +1876,7 @@ def regenerate_link(
     Manager+.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
     do_resend = bool(body.resend) if body else False
@@ -1926,10 +1908,7 @@ def regenerate_link(
                             detail=f"Cannot regenerate the link for a '{eng['status']}' letter.")
 
     try:
-        res = (db.table("engagements")
-               .update({"sign_token": new_stored, "updated_at": now})
-               .eq("id", engagement_id).eq("firm_id", firm_id).execute())
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, {"sign_token": new_stored, "updated_at": now})
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     eng["sign_token"] = new_stored   # the row now holds the NEW link's hash; a resend below sends that same link
@@ -2009,7 +1988,7 @@ def sign_engagement(
     Manager+. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -2061,14 +2040,7 @@ def sign_engagement(
         update["signed_pdf_url"] = body.signed_pdf_url
 
     try:
-        res = (
-            db.table("engagements")
-            .update(update)
-            .eq("id", engagement_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, update)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -2102,7 +2074,7 @@ def reject_engagement(
     Manager+.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -2154,14 +2126,7 @@ def reject_engagement(
         update["rejection_notes"] = body.rejection_notes
 
     try:
-        res = (
-            db.table("engagements")
-            .update(update)
-            .eq("id", engagement_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        updated = (res.data or [{}])[0]
+        updated = _change_letter(db, firm_id, engagement_id, of, update)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -2196,7 +2161,7 @@ def delete_engagement(
     lead to an active pipeline stage so it is never orphaned.
     """
     db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
+    of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -2240,9 +2205,7 @@ def delete_engagement(
                             detail="Cannot delete a signed engagement letter. It is the binding mandate for this client.")
 
     try:
-        db.table("engagements").update({
-            "is_deleted": True, "updated_at": now,
-        }).eq("id", engagement_id).eq("firm_id", firm_id).execute()
+        _change_letter(db, firm_id, engagement_id, of, {"is_deleted": True, "updated_at": now})
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -56,8 +56,22 @@ def _outer_chain(node: ast.AST, parents: dict) -> ast.AST:
         return node
 
 
-def unscoped_updates_and_deletes(source: str, tables: frozenset) -> list[str]:
-    """Every `.update(` or `.delete(` on one of `tables` whose chain does not filter both `firm_id` and `client_id` (`.eq`, or `.is_` for a null client)."""
+def _names(chain: str, column: str) -> bool:
+    return re.search(r"\.eq\(\s*['\"]" + column + r"['\"]", chain) is not None
+
+
+def _names_its_client(chain: str, outer: ast.AST, parents: dict) -> bool:
+    """`.eq("client_id", …)`; `.is_("client_id", "null")`, which scopes a row with no client as exactly; or the whole statement handed to
+    `core.authz.of_client(statement, client)`, which writes one or the other for a table that holds both kinds of row."""
+    if _names(chain, "client_id") or re.search(r"\.is_\(\s*['\"]client_id['\"]", chain):
+        return True
+    up = parents.get(outer)
+    return isinstance(up, ast.Call) and isinstance(up.func, ast.Name) and up.func.id == "of_client" and up.args and up.args[0] is outer and len(up.args) == 2
+
+
+def unscoped_updates_and_deletes(source: str, tables: frozenset, needs: tuple[str, ...] = ("firm_id", "client_id")) -> list[str]:
+    """Every `.update(` or `.delete(` on one of `tables` whose chain does not name every column of `needs`: the firm and the client, unless a
+    group of tables that carry no client of their own says what stands in for it."""
     tree = ast.parse(source)
     parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
     out = []
@@ -67,9 +81,9 @@ def unscoped_updates_and_deletes(source: str, tables: frozenset) -> list[str]:
         tc = _table_call_of(node, tables)
         if tc is None or node.func.attr not in {"update", "delete"}:
             continue
-        chain = ast.unparse(_outer_chain(node, parents))
-        # A row with no client is named by `.is_("client_id", "null")`, which scopes it as exactly as `.eq` scopes one with a client.
-        if not re.search(r"\.(?:eq|is_)\(\s*['\"]client_id['\"]", chain) or not re.search(r"\.eq\(\s*['\"]firm_id['\"]", chain):
+        outer = _outer_chain(node, parents)
+        chain = ast.unparse(outer)
+        if not all(_names_its_client(chain, outer, parents) if n == "client_id" else _names(chain, n) for n in needs):
             out.append(f"{tc.args[0].value} at line {node.lineno}")
     return out
 
@@ -89,11 +103,11 @@ def unprivileged_writes(tables: frozenset) -> list[str]:
     return bad
 
 
-def unscoped(tables: frozenset) -> list[str]:
+def unscoped(tables: frozenset, needs: tuple[str, ...] = ("firm_id", "client_id")) -> list[str]:
     bad = []
     for rel, text in runtime_sources():
         if any(t in text for t in tables):
-            bad += [f"{rel}: {hit}" for hit in unscoped_updates_and_deletes(text, tables)]
+            bad += [f"{rel}: {hit}" for hit in unscoped_updates_and_deletes(text, tables, needs)]
     return bad
 
 

@@ -6,7 +6,7 @@ from typing import ClassVar, FrozenSet, Optional
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import (
-    assert_client_access, filter_by_client, effective_client_ids, member_reaches_client,
+    assert_client_access, filter_by_client, effective_client_ids, member_reaches_client, of_client,
 )
 from repositories.assignment_rule_repository import assignment_rule_repo
 from core import db_provider
@@ -214,7 +214,7 @@ def create_recurring(body: RecurringCreate, current_user: dict = Depends(rbac("t
     _refuse_a_past_day(body.next_due_date)
 
     now = _now_iso()
-    result = db.table("task_recurring_configs").insert({
+    result = db_provider.privileged_for(db).table("task_recurring_configs").insert({
         "firm_id": firm_id,
         "client_id": body.client_id,
         "template_id": body.template_id,
@@ -280,7 +280,8 @@ def update_recurring(config_id: str, body: RecurringUpdate, current_user: dict =
             updates.get("client_id", (config or {}).get("client_id")))
     updates.update(_dates_after(config, updates))
     updates["updated_at"] = _now_iso()
-    result = db.table("task_recurring_configs").update(updates).eq("id", config_id).eq("firm_id", firm_id).execute()
+    result = of_client(db_provider.privileged_for(db).table("task_recurring_configs").update(updates).eq("id", config_id).eq("firm_id", firm_id),
+                       config.get("client_id")).execute()
     return api_response(True, {"config": result.data[0] if result.data else None})
 
 
@@ -288,8 +289,8 @@ def update_recurring(config_id: str, body: RecurringUpdate, current_user: dict =
 def delete_recurring(config_id: str, current_user: dict = Depends(rbac("task", "write"))):
     firm_id = current_user.get("firm_id")
     db = _get_db()
-    _assert_config_scope(current_user, config_id)
-    db.table("task_recurring_configs").delete().eq("id", config_id).eq("firm_id", firm_id).execute()
+    config = _assert_config_scope(current_user, config_id)
+    of_client(db_provider.privileged_for(db).table("task_recurring_configs").delete().eq("id", config_id).eq("firm_id", firm_id), config.get("client_id")).execute()
     return api_response(True, {"deleted": True})
 
 

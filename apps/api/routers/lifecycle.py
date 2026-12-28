@@ -17,7 +17,7 @@ import uuid
 
 from models.common import api_response
 from core.authz import (
-    assert_client_access, assert_lead_access, can_see_lead, filter_by_client, filter_by_client_or_lead, scope_query_to_leads,
+    assert_client_access, assert_lead_access, can_reach_client, can_see_lead, change_refusal, filter_by_client, filter_by_client_or_lead, of_client, scope_query_to_leads,
 )
 from core.permissions import can_user, rbac
 from services.audit_service import audited
@@ -301,18 +301,23 @@ def _signed_letters_of_lead(db, lead_id: str, firm_id: str) -> list[dict]:
     ) or []
 
 
-def _link_signed_letter(db, letter_id: str, client_id: str, firm_id: str, now: str) -> Optional[str]:
-    """Stamp the signed letter with the client just made (H16), as the CALLER, and say so when it did not take.
+def _link_signed_letter(db, letter_id: str, client_id: str, firm_id: str, now: str, current_user: dict) -> Optional[str]:
+    """Stamp the signed letter with the client just made (H16), and say so when it did not take.
 
-    The letter was READ with the privileged client, so it can be one the caller's own sign-in cannot see (it names a
-    client they are not assigned to). The write is deliberately not widened to match: the database then answers an
-    update of a row it hides with an empty result and no error, so nothing is raised, and a conversion used to go on
-    as though the letter were linked. The sentence is the refusal. Returns the warning, or None when the letter was linked."""
+    The letter was READ with the privileged client, so it can be one the caller may not see (it names a client they are not
+    assigned to). The write is not widened to match: a letter that already names a client the caller does not reach is left
+    where it is, and one that changed hands since it was read answers no row. A conversion used to go on as though the
+    letter were linked. The sentence is the refusal. Returns the warning, or None when the letter was linked.
+
+    The caller's own sign-in used to be what refused it, by the database hiding the row; the letters are written by the
+    server alone since POST-A-008, so the question is asked here."""
     try:
-        done = db.table("engagements").update({
-            "client_id": client_id,
-            "updated_at": now,
-        }).eq("id", letter_id).eq("firm_id", firm_id).execute()
+        held = (_letters_db(db).table("engagements").select("client_id").eq("id", letter_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
+        names = held.get("client_id") if held else None
+        if held and can_reach_client(current_user, names) and not change_refusal(current_user, names):
+            done = of_client(privileged_for(db).table("engagements").update({"client_id": client_id, "updated_at": now}).eq("id", letter_id).eq("firm_id", firm_id), names).execute()
+        else:
+            done = None
     except Exception as e:
         return f"Client created, but linking the signed engagement to it failed: {e}"
     if not (getattr(done, "data", None) or []):
@@ -353,7 +358,7 @@ def _audit_auto_stage_change(db, lead_id, firm_id, old_stage, new_stage, actor_i
         capture_soft_failure(swallowed, operation="lifecycle.auto_advance_audit", firm_id=firm_id, lead_id=lead_id)
     if db:
         try:
-            db.table("client_lifecycle_events").insert({
+            privileged_for(db).table("client_lifecycle_events").insert({
                 "id":          str(uuid.uuid4()),
                 "firm_id":     firm_id,
                 "lead_id":     lead_id,
@@ -485,7 +490,7 @@ def _audit_lead_stage_revert(db, lead_id, firm_id, old_stage, new_stage, actor_i
         capture_soft_failure(swallowed, operation="lifecycle.revert_audit", firm_id=firm_id, lead_id=lead_id)
     if db:
         try:
-            db.table("client_lifecycle_events").insert({
+            privileged_for(db).table("client_lifecycle_events").insert({
                 "id":          str(uuid.uuid4()),
                 "firm_id":     firm_id,
                 "lead_id":     lead_id,
@@ -900,7 +905,7 @@ def create_lead(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
-        db.table("client_lifecycle_events").insert({
+        privileged_for(db).table("client_lifecycle_events").insert({
             "id":          str(uuid.uuid4()),
             "firm_id":     current_user["firm_id"],
             "lead_id":     db_row["id"],
@@ -1027,7 +1032,7 @@ def _start_onboarding(db, firm_id: str, client_id: str, lead_id: str, signed_eng
             }
             for i, t in enumerate(_DEFAULT_ONBOARDING_TASKS)
         ]
-        db.table("onboarding_tasks").insert(tasks).execute()
+        privileged_for(db).table("onboarding_tasks").insert(tasks).execute()
     except Exception as e:
         return [f"Client created, but the onboarding workflow could not be created: {e}"]
     return []
@@ -1035,7 +1040,7 @@ def _start_onboarding(db, firm_id: str, client_id: str, lead_id: str, signed_eng
 
 def _record_conversion_event(db, firm_id: str, client_id: str, now: str) -> None:
     try:
-        db.table("client_lifecycle_events").insert({
+        privileged_for(db).table("client_lifecycle_events").insert({
             "id":          str(uuid.uuid4()),
             "firm_id":     firm_id,
             "client_id":   client_id,
@@ -1207,7 +1212,7 @@ def convert_lead(
 
     # H16: stamp the signed engagement with the resulting client so it is no longer
     # lead-only — keeps the engagement from being orphaned. Reported, not silent.
-    link_warning = _link_signed_letter(db, signed_engagement_id, client_id, firm_id, now)
+    link_warning = _link_signed_letter(db, signed_engagement_id, client_id, firm_id, now, current_user)
     if link_warning:
         warnings.append(link_warning)
 
@@ -1410,7 +1415,7 @@ def create_proposal(
         )
         return api_response(True, row)
 
-    db.table("proposals").insert(row).execute()
+    privileged_for(db).table("proposals").insert(row).execute()
     if data.billing:
         proposal_follow_on_service.set_billing_terms(
             privileged_for(db), firm_id=current_user["firm_id"], proposal_id=row["id"], service_id=data.billing.service_id, sac_code=data.billing.sac_code,
@@ -1445,7 +1450,7 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
     link is mailed as well, where the practice's own mail is switched on; the answer says whether it was."""
     from domain.engagement import sign_token as token_form
     db = _db()
-    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
+    named = _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
     firm_id = current_user["firm_id"]
     if not db:
         row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
@@ -1463,14 +1468,14 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
         row.update({"sign_token": stored, "status": "Sent", "updated_at": now, **({"sent_at": now} if first_send else {})})
     elif first_send:
         from core import db_provider
-        db_provider.service_db().table("proposals").update({
+        of_client(db_provider.service_db().table("proposals").update({
             "sign_token": stored, "status": "Sent", "sent_at": now, "updated_at": now,
-        }).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+        }).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     else:
         from core import db_provider
-        db_provider.service_db().table("proposals").update({
+        of_client(db_provider.service_db().table("proposals").update({
             "sign_token": stored, "status": "Sent", "updated_at": now,
-        }).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+        }).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     base = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
     link = f"{base}/proposal/?t={token}" if base else None
     mailed, about_the_mail = proposal_follow_on_service.mail_the_link(firm_id, row, data.email_to if data else None, link)
@@ -1479,8 +1484,8 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
         if not db:
             row.update(sent_to)
         else:
-            db_provider.service_db().table("proposals").update({
-                "link_emailed_to": sent_to["link_emailed_to"], "link_emailed_at": sent_to["link_emailed_at"]}).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+            of_client(db_provider.service_db().table("proposals").update({
+                "link_emailed_to": sent_to["link_emailed_to"], "link_emailed_at": sent_to["link_emailed_at"]}).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     note = ("Copy the link now: it is shown only this once, and making a new one stops this one working."
             if link else "The link could not be made because the app's address is not set on this server (FRONTEND_URL).")
     return api_response(True, {"id": proposal_id, "status": "Sent", "link": link, "mailed": mailed, "note": f"{about_the_mail} {note}".strip()})
@@ -1552,7 +1557,7 @@ def update_proposal_status(
         raise HTTPException(status_code=404, detail="Proposal not found")
 
     update.update(_accepted(existing))
-    res = db.table("proposals").update(update).eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).execute()
+    res = of_client(privileged_for(db).table("proposals").update(update).eq("id", proposal_id).eq("firm_id", current_user["firm_id"]), existing.get("client_id")).execute()
     timeline_service.log(
         existing.get("client_id") or "",
         "lifecycle", f"Proposal {data.status}",
@@ -1651,7 +1656,7 @@ def create_onboarding(
 
     db.table("onboarding_workflows").insert(workflow).execute()
     if tasks:
-        db.table("onboarding_tasks").insert(tasks).execute()
+        privileged_for(db).table("onboarding_tasks").insert(tasks).execute()
 
     timeline_service.log(
         data.client_id, "lifecycle", "Onboarding Started",
@@ -1714,7 +1719,7 @@ def update_onboarding_task(
         update["completed_by"] = current_user.get("auth_user_id")
     if data.notes:
         update["description"] = data.notes  # schema uses description, not notes
-    db.table("onboarding_tasks").update(update).eq("id", task_id).execute()
+    privileged_for(db).table("onboarding_tasks").update(update).eq("id", task_id).eq("workflow_id", workflow_id).eq("firm_id", current_user["firm_id"]).execute()
 
     all_tasks = db.table("onboarding_tasks").select("status").eq("workflow_id", workflow_id).execute().data or []
     all_done = all(t["status"] in ("done", "skipped") for t in all_tasks)
@@ -1914,9 +1919,9 @@ def start_onboarding_checklist(
         )
         return api_response(True, _enrich_workflow(workflow, steps))
 
-    db.table("onboarding_checklists").insert(workflow).execute()
+    privileged_for(db).table("onboarding_checklists").insert(workflow).execute()
     if steps:
-        db.table("onboarding_checklist_steps").insert(steps).execute()
+        privileged_for(db).table("onboarding_checklist_steps").insert(steps).execute()
 
     timeline_service.log(
         data.client_id, "lifecycle", "Checklist Onboarding Started",
@@ -2007,7 +2012,7 @@ def update_checklist_step(
 ):
     """Update a single step's status in an onboarding checklist."""
     db = _db()
-    _assert_via_parent(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
+    of_client = _assert_via_parent(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
     now = datetime.now(timezone.utc).isoformat()
     db_status = _CHECKLIST_STATUS_MAP.get(data.status, data.status.lower().replace(" ", "_"))
 
@@ -2044,12 +2049,13 @@ def update_checklist_step(
         update["completed_at"] = now
     if data.notes is not None:
         update["notes"] = data.notes
-    db.table("onboarding_checklist_steps").update(update).eq("id", step["id"]).execute()
+    privileged_for(db).table("onboarding_checklist_steps").update(update).eq("id", step["id"]).eq("workflow_id", workflow_id).eq("firm_id", current_user["firm_id"]).execute()
 
     # Update progress on workflow
     all_steps = db.table("onboarding_checklist_steps").select("status").eq("workflow_id", workflow_id).execute().data or []
     pct = _calc_progress(all_steps)
-    db.table("onboarding_checklists").update({"progress_pct": pct, "updated_at": now}).eq("id", workflow_id).execute()
+    (privileged_for(db).table("onboarding_checklists").update({"progress_pct": pct, "updated_at": now}).eq("id", workflow_id)
+     .eq("firm_id", current_user["firm_id"]).eq("client_id", of_client).execute())
 
     return api_response(True, {**step, **update})
 
@@ -2105,9 +2111,9 @@ def complete_onboarding_checklist(
         missing = [step_titles.get(n, str(n)) for n in sorted(incomplete)]
         raise HTTPException(status_code=422, detail=f"Mandatory steps incomplete: {', '.join(missing)}")
 
-    db.table("onboarding_checklists").update({
+    privileged_for(db).table("onboarding_checklists").update({
         "status": "completed", "completed_at": now, "progress_pct": 100, "updated_at": now,
-    }).eq("id", workflow_id).execute()
+    }).eq("id", workflow_id).eq("firm_id", current_user["firm_id"]).eq("client_id", wf["client_id"]).execute()
 
     # Mark client as active
     try:
@@ -2123,7 +2129,7 @@ def complete_onboarding_checklist(
         actor_id=current_user.get("auth_user_id"),
     )
     try:
-        db.table("client_lifecycle_events").insert({
+        privileged_for(db).table("client_lifecycle_events").insert({
             "id":          str(uuid.uuid4()),
             "firm_id":     current_user["firm_id"],
             "client_id":   wf["client_id"],

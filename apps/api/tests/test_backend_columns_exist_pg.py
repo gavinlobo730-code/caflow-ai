@@ -469,7 +469,8 @@ UNFIXED: dict[str, str] = {}
 # that runs on days, moved when it is saved again. The columns of both were read against the migrated tables when they were written.
 # 471 (28-12-2026, POST-A-614): two more, a partner of an LLP added and changed: the columns are the request model's own fields, each a column of
 # `llp_partners` (read against migration 956 when it was written).
-MAX_UNREADABLE = 471
+# 471 -> 459 (28-12-2026, POST-A-008): the related-party loans are named outright, and the letters are changed in one function.
+MAX_UNREADABLE = 459
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

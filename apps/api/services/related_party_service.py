@@ -36,7 +36,6 @@ from domain.related_party.disclosure import (
 #: Migration 273 gave the s.185/s.186 feature its own table; `public.loans` is
 #: the client's BORROWINGS register and is a different thing entirely. Named
 #: here so a reader does not reach for the obvious one.
-RELATED_PARTY_LOANS_TABLE = "related_party_loans"
 
 #: Only a settled document counts toward the volume a note discloses. A draft
 #: has been issued to nobody. The vocabularies are migration 050's own.
@@ -186,14 +185,14 @@ class RelatedPartyService:
 
     def _loans(self, firm_id: str, client_id: str, *, flagged: bool) -> list[dict]:
         def q():
-            b = (self.db.table(RELATED_PARTY_LOANS_TABLE)
+            b = (self.db.table("related_party_loans")
                  .select("id, entity_id, loan_type, principal_paise, interest_rate, "
                          "sanction_date, due_date, section_185_flagged, "
                          "section_186_flagged, notes")
                  .eq("firm_id", firm_id)
                  .eq("client_id", client_id))
             return b.eq("section_185_flagged", True) if flagged else b
-        return fetch_all(q, label=RELATED_PARTY_LOANS_TABLE)
+        return fetch_all(q, label="related_party_loans")
 
     def _dealings_by_pan(
         self, firm_id: str, client_id: str, pans: list[str]

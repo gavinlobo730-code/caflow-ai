@@ -91,7 +91,6 @@ _MOCK_PROPERTIES:            list[dict] = []
 # time and never once succeeded -- it names entity_id, sanction_date and the
 # two section flags, none of which that table has, and loan_type values its
 # CHECK rejects.
-LOANS_TABLE = "related_party_loans"
 
 
 _db = db_provider.request_db_or_none
@@ -661,7 +660,7 @@ def add_entity_role(
         "effective_to":      data.effective_to,
         "notes":             data.notes,
     }
-    res = db.table("entity_roles").insert(db_row).execute()
+    res = privileged_for(db).table("entity_roles").insert(db_row).execute()
     created = (res.data or [row])[0]
 
     timeline_service.log(
@@ -694,7 +693,7 @@ def remove_entity_role(
     existing = db.table("entity_roles").select("id, client_id").eq("id", role_id).eq("firm_id", firm_id).maybe_single().execute().data
     _assert_role_scope(current_user, existing)
 
-    db.table("entity_roles").delete().eq("id", role_id).eq("firm_id", firm_id).execute()
+    privileged_for(db).table("entity_roles").delete().eq("id", role_id).eq("firm_id", firm_id).eq("client_id", existing["client_id"]).execute()
     return api_response(True, {"deleted": True, "role_id": role_id})
 
 
@@ -1124,7 +1123,7 @@ def create_loan(
             )
         return api_response(True, row)
 
-    res = db.table(LOANS_TABLE).insert(row).execute()
+    res = privileged_for(db).table("related_party_loans").insert(row).execute()
     created = (res.data or [row])[0]
 
     if section_185_flagged:
@@ -1163,7 +1162,7 @@ def list_loans(
             result = [l for l in result if l.get("section_185_flagged") or l.get("section_186_flagged")]
         return api_response(True, filter_by_client(current_user, result))
 
-    q = db.table(LOANS_TABLE).select("*").eq("firm_id", firm_id)
+    q = db.table("related_party_loans").select("*").eq("firm_id", firm_id)
     if client_id:
         q = q.eq("client_id", client_id)
     if flagged_only:
@@ -1202,7 +1201,7 @@ def section_185_report(
             "total_principal_paise": total_paise,  # integer paise
         })
 
-    q = db.table(LOANS_TABLE).select("*").eq("firm_id", firm_id).eq("section_185_flagged", True)
+    q = db.table("related_party_loans").select("*").eq("firm_id", firm_id).eq("section_185_flagged", True)
     if client_id:
         q = q.eq("client_id", client_id)
     # Narrowed BEFORE the count and the total are taken, so a member of staff is not told how many flagged loans, or how
@@ -1270,7 +1269,7 @@ def create_property(
         _MOCK_PROPERTIES.append(row)
         return api_response(True, row)
 
-    res = db.table("properties").insert(row).execute()
+    res = privileged_for(db).table("properties").insert(row).execute()
     return api_response(True, (res.data or [row])[0])
 
 
