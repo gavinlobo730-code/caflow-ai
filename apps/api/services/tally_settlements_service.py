@@ -97,14 +97,16 @@ class _Settlements:
     # ── one of them ──
 
     def _bank(self, money: Money) -> Optional[str]:
-        if money.cash:
-            return None
-        bank = self.banks.get(money.account["id"])
+        return None if money.cash else self.bank_of(money.account)
+
+    def bank_of(self, account: dict) -> str:
+        """The bank account here that this ledger is, or why there is none to record it in."""
+        bank = self.banks.get(account["id"])
         if bank is None:
-            raise _Left(f"{money.account['account_name']} is not a bank account of this client yet. Add it under Banking with that ledger as its own, then choose "
+            raise _Left(f"{account['account_name']} is not a bank account of this client yet. Add it under Banking with that ledger as its own, then choose "
                         f"Put them in the books again.")
         if (bank.get("currency") or "INR").strip().upper() != "INR":
-            raise _Left(f"{money.account['account_name']} is kept in {bank['currency']}, and Tally's figure is in rupees. Record this one here by hand.")
+            raise _Left(f"{account['account_name']} is kept in {bank['currency']}, and Tally's figure is in rupees. Record this one here by hand.")
         return bank["id"]
 
     def record_money(self, firm_id: str, voucher: dict, actor: dict) -> tuple[str, str, int, list[str]]:

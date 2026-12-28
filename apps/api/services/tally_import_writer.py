@@ -14,6 +14,7 @@ from services.tally_ledgers_service import import_ledgers, undo_ledgers
 from services.tally_openings_service import Outcome, import_openings, undo_openings
 from services.tally_settlements_service import PAYMENTS, RECEIPTS, hold, put_money
 from services.tally_stock_service import import_stock, undo_stock
+from services.tally_till_service import only_for_cash, put_till_money
 from services.tally_vouchers_service import import_vouchers, undo_vouchers
 
 _LEDGERS = ("ledger", "opening_balance")
@@ -66,9 +67,11 @@ def put_all_in_the_books(db: Any, *, firm_id: str, client_id: str, waiting: list
     until = time.monotonic() + _AS_LONG_AS
     documents, money = [i for i in waiting if i["item_type"] in KIND_OF], [i for i in waiting if i["item_type"] not in KIND_OF]
     said, finished = put_in_the_books(documents, actor=actor, doors=doors, until=until, told=told) if documents else ([], True)
+    if documents and finished:
+        said += put_till_money(db, firm_id=firm_id, client_id=client_id, items=documents, actor=actor, until=until, told=told)
     if money and finished:
         said += put_money(db, firm_id=firm_id, client_id=client_id, items=money, actor=actor, until=until, told=told)
-    elif documents and finished:
+    elif finished and not only_for_cash(db, firm_id, client_id, documents):
         said.append("No receipt or payment came in with them, so each shows as unpaid until one is recorded against it.")
     return " ".join(said)
 

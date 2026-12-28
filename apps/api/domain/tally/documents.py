@@ -81,6 +81,7 @@ def held_by(voucher: ET.Element, paise: Callable[[str], int], day: Callable[[str
     return {
         "party": party, "party_gstin": _text(voucher, "PARTYGSTIN").upper(), "company_gstin": _text(voucher, "CMPGSTIN").upper(),
         "registration": _text(voucher, "GSTREGISTRATIONTYPE"), "place": _text(voucher, "PLACEOFSUPPLY"), "state": _text(voucher, "STATENAME"),
+        "buyer": _text(voucher, "BASICBUYERNAME") or _text(voucher, "PARTYMAILINGNAME"),
         "country": _text(voucher, "COUNTRYOFRESIDENCE"), "supplier_day": day(voucher.findtext("REFERENCEDATE") or ""),
         "reverse_charge": _yes(voucher, "ISREVERSECHARGEAPPLICABLE"), "through_operator": _yes(voucher, "ISECOMMERCESUPPLY"),
         "items": [{"name": _text(i, "STOCKITEMNAME"), "ledger": _text(i, "ACCOUNTINGALLOCATIONS.LIST/LEDGERNAME"), "quantity": _text(i, "BILLEDQTY"),
@@ -119,6 +120,8 @@ class Document:
     printed: dict
     #: What Tally keeps of it on the party's line: the references it opened and the ones it was set against. A receipt or a payment names them.
     bills: list[dict] = field(default_factory=list)
+    #: The ledgers of it read as a discount.
+    discounts: list[str] = field(default_factory=list)
 
 
 def _quantity(line: dict) -> tuple[Decimal, str]:
@@ -186,6 +189,8 @@ class _Sides:
     withheld: int = 0
     rounding: int = 0
     taken_off: int = 0
+    #: The ledgers read as a discount. Whether each is one, and not cash or a card that paid for part of it, only the client's own accounts can say.
+    discounts: list[str] = field(default_factory=list)
     value: list[dict] = field(default_factory=list)
 
 
@@ -206,6 +211,7 @@ def _sorted(held: dict, sign: int, tax_ledgers: dict[str, str]) -> _Sides:
             out.rounding += amount
         elif amount < 0:
             out.taken_off -= amount
+            out.discounts.append(line["name"])
         else:
             out.value.append({**line, "amount_paise": amount, "is_item": False})
     if out.total <= 0:
@@ -329,7 +335,7 @@ def as_invoice(voucher: dict, tax_ledgers: dict[str, str], *, charges_tax: bool,
         "reference_no": voucher.get("reference") or None, "notes": voucher.get("narration") or None,
         "supply_state_code": party_identifiers.code_of(held["place"] or held["state"]), "supply_type": kinds.pop() if untaxed else None,
         "registration_gstin": held["company_gstin"] or None, "round_off_enabled": bool(sides.rounding),
-    }, [_sale_line(ln, sides, lines) for ln in lines], {**sides.taxes, "total_paise": sides.total}, _bills(voucher, held))
+    }, [_sale_line(ln, sides, lines) for ln in lines], {**sides.taxes, "total_paise": sides.total}, _bills(voucher, held), sides.discounts)
 
 
 def as_bill(voucher: dict, tax_ledgers: dict[str, str], *, due_day: Callable[[str, str], tuple[Optional[str], bool]]) -> Document:
@@ -356,7 +362,7 @@ def as_bill(voucher: dict, tax_ledgers: dict[str, str], *, due_day: Callable[[st
     return Document(PURCHASE, held["party"], {
         "bill_no": number, "bill_date": on, "due_date": _due(_bills(voucher, held), on, due_day), "our_reference": voucher["name"],
         "notes": " ".join(n for n in notes if n), "registration_gstin": held["company_gstin"] or None,
-    }, made, {**sides.taxes, "total_paise": sides.total + sides.withheld, "tds_paise": sides.withheld}, _bills(voucher, held))
+    }, made, {**sides.taxes, "total_paise": sides.total + sides.withheld, "tds_paise": sides.withheld}, _bills(voucher, held), sides.discounts)
 
 
 def _bills(voucher: dict, held: dict) -> list[dict]:
@@ -406,5 +412,5 @@ def make_ready(taken: list[dict], kinds: tuple[str, ...], tax_ledgers: dict[str,
             continue
         held = voucher["document"]
         made[base].append({"tally_id": voucher["tally_id"], "name": voucher["name"], "date": voucher["date"], "party": one.party,
-                           "party_gstin": held["party_gstin"], "fields": one.fields, "lines": one.lines, "printed": one.printed, "bills": one.bills})
+                           "party_gstin": held["party_gstin"], "buyer": held.get("buyer") or "", "discounts": one.discounts, "fields": one.fields, "lines": one.lines, "printed": one.printed, "bills": one.bills})
     return made[SALES], made[PURCHASE], stay, named
