@@ -27,10 +27,10 @@ from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from domain.fixed_assets.asset_ledger import ledger_pattern
-from domain.income_tax import books_schedules, books_schedules_ind_as
+from domain.income_tax import books_profit_loss, books_schedules, books_schedules_ind_as
 from domain.reporting import fixed_asset_movement as fa_movement
 from domain.reporting.year_end_lines import schedule_line_for_account
-from services import ind_as_service
+from services import ind_as_service, return_heads_service
 from services.section_32_service import fy_window, section_32_service
 
 
@@ -104,7 +104,8 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
         raise NotAssembled(f"The filing's financial year ({financial_year!r}) is not a year the books can be read for.") from exc
 
     try:
-        statements = generate_financial_statements(db, client_id, firm_id, fy_start.isoformat(), fy_end.isoformat())
+        # With each account's own balance beside the lines: the profit and loss account goes to its boxes account by account (POST-A-343).
+        statements = generate_financial_statements(db, client_id, firm_id, fy_start.isoformat(), fy_end.isoformat(), with_accounts=True)
     except ValueError as exc:
         # The statements refuse a ledger whose balance sheet does not balance, and say why in a sentence of their own.
         raise NotAssembled(str(exc)) from exc
@@ -123,4 +124,10 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
     if framework and framework["applies"]:
         placed = ind_as_service.placed_year(db, firm_id=firm_id, client_id=client_id, fy_start=fy_start.isoformat(), fy_end=fy_end.isoformat())
         return books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register)
-    return books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework)
+    if db is None:
+        return books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework)
+    accounts = return_heads_service.accounts_of(db, firm_id, statements)
+    stock = return_heads_service.stock_of(db, firm_id, client_id, statements, fy_start, fy_end)
+    by_head = books_profit_loss.profit_loss(form, statements, accounts, stock)
+    sheet = books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework, by_head=by_head)
+    return {**sheet, "return_heads": return_heads_service.listed(accounts, form)}

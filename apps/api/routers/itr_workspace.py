@@ -11,7 +11,7 @@ from datetime import date
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.exceptions import _sqlstate, unhandled_failure
 from core.ist_clock import assessment_year_for
@@ -861,6 +861,29 @@ def filing_keying_sheet(
     # utility as part of the review — so this is reported, not refused.
     sheet["snapshot_status"] = snapshot.get("status")
     return api_response(True, sheet)
+
+
+class ReturnHeadsIn(BaseModel):
+    """The head of the return each account is, by the account's id; null takes it away."""
+    model_config = ConfigDict(extra="forbid")
+    heads: dict[str, Optional[str]] = Field(min_length=1, max_length=500)
+
+
+@router.put("/filings/{filing_id}/return-heads")
+def record_return_heads(filing_id: str, body: ReturnHeadsIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Say which head of the return's trading, manufacturing or profit and loss account each account is (POST-A-343).
+
+    It is a fact of the chart of accounts and stays there for every year, so it asks the permission that edits the chart. The filing says whose accounts: one of another
+    client of the firm answers as not found, and one on the firm's shared chart may be set from any client that uses it.
+    """
+    from services import return_heads_service
+
+    filing = _assert_filing_scope(current_user, filing_id)
+    db = db_provider.service_db_or_none()
+    if db is None:
+        raise HTTPException(status_code=422, detail="There is no chart of accounts to mark.")
+    changed = return_heads_service.save(db, current_user["firm_id"], str(filing.get("client_id") or ""), body.heads)
+    return api_response(True, {"changed": changed})
 
 
 @router.get("/filings/{filing_id}/books-schedules")

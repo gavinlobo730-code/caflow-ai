@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 import { Callout, GapList } from "@/components/ui/callout";
 import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { formatPaiseBare, NO_FIGURE } from "@/lib/money/format";
+import { ReturnHeads, type ReturnHeadsAnswer } from "@/components/tax/ReturnHeads";
 
 export interface BooksBox {
   label: string;
@@ -35,14 +36,23 @@ export interface BooksBox {
 interface BooksPart extends BooksBox {
   state: "placed" | "not_recorded";
   source: string;
+  /** The accounts in this box, and the note beside it, where the profit and loss account is laid out account by account (POST-A-343). */
+  lines?: BooksLine[];
+  note?: string;
+  named_by?: string[];
 }
 
-interface BooksLine { line: string; label: string; amount_paise: number }
+/** `shown_paise` is the account as the box counts it: an exchange loss is an expense in the books and a figure below nil in the form's own row. */
+interface BooksLine { line: string; label: string; amount_paise: number; shown_paise?: number; account_id?: string }
 
 interface BooksSlot extends BooksBox {
   key: string;
-  /** "box": key this figure into `json_path`. "group_total": the form's total; its parts are keyed under `parts_under`. */
-  role: "box" | "group_total";
+  /** "box": key this figure into `json_path`. "group_total": the form's total; its parts are keyed under `parts_under`. "named_list": one row
+   *  of the form's list for each account, by its name. */
+  role: "box" | "group_total" | "named_list";
+  /** Which of the return's three accounts it is in, and its row there. Absent on the balance sheet. */
+  part?: string;
+  row?: string;
   parts_under: string | null;
   lines: BooksLine[];
   parts: BooksPart[];
@@ -53,7 +63,10 @@ interface BooksSlot extends BooksBox {
   negative_notes?: string[];
 }
 
-interface BooksUnplaced { line: string; label: string; amount_paise: number; side: string; question: string }
+interface BooksUnplaced {
+  line: string; label: string; amount_paise: number; side: string; question: string;
+  accounts?: { account_id: string; name: string; amount_paise: number }[];
+}
 
 interface BooksCheckBox extends BooksBox { kind: string }
 
@@ -128,6 +141,15 @@ export interface BooksSchedules {
     }[];
   };
   gaps: string[];
+  /** Every income and expense account of the year with the head it has. Absent where the books were laid out line by line (Ind AS). */
+  return_heads?: ReturnHeadsAnswer;
+}
+
+const PART_TITLES: [string, string][] = [["manufacturing", "Manufacturing account"], ["trading", "Trading account"], ["profit_loss", "Profit and loss account"]];
+
+/** The accounts in a box, by name. An account of the books and not a statement line is shown as the box counts it. */
+function inTheBox(lines: BooksLine[]): string {
+  return lines.map(l => `${l.label} ${formatPaiseBare(l.shown_paise ?? l.amount_paise)}`).join(" + ");
 }
 
 /** The form's own root segment dropped, so a path reads the way the utility's tree does. Display only. */
@@ -155,10 +177,11 @@ function SlotRows({ slots }: { slots: BooksSlot[] }) {
         <tr key={s.key} className="border-b border-ps-border align-top">
           {/* A width of its own: the box path beside it is one long word, and without this the notes here ran one word to a line. */}
           <td className="px-3 py-2 min-w-[16rem]">
-            <p className="text-ps-ink">{s.deduct ? `Less: ${s.label}` : s.label}</p>
-            <p className="text-3xs text-ps-hint">
-              {s.lines.map(l => `${l.label} ${formatPaiseBare(l.amount_paise)}`).join(" + ")}
+            <p className="text-ps-ink">
+              {s.row && <span className="text-3xs text-ps-hint mr-1.5">{s.row}</span>}
+              {s.deduct ? `Less: ${s.label}` : s.label}
             </p>
+            {s.lines.length > 0 && <p className="text-3xs text-ps-hint">{inTheBox(s.lines)}</p>}
             {s.note && <p className="text-3xs text-ps-hint">{s.note}</p>}
             {s.negative_notes?.map(n => (
               <p key={n} className="text-3xs text-state-attention mt-0.5">{n}</p>
@@ -171,6 +194,10 @@ function SlotRows({ slots }: { slots: BooksSlot[] }) {
           <td className="px-3 py-2">
             {s.role === "box" ? (
               <p className="text-3xs text-ps-body">Key into <span className="font-mono">{shortPath(s.json_path)}</span></p>
+            ) : s.role === "named_list" ? (
+              <p className="text-3xs text-ps-body">
+                One row for each account, by its name, in <span className="font-mono">{shortPath(s.json_path)}</span>
+              </p>
             ) : (
               <>
                 <p className="text-3xs text-ps-body">
@@ -197,7 +224,9 @@ function SlotRows({ slots }: { slots: BooksSlot[] }) {
                 {p.state === "placed" ? (
                   <>
                     <span className="tabular-nums"><Rupees value={p.amount_rupees} /></span>{" "}
-                    <span className="text-ps-hint">({p.source})</span>
+                    <span className="text-ps-hint">({p.lines?.length ? inTheBox(p.lines) : p.source})</span>
+                    {p.named_by && <span className="text-ps-hint"> One row for each account, by its name.</span>}
+                    {p.note && <span className="text-ps-hint"> {p.note}</span>}
                   </>
                 ) : (
                   <span className="text-state-attention">not recorded — key by hand</span>
@@ -246,7 +275,12 @@ function UnplacedTable({ lines, heading }: { lines: BooksUnplaced[]; heading: st
         <tbody>
           {lines.map(u => (
             <tr key={u.line} className="border-b border-ps-border align-top">
-              <td className="px-3 py-2 min-w-[8rem] text-ps-ink">{u.label}</td>
+              <td className="px-3 py-2 min-w-[8rem] text-ps-ink">
+                {u.label}
+                {u.accounts?.map(a => (
+                  <p key={a.account_id} className="text-3xs text-ps-hint">{a.name} {formatPaiseBare(a.amount_paise)}</p>
+                ))}
+              </td>
               <td className="px-3 py-2 text-right tabular-nums text-ps-ink whitespace-nowrap">{formatPaiseBare(u.amount_paise)}</td>
               <td className="px-3 py-2 text-3xs text-ps-body">{u.question}</td>
             </tr>
@@ -277,7 +311,9 @@ function SectionHead({ children }: { children: ReactNode }) {
   return <h3 className="px-4 py-2 text-xs font-semibold text-ps-ink bg-ps-bg border-y border-ps-border">{children}</h3>;
 }
 
-export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
+export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, onHeadsSaved }: {
+  sheet: BooksSchedules; filingId?: string; mayChangeHeads?: boolean; onHeadsSaved?: () => void | Promise<void>;
+}) {
   const bs = sheet.balance_sheet;
   const pl = sheet.profit_loss;
   const dep = sheet.depreciation;
@@ -332,8 +368,20 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
       <UnplacedTable lines={bs.unplaced} heading="Lines placed in no box" />
       <ChecksList checks={bs.checks} lead="The form computes these from the parts you key, each a whole-rupee box, so they agree with the books to within that rounding:" />
 
+      {sheet.return_heads && filingId && onHeadsSaved && (
+        <div className="print:hidden">
+          <SectionHead>Which head of the return each account is</SectionHead>
+          <ReturnHeads filingId={filingId} answer={sheet.return_heads} mayChange={mayChangeHeads} onSaved={onHeadsSaved} />
+        </div>
+      )}
+
       <SectionHead>{pl.title}</SectionHead>
-      <SlotTable title="Placed" slots={pl.slots} />
+      {pl.slots.some(s => s.part && s.part !== "profit_loss")
+        ? PART_TITLES.map(([part, title]) => {
+            const mine = pl.slots.filter(s => (s.part ?? "profit_loss") === part);
+            return mine.length > 0 ? <SlotTable key={part} title={title} slots={mine} /> : null;
+          })
+        : <SlotTable title="Placed" slots={pl.slots} />}
       <UnplacedTable lines={pl.unplaced} heading="Lines placed in no box" />
       <ChecksList checks={pl.checks} lead="The form computes these from the parts you key, each a whole-rupee box, so they agree with the books to within that rounding:" />
 

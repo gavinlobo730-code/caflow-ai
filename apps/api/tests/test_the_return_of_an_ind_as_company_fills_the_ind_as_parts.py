@@ -11,6 +11,7 @@ import pytest
 from domain.income_tax import books_schedules as books, books_schedules_ind_as as B, itr_schema
 from domain.reporting import ind_as, year_end_lines as ye
 from services import ind_as_service, itr_books_schedules_service as service
+from tests.e2e_harness import FakeDB
 
 PATHS = [p for slot in (*B.LIABILITY_SLOTS, *B.ASSET_SLOTS, *B.PL_SLOTS) for p in (slot.path, *(part.path for part in slot.parts))]
 GROUPS = [slot.group for slot in (*B.LIABILITY_SLOTS, *B.ASSET_SLOTS, *B.PL_SLOTS) if slot.group]
@@ -159,7 +160,8 @@ def _served(monkeypatch, form: str, recorded: dict) -> dict:
     client = {"id": "c1", "entity_type": "Private Limited", "accounting_framework": None, "ind_as_from_fy": None, **recorded}
     monkeypatch.setattr(ind_as_service, "for_return", lambda firm, cid, fy: ind_as_service.view(client, fy))
     monkeypatch.setattr(ind_as_service, "placed_year", lambda *a, **k: _placed(_statements()))
-    return service.for_filing(object(), firm_id="f1", filing={**FILING, "itr_form": form})
+    # The heads a CA gave the ledgers (POST-A-343) are for a company on the other standards; none is given here.
+    return service.for_filing(FakeDB(), firm_id="f1", filing={**FILING, "itr_form": form})
 
 
 def test_a_company_that_follows_ind_as_gets_the_ind_as_parts(monkeypatch):

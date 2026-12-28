@@ -50,7 +50,7 @@ def books(monkeypatch):
 
     monkeypatch.setattr(itr_workflow, "get_filing", get_filing)
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements",
-                        lambda db, client_id, firm_id, fy_start, fy_end, rounding_unit=None: {
+                        lambda db, client_id, firm_id, fy_start, fy_end, rounding_unit=None, with_accounts=False: {
                             **balanced_statements(), "fy_start": fy_start, "fy_end": fy_end, "client_id": client_id})
     monkeypatch.setattr(iw.db_provider, "service_db_or_none", lambda: None)
     return seen

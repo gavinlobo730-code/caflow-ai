@@ -584,15 +584,21 @@ def balance_sheet(form: str, statements: dict, register: Optional[dict] = None) 
     }
 
 
+def profit_loss_lines(statements: dict) -> dict[str, int]:
+    """Every line of the statement of profit and loss, as the statements sign it."""
+    pl = statements["profit_loss"]
+    return {**{k: int(v or 0) for k, v in pl["income"].items()},
+            **{k: int(v or 0) for k, v in pl["expenses"].items()},
+            "exceptional_items": int(pl.get("exceptional_items_paise") or 0),
+            "current_tax": int(pl.get("current_tax_paise") or 0),
+            "deferred_tax": int(pl.get("deferred_tax_paise") or 0)}
+
+
 def profit_loss(form: str, statements: dict) -> dict:
-    """Part A-P&L for one form from the year-end statements."""
+    """Part A-P&L for one form from the year-end statements, line by line. `books_profit_loss` takes it further, by the head each account has been given."""
     plan = plan_for(form)
     pl = statements["profit_loss"]
-    lines: dict[str, int] = {**{k: int(v or 0) for k, v in pl["income"].items()},
-                             **{k: int(v or 0) for k, v in pl["expenses"].items()},
-                             "exceptional_items": int(pl.get("exceptional_items_paise") or 0),
-                             "current_tax": int(pl.get("current_tax_paise") or 0),
-                             "deferred_tax": int(pl.get("deferred_tax_paise") or 0)}
+    lines = profit_loss_lines(statements)
     slots, gaps = [], []
     for s in plan["pl_slots"]:
         out, g = _slot_out(form, s, lines, None)
@@ -962,6 +968,14 @@ def _each_once(plan_lines: tuple[str, ...], placed: list[str]) -> int:
     return sum(1 for n in plan_lines if placed.count(n) != 1) + sum(1 for n in placed if n not in plan_lines)
 
 
+def _lines_not_whole(pl: dict, statements: dict) -> int:
+    """How many lines of the statement are not placed in full, once: a line's accounts may be in several boxes, and with what is unplaced they add to the line."""
+    placed: dict[str, int] = {}
+    for ln in [ln for s in pl["slots"] for ln in s["lines"]] + list(pl["unplaced"]):
+        placed[ln["line"]] = placed.get(ln["line"], 0) + int(ln["amount_paise"])
+    return sum(1 for line, amount in profit_loss_lines(statements).items() if placed.get(line, 0) != amount)
+
+
 def _check(name: str, label: str, expected: int, actual: int, informational: bool = False, unit: str = "paise") -> dict:
     # `unit` says what the three numbers are: a COUNT of lines for the placed-once checks, so a screen does not print one misplaced
     # line as one paisa, and so the tie-out's money difference is made of money only.
@@ -1056,18 +1070,19 @@ def framework_gap(framework: Optional[Mapping[str, Any]]) -> str:
 
 def assemble(*, form: str, assessment_year: str, financial_year: str, statements: dict,
              section_32: Optional[dict] = None, register: Optional[dict] = None,
-             framework: Optional[Mapping[str, Any]] = None) -> dict:
+             framework: Optional[Mapping[str, Any]] = None, by_head: Optional[dict] = None) -> dict:
     """Part A-BS, Part A-P&L and the depreciation schedules for one form, with the tie-out that proves nothing was dropped.
 
     `statements` is `generate_financial_statements`' answer, `section_32` is `section_32_service.assemble`'s, `register` is
     `{gross, accumulated, net, split_known}` from the fixed-asset movement (or None), and `framework` what is recorded of the client's
-    accounting standards. A company that follows Ind AS is `books_schedules_ind_as.assemble`'s. Nothing here reads a database.
+    accounting standards. `by_head` is `books_profit_loss.profit_loss`' answer where the accounts were read one by one; without it the profit and
+    loss account is laid out line by line. A company that follows Ind AS is `books_schedules_ind_as.assemble`'s. Nothing here reads a database.
     """
     if form not in FORMS:
         raise ValueError(f"{form} is not one of {', '.join(FORMS)}; Part A schedules are assembled for those.")
     usable, register_gaps, register_checks = register_figures(form, register, statements)
     bs = balance_sheet(form, statements, usable)
-    pl = profit_loss(form, statements)
+    pl = by_head or profit_loss(form, statements)
     dep = depreciation(form, section_32) if section_32 is not None else None
 
     st_bs = statements["balance_sheet"]
@@ -1077,7 +1092,6 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
         [{"line": u["line"], "amount_paise": u["amount_paise"]} for u in bs["unplaced"]]
     bs_placed_liab = [ln["line"] for ln in placed_bs if ln["line"] in BS_LIABILITY_LINES]
     bs_placed_asset = [ln["line"] for ln in placed_bs if ln["line"] in BS_ASSET_LINES]
-    pl_placed = [ln["line"] for s in pl["slots"] for ln in s["lines"]] + [u["line"] for u in pl["unplaced"]]
     liabilities_total = sum(ln["amount_paise"] for ln in placed_bs if ln["line"] in BS_LIABILITY_LINES)
     assets_total = sum(ln["amount_paise"] for ln in placed_bs if ln["line"] in BS_ASSET_LINES)
     rec_pl = pl["reconciliation"]
@@ -1091,13 +1105,15 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
         _check("balance_sheet_balances", "The assembled balance sheet balances", 0, liabilities_total - assets_total),
         _check("balance_sheet_reconciliation", "Funds sourced and applied differ by what is unplaced and nothing else", 0,
               int(bs["reconciliation"]["difference_paise"])),
-        _check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0,
-              _each_once(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_EXCEPTIONAL_LINES + PL_TAX_LINES, pl_placed), unit="count"),
+        _check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0, _lines_not_whole(pl, statements), unit="count"),
         _check("profit_before_tax", "Profit before tax from the assembled lines equals the statements'",
               int(st_pl["profit_before_tax_paise"]), int(rec_pl["profit_before_tax_paise"])),
         _check("profit_after_tax", "Profit after tax from the assembled lines equals the statements'",
               int(st_pl["profit_after_tax_paise"]), int(rec_pl["profit_after_tax_paise"])),
     ]
+    if "boxes_paise" in rec_pl:
+        checks.append(_check("profit_from_the_boxes", "The boxes, with the stock and what is not placed, come to the profit before tax",
+                             int(st_pl["profit_before_tax_paise"]), int(rec_pl["boxes_paise"])))
     checks += register_checks + _depreciation_checks(form, dep)
 
     gaps = [*bs["gaps"], *register_gaps]

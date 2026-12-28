@@ -150,8 +150,10 @@ def books(monkeypatch):
                                "schedule_iii_mapping": None, "system_account_key": k, "is_active": True} for i, c, n, t, s, k in chart]})
     # The shared ledgers are asked for beside the client's own, which this double's filters cannot say in one call.
     monkeypatch.setattr(svc, "_accounts", lambda *_a: db.rows["chart_of_accounts"])
-    monkeypatch.setattr(svc, "_production", lambda *_a: _runs(materials=[{"item_id": "y", "value_paise": 5 * L}], used_items=["y"], made_items=["c"]))
+    monkeypatch.setattr(svc, "production_totals", lambda *_a: _runs(materials=[{"item_id": "y", "value_paise": 5 * L}], used_items=["y"], made_items=["c"]))
     monkeypatch.setattr(stock_position_service, "position", lambda *_a, **_k: _stock(("y", "Yarn", L), ("c", "Cloth", 4 * L)))
+    # Its query reads the entry through the line, which this double does not follow; tests/test_the_head_of_an_account_is_the_cas_... drives it.
+    monkeypatch.setattr(stock_position_service, "ledgers_opened_in", lambda *_a: ({}, None))
     monkeypatch.setattr("routers.accounting._reporting_service", lambda _user: _Reporting())
     return db
 
@@ -175,6 +177,25 @@ def test_a_manufacturer_with_its_ledgers_marked_gets_all_five_and_both_years(boo
     assert value["preceding_year"]["material_to_goods_produced_bps"] == this["material_to_goods_produced_bps"]
     assert c40.PRECEDING_YEAR in value["gaps"] and "Guidance Note" in note
     assert any("₹3,00,000.00 of the ledgers marked as manufacturing costs after gross profit" in g for g in this["gaps"])
+
+
+def test_work_in_progress_brought_over_as_an_opening_balance_is_opening_work_in_progress(books, monkeypatch):
+    """A client who joined on 1 April holds nothing on the day before, so what it brought was in neither end and the goods made came out short of it."""
+    svc.record_concern(books, firm_id=FIRM, client_id=CLIENT, concern="manufacturing")
+    _mark(books, "wages", "wages"), _mark(books, "wip", "in_process")
+    before = _this_year(books)["finished_goods_produced_paise"]
+    monkeypatch.setattr(stock_position_service, "ledgers_opened_in", lambda *_a: ({"wip": 3 * L}, "2025-04-01"))
+    assert _this_year(books)["finished_goods_produced_paise"] == before + 3 * L
+
+
+def test_an_item_entered_as_opening_stock_in_the_year_is_in_the_opening_position(monkeypatch):
+    monkeypatch.setattr(stock_position_service, "position", lambda *_a, **_k: {"as_of": "2025-03-31", "items": [
+        {"service_catalogue_id": "y", "name": "Yarn", "qty_units": "2", "value_paise": 10}], "total_value_paise": 10, "total_items": 1})
+    monkeypatch.setattr(stock_position_service, "movement_totals", lambda *_a: {"movements": [
+        {"service_catalogue_id": "y", "movement_type": "opening", "qty": "1.5", "value_paise": 5}, {"service_catalogue_id": "g", "movement_type": "opening", "qty": "4", "value_paise": 40},
+        {"service_catalogue_id": "g", "movement_type": "purchase", "qty": "9", "value_paise": 90}]})
+    opened = stock_position_service.opening_position(None, FIRM, CLIENT, "2025-04-01", "2026-03-31")
+    assert {r["service_catalogue_id"]: (r["qty_units"], r["value_paise"]) for r in opened["items"]} == {"y": ("3.5", 15), "g": ("4", 40)} and opened["total_value_paise"] == 55
 
 
 def test_a_trader_is_not_asked_the_material_ratio_and_a_service_provider_only_two(books):
