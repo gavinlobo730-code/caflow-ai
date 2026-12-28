@@ -73,15 +73,16 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Iterable, Optional
 
+from domain.payroll import overtime
 from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
 from domain.tds.provisions import both, provision
 
 # The kinds a CA can record. Deliberately a closed set mirrored by migration
-# 968's CHECK — an open text field would make the statutory defaults below
+# 980's CHECK — an open text field would make the statutory defaults below
 # unanswerable and would put whatever somebody typed on a Form 16.
 KINDS = ("incentive", "bonus", "ex_gratia", "arrears",
          "commission", "reimbursement", "overtime", "other",
-         "joining", "terms_changed", "keyman")
+         "joining", "terms_changed", "keyman", "shift")
 
 #: The kinds that are PROFITS IN LIEU OF SALARY, section 17(3), and not salary under section 17(1): the clause, as a name in `provisions`
 #: (POST-B-166; the text is in `in_lieu.py`). The tax is the same; the year's salary statement carries them on a line of their own.
@@ -154,7 +155,7 @@ _CODE_COUNTS_TOWARD_THE_HALF = (" Left out of wages, it still counts toward the 
 #: The kinds whose row, once left out of wages, is one of s.2(88)'s exclusions (a) to (i) and so counts toward the one-half
 #: (POST-A-524). Not `reimbursement` (the Ministry's FAQs: reimbursements are no part of it), not `ex_gratia` (left out only
 #: where it is paid on termination, exclusion (k), which the proviso does not reach) and not `arrears` (another month's pay).
-_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other", "joining", "terms_changed", "keyman"})
+_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other", "joining", "terms_changed", "keyman", "shift"})
 
 
 def _salary_words(month: Optional[str], name: str = "salary") -> str:
@@ -219,6 +220,12 @@ def _code_defaults(k: str, month: Optional[str] = None) -> Defaults:
             pf_wages=True, esi_wages=True, taxable=True,
             reason="Arrears of basic pay and dearness allowance are wages under s.2(88)(a) and (b) of the Code on "
                    "Social Security." + _CODE_SAME_FOR_ESI + f" Salary under {_salary_words(month)}.")
+    if k == "shift":
+        return Defaults(
+            pf_wages=True, esi_wages=True, taxable=True,
+            reason="s.2(88) of the Code on Social Security counts \"all remuneration\" payable in respect of the employment as wages unless one of its "
+                   "exclusions (a) to (k) names it, and none names an allowance for a shift or a night." + _CODE_SAME_FOR_ESI
+                   + f" Salary under {_salary_words(month, 'salary_addition')}.")
     # incentive and other
     return Defaults(
         pf_wages=True, esi_wages=True, taxable=True,
@@ -340,11 +347,10 @@ def bundle(rows: Iterable[dict]) -> Bundle:
         if str(r.get("kind") or "").strip().lower() in _COUNTS_TOWARD_THE_HALF:
             pf_out += 0 if r.get("pf_wages") else amount
             esi_out += 0 if r.get("esi_wages") else amount
-        lines.append({
-            "kind": r.get("kind"),
-            "label": r.get("label"),
-            "amount_paise": amount,
-        })
+        line = {"kind": r.get("kind"), "label": r.get("label"), "amount_paise": amount}
+        if r.get("quantity") is not None:                       # as text: the slip keeps it in JSON, which has no decimals
+            line.update(quantity=str(r["quantity"]), rate_paise=int(r["rate_paise"]))
+        lines.append(line)
     return Bundle(total_paise=total, pf_wages_paise=pf, esi_wages_paise=esi,
                   taxable_paise=taxable, in_lieu_paise=in_lieu, pf_excluded_paise=pf_out, esi_excluded_paise=esi_out,
                   lines=tuple(lines))
@@ -366,6 +372,13 @@ def bundles_by_employee(rows: Iterable[dict]) -> dict:
     return {emp: bundle(rs) for emp, rs in by_emp.items()}
 
 
+def worked(row: dict) -> dict:
+    """The row with its amount worked out where it is a number at a rate and nobody typed an amount. One that cannot be worked is left for `validate` to say why."""
+    if row.get("amount_paise") is None and row.get("quantity") is not None and not overtime.problems(row):
+        return {**row, "amount_paise": overtime.amount_paise(row["quantity"], int(row["rate_paise"]))}
+    return row
+
+
 def validate(row: dict) -> list[str]:
     """Everything wrong with one earning row, as sentences a CA can act on.
 
@@ -382,7 +395,8 @@ def validate(row: dict) -> list[str]:
 
     amount = row.get("amount_paise")
     if amount is None:
-        problems.append("An amount is required.")
+        if row.get("quantity") is None and row.get("rate_paise") is None:
+            problems.append("An amount is required.")
     else:
         try:
             amount = int(amount)
@@ -394,6 +408,8 @@ def validate(row: dict) -> list[str]:
             # somebody started and did not finish, not a decision to pay nothing.
             problems.append("A zero amount is not an earning. Remove the row "
                             "instead, or enter what is being paid.")
+
+    problems += overtime.problems(row)
 
     interval = row.get("payment_interval_months")
     if interval is not None:

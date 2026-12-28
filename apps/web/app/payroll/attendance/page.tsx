@@ -21,7 +21,7 @@
  *      true for everybody. Only TOUCHED employees are sent now.
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Save, Upload, Download, Edit2, Check, X, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,14 +30,14 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { api } from "@/lib/api";
-import type { PayrollAttendanceBoard, PayrollLeaveLedger } from "@/lib/api";
+import type { OvertimeRates, PayrollAttendanceBoard, PayrollLeaveLedger } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { downloadCsv } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
 import { ATTENDANCE_EXPORT_NOTE, attendanceExportRows, type AttendanceExportRow } from "@/lib/payroll/attendanceExport";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, parseQuantity } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
 import type { Column } from "@/lib/table/types";
 import { PageHeader } from "@/components/ui/page-header";
@@ -87,6 +87,9 @@ type EarningRow = {
   kind: string;
   label: string;
   amount_rs: string;
+  /** Hours of overtime or number of shifts, and what each is paid (₹), as typed. Where both are given the server works out the amount. */
+  quantity: string;
+  rate_rs: string;
   pf_wages: boolean;
   esi_wages: boolean;
   taxable: boolean;
@@ -106,11 +109,32 @@ const EARNING_KINDS = [
   { value: "commission",    label: "Commission" },
   { value: "reimbursement", label: "Reimbursement" },
   { value: "overtime",      label: "Overtime" },
+  { value: "shift",         label: "Shift or night allowance" },
   { value: "other",         label: "Other" },
   { value: "joining",       label: "Paid or due before joining" },
   { value: "terms_changed", label: "Compensation for changed terms" },
   { value: "keyman",        label: "Keyman insurance policy" },
 ];
+
+/** The kinds that may be a number at a rate, and what the number counts (`domain/payroll/overtime.UNIT`). */
+const COUNTED: Record<string, "hours" | "shifts"> = { overtime: "hours", shift: "shifts" };
+const isCounted = (r: { kind: string; quantity: string; rate_rs: string }) => r.kind in COUNTED && (r.quantity.trim() !== "" || r.rate_rs.trim() !== "");
+
+/** So many hours or shifts at a rate, under the amount the server works out from them. A blank rate of overtime is the least rate, and the box says so. */
+function CountedAtARate({ row, unit, least, disabled, onChange }: {
+  row: EarningRow; unit: "hours" | "shifts"; least: number | null; disabled: boolean; onChange: (patch: Partial<EarningRow>) => void;
+}) {
+  const box = "border rounded px-2 py-1 text-xs text-right";
+  return (
+    <div className="mt-1 flex items-center gap-1 text-2xs text-ps-label">
+      <input aria-label={unit === "hours" ? "Hours of overtime" : "Number of shifts"} className={`${box} w-16`} inputMode="decimal" value={row.quantity} disabled={disabled}
+        placeholder={unit} onChange={e => onChange({ quantity: e.target.value, amount_rs: "" })} />
+      <span>at ₹</span>
+      <input aria-label={unit === "hours" ? "Rate for an hour (₹)" : "Rate for a shift (₹)"} className={`${box} w-20`} inputMode="decimal" value={row.rate_rs} disabled={disabled}
+        placeholder={least === null ? "rate" : (least / 100).toFixed(2)} onChange={e => onChange({ rate_rs: e.target.value, amount_rs: "" })} />
+    </div>
+  );
+}
 
 type LeaveBalance = {
   id?: string;
@@ -233,6 +257,9 @@ export default function AttendancePage() {
   const [payrollOn, setPayrollOn] = useState<Record<string, boolean>>({});
   const [enabling, setEnabling] = useState(false);
   const [earnings, setEarnings] = useState<EarningRow[]>([]);
+  /** Who had a payment when the month was read: somebody whose last one is taken off the screen is named to the server, or it would stay. */
+  const hadEarnings = useRef<Set<string>>(new Set());
+  const [overtime, setOvertime] = useState<{ how: string; least: Record<string, number> } | null>(null);
   const [earnLocked, setEarnLocked] = useState(false);
   const [earnSaving, setEarnSaving] = useState(false);
   const [earnMsg, setEarnMsg] = useState("");
@@ -386,7 +413,7 @@ export default function AttendancePage() {
           payroll_enabled?: boolean;
           rows?: Array<{
             id: string; employee_id: string; kind: string; label: string | null;
-            amount_paise: number; pf_wages: boolean; esi_wages: boolean;
+            amount_paise: number; quantity: number | string | null; rate_paise: number | null; pf_wages: boolean; esi_wages: boolean;
             taxable: boolean; payment_interval_months: number | null;
             divergence?: string | null;
           }>;
@@ -401,6 +428,7 @@ export default function AttendancePage() {
       }
       setEarnLocked(Boolean(res?.data?.locked));
       setPayrollOn(prev => ({ ...prev, [earnClient]: Boolean(res?.data?.payroll_enabled) }));
+      hadEarnings.current = new Set((res?.data?.rows ?? []).map(r => r.employee_id));
       setEarnings((res?.data?.rows ?? []).map(r => ({
         key: r.id,
         employee_id: r.employee_id,
@@ -409,6 +437,8 @@ export default function AttendancePage() {
         // Round-tripped through the same string form the CA types, so editing
         // an existing row and saving it back cannot change the amount.
         amount_rs: (r.amount_paise / 100).toFixed(2),
+        quantity: r.quantity == null ? "" : String(Number(r.quantity)),
+        rate_rs: r.rate_paise == null ? "" : (r.rate_paise / 100).toFixed(2),
         pf_wages: r.pf_wages,
         esi_wages: r.esi_wages,
         taxable: r.taxable,
@@ -421,6 +451,7 @@ export default function AttendancePage() {
       // unknown (the banner is hidden), and an answer an earlier successful
       // read gave is still the answer — enablement is per client, not per month.
       setEarnings([]);
+      hadEarnings.current = new Set();
       setEarnLocked(false);
       // Trailing full stop dropped: the sentence around it supplies its own.
       setEarnLoadError(e instanceof Error && e.message
@@ -498,7 +529,7 @@ export default function AttendancePage() {
       employee_id: emp?.id ?? "",
       kind: "bonus",
       label: "",
-      amount_rs: "",
+      amount_rs: "", quantity: "", rate_rs: "",
       // Seeded from the statute for a bonus paid once, then re-asked whenever
       // the kind or interval changes.
       pf_wages: false, esi_wages: false, taxable: true,
@@ -510,12 +541,37 @@ export default function AttendancePage() {
     setEarnings(prev => prev.map(r => (r.key === key ? { ...r, ...patch } : r)));
   }
 
+  /** The least rate an hour of overtime may be paid at, for everybody on the client's payroll this month: the server's figures. */
+  const overtimeAsked = earnings.some(r => r.kind === "overtime");
+  useEffect(() => {
+    setOvertime(null);
+    if (!overtimeAsked || !earnClient) return;
+    let live = true;
+    api.payroll.overtimeRates(earnClient, `${attYear}-${String(attMonth).padStart(2, "0")}`)
+      .then(res => {
+        const read = objectWithLists<OvertimeRates>(res.data, "rates");
+        if (live && res.success && read) setOvertime({ how: read.how, least: Object.fromEntries(read.rates.map(r => [r.employee_id, r.least_rate_paise])) });
+      })
+      .catch(() => { /* the rate is a help beside the box; the server says on saving where one is below the least */ });
+    return () => { live = false; };
+  }, [overtimeAsked, earnClient, attMonth, attYear]);
+
+  /** A row of overtime for everybody who has none yet, at the least rate, for the hours to be typed in. One left without hours is not saved. */
+  function addOvertimeForAll() {
+    const has = new Set(earnings.filter(r => r.kind === "overtime").map(r => r.employee_id));
+    const missing = employees.filter(e => e.client_id === earnClient && !has.has(e.id));
+    const added = missing.map((e, i): EarningRow => ({
+      key: `new-ot-${i}-${Date.now()}`, employee_id: e.id, kind: "overtime", label: "", amount_rs: "", quantity: "", rate_rs: "",
+      pf_wages: false, esi_wages: false, taxable: true, payment_interval_months: null,
+    }));
+    setEarnings(prev => [...prev, ...added]);
+    added.forEach(r => { void applyStatutoryDefaults(r.key, r.kind, null); });
+  }
+
   /** Save the month's earnings for this client.
    *
-   *  Every employee currently shown is sent, including those whose rows were
-   *  all removed — the endpoint REPLACES per employee, so an employee sent
-   *  with no rows has theirs cleared. That is what makes "I deleted the
-   *  duplicate bonus" expressible at all.
+   *  The endpoint REPLACES per employee. One whose last row was removed is named in `cleared_employee_ids`, which is what makes "I
+   *  deleted the bonus" expressible at all: until POST-B-148 nobody said so to the server, and the payment came back on reload.
    *
    *  Amounts go through paiseFromRupeeInput, which returns null rather than
    *  coercing. A refused amount is named here rather than sent as NaN.
@@ -527,6 +583,23 @@ export default function AttendancePage() {
 
     for (const r of earnings) {
       if (!r.employee_id) { bad.push("a row has no employee"); continue; }
+      if (r.key.startsWith("new-ot-") && !r.quantity.trim() && !r.amount_rs.trim()) continue;     // nobody typed any hours for them
+      if (isCounted(r)) {
+        const unit = COUNTED[r.kind];
+        const number = parseQuantity(r.quantity);
+        // An empty rate of overtime is the least rate the box shows, never nil; an empty rate of a shift is a question.
+        const rate = r.rate_rs.trim() === "" ? (r.kind === "overtime" ? overtime?.least[r.employee_id] ?? null : null) : paiseFromRupeeInput(r.rate_rs);
+        if (number === null || rate === null) {
+          const who = employees.find(e => e.id === r.employee_id)?.name ?? "an employee";
+          bad.push(`${who}: ${number === null ? `"${r.quantity}" is not a number of ${unit}` : `"${r.rate_rs}" is not a rate`}`);
+          continue;
+        }
+        rows.push({
+          employee_id: r.employee_id, kind: r.kind, label: r.label || null, quantity: number, rate_paise: rate, pf_wages: r.pf_wages, esi_wages: r.esi_wages,
+          taxable: r.taxable, payment_interval_months: r.payment_interval_months,
+        });
+        continue;
+      }
       const paise = paiseFromRupeeInput(r.amount_rs);
       if (paise === null || paise === 0) {
         const who = employees.find(e => e.id === r.employee_id)?.name ?? "an employee";
@@ -555,6 +628,7 @@ export default function AttendancePage() {
     try {
       const res = await api.payroll.saveOneTimeEarnings({
         client_id: earnClient, month, rows,
+        cleared_employee_ids: [...hadEarnings.current].filter(id => !rows.some(row => row.employee_id === id)),
       }) as { success?: boolean; error?: string | null; detail?: string };
       if (res?.success === false) {
         setEarnMsg(res.error || res.detail || "Save refused.");
@@ -1158,6 +1232,11 @@ export default function AttendancePage() {
                           className="flex items-center gap-1.5">
                     <Plus size={14} />Add earning
                   </Button>
+                  <Button size="sm" variant="outline" onClick={addOvertimeForAll}
+                          disabled={!earnClient || earnLocked || !payrollOn[earnClient] || earnLoading || earnLoadError !== null}
+                          className="flex items-center gap-1.5">
+                    <Plus size={14} />Overtime for everybody
+                  </Button>
                   <Button size="sm" onClick={saveEarnings}
                           disabled={!earnClient || earnLocked || earnSaving
                                     || !payrollOn[earnClient] || earnLoadError !== null}
@@ -1297,17 +1376,21 @@ export default function AttendancePage() {
                             </td>
                             <td className="py-2 pr-3">
                               <input aria-label="Amount (₹)"
-                                className="border rounded px-2 py-1 text-sm w-28 text-right"
-                                value={r.amount_rs}
-                                disabled={earnLocked}
+                                className="border rounded px-2 py-1 text-sm w-28 text-right disabled:bg-ps-bg"
+                                value={isCounted(r) ? "" : r.amount_rs}
+                                disabled={earnLocked || isCounted(r)}
                                 inputMode="decimal"
-                                placeholder="50000"
+                                placeholder={isCounted(r) ? "worked out" : "50000"}
                                 onChange={e => updateEarning(r.key, { amount_rs: e.target.value })}
                               />
                               {/* Shown only once it parses. paiseFromRupeeInput
                                   returns null rather than coercing, so a half-typed
                                   amount simply shows nothing instead of a number
                                   that is not what was typed. */}
+                              {r.kind in COUNTED ? (
+                                <CountedAtARate row={r} unit={COUNTED[r.kind]} least={r.kind === "overtime" ? overtime?.least[r.employee_id] ?? null : null}
+                                  disabled={earnLocked} onChange={patch => updateEarning(r.key, patch)} />
+                              ) : null}
                               {paiseFromRupeeInput(r.amount_rs) !== null && (
                                 <div className="text-2xs text-ps-label text-right mt-0.5">
                                   {formatPaise(paiseFromRupeeInput(r.amount_rs) as number)}
@@ -1354,6 +1437,7 @@ export default function AttendancePage() {
                       </tbody>
                     </table>
 
+                    {overtime ? <p className="mt-3 text-2xs text-ps-label">{overtime.how}</p> : null}
                     {earnings.some(r => r.divergence) && (
                       <div className="mt-4 space-y-1">
                         {earnings.filter(r => r.divergence).map(r => (

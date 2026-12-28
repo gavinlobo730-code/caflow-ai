@@ -8393,10 +8393,13 @@ export const api = {
      */
     getOneTimeEarnings: (clientId: string, month: string) =>
       request(`/api/payroll/one-time-earnings?client_id=${encodeURIComponent(clientId)}&month=${encodeURIComponent(month)}`),
-    /** Replaces the month's earnings FOR THE EMPLOYEES NAMED. An employee sent
-     *  with no rows has theirs cleared; one not sent is untouched. */
-    saveOneTimeEarnings: (body: { client_id: string; month: string; rows: unknown[] }) =>
+    /** Replaces the month's earnings FOR THE EMPLOYEES NAMED, in a row or in `cleared_employee_ids` (whose own are taken away); one not sent is untouched. */
+    saveOneTimeEarnings: (body: { client_id: string; month: string; rows: unknown[]; cleared_employee_ids?: string[] }) =>
       request("/api/payroll/one-time-earnings", { method: "PUT", body: JSON.stringify(body) }),
+    /** The least an hour of overtime may be paid at for each employee that month (section 14 of the Code on Wages, 2019), and how it is worked. */
+    overtimeRates: (clientId: string, month: string) =>
+      request<{ success: boolean; data: OvertimeRates; error: string | null }>(
+        `/api/payroll/one-time-earnings/overtime-rates?client_id=${encodeURIComponent(clientId)}&month=${encodeURIComponent(month)}`),
     /** `month` ("YYYY-MM") decides which law answers: the Code on Social Security's s.2(88) from 21-11-2025. */
     oneTimeEarningDefaults: (kind: string, intervalMonths?: number | null, month?: string) =>
       request(`/api/payroll/one-time-earnings/defaults?kind=${encodeURIComponent(kind)}`
@@ -12518,6 +12521,8 @@ export interface EmployeePayHeadAmount { id: string; head_id: string; amount_pai
 export interface EmployeePayHeads { amounts: EmployeePayHeadAmount[]; heads: PayHead[] }
 
 /** A contribution recorded from a salary month: the voluntary provident fund, or the employer's NPS. */
+export interface OvertimeRates { month: string; how: string; rates: { employee_id: string; least_rate_paise: number }[] }
+
 export interface ContributionInput {
   client_id: string;
   employee_id: string;

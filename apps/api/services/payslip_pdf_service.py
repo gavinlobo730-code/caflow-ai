@@ -25,7 +25,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
-from domain.payroll import pay_heads
+from domain.payroll import overtime, pay_heads
 from domain.payroll.run_status import PAYROLL_RELEASED
 from domain.reporting.amount_words import amount_in_words
 from domain.reporting.pdf_money import rupees_paise
@@ -83,10 +83,33 @@ EARNING_DEFS: tuple[tuple[str, str], ...] = (
 )
 
 
+#: What a one-time payment is called on a payslip where nobody gave it a name.
+_ONE_TIME_NAMES = {
+    "incentive": "Incentive", "bonus": "Bonus", "ex_gratia": "Ex-gratia", "arrears": "Arrears", "commission": "Commission", "reimbursement": "Reimbursement",
+    "overtime": "Overtime wages", "other": "Other payment", "joining": "Paid for joining", "terms_changed": "Compensation for changed terms",
+    "keyman": "Keyman insurance", "shift": "Shift allowance"}
+
+
+def _one_time_rows(slip: dict) -> list[list[str]]:
+    """Each one-time payment by name (migration 980), overtime and shifts with how many and at what rate: rule 52's wage slip (Form V of the Code on Wages (Central)
+    Rules, 2026) has overtime wages on a line of their own. Nothing where the slip keeps no lines, or lines that do not come to its own figure."""
+    lines = slip.get("one_time_lines") or []
+    if not lines or sum(int(x["amount_paise"]) for x in lines) != int(slip.get("one_time_earnings_paise") or 0):
+        return []
+    out = []
+    for x in lines:
+        name = str(x.get("label") or "").strip() or _ONE_TIME_NAMES.get(str(x.get("kind")), "Other payment")
+        if x.get("quantity") is not None:
+            name += f" ({overtime.in_words(str(x['kind']), x['quantity'], int(x['rate_paise'])).replace('₹', 'Rs. ')})"
+        out.append([pdf_safe(name), _paise_to_rupee_str(int(x["amount_paise"]))])
+    return out
+
+
 def earning_lines(slip: dict) -> list[list[str]]:
     """The rows of the earnings table: what the month paid, the client's own allowances by the name each had then (migration 967), and the stored gross."""
     gross = _paise_to_rupee_str(int(slip.get("gross_paise") or 0))
-    rows = [[label, _paise_to_rupee_str(slip[key])] for label, key in EARNING_DEFS if slip.get(key)]
+    named = _one_time_rows(slip)
+    rows = [[label, _paise_to_rupee_str(slip[key])] for label, key in EARNING_DEFS if slip.get(key) and not (named and key == "one_time_earnings_paise")] + named
     rows += [[pdf_safe(str(x["name"])), _paise_to_rupee_str(int(x["amount_paise"]))] for x in pay_heads.lines_of(slip, pay_heads.EARNING)]
     # No breakdown stored: the consolidated gross, once as itself and once as the total.
     return [["Earnings", "Amount (Rs.)"], *(rows or [["Gross Earnings", gross]]), ["Gross Salary", gross]]
