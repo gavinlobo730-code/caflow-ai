@@ -67,7 +67,7 @@ def _payroll_tables_by_migration() -> tuple[set[str], set[str]]:
         sql = re.sub(r"--[^\n]*", "", path.read_text())
         new = set(re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(payroll_[a-z_]+)", sql))
         if path.name.split("_", 1)[0].isdigit() and int(path.name.split("_", 1)[0]) > 549:
-            closed |= {t for t in new
+            closed |= {t for t in re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?([a-z_]+)", sql) if t in new or t in PAYROLL_TABLES
                        if re.search(rf"REVOKE ALL ON (?:TABLE )?public\.{t} FROM PUBLIC, anon, authenticated", sql)
                        and not re.search(rf"GRANT [A-Z, ]+ ON (?:TABLE )?public\.{t} TO authenticated", sql)}
         created |= new
@@ -78,7 +78,8 @@ def _payroll_tables_by_migration() -> tuple[set[str], set[str]]:
 def _closed_at_birth() -> set[str]:
     """The `payroll_` tables a LATER migration creates already closed to the signed-in role. 549 has nothing to take back from
     them, so they are not in its group; they are still payroll tables, and the database tests below hold them closed too:
-    payroll_opening_positions, migration 641 (POST-A-082), and payroll_other_employer_salary, migration 901 (POST-A-084)."""
+    payroll_opening_positions, migration 641 (POST-A-082), and payroll_other_employer_salary, migration 901 (POST-A-084). A payroll table
+    without the prefix is one too when `PAYROLL_TABLES` names it: firm_lwf_amounts, migration 963 (POST-B-159)."""
     return _payroll_tables_by_migration()[1]
 
 
@@ -90,7 +91,7 @@ def _payroll_prefixed_tables_the_migrations_create() -> set[str]:
 
 def _group() -> set[str]:
     """The tables (not the view) of the payroll group, by the rule."""
-    return (set(PAYROLL_TABLES) - {VIEW}) | _payroll_prefixed_tables_the_migrations_create()
+    return (set(PAYROLL_TABLES) - {VIEW} - _closed_at_birth()) | _payroll_prefixed_tables_the_migrations_create()
 
 
 # ── no database: the group is the rule's ─────────────────────────────────────────────────────────────────────────────────────────

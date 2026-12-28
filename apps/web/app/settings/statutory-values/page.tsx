@@ -43,6 +43,7 @@ import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Trash2, Scale, AlertTriangle } from "lucide-react";
 import { ReadOnlyNotice, useMayChange } from "@/components/settings/ChangePart";
+import { LabourWelfareFundAmounts } from "@/components/settings/LabourWelfareFundAmounts";
 import { api, type PTSlabRow } from "@/lib/api/index";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -393,6 +394,8 @@ export default function StatutoryValuesPage() {
             )}
           </>
         )}
+
+        <LabourWelfareFundAmounts mayChange={mayChange} />
 
         {showForm && (
           // The shared dialog (POST-A-130). Its close is held while the notification is being recorded.

@@ -229,7 +229,7 @@ def test_the_hand_off_pays_both_shares_to_the_board_on_the_acts_day():
     ({"wage_month": "2027-01"}, "staff of June or December"), ({"state": "KA", "wage_month": "2026-06"}, "staff of December")])
 def test_an_entry_names_the_state_and_the_month_of_the_count(over, says):
     with pytest.raises(remittances.RemittanceError) as refused:
-        remittances._validate(**{**dict(scheme="lwf", wage_month="2026-12", state="MH", status="paid", submitted_on="2027-01-10", paid_on="2027-01-10"), **over})
+        remittances._validate_the_fund(**{**dict(wage_month="2026-12", state="MH", status="paid", held=lwf.ACTS), **over})
     assert says in str(refused.value)
 
 

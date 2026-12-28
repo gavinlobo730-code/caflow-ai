@@ -9,6 +9,7 @@ from typing import Optional
 from core.exceptions import ValidationError, NotFoundError
 from core.ist_clock import ist_date_of, ist_now, ist_today
 from core.observability import capture_soft_failure
+from domain import compliance_engine as ce
 from domain.day_text import day_text
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
@@ -43,7 +44,7 @@ REOPENABLE_OBLIGATION_TYPES = frozenset({
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
     "ESI_FORM_8B",
     "LABOUR_ANNUAL_RETURN",
-    "LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT",
+    *ce.LWF_OBLIGATION_TYPES.values(),
 })
 
 #: A reopened obligation goes back to the step before Filed, from which the ordinary mark-filed move records it again.
@@ -100,7 +101,7 @@ REOPEN_AFTERMATH: dict[str, str] = {
     "PT_MH_DEPOSIT": _PT_AFTERMATH, "PT_MH_YEARLY_DEPOSIT": _PT_AFTERMATH, "PT_KA_DEPOSIT": _PT_AFTERMATH,
     "PT_KA_RETURN": _PT_AFTERMATH, "PT_WB_DEPOSIT": _PT_AFTERMATH, "PT_WB_RETURN": _PT_AFTERMATH,
     "PT_TN_CHENNAI_DEPOSIT": _PT_AFTERMATH,
-    "LWF_MH_DEPOSIT": _PT_AFTERMATH, "LWF_KA_DEPOSIT": _PT_AFTERMATH,
+    **dict.fromkeys(ce.LWF_OBLIGATION_TYPES.values(), _PT_AFTERMATH),
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",
     "EPF_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "

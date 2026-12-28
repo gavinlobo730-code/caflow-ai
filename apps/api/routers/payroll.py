@@ -9,7 +9,7 @@ PT: State-specific professional tax slab, keyed on the employee's pt_state; an
     unset/unrecognised state withholds nothing (no silent single-state default).
 """
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from typing import Annotated, Any, Literal, NamedTuple, Optional
+from typing import Annotated, Any, Literal, Mapping, NamedTuple, Optional
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal as _Decimal, ROUND_HALF_UP as _ROUND_HALF_UP
 
@@ -429,7 +429,8 @@ def _opening_position_gap(emp: dict, month: str, fy: str, tds_ytd: dict) -> list
     return [opening_domain.gap_sentence(emp.get("name") or "An employee", month)]
 
 
-def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[date] = None) -> list[str]:
+def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[date] = None, *,
+                    fund: Mapping[str, lwf_domain.Act] = lwf_domain.ACTS) -> list[str]:
     """Statutory deductions this employee's state levies that we did not compute.
 
     A zero PT for Delhi and a zero PT for Gujarat are the same number meaning
@@ -438,8 +439,9 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
     does, so the run can report it.
 
     The Labour Welfare Fund is here for every State that levies one and is not
-    worked out: Maharashtra and Karnataka are, and what a run cannot say of
-    those two is asked once a State, not once an employee (`lwf.gaps`).
+    worked out (`fund`): Maharashtra and Karnataka are, and any State the firm
+    recorded itself. What a run cannot say of those is asked once a State, not
+    once an employee (`lwf.gaps`).
     """
     gaps: list[str] = []
     if emp.get("pt_applicable"):
@@ -456,7 +458,7 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None, on: Optional[da
         # bands covering every wage, not merely on rows existing.
         if pt.is_gap and state not in (pt_covered or set()):
             gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {pt.note}")
-    lwf = lwf_domain.classify_state(emp.get("pt_state"))
+    lwf = lwf_domain.classify_state(emp.get("pt_state"), fund)
     if lwf.is_gap:
         gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {lwf.note}")
     return gaps
@@ -3345,7 +3347,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
                                                   fy=fy, pf_applicable=bool(emp.get("pf_applicable")), reduced=client_pf.reduced)
         statutory_gaps.extend(voluntary_said)
-        statutory_gaps.extend(_statutory_gaps(emp, pt_covered, pt_on))
+        statutory_gaps.extend(_statutory_gaps(emp, pt_covered, pt_on, fund=lwf_recorded.acts))
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
         statutory_gaps.extend(_opening_position_gap(emp, month, fy, tds_ytd))
@@ -4166,8 +4168,9 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_esi_disability_gaps(emps, month))
     gaps.extend(identity_domain.pt_registration_gaps(
         _states_pt_is_deducted_in(emps, covered), _read_statutory_identity(db, firm_id, client_id)[1]))
+    fund = lwf_service.registrations(db, firm_id, client_id)
     for emp in emps:
-        gaps.extend(_statutory_gaps(emp, covered, on))
+        gaps.extend(_statutory_gaps(emp, covered, on, fund=fund.acts))
 
     # Attendance is read off the SLIPS, not off public.attendance: the slip
     # records what was true when it was computed (migration 324), and an
@@ -4187,7 +4190,6 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_built_in_pt_gaps(slips, by_id, on))
     gaps.extend(greater_chennai_tax_service.gaps(greater_chennai_tax_service.positions(
         db, firm_id=firm_id, client_id=client_id, month=month, employees=emps), emps, slips, month))
-    fund = lwf_service.registrations(db, firm_id, client_id)
     gaps.extend(lwf_domain.gaps(emps, year=on.year, month=on.month, registrations=fund))
     gaps.extend(lwf_domain.stored_gaps(slips, by_id, year=on.year, month=on.month, registrations=fund))
     gaps.extend(_wage_ceiling_gap(slips, by_id, month))
@@ -8070,8 +8072,9 @@ def _fund_obligations(db, firm_id: str, client_id: str, month: str, slips: list[
             shares[state] = (people + 1, employees + mine[0], employer + mine[1])
     if not shares:
         return []
+    fund = lwf_service.registrations(db, firm_id, client_id)
     return handoff_domain.labour_welfare_fund_obligations(
-        wage_month=month, shares=shares, numbers={s: r.number for s, r in lwf_service.registrations(db, firm_id, client_id).items()},
+        wage_month=month, shares=shares, numbers={s: r.number for s, r in fund.items()}, acts=fund.acts,
         recorded_by_state={str(r.get("state") or "").strip().upper(): r for r in recorded if r.get("scheme") == remittances.LWF})
 
 

@@ -512,6 +512,8 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("firm_hsn_library").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("firm_hsn_rate_history.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("firm_hsn_rate_history").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("firm_lwf_amounts.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("firm_lwf_amounts").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("firm_pt_slabs.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("firm_pt_slabs").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("entities.csv", (

@@ -765,7 +765,10 @@ def greater_chennai_pt_dates(financial_year_end: int) -> list[dict]:
 #: the month after the count. Maharashtra's section 6BB(3) says "before the 15th day of July and 15th day of January", which is by the 14th;
 #: Karnataka's section 7A(3) "on or before 15th January of the following year".
 LWF_PAID_BY_DAY: dict[str, int] = {"MH": 14, "KA": 15}
-LWF_OBLIGATION_TYPES: dict[str, str] = {"MH": "LWF_MH_DEPOSIT", "KA": "LWF_KA_DEPOSIT"}
+#: One obligation type a State, for every State that levies the fund: a firm may record one that is not held here (POST-B-159), and its pay-by day then
+#: comes from what the firm recorded. A test holds the keys to `domain.payroll.lwf.LEVYING_STATES`.
+LWF_OBLIGATION_TYPES: dict[str, str] = {code: f"LWF_{code}_DEPOSIT" for code in ("MH", "KA", "AP", "CG", "CH", "DL", "GA", "GJ", "HR", "KL", "MP", "OD", "PB", "TG", "TN",
+                                                                                 "WB")}
 
 
 def lwf_due_date(state: str, counted_on: date) -> date:

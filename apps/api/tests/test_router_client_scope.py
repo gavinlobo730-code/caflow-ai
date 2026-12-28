@@ -1105,6 +1105,9 @@ EXEMPT: dict[str, str] = {
         "client-guarded.",
     "/api/payroll/statutory-values/pt":
         "same table: recording and removing one state's slab set.",
+    "/api/payroll/labour-welfare-fund/amounts":
+        "firm_lwf_amounts is firm property with no client_id (migration 963): a State's Labour Welfare Fund as the firm read it, used for every "
+        "client of the firm there. Whether a CLIENT is within it is recorded on the client-guarded route beside it.",
     # ── /api/payroll: what the three Acts say about a KIND of payment ───────
     # A pure statutory lookup (migration 331, domain/payroll/one_time_earnings):
     # "is a quarterly incentive ESI wages" is answered by ESI Act s.2(22) and

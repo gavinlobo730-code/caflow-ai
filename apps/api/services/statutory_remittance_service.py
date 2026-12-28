@@ -21,13 +21,14 @@ from __future__ import annotations
 
 import re
 from datetime import date, timedelta
-from typing import Optional
+from typing import Mapping, Optional
 
 from core.ist_clock import ist_now, ist_today
 from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.payroll import lwf, remittance_match
 from domain.payroll.statutory import esi_contribution_period
+from services import lwf_service
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 
@@ -88,8 +89,6 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
         raise RemittanceError(
             "This records the month's PF payment. The PF return is recorded on its own, with its Return File ID and "
             "whether it was approved, so an entry here has to say the money has gone.")
-    if scheme == LWF:
-        _validate_the_fund(wage_month, state, status)
     if scheme == PROFESSIONAL_TAX and not (state or "").strip():
         raise RemittanceError(
             "Professional tax is levied by the STATE, so the remittance has to "
@@ -103,15 +102,15 @@ def _validate(scheme: str, wage_month: str, state: Optional[str],
         raise RemittanceError("A remittance cannot be paid before it was filed.")
 
 
-def _validate_the_fund(wage_month: str, state: Optional[str], status: str) -> None:
+def _validate_the_fund(wage_month: str, state: Optional[str], status: str, held: Mapping[str, lwf.Act]) -> None:
     code = (state or "").strip().upper()
-    if code not in lwf.MODELLED_STATES:
-        raise RemittanceError("The Labour Welfare Fund is each State's own, so the payment has to say which: Maharashtra or Karnataka.")
+    if code not in held:
+        raise RemittanceError(f"The Labour Welfare Fund is each State's own, so the payment has to say which: {' or '.join(act.name for act in held.values())}.")
     if status != PAID:
         raise RemittanceError("This records the payment to the Labour Welfare Board, so an entry here has to say the money has gone.")
-    if lwf.count_day(code, int(wage_month[:4]), int(wage_month[5:7])) is None:
-        months = " or ".join(f"{date(2000, m, 1):%B}" for m, _d in lwf.ACTS[code].count_days)
-        raise RemittanceError(f"{lwf.ACTS[code].name}'s Labour Welfare Fund is owed for the staff of {months}, so choose that month: not the month it was paid in.")
+    if lwf.count_day(code, int(wage_month[:4]), int(wage_month[5:7]), held) is None:
+        months = " or ".join(f"{date(2000, m, 1):%B}" for m, _d in held[code].count_days)
+        raise RemittanceError(f"{held[code].name}'s Labour Welfare Fund is owed for the staff of {months}, so choose that month: not the month it was paid in.")
 
 
 def record(
@@ -133,6 +132,9 @@ def record(
     submitted = submitted_on or (paid_on if scheme in (EPF, LWF) else None) or ist_today().isoformat()
     state = (state or "").strip() or None
     _validate(scheme, wage_month, state, status, submitted, paid_on)
+    if scheme == LWF:
+        # A State the firm recorded itself is one of its own (`lwf_service.acts`); with no database there is nothing recorded.
+        _validate_the_fund(wage_month, state, status, lwf_service.acts(db, firm_id) if db else lwf.ACTS)
 
     if status == PAID and not paid_on:
         # The honest fallback for a CA recording both at once: ESIC generates
