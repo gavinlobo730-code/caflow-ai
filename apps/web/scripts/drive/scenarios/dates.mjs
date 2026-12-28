@@ -647,6 +647,27 @@ async function openIffFurnished(env) {
   stub.forgetWrites();
 }
 
+const GSTR1A_SHEET = { period: "082026", gstin: "27AAACA1234A1ZK", status: "open", message: null, gstr1_filed_on: "2026-09-11", gstr1_arn: "AA1", portal_opens_on: "2026-09-11",
+  gstr3b_filed_on: null, statement: null, left_over: 0, notes: [], registration_caveat: null, entries: [{ key: "invoice:INV-9", table: "4A", action: "add", why: "Not in the filed GSTR-1.",
+    kind: "invoice", doc_no: "INV-9", doc_date: "10-08-2026", party: "29AABCU9603R1ZJ", can_be_entered: true, taxable_paise: 10000000, igst_paise: 1800000, cgst_paise: 0, sgst_paise: 0,
+    cess_paise: 0, rows: [{ rate: 18, taxable_paise: 10000000, igst_paise: 1800000, cgst_paise: 0, sgst_paise: 0, cess_paise: 0 }] }] };
+
+/** GST > Amendments: the GSTR-1A of a filed August, with one missed invoice ticked and the ARN typed (POST-B-097). */
+async function openGstr1a(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /gst-workspace\/gstr1a\?/, reply: () => ok(GSTR1A_SHEET) });
+  stub.route({ method: "POST", re: /gst-workspace\/gstr1a\/filed$/, reply: (_req, raw) => ok({ ...GSTR1A_SHEET, status: "filed",
+    statement: { arn: JSON.parse(raw).arn, filed_on: JSON.parse(raw).filed_on } }) });
+  await page.goto(env.at("/compliance/gst/?tab=amendments"), { waitUntil: "networkidle" });
+  await page.getByLabel("Filed period to check").fill("082026");
+  await page.getByRole("button", { name: "Prepare a GSTR-1A" }).click();
+  await page.locator("#gstr1a-filed-on-082026").waitFor();
+  await page.getByLabel("Entered: Table 4A, INV-9").check();
+  await page.getByLabel("ARN of the GSTR-1A").fill("AC270826000001Z");
+  await stub.quiet();
+  stub.forgetWrites();
+}
+
 /** The purchase bill editor on a US dollar bill from a supplier the server previews under section 195, which is when it asks the State Bank rate the tax is worked at (POST-A-859). */
 async function openForeignBillTdsRate(env) {
   const { page, stub } = env;
@@ -2875,6 +2896,12 @@ const EDITORS = [
     cleared: "Enter the day it was furnished on the portal.",
     fields: [{ box: (p) => p.locator("#iff-furnished-on-072026"), label: "Furnished on", key: "furnished_on", full: "12/08/2026", iso: "2026-08-12" }],
     save: (p) => p.getByRole("button", { name: "Record 1 as furnished", exact: true }), write: /gst-workspace\/iff\/furnished$/,
+  },
+  {
+    id: "gstr1a-filed-on", shortForm: "15/01/2026", title: "GST > Amendments, GSTR-1A: the day it was filed on the portal", open: openGstr1a,
+    cleared: "Enter the day it was filed on the portal.",
+    fields: [{ box: (p) => p.locator("#gstr1a-filed-on-082026"), label: "Filed on", key: "filed_on", full: "15/09/2026", iso: "2026-09-15" }],
+    save: (p) => p.getByRole("button", { name: "Record the GSTR-1A as filed", exact: true }), write: /gst-workspace\/gstr1a\/filed$/,
   },
   {
     id: "bill-tds-rate-day", shortForm: "15/01/2026", title: "purchase bill editor (a foreign supplier): the day of the exchange rate the tax is worked at", open: openForeignBillTdsRate,

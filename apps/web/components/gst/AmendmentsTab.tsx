@@ -45,6 +45,7 @@ import { formatDate } from "@/lib/dates/format";
 import { returnDateLabel } from "@/lib/gst/gstr1Rows";
 import { IffLeftOut } from "@/components/gst/IffFurnishedRecord";
 import { OperatorTableChanges } from "@/components/gst/OperatorSupplies";
+import { Gstr1aPanel } from "@/components/gst/Gstr1aPanel";
 
 function money(paise?: number | null) {
   const p = Number(paise ?? 0);
@@ -159,6 +160,8 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
   const [amendments, setAmendments] = useState<GSTR1AmendmentsReport | null>(null);
   const [built, setBuilt] = useState<GSTR1WithAmendments | null>(null);
   const [busy, setBusy] = useState<"exceptions" | "amendments" | "build" | null>(null);
+  /** The filed period whose GSTR-1A is on the screen (POST-B-097). */
+  const [asked1a, setAsked1a] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   // WHICH REGISTRATION (POST-B-091): each files its own GSTR-1, so its filed returns, their drift and the amendments it owes are
   // its own. The list, its order and any refusal are the server's (`RegistrationPicker`).
@@ -193,7 +196,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
     } finally { setBusy(null); }
   }, [clientId, choice]);
 
-  useEffect(() => { setExceptions(null); setBuilt(null); setAmendments(null); }, [clientId]);
+  useEffect(() => { setExceptions(null); setBuilt(null); setAmendments(null); setAsked1a(null); }, [clientId]);
 
   const docs = exceptions?.documents;
 
@@ -203,7 +206,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
         <p className="text-xs text-ps-body">
           A filed GSTR-1 can never be revised (CGST Act §37). Before that period&apos;s
           GSTR-3B is filed it may be amended in FORM GSTR-1A (the proviso to Rule 59(1)),
-          which is not prepared here; after that, a correction is
+          which is prepared below; after that, a correction is
           declared in a later return&apos;s amendment tables — <b>9A</b> invoices,
           {" "}<b>9C</b> credit and debit notes, <b>10</b> B2C-others.
         </p>
@@ -213,7 +216,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
       </div>
 
       <RegistrationPicker state={reg} id="amendments-registration" disabled={busy !== null}
-        onChange={() => { setExceptions(null); setAmendments(null); setBuilt(null); }} />
+        onChange={() => { setExceptions(null); setAmendments(null); setBuilt(null); setAsked1a(null); }} />
 
       {err && <Callout tone="problem">{err}</Callout>}
 
@@ -231,10 +234,17 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
             className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body disabled:opacity-40">
             {busy === "exceptions" ? "Comparing…" : "Compare books to the return"}
           </button>
+          <button onClick={() => { if (choice.refused) setErr(choice.refused); else { setErr(null); setAsked1a(filedPeriod); } }}
+            disabled={busy !== null || !isPeriod(filedPeriod)}
+            className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body disabled:opacity-40">
+            Prepare a GSTR-1A
+          </button>
           {isPeriod(filedPeriod) && (
             <span className="text-2xs text-ps-hint pb-1.5">{periodLabel(filedPeriod)}</span>
           )}
         </div>
+
+        {asked1a && <Gstr1aPanel key={`${asked1a}|${choice.gstin ?? ""}`} clientId={clientId} period={asked1a} gstin={choice.gstin} />}
 
         {exceptions && exceptions.status !== "ok" && (
           <div className={`rounded-lg border p-3 ${

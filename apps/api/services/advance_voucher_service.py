@@ -159,7 +159,7 @@ def issue_voucher(db, *, firm_id: str, client_id: str, receipt_id: str, kind: st
     from services import period_lock_service
     from services.period_validation_service import period_validation_service
     period_validation_service.validate_posting_date(firm_id or "", said["document_date"])
-    period_lock_service.assert_open(db, firm_id, client_id, said["document_date"])
+    period_lock_service.assert_open(db, firm_id, client_id, said["document_date"], outward=True)
 
     receipt = _receipt(db, firm_id, client_id, receipt_id)
     heads = {t["head"]: int(t["amount_paise"]) for t in said["taxes"]}

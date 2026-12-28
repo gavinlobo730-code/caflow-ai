@@ -103,5 +103,5 @@ def test_a_filed_gstr1_may_be_amended_in_gstr1a_before_its_gstr3b_is_filed():
             "amend or furnish additional details of outward supplies of goods or services or both in FORM GSTR-1A for the said "
             "tax period") in N12
     assert ("Before that period&apos;s GSTR-3B is filed it may be amended in FORM GSTR-1A (the proviso to Rule 59(1)), which is "
-            "not prepared here; after that, a correction is declared in a later return&apos;s amendment tables") in AMENDMENTS_TAB
+            "prepared below; after that, a correction is declared in a later return&apos;s amendment tables") in AMENDMENTS_TAB
 

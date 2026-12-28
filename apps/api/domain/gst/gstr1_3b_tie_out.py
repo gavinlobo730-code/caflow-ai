@@ -63,8 +63,9 @@ WHAT IS HELD OUT, AND NAMED
         carries corrections to EARLIER periods, which the portal nets into 3.1
         and the books-built 3B does not. The sections are NAMED where the filed
         payload holds any; their effect is not part of the comparison.
-      * GSTR-1A AND IFF. Neither is held, and either could already have closed
-        a difference on the portal. Said on every answer.
+      * AN IFF, AND A GSTR-1A NOBODY RECORDED. Either could already have
+        closed a difference on the portal, and the answer says so. A GSTR-1A
+        recorded here is read together with the GSTR-1 (POST-B-097).
 
 WHAT IS NOT IN GSTR-1 AT ALL
 
@@ -140,10 +141,11 @@ RULE_88C = (
 
 #: What the comparison could not see, said on every answer rather than only
 #: where it happened to matter.
+GSTR_1A_COUNTED = "The filed GSTR-1 is read together with the GSTR-1A recorded for this period."
 NOT_HELD = (
-    "A GSTR-1A or an IFF filed on the portal is not held here, and either "
-    "could already have changed what the portal shows in Table 3.1 for this "
-    "period."
+    "A GSTR-1A filed on the portal and not recorded here (under GST, "
+    "Amendments), or an IFF, could already have changed what the portal shows "
+    "in Table 3.1 for this period."
 )
 
 NOT_FILED = (

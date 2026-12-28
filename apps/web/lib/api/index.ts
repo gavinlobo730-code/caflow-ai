@@ -11073,6 +11073,11 @@ export const api = {
       downloadFile(
         `/api/gst-workspace/gstr2b/ims-worksheet.csv?${new URLSearchParams({ client_id: clientId, period, ...(gstin ? { gstin } : {}) })}`,
         `ims-worksheet-${period}.csv`),
+    /** The entries of a GSTR-1A as a list to type from (POST-B-097). It is not a file the portal takes. */
+    downloadGstr1a: (clientId: string, period: string, gstin: string | null) =>
+      downloadFile(
+        `/api/gst-workspace/gstr1a.csv?${new URLSearchParams({ client_id: clientId, period, ...(gstin ? { gstin } : {}) })}`,
+        `gstr-1a-${period}.csv`),
 
     /** Every GSTR-1 / GSTR-3B row for a client — the read that turns a
      *  (client, period) into the return id the status route addresses. */

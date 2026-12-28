@@ -113,6 +113,7 @@ gst_iff_furnished
 gst_portal_snapshots
 gst_portal_statement_openings
 gst_sync_jobs
+gstr1a_statements
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops
 gstr2b_reconciliations

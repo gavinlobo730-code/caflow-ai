@@ -124,7 +124,7 @@ def books(monkeypatch):
     monkeypatch.setattr(svc, "privileged_for", lambda d: d)
     monkeypatch.setattr(svc, "ist_today", lambda: date(2026, 12, 23))
     asked: list = []
-    monkeypatch.setattr(period_lock_service, "assert_open", lambda d, f, c, day, *a: asked.append((f, c, day)))
+    monkeypatch.setattr(period_lock_service, "assert_open", lambda d, f, c, day, *a, **_: asked.append((f, c, day)))
     monkeypatch.setattr(period_validation_service, "validate_posting_date", lambda f, day: asked.append((f, day)))
     db.asked = asked
     return db

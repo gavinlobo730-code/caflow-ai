@@ -447,7 +447,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         if not _USE_MOCK:
             from core.supabase_client import get_supabase
             period_lock_service.assert_open(
-                get_supabase(), firm_id or "", client_id, data["credit_note_date"])
+                get_supabase(), firm_id or "", client_id, data["credit_note_date"], outward=True)
 
         # §34(2): CAN THIS NOTE STILL REDUCE THE TAX? A THIRD QUESTION, ABOUT A
         # THIRD PERIOD. The two checks above both ask about the NOTE's own date
@@ -691,9 +691,9 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                 # Both dates: moving a note OUT of a filed period changes that
                 # return's figures as much as moving one in.
                 period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", c.get("client_id"), c.get("credit_note_date"))
+                    get_supabase(), firm_id or "", c.get("client_id"), c.get("credit_note_date"), outward=True)
                 period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"])
+                    get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"], outward=True)
 
         if lines_data is not None:
             is_interstate = data.get("is_interstate", c.get("is_interstate", False))
@@ -783,7 +783,7 @@ def issue_credit_note(
             # and issued in September posts with its June date, and GSTR-1 for
             # June may have been filed in between.
             period_lock_service.assert_open(
-                get_supabase(), firm_id or "", cn.get("client_id"), cn["credit_note_date"])
+                get_supabase(), firm_id or "", cn.get("client_id"), cn["credit_note_date"], outward=True)
 
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.

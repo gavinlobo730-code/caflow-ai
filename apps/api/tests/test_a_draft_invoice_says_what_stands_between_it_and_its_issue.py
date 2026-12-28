@@ -234,7 +234,7 @@ def test_a_filed_return_or_a_finalised_year_is_a_blocker_with_no_editor_action(m
     _setup(monkeypatch)
     inv = _new_invoice("INV-FILED")
 
-    def filed_return(db, firm_id, client_id, date, cache=None):
+    def filed_return(db, firm_id, client_id, date, cache=None, **_):
         raise HTTPException(status_code=422, detail="GSTR-1 for June 2025 has been filed.")
 
     monkeypatch.setattr(period_lock_service, "assert_open", filed_return)

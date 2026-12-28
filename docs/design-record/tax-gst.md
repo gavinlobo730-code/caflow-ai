@@ -1840,3 +1840,17 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   **THE LIST NEEDS NO FILE.** `gstr2a_records` is the portal's side and holds no unfiled bill, so the list is matched again from the stored documents and the books as they are, by the
   upload's own matcher. Where that reads differently from the stored verdicts the page says so, since the credit held back follows the stored ones until the file is uploaded again.
   Found with it: a supplier's credit note and debit note of one number took each other's verdict when the documents were stored, because the lookup left the kind of document out.
+- **A GSTR-1A IS WORKED FROM WHAT THE FILED GSTR-1 LEFT OUT, OPENS THE MONTH FOR IT, AND JOINS THE RETURN ONCE FILED** (POST-B-097, 28-12-2026, migration 974; `domain/gst/gstr1a.py`,
+  `services/gstr1a_service.py`, `routers/gstr1a.py`, `Gstr1aPanel.tsx`). The proviso to rule 59(1) (Notification 12/2024-Central Tax) lets a filed GSTR-1 be corrected in FORM GSTR-1A until
+  that period's GSTR-3B is filed. The product named the form and could not prepare it, and refused the missed invoice besides, because a filed GSTR-1 closes its month to sales.
+  **EACH ENTRY'S TABLE IS AN INSTRUCTION OF THE FORM.** What was left out goes in its ordinary table; a changed document in 9A or 9C whole; a place of supply with any rate already declared
+  is corrected in Table 10 or 11(II) with every rate restated and never added to; Table 8 takes only what is more; Table 12 only the difference, with its minus sign. A change of the
+  recipient's GSTIN is not taken by the form (instruction 4) and goes in a later month's 9A. Where the text gives no way to say it (a document gone, one that moved to another table, a
+  nil-rated total that fell) the entry is asked of the CA with the reason. No description of the form's upload file has been read, so none is written: a list and a CSV to type from.
+  **OPENING THE MONTH IS A PERSON'S ACT, AND ONLY THE OUTWARD DOORS READ IT.** `period_lock_service.assert_open(outward=True)` is said by a sales invoice, a note to a customer, an advance's
+  receipt and voucher and the issue of an invoice (a list held by a test): it stays shut by a filed GSTR-1 until someone who may approve a GST return opens the month, and by a closed year
+  or a filed GSTR-3B whatever is open. A manual journal keeps the wide lock, because no table of the form is what it moved. `filings` names no GSTIN, so opening the month opens it for the
+  client's sales documents of every registration, which is how the lock already reads.
+  **ONCE FILED THE TWO ARE ONE RETURN.** `as_amended` is the GSTR-1 with the entries the CA ticked applied to it, and `gst_exception_service._filed_return` answers with it, so the comparison,
+  a later month's amendments, the GSTR-3B tie-out and the annual return all read what the portal holds. Read alone, the GSTR-1 would have a correction already made proposed again in
+  Table 9A. What was not ticked stays a difference. The return as it was filed is untouched (`gstr1_as_filed`). One a period (GSTN's FAQs), held by a partial unique index.
