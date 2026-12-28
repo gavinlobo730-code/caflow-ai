@@ -27,6 +27,7 @@ from pydantic import BaseModel, ValidationError
 
 from core.authz import assert_client_access
 from core.permissions import rbac
+from domain.income_tax import act_2025_places
 from models.common import api_response
 from services.audit_service import log_event
 from models.fy import FYLabel
@@ -68,9 +69,9 @@ def read_worksheet(
     the regime and year asked."""
     assert_client_access(current_user, client_id)
     try:
-        return api_response(True, svc.get(
+        return api_response(True, act_2025_places.say(svc.get(
             firm_id=current_user["firm_id"], client_id=client_id,
-            fy=financial_year, kind=kind, use_new_regime=use_new_regime))
+            fy=financial_year, kind=kind, use_new_regime=use_new_regime), financial_year))
     except svc.UnknownKind as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except (ValidationError, *svc.Refused) as e:
@@ -98,7 +99,7 @@ def save_worksheet(
                   actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
                   new_data={"client_id": req.client_id, "financial_year": req.financial_year, "kind": kind,
                             "use_new_regime": req.use_new_regime, "payload": req.payload})
-        return api_response(True, saved)
+        return api_response(True, act_2025_places.say(saved, req.financial_year))
     except svc.UnknownKind as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except (ValidationError, *svc.Refused) as e:

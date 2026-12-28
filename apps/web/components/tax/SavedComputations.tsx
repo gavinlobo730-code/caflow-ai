@@ -10,6 +10,7 @@ import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { failureSentence } from "@/lib/api/failureSentence";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
+import { actWords, cited } from "@/lib/incomeTax/actWords";
 
 /** One saved computation (tax_computation_snapshots, migration 156), as `GET /api/itr/snapshots` serves it. */
 interface Snapshot {
@@ -32,7 +33,7 @@ interface Snapshot {
 }
 
 const REGIME: Record<string, string> = {
-  new: "New regime", old: "Old regime", normal: "Company, normal rates", "115BAA": "Company, §115BAA", "115BAB": "Company, §115BAB",
+  new: "New regime", old: "Old regime", normal: "Company, normal rates", "115BAA": cited("Company, §115BAA"), "115BAB": cited("Company, §115BAB"),
 };
 
 /**
@@ -43,6 +44,7 @@ const REGIME: Record<string, string> = {
  */
 export default function SavedComputations({ clientId }: { clientId: string }) {
   const [fy, setFy] = useState(getCurrentFinancialYear());
+  const say = actWords(fy);
   const [rows, setRows] = useState<Snapshot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +100,7 @@ export default function SavedComputations({ clientId }: { clientId: string }) {
                 <tr key={s.id}>
                   <td className="px-3 py-2 font-semibold text-ps-ink">{s.version ?? "—"}</td>
                   <td className="px-3 py-2">{formatDate(s.created_at ?? null)}</td>
-                  <td className="px-3 py-2">{(s.regime && REGIME[s.regime]) ?? s.regime ?? "—"}</td>
+                  <td className="px-3 py-2">{(s.regime && REGIME[s.regime] && say(REGIME[s.regime])) ?? s.regime ?? "—"}</td>
                   <td className="px-3 py-2 text-right font-mono">{money(s.taxable_income_paise)}</td>
                   <td className="px-3 py-2 text-right font-mono">{money(s.tax_liability_paise)}</td>
                   <td className="px-3 py-2 text-right font-mono">{money(s.tds_deducted_paise)}</td>

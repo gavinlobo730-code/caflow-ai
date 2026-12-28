@@ -6,6 +6,8 @@
  * (`domain/income_tax`). The medical boxes are offered only for a side marked senior, and a figure typed before that mark was taken off is
  * not sent, because the server counts that spend for a senior citizen alone.
  */
+import { cited } from "../incomeTax/actWords.ts";
+
 export interface Section80dClaims { selfCheckup: string; parentsCheckup: string; selfMedical: string; parentsMedical: string }
 export interface Seniors { self: boolean; parents: boolean }
 
@@ -14,10 +16,10 @@ export const NO_80D_CLAIMS: Section80dClaims = { selfCheckup: "", parentsCheckup
 /** Each amount that will be sent, with the name a refusal calls it by. */
 export function section80dAmounts(c: Section80dClaims, senior: Seniors): [string, string][] {
   return [
-    ["Section 80D — self and family check-up", c.selfCheckup],
-    ["Section 80D — parents check-up", c.parentsCheckup],
-    ...(senior.self ? [["Section 80D — self and family medical expenditure", c.selfMedical] as [string, string]] : []),
-    ...(senior.parents ? [["Section 80D — parents medical expenditure", c.parentsMedical] as [string, string]] : []),
+    [cited("Section 80D — self and family check-up"), c.selfCheckup],
+    [cited("Section 80D — parents check-up"), c.parentsCheckup],
+    ...(senior.self ? [[cited("Section 80D — self and family medical expenditure"), c.selfMedical] as [string, string]] : []),
+    ...(senior.parents ? [[cited("Section 80D — parents medical expenditure"), c.parentsMedical] as [string, string]] : []),
   ];
 }
 
@@ -31,17 +33,17 @@ export function section80dBody(c: Section80dClaims, senior: Seniors, paise: (typ
 }
 
 /** The boxes, in the shape the screen's deductions list draws. */
-export function section80dFields(c: Section80dClaims, set: (next: Section80dClaims) => void, senior: Seniors) {
+export function section80dFields(c: Section80dClaims, set: (next: Section80dClaims) => void, senior: Seniors, say: (label: string) => string) {
   const box = (label: string, key: keyof Section80dClaims, hint?: string) =>
-    ({ label, value: c[key], set: (v: string) => set({ ...c, [key]: v }), relief: "s80d" as const, ...(hint ? { hint } : {}) });
+    ({ label: say(label), value: c[key], set: (v: string) => set({ ...c, [key]: v }), relief: "s80d" as const, ...(hint ? { hint } : {}) });
   const shares = "Shares the ₹50,000 with any premium above";
   return [
-    box("80D — check-up, self and family (₹)", "selfCheckup",
-      "Preventive health check-up: ₹5,000 in all with the parents' check-up, inside the 80D limit"),
-    box("80D — check-up, parents (₹)", "parentsCheckup"),
-    ...(senior.self ? [box("80D — medical expenditure, self and family (₹)", "selfMedical",
+    box(cited("§80D — check-up, self and family (₹)"), "selfCheckup",
+      say("Preventive health check-up: ₹5,000 in all with the parents' check-up, inside the §80D limit")),
+    box(cited("§80D — check-up, parents (₹)"), "parentsCheckup"),
+    ...(senior.self ? [box(cited("§80D — medical expenditure, self and family (₹)"), "selfMedical",
       `On a senior citizen who has no health insurance. ${shares}`)] : []),
-    ...(senior.parents ? [box("80D — medical expenditure, parents (₹)", "parentsMedical",
+    ...(senior.parents ? [box(cited("§80D — medical expenditure, parents (₹)"), "parentsMedical",
       `On a senior citizen parent who has no health insurance. ${shares}`)] : []),
   ];
 }

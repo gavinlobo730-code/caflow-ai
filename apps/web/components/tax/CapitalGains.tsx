@@ -69,6 +69,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { actWords, cited } from "@/lib/incomeTax/actWords";
 
 /** Anything the compute endpoint accepts. The calculator and the register
  *  have different vocabularies and the backend takes the union of both. */
@@ -84,7 +85,7 @@ type AnyCapitalGainsAssetType = CapitalGainsAssetType | CapitalGainsRegisterAsse
 // for a transfer from 23-07-2024.
 const ASSET_TYPES_CALC: { value: AnyCapitalGainsAssetType; label: string }[] = [
   { value: "equity",     label: "Listed Equity / Equity MF" },
-  { value: "debt_mf",    label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
+  { value: "debt_mf",    label: cited("Debt mutual fund (s. 50AA if bought from 1 Apr 2023)") },
   { value: "bonds",      label: "Bonds / Debentures" },
   { value: "property",   label: "Immovable Property" },
   { value: "unlisted",   label: "Unlisted Shares" },
@@ -107,7 +108,7 @@ const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[]
   { value: "mutual_funds",  label: "Equity mutual funds" },
   { value: "property",      label: "Immovable Property" },
   { value: "bonds",         label: "Bonds" },
-  { value: "debt_mf",       label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
+  { value: "debt_mf",       label: cited("Debt mutual fund (s. 50AA if bought from 1 Apr 2023)") },
   { value: "unlisted",      label: "Unlisted Shares" },
   { value: "vda",           label: "Cryptocurrency / VDA" },
   { value: "gold",          label: "Gold / Jewellery" },
@@ -230,6 +231,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     || (fmv2018Rupees.trim() !== "" && fmv2018Paise === null);
   const purchaseFY = purchaseDate ? getFYFromDate(purchaseDate) : "";
   const saleFY = saleDate ? getFYFromDate(saleDate) : "";
+  const say = actWords(saleFY);
 
   const [result, setResult] = useState<CapitalGainsComputeResult | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
@@ -302,6 +304,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const [regLoading, setRegLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [regForm, setRegForm] = useState(BLANK_REG);
+  const sayRegister = actWords(regForm.sale_date ? getFYFromDate(regForm.sale_date) : "");
   const [saving, setSaving] = useState(false);
   const [regError, setRegError] = useState<string | null>(null);
   // Both dates are required to save and decide the classification: text that is not a date is said in the date's own sentence and not as
@@ -358,6 +361,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const [natures, setNatures] = useState<TransferredAssetNature[]>([]);
   const [sectionInfo, setSectionInfo] = useState<ReinvestmentSectionInfo[]>([]);
   const [exemptFor, setExemptFor] = useState<CapitalGainsRecord | null>(null);
+  const sayEntry = actWords(exemptFor ? getFYFromDate(exemptFor.sale_date) : "");
   const [exemption, setExemption] = useState<CapitalGainExemption | null>(null);
   // The working's READ (on opening, and again after a write) and its WRITES are two flags: the dialog is held only while a write is out, so a
   // slow read never traps the person in it, and the write's flag is let go when the write returns, before the read that follows (POST-A-395).
@@ -544,7 +548,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
       <PageHeader
         back={{ href: "/income-tax", label: "Income Tax" }}
         title="Capital Gains"
-        subtitle="IT Act Section 45 — Capital Gains Tax (Budget 2024 rates)"
+        subtitle={say("IT Act Section 45 — Capital Gains Tax (Budget 2024 rates)")}
       />
       )}
 
@@ -578,7 +582,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <div>
                 <label className="text-xs font-medium text-ps-body block mb-1">Asset Type</label>
                 <select aria-label="Asset Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={assetType} onChange={e => setAssetType(e.target.value as AnyCapitalGainsAssetType)}>
-                  {ASSET_TYPES_CALC.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                  {ASSET_TYPES_CALC.map(a => <option key={a.value} value={a.value}>{say(a.label)}</option>)}
                 </select>
               </div>
 
@@ -600,9 +604,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <option value="unlisted">Not listed</option>
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
-                    Section 2(42A), proviso: a security listed in a recognised stock exchange
-                    in India is long-term after 12 months; another asset needs 24. An unlisted bond or
-                    debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA).
+                    {say("Section 2(42A), proviso: a security listed in a recognised stock exchange in India is long-term after 12 months; another asset needs 24. An unlisted bond or debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA).")}
                   </p>
                 </div>
               )}
@@ -617,8 +619,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <option value="no">No</option>
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
-                    Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
-                    after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA).
+                    {say("Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA).")}
                   </p>
                 </div>
               )}
@@ -633,11 +634,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                          aria-label="Fair market value on 31 January 2018"
                          value={fmv2018Rupees} onChange={e => setFmv2018Rupees(e.target.value)} placeholder="Not recorded" />
                   <p className="text-2xs text-ps-label mt-1">
-                    Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to
-                    be the higher of the actual cost and the lower of this and the sale value.
-                    Enter the value of the WHOLE holding sold, not a per-share price. Left
-                    blank, the actual cost stands and the gain is over-stated by the whole of
-                    the appreciation up to 31 January 2018.
+                    {say("Section 55(2)(ac): acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. Enter the value of the WHOLE holding sold, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.")}
                   </p>
                 </div>
               )}
@@ -658,9 +655,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   <option value="other">Company, LLP, firm or non-resident</option>
                 </select>
                 <p className="text-2xs text-ps-label mt-1">
-                  Section 112(1)(a), second proviso: only a resident individual or HUF may pay the
-                  lower of 12.5% without indexation and 20% with it, and only on immovable
-                  property acquired before 23 July 2024.
+                  {say("Section 112(1)(a), second proviso: only a resident individual or HUF may pay the lower of 12.5% without indexation and 20% with it, and only on immovable property acquired before 23 July 2024.")}
                 </p>
               </div>
 
@@ -763,7 +758,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           working has to show it or the panel does not add up. */}
                       {result.grandfathered_cost_is_applied && (
                         <div className="flex justify-between text-sm">
-                          <span className="text-ps-label">Deemed cost — s.55(2)(ac)</span>
+                          <span className="text-ps-label">{say("Deemed cost — s.55(2)(ac)")}</span>
                           <span className="font-medium">{formatPaise(result.cost_of_acquisition_paise ?? 0)}</span>
                         </div>
                       )}
@@ -867,7 +862,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   )}
                   {(result.grandfathering_working?.length ?? 0) > 0 && (
                     <div className="bg-ps-bg rounded-lg border border-ps-border p-3">
-                      <p className="text-xs font-semibold text-ps-label uppercase tracking-wide mb-1">Section 55(2)(ac) working</p>
+                      <p className="text-xs font-semibold text-ps-label uppercase tracking-wide mb-1">{say("Section 55(2)(ac) working")}</p>
                       <ul className="space-y-1">
                         {result.grandfathering_working!.map((w, i) => (
                           <li key={i} className="text-xs text-ps-label">{w}</li>
@@ -1059,7 +1054,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   {exemption && (
                     <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                       <div className="bg-ps-bg rounded-lg px-3 py-2">
-                        <p className="text-2xs text-ps-label">Gain (s. 48)</p>
+                        <p className="text-2xs text-ps-label">{sayEntry("Gain (s. 48)")}</p>
                         <p className="text-sm font-semibold text-ps-ink">{fmtRs(exemption.gain_paise)}</p>
                       </div>
                       <div className="bg-state-ready-surface rounded-lg px-3 py-2">
@@ -1213,8 +1208,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                                onChange={e => setClaimForm(f => ({ ...f, other_houses: e.target.value }))}
                                placeholder="Leave blank if not established" />
                         <p className="text-2xs text-ps-label mt-1">
-                          s. 54F needs this and no ledger holds it. Blank is not zero —
-                          the working says the claim cannot be tested until it is recorded.
+                          {sayEntry("s. 54F needs this and no ledger holds it. Blank is not zero — the working says the claim cannot be tested until it is recorded.")}
                         </p>
                       </div>
                     )}
@@ -1242,13 +1236,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </div>
 
                   <p className="text-2xs text-ps-hint border-t pt-3">
-                    The limits and windows here are those of sections 54, 54B, 54EC and 54F of
-                    the Income-tax Act 1961 (sections 82, 83, 85 and 86 of the Income-tax Act 2025
-                    for a transfer from 1 April 2026): ₹50 lakh of bonds under s. 54EC within six months,
-                    across the year of the transfer and the next; a house bought within one year
-                    before or two years after the transfer, or built within three years; land
-                    bought within two years under s. 54B; and ₹10 crore as the most of a new
-                    house&apos;s cost that ss. 54 and 54F count.
+                    The limits and windows here are those of sections 54, 54B, 54EC and 54F of the Income-tax Act 1961 (sections 82, 83, 85 and 86 of the Income-tax Act 2025 for a transfer from 1 April 2026): ₹50 lakh of bonds under s. 54EC within six months, across the year of the transfer and the next; a house bought within one year before or two years after the transfer, or built within three years; land bought within two years under s. 54B; and ₹10 crore as the most of a new house&apos;s cost that ss. 54 and 54F count.
                   </p>
                 </div>
             </Modal>
@@ -1272,14 +1260,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Asset Type *</label>
                     <select aria-label="Asset Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.asset_type} onChange={e => setRegForm(f => ({ ...f, asset_type: e.target.value as CapitalGainsRegisterAssetType }))}>
-                      {ASSET_TYPES_REG.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                      {ASSET_TYPES_REG.map(a => <option key={a.value} value={a.value}>{sayRegister(a.label)}</option>)}
                     </select>
                   </div>
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Sold as</label>
                     <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
-                            aria-label="What was sold, for the s.54 family"
+                            aria-label={sayRegister("What was sold, for the s.54 family")}
                             value={regForm.transferred_asset_nature}
                             onChange={e => setRegForm(f => ({ ...f, transferred_asset_nature: e.target.value as "" | TransferredAssetNature }))}>
                       <option value="">Not stated</option>
@@ -1288,9 +1276,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       ))}
                     </select>
                     <p className="text-2xs text-ps-label mt-1">
-                      Decides which of ss. 54, 54B, 54EC and 54F can reach this transfer.
-                      &quot;Immovable property&quot; above cannot say — s. 54 reaches a residential
-                      house and s. 54F reaches an asset that is not one.
+                      {sayRegister("Decides which of ss. 54, 54B, 54EC and 54F can reach this transfer. \"Immovable property\" above cannot say — s. 54 reaches a residential house and s. 54F reaches an asset that is not one.")}
                     </p>
                   </div>
 
@@ -1309,10 +1295,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="unlisted">Not listed</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(42A), proviso — a listed security is long-term after 12 months,
-                        another asset after 24. An unlisted bond or debenture sold on or after 23 July 2024
-                        is short-term however long it was held (section 50AA). &quot;Bonds&quot; above cannot
-                        say which this is.
+                        {sayRegister("Section 2(42A), proviso — a listed security is long-term after 12 months, another asset after 24. An unlisted bond or debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA). \"Bonds\" above cannot say which this is.")}
                       </p>
                     </div>
                   )}
@@ -1328,9 +1311,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="no">No</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
-                        after 12 months whether or not it is listed; from that date an unlisted one is short-term (section
-                        50AA). The answer is kept on the entry.
+                        {sayRegister("Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA). The answer is kept on the entry.")}
                       </p>
                     </div>
                   )}
@@ -1345,8 +1326,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       <option value="other">Company, LLP, firm or non-resident</option>
                     </select>
                     <p className="text-2xs text-ps-label mt-1">
-                      Section 112(1)(a), second proviso — decides whether the 20%-with-indexation
-                      option is available on property acquired before 23 July 2024.
+                      {sayRegister("Section 112(1)(a), second proviso — decides whether the 20%-with-indexation option is available on property acquired before 23 July 2024.")}
                     </p>
                   </div>
 
@@ -1373,11 +1353,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                              onChange={e => setRegForm(f => ({ ...f, fmv_31_01_2018_rs: e.target.value }))}
                              placeholder="Not recorded" />
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 55(2)(ac) — acquired before 1 February 2018, so the cost is
-                        deemed to be the higher of the actual cost and the lower of this and
-                        the sale value. The WHOLE holding, not a per-share price. Left blank,
-                        the actual cost stands and the gain is over-stated by the whole of the
-                        appreciation up to 31 January 2018.
+                        {sayRegister("Section 55(2)(ac) — acquired before 1 February 2018, so the cost is deemed to be the higher of the actual cost and the lower of this and the sale value. The WHOLE holding, not a per-share price. Left blank, the actual cost stands and the gain is over-stated by the whole of the appreciation up to 31 January 2018.")}
                       </p>
                     </div>
                   )}
@@ -1415,7 +1391,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       </div>
                       {regPreview.grandfathered_cost_is_applied && (
                         <div className="flex justify-between text-xs">
-                          <span className="text-ps-label">Deemed cost — s.55(2)(ac)</span>
+                          <span className="text-ps-label">{sayRegister("Deemed cost — s.55(2)(ac)")}</span>
                           <span className="font-medium text-ps-ink">{fmtRs(regPreview.cost_of_acquisition_paise ?? 0)}</span>
                         </div>
                       )}

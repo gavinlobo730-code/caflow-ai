@@ -46,6 +46,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { actWords, cited } from "@/lib/incomeTax/actWords";
 
 interface BridgeLine {
   label: string;
@@ -84,7 +85,7 @@ const DERIVED_BOXES = [
     hint: "Blank derives it from this year's Profit & Loss and adds back the income tax charged there; if you type it, type the profit before tax" },
   { key: "disallowances", field: "disallowances_paise",
     label: "Disallowances",
-    hint: "Blank derives the §43B(h) add-back only; add your own on top" },
+    hint: cited("Blank derives the §43B(h) add-back only; add your own on top") },
   { key: "depreciation_per_books", field: "depreciation_per_books_paise",
     label: "Depreciation per the accounts",
     hint: "Blank reads what was posted to Depreciation Expense" },
@@ -101,6 +102,7 @@ export default function BookToTaxBridge({ clientId: fixedClientId }: { clientId?
   const mayCompute = usePermissions().can("income_tax", "compute");
   const fyChoices = useMemo(() => financialYearChoicesAround(), []);
   const [fy, setFy] = useState(fyChoices[0]);
+  const say = actWords(fy);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [bfLoss, setBfLoss] = useState("");
   const [bridge, setBridge] = useState<Bridge | null>(null);
@@ -203,7 +205,7 @@ export default function BookToTaxBridge({ clientId: fixedClientId }: { clientId?
                   value={typed[box.key] ?? ""}
                   onChange={e => setTyped(t => ({ ...t, [box.key]: e.target.value }))}
                   className="mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm tabular-nums outline-none focus:border-brand" />
-                <p className="text-2xs text-ps-hint mt-1">{box.hint}</p>
+                <p className="text-2xs text-ps-hint mt-1">{box.hint && say(box.hint)}</p>
               </div>
             ))}
             <div>

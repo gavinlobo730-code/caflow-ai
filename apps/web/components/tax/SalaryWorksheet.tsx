@@ -12,6 +12,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { Callout } from "@/components/ui/callout";
 
 import { Button } from "@/components/ui/button";
+import { actWords, cited } from "@/lib/incomeTax/actWords";
 // The redeploy-window FALLBACK for the vocabularies `domain/income_tax/
 // schedule_s` owns (PERQUISITE_KINDS, EXEMPTION_KINDS), pinned from the Python
 // side. Whether an exemption survives §115BAC(2) is NOT held here: the server
@@ -21,21 +22,21 @@ const PERQUISITE_OPTIONS = [
   { key: "motor_car", label: "Motor car" },
   { key: "concessional_loan", label: "Interest-free or concessional loan" },
   { key: "meals_gifts_other", label: "Meals, gifts, club and similar" },
-  { key: "employer_contribution_above_limit", label: "Employer's contributions above ₹7.5 lakh — §17(2)(vii)/(viia)" },
+  { key: "employer_contribution_above_limit", label: cited("Employer's contributions above ₹7.5 lakh — §17(2)(vii)/(viia)") },
   { key: "other", label: "Other perquisite" },
 ];
 const EXEMPTION_OPTIONS = [
-  { key: "gratuity_10_10", label: "Gratuity — §10(10)" },
-  { key: "leave_encashment_10_10aa", label: "Leave encashment on retirement — §10(10AA)" },
-  { key: "commuted_pension_10_10a", label: "Commuted pension — §10(10A)" },
-  { key: "vrs_10_10c", label: "Voluntary retirement — §10(10C)" },
-  { key: "travel_daily_conveyance_10_14_i", label: "Travel on tour or transfer, daily or conveyance allowance — §10(14)(i), Rule 2BB(1)(a) to (c)" },
-  { key: "helper_research_uniform_10_14_i", label: "Helper, academic or research, or uniform allowance — §10(14)(i), Rule 2BB(1)(d) to (f)" },
-  { key: "disabled_transport_10_14_ii", label: "Transport allowance of an employee with a disability — §10(14)(ii), Rule 2BB(2) serial 11" },
-  { key: "official_duty_allowance_10_14_i", label: "Official-duty allowance — §10(14)(i), kind not stated" },
-  { key: "lta_10_5", label: "Leave travel concession — §10(5)" },
-  { key: "education_hostel_10_14_ii", label: "Children's education and hostel allowance — §10(14)(ii)" },
-  { key: "other_10", label: "Another §10 exemption (stated by the CA)" },
+  { key: "gratuity_10_10", label: cited("Gratuity — §10(10)") },
+  { key: "leave_encashment_10_10aa", label: cited("Leave encashment on retirement — §10(10AA)") },
+  { key: "commuted_pension_10_10a", label: cited("Commuted pension — §10(10A)") },
+  { key: "vrs_10_10c", label: cited("Voluntary retirement — §10(10C)") },
+  { key: "travel_daily_conveyance_10_14_i", label: cited("Travel on tour or transfer, daily or conveyance allowance — §10(14)(i), Rule 2BB(1)(a) to (c)") },
+  { key: "helper_research_uniform_10_14_i", label: cited("Helper, academic or research, or uniform allowance — §10(14)(i), Rule 2BB(1)(d) to (f)") },
+  { key: "disabled_transport_10_14_ii", label: cited("Transport allowance of an employee with a disability — §10(14)(ii), Rule 2BB(2) serial 11") },
+  { key: "official_duty_allowance_10_14_i", label: cited("Official-duty allowance — §10(14)(i), kind not stated") },
+  { key: "lta_10_5", label: cited("Leave travel concession — §10(5)") },
+  { key: "education_hostel_10_14_ii", label: cited("Children's education and hostel allowance — §10(14)(ii)") },
+  { key: "other_10", label: cited("Another §10 exemption (stated by the CA)") },
 ];
 
 interface PerqRow { kind: string; amount: string; description: string }
@@ -162,6 +163,7 @@ export function SalaryWorksheet({
   useNewRegime: boolean;
   onUse: (engineInputs: SalaryResult["engine_inputs"]) => void;
 }) {
+  const say = actWords(fy);
   const [emps, setEmps] = useState<Emp[]>([]);
   const [hra, setHra] = useState<HraState>({ basic: "", received: "", rent: "", metro: false });
   const [result, setResult] = useState<SalaryResult | null>(null);
@@ -237,7 +239,7 @@ export function SalaryWorksheet({
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
-            {([["Salary — §17(1) (₹)", "salary"], ["Profits in lieu — §17(3) (₹)", "profitsInLieu"],
+            {([[say("Salary — §17(1) (₹)"), "salary"], [say("Profits in lieu — §17(3) (₹)"), "profitsInLieu"],
                ["Professional tax (₹)", "professionalTax"]] as [string, keyof Emp][]).map(([label, field]) => (
               <div key={field}>
                 <label className="text-3xs text-ps-label block mb-1">{label}</label>
@@ -248,12 +250,12 @@ export function SalaryWorksheet({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-3xs text-ps-label">Perquisites — §17(2), as valued in Form 16</p>
+            <p className="text-3xs text-ps-label">{say("Perquisites — §17(2), as valued in Form 16")}</p>
             {e.perqs.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
                 <select aria-label={`Kind of perquisite ${i + 1}`} className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={x.kind}
                   onChange={ev => upd(e.key, { perqs: e.perqs.map((y, j) => j === i ? { ...y, kind: ev.target.value } : y) })}>
-                  {PERQUISITE_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  {PERQUISITE_OPTIONS.map(o => <option key={o.key} value={o.key}>{say(o.label)}</option>)}
                 </select>
                 <input aria-label={`Perquisite amount (₹), perquisite ${i + 1}`} className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
                   placeholder="₹" value={x.amount}
@@ -271,7 +273,7 @@ export function SalaryWorksheet({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-3xs text-ps-label">ESOP and RSU exercised — §17(2)(vi)</p>
+            <p className="text-3xs text-ps-label">{say("ESOP and RSU exercised — §17(2)(vi)")}</p>
             {e.esop.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2 items-center">
                 <input aria-label={`ESOP or RSU grant ${i + 1}`} className="w-40 text-xs px-2 py-1.5 border border-ps-border rounded-lg" placeholder="Grant"
@@ -299,12 +301,12 @@ export function SalaryWorksheet({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-3xs text-ps-label">Exemptions under §10 — the EXEMPT amount, as Form 16 states it</p>
+            <p className="text-3xs text-ps-label">{say("Exemptions under §10 — the EXEMPT amount, as Form 16 states it")}</p>
             {e.exempts.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
                 <select aria-label={`Kind of exemption ${i + 1}`} className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={x.kind}
                   onChange={ev => upd(e.key, { exempts: e.exempts.map((y, j) => j === i ? { ...y, kind: ev.target.value } : y) })}>
-                  {EXEMPTION_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                  {EXEMPTION_OPTIONS.map(o => <option key={o.key} value={o.key}>{say(o.label)}</option>)}
                 </select>
                 <input aria-label={`Exempt amount (₹), exemption ${i + 1}`} className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
                   placeholder="₹" value={x.amount}
@@ -324,7 +326,7 @@ export function SalaryWorksheet({
       ))}
 
       <div className="border border-ps-border rounded-lg p-3 space-y-2">
-        <p className="text-2xs font-semibold text-ps-body">House rent allowance — §10(13A), for the year</p>
+        <p className="text-2xs font-semibold text-ps-body">{say("House rent allowance — §10(13A), for the year")}</p>
         <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
           {([["Basic + DA (₹)", "basic"], ["HRA received (₹)", "received"],
              ["Rent paid (₹)", "rent"]] as [string, "basic" | "received" | "rent"][]).map(([label, field]) => (
@@ -365,8 +367,8 @@ export function SalaryWorksheet({
                 <span>{formatPaise(b.gross_salary_paise)}</span>
               </div>
               <p className="text-3xs text-ps-label">
-                §17(1) {formatPaise(b.salary_17_1_paise)} · perquisites {formatPaise(b.perquisites_17_2_paise)}
-                {" "}· ESOP/RSU {formatPaise(b.esop_perquisite_paise)} · §17(3) {formatPaise(b.profits_in_lieu_17_3_paise)}
+                {say("§17(1) ")}{formatPaise(b.salary_17_1_paise)} · perquisites {formatPaise(b.perquisites_17_2_paise)}
+                {" "}· ESOP/RSU {formatPaise(b.esop_perquisite_paise)}{say(" · §17(3) ")}{formatPaise(b.profits_in_lieu_17_3_paise)}
                 {" "}· exemptions allowed {formatPaise(b.exemptions_allowed_paise)}
                 {" "}· professional tax {formatPaise(b.professional_tax_allowed_paise)}
               </p>

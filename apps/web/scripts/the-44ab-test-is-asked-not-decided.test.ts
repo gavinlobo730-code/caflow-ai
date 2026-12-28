@@ -99,8 +99,8 @@ test("the badge is the served answer, and the nature is an input", () => {
   assert.match(SRC, /nature:\s*form\.nature/,
     "the nature must be sent as stated, never derived from the amount");
   // The select the CA answers with.
-  assert.match(SRC, /value="business">Business — §44AB\(a\)/);
-  assert.match(SRC, /value="profession">Profession — §44AB\(b\)/);
+  assert.match(SRC, /value="business">\{say\("Business — §44AB\(a\)"\)\}/);
+  assert.match(SRC, /value="profession">\{say\("Profession — §44AB\(b\)"\)\}/);
 });
 
 test("a refusal is shown rather than replaced by a guess", () => {

@@ -44,6 +44,7 @@ import { ClaimableCreditPanel } from "@/components/tax/ClaimableCreditPanel";
 import { ComputationResult } from "@/components/tax/ComputationResult";
 import { DisallowancesSection } from "@/components/tax/DisallowancesSection";
 import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss, type ComputeResult, type Disallowance, type Snapshot } from "@/components/tax/computationShared";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 export default function TaxComputationPage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
@@ -56,6 +57,7 @@ export default function TaxComputationPage() {
 
   const [fyOptions, setFyOptions] = useState<SupportedFY[]>([]);
   const [fy, setFy] = useState("");
+  const say = actWords(fy);
   // DERIVED, NEVER CHOSEN. IT Act §2(9) with §3: the assessment year is the
   // financial year plus one. This was a second, independent picker, so a CA
   // could save a FY 2025-26 snapshot stamped AY 2027-28 — and the engine's
@@ -526,7 +528,7 @@ export default function TaxComputationPage() {
       return;
     }
     if (presumptiveScheme === "44ae" && !presVehicles.length) {
-      setPresError("Add at least one goods carriage — §44AE charges per vehicle "
+      setPresError(say("Add at least one goods carriage — §44AE charges per vehicle ")
                    + "per month, so there is nothing to compute without one.");
       return;
     }
@@ -601,28 +603,28 @@ export default function TaxComputationPage() {
       ["Long-term capital gains (other)", ltcgOther], ...gainsSplit.fields,
       ...(lossMayMeetAGain ? GAINS_BOXES.map((b): [string, string] => [`Losses ${b.label.replace(" (₹)", "").toLowerCase()}`, againstGains[b.key]]) : []),
       ["Exempt income", exemptIncome],
-      ["Section 80C", s80cTotal],
-      ["Section 80D — self and family", s80dSelf],
-      ["Section 80D — parents", s80dParents],
-      ...section80dAmounts(s80dClaims, s80dSeniors),
-      ["Savings interest (80TTA)", savingsInterest80tta],
+      [say("Section 80C"), s80cTotal],
+      [say("Section 80D — self and family"), s80dSelf],
+      [say("Section 80D — parents"), s80dParents],
+      ...section80dAmounts(s80dClaims, s80dSeniors).map(([name, typed]): [string, string] => [say(name), typed]),
+      [say("Savings interest (§80TTA)"), savingsInterest80tta],
       ["Home loan interest (24b)", homeLoanInterest24b],
       ["Other deductions", otherDeductions],
       // IT-32. In the list like the rest, for the reason stated above.
-      ["Section 80E — education loan interest", s80eInterest],
-      ["Section 80EE/80EEA — additional housing interest", housingExtraInterest],
-      ["Section 80DDB — treatment spend", diseaseSpend],
-      ["Section 80DDB — reimbursed", diseaseReimbursed],
-      ["Section 80GG — rent paid", s80ggRent],
+      [say("Section 80E — education loan interest"), s80eInterest],
+      [say("§80EE/§80EEA — additional housing interest"), housingExtraInterest],
+      [say("Section 80DDB — treatment spend"), diseaseSpend],
+      [say("Section 80DDB — reimbursed"), diseaseReimbursed],
+      [say("Section 80GG — rent paid"), s80ggRent],
       // IT-05. In the list like the rest: toP() casts the parser's answer
       // `as number`, so a field left out of this check reaches the server as
       // null the moment somebody types an amount the way Indians write one.
       ["HRA — basic salary", hraBasic],
       ["HRA received", hraReceived],
       ["Rent paid", hraRent],
-      ["Section 80CCD(1B) — NPS", nps80ccd1b],
-      ["Section 80CCD(2) — employer NPS", employerNps],
-      ["Salary for the 80CCD(2) ceiling", nps80ccd2Salary],
+      [say("Section 80CCD(1B) — NPS"), nps80ccd1b],
+      [say("Section 80CCD(2) — employer NPS"), employerNps],
+      [say("Salary for the §80CCD(2) ceiling"), nps80ccd2Salary],
       ...donations.map((d, i): [string, string] =>
         [`Donation ${i + 1}${d.description ? ` (${d.description})` : ""}`, d.amount]),
     ];
@@ -886,7 +888,7 @@ export default function TaxComputationPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Tax Computation Workspace</h2>
-          <p className="text-xs text-ps-hint mt-0.5">IT Act 1961 — Sections 40A, 43B, 80C–80JJAA</p>
+          <p className="text-xs text-ps-hint mt-0.5">{say("IT Act §40A, §43B and §80C to §80JJAA")}</p>
         </div>
         <select aria-label="Financial year"
           value={fy}
@@ -967,7 +969,7 @@ export default function TaxComputationPage() {
                 {/* Read-only: it follows the financial year above (§2(9)). */}
                 <YearPicker kind="ay" value={ay} onChange={() => {}} disabled size="sm"
                   placeholder={ay ? undefined : "Choose a financial year"} />
-                <p className="text-3xs text-ps-hint mt-1">Follows the financial year — IT Act §2(9)</p>
+                <p className="text-3xs text-ps-hint mt-1">{say("Follows the financial year — IT Act §2(9)")}</p>
               </div>
               <div className="flex-1">
                 {/* s.115BAC's new/old election reaches an individual or HUF.
@@ -981,8 +983,8 @@ export default function TaxComputationPage() {
                     <select aria-label="Company regime" value={companyRegime} onChange={e => setCompanyRegime(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
                       <option value="normal">Normal rates — 25% or 30%</option>
-                      <option value="115BAA">§115BAA — 22%</option>
-                      <option value="115BAB">§115BAB — 15%, new manufacturing</option>
+                      <option value="115BAA">{say("§115BAA — 22%")}</option>
+                      <option value="115BAB">{say("§115BAB — 15%, new manufacturing")}</option>
                     </select>
                   </>
                 ) : isEntity ? (
@@ -1031,7 +1033,7 @@ export default function TaxComputationPage() {
             ) : entityType ? (
               <p className="text-2xs text-ps-label">
                 Assessed as recorded on the client: <strong>{entityType}</strong>.
-                {isEntity && " Taxed at a flat rate from the first rupee — no slabs, no exemption limit and no §87A rebate."}
+                {isEntity && say(" Taxed at a flat rate from the first rupee — no slabs, no exemption limit and no §87A rebate.")}
                 {basisNote && ` ${basisNote}`}
               </p>
             ) : null}
@@ -1044,7 +1046,7 @@ export default function TaxComputationPage() {
             {asksAboutMembers && (
               <div className="space-y-2 border border-ps-border rounded-lg p-3">
                 <p className="text-2xs font-semibold text-ps-body">
-                  Members of the association — §167B
+                  {say("Members of the association — §167B")}
                 </p>
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
@@ -1097,7 +1099,7 @@ export default function TaxComputationPage() {
                 { label: "House Property Income (₹)", value: housePropertyIncome,
                   set: setHousePropertyIncome, hint: "Negative for a loss" },
                 { label: "Short-Term Capital Gains (₹)", value: stcg, set: setStcg },
-                { label: "LTCG — listed equity, §112A (₹)", value: ltcgEquity, set: setLtcgEquity },
+                { label: say("LTCG — listed equity, §112A (₹)"), value: ltcgEquity, set: setLtcgEquity },
                 { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther }, ...gainsSplit.boxes,
                 { label: "Exempt Income (₹)", value: exemptIncome, set: setExemptIncome },
               ] as GainBox[]).filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
@@ -1139,18 +1141,16 @@ export default function TaxComputationPage() {
                                    setPresResult(null); setPresError(null); }}
                   className="min-w-0 max-w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
                   <option value="">None — books of account</option>
-                  <option value="44ad">§44AD — eligible business</option>
-                  <option value="44ada">§44ADA — specified profession</option>
-                  <option value="44ae">§44AE — goods carriages</option>
+                  <option value="44ad">{say("§44AD — eligible business")}</option>
+                  <option value="44ada">{say("§44ADA — specified profession")}</option>
+                  <option value="44ae">{say("§44AE — goods carriages")}</option>
                 </select>
               </div>
 
               {presumptiveScheme && (
                 <>
                   <p className="text-3xs text-ps-hint">
-                    A presumptive figure REPLACES the business income above and
-                    every accepted disallowance — §44AD(2), §44ADA(2) and
-                    §44AE(3) each deem the deductions already allowed.
+                    {say("A presumptive figure REPLACES the business income above and every accepted disallowance — §44AD(2), §44ADA(2) and §44AE(3) each deem the deductions already allowed.")}
                   </p>
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {(presumptiveScheme === "44ad"
@@ -1158,7 +1158,7 @@ export default function TaxComputationPage() {
                           { label: "Turnover (₹)", value: presTurnover, set: setPresTurnover },
                           { label: "Of which received through a bank (₹)", value: presDigital,
                             set: setPresDigital,
-                            hint: "6% on this part, 8% on the rest — §44AD(1) proviso" },
+                            hint: say("6% on this part, 8% on the rest — §44AD(1) proviso") },
                           { label: "Cash receipts (₹)", value: presCash, set: setPresCash,
                             hint: "Within 5% of turnover raises the ceiling to ₹3 crore" },
                         ]
@@ -1195,11 +1195,11 @@ export default function TaxComputationPage() {
                   </div>
 
                   {presumptiveScheme === "44ae" && (
-                    <GoodsCarriagesEditor vehicles={presVehicles} setVehicles={setPresVehicles}
+                    <GoodsCarriagesEditor financialYear={fy} vehicles={presVehicles} setVehicles={setPresVehicles}
                       mostOwned={presMostOwned} setMostOwned={setPresMostOwned} />
                   )}
                   {presumptiveScheme === "44ae" && isFirm && (
-                    <PartnerPaymentsEditor rows={presPartners} setRows={setPresPartners}
+                    <PartnerPaymentsEditor financialYear={fy} rows={presPartners} setRows={setPresPartners}
                       bookProfit={presBookProfit} setBookProfit={setPresBookProfit} />
                   )}
 
@@ -1249,9 +1249,7 @@ export default function TaxComputationPage() {
                   <span>
                     Resident in India
                     <span className="block text-3xs text-ps-hint">
-                      Unused basic exemption may be set against a capital gain only
-                      for a RESIDENT individual or HUF — the provisos to §111A(1),
-                      §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.
+                      {say("Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.")}
                     </span>
                   </span>
                 </label>
@@ -1259,27 +1257,26 @@ export default function TaxComputationPage() {
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
-                      §80CCD(2) — employer NPS contribution (₹)
+                      {say("§80CCD(2) — employer NPS contribution (₹)")}
                     </label>
-                    <input aria-label="§80CCD(2) — employer NPS contribution (₹)" type="text" inputMode="decimal" value={employerNps}
+                    <input aria-label={say("§80CCD(2) — employer NPS contribution (₹)")} type="text" inputMode="decimal" value={employerNps}
                       onChange={e => setEmployerNps(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Allowed under the new regime too — §115BAC(2) leaves this,
-                      §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A.
+                      {say("Allowed under the new regime too — §115BAC(2) leaves this, §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A.")}
                     </p>
                   </div>
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
-                      Salary for the §80CCD(2) ceiling (₹)
+                      {say("Salary for the §80CCD(2) ceiling (₹)")}
                     </label>
-                    <input aria-label="Salary for the §80CCD(2) ceiling (₹)" type="text" inputMode="decimal" value={nps80ccd2Salary}
+                    <input aria-label={say("Salary for the §80CCD(2) ceiling (₹)")} type="text" inputMode="decimal" value={nps80ccd2Salary}
                       onChange={e => setNps80ccd2Salary(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="Needed for the employer NPS deduction" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Basic pay plus DA where the terms count it, not the gross. Left blank, no §80CCD(2) deduction is allowed.
+                      {say("Basic pay plus DA where the terms count it, not the gross. Left blank, no §80CCD(2) deduction is allowed.")}
                     </p>
                   </div>
                 </div>
@@ -1287,7 +1284,7 @@ export default function TaxComputationPage() {
                   <input type="checkbox" checked={isGovtEmployee}
                     onChange={e => setIsGovtEmployee(e.target.checked)} />
                   Employed by the Central or a State Government
-                  <span className="text-3xs text-ps-hint">(a higher §80CCD(2) ceiling)</span>
+                  <span className="text-3xs text-ps-hint">{say("(a higher §80CCD(2) ceiling)")}</span>
                 </label>
                 </>)}
               </div>
@@ -1307,17 +1304,17 @@ export default function TaxComputationPage() {
                 </p>
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   {[
-                    { label: "Section 80C (₹)", value: s80cTotal, set: setS80cTotal,
+                    { label: say("Section 80C (₹)"), value: s80cTotal, set: setS80cTotal,
                       hint: "PPF, ELSS, LIC, principal, tuition — ceiling ₹1,50,000",
                       relief: "s80c" },
-                    { label: "80D — self and family (₹)", value: s80dSelf, set: setS80dSelf,
+                    { label: say("§80D — self and family (₹)"), value: s80dSelf, set: setS80dSelf,
                       relief: "s80d" },
-                    { label: "80D — parents (₹)", value: s80dParents, set: setS80dParents,
+                    { label: say("§80D — parents (₹)"), value: s80dParents, set: setS80dParents,
                       relief: "s80d" },
-                    ...section80dFields(s80dClaims, setS80dClaims, s80dSeniors),
-                    { label: "80TTA — savings interest (₹)", value: savingsInterest80tta,
+                    ...section80dFields(s80dClaims, setS80dClaims, s80dSeniors, say),
+                    { label: say("§80TTA — savings interest (₹)"), value: savingsInterest80tta,
                       set: setSavingsInterest80tta, relief: "s80tta" },
-                    { label: "§24(b) — home loan interest (₹)", value: homeLoanInterest24b,
+                    { label: say("§24(b) — home loan interest (₹)"), value: homeLoanInterest24b,
                       set: setHomeLoanInterest24b },
                     // IT-32 left this box for what the sections below do NOT
                     // reach. It is still uncapped and still unattributed, which
@@ -1339,9 +1336,9 @@ export default function TaxComputationPage() {
                 </div>
                 <div className="flex flex-wrap gap-4">
                   {[
-                    { label: "80D: self/family is a senior citizen", v: s80dSelfSenior, set: setS80dSelfSenior,
+                    { label: say("§80D: self/family is a senior citizen"), v: s80dSelfSenior, set: setS80dSelfSenior,
                       relief: "s80d" },
-                    { label: "80D: parents are senior citizens", v: s80dParentsSenior, set: setS80dParentsSenior,
+                    { label: say("§80D: parents are senior citizens"), v: s80dParentsSenior, set: setS80dParentsSenior,
                       relief: "s80d" },
                     { label: "Assessee is a senior citizen (60+)", v: isSenior, set: setIsSenior,
                       relief: "senior_citizen_slab" },
@@ -1366,16 +1363,16 @@ export default function TaxComputationPage() {
                   <p className="text-2xs font-semibold text-ps-ink">
                     By section
                     <span className="font-normal text-ps-hint">
-                      {" "}— §80E, §80EE/§80EEA, §80DD, §80DDB, §80U, §80GG
+                      {" "}{say("— §80E, §80EE/§80EEA, §80DD, §80DDB, §80U, §80GG")}
                     </span>
                   </p>
 
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div hidden={!offers("s80e")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80E — education loan interest (₹)
+                        {say("§80E — education loan interest (₹)")}
                       </label>
-                      <input aria-label="§80E — education loan interest (₹)" type="text" inputMode="decimal" value={s80eInterest}
+                      <input aria-label={say("§80E — education loan interest (₹)")} type="text" inputMode="decimal" value={s80eInterest}
                         onChange={e => setS80eInterest(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
@@ -1386,9 +1383,9 @@ export default function TaxComputationPage() {
                     </div>
                     <div hidden={!offers("s80e")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80E — which of the eight years
+                        {say("§80E — which of the eight years")}
                       </label>
-                      <input aria-label="§80E — which of the eight years" type="number" min={1} value={s80eYear}
+                      <input aria-label={say("§80E — which of the eight years")} type="number" min={1} value={s80eYear}
                         onChange={e => setS80eYear(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="Blank if unknown" />
@@ -1399,14 +1396,14 @@ export default function TaxComputationPage() {
                     </div>
                     <div hidden={!offers("s80ee")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80EE / §80EEA — additional housing interest (₹)
+                        {say("§80EE/§80EEA — additional housing interest (₹)")}
                       </label>
-                      <input aria-label="§80EE / §80EEA — additional housing interest (₹)" type="text" inputMode="decimal" value={housingExtraInterest}
+                      <input aria-label={say("§80EE/§80EEA — additional housing interest (₹)")} type="text" inputMode="decimal" value={housingExtraInterest}
                         onChange={e => setHousingExtraInterest(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        Over and above the §24(b) interest above.
+                        {say("Over and above the §24(b) interest above.")}
                       </p>
                     </div>
                     <div hidden={!offers("s80ee")}>
@@ -1425,18 +1422,18 @@ export default function TaxComputationPage() {
                     </div>
                     <div hidden={!offers("s80ddb")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80DDB — treatment of a specified disease (₹)
+                        {say("§80DDB — treatment of a specified disease (₹)")}
                       </label>
-                      <input aria-label="§80DDB — treatment of a specified disease (₹)" type="text" inputMode="decimal" value={diseaseSpend}
+                      <input aria-label={say("§80DDB — treatment of a specified disease (₹)")} type="text" inputMode="decimal" value={diseaseSpend}
                         onChange={e => setDiseaseSpend(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
                     </div>
                     <div hidden={!offers("s80ddb")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80DDB — reimbursed by an insurer or employer (₹)
+                        {say("§80DDB — reimbursed by an insurer or employer (₹)")}
                       </label>
-                      <input aria-label="§80DDB — reimbursed by an insurer or employer (₹)" type="text" inputMode="decimal" value={diseaseReimbursed}
+                      <input aria-label={say("§80DDB — reimbursed by an insurer or employer (₹)")} type="text" inputMode="decimal" value={diseaseReimbursed}
                         onChange={e => setDiseaseReimbursed(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
@@ -1446,16 +1443,14 @@ export default function TaxComputationPage() {
                     </div>
                     <div hidden={!offers("s80gg")}>
                       <label className="text-3xs text-ps-label mb-1 block">
-                        §80GG — rent paid, where no HRA is received (₹)
+                        {say("§80GG — rent paid, where no HRA is received (₹)")}
                       </label>
-                      <input aria-label="§80GG — rent paid, where no HRA is received (₹)" type="text" inputMode="decimal" value={s80ggRent}
+                      <input aria-label={say("§80GG — rent paid, where no HRA is received (₹)")} type="text" inputMode="decimal" value={s80ggRent}
                         onChange={e => setS80ggRent(e.target.value)}
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        The least of ₹60,000, rent over 10% of income, and 25% of
-                        income. Withheld where the HRA box above carries a figure
-                        — §10(13A) is that assessee&apos;s relief.
+                        {say("The least of ₹60,000, rent over 10% of income, and 25% of income. Withheld where the HRA box above carries a figure — §10(13A) is that assessee's relief.")}
                       </p>
                     </div>
                   </div>
@@ -1466,15 +1461,15 @@ export default function TaxComputationPage() {
                       invite the number. */}
                   <div className="flex flex-wrap gap-4">
                     {[
-                      { label: "§80DD: a dependant has a certified disability",
+                      { label: say("§80DD: a dependant has a certified disability"),
                         v: hasDisabledDependant, set: setHasDisabledDependant, relief: "s80dd" },
-                      { label: "§80DD: that disability is severe (80%+)",
+                      { label: say("§80DD: that disability is severe (80%+)"),
                         v: dependantDisabilitySevere, set: setDependantDisabilitySevere, relief: "s80dd" },
-                      { label: "§80U: the assessee has a certified disability",
+                      { label: say("§80U: the assessee has a certified disability"),
                         v: assesseeIsDisabled, set: setAssesseeIsDisabled, relief: "s80u" },
-                      { label: "§80U: that disability is severe (80%+)",
+                      { label: say("§80U: that disability is severe (80%+)"),
                         v: assesseeDisabilitySevere, set: setAssesseeDisabilitySevere, relief: "s80u" },
-                      { label: "§80DDB: the patient is a senior citizen",
+                      { label: say("§80DDB: the patient is a senior citizen"),
                         v: patientIsSenior, set: setPatientIsSenior, relief: "s80ddb" },
                     ].filter(f => offers(f.relief)).map(({ label, v, set }) => (
                       <label key={label} className="flex items-center gap-1.5 text-2xs text-ps-body">
@@ -1484,9 +1479,7 @@ export default function TaxComputationPage() {
                     ))}
                   </div>
                   <p className="text-3xs text-ps-hint">
-                    §80DD and §80U are FLAT: the amount does not depend on what
-                    was spent, so there is nothing to type. §80DDB&apos;s ceiling
-                    follows the PATIENT&apos;s age, not the assessee&apos;s.
+                    {say("§80DD and §80U are FLAT: the amount does not depend on what was spent, so there is nothing to type. The ceiling of §80DDB follows the PATIENT's age, not the assessee's.")}
                   </p>
                 </div>
 
@@ -1497,14 +1490,14 @@ export default function TaxComputationPage() {
                 <div className={offers("s80ccd_1b") ? "grid grid-cols-2 gap-3" : "hidden"}>
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
-                      §80CCD(1B) — own NPS (₹)
+                      {say("§80CCD(1B) — own NPS (₹)")}
                     </label>
-                    <input aria-label="§80CCD(1B) — own NPS (₹)" type="text" inputMode="decimal" value={nps80ccd1b}
+                    <input aria-label={say("§80CCD(1B) — own NPS (₹)")} type="text" inputMode="decimal" value={nps80ccd1b}
                       onChange={e => setNps80ccd1b(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Ceiling ₹50,000, in addition to §80C.
+                      {say("Ceiling ₹50,000, in addition to §80C.")}
                     </p>
                   </div>
                 </div>
@@ -1517,7 +1510,7 @@ export default function TaxComputationPage() {
                     rent had it omitted entirely. */}
                 <div className={offers("hra_10_13a") ? "space-y-2" : "hidden"}>
                   <p className="text-2xs font-semibold text-ps-body">
-                    House rent allowance — §10(13A)
+                    {say("House rent allowance — §10(13A)")}
                   </p>
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {[
@@ -1550,7 +1543,7 @@ export default function TaxComputationPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-2xs font-semibold text-ps-body">
-                      Donations — §80G
+                      {say("Donations — §80G")}
                     </p>
                     <button type="button"
                       onClick={() => setDonations(d => [...d, {
@@ -1563,9 +1556,7 @@ export default function TaxComputationPage() {
                   </div>
                   {donations.length === 0 && (
                     <p className="text-3xs text-ps-hint">
-                      None recorded. §80G(4) caps the residual category at 10% of
-                      adjusted gross total income, so the ceiling depends on the
-                      rest of the computation and is applied last.
+                      {say("None recorded. §80G(4) caps the residual category at 10% of adjusted gross total income, so the ceiling depends on the rest of the computation and is applied last.")}
                     </p>
                   )}
                   {donations.map((d, i) => (
@@ -1602,10 +1593,9 @@ export default function TaxComputationPage() {
                         <input type="checkbox" checked={d.subjectToLimit}
                           onChange={e => setDonations(rows => rows.map((r, j) =>
                             j === i ? { ...r, subjectToLimit: e.target.checked } : r))} />
-                        Subject to the §80G(4) qualifying limit
+                        {say("Subject to the §80G(4) qualifying limit")}
                         <span className="text-ps-hint">
-                          — clear it only for a donee §80G(4) does not name, such as the
-                          PM National Relief Fund
+                          {say("— clear it only for a donee §80G(4) does not name, such as the PM National Relief Fund")}
                         </span>
                       </label>
                     </div>
@@ -1635,16 +1625,16 @@ export default function TaxComputationPage() {
                 )}
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">
-                    {isCompany ? "Book profit — §115JB (₹)" : "Adjusted total income — §115JC (₹)"}
+                    {isCompany ? say("Book profit — §115JB (₹)") : say("Adjusted total income — §115JC (₹)")}
                   </label>
-                  <input aria-label={isCompany ? "Book profit — §115JB (₹)" : "Adjusted total income — §115JC (₹)"} type="text" inputMode="decimal" value={bookProfit}
+                  <input aria-label={isCompany ? say("Book profit — §115JB (₹)") : say("Adjusted total income — §115JC (₹)")} type="text" inputMode="decimal" value={bookProfit}
                     onChange={e => setBookProfit(e.target.value)}
                     className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
-                    placeholder={isCompany ? "Companies Act profit as adjusted" : "Total income with §10AA/§35AD/VI-A Part C added back"} />
+                    placeholder={isCompany ? "Companies Act profit as adjusted" : say("Total income with the §10AA, §35AD and Chapter VI-A Part C deductions")} />
                   <p className="text-3xs text-ps-hint mt-0.5">
                     {isCompany
-                      ? "Not taxable income — the gap between them is why §115JB exists."
-                      : "Total income with the §10AA, §35AD and Chapter VI-A Part C deductions added back."}
+                      ? say("Not taxable income — the gap between them is why §115JB exists.")
+                      : say("Total income with the §10AA, §35AD and Chapter VI-A Part C deductions added back.")}
                   </p>
                 </div>
                 {isCompany && <MatCreditRows rows={matCredits} onChange={setMatCredits} />}
@@ -1654,9 +1644,7 @@ export default function TaxComputationPage() {
                       onChange={e => setClaimedSpecifiedDeduction(e.target.checked)}
                       className="mt-0.5" />
                     <span>
-                      A §10AA, §35AD or Chapter VI-A Part C deduction was claimed.
-                      §115JC applies only where one was — an assessee who claimed
-                      none is outside Chapter XII-BA entirely, not below a threshold.
+                      {say("A §10AA, §35AD or Chapter VI-A Part C deduction was claimed. §115JC applies only where one was — an assessee who claimed none is outside Chapter XII-BA entirely, not below a threshold.")}
                     </span>
                   </label>
                 )}

@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/states";
 import { toast } from "@/components/ui/use-toast";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { statusWords } from "@/lib/text/statusWords";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
 
@@ -26,6 +27,7 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
   onBusy: (busy: boolean) => void;
   reload: () => Promise<void>;
 }) {
+  const say = actWords(fy);
   // A DISALLOWANCE IS RECORDED `pending` AND ONLY AN `accepted` ONE REACHES
   // THE COMPUTATION — the filter in the screen's own compute says so, and its
   // comment records that this total "used to be computed after the compute
@@ -117,7 +119,7 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
       {open && (
         <div className="px-5 pb-5 border-t border-ps-border pt-4 space-y-3">
           <p className="text-2xs text-ps-label">
-            IT Act §40A(3): Cash payments &gt;₹10,000 | §43B: Unpaid statutory liabilities
+            {say("IT Act §40A(3): Cash payments >₹10,000 | §43B: Unpaid statutory liabilities")}
           </p>
 
           {rows.length === 0 ? (

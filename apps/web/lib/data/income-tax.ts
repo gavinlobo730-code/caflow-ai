@@ -803,7 +803,7 @@ export async function computeSection234ABInterest(req: Section234ABRequest): Pro
   const b = objectWithLists<SectionInterestResult>(data?.section_234b, "reasons");
   const due = objectWithLists<ITRDueDateBasis>(data?.itr_due_date, "statutory_gaps");
   if (!data || !a || !b || !due) {
-    throw new Error("The §234A / §234B answer came back in a shape this screen cannot read, so no figure is shown.");
+    throw new Error("The answer for interest on late filing and short payment came back in a shape this screen cannot read, so no figure is shown.");
   }
   return { ...data, section_234a: a, section_234b: b, itr_due_date: due };
 }

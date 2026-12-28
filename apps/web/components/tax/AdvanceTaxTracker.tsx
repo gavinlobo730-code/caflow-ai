@@ -45,6 +45,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
@@ -84,6 +85,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   // long column. The client, the year and the summary above them are shared by all three.
   const [part, setPart] = useState<AdvanceTaxPart>("instalments");
   const [fy, setFy] = useState(FY_OPTIONS[0]);
+  const say = actWords(fy);
   const [estimatedTaxRs, setEstimatedTaxRs] = useState("");
   // IT-21. Income put forward for §234C(1)'s proviso, held as typed. Never
   // persisted with the instalments: it is a working for the interest figure and
@@ -524,8 +526,8 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         subtitle={
           <span title={result?.basis ?? undefined}>
             {presumptive
-              ? "IT Act Section 211(1)(b) — one instalment, the whole amount by 15 March"
-              : "IT Act Section 211(1)(a) — 4 installments per FY"}
+              ? say("IT Act Section 211(1)(b) — one instalment, the whole amount by 15 March")
+              : say("IT Act Section 211(1)(a) — 4 installments per FY")}
           </span>
         }
       />
@@ -559,10 +561,10 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
             placeholder="Enter tax amount" />
         </div>
         <label className="flex items-center gap-1.5 text-xs text-ps-label pb-2"
-               title="IT Act §211(1)(b) — the whole advance tax by 15 March, and §234C(1)(b) charges only on that.">
+               title={say("IT Act §211(1)(b) — the whole advance tax by 15 March, and §234C(1)(b) charges only on that.")}>
           <input type="checkbox" checked={presumptive}
                  onChange={e => setPresumptive(e.target.checked)} />
-          Presumptive (§44AD / §44ADA)
+          {say("Presumptive (§44AD or §44ADA)")}
         </label>
         <Button onClick={handleSave} disabled={saving || !clientId}>
           <Save size={14} className="mr-1" /> {saving ? "Saving…" : "Save"}
@@ -597,12 +599,12 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         {[
           { label: "Estimated Tax", value: formatPaise(estimatedTaxPaise) },
           { label: "Total Paid", value: formatPaise(totalPaid) },
-          { label: "Interest u/s 234C", value: formatPaise(totalInterest), red: totalInterest > 0 },
+          { label: say("Interest under §234C"), value: formatPaise(totalInterest), red: totalInterest > 0 },
           // §234A + §234B, beside §234C rather than instead of it: three
           // different charges on three different facts, and a CA reconciles
           // the total against the portal's own computation sheet.
           {
-            label: "Interest u/s 234A + 234B",
+            label: say("Interest under §234A and §234B"),
             value: lateResult ? formatPaise(lateResult.total_interest_paise) : "—",
             red: (lateResult?.total_interest_paise ?? 0) > 0,
           },
@@ -650,7 +652,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                   <th className="px-3 py-3 text-right">Paid Amount (₹)</th>
                   <th className="px-3 py-3 text-left">Paid Date</th>
                   <th className="px-3 py-3 text-left">Challan No.</th>
-                  <th className="px-3 py-3 text-right">Interest 234C</th>
+                  <th className="px-3 py-3 text-right">{say("Interest §234C")}</th>
                   <th className="px-5 py-3 text-left">Status</th>
                 </tr>
               </thead>
@@ -686,7 +688,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                         {formatPaise(requiredPaise)}
                         {(inst?.unforeseen_excluded_paise ?? 0) > 0 && (
                           <span className="block text-3xs font-normal text-ps-hint"
-                                title="Income that arose after this date and met the §234C(1) proviso's condition is left out of what this instalment is measured against.">
+                                title={say("Income that arose after this date and met the §234C(1) proviso's condition is left out of what this instalment is measured against.")}>
                             excl. {formatPaise(inst?.unforeseen_excluded_paise ?? 0)} arising later
                           </span>
                         )}
@@ -743,7 +745,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       <Card>
         <CardContent className="pt-4 space-y-3">
           <h2 className="text-sm font-semibold text-ps-ink">
-            Income that arose after an instalment date — §234C(1) proviso
+            {say("Income that arose after an instalment date — §234C(1) proviso")}
           </h2>
           <UnforeseenIncomePanel
             clientId={clientId}
@@ -763,7 +765,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         <CardContent className="pt-4 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-semibold text-ps-ink">
-              Late filing and short payment — §234A, §234B
+              {say("Late filing and short payment — §234A, §234B")}
             </h2>
             <span className="text-2xs text-ps-hint">
               Computed from the estimated tax and the instalments above.
@@ -782,8 +784,8 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               </p>
             </div>
             <div>
-              <label className="text-xs text-ps-label">Relief u/s 89 / 90 / 91 (₹)</label>
-              <input aria-label="Relief u/s 89 / 90 / 91 (₹)" type="text" inputMode="decimal" value={reliefRs}
+              <label className="text-xs text-ps-label">{say("Relief under §89, §90 or §91 (₹)")}</label>
+              <input aria-label={say("Relief under §89, §90 or §91 (₹)")} type="text" inputMode="decimal" value={reliefRs}
                 onChange={e => setReliefRs(e.target.value)}
                 className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-40"
                 placeholder="0.00" />
@@ -795,19 +797,18 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 onStateChange={lateDates.watch("furnished", "Return furnished on")}
                 className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" />
               <p className="text-3xs text-ps-hint mt-1 max-w-[16rem]">
-                Leave blank if it has not been filed — the §234A period then runs to today
-                and keeps running.
+                {say("Leave blank if it has not been filed — the §234A period then runs to today and keeps running.")}
               </p>
             </div>
             <label className="flex items-center gap-1.5 text-xs text-ps-label pb-2"
-                   title="IT Act §139(1), Explanation 2(a)(ii) — accounts required to be audited.">
+                   title={say("IT Act §139(1), Explanation 2(a)(ii) — accounts required to be audited.")}>
               <input type="checkbox" checked={hasAudit} onChange={e => setHasAudit(e.target.checked)} />
               Tax audit applies
             </label>
             <label className="flex items-center gap-1.5 text-xs text-ps-label pb-2"
-                   title="IT Act §139(1), Explanation 2(aa) — a report under §92E is required.">
+                   title={say("IT Act §139(1), Explanation 2(aa) — a report under §92E is required.")}>
               <input type="checkbox" checked={hasTP} onChange={e => setHasTP(e.target.checked)} />
-              §92E report required
+              {say("§92E report required")}
             </label>
           </div>
 
@@ -826,7 +827,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               </div>
               <div className="rounded-lg bg-ps-bg border border-ps-border px-3 py-2 space-y-1">
                 <p className="text-2xs text-ps-label">
-                  §139(1) due date <span className="font-medium tabular-nums">{formatDate(lateResult.itr_due_date.due_date)}</span>
+                  {say("§139(1) due date ")}<span className="font-medium tabular-nums">{formatDate(lateResult.itr_due_date.due_date)}</span>
                   {" — "}{lateResult.itr_due_date.basis}
                 </p>
                 {/* `decided: false` means the statute does not settle the date on
@@ -836,15 +837,14 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 {!lateResult.itr_due_date.decided && (
                   <p className="text-2xs text-state-attention flex items-start gap-1">
                     <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" />
-                    The due date is not settled on what is recorded for this client, so the
-                    earlier of the two was used and the §234A interest above is a floor.
+                    {say("The due date is not settled on what is recorded for this client, so the earlier of the two was used and the §234A interest above is a floor.")}
                     {(lateResult.itr_due_date.statutory_gaps ?? []).length > 0
                       && ` ${lateResult.itr_due_date.statutory_gaps.join(" ")}`}
                   </p>
                 )}
                 {!lateResult.return_furnished_on && (
                   <p className="text-2xs text-ps-label">
-                    Not yet furnished — §234A is charged to {formatDate(lateResult.assessment_date)} and
+                    {say("Not yet furnished — §234A is charged to ")}{formatDate(lateResult.assessment_date)} and
                     grows by a further month, or part of one, until it is.
                   </p>
                 )}
@@ -861,7 +861,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         <CardContent className="pt-4 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-sm font-semibold text-ps-ink">
-              Self-assessment tax — §140A, Challan 280
+              {say("Self-assessment tax — §140A, Challan 280")}
             </h2>
             <span className="text-2xs text-ps-hint">
               Payable before the return is furnished; the return is accompanied by proof.
@@ -873,7 +873,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                       value={saPosition ? String((saPosition.challans ?? []).length) : "—"} />
             <SaFigure label="Total paid"
                       value={saPosition ? formatPaise(saPosition.total_paid_paise) : "—"} />
-            <SaFigure label="§140A tax due"
+            <SaFigure label={say("§140A tax due")}
                       value={section140aTaxDuePaise === null ? "—" : formatPaise(section140aTaxDuePaise)} />
             <SaFigure label="To pay with the return, to the nearest ₹10"
                       value={saPosition?.amount_payable_paise == null ? "—" : formatPaise(saPosition.amount_payable_paise)} />
@@ -889,8 +889,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
           {saPosition?.appropriation && (
             <div className="rounded-lg bg-ps-bg border border-ps-border px-3 py-2">
               <p className="text-2xs text-ps-body mb-1">
-                §140A(1) appropriates a short payment in its own order — fee, then
-                interest, then tax. It is not split proportionally.
+                {say("§140A(1) appropriates a short payment in its own order — fee, then interest, then tax. It is not split proportionally.")}
               </p>
               <div className="grid grid-cols-3 gap-2 text-2xs text-ps-body max-sm:grid-cols-1">
                 <span>Towards fee <span className="font-medium tabular-nums">
@@ -937,7 +936,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
             {([
               ["tax_rs", "Tax (₹)"], ["surcharge_rs", "Surcharge (₹)"],
               ["cess_rs", "Cess (₹)"], ["interest_rs", "Interest (₹)"],
-              ["fee_rs", "Fee §234F (₹)"], ["total_rs", "Total paid (₹)"],
+              ["fee_rs", say("Fee §234F (₹)")], ["total_rs", "Total paid (₹)"],
             ] as const).map(([key, label]) => (
               <label key={key} className="text-xs text-ps-label">{label}
                 <input type="text" inputMode="decimal" value={saForm[key]}
@@ -1025,9 +1024,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       )}
 
       <p className="text-xs text-ps-hint text-center">
-        Interest computed under IT Act Section 234C: a fixed 3-month period on the
-        shortfall for instalments 1–3, 1 month for instalment 4 — not based on how
-        late the payment actually was. CA Review Required before filing.
+        {say("Interest computed under IT Act Section 234C: a fixed 3-month period on the shortfall for instalments 1–3, 1 month for instalment 4 — not based on how late the payment actually was. CA Review Required before filing.")}
       </p>
     </div>
   );

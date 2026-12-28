@@ -25,6 +25,7 @@ import { Callout, GapList } from "@/components/ui/callout";
 import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { formatPaiseBare, NO_FIGURE } from "@/lib/money/format";
 import { ReturnHeads, type ReturnHeadsAnswer } from "@/components/tax/ReturnHeads";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 export interface BooksBox {
   label: string;
@@ -314,6 +315,7 @@ function SectionHead({ children }: { children: ReactNode }) {
 export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, onHeadsSaved }: {
   sheet: BooksSchedules; filingId?: string; mayChangeHeads?: boolean; onHeadsSaved?: () => void | Promise<void>;
 }) {
+  const say = actWords(sheet.financial_year);
   const bs = sheet.balance_sheet;
   const pl = sheet.profit_loss;
   const dep = sheet.depreciation;
@@ -356,7 +358,7 @@ export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, o
           <p className="text-3xs text-ps-label">
             Every line of the year-end statements is accounted for below, once. What is assembled adds to the statements&apos; totals, the
             balance sheet balances, the profit and loss account reaches the statements&apos; profit before tax
-            {dep ? ", and the depreciation adds to the section 32 allowance" : ""} — to the paisa.
+            {dep ? say(", and the depreciation adds to the section 32 allowance") : ""} — to the paisa.
           </p>
         )}
         <GapList gaps={sheet.gaps} tone="attention" bulleted title="What this layout cannot settle" />
@@ -390,7 +392,7 @@ export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, o
           <SectionHead>{dep.title}</SectionHead>
           {dep.rows.length === 0 && (
             <p className="px-4 py-3 text-3xs text-ps-label">
-              Nothing is placed on a row of the return yet. Record the row of each block on the Depreciation under §32 screen.
+              {say("Nothing is placed on a row of the return yet. Record the row of each block on the Depreciation under §32 screen.")}
             </p>
           )}
           {dep.rows.map(r => (

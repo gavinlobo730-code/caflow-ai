@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 from uuid import UUID
 from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
@@ -22,9 +22,10 @@ from domain.income_tax.itr_engine import (
     ITRComputeRequest, Deductions80C, Deductions80D, Donation80G, HRADetails, itr_engine,
 )
 from domain.income_tax.capital_gains_engine import (
-    compute_capital_gains, compute_register_entry, section_48_gain_paise, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
+    compute_capital_gains, compute_register_entry, fy_for_date, section_48_gain_paise, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
     ASSESSEE_TYPES, ASSESSEE_UNSPECIFIED,
 )
+from domain.income_tax.statutory_rates import current_fy
 from domain.income_tax.assessee import (
     ALL_ASSESSEE_KINDS, BASIS_NOTE, DEFAULT_ITR_FORM, SLAB_KINDS, AssesseeKind,
     assessee_kind_for_entity_type, implies_business_income,
@@ -33,7 +34,7 @@ from domain.income_tax.assessee import (
 from domain.income_tax.relief_reach import unavailable_for
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
-from domain.income_tax import rounding
+from domain.income_tax import act_2025_places, rounding
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
 from services import income_tax_block_names, personal_data_access
@@ -57,6 +58,12 @@ from models.iso_date import a_real_date
 from core import db_provider
 
 router = APIRouter(prefix="/api/income-tax", tags=["income-tax"])
+
+
+def _about_year(data: Any, financial_year: Optional[str]) -> dict:
+    """The answer of a route about one financial year (the running one where the caller named none, as the engines read it): from tax year 2026-27 its
+    sentences cite the Income-tax Act 2025 (POST-B-119)."""
+    return api_response(True, act_2025_places.say(data, financial_year or current_fy()))
 
 
 # ── Request models (Pydantic) ─────────────────────────────────────────────────
@@ -426,7 +433,6 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
 
     # A loss named by its record id is offered at what the record says THIS year may use (POST-A-073); one without an id is as typed.
     from services import bf_loss_service
-    from domain.income_tax.statutory_rates import current_fy
     if req.client_id:
         assert_client_access(current_user, req.client_id)
     try:
@@ -524,7 +530,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
 
     result = itr_engine.compute(engine_req)
 
-    return api_response(True, {
+    return _about_year({
         "regime": result.regime,
         "fy": result.fy,
         "rates_verified": result.rates_verified,
@@ -683,7 +689,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         "inputs": req.model_dump(mode="json"),
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         "ca_review_required": True,
-    })
+    }, req.fy)
 
 
 @router.get("/financial-years")
@@ -704,7 +710,6 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
         rates with nothing on screen to say so. A screen must not offer a year
         the engine cannot compute; only the server knows which those are.
     """
-    from domain.income_tax.statutory_rates import current_fy
     from domain.income_tax import computable_years as cy
     from domain.compliance import dates_in_force
     # A year is offered only when EVERY registry the computation reads holds it (POST-A-721): one held by the slab registry and
@@ -860,7 +865,7 @@ def tax_audit_applicability(
         data["report_due_date"] = None
         data["return_due_date"] = None
         data["due_dates_extension_note"] = None
-    return api_response(True, data)
+    return _about_year(data, result.financial_year)
 
 
 @router.get("/regime-election")
@@ -938,7 +943,7 @@ def regime_election(
         record = regime_election_service.on_screen(rows)
     else:
         result = re_mod.evaluate_election(prior_elections=prior_elections or None, **facts)
-    return api_response(True, {
+    return _about_year({
         **record,
         "financial_year": financial_year,
         "regime": result.regime,
@@ -949,7 +954,7 @@ def regime_election(
         "election_is_available": result.election_is_available,
         "history_unknown": result.history_unknown,
         "reasons": list(result.reasons),
-    })
+    }, financial_year)
 
 
 class RegimeElectionIn(BaseModel):
@@ -1161,7 +1166,7 @@ def compute_capital_gains_endpoint(
         fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
         is_zero_coupon_bond=req.is_zero_coupon_bond,
     )
-    return api_response(True, _cg_response(result))
+    return _about_year(_cg_response(result), fy_for_date(req.sale_date))
 
 
 @router.get("/capital-gains")
@@ -1292,7 +1297,7 @@ def create_capital_gains(
         return api_response(True, {"id": "mock-id", **payload})
     row = db.table("capital_gains").insert(payload).execute()
     record = (row.data or [{}])[0]
-    return api_response(True, {**record, **_cg_response(result)})
+    return api_response(True, {**record, **act_2025_places.say(_cg_response(result), fy_for_date(req.sale_date))})
 
 
 def _assert_capital_gains_scope(current_user: dict, record_id: str, db) -> None:
@@ -1475,7 +1480,7 @@ def get_capital_gain_exemption(
     result = cgx.exemption_for_entry(entry, claim_rows,
                                      client_id=entry["client_id"],
                                      firm_id=current_user["firm_id"])
-    return api_response(True, _exemption_response(result, claim_rows))
+    return _about_year(_exemption_response(result, claim_rows), fy_for_date(date.fromisoformat(str(entry["sale_date"])[:10])))
 
 
 @router.post("/capital-gains/{record_id}/reinvestments")
@@ -1727,11 +1732,11 @@ def compute_advance_tax_interest(
     as the statute requires, came back with ₹4,050 of interest.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    return api_response(True, _at_response(
+    return _about_year(_at_response(
         req.estimated_tax_paise, req.installments, req.fy,
         is_presumptive_44ad_44ada=req.is_presumptive_44ad_44ada,
         unforeseen_income=req.unforeseen_income,
-        tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise, entity_type=req.entity_type))
+        tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise, entity_type=req.entity_type), req.fy)
 
 
 @router.get("/advance-tax/unforeseen-income")
@@ -1780,8 +1785,8 @@ def advance_tax_unforeseen_income(
     kinds = [{"key": k, "label": UNFORESEEN_KIND_LABELS[k]} for k in UNFORESEEN_KINDS]
     db = _db()
     if not db:
-        return api_response(True, {"fy": fy, "kinds": kinds, "candidates": [],
-                                   "caveats": caveats})
+        return _about_year({"fy": fy, "kinds": kinds, "candidates": [],
+                                   "caveats": caveats}, fy)
 
     start, end = fy_bounds(fy)
     rows = (db.table("capital_gains").select("*")
@@ -1825,8 +1830,8 @@ def advance_tax_unforeseen_income(
         caveats.append(
             "At least one gain is taxed at the assessee's own slab rate, which "
             "the register cannot know; it is shown at a flat stand-in.")
-    return api_response(True, {"fy": fy, "kinds": kinds, "candidates": out,
-                               "caveats": caveats})
+    return _about_year({"fy": fy, "kinds": kinds, "candidates": out,
+                               "caveats": caveats}, fy)
 
 
 # ── §234A and §234B — the two the CA could not reach (IT-13) ─────────────────
@@ -1955,7 +1960,7 @@ def compute_234ab_interest(
     b_payload = _section_interest_payload(s234b)
     if s234b.applies and _may_be_free_of_advance_tax(req.entity_type):
         b_payload["reasons"].append(SENIOR_WITHOUT_BUSINESS_INCOME)
-    return api_response(True, {
+    return _about_year({
         "fy": req.fy,
         "section_234a": _section_interest_payload(s234a),
         "section_234b": b_payload,
@@ -1980,7 +1985,7 @@ def compute_234ab_interest(
         "interest_note": interest_note,
         "assessment_date": assessment_date.isoformat(),
         "return_furnished_on": furnished.isoformat() if furnished else None,
-    })
+    }, req.fy)
 
 
 # ── §44AD, §44ADA and §44AE — reachable from nothing (IT-16) ─────────────────
@@ -2083,7 +2088,7 @@ def compute_presumptive_44ad(
 ):
     """§44AD — presumptive income of an eligible business. Persists nothing.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    return api_response(True, _presumptive_payload(compute_44ad(
+    return _about_year(_presumptive_payload(compute_44ad(
         assessee_kind=req.assessee_kind,
         is_resident=req.is_resident,
         turnover_paise=req.turnover_paise,
@@ -2091,7 +2096,7 @@ def compute_presumptive_44ad(
         cash_receipts_paise=req.cash_receipts_paise,
         declared_income_paise=req.declared_income_paise,
         fy=req.fy,
-    ), req.fy))
+    ), req.fy), req.fy)
 
 
 @router.post("/presumptive/44ada")
@@ -2101,14 +2106,14 @@ def compute_presumptive_44ada(
 ):
     """§44ADA — presumptive income of a specified profession. Persists nothing.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    return api_response(True, _presumptive_payload(compute_44ada(
+    return _about_year(_presumptive_payload(compute_44ada(
         assessee_kind=req.assessee_kind,
         is_resident=req.is_resident,
         gross_receipts_paise=req.gross_receipts_paise,
         cash_receipts_paise=req.cash_receipts_paise,
         declared_income_paise=req.declared_income_paise,
         fy=req.fy,
-    ), req.fy))
+    ), req.fy), req.fy)
 
 
 @router.post("/presumptive/44ae")
@@ -2118,7 +2123,7 @@ def compute_presumptive_44ae(
 ):
     """§44AE — presumptive income from goods carriages. Persists nothing.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    return api_response(True, _presumptive_payload(compute_44ae(
+    return _about_year(_presumptive_payload(compute_44ae(
         vehicles=[GoodsCarriage(gross_vehicle_weight_kg=v.gross_vehicle_weight_kg,
                                 months_owned=v.months_owned)
                   for v in req.vehicles],
@@ -2127,7 +2132,7 @@ def compute_presumptive_44ae(
         partners=[PartnerPayment(**p.model_dump()) for p in req.partners],
         book_profit_paise=req.book_profit_paise,
         fy=req.fy,
-    ), req.fy))
+    ), req.fy), req.fy)
 
 
 # ── "This figure goes in this field" (IT-17) ─────────────────────────────────
@@ -2468,10 +2473,10 @@ def list_self_assessment_challans(
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
     assert_client_access(current_user, client_id)
-    return api_response(True, self_assessment_service.position(
+    return _about_year(self_assessment_service.position(
         _db(), firm_id=current_user["firm_id"], client_id=client_id,
         financial_year=fy, tax_due_paise=tax_due_paise,
-        interest_due_paise=interest_due_paise, fee_due_paise=fee_due_paise))
+        interest_due_paise=interest_due_paise, fee_due_paise=fee_due_paise), fy)
 
 
 @router.post("/self-assessment")
@@ -2775,9 +2780,9 @@ def section_80jjaa_working(
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="payroll", what="the section 80JJAA working",
                                 route="/api/income-tax/section-80jjaa", client_id=client_id)
-    return api_response(True, svc.working(
+    return _about_year(svc.working(
         db, firm_id=current_user.get("firm_id") or "", client_id=client_id, financial_year=financial_year,
-        business=business, answers=answers, stated_costs=stated))
+        business=business, answers=answers, stated_costs=stated), financial_year)
 
 
 @router.get("/msme-43bh")
@@ -2836,19 +2841,19 @@ def msme_section_43bh(
     assert_client_access(current_user, client_id)
     db = _db()
     if not db:
-        return api_response(True, {
+        return _about_year({
             "financial_year": fy, "applicable": True, "disallowed_paise": 0,
             "allowed_on_payment_paise": 0, "bills": [], "gaps": [],
             "caveats": [], "source": "mock", "ca_review_required": True,
             # The §16 shape is present in mock mode too, so a screen reading it
             # does not have to branch on which backend answered.
             "msmed_interest": _msmed.compute(
-                [], financial_year=fy, bank_rate_bps=bank_rate_bps).to_dict()})
+                [], financial_year=fy, bank_rate_bps=bank_rate_bps).to_dict()}, fy)
     from services.msme_43bh_service import MSME43BHError, for_financial_year
     try:
-        return api_response(True, for_financial_year(
+        return _about_year(for_financial_year(
             db, current_user["firm_id"], client_id, fy,
-            bank_rate_bps=bank_rate_bps))
+            bank_rate_bps=bank_rate_bps), fy)
     except MSME43BHError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -2895,7 +2900,7 @@ def msme_section_43bh_export(
         raise HTTPException(status_code=503, detail="Exports are built from the live books and are unavailable without the database.")
     from services.msme_43bh_service import MSME43BHError, for_financial_year
     try:
-        working = for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps)
+        working = act_2025_places.say(for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps), fy)
         out = exports.export_built(B.msme_43bh_document(working), format, db=db, firm_id=current_user["firm_id"], client_id=client_id)
     except (MSME43BHError, ExportRefused) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
@@ -2925,7 +2930,7 @@ def section_32_depreciation(
     assert_client_access(current_user, client_id)
     db = _db()
     if not db:
-        return api_response(True, {"financial_year": fy, "blocks": [],
+        return _about_year({"financial_year": fy, "blocks": [],
                                    "depreciation_paise": 0,
                                    "additional_depreciation_paise": 0,
                                    "additional_brought_forward_paise": 0,
@@ -2942,10 +2947,10 @@ def section_32_depreciation(
                                        "reaches_the_assessee": False,
                                        "gaps": [], "caveats": [],
                                        "verified": False},
-                                   "statutory_gaps": [], "is_complete": True})
+                                   "statutory_gaps": [], "is_complete": True}, fy)
     from services.section_32_service import section_32_service
-    return api_response(True, section_32_service.assemble(
-        db, current_user["firm_id"], client_id, fy))
+    return _about_year(section_32_service.assemble(
+        db, current_user["firm_id"], client_id, fy), fy)
 
 
 @router.put("/section-32/blocks")
@@ -3151,7 +3156,7 @@ def book_to_tax_bridge(
             if section_32 and section_32["is_complete"] else None),
         brought_forward_loss_set_off_paise=req.brought_forward_loss_set_off_paise,
     )
-    return api_response(True, {
+    return _about_year({
         "book_profit_paise": bridge.book_profit_paise,
         "lines": [
             {"label": l.label, "amount_paise": l.amount_paise,
@@ -3175,7 +3180,7 @@ def book_to_tax_bridge(
         # The §32 answer beside the bridge, so a CA who sees "incomplete" can
         # see WHY without a second request.
         "section_32": section_32,
-    })
+    }, req.fy)
 
 
 # ── Form 3CD (IT-11) — the statement of particulars annexed to a tax audit ──

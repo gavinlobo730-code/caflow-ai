@@ -254,12 +254,13 @@ def get_claimable_credit(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This prefills a working paper;
     # nothing here files anything, and the CA may override every figure.
     """
+    from domain.income_tax import act_2025_places
     from domain.income_tax.form26as_service import claimable_credit
     # Mount-guard-covered (required client_id query param); explicit so the
     # scope check is visible at the read.
     assert_client_access(current_user, client_id)
-    return api_response(True, claimable_credit(
-        current_user["firm_id"], client_id, financial_year))
+    return api_response(True, act_2025_places.say(claimable_credit(
+        current_user["firm_id"], client_id, financial_year), financial_year))
 
 
 @router.post("/uploads/{upload_id}/uploaded")

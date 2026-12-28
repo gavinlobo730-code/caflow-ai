@@ -11,6 +11,7 @@ import { PAYABLE_LABEL, REFUND_LABEL, paise, type ComputeResult } from "@/compon
 import { Callout } from "@/components/ui/callout";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 export function ComputationResult({ result, fy, clientId, lossTypes }: {
   result: ComputeResult;
@@ -19,6 +20,7 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
   clientId: string | null;
   lossTypes: LossTypeRule[];
 }) {
+  const say = actWords(fy);
   return (
     <>
       {result.fy && result.fy !== fy && (
@@ -64,7 +66,7 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             // ₹0" line here would imply a relief that was claimed and
             // refused.
             <div>
-              <p className="text-ps-hint">Rebate 87A</p>
+              <p className="text-ps-hint">{say("Rebate §87A")}</p>
               <p className="font-medium">Not available</p>
             </div>
           ) : result.assessee && result.assessee.kind !== "individual" ? (
@@ -79,7 +81,7 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             </div>
           ) : (
             <div>
-              <p className="text-ps-hint">Rebate 87A</p>
+              <p className="text-ps-hint">{say("Rebate §87A")}</p>
               <p className="font-medium">{paise(result.tax?.rebate_87a_paise ?? 0)}</p>
             </div>
           )}
@@ -97,16 +99,14 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             own tool links do). The fee is said to be absent because
             nothing in the product computes a §234F fee. */}
         <p className="text-3xs text-ps-hint">
-          This is the tax less TDS and advance tax paid. It carries no
-          §234A/B/C interest and no §234F fee: the interest and the
-          §140A self-assessment challan are worked on the{" "}
+          {say("This is the tax less TDS and advance tax paid. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the")}{" "}
           <Link
             href={`/clients/${clientId}/tax?tool=advance-tax`}
             className="text-brand underline"
           >
             Advance Tax screen
           </Link>
-          ; a §234F fee is not computed by {PRODUCT_NAME}.
+          {say("; a §234F fee is not computed by ")}{PRODUCT_NAME}.
         </p>
         <MinimumTaxAnswer minimum={result.minimum_tax} />
         {result.assessee?.workings?.length ? (
@@ -155,9 +155,7 @@ export function ComputationResult({ result, fy, clientId, lossTypes }: {
             ))}
             {result.capital_gains.basic_exemption_absorbed_paise > 0 && (
               <p className="text-3xs text-ps-hint pl-3">
-                The order is the engine&apos;s choice — the provisos to §111A(1),
-                §112(1)(a)(ii) and §112A(2) fix none, so the exemption is set
-                against the highest-rate gain first.
+                {say("The order is the engine's choice — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2) fix none, so the exemption is set against the highest-rate gain first.")}
               </p>
             )}
           </div>

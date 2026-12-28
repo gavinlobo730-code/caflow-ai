@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import type { DateFieldState } from "@/lib/dates/typedDate";
 import { offerSequence, readTotalIncome } from "@/lib/tax/unforeseenTotalIncome";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 /** One income the CA has put forward for §234C(1)'s proviso. The tax is held as
  *  TEXT and parsed with the one money parser by the page that owns the rows. */
@@ -73,6 +74,7 @@ export function UnforeseenIncomePanel({
    *  that is removed takes its problem with it (the field reports empty as it goes). */
   watchDate?: (key: string, label: string) => (state: DateFieldState) => void;
 }) {
+  const say = actWords(fy);
   const [candidates, setCandidates] = useState<UnforeseenIncomeCandidate[] | null>(null);
   const [offerCaveats, setOfferCaveats] = useState<string[]>([]);
   const [kinds, setKinds] = useState(UNFORESEEN_KINDS_FALLBACK);
@@ -119,11 +121,7 @@ export function UnforeseenIncomePanel({
   return (
     <div className="space-y-3">
       <p className="text-xs text-ps-label">
-        §234C(1)&apos;s proviso: a capital gain, winnings, a dividend or business income arising for
-        the first time that arose AFTER an instalment
-        fell due is left out of what that instalment is measured against — provided its own tax is
-        then paid in the instalments that remain, or by 31 March where none does. Enter each with
-        the tax it adds to the year&apos;s tax.
+        {say("§234C(1)'s proviso: a capital gain, winnings, a dividend or business income arising for the first time that arose AFTER an instalment fell due is left out of what that instalment is measured against — provided its own tax is then paid in the instalments that remain, or by 31 March where none does. Enter each with the tax it adds to the year's tax.")}
       </p>
 
       <div className="flex flex-wrap items-end gap-2">

@@ -5,6 +5,7 @@
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { paise } from "@/components/tax/computationShared";
 import type { ClaimableCredit } from "@/lib/tax/claimableCredit";
+import { actWords } from "@/lib/incomeTax/actWords";
 
 export function ClaimableCreditPanel({ claim, typed, touched, onUse }: {
   claim: ClaimableCredit;
@@ -13,6 +14,7 @@ export function ClaimableCreditPanel({ claim, typed, touched, onUse }: {
   touched: boolean;
   onUse: (rupees: string) => void;
 }) {
+  const say = actWords(claim.financial_year);
   return (
     <div className={`rounded-lg border px-4 py-3 ${
       claim.available ? "border-brand-light bg-brand-surface/50" : "border-state-attention-border bg-state-attention-surface"}`}>
@@ -49,10 +51,7 @@ export function ClaimableCreditPanel({ claim, typed, touched, onUse }: {
           {touched
             && (paiseFromRupeeInput(typed || "0") ?? 0) !== (claim.tds_claimable_paise ?? 0) && (
             <p className="text-2xs text-state-attention mt-1">
-              You have entered {paise(paiseFromRupeeInput(typed || "0") ?? 0)}, which is
-              not the 26AS figure. Under Rule 37BA(1) the department gives credit on the
-              deductor&apos;s statement — a claim above it is the one that comes back as a
-              §143(1) adjustment.
+              You have entered {paise(paiseFromRupeeInput(typed || "0") ?? 0)}{say(", which is not the 26AS figure. Under Rule 37BA(1) the department gives credit on the deductor's statement — a claim above it is the one that comes back as a §143(1) adjustment.")}
             </p>
           )}
           {(claim.caveats ?? []).map((c, i) => (

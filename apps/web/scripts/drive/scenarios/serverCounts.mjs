@@ -153,7 +153,7 @@ export const scenarios = [
       await page.getByPlaceholder("Enter tax amount").fill("100000");
       // The §234A / §234B working is the tracker's Interest part (the parts were split on 11-12-2026, IST); the instalments are the first.
       await page.getByRole("button", { name: "Interest", exact: true }).click();
-      await until(async () => /The §234A \/ §234B answer came back in a shape this screen cannot read, so no figure is shown\./.test(await text(page)),
+      await until(async () => /The answer for interest on late filing and short payment came back in a shape this screen cannot read, so no figure is shown\./.test(await text(page)),
         "the refusal sentence");
       await page.getByRole("button", { name: "Instalments", exact: true }).click();
       assert.ok(await page.getByLabel("Instalment 1 paid on").count() > 0, "the screen was replaced instead of standing");

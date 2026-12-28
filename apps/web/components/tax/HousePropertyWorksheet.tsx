@@ -14,6 +14,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { actWords } from "@/lib/incomeTax/actWords";
 // The redeploy-window FALLBACK for the vocabularies `domain/income_tax/
 // house_property` owns (USES, PURPOSES) — the Schedule III caption shape. Each
 // is pinned from the Python side against the module, because a list asserted
@@ -149,6 +150,7 @@ export function HousePropertyWorksheet({
   /** Called with the head's income in paise — negative for a loss. */
   onUse: (headIncomePaise: number) => void;
 }) {
+  const say = actWords(fy);
   const [rows, setRows] = useState<Row[]>([]);
   const [result, setResult] = useState<HousePropertyResult | null>(null);
   const [saved, setSaved] = useState(false);
@@ -205,8 +207,7 @@ export function HousePropertyWorksheet({
   return (
     <div className="space-y-3">
       <p className="text-2xs text-ps-label">
-        §22 to §27: annual value, municipal tax, the standard deduction under §24(a) and the interest under §24(b).
-        Enter each property&apos;s figures for the year; the working is the server&apos;s.
+        {say("§22 to §27: annual value, municipal tax, the standard deduction under §24(a) and the interest under §24(b). Enter each property's figures for the year; the working is the server's.")}
       </p>
 
       {rows.map(r => {
@@ -356,7 +357,7 @@ export function HousePropertyWorksheet({
               </div>
               <p className="text-3xs text-ps-label">
                 Annual value {formatPaise(l.gross_annual_value_paise)} · municipal tax {formatPaise(l.municipal_tax_paise)}
-                {" "}· net {formatPaise(l.net_annual_value_paise)} · §24(a) {formatPaise(l.standard_deduction_paise)}
+                {" "}· net {formatPaise(l.net_annual_value_paise)}{say(" · §24(a) ")}{formatPaise(l.standard_deduction_paise)}
                 {" "}· interest allowed {formatPaise(l.interest_allowed_paise)}
                 {l.interest_disallowed_paise > 0 && ` (${formatPaise(l.interest_disallowed_paise)} above the cap)`}
               </p>
