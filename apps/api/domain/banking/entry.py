@@ -16,7 +16,8 @@ THREE THINGS LIVE HERE AND NOWHERE ELSE
                 identical. Change both or neither.
   choose        Which proposal goes on the row, and at what grade. A rule
                 outranks a document match outranks a TDS challan outranks a
-                transfer outranks history,
+                loan's instalment outranks a transfer outranks history
+                (but see `choose` on an instalment and its own two ledgers),
                 and within each a READY grade outranks a PROPOSED one from a
                 stronger source — the CA's time is spent on what the machine is
                 least sure of, so the sure things must come first.
@@ -57,7 +58,9 @@ SOURCE_RULE, SOURCE_DOCUMENT, SOURCE_HISTORY, SOURCE_TRANSFER = (
     "rule", "document", "history", "transfer")
 # POST-A-272, migration 578. A bank debit that equals the total of exactly one recorded TDS challan not yet tied to the ledger.
 SOURCE_CHALLAN = "challan"
-SOURCES = (SOURCE_RULE, SOURCE_DOCUMENT, SOURCE_HISTORY, SOURCE_TRANSFER, SOURCE_CHALLAN)
+# POST-B-240, migration 984. A debit that equals exactly one open instalment of a loan whose schedule is recorded.
+SOURCE_INSTALMENT = "loan_instalment"
+SOURCES = (SOURCE_RULE, SOURCE_DOCUMENT, SOURCE_HISTORY, SOURCE_TRANSFER, SOURCE_CHALLAN, SOURCE_INSTALMENT)
 GRADE_READY, GRADE_PROPOSED = "ready", "proposed"
 
 # A document match is READY when the amounts agree exactly, the ranker scored
@@ -345,13 +348,50 @@ def from_challan(txn: dict, challans: Iterable[dict]) -> Optional[Draft]:
     )
 
 
+def from_loan_instalment(txn: dict, instalments: Iterable[dict]) -> Optional[Draft]:
+    """A debit that is EXACTLY ONE open instalment of a loan, due within a week of the line's date: offered already split into what
+    repays the loan and what is interest (POST-B-240).
+
+    PROPOSED, NEVER READY, for a challan's reasons above: an amount is not a payment, and two loans with one instalment are a question.
+    Each row carries the instalment, its loan's name and the two ledgers (`domain/loans/schedule` says where the split comes from).
+    """
+    debit, credit, on = int(txn.get("debit_paise") or 0), int(txn.get("credit_paise") or 0), _day(txn.get("transaction_date"))
+    if debit <= 0 or credit != 0 or on is None:
+        return None
+    fits = [i for i in instalments or [] if int(i["instalment_paise"]) == debit and abs((on - i["due_on"]).days) <= CHALLAN_WINDOW_DAYS]
+    if len(fits) != 1:
+        return None
+    i = fits[0]
+    principal, interest = int(i["principal_paise"]), int(i["interest_paise"])
+    parts = ([f"{_rupees(principal)} to {i['principal_account_name']}"] if principal else []) + (
+        [f"{_rupees(interest)} to {i['interest_account_name']}"] if interest else [])
+    asks = i.get("lender_is_a_bank") is False and interest > 0
+    return Draft(
+        source=SOURCE_INSTALMENT, grade=GRADE_PROPOSED, label=f"Loan instalment {i['instalment_no']}, {i['lender_name']}",
+        reason=(f"exactly instalment {i['instalment_no']} of the {i['lender_name']} loan, due {day_text(i['due_on'])}. Is this its payment? Passing it posts "
+                + " and ".join(parts) + "." + (" The lender is not a bank, so the line will ask whether tax had to be deducted on the interest." if asks else "")),
+        account_id=i["principal_account_id"] if principal else i["interest_account_id"],
+        entity_type="loan_instalment", entity_id=i["id"], flags_tds_decision=asks,
+    )
+
+
+def _answers_half_of_it(d: Optional[Draft], its_ledgers: Iterable[str]) -> bool:
+    """Whether a rule or a habit puts the whole of an instalment on one of the loan's own two ledgers."""
+    return d is not None and d.source in (SOURCE_RULE, SOURCE_HISTORY) and d.account_id in set(its_ledgers)
+
+
 # ── choosing ─────────────────────────────────────────────────────────────────
 
 def choose(rule: Optional[Draft], document: Optional[Draft],
            transfer: Optional[Draft], history: Optional[Draft],
-           challan: Optional[Draft] = None) -> Optional[Draft]:
+           challan: Optional[Draft] = None, instalment: Optional[Draft] = None,
+           instalment_ledgers: Iterable[str] = ()) -> Optional[Draft]:
     """One draft per row. READY from any source beats PROPOSED from any
-    source; within a grade, rule > document > challan > transfer > history.
+    source; within a grade, rule > document > challan > instalment > transfer > history.
+
+    ONE EXCEPTION (POST-B-240). A rule, or a habit three postings long, that puts the whole of a loan's instalment on the loan's own
+    ledger (or on its interest ledger) is the half-answer the schedule was recorded to complete. It is READY, so it would be passed in
+    bulk with the interest inside the loan's balance. Where the line is an instalment of that very loan it gives way to the split.
 
     Why a rule first: a human wrote it for this narration. Why a document
     before a transfer: settling a specific invoice is a stronger claim than
@@ -362,7 +402,10 @@ def choose(rule: Optional[Draft], document: Optional[Draft],
     outranks a READY draft of any source). Why history last: it is the only
     source that is an inference rather than a fact.
     """
-    ranked = [d for d in (rule, document, challan, transfer, history) if d is not None]
+    if instalment is not None:
+        rule = None if _answers_half_of_it(rule, instalment_ledgers) else rule
+        history = None if _answers_half_of_it(history, instalment_ledgers) else history
+    ranked = [d for d in (rule, document, challan, instalment, transfer, history) if d is not None]
     for grade in (GRADE_READY, GRADE_PROPOSED):
         for d in ranked:
             if d.grade == grade:

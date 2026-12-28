@@ -149,6 +149,8 @@ journal_narration_templates
 late_interest_charges
 llp_form_papers
 llp_partners
+loan_instalments
+loan_schedules
 login_events
 login_sessions
 manufacturing_ledgers

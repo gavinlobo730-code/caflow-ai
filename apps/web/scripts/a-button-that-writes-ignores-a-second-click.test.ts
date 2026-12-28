@@ -386,6 +386,7 @@ const MONEY_SCREENS = [
   "components/accounting/RecurringJournals.tsx",
   "app/accounting/retainer/page.tsx",
   "components/accounting/LoansAndDeposits.tsx",
+  "components/accounting/LoanSchedule.tsx",
   "app/approvals/page.tsx",
   "app/gst/page.tsx",
   "app/income-tax/page.tsx",

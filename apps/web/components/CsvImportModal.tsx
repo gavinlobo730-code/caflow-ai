@@ -132,6 +132,8 @@ interface Props {
   /** A choice the importer offers before the file is read, drawn in the upload step (POST-A-587: whether the file's rates
    *  include GST). The importer keeps the value; this only places it. */
   uploadOptions?: ReactNode;
+  /** For a file that is one thing and not a list of them (a loan's schedule): the sentence shown where a row cannot be read, and then nothing is imported. */
+  everyRowOrNone?: string;
 }
 
 /** Distinct, non-blank values per resolver's column that fail isKnown, in
@@ -164,7 +166,7 @@ function RowSays({ verdict, asking }: { verdict: CheckedRow | undefined; asking:
   return <span className="text-state-ready">✓ Will be added{verdict.says && <span className="block min-w-[14rem] text-ps-label">{verdict.says}</span>}</span>;
 }
 
-export default function CsvImportModal({ title, columns, templateFilename, onImport, onCheck, onClose, validateRow, resolvers, skippedHeading, uploadOptions }: Props) {
+export default function CsvImportModal({ title, columns, templateFilename, onImport, onCheck, onClose, validateRow, resolvers, skippedHeading, uploadOptions, everyRowOrNone }: Props) {
   const [step, setStep] = useState<"upload" | "resolve" | "preview" | "importing" | "done">("upload");
   const { flight } = useSingleFlight();
   const [rows, setRows] = useState<ParsedRow[]>([]);
@@ -362,6 +364,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
   const verdicts = asked.check ? verdictsByRow(asked.check) : null;
   const counts = verdicts ? checkCounts(rows.filter(r => r.errors.length === 0).map(r => r.index), verdicts) : null;
   // What the button will add: every row that passed the dialog's own checks until the server has answered, then those it would take.
+  const refusedWhole = everyRowOrNone !== undefined && errorCount > 0;
   const willAdd = counts ? counts.new + counts.unanswered : validCount;
 
   return (
@@ -384,7 +387,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             Continue to preview
           </button>
         )}
-        {step === "preview" && willAdd > 0 && (
+        {step === "preview" && willAdd > 0 && !refusedWhole && (
           // A second click in the same moment as the first is ignored: `handleImport` moves to "importing" only after the call has started, so
           // without the flight two clicks in one tick started two imports of the same file (POST-A-390). The flight is held until the import settles.
           <Button
@@ -535,11 +538,12 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                 {errorCount > 0 && (
                   <div className="flex items-center gap-1.5 text-sm text-state-problem">
                     <AlertCircle className="w-4 h-4" />
-                    <span><strong>{errorCount}</strong> row{errorCount !== 1 ? "s" : ""} with errors (will be skipped)</span>
+                    <span><strong>{errorCount}</strong> row{errorCount !== 1 ? "s" : ""} with errors{refusedWhole ? "" : " (will be skipped)"}</span>
                   </div>
                 )}
               </div>
 
+              {refusedWhole && <Callout tone="problem">{everyRowOrNone}</Callout>}
               {asked.asking && (
                 <LoadingRegion label="Checking these rows with the server"><p className="text-xs text-ps-label">Checking these rows with the server. Nothing is written.</p></LoadingRegion>
               )}

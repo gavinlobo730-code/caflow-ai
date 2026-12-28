@@ -708,6 +708,9 @@ app.include_router(scheduled_reports_router, dependencies=_STAFF)
 from routers import tax_audits, loans_and_deposits, tax_planning
 app.include_router(tax_audits.router, dependencies=_STAFF)
 app.include_router(loans_and_deposits.router, dependencies=_STAFF)
+from routers import loan_schedules
+
+app.include_router(loan_schedules.router, dependencies=_STAFF)
 app.include_router(tax_planning.router, dependencies=_STAFF)
 # The data-protection registers and the record of processing (POST-B-009, migration 800).
 from routers import data_protection

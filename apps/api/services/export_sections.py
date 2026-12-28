@@ -139,6 +139,10 @@ _THE_BOOKS: tuple[Section, ...] = (
     # The two below read through the privileged client (POST-A-605): the signed-in role's grants on both go in a later migration.
     Section("loans.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("loans").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("loan_schedules.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("loan_schedules").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("loan_instalments.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("loan_instalments").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_deposits.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("fixed_deposits").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("related_party_loans.csv", (
