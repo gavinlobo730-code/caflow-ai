@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR
+
 INCOME, EXPENSE = "income", "expense"
 #: A head whose box the form takes as a gain or a loss, so an account of either type may be it.
 EITHER = "either"
@@ -45,6 +47,8 @@ class Head:
     forms: tuple[str, ...] = _ALL
     #: Said beside the figure where the form asks for more than the account can tell.
     note: str = ""
+    #: The earliest assessment year whose form has the box, where the years held do not all have it.
+    since: str = ""
 
 
 _T, _M, _I, _D = "TradingAccount.", "ManufacturingAccount.OpeningInventory.", "PARTA_PL.CreditsToPL.OthIncome.", "{debit}."
@@ -87,7 +91,8 @@ HEADS: tuple[Head, ...] = (
     Head("intraday_trading", "Income from intraday trading", "12b", EITHER, TRADING, _T + "IncomeIntradayTrd", forms=("ITR-3",), note="The form also asks the turnover, row 12a."),
     Head("intraday_trading", "Income from intraday trading", "12b", EITHER, TRADING, _T + "IntradayTradingIncome", forms=("ITR-5", "ITR-6"),
          note="The form also asks the turnover, row 12a."),
-    Head("futures_and_options", "Income from futures and options trading", "12d", EITHER, TRADING, _T + "IncomeFutureTrd", note="The form also asks the turnover, row 12c."),
+    Head("futures_and_options", "Income from futures and options trading", "12d", EITHER, TRADING, _T + "IncomeFutureTrd", note="The form also asks the turnover, row 12c.",
+         since="2026-27"),
 
     Head("factory_purchases", "Purchases of material for making goods", "1B", EXPENSE, MANUFACTURING, _M + "Purchases"),
     Head("direct_wages", "Direct wages", "1C", EXPENSE, MANUFACTURING, _M + "DirectWages"),
@@ -195,9 +200,9 @@ def total_of(head: Head, form: str) -> Optional[str]:
     return head.under and head.under.replace("{debit}", debits_of(form))
 
 
-def head_for(key: Optional[str], form: str) -> Optional[Head]:
-    """The head as one form has it, or None where nothing is recorded or the form has no such box."""
-    return next((h for h in HEADS if h.key == key and form in h.forms), None)
+def head_for(key: Optional[str], form: str, assessment_year: str = LATEST_ASSESSMENT_YEAR) -> Optional[Head]:
+    """The head as one form of one year has it, or None where nothing is recorded or that form has no such box."""
+    return next((h for h in HEADS if h.key == key and form in h.forms and h.since <= assessment_year), None)
 
 
 def choices() -> list[dict]:

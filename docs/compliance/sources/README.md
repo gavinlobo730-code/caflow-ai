@@ -334,6 +334,7 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 
 | File | What it is |
 |---|---|
+| `efiling-itr-3-validation-rules-v1.0-ay2025-26.txt`, `efiling-itr-5-…`, `efiling-itr-6-…`, and the same three for `ay2024-25` | the CBDT e-Filing Validation Rules of the two years before AY 2026-27, fetched 28-12-2026 (IST) and compared with that year's: the rows of the manufacturing, trading and profit and loss accounts, the balance sheet and Schedules DPM and DOA carry the same numbers, but for the rows for futures and options (12c and 12d), which AY 2026-27 added (POST-A-609). The schemas themselves are `apps/api/domain/income_tax/schemas/` |
 | `efiling-validation-rules-ay2026-27-revised-return-fee.txt` | the CBDT e-Filing Validation Rules for AY 2026-27 (ITR-5 and ITR-6, version 1.0) on the s. 234-I fee: Rs 1,000 or Rs 5,000 on a return under s. 139(5) filed after 31/12/2026 (POST-A-658) |
 
 **Added on the night of 7 to 8 December 2026 (IST)**, sent by the owner from the Income Tax Department's site;

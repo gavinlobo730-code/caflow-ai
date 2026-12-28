@@ -27,6 +27,8 @@ from typing import Mapping, Optional, Sequence
 
 from domain.income_tax import books_schedules as books
 from domain.income_tax import itr_heads as heads
+from domain.income_tax.act_2025 import return_year
+from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR
 from domain.money_sentence import rupee_text
 
 _TOTAL_LABELS = {
@@ -151,24 +153,24 @@ def _place_stock(boxes: dict[str, _Box], stock: Stock, cost: int, costs: list[di
     return [{**_plain(form, path, key, label, amount, part, row), "source": "stock", "side": 1 if key.startswith("closing") else -1} for _, key, label, path, amount, part, row in out]
 
 
-def _plain(form: str, path: str, key: str, label: str, amount: int, part: str, row: str) -> dict:
+def _plain(form: str, path: str, key: str, label: str, amount: int, part: str, row: str, assessment_year: str = LATEST_ASSESSMENT_YEAR) -> dict:
     """A slot with nothing under it, in the shape `books_schedules._slot_out` gives."""
-    return {"key": key, **books._box(form, path, label, amount), "role": "box", "parts_under": None, "lines": [], "parts": [], "not_split_paise": 0, "question": "", "note": "",
+    return {"key": key, **books._box(form, path, label, amount, assessment_year), "role": "box", "parts_under": None, "lines": [], "parts": [], "not_split_paise": 0, "question": "", "note": "",
             "deduct": False, "part": part, "row": row}
 
 
-def _box_slot(form: str, box: _Box) -> dict:
+def _box_slot(form: str, box: _Box, assessment_year: str) -> dict:
     head = box.head
-    out = _plain(form, heads.box_of(head, form), head.key, head.label, box.amount, head.part, head.row)
+    out = _plain(form, heads.box_of(head, form), head.key, head.label, box.amount, head.part, head.row, assessment_year)
     out |= {"lines": box.lines, "note": " ".join([*box.notes, *([head.note] if head.note else [])]), "side": _side_of_head(head)}
     if head.named:
         out |= {"role": "named_list", "named_by": list(head.named[:2]), "list_total_path": books.root_path(form, heads.list_total_of(head, form) or "")}
     return out
 
 
-def _part_out(form: str, box: _Box) -> dict:
+def _part_out(form: str, box: _Box, assessment_year: str) -> dict:
     head = box.head
-    out = {**books._box(form, heads.box_of(head, form), head.label, box.amount), "state": "placed", "source": "ledger", "row": head.row, "lines": box.lines,
+    out = {**books._box(form, heads.box_of(head, form), head.label, box.amount, assessment_year), "state": "placed", "source": "ledger", "row": head.row, "lines": box.lines,
            "note": " ".join([*box.notes, *([head.note] if head.note else [])])}
     return out | ({"named_by": list(head.named[:2]), "list_total_path": books.root_path(form, heads.list_total_of(head, form) or "")} if head.named else {})
 
@@ -182,7 +184,8 @@ def _no_head_yet(names: Sequence[str]) -> str:
     return f"{', '.join(names)} {'has' if one else 'have'} no head of the return yet, so {'it is' if one else 'they are'} in this total only." + _NO_HEAD
 
 
-def _slots(form: str, boxes: dict[str, _Box], left: dict[str, int], loose: Mapping[str, list[dict]], labels: Mapping[str, str]) -> list[dict]:
+def _slots(form: str, boxes: dict[str, _Box], left: dict[str, int], loose: Mapping[str, list[dict]], labels: Mapping[str, str],
+           assessment_year: str) -> list[dict]:
     """Every slot: the ones the Schedule III lines have always answered, with the accounts that have a head taken out into their own parts, and one for each other box."""
     slots, done = [], set()
     under: dict[str, list[_Box]] = {}
@@ -191,7 +194,7 @@ def _slots(form: str, boxes: dict[str, _Box], left: dict[str, int], loose: Mappi
         if total:
             under.setdefault(total, []).append(box)
     for s in books.plan_for(form)["pl_slots"]:
-        out, _ = books._slot_out(form, s, left, None, labels)
+        out, _ = books._slot_out(form, s, left, None, labels, assessment_year)
         mine = under.pop(s.path, [])
         own = [b for b in boxes.values() if heads.box_of(b.head, form) == s.path]        # depreciation: the head and the line answer one box
         for b in mine + own:
@@ -199,9 +202,9 @@ def _slots(form: str, boxes: dict[str, _Box], left: dict[str, int], loose: Mappi
         if mine or own:
             whole = int(out["amount_paise"]) + sum(b.amount for b in mine + own)
             out.pop("below_form_minimum", None)
-            out |= books._box(form, s.path, s.label, whole)
+            out |= books._box(form, s.path, s.label, whole, assessment_year)
             out["lines"] = [ln for ln in out["lines"] if ln["amount_paise"]] + [ln for b in mine + own for ln in b.lines]
-            out["parts"] = [_part_out(form, b) for b in mine]
+            out["parts"] = [_part_out(form, b, assessment_year) for b in mine]
             out["not_split_paise"] = whole - sum(b.amount for b in mine + own) if s.group else 0
         names = [str(a["name"]) for line in s.lines for a in loose.get(line, [])]
         if s.group and names:
@@ -209,11 +212,11 @@ def _slots(form: str, boxes: dict[str, _Box], left: dict[str, int], loose: Mappi
         slots.append({**out, "part": heads.PROFIT_LOSS, "row": _DEFAULT_ROWS[s.key], "side": 1 if s.key == "other_income" else -1})
     for total, mine in under.items():
         row, label = _total_words(total)
-        summed = _plain(form, total, mine[0].head.key + "_total", label, sum(b.amount for b in mine), mine[0].head.part, row)
+        summed = _plain(form, total, mine[0].head.key + "_total", label, sum(b.amount for b in mine), mine[0].head.part, row, assessment_year)
         slots.append({**summed, "role": "group_total", "parts_under": books.root_path(form, total.rsplit(".", 1)[0]), "lines": [ln for b in mine for ln in b.lines],
-                      "parts": [_part_out(form, b) for b in mine], "side": _side_of_head(mine[0].head)})
+                      "parts": [_part_out(form, b, assessment_year) for b in mine], "side": _side_of_head(mine[0].head)})
         done |= {b.head.key for b in mine}
-    return slots + [_box_slot(form, b) for b in boxes.values() if b.head.key not in done]
+    return slots + [_box_slot(form, b, assessment_year) for b in boxes.values() if b.head.key not in done]
 
 
 def _said_below_the_forms_least(slots: Sequence[dict]) -> list[str]:
@@ -251,10 +254,11 @@ def _gross_profit(form: str, slots: Sequence[Mapping], open_lines: bool) -> list
     return [{**books._box(form, path, label, amount), "kind": "form_computes"} for path, label, amount in out]
 
 
-def profit_loss(form: str, statements: dict, accounts: Sequence[Mapping], stock: Optional[Stock] = None) -> dict:
+def profit_loss(form: str, statements: dict, accounts: Sequence[Mapping], stock: Optional[Stock] = None,
+                assessment_year: str = LATEST_ASSESSMENT_YEAR) -> dict:
     """The three accounts for one form. `accounts` are the statements' own per-account balances with each account's `name` and `itr_head`; the answer has the shape of
     `books_schedules.profit_loss`, whose figures it does not change: with no head recorded the two are the same."""
-    base = books.profit_loss(form, statements)
+    base = books.profit_loss(form, statements, assessment_year)
     left = books.profit_loss_lines(statements)
     takes = set(books.PL_INCOME_LINES + books.PL_EXPENSE_LINES + books.PL_EXCEPTIONAL_LINES)
     boxes: dict[str, _Box] = {}
@@ -265,10 +269,10 @@ def profit_loss(form: str, statements: dict, accounts: Sequence[Mapping], stock:
         line, amount = str(a["schedule_line"]), int(a.get("balance_paise") or 0)
         if line not in takes or not amount:
             continue
-        head = heads.head_for(a.get("itr_head"), form)
+        head = heads.head_for(a.get("itr_head"), form, assessment_year)
         if head is None:
             if a.get("itr_head"):
-                gaps.append(f"{a.get('name')} is marked as a head {form} does not have, so it is not placed.")
+                gaps.append(f"{a.get('name')} is marked as a head {form} does not have for {return_year(assessment_year)}, so it is not placed.")
             loose.setdefault(line, []).append({"account_id": a["account_id"], "name": a.get("name"), "amount_paise": amount})
             continue
         shown = amount * _side_of(line) * _side_of_head(head)
@@ -297,7 +301,7 @@ def profit_loss(form: str, statements: dict, accounts: Sequence[Mapping], stock:
     elif stock is not None and (stock.withheld or stock.opening or stock.closing):
         gaps.append(_NO_COST_OF_GOODS)
 
-    slots = _slots(form, boxes, left, loose, books.LINE_LABELS) + stock_slots
+    slots = _slots(form, boxes, left, loose, books.LINE_LABELS, assessment_year) + stock_slots
     unplaced = _unplaced(form, left, loose, {ln["line"] for s in slots for ln in s["lines"]}, books.LINE_LABELS)
     if any(b.head.key in ("sale_of_goods", "sale_of_services", "purchases") for b in boxes.values()):
         gaps.append(_DUTIES)

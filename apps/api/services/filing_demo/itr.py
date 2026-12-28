@@ -66,6 +66,7 @@ from core.brand import PRODUCT_NAME
 
 from domain.income_tax import itr_json, return_verification
 from domain.income_tax.act_2025 import return_year
+from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR
 
 from domain.compliance import dates_in_force
 from services.filing_demo import common
@@ -87,7 +88,7 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
     walk-through that copies its answer goes stale the moment the answer
     changes, which is exactly what happened to the sentence this replaces.
     """
-    mapping = itr_json.FIELD_MAPPINGS.get(itr_form)
+    mapping = itr_json.mapping_for(itr_form, assessment_year or LATEST_ASSESSMENT_YEAR)
     provider = itr_json.software_provider_id()
 
     if mapping is not None and mapping.verified and mapping.paths:
@@ -98,7 +99,7 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
             "tests/test_itr_schema_paths.py on every run.")
     else:
         schema_state = (
-            "Not held for this form. The Department publishes a new JSON "
+            "Not held for this form and year. The Department publishes a new JSON "
             "schema per form per assessment year; it is downloaded by hand, "
             "not generated.")
 

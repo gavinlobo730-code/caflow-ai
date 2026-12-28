@@ -19,10 +19,11 @@ THE SCHEMAS ARE HELD NOW
 They were not when this was written: the department's site is unreachable from
 this environment (egress policy refuses www.incometax.gov.in with a 403), so the
 field names could only have been guessed, and the module refused rather than
-guess. The schemas for AY 2026-27 have since been downloaded by hand and are
-committed in schemas/. Every path in FIELD_MAPPINGS is resolved against them and
-re-verified by tests/test_itr_schema_paths.py, so the mapping cannot drift from
-the schema without failing the suite.
+guess. The schemas for AY 2026-27 have since been downloaded by hand, and those of
+AY 2025-26 and AY 2024-25 on 28-12-2026 (the site answers now); all are committed
+in schemas/. Every path in MAPPINGS_BY_YEAR is resolved against its own year's
+schema and re-verified by tests/test_itr_schema_paths.py, so the mapping cannot
+drift from the schema without failing the suite.
 
 WHY IT STILL REFUSES TO WRITE A FILE
 
@@ -52,11 +53,11 @@ validates a number a CA obtained rather than minting one.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Optional, get_args
 
 from domain.income_tax.act_2025 import return_year
-from domain.income_tax.itr_schema import SCHEMA_FILES
+from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR, SCHEMA_FILES, SCHEMA_FILES_BY_YEAR
 
 ITRForm = Literal["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"]
 
@@ -481,6 +482,11 @@ _NO_CAPITAL_GAINS_HEAD = (
     "(LTCG112A) that this sheet does not fill. A client with any other gain "
     "files ITR-2 or ITR-3."
 )
+#: AY 2024-25: neither schema has an `LTCG112A` block, and both have one from AY 2025-26 (compared 28-12-2026).
+_NO_CAPITAL_GAINS_AT_ALL = (
+    "This form has no capital-gains head, and for this year it takes no capital "
+    "gain at all. A client with one files ITR-2 or ITR-3."
+)
 # Read 25-12-2026. On ITR-1 and ITR-4 the House Property field (`TotalIncomeChargeableUnHP`) carries no minimum in the Department's
 # schema, where Part B-TI's `IncomeFromHP` on ITR-2, 3, 5 and 6 carries "minimum": 0: a loss of the year goes in the box itself.
 # Rule 12(1)(a)(ii) gives SAHAJ to a person who "does not have any brought forward loss or loss to be carried forward under the
@@ -587,6 +593,45 @@ for _form, _mapping in FIELD_MAPPINGS.items():
 ABSENCE_REASONS["ITR-7"]["total_deductions"] = _ITR7_HAS_NO_CHAPTER_VI_A
 
 
+# ── The earlier years (POST-A-609) ──────────────────────────────────────────
+#
+# A belated, revised or updated return is filed on the form of its own year. The
+# schemas of AY 2025-26 and AY 2024-25 were read against AY 2026-27's on
+# 28-12-2026: of every path above, TWO are spelled differently, both the house-
+# property box of the two simple forms, and every other one is in the older
+# schema under the same name and as the same integer field. So an earlier year is
+# this year's mapping with its own spellings laid over it, and the test that
+# resolves every path of every year is what keeps that true.
+_HP_BEFORE_AY_2026_27 = {
+    "ITR-1": {"house_property": "ITR.ITR1.ITR1_IncomeDeductions.TotalIncomeOfHP"},
+    "ITR-4": {"house_property": "ITR.ITR4.IncomeDeductions.TotalIncomeOfHP"},
+}
+_PATHS_OF_AN_EARLIER_YEAR: dict[str, dict[str, dict[str, str]]] = {
+    "2025-26": _HP_BEFORE_AY_2026_27, "2024-25": _HP_BEFORE_AY_2026_27,
+}
+
+#: assessment year -> form -> the mapping resolved against that year's own schema.
+MAPPINGS_BY_YEAR: dict[str, dict[str, FieldMapping]] = {
+    _year: FIELD_MAPPINGS if _year == LATEST_ASSESSMENT_YEAR else {
+        _form: replace(_mapping, assessment_year=_year, schema_file=_files[_form],
+                       paths={**_mapping.paths, **_PATHS_OF_AN_EARLIER_YEAR[_year].get(_form, {})})
+        for _form, _mapping in FIELD_MAPPINGS.items()
+    }
+    for _year, _files in SCHEMA_FILES_BY_YEAR.items()
+}
+
+_ABSENCES_OF_AN_EARLIER_YEAR: dict[str, dict[str, dict[str, str]]] = {
+    "2024-25": {
+        _form: dict.fromkeys(("capital_gains_short_term", "capital_gains_long_term", "capital_gains_total"), _NO_CAPITAL_GAINS_AT_ALL)
+        for _form in ("ITR-1", "ITR-4")
+    },
+}
+
+
+def absences_of(form: str, assessment_year: str) -> dict[str, str]:
+    """The figures this form has no box for in this assessment year, each with the reason."""
+    return {**ABSENCE_REASONS.get(form, {}), **_ABSENCES_OF_AN_EARLIER_YEAR.get(assessment_year, {}).get(form, {})}
+
 
 class SchemaNotVerified(RuntimeError):
     """Raised instead of emitting a file against an unverified schema."""
@@ -639,10 +684,9 @@ class ITRPayload:
         return out
 
 
-def _mapping_for(form: str, assessment_year: str):
-    """The form's field mapping where it is the mapping of THIS assessment year's schema, else None."""
-    mapping = FIELD_MAPPINGS.get(form)
-    return mapping if mapping and mapping.assessment_year == assessment_year else None
+def mapping_for(form: str, assessment_year: str) -> Optional[FieldMapping]:
+    """The form's field mapping where THIS assessment year's schema is held, else None. Never another year's."""
+    return MAPPINGS_BY_YEAR.get(assessment_year, {}).get(form)
 
 
 def build_itr_payload(
@@ -673,10 +717,9 @@ def build_itr_payload(
     here: rounding belongs at the payload boundary, and applying it before that
     boundary is known would bake in a convention that may not be the schema's.
     """
-    # The paths held are ONE assessment year's schema (each mapping names it). A return of another year has its own schema, in
-    # which fields move, so the mapping is not this return's and is not offered as if it were (POST-A-721: the computation now
-    # reaches FY 2023-24 and FY 2024-25, whose forms are AY 2024-25's and AY 2025-26's).
-    mapping = _mapping_for(form, assessment_year)
+    # Each year's paths are its own schema's (each mapping names the file). A year whose schema is not held gets no mapping, because
+    # fields move between years (POST-A-609).
+    mapping = mapping_for(form, assessment_year)
     verified = bool(mapping and mapping.verified)
 
     # A KEY THIS MODULE DOES NOT KNOW IS AN ERROR, NOT A SHRUG. These arrive as
@@ -778,12 +821,12 @@ def generate_itr_json(payload: ITRPayload) -> str:
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to the Income Tax Portal
     """
-    mapping = _mapping_for(payload.form, payload.assessment_year)
+    mapping = mapping_for(payload.form, payload.assessment_year)
     if not mapping or not mapping.verified or not mapping.paths:
         raise SchemaNotVerified(
             f"No verified ITR JSON schema mapping for {payload.form}, "
             f"{return_year(payload.assessment_year)}. Add the form's schema to schemas/ and "
-            f"its paths to FIELD_MAPPINGS; tests/test_itr_schema_paths.py "
+            f"its paths to MAPPINGS_BY_YEAR; tests/test_itr_schema_paths.py "
             f"verifies every path against the schema itself."
         )
 
@@ -841,8 +884,8 @@ def itr_field_placements(payload: ITRPayload) -> list[dict]:
     payload boundary — the same place domain/gst/money.py rounds for GSTR-1 and
     GSTR-3B, and the first point at which the convention is known.
     """
-    mapping = _mapping_for(payload.form, payload.assessment_year)
-    absences = ABSENCE_REASONS.get(payload.form, {})
+    mapping = mapping_for(payload.form, payload.assessment_year)
+    absences = absences_of(payload.form, payload.assessment_year)
     out: list[dict] = []
     for value in payload.values:
         path = (mapping.paths.get(value.key) if mapping else None)

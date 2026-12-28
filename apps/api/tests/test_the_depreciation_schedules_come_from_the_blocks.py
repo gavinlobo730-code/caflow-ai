@@ -316,7 +316,7 @@ def test_a_row_keeps_the_departments_own_arithmetic(form, opening, june, january
 def test_a_depreciation_box_the_schema_would_refuse_is_said_on_its_row(monkeypatch):
     # No block can come out under a bound today (every figure of the working is non-negative), so the bound is moved to make the path
     # run: the sentence must reach the row and the answer's list the way a balance sheet box's does.
-    monkeypatch.setattr(B, "_form_minimum", lambda form, path: 10 ** 9 if path.endswith(".WDVFirstDay") else None)
+    monkeypatch.setattr(B, "_form_minimum", lambda form, path, *_year: 10 ** 9 if path.endswith(".WDVFirstDay") else None)
     dep = B.depreciation("ITR-3", _result(_plant(), rows={"P&M 15%": "PlantMachinery.Rate15"}))
     row = dep["rows"][0]
     assert any("Written down value on the first day of the year" in n and "accepts nothing below" in n for n in row["notes"])

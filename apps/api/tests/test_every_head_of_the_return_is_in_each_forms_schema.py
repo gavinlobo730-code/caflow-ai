@@ -5,7 +5,6 @@ unspoken for, so a box added or renamed fails here and is not silently left empt
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -14,7 +13,6 @@ from domain.income_tax import itr_heads as heads
 from domain.income_tax import itr_schema
 
 FORMS = ("ITR-3", "ITR-5", "ITR-6")
-SCHEMAS = Path(itr_schema.__file__).parent / "schemas"
 ACCOUNTS = ("ManufacturingAccount", "TradingAccount", "PARTA_PL")
 
 #: Figures the form adds up or carries across, in every form.
@@ -54,8 +52,8 @@ NOT_AN_ACCOUNTS = {
 
 
 def _boxes(form: str) -> set[str]:
-    """Every leaf of the three accounts, with the form's place for its debits written `{debit}`."""
-    schema = json.loads(next(SCHEMAS.glob(f"{form.replace('-', '')}_*")).read_text(encoding="utf-8"))
+    """Every leaf of the three accounts of the newest year's form, with the form's place for its debits written `{debit}`."""
+    schema = itr_schema.load_schema(form)
     kinds, out = schema["definitions"], set()
 
     def walk(node: dict, path: str) -> None:
