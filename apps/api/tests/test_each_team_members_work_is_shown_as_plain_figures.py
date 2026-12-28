@@ -75,17 +75,6 @@ def test_a_member_who_has_left_is_listed_only_where_the_year_holds_something_of_
     assert [m["user_id"] for m in out["members"]] == ["here", "gone-busy"]
 
 
-def test_what_nothing_records_is_named_with_why_and_never_a_zero(monkeypatch):
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: _Db([_member("a")]))
-    monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
-    out = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]
-    measures = {n["measure"] for n in out["not_counted"]}
-    assert measures == {"What late filings cost in fee and interest"}
-    assert all(n["why"] for n in out["not_counted"])
-    for absent in ("late_fee_paise", "interest_paise"):
-        assert absent not in out["members"][0]
-
-
 def test_a_year_that_began_before_the_count_says_from_when_work_sent_back_is_counted(monkeypatch):
     monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: _Db([_member("a")]))
     monkeypatch.setattr(T, "effective_client_ids", lambda user: None)

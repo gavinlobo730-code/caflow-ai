@@ -149,9 +149,9 @@ def test_the_return_file_declares_the_interest_the_screen_shows():
     """A quarterly filer's April to June 2025 return, due 22-07-2025 in Maharashtra and filed on 30-07-2025: eight days. The file worked
     its own from the MONTHLY 20 May and declared 71."""
     from domain.gst.gstr3b_computer import _interest_5_1
-    from services.gst_return_service import _late_filing_block
+    from services.gst_return_service import late_filing_block
     r, filed = _result(outward_taxable_igst=LAKH), date(2025, 7, 30)
-    block = _late_filing_block(r, "042025", filed, frequency="quarterly", state_code="27", aggregate_turnover_paise=SMALL)
+    block = late_filing_block(r, "042025", filed, frequency="quarterly", state_code="27", aggregate_turnover_paise=SMALL)
     assert block["days_late"] == 8 and block["interest_total_paise"] == -(-LAKH * 1800 * 8 // (10_000 * 365))
     by_head = {c["head"]: c["interest_paise"] for c in block["interest_by_head"]}
     assert _interest_5_1(r, "042025", filed, by_head) == {"iamt": 395, "camt": 0, "samt": 0, "csamt": 0}      # 394.52
@@ -177,8 +177,8 @@ def test_the_build_hands_the_file_the_screens_own_interest():
 ])
 def test_a_return_is_nil_when_no_central_tax_is_payable_before_credit(result, nil):
     """19/2021 and 76/2018: "where the total amount of central tax payable in the said return is nil". Rs 20 a day against Rs 50."""
-    from services.gst_return_service import _late_filing_block
-    block = _late_filing_block(_result(**result), "062025", date(2025, 7, 25), frequency="monthly", state_code="27",
+    from services.gst_return_service import late_filing_block
+    block = late_filing_block(_result(**result), "062025", date(2025, 7, 25), frequency="monthly", state_code="27",
                                aggregate_turnover_paise=SMALL)
     assert block["late_fee"]["is_nil_return"] is nil and block["late_fee"]["fee_paise"] == 5 * (20_00 if nil else 50_00)
 
@@ -197,14 +197,14 @@ def test_the_drives_answers_are_the_servers(name, period, filed_on, cash):
 
     from domain.gst.gstr3b_computer import GSTR3BResult, _set_off
     from domain.money_text import rupees_paise
-    from services.gst_return_service import _late_filing_block
+    from services.gst_return_service import late_filing_block
 
     drive = Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios" / "lateGstr3b.mjs"
     held = re.search(rf"^const {name} = (\{{.*\}});$", drive.read_text(encoding="utf-8"), re.M)
     assert held, f"{name} is no longer a one-line constant in {drive.name}"
     r = GSTR3BResult(outward_taxable_cgst=1_00_000_00, outward_taxable_sgst=1_00_000_00)
     _set_off(r, None)
-    block = _late_filing_block(r, period, filed_on, frequency="monthly", state_code="27", aggregate_turnover_paise=3_00_00_000_00, cash_in_ledger=cash)
+    block = late_filing_block(r, period, filed_on, frequency="monthly", state_code="27", aggregate_turnover_paise=3_00_00_000_00, cash_in_ledger=cash)
     assert json.loads(held.group(1)) == json.loads(json.dumps(block))
     shown = json.loads(re.search(r"^const TOTAL_SHOWN = (\{.*\});$", drive.read_text(encoding="utf-8"), re.M).group(1))
     assert shown[name] == "₹" + rupees_paise(block["interest_total_paise"])

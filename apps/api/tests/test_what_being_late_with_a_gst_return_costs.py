@@ -615,15 +615,15 @@ def test_the_late_fee_cell_stays_zero_whatever_is_passed():
 
 
 def test_the_service_block_is_absent_until_a_date_is_given():
-    from services.gst_return_service import _late_filing_block
-    out = _late_filing_block(_result(), "062026", None)
+    from services.gst_return_service import late_filing_block
+    out = late_filing_block(_result(), "062026", None)
     assert out["available"] is False and "filing date" in out["reason"]
 
 
 def test_the_service_block_names_the_due_date_and_the_days():
     from datetime import date as _d
-    from services.gst_return_service import _late_filing_block
-    out = _late_filing_block(_result(), "062026", _d(2026, 9, 4))
+    from services.gst_return_service import late_filing_block
+    out = late_filing_block(_result(), "062026", _d(2026, 9, 4))
     assert out["available"] is True
     assert out["due_date"] == "2026-07-20"     # 20th of the following month
     assert out["days_late"] == 46
@@ -643,16 +643,16 @@ def test_the_late_fee_is_keyed_on_the_return_periods_own_financial_year():
     keying off the DUE date would look up the wrong year's notification on
     every March return, the one month a firm files late most often."""
     from datetime import date as _d
-    from services.gst_return_service import _late_filing_block
-    out = _late_filing_block(_result(), "032026", _d(2026, 6, 15))
+    from services.gst_return_service import late_filing_block
+    out = late_filing_block(_result(), "032026", _d(2026, 6, 15))
     assert out["due_date"] == "2026-04-20"
     assert out["late_fee"]["financial_year"] == "2025-26"
 
 
 def test_a_malformed_period_does_not_raise():
     from datetime import date as _d
-    from services.gst_return_service import _late_filing_block
-    assert _late_filing_block(_result(), "not-a-period", _d(2026, 9, 4))["available"] is False
+    from services.gst_return_service import late_filing_block
+    assert late_filing_block(_result(), "not-a-period", _d(2026, 9, 4))["available"] is False
 
 
 @pytest.mark.parametrize("spelling", ["cmp08", "CMP-08"])

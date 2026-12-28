@@ -1343,7 +1343,7 @@ def _late_fee_turnover(db, firm_id: str, client_id: str,
         return None
 
 
-def _late_filing_block(result, period: str, filed_on,
+def late_filing_block(result, period: str, filed_on,
                        frequency: Optional[str] = None,
                        state_code: Optional[str] = None,
                        aggregate_turnover_paise: Optional[int] = None,
@@ -2606,7 +2606,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         db, firm_id, client_id, gstin, window=window, result=result,
         sales=sales, registration_caveat=registration_caveat)
 
-    late_filing = _late_filing_block(result, period, filed_on, frequency=window.frequency, state_code=state_code, cash_in_ledger=cash_in_ledger,
+    late_filing = late_filing_block(result, period, filed_on, frequency=window.frequency, state_code=state_code, cash_in_ledger=cash_in_ledger,
                                      aggregate_turnover_paise=_late_fee_turnover(db, firm_id, client_id, period))
     # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
     # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.

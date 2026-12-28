@@ -14,7 +14,7 @@ from domain.gst import late_filing
 from domain.gst.gstr3b_computer import GSTR3BResult, _set_off
 from domain.gst.late_filing import interest_on_late_return
 from models.gst_from_books import FromBooksRequest
-from services.gst_return_service import _late_filing_block
+from services.gst_return_service import late_filing_block
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 LAKH = 1_00_000_00
@@ -51,7 +51,7 @@ def test_a_return_filed_before_the_proviso_began_is_charged_on_all_of_it():
 def _block(cash=None, filed=FILED):
     r = GSTR3BResult(outward_taxable_cgst=LAKH, outward_taxable_sgst=LAKH)
     _set_off(r, None)
-    return _late_filing_block(r, "062025", filed, frequency="monthly", state_code="27", aggregate_turnover_paise=None, cash_in_ledger=cash)
+    return late_filing_block(r, "062025", filed, frequency="monthly", state_code="27", aggregate_turnover_paise=None, cash_in_ledger=cash)
 
 
 def test_each_head_takes_its_own_cash_and_the_answer_says_what_it_did_not_read():

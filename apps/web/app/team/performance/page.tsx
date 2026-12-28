@@ -2,15 +2,16 @@
 
 /**
  * TEAM PERFORMANCE (POST-B-344, migration 802): each member's work for a financial year as plain figures, counted by the server
- * for the caller's own clients. There is no combined score: the owner chose plain figures. A measure nothing in the product
- * records is named with why under the table, never shown as a zero, and a moment that was not recorded is counted apart.
+ * for the caller's own clients. There is no combined score: the owner chose plain figures. A moment that was not recorded is counted
+ * apart, and a late filing whose cost cannot be told is said to have none, never nothing.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type TeamAppraisal, type TeamPerformance, type TeamPerformanceMember } from "@/lib/api";
+import { api, type LateFilings, type TeamAppraisal, type TeamPerformance, type TeamPerformanceMember } from "@/lib/api";
 import { AppraisalDialog, appraisalSummary } from "@/components/team/Appraisals";
+import { LateFilingCostsDialog, lateCostSummary } from "@/components/team/LateFilingCosts";
 import { IncrementToPayrollDialog } from "@/components/team/IncrementToPayroll";
 import { usePermissions } from "@/lib/auth/AuthContext";
-import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
 import { YearPicker } from "@/components/ui/year-picker";
@@ -77,6 +78,19 @@ export default function TeamPerformancePage() {
   const { can } = usePermissions();
   const waitsForPayroll = (a: TeamAppraisal | undefined) => Boolean(a?.increment_monthly_paise && a.increment_effective_from && !a.in_payroll) && can("payroll", "write");
   const [appraisalError, setAppraisalError] = useState("");
+  // What the late filings cost, read apart so the figures above do not wait for it.
+  const [late, setLate] = useState<LateFilings | null>(null);
+  const [lateError, setLateError] = useState("");
+  const [showingLate, setShowingLate] = useState<TeamPerformanceMember | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLate(null); setLateError("");
+    api.team.lateFilings(fy).then((res) => {
+      const d = objectWithLists<LateFilings>(res?.data, "filings");
+      if (live) { if (d) setLate(d); else setLateError("What the late filings cost could not be read."); }
+    }).catch((e) => { if (live) setLateError(e instanceof Error ? e.message : "What the late filings cost could not be read."); });
+    return () => { live = false; };
+  }, [fy]);
   useEffect(() => {
     let live = true;
     setAppraisals({}); setAppraisalError("");
@@ -98,7 +112,7 @@ export default function TeamPerformancePage() {
       if (mine !== ticket.current) return;
       if (!res?.success) throw new Error(res?.error ?? "The team's figures did not load.");
       const d = objectOrNull<TeamPerformance>(res.data);
-      setData(d ? { ...d, members: arrayOrEmpty(d.members), not_counted: arrayOrEmpty(d.not_counted) } : null);
+      setData(d ? { ...d, members: arrayOrEmpty(d.members) } : null);
     } catch (e) {
       if (mine !== ticket.current) return;
       setData(null);
@@ -120,6 +134,7 @@ export default function TeamPerformancePage() {
       </div>
       {error && <p role="alert" className="text-sm text-state-problem">{error}</p>}
       {appraisalError && <p role="alert" className="text-sm text-state-problem">{appraisalError} The figures below are unaffected.</p>}
+      {lateError && <p role="alert" className="text-sm text-state-problem">{lateError} The figures below are unaffected.</p>}
       {data === null && !error ? (
         <LoadingRegion label="Counting the team's work">
           <Skeleton className="h-40 w-full" />
@@ -156,8 +171,16 @@ export default function TeamPerformancePage() {
                           : "nothing completed"} />
                   <Cell main={hoursText(m.minutes_logged)} sub={budgetText(m) || undefined} />
                   <Cell main={String(m.clients_carried)} />
-                  <Cell main={`${m.client_filings_late} late`}
-                        sub={m.client_filings_overdue ? `${m.client_filings_overdue} still overdue` : undefined} />
+                  <td className="py-2 pr-4 align-top">
+                    <span className="text-ps-ink tabular-nums">{m.client_filings_late} late</span>
+                    {m.client_filings_overdue > 0 && <span className="block text-3xs text-ps-hint">{m.client_filings_overdue} still overdue</span>}
+                    {m.client_filings_late > 0 && late && (
+                      <>
+                        <span className="block text-3xs text-ps-hint">{lateCostSummary(late.by_member?.[m.user_id])}</span>
+                        <button type="button" onClick={() => setShowingLate(m)} className="mt-1 text-3xs text-link hover:underline">See each one</button>
+                      </>
+                    )}
+                  </td>
                   <td className="py-2 pr-4 align-top">
                     <span className="text-ps-ink">{appraisalSummary(appraisals[m.user_id]).main}</span>
                     <span className="block text-3xs text-ps-hint">{appraisalSummary(appraisals[m.user_id]).sub}</span>
@@ -180,6 +203,10 @@ export default function TeamPerformancePage() {
           onClose={() => setAppraising(null)}
           onSaved={(a) => { setAppraisals((all) => ({ ...all, [a.member_id]: a })); setAppraising(null); }} />
       )}
+      {showingLate && late && (
+        <LateFilingCostsDialog memberName={showingLate.name || showingLate.email || "this member"} memberId={showingLate.user_id} filings={late.filings}
+          cost={late.by_member?.[showingLate.user_id]} onClose={() => setShowingLate(null)} />
+      )}
       {carrying && (
         <IncrementToPayrollDialog memberName={carrying.name || carrying.email || "this member"} memberId={carrying.user_id} financialYear={fy}
           onClose={() => setCarrying(null)}
@@ -189,14 +216,6 @@ export default function TeamPerformancePage() {
           }} />
       )}
       {data?.sent_back_note && <p className="text-xs text-ps-label">{data.sent_back_note}</p>}
-      {data && (data.not_counted ?? []).length > 0 && (
-        <div className="text-xs text-ps-label">
-          <p className="font-medium text-ps-body">Not counted yet</p>
-          <ul className="mt-1 list-disc pl-5 space-y-0.5">
-            {(data.not_counted ?? []).map((n) => <li key={n.measure}><span className="text-ps-body">{n.measure}:</span> {n.why}</li>)}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

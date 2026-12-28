@@ -73,13 +73,6 @@ def firm_people(current_user: dict = Depends(rbac("task", "read"))):
 #: The day the product began to count an obligation sent back from review (migration 926). A year that began before it holds moves nobody counted.
 SENT_BACK_COUNTED_FROM = date(2026, 12, 27)
 
-#: The measures the owner chose that nothing in the product records yet, each with why. Shown beside the figures, never as a zero.
-NOT_COUNTED = (
-    {"measure": "What late filings cost in fee and interest",
-     "why": "The late fee and interest are not yet worked out filing by filing, so only the number of late filings is shown."},
-)
-
-
 @router.get("/performance")
 def team_performance(
     financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
@@ -88,8 +81,8 @@ def team_performance(
     """Each member's work for a financial year, as plain figures with no combined score (POST-B-344): tasks and filings due in
     the year (on time, late, overdue, open, sent back from review, and the ones whose moment was not recorded, kept apart), how long
     work waited with them, the hours they logged and how many of them on engagements with an hour budget, the clients they carry and
-    the late filings on those clients. Counted in the database (`public.team_performance`, migrations 802 and 926) for the caller's own clients; the measures nothing records are named in
-    `not_counted`. Whoever may manage the team reads it (`team` `write`, a Partner's to start with)."""
+    the late filings on those clients; what those cost is `/performance/late-filings`. Counted in the database (`public.team_performance`, migrations 802 and 926) for
+    the caller's own clients. Whoever may manage the team reads it (`team` `write`, a Partner's to start with)."""
     db = db_provider.service_db_or_none()
     if db is None:
         raise HTTPException(status_code=503, detail="The team's figures are counted in the database, which is not connected here.")
@@ -101,8 +94,26 @@ def team_performance(
     }).execute().data
     members = [m for m in (rows if isinstance(rows, list) else []) if m.get("is_active") or _has_any_figure(m)]
     return api_response(True, {"financial_year": financial_year, "from": start, "to": end, "as_of": ist_today().isoformat(),
-                               "scoped": scope is not None, "members": members, "not_counted": list(NOT_COUNTED),
+                               "scoped": scope is not None, "members": members,
                                "sent_back_note": _sent_back_note(start)})
+
+
+@router.get("/performance/late-filings")
+def team_late_filings(
+    financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
+    current_user: dict = Depends(rbac("team", "write")),
+):
+    """The filings counted as late on each member's clients in the year, with the fee and interest the delay cost, and each member's total (POST-B-344). A filing
+    whose cost cannot be told says why and is counted apart. What the law charges for the delay, not what the client paid."""
+    from domain.practice import late_cost
+    from services import late_filing_cost_service
+    db = db_provider.service_db_or_none()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Late filings are listed from the database, which is not connected here.")
+    start, end = fy_bounds(financial_year)
+    scope = effective_client_ids(current_user)
+    filings = late_filing_cost_service.late_filings(db, current_user["firm_id"], start, end, sorted(scope) if scope is not None else None)
+    return api_response(True, {"financial_year": financial_year, "filings": filings, "by_member": late_cost.by_member(filings)})
 
 
 def _sent_back_note(start: str) -> str | None:
