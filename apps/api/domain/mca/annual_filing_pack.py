@@ -48,6 +48,9 @@ from domain.compliance import dates_in_force
 
 FORMS = ("AOC-4", "MGT-7", "MGT-7A")
 
+#: The additional fee of the Fees Rules' Table of Fees, I.D, for the annual return and the financial statements: each day of delay, with no limit.
+ADDITIONAL_FEE_A_DAY_PAISE = 100_00
+
 _LATE_FEE = ("Late: the Registration Offices and Fees Rules 2014 (Table of Fees, I.D) add one hundred rupees for every day of delay "
              "beyond the period in {limb}, on top of the normal fee.")
 _PENALTY = {

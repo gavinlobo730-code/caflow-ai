@@ -250,8 +250,6 @@ export interface TeamPerformance {
   as_of: string;
   scoped: boolean;
   members: TeamPerformanceMember[];
-  /** The owner's measures nothing records yet, each with why. */
-  not_counted: { measure: string; why: string }[];
   /** Said where the year began before work sent back from review was counted. */
   sent_back_note?: string | null;
 }
@@ -3131,6 +3129,16 @@ export type EngagementBudget = {
   hours_used_bps: number | null; fee_used_bps: number | null; alert_reached: boolean; over_budget: boolean; sentence: string;
 };
 /** One member's appraisal for a year (POST-A-589): the Partner's rating and notes and the increment decided. */
+/** One filing made after its due date, and what the delay cost by law. A figure that cannot be told is null, with `why`. */
+export type LateFiling = {
+  id: string; client_id: string; client_name: string; obligation_type: string; what: string; due_date: string; filed_date: string; days_late: number;
+  members: string[];
+  cost: { fee_paise: number | null; interest_paise: number | null; total_paise: number | null; basis: string | null; why: string | null };
+};
+export type LateFilings = {
+  financial_year: string; filings: LateFiling[];
+  by_member: Record<string, { late: number; with_a_figure: number; fee_paise: number; interest_paise: number; total_paise: number }>;
+};
 export type TeamAppraisal = {
   id: string; member_id: string; financial_year: string; rating: number; notes: string | null;
   increment_monthly_paise: number | null; increment_effective_from: string | null; decided_by: string | null;
@@ -6703,6 +6711,9 @@ export const api = {
     /** POST-B-344: each member's work for a financial year, counted by the server for the caller's own clients. */
     performance: (financialYear: string) =>
       request<ApiResp<TeamPerformance>>(`/api/team/performance?${new URLSearchParams({ financial_year: financialYear })}`),
+    /** The filings counted late on each member's clients, each with the fee and interest the delay cost (POST-B-344). */
+    lateFilings: (financialYear: string) =>
+      request<ApiResp<LateFilings>>(`/api/team/performance/late-filings?${new URLSearchParams({ financial_year: financialYear })}`),
     /** Every member's appraisal for a year (POST-A-589), for whoever may manage the team. */
     appraisals: (financialYear: string) =>
       request<ApiResp<{ financial_year: string; appraisals: TeamAppraisal[]; payroll_note: string }>>(
