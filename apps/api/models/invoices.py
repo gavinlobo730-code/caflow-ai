@@ -1206,7 +1206,8 @@ class PurchasePaymentAllocationIn(BaseModel):
 
 
 class PurchasePaymentIn(BaseModel):
-    """Record a vendor payment. TDS already deducted at bill stage — payment is net."""
+    """Record a vendor payment. What settles a bill had its TDS deducted when the bill was booked; what is paid before any bill is an advance, and has it
+    deducted here: `amount_paise` is then the sum before the tax, and the supplier is sent the rest."""
     client_id: str
     vendor_id: str
     payment_date: IsoDate  # YYYY-MM-DD
@@ -1223,6 +1224,10 @@ class PurchasePaymentIn(BaseModel):
     # that currency's minor units. Settlement uses the bill's frozen rate.
     currency: Optional[str] = None
     exchange_rate: Optional[Decimal] = None
+    # The rate the TDS on an advance to a supplier outside India is worked at, and the day it was published for (POST-B-136, migration 954): a bill's pair of
+    # the same name, for a payment made before its bill. Blank uses the payment's own rate, and the answer says so.
+    tds_exchange_rate: Optional[Decimal] = None
+    tds_exchange_rate_date: OptionalIsoDate = None
     # ONE PAYMENT, SEVERAL BILLS (PUR-22). A practice settles a month's
     # supplier bills with one NEFT; recording six payments against one bank
     # line means six fabricated references and six journal entries.

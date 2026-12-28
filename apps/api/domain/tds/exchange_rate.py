@@ -1,4 +1,4 @@
-"""The exchange rate at which tax is deducted from a sum payable in a foreign currency (POST-A-859, migration 913).
+"""The exchange rate at which tax is deducted from a sum payable in a foreign currency (POST-A-859, migration 913; an advance, POST-B-136, 954).
 
 THE LAW, READ
     Rule 26 of the Income-tax Rules 1962 (docs/compliance/sources/income-tax/income-tax-rules-1962-part-4.txt): "For the purpose of deduction of tax at source
@@ -14,6 +14,8 @@ WHAT THIS DOES
     The supplier is then owed the bill less the tax at THIS rate: tax of Rs 16,600 worked at 83 is 200 dollars, whatever the books say a dollar is. The
     rupees left on the bill are its total less the tax in rupees, so where the two rates differ a small exchange difference stays inside the open bill and
     comes out as realised on its payment, or at the year-end revaluation. It is not posted on the day of the bill.
+
+    A payment made before its bill carries the same two facts: the payment is then the earlier event, so its own day is the day the tax is deducted.
 
 WHAT IT DOES NOT DO
     * Look the rate up. Nobody publishes it to software here: the CA types it from the bank's card.
@@ -49,36 +51,37 @@ def _rate(value) -> Optional[Decimal]:
         return None     # not a number: `problem` says so in a sentence, and it asks this first
 
 
-def problem(*, rate, rate_date: Optional[str], bill_date: str, is_foreign: bool, vendor: dict) -> Optional[str]:
-    """Why a bill cannot carry this rate for its tax, in a sentence; None where it can, or carries none."""
+def problem(*, rate, rate_date: Optional[str], bill_date: str, is_foreign: bool, vendor: dict, noun: str = "bill") -> Optional[str]:
+    """Why a bill, or a payment made before its bill (`noun`), cannot carry this rate for its tax, in a sentence; None where it can, or carries none.
+    `bill_date` is the document's own day."""
     if rate in (None, "") and not rate_date:
         return None
     if not is_foreign:
-        return "An exchange rate for the TDS is recorded only on a bill in a foreign currency. This one is in rupees, so leave it out."
+        return f"An exchange rate for the TDS is recorded only on a {noun} in a foreign currency. This one is in rupees, so leave it out."
     if not vendor.get("tds_applicable"):
         return "TDS does not apply to this supplier, so leave the exchange rate for the TDS out."
     if not is_non_resident(vendor.get("residential_status")):
         return (f"The {RATE_NAME} is the law's rate for income payable outside India ({rule_on(date.fromisoformat(bill_date[:10]))}). This supplier is "
-                "recorded as resident in India, so its TDS is worked at the bill's own rate: leave the second rate out.")
+                f"recorded as resident in India, so its TDS is worked at the {noun}'s own rate: leave the second rate out.")
     value = _rate(rate)
     if value is None or value <= 0:
         return f"Give the {RATE_NAME} as a number more than nil, or leave both boxes blank."
     if not rate_date:
         return f"Say the day the {RATE_NAME} is for."
     if rate_date[:10] > bill_date[:10]:
-        return (f"The exchange rate for the TDS is for {day_words(rate_date)} and the bill is dated {day_words(bill_date)}. The tax is deducted when the sum is "
-                "credited or paid, whichever is earlier, so the rate cannot be of a day after the bill.")
+        return (f"The exchange rate for the TDS is for {day_words(rate_date)} and the {noun} is dated {day_words(bill_date)}. The tax is deducted when the sum is "
+                f"credited or paid, whichever is earlier, so the rate cannot be of a day after the {noun}.")
     return None
 
 
-def said(*, rate, rate_date: Optional[str], bill_date: str, is_foreign: bool, vendor: dict, bill_rate) -> Optional[str]:
-    """What the screen says about the rate the tax was worked at. None on a rupee bill, and where the supplier is not outside India."""
+def said(*, rate, rate_date: Optional[str], bill_date: str, is_foreign: bool, vendor: dict, bill_rate, noun: str = "bill") -> Optional[str]:
+    """What the screen says about the rate the tax was worked at. None on a rupee document, and where the supplier is not outside India."""
     if not is_foreign or not vendor.get("tds_applicable") or not is_non_resident(vendor.get("residential_status")):
         return None
     rule = rule_on(date.fromisoformat(bill_date[:10]))
     if rate in (None, ""):
-        return (f"The tax is worked at this bill's own exchange rate, {_plain(bill_rate)}. For income payable outside India the law names the {RATE_NAME} on the "
-                f"day the tax is required to be deducted ({rule}). Record that rate if it is not the bill's.")
+        return (f"The tax is worked at this {noun}'s own exchange rate, {_plain(bill_rate)}. For income payable outside India the law names the {RATE_NAME} on the "
+                f"day the tax is required to be deducted ({rule}). Record that rate if it is not the {noun}'s.")
     of = str(rate_date or bill_date)[:10]
     out = f"The tax is worked at {_plain(rate)}, the {RATE_NAME} recorded for {day_words(of)} ({rule})."
     if of == bill_date[:10]:

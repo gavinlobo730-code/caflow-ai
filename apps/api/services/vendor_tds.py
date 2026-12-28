@@ -28,12 +28,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
 from core.ist_clock import fy_bounds as _fy_bounds_from_label, ist_fy_label
 from domain.money_sentence import rupee_whole_text
+from domain.money_text import minor_units_text
 from domain.tds.provisions import certificate
 
 _logger = logging.getLogger("caflow.vendor_tds")
@@ -113,6 +114,31 @@ class Aggregate:
     #: `base_paise` by the section key each sum was recorded under (POST-A-874), because a sum bears the rate of its own clause. An
     #: adjustment put back for an advance that has gone is under no key, and bears the rate of the document that picks it up.
     base_by_key: dict = field(default_factory=dict)
+
+
+def _advances_charged(db, *, firm_id: str, vendor_id: str, section: str, label: Optional[str], first: str, last: str,
+                      exclude_payment_id: Optional[str]) -> tuple[list[dict], int]:
+    """The supplier's live advances charged under this section up to `last`: the rows of the year that begins on `first`, and what the earlier years' add up to.
+
+    A REVERSED PAYMENT IS NOT A PAYMENT. reverse_payment reverses its journal and its TDS credit with it (migration 215's is_reversed), so leaving it in
+    the aggregate would charge a sum that never left and credit tax that was never withheld."""
+    from domain.tds.section_rates import aggregate_counts
+    rows = (db.table("purchase_payments").select("id, payment_date, tds_base_paise, tds_paise, tds_section, is_reversed")
+            .eq("firm_id", firm_id).eq("vendor_id", vendor_id).gt("tds_base_paise", 0).lte("payment_date", last).execute().data) or []
+    live = [p for p in rows if p.get("id") != exclude_payment_id and not p.get("is_reversed")
+            and aggregate_counts(section, p.get("tds_section") or "", label)]
+    return ([p for p in live if str(p.get("payment_date") or "")[:10] >= first],
+            sum(int(p.get("tds_base_paise") or 0) for p in live if str(p.get("payment_date") or "")[:10] < first))
+
+
+def _absorbed_before(db, *, firm_id: str, vendor_id: str, section: str, label: Optional[str], before: str) -> int:
+    """How much of the supplier's advances its bills of earlier years took off their own base."""
+    from domain.tds.section_rates import aggregate_counts
+    rows = (db.table("purchase_bills").select("id, tds_section, tds_advance_adjusted_paise")
+            .eq("firm_id", firm_id).eq("vendor_id", vendor_id).neq("status", "cancelled").is_("deleted_at", "null")
+            .gt("tds_advance_adjusted_paise", 0).lt("bill_date", before).execute().data) or []
+    return sum(int(r.get("tds_advance_adjusted_paise") or 0) for r in rows
+               if aggregate_counts(section, r.get("tds_section") or "", label))
 
 
 def aggregate_so_far(
@@ -232,24 +258,13 @@ def aggregate_so_far(
         if _inside(b.get("bill_date")):
             in_window += own
 
-    # A REVERSED PAYMENT IS NOT A PAYMENT. reverse_payment reverses its journal
-    # and its TDS credit with it (migration 215's is_reversed), so leaving it in
-    # the aggregate would charge a sum that never left and credit tax that was
-    # never withheld.
-    payments = (db.table("purchase_payments")
-                .select("id, payment_date, tds_base_paise, tds_paise, "
-                        "tds_section, is_reversed")
-                .eq("firm_id", firm_id).eq("vendor_id", vendor_id)
-                .gte("payment_date", fy_start).lte("payment_date", fy_end)
-                .execute().data) or []
-    for p in payments:
-        if p.get("id") == exclude_payment_id or p.get("is_reversed"):
-            continue
+    # THE ADVANCES ARE READ BACK PAST 1 APRIL, BECAUSE ONE PAID IN MARCH AND BILLED IN APRIL IS ONE SUM (POST-B-136). It was charged on the
+    # day it was paid, the earlier of the two events, and it counted in that year's total: this year's bill takes it out of its own base
+    # and this year's total never holds it. Reading this year's alone charged the April bill on a sum March had already taxed.
+    this_year, earlier_charged = _advances_charged(db, firm_id=firm_id, vendor_id=vendor_id, section=section, label=label, first=fy_start,
+                                                   last=fy_end, exclude_payment_id=exclude_payment_id)
+    for p in this_year:
         charged = int(p.get("tds_base_paise") or 0)
-        if not charged:
-            continue
-        if not aggregate_counts(section, p.get("tds_section") or "", label):
-            continue
         base += charged
         _add_by_key(by_key, {p.get("tds_section"): charged})
         withheld += int(p.get("tds_paise") or 0)
@@ -288,12 +303,18 @@ def aggregate_so_far(
     # §200 whatever is still actually withheld. Without this the two figures
     # simply drift apart and the vendor is under-deducted for the rest of the
     # year with nothing saying so.
-    orphaned = max(0, advance_absorbed - advance_charged)
+    #
+    # Counted over every year's advances and every year's bills, and never more than this year's bills took: an earlier year's shortfall is
+    # that year's.
+    earlier_absorbed = _absorbed_before(db, firm_id=firm_id, vendor_id=vendor_id, section=section, label=label,
+                                        before=fy_start) if earlier_charged else 0
+    left_from_earlier = max(0, earlier_charged - earlier_absorbed)
+    orphaned = max(0, advance_absorbed - advance_charged - left_from_earlier)
 
     own = Aggregate(
         base_paise=base + orphaned,
         tds_paise=withheld,
-        unadjusted_advance_paise=max(0, advance_charged - advance_absorbed),
+        unadjusted_advance_paise=max(0, advance_charged + left_from_earlier - advance_absorbed),
         base_in_window_paise=in_window,
         typed_count=typed_count,
         typed_base_paise=typed_base,
@@ -1541,6 +1562,8 @@ class Withholding:
     citation: str = ""
     why: Optional[str] = None
     advance_adjusted_paise: int = 0
+    #: The same in the bill's own currency, on a foreign bill of a supplier outside India (POST-B-136). None on every other document.
+    advance_adjusted_txn: Optional[int] = None
     #: IT Act §197 — the certificate number that lowered the rate, or None.
     #: `is_lower_deduction` on the register row is exactly "this is not None",
     #: so only one of the two is ever stored.
@@ -1548,6 +1571,82 @@ class Withholding:
     #: Rent only (POST-A-723): the tax withheld for each month the document is for, and what the aggregate was added up over.
     tds_by_month: Optional[dict] = None
     aggregate_period: str = "year"
+
+
+@dataclass(frozen=True)
+class ForeignSum:
+    """The document's taxable value in its own currency, with the rate its TDS is worked at (a `DocumentCurrency`)."""
+    minor: int
+    at: Any
+
+
+@dataclass(frozen=True)
+class _PaidInAdvance:
+    """What was paid to a supplier outside India before any bill, charged then, and not yet taken off a bill's own base."""
+    unadjusted: int = 0
+    other_currencies: tuple[str, ...] = ()
+
+
+def _paid_in_advance_abroad(db, *, firm_id: str, vendor_id: Optional[str], currency: str, on_date: str,
+                            exclude_bill_id: Optional[str]) -> _PaidInAdvance:
+    """The advances under s.195 this supplier's bills have not yet taken up, in the units of `currency` (POST-B-136).
+
+    s.195 deducts "at the time of credit ... or at the time of payment thereof ... whichever is earlier" (s.393(2)(b) of the 2025 Act says the
+    same), so a sum taxed when it was paid is not taxed again when its bill is booked. The product charged both.
+
+    COUNTED IN THE CURRENCY OF THE SUM. An advance of 1,000 dollars is 1,000 dollars of the bill, whatever each day's rate says it is in
+    rupees. One paid in another currency than the bill's is not shown to be part of it: it is named and left to the CA.
+
+    Every year's, for the reason `aggregate_so_far` gives, and with no limit to test there is no year to keep apart here."""
+    if db is None or not vendor_id:
+        return _PaidInAdvance()
+    _start, fy_end = fy_bounds(on_date)
+    paid = (db.table("purchase_payments").select("id, txn_currency, tds_base_paise, tds_base_txn, tds_section, is_reversed")
+            .eq("firm_id", firm_id).eq("vendor_id", vendor_id).eq("tds_section", "195").gt("tds_base_paise", 0)
+            .lte("payment_date", fy_end).execute().data) or []
+    pool: dict[str, int] = {}
+    for p in paid:
+        if not p.get("is_reversed"):
+            code = _currency_of(p)
+            pool[code] = pool.get(code, 0) + int((p.get("tds_base_paise") if code == "INR" else p.get("tds_base_txn")) or 0)
+    if not pool:
+        return _PaidInAdvance()
+    bills = (db.table("purchase_bills").select("id, txn_currency, tds_advance_adjusted_paise, tds_advance_adjusted_txn")
+             .eq("firm_id", firm_id).eq("vendor_id", vendor_id).eq("tds_section", "195").neq("status", "cancelled")
+             .is_("deleted_at", "null").gt("tds_advance_adjusted_paise", 0).execute().data) or []
+    for b in bills:
+        if b.get("id") != exclude_bill_id:
+            code = _currency_of(b)
+            pool[code] = pool.get(code, 0) - int((b.get("tds_advance_adjusted_paise") if code == "INR" else b.get("tds_advance_adjusted_txn")) or 0)
+    return _PaidInAdvance(unadjusted=max(0, pool.get(currency, 0)),
+                          other_currencies=tuple(sorted(c for c, left in pool.items() if c != currency and left > 0)))
+
+
+def _currency_of(row: dict) -> str:
+    return (str(row.get("txn_currency") or "").strip() or "INR").upper()
+
+
+def _less_what_was_paid_in_advance(db, vendor: dict, taxable_paise: int, foreign: Optional[ForeignSum], *, firm_id: str, on_date: str,
+                                   exclude_bill_id: Optional[str]) -> tuple[int, int, Optional[int], str]:
+    """A bill of a supplier outside India, less what was taxed when it was paid in advance: (the rupees to charge, the rupees taken off,
+    the same in the bill's currency or None, the sentence for the screen)."""
+    code = foreign.at.currency if foreign else "INR"
+    held = _paid_in_advance_abroad(db, firm_id=firm_id, vendor_id=vendor.get("id"), currency=code, on_date=on_date, exclude_bill_id=exclude_bill_id)
+    said = ""
+    if held.other_currencies:
+        said = (f" This supplier was also paid in advance in {' and '.join(held.other_currencies)}, and tax was considered on that payment then. "
+                "It is not taken off this bill, because it is in another currency: if it was paid for this bill, the tax here is worked on that "
+                "part a second time.")
+    whole = foreign.minor if foreign else taxable_paise
+    taken = min(whole, held.unadjusted)
+    if taken <= 0:
+        return taxable_paise, 0, (0 if foreign else None), said
+    if foreign is None:
+        return taxable_paise - taken, taken, None, _adjusted_sentence(taken, "bill") + said
+    left = foreign.at.to_base(foreign.minor - taken)
+    return left, taxable_paise - left, taken, (
+        f" {code} {minor_units_text(taken, foreign.at.minor_unit)} of this bill was already charged as an advance, when it was paid, and is not "
+        f"charged again.{said}")
 
 
 def resolve_withholding(
@@ -1560,6 +1659,7 @@ def resolve_withholding(
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
     payee_cache: Optional[dict] = None,
+    foreign: Optional[ForeignSum] = None,
 ) -> Withholding:
     """Which section charges, and how much — the whole dispatch in one place.
 
@@ -1576,7 +1676,10 @@ def resolve_withholding(
 
     tds_section = (vendor.get("tds_section") or "").upper().strip() or None
     if is_non_resident(vendor.get("residential_status")):
-        res = resolve_non_resident_tds(vendor, taxable_paise, on_date, firm_id, db)
+        charged, adjusted, adjusted_txn, adjusted_words = (
+            _less_what_was_paid_in_advance(db, vendor, taxable_paise, foreign, firm_id=firm_id, on_date=on_date, exclude_bill_id=exclude_bill_id)
+            if adjust_against_advances else (taxable_paise, 0, None, ""))
+        res = resolve_non_resident_tds(vendor, charged, on_date, firm_id, db)
         # A §197 CERTIFICATE ON A §195 PAYEE IS NOT APPLIED, and is not silent.
         # §197(1) does reach §195, but the §195 engine resolves by NATURE of
         # income against §115A, Part II's surcharge ladders and the DTAA under
@@ -1621,7 +1724,9 @@ def resolve_withholding(
             # withheld on a remittance that still belongs on 27Q.
             basis=res.basis,
             citation=res.citation,
-            why=_note,
+            why=((_note or "") + adjusted_words).strip() or None,
+            advance_adjusted_paise=adjusted,
+            advance_adjusted_txn=adjusted_txn,
         )
 
     out = resolve_resident_tds(
@@ -1782,10 +1887,13 @@ def columns_for_advance(
     )
     if not w.section:
         return empty
-    withheld = min(w.tds_paise, max(0, int(payment_total_paise)))
+    return _advance_columns(w, base_paise=advance_paise, withheld=min(w.tds_paise, max(0, int(payment_total_paise))))
+
+
+def _advance_columns(w: Withholding, *, base_paise: int, withheld: int) -> dict:
     return {
         "tds_paise": withheld,
-        "tds_base_paise": advance_paise,
+        "tds_base_paise": base_paise,
         "tds_section": w.section,
         "tds_rate_bps": w.rate_bps,
         "tds_surcharge_paise": w.surcharge_paise,
@@ -1796,6 +1904,46 @@ def columns_for_advance(
         "_tds_why": w.why,
         "_tds_citation": w.citation,
     }
+
+
+def columns_for_foreign_advance(vendor: dict, advance_minor: int, *, tax_at: Any, payment_date: str, firm_id: str, db,
+                                payment_minor: int) -> dict:
+    """The TDS columns of a payment in a foreign currency, for the part of it no bill has credited yet (POST-B-136). {} where it withholds nothing
+    and reports nothing. `advance_minor` and `payment_minor` are in the payment's currency; `tax_at` is that currency at the rate the tax is worked at.
+
+    THE TAX IS IN RUPEES AND IS TAKEN OUT OF WHAT THE SUPPLIER IS SENT. The tax is worked on the advance in rupees, and what is held back from the
+    supplier is that tax at the SAME rate: 20 per cent. of 1,000 dollars is 200 dollars, whatever rate the bank sold the dollars at. `_tds_minor`
+    is that figure; the books' side of it is the caller's.
+
+    A supplier resident in India is charged the same way, at the payment's own rate: the rule that names a rate for the tax is for income payable
+    outside India, and the caller has refused one here (`domain/tds/exchange_rate.problem`)."""
+    if advance_minor <= 0 or not (vendor or {}).get("tds_applicable"):
+        return {}
+    base = tax_at.to_base(advance_minor)
+    w = resolve_withholding(vendor, base, payment_date, firm_id, db, client_id=vendor.get("client_id"), event_noun="advance")
+    if not w.section:
+        return {}
+    withheld = min(w.tds_paise, tax_at.to_base(payment_minor))
+    return {**_advance_columns(w, base_paise=base, withheld=withheld), "tds_base_txn": advance_minor,
+            "_tds_minor": min(payment_minor, tax_at.to_txn(withheld))}
+
+
+def open_payable_abroad(db, *, firm_id: str, client_id: str, vendor_id: str, currency: str) -> int:
+    """What this supplier is still owed in `currency` on bills in the books, in that currency's minor units: `open_payable_paise` for bills in a
+    foreign currency. A bill whose rupees are all accounted for (debit notes are in rupees) has nothing left whatever its foreign figure says."""
+    rows = (db.table("purchase_bills")
+            .select("status, txn_net_payable, paid_txn, net_payable_paise, credit_note_paise, paid_paise, debited_paise, deleted_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id).eq("txn_currency", currency)
+            .neq("status", "cancelled").execute().data) or []
+    total = 0
+    for b in rows:
+        if b.get("deleted_at") or (b.get("status") or "").lower() not in _IN_THE_BOOKS:
+            continue
+        rupees = (int(b.get("net_payable_paise") or 0) + int(b.get("credit_note_paise") or 0) - int(b.get("paid_paise") or 0)
+                  - int(b.get("debited_paise") or 0))
+        if rupees > 0:
+            total += max(0, int(b.get("txn_net_payable") or 0) - int(b.get("paid_txn") or 0))
+    return total
 
 
 def strip_non_columns(payload: dict) -> dict:

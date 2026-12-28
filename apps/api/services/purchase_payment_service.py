@@ -36,10 +36,10 @@ from services.period_validation_service import period_validation_service
 from services.timeline_service import timeline_service
 from services import tds_register_service
 from services import vendor_tds
-from domain.tds.residency import (
-    GAP_FOREIGN_ADVANCE_NOT_WITHHELD, describe_gaps,
-)
-from core.ist_clock import fy_code, ist_fy_label, ist_today
+from domain.tds import exchange_rate as tds_exchange_rate_rule
+from domain.tds.residency import is_non_resident
+from domain.tds.provisions import section_words
+from core.ist_clock import _as_ist_date, fy_code, ist_fy_label, ist_today
 from domain.money_text import minor_units_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 
@@ -342,7 +342,7 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
             # A foreign payment relieves each bill at its booked rate with an exchange difference; a discount in that currency is not
             # built, so it is refused rather than posted at a guessed rate.
             raise HTTPException(status_code=422, detail="A discount on a bill in a foreign currency is not supported yet.")
-        return create_foreign_payment_core(firm_id, data, actor, db)
+        return create_foreign_payment_core(firm_id, data, actor, db, vendor)
 
     amount_paise = int(data["amount_paise"])
     if amount_paise <= 0:
@@ -677,13 +677,76 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
     return plan, total_relieved
 
 
-def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor: dict, *, payment_date: str, single_bill=None) -> dict:
+def _foreign_amounts(data: dict, single_bill) -> tuple[int, dict]:
+    """What a foreign payment is for and what each bill takes of it, in the currency's minor units: (the total, {bill: amount})."""
+    total = int(data["amount_paise"])
+    if total <= 0:
+        raise HTTPException(status_code=422, detail=("amount_paise must be positive" if single_bill else "Payment amount must be positive."))
+    if single_bill:
+        return total, {single_bill: total}
+    # One row per BILL: two rows for one bill were each planned from the same read of it, so the second could not be the one that
+    # clears the bill and its rupees were not snapped to what was left.
+    by_bill: dict = {}
+    for a in data.get("allocations") or []:
+        if int(a.get("allocated_paise", 0) or 0) > 0:
+            by_bill[a.get("purchase_bill_id")] = by_bill.get(a.get("purchase_bill_id"), 0) + int(a["allocated_paise"])
+    if sum(by_bill.values()) > total:
+        raise HTTPException(status_code=422, detail="Allocated foreign exceeds the payment amount.")
+    return total, by_bill
+
+
+def _paid_at(ccy: str, minor: int, rate, source: str, day: str):
+    """The payment's currency at one rate, as the documents hold theirs."""
+    from domain.currency.document_currency import DocumentCurrency
+    return DocumentCurrency(is_foreign=True, currency=ccy, rate=rate, minor_unit=minor, rate_source=source, rate_type="booking", rate_date=day[:10],
+                            rate_selected_by=None, rate_overridden=False)
+
+
+def _tax_on_a_foreign_advance(db, firm_id: str, client_id: str, vendor: dict, data: dict, *, paid_at, total: int, settled: int,
+                              payment_date: str) -> dict:
+    """The TDS columns of the part of a foreign payment no bill has credited (POST-B-136): `vendor_tds.columns_for_foreign_advance`, over the advance
+    and at the rate the tax is worked at. {} where nothing is charged.
+
+    THE ADVANCE IS WHAT IS LEFT AFTER THE BILLS IT SETTLES AND THE BILLS ALREADY IN THE BOOKS, as it is in rupees (`columns_for_advance`): a sum already
+    credited was charged on that day, whether or not somebody has tied this payment to it."""
+    from dataclasses import replace
+    from decimal import Decimal
+    rate, rate_date = data.get("tds_exchange_rate"), data.get("tds_exchange_rate_date")
+    wrong = tds_exchange_rate_rule.problem(rate=rate, rate_date=str(rate_date) if rate_date else None, bill_date=str(payment_date), is_foreign=True,
+                                           vendor=vendor, noun="payment")
+    if wrong:
+        raise HTTPException(status_code=422, detail=wrong)
+    owed = vendor_tds.open_payable_abroad(db, firm_id=firm_id, client_id=client_id, vendor_id=data["vendor_id"], currency=paid_at.currency)
+    advance = max(0, total - settled - max(0, owed - settled))
+    own_rate = rate not in (None, "")
+    cols = vendor_tds.columns_for_foreign_advance(
+        vendor, advance, tax_at=replace(paid_at, rate=Decimal(str(rate))) if own_rate else paid_at, payment_date=payment_date, firm_id=firm_id, db=db,
+        payment_minor=total)
+    if not cols:
+        if own_rate:
+            raise HTTPException(status_code=422, detail=(
+                "No part of this payment is an advance: it settles bills already in the books, and their tax was worked when they were booked. "
+                "Leave the exchange rate for the TDS out."))
+        return {}
+    said = tds_exchange_rate_rule.said(rate=rate, rate_date=str(rate_date)[:10] if rate_date else None, bill_date=str(payment_date), is_foreign=True,
+                                       vendor=vendor, bill_rate=paid_at.rate, noun="payment")
+    return {**cols, "tds_exchange_rate": str(rate) if own_rate else None, "tds_exchange_rate_date": str(rate_date)[:10] if own_rate else None,
+            "_tds_why": " ".join(x for x in (cols.get("_tds_why"), said) if x) or None}
+
+
+def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor: dict, *, payment_date: str, single_bill=None,
+                            vendor: Optional[dict] = None) -> dict:
     """A foreign payment, whole (`settle_payment_atomic`, migration 784, POST-A-575).
 
     Each bill is relieved at ITS frozen booking rate (R0); the cash leaves at the payment's rate (R1); the difference posts to
     Realized FX Gain/Loss in the one balanced entry. `single_bill` is the bill the payment names on its own row (the older shape, no
     allocation rows; the payment's whole foreign amount settles it); otherwise `data['allocations']` say what each bill takes and the
-    unallocated remainder is an advance carried at R1 on the same Trade Payable line.
+    unallocated remainder is an advance on the same Trade Payable line.
+
+    TAX IS WITHHELD ON THE ADVANCE (POST-B-136). `vendor` is the supplier's record; without it nothing is withheld, which is the single-bill shape, whose
+    whole amount settles a bill that was charged when it was booked. The supplier is sent the foreign amount less the tax, the tax is credited to TDS
+    Payable in rupees, and the supplier is debited with both: `amount_paise` stays the sum paid or credited, and the bank leg is it less `tds_paise`, as
+    on a rupee payment.
 
     The rupee figures come from a read of each bill, taken per attempt: each allocation says what the read saw, the function refuses
     the whole payment if the bill, once locked, no longer says the same, and the payment is then planned again."""
@@ -697,25 +760,17 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
     minor = _foreign_payment_minor_unit(db, firm_id, client_id, ccy)
     R1, r1_source, overridden = _foreign_payment_rate(K, db, data, ccy, payment_date)
 
-    total_foreign = int(data["amount_paise"])   # foreign cash paid (minor units)
-    if total_foreign <= 0:
-        raise HTTPException(status_code=422, detail=("amount_paise must be positive" if single_bill else "Payment amount must be positive."))
-    if single_bill:
-        foreign_by_bill = {single_bill: total_foreign}
-    else:
-        # One row per BILL: two rows for one bill were each planned from the same read of it, so the second could not be the one that
-        # clears the bill and its rupees were not snapped to what was left.
-        foreign_by_bill = {}
-        for a in data.get("allocations", []):
-            if int(a.get("allocated_paise", 0) or 0) > 0:
-                foreign_by_bill[a.get("purchase_bill_id")] = foreign_by_bill.get(a.get("purchase_bill_id"), 0) + int(a["allocated_paise"])
+    total_foreign, foreign_by_bill = _foreign_amounts(data, single_bill)
     total_foreign_settled = sum(foreign_by_bill.values())
-    if total_foreign_settled > total_foreign:
-        raise HTTPException(status_code=422, detail="Allocated foreign exceeds the payment amount.")
+    tax = _tax_on_a_foreign_advance(db, firm_id, client_id, vendor, data, paid_at=_paid_at(ccy, minor, R1, r1_source, str(payment_date)),
+                                    total=total_foreign, settled=total_foreign_settled, payment_date=payment_date) if vendor else {}
+    tds_paise, tds_foreign = int(tax.get("tds_paise") or 0), int(tax.get("_tds_minor") or 0)
+    sent_foreign = total_foreign - tds_foreign
 
-    cash_base = to_base_minor(total_foreign, R1, minor)
+    cash_base = to_base_minor(sent_foreign, R1, minor)
+    amount_paise = cash_base + tds_paise
     settled_cash_base = to_base_minor(total_foreign_settled, R1, minor)
-    unalloc_base = cash_base - settled_cash_base
+    unalloc_base = amount_paise - settled_cash_base
 
     ap_id = K._find_account(db, firm_id, client_id, "%Trade Payable%", system_key="ap")
     # The account the money actually left, not a firm-wide generic Bank ledger (domain/accounting/payment_account.py).
@@ -746,12 +801,13 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
         "id": payment_id,
         "firm_id": firm_id, "client_id": client_id, "vendor_id": vendor_id,
         "purchase_bill_id": single_bill or None, "payment_date": payment_date,
-        "amount_paise": cash_base, "payment_mode": data.get("payment_mode", "bank"),
+        "amount_paise": amount_paise, "payment_mode": data.get("payment_mode", "bank"),
         "bank_account_id": data.get("bank_account_id"), "reference_no": data.get("reference_no"),
         "notes": data.get("notes"), "created_at": now_iso, "updated_at": now_iso,
         "txn_currency": ccy, "exchange_rate": str(R1), "txn_amount": total_foreign,
         "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date,
         "rate_selected_by": actor_id, "rate_overridden": overridden,
+        **vendor_tds.strip_non_columns(tax),
     }
     if not single_bill:
         payment_payload["unallocated_paise"] = unalloc_base
@@ -768,8 +824,15 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
              "narration": "Trade payable settled at booked rate", "txn_debit": total_foreign, "txn_credit": 0},
             {"account_id": bank_id, "debit_paise": 0, "credit_paise": cash_base,
              "narration": ("Cash payment (foreign)" if paid_from.source == "cash" else "Bank payment (foreign)"),
-             "txn_debit": 0, "txn_credit": total_foreign},
+             "txn_debit": 0, "txn_credit": sent_foreign},
         ]
+        if tds_paise > 0:
+            # At the rate the tax was worked at, which is the rate that makes the two sides of this line one sum.
+            lines.append({
+                "account_id": K._find_account(db, firm_id, client_id, "%TDS Payable%", system_key="tds_payable"), "debit_paise": 0,
+                "credit_paise": tds_paise, "narration": f"TDS payable on advance — {section_words(tax['tds_section'], event_date=_as_ist_date(payment_date))}",
+                "txn_debit": 0, "txn_credit": tds_foreign,
+                **({"exchange_rate": tax["tds_exchange_rate"], "rate_date": tax["tds_exchange_rate_date"]} if tax.get("tds_exchange_rate") else {})})
         this_payment = {**payment_payload, "payment_no": payment_no}
         if fx_diff != 0:
             fx_id = K._find_account(db, firm_id, client_id, "%Foreign Exchange%", system_key="fx_realized")
@@ -783,8 +846,8 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
             "payment": this_payment,
             "entry": {**entry_payload, "reference_no": payment_no, "narration": f"Vendor payment {payment_no} (foreign)"},
             # Dual storage, as the kernel writes it: the rupee amount stays authoritative, the foreign amount and the rate sit beside it.
-            "lines": [{**l, "txn_currency": ccy, "base_currency": "INR", "exchange_rate": str(R1),
-                       "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date} for l in lines],
+            "lines": [{"txn_currency": ccy, "base_currency": "INR", "exchange_rate": str(R1),
+                       "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date, **l} for l in lines],
             "allocations": [
                 {"purchase_bill_id": bill["id"], "allocated_paise": relieved, "allocated_txn": f,
                  # what the read saw of the bill: the function compares it with the locked row
@@ -800,8 +863,14 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
     fx_diff = last_fx["paise"]
 
     log_event(firm_id, "purchase_payment", payment["id"], "create", actor_id=(actor or {}).get("auth_user_id"),
-              actor_email=(actor or {}).get("email"), new_data={"amount_paise": cash_base, "currency": ccy})
+              actor_email=(actor or {}).get("email"), new_data={"amount_paise": amount_paise, "currency": ccy, "tds_paise": tds_paise})
     result = {**payment, "journal_entry_id": entry_id, "realized_fx_paise": fx_diff}
+    if tax:
+        result.update({"tds_withheld_txn": tds_foreign, "sent_txn": sent_foreign, "tds_why": tax.get("_tds_why")})
+        # THE REGISTER, OR THE DEDUCTION IS INVISIBLE TO COMPLIANCE, as on the rupee path. Never raises.
+        register = tds_register_service.sync_for_payment(db, firm_id, client_id, {**payment, **tax}, vendor)
+        if register.get("statutory_gaps"):
+            result.update({"statutory_gaps": register["statutory_gaps"], "gap_details": register.get("gap_details")})
     if not single_bill:
         # task #227: the foreign amount too (allocated_paise alone is base-currency), so a later reversal can roll back the bill's
         # paid_txn by the exact amount this allocation added to it.
@@ -811,6 +880,38 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
             for r in (out.get("allocations") or [])
         ]
     return result
+
+
+def preview_tax_on_the_advance(firm_id: str, client_id: str, data: dict, db, vendor: dict) -> dict:
+    """What this payment would withhold and what would leave the bank, before it is saved (POST-B-136), by the functions that would do both. Writes nothing.
+
+    A supplier paid in advance is sent less than the payment is for, so the figure to give the bank has to be on the screen before the click. Amounts
+    are in the payment's own currency but for `tds_paise` and `leaves_bank_paise`. A refusal here is the refusal the save would give."""
+    ccy = (data.get("currency") or "INR").strip().upper()
+    single, payment_date = data.get("purchase_bill_id"), data["payment_date"]
+    out: dict = {"currency": ccy, "minor_unit": 2, "advance": 0, "withheld": 0, "tds_paise": 0, "tds_section": None, "tds_rate_bps": None, "why": None,
+                 "asks_for_the_tds_rate": ccy != "INR" and not single and bool(vendor.get("tds_applicable")) and is_non_resident(vendor.get("residential_status"))}
+    if ccy == "INR":
+        total = int(data["amount_paise"])
+        settled = total if single else sum(int(a.get("allocated_paise") or 0) for a in data.get("allocations") or [])
+        cols = vendor_tds.columns_for_advance(
+            vendor, max(0, total + int(data.get("discount_paise") or 0) - settled), payment_date, firm_id, db, payment_total_paise=total,
+            open_payable_paise=max(0, vendor_tds.open_payable_paise(db, firm_id=firm_id, client_id=client_id, vendor_id=data["vendor_id"]) - settled))
+        withheld, sent_paise = int(cols["tds_paise"]), total - int(cols["tds_paise"])
+        advance = int(cols["tds_base_paise"])
+    else:
+        from services.phase2_journal_service import phase2_journal_service as K
+        out["minor_unit"] = _foreign_payment_minor_unit(db, firm_id, client_id, ccy)
+        rate, source, _typed = _foreign_payment_rate(K, db, data, ccy, payment_date)
+        paid_at = _paid_at(ccy, out["minor_unit"], rate, source, str(payment_date))
+        total, by_bill = _foreign_amounts(data, single)
+        cols = {} if single else _tax_on_a_foreign_advance(db, firm_id, client_id, vendor, data, paid_at=paid_at, total=total, settled=sum(by_bill.values()),
+                                                           payment_date=payment_date)
+        withheld, advance = int(cols.get("_tds_minor") or 0), int(cols.get("tds_base_txn") or 0)
+        sent_paise = paid_at.to_base(total - withheld)
+    return {**out, "advance": advance, "withheld": withheld, "supplier_receives": total - withheld, "leaves_bank_paise": sent_paise,
+            "tds_paise": int(cols.get("tds_paise") or 0), "tds_section": cols.get("tds_section"), "tds_rate_bps": cols.get("tds_rate_bps"),
+            "why": cols.get("_tds_why")}
 
 
 def create_foreign_bill_payment(firm_id: str, client_id: str, data: dict, actor: dict, db) -> dict:
@@ -824,7 +925,7 @@ def create_foreign_bill_payment(firm_id: str, client_id: str, data: dict, actor:
                                    payment_date=data.get("payment_date", str(ist_today())), single_bill=bill_id)
 
 
-def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
+def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db, vendor: dict) -> dict:
     """Foreign vendor payment with realized FX, MULTI-bill — mirrors
     receipt_service.create_foreign_receipt exactly, for the AP side.
 
@@ -832,28 +933,12 @@ def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db) -> di
     is taken at the payment's rate (R1); the difference posts to Realized FX
     Gain/Loss in ONE balanced journal. Foreign settled amounts are tracked on
     the bill (paid_txn) so partial settlements never drift. Supports partial /
-    multiple / under-allocation (the unallocated remainder is a vendor advance
-    carried at R1, folded into the same Trade Payable control-account line —
-    same convention as create_foreign_receipt's unalloc_base). Original
-    documents/rates are never modified. One database transaction since
-    migration 784 (`_record_foreign_payment`)."""
-    client_id = data["client_id"]
-    out = _record_foreign_payment(db, firm_id, client_id, data, actor, payment_date=data["payment_date"])
-    # THE ONE PAYMENT PATH THAT DOES NOT WITHHOLD, SAID OUT LOUD. §194 and §195
-    # charge at credit or payment whichever is earlier, so this unallocated
-    # remainder is a deduction event exactly as an INR advance is (migration
-    # 358). It is not computed here because the vendor is credited in a foreign
-    # currency while the tax is remitted in rupees: the cash leg is not
-    # "amount − tax", and guessing the split would misstate what the vendor was
-    # actually paid. A zero here and a zero on a non-TDS vendor used to be the
-    # same number meaning opposite things.
-    _v = (db.table("vendors").select("tds_applicable")
-          .eq("id", data["vendor_id"]).eq("firm_id", firm_id)
-          .limit(1).execute().data or [{}])[0]
-    if int(out.get("unallocated_paise") or 0) > 0 and _v.get("tds_applicable"):
-        out["statutory_gaps"] = [GAP_FOREIGN_ADVANCE_NOT_WITHHELD]
-        out["gap_details"] = describe_gaps([GAP_FOREIGN_ADVANCE_NOT_WITHHELD])
-    return out
+    multiple / under-allocation, and none at all: the unallocated remainder is a
+    vendor advance on the same Trade Payable control-account line, and §195 and
+    the §194 series charge it on the day it is paid, the earlier of the two
+    events (POST-B-136). Original documents/rates are never modified. One
+    database transaction since migration 784 (`_record_foreign_payment`)."""
+    return _record_foreign_payment(db, firm_id, data["client_id"], data, actor, payment_date=data["payment_date"], vendor=vendor)
 
 
 def _adjust_bill_paid(db, firm_id: str, client_id: str, bill_id: str, delta_paise: int,
