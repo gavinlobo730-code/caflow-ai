@@ -204,11 +204,11 @@ def reads_without_a_firm(source: str) -> list[str]:
                 and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value in ACCESS_TABLES):
             continue
         scope = node
-        while scope in parents and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        while scope in parents and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             scope = parents[scope]
         segment = ast.get_source_segment(source, scope) or ""
         if "firm_id" not in segment:
-            bad.append(getattr(scope, "name", "<module>"))
+            bad.append(getattr(scope, "name", "<lambda>" if isinstance(scope, ast.Lambda) else "<module>"))
     return bad
 
 
@@ -216,6 +216,8 @@ def test_the_rule_fails_on_a_reader_that_names_no_firm():
     assert reads_without_a_firm('def f(db, u):\n    return db.table("user_client_assignments").select("*").eq("user_id", u).execute()\n') == ["f"]
     assert reads_without_a_firm('def f(db, u, firm_id):\n    return db.table("user_permissions").select("*").eq("firm_id", firm_id).execute()\n') == []
     assert reads_without_a_firm('def f(db):\n    return db.table("customers").select("*").execute()\n') == []
+    assert reads_without_a_firm('A = lambda db, f: db.table("user_permissions").select("*").eq("firm_id", f)\n') == []
+    assert reads_without_a_firm('firm_id = 1\nA = lambda db, u: db.table("user_permissions").select("*").eq("user_id", u)\n') == ["<lambda>"]
 
 
 def test_every_reader_of_a_grant_of_access_in_the_api_names_a_firm():

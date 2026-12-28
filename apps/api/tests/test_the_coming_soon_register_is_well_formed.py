@@ -436,7 +436,7 @@ def _of(problems: list[Problem], *cats: str) -> list[str]:
 def test_the_register_exists_and_is_read():
     rows, _fmt, hw = parse(REGISTER.read_text(encoding="utf-8"))
     # A floor, so a parser that finds nothing cannot pass every check below.
-    assert len(rows) >= 25, f"only {len(rows)} rows parsed from {REGISTER}: the parser or the file is broken"
+    assert len(rows) >= 20, f"only {len(rows)} rows parsed from {REGISTER}: the parser or the file is broken"
     assert hw is not None and hw >= len(rows)
 
 

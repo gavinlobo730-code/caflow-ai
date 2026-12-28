@@ -157,7 +157,7 @@ IN_THE_DOCUMENTS_OWN_CURRENCY = {
     "domain/account_recent.py": "reads which ledger a line used, not its amount",
     "routers/purchase_bills.py": "the editor shows and saves a line in the document's currency",
     "routers/sales_invoices.py": "the editor shows and saves a line in the document's currency",
-    "services/client_books_export_service.py": "copies each column as stored, the document's currency and rate beside it in the header file",
+    "services/export_sections.py": "copies each column as stored, the document's currency and rate beside it in the header file",
     "services/draft_integrity_service.py": "adds the lines up in their own currency and converts the sum, which is the check the issue makes",
     "services/draft_document_lines.py": "replaces the lines as they were typed",
     "services/filing_demo/einvoice.py": "counts lines, codes and units; no amount of a line is read",

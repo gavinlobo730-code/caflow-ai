@@ -611,6 +611,12 @@ class _Rpc:
             raise Exception(f"FakeDB: unsupported rpc {self.fn!r}")
         return _Result(handler())
 
+    def _fn_tables_empty_for_client(self) -> list[str]:
+        """Migration 952. The double answers only for tables it has been given rows for: of the rest it cannot say they exist, so an export asks each as before."""
+        firm, client = self.params["p_firm_id"], self.params["p_client_id"]
+        return [name for name, rows in self.db._tables.items()
+                if rows and not any(r.get("firm_id") == firm and r.get("client_id") in (client, None) for r in rows)]
+
     def _fn_document_register(self):
         """Mirror migration 820 with its own twin: one firm's, one client's invoices or bills, summed per month, per party and
         in all (`tests/test_document_register_parity_pg.py` holds the twin to the SQL)."""

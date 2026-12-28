@@ -246,6 +246,9 @@ def test_the_table_name_is_used_in_code_by_two_modules_and_only_the_year_lock_se
     for rel, text in _api_sources():
         if TABLE not in text:
             continue
+        if str(rel) == "services/export_sections.py":       # the firm's own copy of its records (POST-A-205): one read, on the privileged client
+            assert text.count('"client_year_locks"') == text.count('privileged_for(db).table("client_year_locks").select("*", **kw).eq("firm_id", f)') == 1
+            continue
         for line, fn, kind in _uses_of_the_table_name(text):
             uses.append((str(rel), fn.name if fn else None, kind))
             if str(rel) not in ("services/year_lock_service.py", "services/period_lock_service.py"):

@@ -152,7 +152,8 @@ UNUSED = ("auto_journal_suggestions", "client_health_overrides", "engagement_let
 
 
 def test_nothing_in_the_api_or_the_web_app_reads_or_writes_the_six_and_the_seventh_is_the_servers():
-    """The premise, read off the source: no `.table("<name>")` or `.from("<name>")` names one of the six, and every use of
+    """The premise, read off the source: no `.table("<name>")` or `.from("<name>")` names one of the six on a caller's own client (a download of
+    everything the firm holds, and the search for a person in it, name two of them and start at the server's), and every use of
     `user_notification_preferences` starts at the service client."""
     api_files = [p for d in ("routers", "services", "domain", "core", "jobs", "repositories", "models")
                  if (API_ROOT / d).is_dir() for p in (API_ROOT / d).rglob("*.py")] + [API_ROOT / "main.py"]
@@ -163,7 +164,7 @@ def test_nothing_in_the_api_or_the_web_app_reads_or_writes_the_six_and_the_seven
     for path in api_files + web_files:
         text = path.read_text(encoding="utf-8")
         for name in UNUSED:
-            if re.search(rf"""(?:\.table|\.from_?)\(\s*["']{name}["']""", text):
+            if re.search(rf"""(?<!privileged_for\(db\))(?:\.table|\.from_?)\(\s*["']{name}["']""", text):
                 used.append(f"{path.name}: {name}")
     assert used == [], f"a table this migration closed as unused is used: {used}; its writer must be the privileged client"
     mail = (API_ROOT / "services" / "practice_mail_service.py").read_text(encoding="utf-8")

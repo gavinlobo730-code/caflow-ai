@@ -70,7 +70,9 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 _IN_PARTS = "migration 949 (POST-B-214, POST-A-953): an asset split into parts, and a life revised part way through it"
+_EXPORT_KINDS = "migration 952 (POST-A-205): which kind of export a job is, and the files of one kept in parts"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("data_export_jobs", "kind"): _EXPORT_KINDS, ("data_export_jobs", "parts"): _EXPORT_KINDS,
     ("fixed_assets", "estimate_from"): _IN_PARTS, ("fixed_assets", "estimate_accumulated_paise"): _IN_PARTS, ("fixed_assets", "split_through"): _IN_PARTS,
     ("fixed_assets", "split_year_opening_paise"): _IN_PARTS, ("fixed_assets", "carved_out"): _IN_PARTS,
     # The schema fixture was refreshed to migration 948 on 28 December 2026 (10:50 IST), assembled over the capture before it and proved by md5

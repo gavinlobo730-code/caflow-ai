@@ -169,4 +169,4 @@ def test_payroll_never_writes_the_option():
     api = Path(__file__).resolve().parents[1]
     writers = [p for folder in ("routers", "services", "domain", "jobs") for p in (api / folder).rglob("*.py")
                if "regime_elections" in p.read_text(encoding="utf-8") and '"regime_elections")' in p.read_text(encoding="utf-8")]
-    assert {p.name for p in writers} <= {"regime_election_service.py", "client_books_export_service.py"}, writers
+    assert {p.name for p in writers} <= {"regime_election_service.py", "export_sections.py"}, writers

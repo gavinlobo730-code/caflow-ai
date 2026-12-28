@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 from domain.reporting.export_document import ExportRefused
 from services import client_books_export_service as books
+from services import data_export_builders as builders
 from jobs import data_export_job as runner
 from services import data_export_job_service as jobs
 
@@ -83,7 +84,7 @@ class _Store:
         self.files, self.removed = {}, []
 
     def upload(self, path, content, content_type, **_k):
-        self.files[path] = content
+        self.files[path] = content if isinstance(content, bytes) else content.read_bytes()
         return type("S", (), {"error": None})
 
     def create_signed_url(self, path, expires_in):
@@ -116,6 +117,7 @@ def world(monkeypatch):
     monkeypatch.setattr(runner, "start_soon", lambda: None)
 
     def fake_build(db_, firm_id, client_id, *, exported_by=None, readable_tiers=None, deadline_seconds=None, **_k):
+        assert _k["max_entries"] > books.MAX_JOURNAL_ENTRIES and _k["max_rows"] > books.MAX_ROWS
         built.append({"client_id": client_id, "tiers": readable_tiers, "deadline": deadline_seconds, "by": exported_by})
         if client_id == "c-bbbbbbbb-2":
             raise ExportRefused("This client has more than 25,000 journal entries, so its books are not read in one export.")
@@ -144,7 +146,7 @@ def test_a_client_export_is_built_with_the_stored_tiers_stored_and_kept_for_seve
     kept = datetime.fromisoformat(row["expires_at"]) - datetime.fromisoformat(row["finished_at"])
     assert kept == timedelta(days=7)
     assert world.built == [{"client_id": "c-aaaaaaaa-1", "tiers": frozenset({"accounting"}),
-                            "deadline": jobs.BACKGROUND_DEADLINE_SECONDS, "by": "a-205"}]
+                            "deadline": builders.DEADLINE_SECONDS, "by": "a-205"}]
     assert runner.run_next(world.db) is None                      # nothing else queued
 
 

@@ -181,6 +181,7 @@ def test_the_firms_branding_is_read_by_the_invoice_pdf_and_the_screen_that_edits
         "services/invoice_pdf_service.py",         # the fee invoice
         "routers/branding.py",                     # the screen that edits it
         "repositories/branding_repository.py",     # the read itself
+        "services/export_sections.py",             # the firm's own copy of its records (POST-A-205), which prints nothing
     }, (f"the firm's branding is read by {sorted(readers)}: a reader that prints a column the Branding screen says is kept on file makes that sentence false. "
         "Read it, then change the screen's sentence or name the reader here.")
 

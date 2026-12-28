@@ -34,7 +34,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Iterable, Optional
+from pathlib import Path
+from typing import Any, Iterable, Optional, Union
 
 #: What one folder of a key may be made of. A whitelist, as `core.uploads.safe_path_segment` is: a blacklist of separators has to
 #: anticipate every spelling of one. A UUID, a financial year and the literal folder names all satisfy it. It is the SAME pattern as
@@ -99,7 +100,8 @@ class FolderStorage:
         return get_service_supabase().storage.from_(self.bucket)
 
     # ── the verbs the routes use ───────────────────────────────────────────────────────────────────────────────────
-    def upload(self, path: str, content: bytes, content_type: str, *, upsert: bool = False) -> Any:
+    def upload(self, path: str, content: Union[bytes, Path], content_type: str, *, upsert: bool = False) -> Any:
+        """`content` is the bytes, or a file on this server's disk, which is sent without being read into memory whole."""
         options: dict[str, str] = {"content-type": content_type}
         if upsert:
             options["upsert"] = "true"

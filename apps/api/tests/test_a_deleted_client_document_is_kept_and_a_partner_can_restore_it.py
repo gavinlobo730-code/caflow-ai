@@ -104,6 +104,9 @@ def test_the_portal_neither_lists_nor_opens_a_deleted_document_and_no_row_may_na
 #: The functions that read DELETED documents on purpose: the list of them and the restore. Every other read asks for live ones.
 READS_THE_DELETED = {("routers/client_documents.py", "list_deleted_client_documents"),
                      ("routers/client_documents.py", "restore_client_document")}
+#: The firm's own copy of everything it holds (POST-A-205), which a Partner alone asks for: a deleted document that can still be restored is held, so it
+#: goes with the rest and its row says the day it was removed (`removed_on`, `deleted_at`).
+COPIES_EVERYTHING = {("services/documents_export_service.py", "_titles"), ("services/export_sections.py", "<module>")}
 
 
 def _chains(tree: ast.AST):
@@ -155,6 +158,8 @@ def test_every_read_of_client_documents_asks_for_live_documents_or_is_named():
             if "insert" in names:
                 continue                                     # an upload writes a live document
             seen += 1
+            if (rel, func) in COPIES_EVERYTHING:
+                continue
             asks_deleted_at = ("is_", "deleted_at") in calls
             negated = "not_" in names
             if (rel, func) in READS_THE_DELETED:

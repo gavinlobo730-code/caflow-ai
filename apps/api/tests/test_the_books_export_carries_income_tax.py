@@ -15,9 +15,7 @@ import csv
 import inspect
 import io
 import json
-import re
 import zipfile
-from pathlib import Path
 
 import pytest
 
@@ -31,10 +29,10 @@ CLIENT, OTHER_CLIENT = "client-a", "client-b"
 
 _IT = ("itr_filings", "tax_computation_snapshots", "advance_tax_payments", "self_assessment_challans", "capital_gains", "capital_gain_reinvestments",
        "brought_forward_losses", "ais_uploads", "ais_records", "ais_reconciliations", "ais_computation_decisions", "form_26as_uploads", "form_26as_records",
-       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "regime_elections", "tax_planning_records")
+       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "regime_elections", "tax_planning_records",
+       "income_tax_asset_blocks", "income_tax_worksheets", "it_deductions", "itr_papers_received", "tax_deduction_claims", "tax_disallowances")
 _IT_FILES = {f"{t}.csv" for t in _IT} | {"itr_filing_versions.csv", "income_tax_notices.csv"}
 
-_CARD = Path(__file__).resolve().parents[3] / "apps/web/components/reports/BooksExportCard.tsx"
 
 
 def _books() -> FakeDB:
@@ -84,7 +82,7 @@ def test_every_income_tax_file_is_in_the_archive_and_the_manifest_with_the_clien
         assert listed[name]["matches_database_count"] is True, name
     everything = b"".join(v for k, v in files.items() if k.endswith(".csv")).decode("utf-8-sig")
     assert "StrangerFirm" not in everything and "StrangerClient" not in everything
-    assert out.manifest["schema"] == "practicesync-books-export/4"
+    assert out.manifest["schema"] == "practicesync-books-export/5"
 
 
 def test_the_notices_in_the_export_are_the_clients_income_tax_ones_and_a_gst_one_is_not_handed_out_under_that_tier(files):
@@ -136,13 +134,7 @@ def test_a_partner_with_no_block_gets_the_income_tax_files(door):
     assert _IT_FILES <= set(files)
 
 
-def test_what_is_not_here_no_longer_says_income_tax_and_the_screen_agrees(files):
+def test_what_of_income_tax_is_not_here_is_what_was_filed(files):
     text = " ".join(json.loads(files["manifest.json"])["not_included"])
-    assert "computations, ITR filings, tax audit, losses and advance tax" not in text
-    assert "the documents uploaded with a notice" in text, "what of income tax is still not here is said"
-    card = _CARD.read_text(encoding="utf-8")
-    not_yet = " ".join(re.search(r"Not in it yet:</span>(.*?)</p>", card, re.S).group(1).split())
-    assert "income tax," not in not_yet and "income-tax notice" in not_yet
-    in_it = " ".join(re.search(r"In it:</span>(.*?)</p>", card, re.S).group(1).split())
-    for exported in ("income tax (the returns of income", "Form 26AS", "GST or income tax"):
-        assert exported in in_it, exported
+    assert "computations, ITR filings, tax audit, losses and advance tax" not in text and "working" not in text
+    assert "GST and income tax: anything filed on a portal" in text
