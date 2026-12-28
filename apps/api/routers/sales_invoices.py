@@ -2994,7 +2994,7 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     """
     from core.supabase_client import get_supabase
     from services.invoice_pdf_service import get_sales_invoice_pdf
-    from services.email_service import send_invoice_to_customer as _send_email
+    from services.email_service import send_fee_invoice_to_client, send_invoice_to_customer
 
     db = get_supabase()
     firm_id     = current_user.get("firm_id", "")
@@ -3090,7 +3090,7 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     # name is the From display name, but only where there IS one — the neutral
     # "Your supplier" is body text and is never put on a header.
     supplier_row = (
-        db.table("clients").select("legal_name, client_name, email")
+        db.table("clients").select("legal_name, client_name, email, is_internal")
         .eq("id", inv["client_id"]).eq("firm_id", firm_id)
         .maybe_single().execute()
     ).data or {}
@@ -3099,19 +3099,16 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     firm_name = real_supplier_name or "Your supplier"
 
     # 8. Send via Resend
-    success, provider_id = _send_email(
-        to=to_email,
-        customer_name=customer.get("name") or "Customer",
-        firm_name=firm_name,
-        invoice_no=inv["invoice_no"],
-        invoice_date=str(inv["invoice_date"])[:10],
-        due_date=str(inv["due_date"])[:10] if inv.get("due_date") else None,
-        total_paise=inv.get("total_paise", 0),
-        pdf_bytes=pdf_bytes,
-        pdf_filename=pdf_filename,
-        sender_name=real_supplier_name,
-        reply_to=supplier_row.get("email"),
-    )
+    letter = {
+        "to": to_email, "firm_name": firm_name, "invoice_no": inv["invoice_no"], "invoice_date": str(inv["invoice_date"])[:10],
+        "due_date": str(inv["due_date"])[:10] if inv.get("due_date") else None, "total_paise": inv.get("total_paise", 0),
+        "pdf_bytes": pdf_bytes, "pdf_filename": pdf_filename, "sender_name": real_supplier_name, "reply_to": supplier_row.get("email"),
+    }
+    if supplier_row.get("is_internal"):
+        # The practice's own fee invoice: the supplier IS the practice, so its own wording opens the mail (POST-A-960).
+        success, provider_id = send_fee_invoice_to_client(client_name=customer.get("name") or "Client", firm_id=firm_id, **letter)
+    else:
+        success, provider_id = send_invoice_to_customer(customer_name=customer.get("name") or "Customer", **letter)
 
     # 9. Update delivery status
     now_iso = datetime.now(timezone.utc).isoformat()

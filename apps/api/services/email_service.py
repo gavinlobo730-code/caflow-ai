@@ -820,6 +820,48 @@ def send_invoice_to_customer(
                                  sender_name=sender_name, reply_to=reply_to)
 
 
+def send_fee_invoice_to_client(
+    to: str,
+    client_name: str,
+    firm_name: str,
+    invoice_no: str,
+    invoice_date: str,
+    due_date: Optional[str],
+    total_paise: int,
+    pdf_bytes: bytes,
+    pdf_filename: str,
+    *,
+    firm_id: str,
+    sender_name: Optional[str] = None,
+    reply_to: Optional[str] = None,
+) -> tuple[bool, Optional[str]]:
+    """The practice's OWN fee invoice to its own client (POST-A-960): the same invoice mail, but the practice is the supplier, so
+    its wording on Settings, Email templates opens it. The figures and the attached invoice follow the wording whatever it says.
+    An invoice with no due date has nothing to put in `{{due_date}}`, so a wording that uses it gives way to the built-in one."""
+    override = _firm_wording("invoice", firm_id, {
+        "firm_name": firm_name,
+        "client_name": client_name,
+        "invoice_number": invoice_no,
+        "invoice_amount": _fmt_rupees(total_paise),
+        "due_date": day_text(due_date) if due_date else None,
+    })
+    if not override:
+        return send_invoice_to_customer(
+            to=to, customer_name=client_name, firm_name=firm_name, invoice_no=invoice_no, invoice_date=invoice_date, due_date=due_date,
+            total_paise=total_paise, pdf_bytes=pdf_bytes, pdf_filename=pdf_filename, sender_name=sender_name, reply_to=reply_to)
+    subject, opening = override
+    html = f"""
+    {opening}
+    <table cellpadding="8">
+      <tr><td><strong>Invoice No</strong></td><td>{_esc(invoice_no)}</td></tr>
+      <tr><td><strong>Invoice Date</strong></td><td>{day_text(invoice_date)}</td></tr>
+      <tr><td><strong>Due Date</strong></td><td>{day_text(due_date or 'On receipt')}</td></tr>
+      <tr><td><strong>Amount</strong></td><td>{_fmt_rupees(total_paise)}</td></tr>
+    </table>
+    """
+    return _send_with_attachment(to, _oneline(subject), html, pdf_bytes, pdf_filename, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_payment_reminder_to_customer(
     to: str,
     customer_name: str,

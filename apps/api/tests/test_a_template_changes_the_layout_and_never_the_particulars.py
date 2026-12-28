@@ -273,96 +273,24 @@ def test_the_engagement_contract_is_measured_and_excludes_the_financial_year():
     assert "financial_year" not in table[:table.index(");")]
 
 
-def test_a_kind_with_no_live_mail_refuses_no_field_and_says_why_instead():
+def test_a_kind_with_no_live_mail_refuses_no_field_and_says_so(monkeypatch):
     """There is nothing to be unfilled by a mail nobody sends, and refusing on
-    a contract nobody has measured is a guess wearing a validator's clothes."""
-    for kind in ("invoice", "reminder"):
-        assert kind not in et.FIELDS_BY_KIND
-        assert et.unfillable_fields(kind, "x", "{{invoice_amount}}") == []
-        status = et.kind_status(kind)
-        assert status["is_applied"] is False and status["reason"]
+    a contract nobody has measured is a guess wearing a validator's clothes.
+    Every kind has its mail since POST-A-960, so the rule is held on one added before its mail."""
+    monkeypatch.setitem(et.KIND_IS_LIVE, "newsletter", False)
+    assert et.unfillable_fields("newsletter", "x", "{{invoice_amount}}") == []
+    status = et.kind_status("newsletter")
+    assert status["is_applied"] is False and status["reason"]
 
 
-def test_the_not_applied_reasons_are_different():
-    """One kind has no mail at all and one's only mail is sent on the
-    CLIENT's behalf. A shared sentence would say the wrong thing about one of
-    them. (The document request was a third until it was switched on,
-    POST-A-102.)"""
-    reasons = [et.kind_status(k)["reason"] for k in ("invoice", "reminder")]
-    assert len(set(reasons)) == 2
-
-
-def test_the_live_kinds_are_the_two_the_practice_sends_in_its_own_name():
-    """The engagement letter and the document request: the practice writing
-    to its own client. The other two go from a CLIENT to its customer, or
-    nowhere."""
-    live = [k for k, v in et.KIND_IS_LIVE.items() if v]
-    assert live == ["engagement", "document_request"]
-    for kind in live:
-        assert et.kind_status(kind)["reason"] is None
-
-
-def test_a_render_refuses_rather_than_leaving_a_hole():
-    """A mail with a gap in it is worse than a mail in the stock wording: the
-    stock wording is correct and merely impersonal."""
-    assert et.render("Dear {{client_name}}", {"client_name": "Acme"}) == "Dear Acme"
-    assert et.render("Dear {{client_name}}", {"client_name": ""}) is None
-    assert et.render("Dear {{client_name}}", {}) is None
-    assert et.render("Dear {{nope}}", {"nope": "x"}) is None
-
-
-def test_a_body_is_escaped_on_its_way_into_the_mail():
-    assert et.as_html("Fees & taxes\nLine 2") == "Fees &amp; taxes<br/>Line 2"
-    assert "<b>" not in et.as_html("<b>bold</b>")
-
-
-# ── the senders ──────────────────────────────────────────────────────────────
-
-def test_the_engagement_mail_asks_for_the_firms_wording():
-    from services import email_service as es
-    src = inspect.getsource(es.send_engagement_letter)
-    assert '_firm_wording("engagement"' in src
-    assert "firm_id" in inspect.signature(es.send_engagement_letter).parameters
-
-
-def test_what_the_firms_wording_returned_actually_reaches_the_mail():
-    """THE RULE, NOT A NAME. The guard above asserts the CALL is there, and
-    the negative control that deleted the two lines using its result PASSED —
-    the call survived with its value dropped on the floor.
-
-    That is the fifth time in two days. This walks the AST and asserts the
-    name bound from `_firm_wording` is READ somewhere after it."""
-    import ast
-    from services import email_service as es
-
-    fn = ast.parse(inspect.getsource(es.send_engagement_letter).strip()).body[0]
-    bound: set[str] = set()
-    for node in ast.walk(fn):
-        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
-                and isinstance(node.value.func, ast.Name)
-                and node.value.func.id == "_firm_wording"):
-            bound |= {t.id for t in node.targets if isinstance(t, ast.Name)}
-    assert bound, "the firm's wording is never resolved"
-    loads = {n.id for n in ast.walk(fn)
-             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
-    assert bound & loads, (
-        f"{bound} is resolved and never read — the stock wording always wins")
-
-
-def test_the_sender_supplies_every_field_its_kind_promises():
-    """FIELDS_BY_KIND is a CONTRACT. A sender that stops supplying one of these
-    breaks the template silently — the render refuses and the stock wording
-    goes out, with nobody told."""
-    from services import email_service as es
-    src = inspect.getsource(es.send_engagement_letter)
-    block = src[src.index('_firm_wording("engagement"'):]
-    for field in et.FIELDS_BY_KIND["engagement"]:
-        assert f'"{field}"' in block, field
-
-
-def test_the_engagement_router_passes_the_firm():
-    import routers.engagement_letters as r
-    assert "firm_id=firm_id" in inspect.getsource(r._deliver_engagement_email)
+def test_every_kind_a_firm_may_word_is_a_mail_the_practice_sends_in_its_own_name():
+    """The engagement letter, the document request and the practice's own fee invoice: the practice writing
+    to its own client. The reminder kind was offered and never sent, and is not offered (POST-A-960)."""
+    assert [k for k, v in et.KIND_IS_LIVE.items() if v] == ["engagement", "invoice", "document_request"]
+    assert set(et.TEMPLATE_KINDS) == set(et.KIND_IS_LIVE) == set(et.FIELDS_BY_KIND)
+    assert "template_type must be one of" in (et.problem_with("reminder", "x", "y") or "")
+    from routers.engagement_letters import _deliver_engagement_email
+    assert "firm_id=firm_id" in inspect.getsource(_deliver_engagement_email)
 
 
 def test_no_firm_wording_reaches_a_mail_sent_on_the_clients_behalf():

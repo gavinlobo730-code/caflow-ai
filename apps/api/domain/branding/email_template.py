@@ -52,8 +52,9 @@ import html as _html
 import re
 from typing import Optional
 
-#: Migration 126's own CHECK vocabulary.
-TEMPLATE_KINDS = ("invoice", "engagement", "document_request", "reminder")
+#: The kinds a firm may word. Migration 126's CHECK also takes `reminder`, which was offered and never sent (POST-A-960): the reminder of coming filings
+#: lists every filing due, so one `{{due_date}}` cannot open it, and Settings, Client reminders has a box of its own for the firm's words.
+TEMPLATE_KINDS = ("invoice", "engagement", "document_request")
 
 #: Every merge field the product knows, with the label the Settings screen
 #: shows. The BROWSER used to hold this list alone; it is served now, the
@@ -92,51 +93,31 @@ MERGE_FIELDS: dict[str, str] = {
 #: supplying one of these breaks the template silently, so a test asserts the
 #: sender passes every field its kind promises.
 #:
-#: THE KINDS WITH NO LIVE MAIL ARE ABSENT, DELIBERATELY. Their contract cannot
-#: be measured — there is no call site to measure it at — and asserting one
-#: would refuse the very defaults the Settings screen ships. For those the write
-#: door checks the field is REAL and says the kind is not applied yet; it does
-#: not claim to know what a mail nobody sends would hold.
+#: `invoice` is measured off `routers/sales_invoices._do_send_invoice`, for an invoice the practice raised on its OWN books (the internal client): the
+#: firm's name, the client's, the number, the total and, where the invoice has one, the due date. No financial year: the year of the invoice's date is
+#: not the year the work was for. A CLIENT's invoice to its customer never carries it.
+#:
+#: A KIND WITH NO LIVE MAIL WOULD BE ABSENT, DELIBERATELY: its contract cannot be measured, because there is no call site to measure it at. There is none
+#: today, and `kind_status` still says so for one that is added before its mail is.
 FIELDS_BY_KIND: dict[str, frozenset[str]] = {
     "engagement": frozenset({"firm_name", "client_name", "portal_link",
                              "engagement_number", "engagement_title"}),
     "document_request": frozenset({"firm_name", "client_name", "request_title",
                                    "due_date"}),
+    "invoice": frozenset({"firm_name", "client_name", "invoice_number", "invoice_amount", "due_date"}),
 }
 
 #: WHETHER A KIND HAS A MAIL TO APPLY TO, AND WHY NOT WHERE IT HAS NOT.
 #:
-#: MEASURED against `services/email_service.py` and its callers on 18-09-2026,
-#: not assumed from the four names. The Settings screen offers the four as
-#: equals; they are not, and a CA rewriting a template that will never be sent
-#: is writing into a void. Two kinds were still inert on 18-10-2026 (the
-#: document request was switched on that day), and their reasons are DIFFERENT
-#: and a test says so — one has no mail at all, and one's only mail is sent on
-#: the CLIENT's behalf and must never carry the practice's wording.
+#: MEASURED against `services/email_service.py` and its callers, not assumed from the names. Two kinds were inert from migration 126 until 18-10-2026
+#: (the document request) and 28-12-2026 (the fee invoice); a third, `reminder`, was taken away on that day, and a kind added before its mail says so here.
 KIND_IS_LIVE: dict[str, bool] = {
     "engagement": True,
-    "invoice": False,
-    "reminder": False,
+    "invoice": True,
     "document_request": True,
 }
 
-KIND_NOT_LIVE_REASON: dict[str, str] = {
-    "invoice": (
-        "Not applied yet. This wording is for the practice's own fee invoice, "
-        "and there is no path that emails one — `/api/invoices/{id}/pdf` "
-        "downloads it and nothing sends it. (The 'Send' button on a CLIENT's "
-        "sales invoice is a different mail: that one goes from your client to "
-        "their customer and carries your client's name, not yours.)"
-    ),
-    "reminder": (
-        "Not applied yet. The reminder of coming filings a client can be sent "
-        "(Settings, Client reminders) has a box of its own for your words: one "
-        "mail lists every filing due, and a due date here could name only one. "
-        "The payment reminders that ARE sent "
-        "go from your client to their customer about your client's own sales "
-        "invoice, and they carry your client's name rather than the practice's."
-    ),
-}
+KIND_NOT_LIVE_REASON: dict[str, str] = {}
 
 
 def kind_status(kind: str) -> dict:

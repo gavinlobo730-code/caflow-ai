@@ -467,7 +467,7 @@ def check_avoid_table(text: str, register: dict[str, tuple[str, str]]) -> Proble
     rows, out = the_table(text, "Avoid or explain", AVOID_HEADER)
     if out:
         return out
-    if len(rows) < 20:
+    if len(rows) < 18:
         out.append(f"only {len(rows)} avoid-or-explain rows: the decided rows and the register's screens are more")
     for decision, subject, _line, held in rows:
         if decision not in ("avoid", "explain"):
@@ -818,7 +818,7 @@ def test_explaining_a_screen_whose_register_row_is_unsafe_fails(script):
 
 def test_a_decision_that_is_neither_avoid_nor_explain_fails_and_a_row_with_no_id_fails(script):
     assert check_avoid_table(_broken(script, "| avoid | Importing a real AIS", "| ignore | Importing a real AIS"), register_rows())
-    assert check_avoid_table(_broken(script, "| COMING-027 |", "| nothing |"), register_rows())
+    assert check_avoid_table(_broken(script, "| COMING-028 |", "| nothing |"), register_rows())
     # and a decided row that goes before the item it cites closes
     gone = "\n".join(l for l in script.split("\n") if not l.startswith("| avoid | Importing a real AIS"))
     assert any("Importing a real AIS" in p for p in check_avoid_table(gone, register_rows()))

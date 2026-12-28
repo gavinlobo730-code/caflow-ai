@@ -179,7 +179,6 @@ avoid: a screen that overstates is steered round, not explained away.
 | explain | The assistant, the copilot and invoice reading when a key is not set | "Without its key the screen says the assistant is not configured and names the setting." | COMING-007, POST-B-081 |
 | explain | Settings, Multi-currency, and books kept in a currency other than rupees | "Rupee books that deal in foreign currency are supported and the platform setting is off for this deployment. Keeping the books themselves in another currency is not built." | COMING-008, COMING-009 |
 | explain | Edges a CA reaches only by looking: registrations that file other returns, the parts of Form 3CD clauses 35 and 40 the form does not define (the percentage of yield, the material-consumed ratio), a professional-tax challan | "Each of these refuses, or leaves the work to the CA, in words on the screen. None is on the run of show." | COMING-023, COMING-026 |
-| explain | Settings, Email Templates | "Three of the four templates say they are not applied yet, because no mail uses the wording written there." | COMING-027 |
 | explain | The Tally import | "It brings customers, vendors, what each owed, their unpaid bills and the stock across. Other ledgers and journals are read and checked, not written." | COMING-028 |
 
 ## 7. Switched off until the owner supplies something
