@@ -169,6 +169,7 @@ def test_a_bulk_import_says_it_on_the_read_only_clients_rows_and_takes_the_rest(
 
 #: Who may ask a question that answers REACH alone, and why that is not the gap again. Anything else asks `can_access_client`.
 ASKS_REACH_ONLY = {
+    "routers/lifecycle.py": "linking a lead's signed letter to the client just made: a letter of another client is left alone and said, never a 404",
     "routers/gst_workspace.py": "the bulk GSTR-2B upload: each file's row says the member may only read the client",
     "services/knowledge_service.py": "the knowledge base's own role rules; it asks about changing after them",
     "services/trusted_rule_authority.py": "whether the person who trusted a bank rule still reaches the client; no request is being made",

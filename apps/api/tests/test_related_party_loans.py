@@ -218,4 +218,4 @@ def test_the_router_no_longer_names_the_borrowings_table():
         "related-party loans belong in related_party_loans; `loans` is the "
         "client's own borrowings register"
     )
-    assert rel.LOANS_TABLE == "related_party_loans"
+    assert '.table("related_party_loans").insert(' in src

@@ -9,7 +9,7 @@ import logging
 from domain.practice import recurring_task_dates, task_estimate
 from datetime import date, datetime, timezone
 from typing import Optional
-from core.authz import member_reaches_client
+from core.authz import member_reaches_client, of_client
 from core.ist_clock import ist_today, ist_date_of
 from core import db_provider
 
@@ -151,19 +151,19 @@ def _claim(db, config: dict, due: date, now: str) -> bool:
     """Move the config on to its next due date, only where it still holds the date this run read. False when another run has already moved it."""
     anchor = date.fromisoformat(str(config.get("anchor_date") or config["next_due_date"])[:10])
     following = recurring_task_dates.next_after(config["frequency"], anchor, due)
-    done = db.table("task_recurring_configs").update({
+    done = of_client(db_provider.privileged_for(db).table("task_recurring_configs").update({
         "next_due_date": following.isoformat(),
         "last_generated_at": now,
-    }).eq("id", config["id"]).eq("firm_id", config["firm_id"]).eq("next_due_date", config["next_due_date"]).execute()
+    }).eq("id", config["id"]).eq("firm_id", config["firm_id"]).eq("next_due_date", config["next_due_date"]), config.get("client_id")).execute()
     return bool(getattr(done, "data", None))
 
 
 def _give_back(db, config: dict) -> None:
     """The task was not written, so the config goes back to the date it held and the next run tries again."""
-    db.table("task_recurring_configs").update({
+    of_client(db_provider.privileged_for(db).table("task_recurring_configs").update({
         "next_due_date": config["next_due_date"],
         "last_generated_at": config.get("last_generated_at"),
-    }).eq("id", config["id"]).eq("firm_id", config["firm_id"]).execute()
+    }).eq("id", config["id"]).eq("firm_id", config["firm_id"]), config.get("client_id")).execute()
 
 
 def generate_due_recurring_tasks(firm_id: Optional[str] = None,

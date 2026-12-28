@@ -214,8 +214,9 @@ REPORTED_EXPOSURES: tuple = ()
 #: 10 -> 11 on 27-12-2026 (POST-C-157): `services/catalogue_usage.what_uses_items` reads a document's LINES through the pager. Seven of those tables
 #: have no firm of their own, so the read is by the item's id (read under the firm by both callers) and a line counts only where its document is
 #: found with `.eq("firm_id", firm_id)`; every other read in the function carries that filter. It was a read of one item in the router, unpaged.
+#: 40 -> 36 on 28-12-2026 (POST-A-008): the related-party loans are named outright in the four places that used a constant.
 UNREADABLE_BUDGET = {
-    "table_named_by_a_variable": 40,
+    "table_named_by_a_variable": 36,
     "handed_on_without_a_visible_firm_filter": 11,
     "same_name_calls_not_provably_the_helper": 5,
 }

@@ -302,6 +302,12 @@ def within_client_scope(rows: list[dict], allowed_client_ids: Optional[set[str]]
 _NO_CLIENT = "00000000-0000-0000-0000-000000000000"
 
 
+def of_client(query, client_id: Optional[str]):
+    """A change to one row, naming the client it belongs to, or that it has none: a row that changed hands since the caller was asked
+    about it is not written. The tables that take a lead's rows beside a client's hold both kinds, and `.eq` on a NULL matches nothing."""
+    return query.eq("client_id", client_id) if client_id else query.is_("client_id", "null")
+
+
 def scope_query_to_clients(query, allowed_client_ids: Optional[set[str]], column: str = "client_id"):
     """Narrow a PostgREST query to the clients a caller may see, IN the statement.
 

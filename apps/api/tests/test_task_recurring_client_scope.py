@@ -82,6 +82,9 @@ class _FakeQ:
         self.filters.append(("eq", col, val))
         return self
 
+    def is_(self, col, _null):
+        return self.eq(col, None)
+
     def in_(self, col, vals):
         self.filters.append(("in", col, list(vals)))
         return self

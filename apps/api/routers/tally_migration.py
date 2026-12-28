@@ -11,6 +11,7 @@ import logging
 from typing import Any, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
+from core.db_provider import privileged_for
 from core.permissions import rbac
 from services.audit_service import audited
 from core.ist_clock import fy_bounds
@@ -388,10 +389,10 @@ def discard_job(
         return api_response(True, {"deleted": True})
 
     sb = _supabase()
-    sb.table("tally_migration_items").delete().eq("job_id", job_id).eq(
+    privileged_for(sb).table("tally_migration_items").delete().eq("job_id", job_id).eq(
         "firm_id", current_user["firm_id"]
     ).execute()
-    sb.table("tally_migration_jobs").delete().eq("id", job_id).eq(
+    privileged_for(sb).table("tally_migration_jobs").delete().eq("id", job_id).eq(
         "firm_id", current_user["firm_id"]
     ).execute()
     return api_response(True, {"deleted": True})

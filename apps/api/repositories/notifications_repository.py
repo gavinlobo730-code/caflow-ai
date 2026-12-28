@@ -3,6 +3,7 @@ import uuid
 from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
+from core.db_provider import privileged_for
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -76,10 +77,9 @@ class NotificationsRepository(BaseRepository[dict]):
         return result.count or 0
 
     def create(self, data: dict, *, db=None) -> dict:
-        """`db` is for the caller that is NOT the recipient's own session: a
-        portal client's JWT cannot write a staff member's notification
-        (migration 084's recipient scope), so `portal_notice_service` passes the
-        service-role handle. Left out, behaviour is exactly what it was."""
+        """Written by the server for the person it names (POST-A-008). A notification is nearly always for somebody other than the person
+        who did the thing: with that person's own sign-in, migration 084's recipient scope refused every one that was not a Partner's or
+        their own, so a Manager who gave a colleague a task told them nothing. Who may be told of what is asked before this is called."""
         if _USE_MOCK:
             nid = f"notif-{str(uuid.uuid4())[:8]}"
             notif = {
@@ -94,26 +94,22 @@ class NotificationsRepository(BaseRepository[dict]):
 
         payload = {k: v for k, v in data.items() if v is not None}
         payload["created_at"] = self.now_iso()
-        result = (db or _get_db()).table("notifications").insert(payload).execute()
+        result = privileged_for(db or _get_db()).table("notifications").insert(payload).execute()
         return result.data[0]
 
-    def mark_read(self, notification_id: str, firm_id: Optional[str] = None,
-                  user_id: Optional[str] = None) -> Optional[dict]:
+    def mark_read(self, notification_id: str, *, firm_id: str, user_id: str) -> Optional[dict]:
         if _USE_MOCK:
             notif = _notif_index.get(notification_id)
             if notif:
                 notif["is_read"] = True
             return notif
 
-        query = _get_db().table("notifications").update({"is_read": True}).eq("id", notification_id)
-        if firm_id:
-            query = query.eq("firm_id", firm_id)
-        if user_id:
-            query = query.eq("user_id", user_id)  # M2: only the recipient may mark their own
-        result = query.execute()
+        # M2: only the recipient may mark their own, a Partner included
+        result = (privileged_for(_get_db()).table("notifications").update({"is_read": True}).eq("id", notification_id)
+                  .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return result.data[0] if result.data else None
 
-    def mark_all_read(self, firm_id: Optional[str] = None, user_id: Optional[str] = None) -> int:
+    def mark_all_read(self, *, firm_id: str, user_id: str) -> int:
         if _USE_MOCK:
             count = 0
             for n in MOCK_NOTIFICATIONS:
@@ -122,28 +118,20 @@ class NotificationsRepository(BaseRepository[dict]):
                     count += 1
             return count
 
-        query = _get_db().table("notifications").update({"is_read": True}).eq("is_read", False)
-        if firm_id:
-            query = query.eq("firm_id", firm_id)
-        if user_id:
-            query = query.eq("user_id", user_id)
-        result = query.execute()
+        result = (privileged_for(_get_db()).table("notifications").update({"is_read": True}).eq("is_read", False)
+                  .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return len(result.data) if result.data else 0
 
-    def archive(self, notification_id: str, firm_id: Optional[str] = None,
-                user_id: Optional[str] = None) -> Optional[dict]:
+    def archive(self, notification_id: str, *, firm_id: str, user_id: str) -> Optional[dict]:
         if _USE_MOCK:
             notif = _notif_index.get(notification_id)
             if notif:
                 notif["is_archived"] = True
             return notif
 
-        query = _get_db().table("notifications").update({"is_archived": True, "is_read": True}).eq("id", notification_id)
-        if firm_id:
-            query = query.eq("firm_id", firm_id)
-        if user_id:
-            query = query.eq("user_id", user_id)  # M2: only the recipient may archive their own
-        result = query.execute()
+        # M2: only the recipient may archive their own
+        result = (privileged_for(_get_db()).table("notifications").update({"is_archived": True, "is_read": True}).eq("id", notification_id)
+                  .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return result.data[0] if result.data else None
 
     def get_stats(self, firm_id: Optional[str] = None) -> dict:

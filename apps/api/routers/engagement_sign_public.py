@@ -37,6 +37,8 @@ from models.common import api_response
 # forward-only lead-advance behaviour as the staff path.
 from routers.engagement_letters import _log_engagement_event, _advance_lead, _revert_lead
 from core import db_provider
+from core.authz import of_client
+from core.db_provider import privileged_for
 from domain.engagement import expiry
 from domain.engagement import sign_token as sign_token_form
 from core.observability import capture_soft_failure
@@ -193,6 +195,11 @@ def _actor(eng: dict) -> dict:
     return {"auth_user_id": None, "email": eng.get("recipient_email")}
 
 
+def _answer(db, eng: dict, changes: dict) -> None:
+    """What the person holding the link did, written to their own letter while its link is still the one they hold."""
+    of_client(privileged_for(db).table("engagements").update(changes).eq("id", eng["id"]).eq("firm_id", eng["firm_id"]).eq("sign_token", eng["sign_token"]), eng.get("client_id")).execute()
+
+
 @router.get("/{token}")
 def view_letter(token: str, request: Request):
     """Public: fetch the letter for review. First open advances Sent → Viewed."""
@@ -202,9 +209,7 @@ def view_letter(token: str, request: Request):
     if eng.get("status") == "Sent":
         now = datetime.now(timezone.utc).isoformat()
         try:
-            db.table("engagements").update(
-                {"status": "Viewed", "viewed_at": now, "updated_at": now}
-            ).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
+            _answer(db, eng, {"status": "Viewed", "viewed_at": now, "updated_at": now})
             eng["status"] = "Viewed"
             eng["viewed_at"] = now
             _log_engagement_event(db, eng["id"], eng["firm_id"], "viewed", None,
@@ -248,7 +253,7 @@ def sign_letter(token: str, body: SignBody, request: Request):
         "signed_user_agent": (request.headers.get("user-agent") or "")[:500],
     }
     try:
-        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
+        _answer(db, eng, update)
     except Exception as e:
         _logger.error("sign_letter update failed: %s", e)
         return api_response(False, None, "Could not record your signature. Please try again.")
@@ -297,7 +302,7 @@ def reject_letter(token: str, body: RejectBody, request: Request):
     if body.reason:
         update["rejection_notes"] = body.reason.strip()[:1000]
     try:
-        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
+        _answer(db, eng, update)
     except Exception as e:
         _logger.error("reject_letter update failed: %s", e)
         return api_response(False, None, "Could not record your response. Please try again.")

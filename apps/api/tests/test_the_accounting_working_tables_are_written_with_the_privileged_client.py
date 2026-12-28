@@ -54,12 +54,14 @@ def test_the_census_finds_the_writes_there_are():
     assert found == WRITE_SITES, f"the writers changed: {found} (expected {WRITE_SITES}); update WRITE_SITES and read the new writer against the rule"
 
 
-def test_no_table_of_the_group_is_named_through_a_constant():
+def test_no_table_of_the_group_is_named_through_a_constant(monkeypatch):
     """The census reads a table named in the call. A write through a module constant (`db.table(BUDGETS)`) would be invisible to it, so
     no module may bind one of the ten names to a constant it then hands to `.table(`."""
     hidden = pw.reached_through_a_constant(TABLES)
     assert hidden == [], f"a table of the group is reached through a constant the census cannot read: {hidden}"
-    assert pw.reached_through_a_constant(frozenset({"related_party_loans"})), "the check can see the one constant the tree has"
+    # The tree has no such constant left, so the check is shown one of its own.
+    monkeypatch.setattr(pw, "runtime_sources", lambda: [("services/x.py", 'LOANS = "godowns"\ndef f(db):\n    db.table(LOANS).insert({})\n')])
+    assert pw.reached_through_a_constant(TABLES) == ["services/x.py:3 .table(LOANS)"]
 
 
 def test_the_rules_can_fail():

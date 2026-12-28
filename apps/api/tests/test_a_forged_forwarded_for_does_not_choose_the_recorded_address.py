@@ -185,6 +185,9 @@ class _Q:
     def eq(self, *a, **k):
         return self
 
+    def is_(self, *a, **k):
+        return self
+
     def limit(self, *a, **k):
         return self
 

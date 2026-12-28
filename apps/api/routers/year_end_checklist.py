@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from models.common import api_response
+from core.db_provider import privileged_for
 from core.permissions import rbac
 from services.audit_service import audited
 # M2 audit finding: list_checklist and update_checklist_item resolved their
@@ -132,7 +133,7 @@ def list_checklist(
         # then re-read: two first reads race (the dashboard and the Checklist
         # tab both call this), and a plain insert let both seed, leaving 24
         # items. Whichever loses the race inserts nothing and reads the winner's.
-        db.table("year_end_checklist_items").upsert(
+        privileged_for(db).table("year_end_checklist_items").upsert(
             rows_to_insert, on_conflict="engagement_id,item_code",
             ignore_duplicates=True).execute()
         existing = (
@@ -163,7 +164,7 @@ def update_checklist_item(
     # M2 audit finding: engagement resolved by firm_id alone (live) or not
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
-    _assert_engagement_scope(current_user, engagement_id)
+    eng = _assert_engagement_scope(current_user, engagement_id)
 
     if _USE_MOCK:
         items = _MOCK_CHECKLIST.get(engagement_id, [])
@@ -205,9 +206,9 @@ def update_checklist_item(
         updates["notes"] = data.notes
 
     updated = (
-        db.table("year_end_checklist_items")
+        privileged_for(db).table("year_end_checklist_items")
         .update(updates)
-        .eq("id", item_id)
+        .eq("id", item_id).eq("engagement_id", engagement_id).eq("firm_id", eng["firm_id"])
         .execute()
         .data[0]
     )

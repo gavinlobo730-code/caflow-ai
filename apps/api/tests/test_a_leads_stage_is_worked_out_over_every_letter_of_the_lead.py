@@ -15,10 +15,10 @@ WHAT THIS HOLDS
     * the stage revert, run with a caller who sees only one of two letters, does not downgrade a lead whose other letter is
       signed (the control: read as the caller, the same lead is downgraded and the stage is written);
     * the conversion's signed-letter lookup (`_signed_letters_of_lead`) finds a signed letter the caller's own sign-in cannot
-      see, and the write that links it to the new client stays the CALLER's (deliberately not widened), so when the database
-      hides that letter from the update and answers with no row and no error, `_link_signed_letter` SAYS the letter was not
-      linked instead of letting the conversion go on as though it were (the review of this change found the silent zero-row
-      outcome: before the privileged read the same lead ended in a 409);
+      see, and the write that links it to the new client is deliberately not widened to match: a letter that already names a
+      client the caller does not reach is left alone, and `_link_signed_letter` SAYS it was not linked instead of letting the
+      conversion go on as though it were. The database used to refuse it, by hiding the row from the caller's own update; the
+      letters are written by the server alone since POST-A-008, so the function asks;
     * every `.table("engagements")` in `routers/lifecycle.py` is either a SELECT on `_letters_db(...)` or the UPDATE of
       `_link_signed_letter`; a chain held in a variable, which the select rule could not see, fails.
 
@@ -42,6 +42,9 @@ class _Query:
     def eq(self, column, value):
         self._eqs.append((column, value))
         return self
+
+    def is_(self, column, _null):
+        return self.eq(column, None)
 
     def limit(self, *_a, **_k):
         return self
@@ -132,31 +135,43 @@ def test_a_signed_letter_of_another_lead_or_firm_is_not_found(monkeypatch):
     assert lc._signed_letters_of_lead(lc._db(), "L1", "F2") == []
 
 
-def test_linking_a_letter_the_caller_can_see_says_nothing(monkeypatch):
-    caller = _Db({"engagements": [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT)]})
-    assert lc._link_signed_letter(caller, "E1", "C-NEW", "F1", "2026-10-21T00:00:00+00:00") is None
-    assert caller.updates and caller.updates[0][1]["client_id"] == "C-NEW"
+WHEN = "2026-10-21T00:00:00+00:00"
+MANAGER = {"id": "U1", "firm_id": "F1", "role": "Manager"}
 
 
-def test_linking_a_letter_the_database_hides_from_the_caller_says_it_was_not_linked(monkeypatch):
-    """The database answers an update of a row it hides with no row and no error; the caller must still be told."""
-    caller = _Db({"engagements": []})      # the letter exists, but not in the caller's view
-    said = lc._link_signed_letter(caller, "E1", "C-NEW", "F1", "2026-10-21T00:00:00+00:00")
+def _link(monkeypatch, letters: list[dict], *, reaches: set, fail_updates: bool = False):
+    """(what the CA is told, the server's own database) where the caller reaches these clients only."""
+    server = _Db({"engagements": letters}, fail_updates=fail_updates)
+    monkeypatch.setattr(lc.db_provider, "service_db_or_none", lambda: server)
+    monkeypatch.setattr(lc, "can_reach_client", lambda user, client_id: not client_id or client_id in reaches)
+    return lc._link_signed_letter(_Db({}), "E1", "C-NEW", "F1", WHEN, MANAGER), server
+
+
+def test_linking_a_leads_letter_says_nothing_and_names_that_it_had_no_client(monkeypatch):
+    said, server = _link(monkeypatch, [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT, client_id=None)], reaches=set())
+    assert said is None and server.updates == [("engagements", {"client_id": "C-NEW", "updated_at": WHEN}, [("id", "E1"), ("firm_id", "F1"), ("client_id", None)])]
+
+
+def test_a_letter_that_names_a_client_the_caller_does_not_reach_is_left_alone_and_said(monkeypatch):
+    """Widening the read is the fix; widening the write would let a Manager move another client's letter."""
+    said, server = _link(monkeypatch, [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT, client_id="C-THEIRS")], reaches={"C-MINE"})
     assert said and "not linked" in said and "not assigned" in said, said
+    assert server.updates == [], "another client's letter was moved"
+
+
+def test_a_letter_of_a_client_the_caller_reaches_is_linked(monkeypatch):
+    said, server = _link(monkeypatch, [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT, client_id="C-MINE")], reaches={"C-MINE"})
+    assert said is None and server.updates[0][2][-1] == ("client_id", "C-MINE")
+
+
+def test_a_letter_that_is_not_there_is_said_to_be_unlinked(monkeypatch):
+    said, server = _link(monkeypatch, [], reaches={"C-MINE"})
+    assert said and "not linked" in said and server.updates == []
 
 
 def test_a_link_the_database_refuses_with_an_error_still_says_so(monkeypatch):
-    caller = _Db({"engagements": [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT)]}, fail_updates=True)
-    said = lc._link_signed_letter(caller, "E1", "C-NEW", "F1", "2026-10-21T00:00:00+00:00")
+    said, _server = _link(monkeypatch, [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT)], reaches=set(), fail_updates=True)
     assert said and said.startswith("Client created, but linking the signed engagement to it failed")
-
-
-def test_the_link_is_written_as_the_caller_and_never_as_the_server(monkeypatch):
-    """Widening the read is the fix; widening the write would let a Manager move another client's letter."""
-    caller, server = _world(monkeypatch, privileged=True)
-    caller.rows["engagements"] = [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT)]
-    lc._link_signed_letter(lc._db(), "E1", "C-NEW", "F1", "2026-10-21T00:00:00+00:00")
-    assert caller.updates and server.updates == [], "the link was written with the privileged client"
 
 
 def _engagement_chains():
@@ -186,7 +201,7 @@ def test_every_select_of_the_engagement_letters_goes_through_the_letters_client(
 
 def test_no_chain_on_the_engagement_letters_is_held_in_a_variable_and_the_only_other_use_is_the_link():
     """A chain held in a variable (`eng = db.table("engagements")` then `eng.select(...)`) is invisible to the select rule, so
-    none may exist; and the only chain that is not a select is the caller's UPDATE inside `_link_signed_letter`."""
+    none may exist; and the only chain that is not a select is the UPDATE inside `_link_signed_letter`."""
     chains = _engagement_chains()
     held = [c for c in chains if c[2]]
     assert not held, "a `.table(\"engagements\")` call is not chained straight on: the select rule cannot see where it goes"

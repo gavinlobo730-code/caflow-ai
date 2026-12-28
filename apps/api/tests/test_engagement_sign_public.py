@@ -42,6 +42,7 @@ class _Q:
     def eq(self, col, val):
         # Honoured on a read, so a test proves WHICH row the route asks for (POST-B-021: the hash of the presented token).
         self._eq.append((col, val)); return self
+    def is_(self, *a, **k): return self
     def limit(self, *a, **k): return self
     def maybe_single(self): self._single = True; return self
     def single(self): self._single = True; return self
