@@ -69,34 +69,9 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
-_FUND = "migration 947 (POST-A-934): the Labour Welfare Fund on the payslip, the run and the employee"
-_BROUGHT_IN = "migration 946 (POST-B-175): the id and the tax a document brought in from Tally had there, and the ledgers its tax was in"
-_OPENING_DAY = "migration 948 (POST-A-946): what was unpaid on a carried-over bill on the opening day, where the old vouchers moved it since"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    ("client_sales_invoices", "opening_day_paise"): _OPENING_DAY, ("purchase_bills", "opening_day_paise"): _OPENING_DAY,
-    # The schema fixture was refreshed to migration 934 on 27 December 2026 (23:36 IST), assembled over the capture before it and proved by md5
+    # The schema fixture was refreshed to migration 948 on 28 December 2026 (10:50 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
-    ("payroll_employees", "lwf_left_out_as"): _FUND, ("payroll_slips", "lwf_employee_paise"): _FUND, ("payroll_slips", "lwf_employer_paise"): _FUND,
-    ("payroll_runs", "total_lwf_paise"): _FUND,
-    ("payroll_employees", "pt_local_body"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
-    ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
-    ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 (POST-A-885): whether a Tamil Nadu employee works inside Greater Chennai, and the income its tax is read against",
-    ("client_payroll_settings", "pf_reduced_class"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
-    ("client_payroll_settings", "pf_reduced_from"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
-    ("client_payroll_settings", "pf_reduced_to"): "migration 940 (POST-A-933): a client may be recorded as paying provident fund at ten per cent.",
-    ("vendors", "tds_statement_status"): "migration 942 (POST-B-132): what the non-residents' statement asks of a supplier",
-    ("vendors", "tds_opts_out_of_new_regime"): "migration 942 (POST-B-132): what the non-residents' statement asks of a supplier",
-    ("vendors", "tds_grossed_up"): "migration 942 (POST-B-132): what the non-residents' statement asks of a supplier",
-    ("tally_migration_jobs", "voucher_types"): "migration 944 (POST-C-154): the voucher types a Tally file defines, for a day book read later",
-    ("purchase_bills", "round_off_paise"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
-    ("purchase_bills", "tax_as_printed"): "migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's figure",
-    ("tally_migration_jobs", "tax_ledgers"): _BROUGHT_IN,
-    ("client_sales_invoices", "tax_as_printed"): _BROUGHT_IN,
-    ("client_sales_invoices", "source_key"): _BROUGHT_IN,
-    ("purchase_bills", "source_key"): _BROUGHT_IN,
-    ("client_sales_invoices", "source_bills"): _BROUGHT_IN,
-    ("purchase_bills", "source_bills"): _BROUGHT_IN,
-    ("users", "former_auth_user_id"): "migration 941 (POST-A-939): the sign-in a removed person's row held until they joined another practice",
 }
 
 

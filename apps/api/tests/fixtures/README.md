@@ -781,6 +781,22 @@ The proof, both sides ordered by C collation, production computing each hash ove
 | guards | 4,696 (371 rls, 1,859 policies, 2,466 constraints) | `4255b9638aadd3403f5834db4d04a2c8` |
 | schema | 5,909 columns in 375 tables | `67907b9180e65ddccb537a701b3797a3` |
 
+## Both refreshed 28 December 2026 (10:50 IST), after migration 948
+
+`ADDED_AFTER_THE_SNAPSHOT` held 25 entries on `main` and the migrations waiting behind it would have taken it to 43, over the forty its own guard allows. Assembled as
+before, from the difference between a build of every migration to 934 and one of every migration to 948 (65 columns; nothing stood differently in the captured files and
+nothing was corrected by hand).
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows (read-only, through the SQL console):
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,758 (374 rls, 1,877 policies, 2,507 constraints) | `4ec57588e2659256e8e6038e617e311e` |
+| schema | 5,974 columns in 378 tables | `5ec1f5c0e434039de0de456294a9abbf` |
+
+**Set the search path first** (`set search_path = "$user", public, extensions;`). A column's default and a policy's expression are written with the schema of a function that is
+not on the path, so the view-only connection, whose path is another, hashed the same columns differently until it was set.
+
 # production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
 
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the
