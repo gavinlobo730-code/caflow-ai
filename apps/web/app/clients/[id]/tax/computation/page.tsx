@@ -15,6 +15,7 @@ import ForeignTaxCreditWorksheet from "@/components/tax/ForeignTaxCreditWorkshee
 import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
 import { AskedWorksheet } from "@/components/tax/AskedWorksheet";
 import { StartupSharesPanel, useStartupShares } from "@/components/tax/StartupShares";
+import { CompanyQuestions, CompanyRegimePicker, useCompanyRegime } from "@/components/tax/CompanyRegime";
 import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } from "@/components/tax/TrustAndSociety";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
@@ -147,9 +148,7 @@ export default function TaxComputationPage() {
 
   // Computation inputs
   const [regime, setRegime] = useState("new");
-  // Company only: s.115BAA (22%) and s.115BAB (15%) are elections whose
-  // surcharge is a flat 10% whatever the income.
-  const [companyRegime, setCompanyRegime] = useState("normal");
+  const company = useCompanyRegime(); // its rates, what it did not make, and whether it is a registered charity
   const [turnoverRefYear, setTurnoverRefYear] = useState("");
   const [bookProfit, setBookProfit] = useState("");
   const [matCredits, setMatCredits] = useState<MatCreditRow[]>([]); // §115JAA credit brought forward (POST-A-637)
@@ -638,7 +637,7 @@ export default function TaxComputationPage() {
       [say("Section 80CCD(1B) — NPS"), nps80ccd1b],
       [say("Section 80CCD(2) — employer NPS"), employerNps],
       [say("Salary for the §80CCD(2) ceiling"), nps80ccd2Salary],
-      ...trustOrSociety.typed,
+      ...trustOrSociety.typed, ...(isCompany ? company.typed : []),
       ...donations.map((d, i): [string, string] =>
         [`Donation ${i + 1}${d.description ? ` (${d.description})` : ""}`, d.amount]),
     ];
@@ -800,7 +799,7 @@ export default function TaxComputationPage() {
           // The raw client entity type. The endpoint maps it, asks which of two
           // a society is, and computes the entity's own rate where one applies.
           entity_type: entityType,
-          company_regime: companyRegime,
+          ...(isCompany ? company.payload(toP) : {}),
           turnover_in_reference_year_paise:
             turnoverRefYear.trim() === "" ? null : toP(turnoverRefYear),
           book_profit_paise: bookProfit.trim() === "" ? null : toP(bookProfit),
@@ -994,15 +993,7 @@ export default function TaxComputationPage() {
                     surcharge — offering "New Regime" to a Private Limited
                     company is offering an election it cannot make. */}
                 {isCompany ? (
-                  <>
-                    <label className="text-3xs text-ps-label mb-1 block">Company Regime</label>
-                    <select aria-label="Company regime" value={companyRegime} onChange={e => setCompanyRegime(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
-                      <option value="normal">Normal rates — 25% or 30%</option>
-                      <option value="115BAA">{say("§115BAA — 22%")}</option>
-                      <option value="115BAB">{say("§115BAB — 15%, new manufacturing")}</option>
-                    </select>
-                  </>
+                  <CompanyRegimePicker state={company} fy={fy} />
                 ) : trustOrSociety.isSociety ? <SocietyRegimePicker state={trustOrSociety} fy={fy} /> : isEntity ? (
                   <>
                     <label className="text-3xs text-ps-label mb-1 block">Tax Regime</label>
@@ -1096,6 +1087,7 @@ export default function TaxComputationPage() {
             )}
 
             <TrustAndSocietyQuestions state={trustOrSociety} fy={fy} />
+            {isCompany && <CompanyQuestions state={company} fy={fy} />}
 
             {claim && <ClaimableCreditPanel claim={claim} typed={tds} touched={tdsTouched} onUse={setTds} />}
 
@@ -1118,7 +1110,8 @@ export default function TaxComputationPage() {
                 // new one, and the server decides which.
                 { label: "House Property Income (₹)", value: housePropertyIncome,
                   set: setHousePropertyIncome, hint: "Negative for a loss" },
-                { label: "Short-Term Capital Gains (₹)", value: stcg, set: setStcg },
+                { label: "Short-Term Capital Gains (₹)", value: stcg, set: setStcg,
+                  hint: say("On listed shares and equity funds only (§111A). Any other short-term gain is taxed with Other Income: enter it there.") },
                 { label: say("LTCG — listed equity, §112A (₹)"), value: ltcgEquity, set: setLtcgEquity },
                 { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther }, ...gainsSplit.boxes,
                 { label: "Exempt Income (₹)", value: exemptIncome, set: setExemptIncome },
@@ -1740,10 +1733,11 @@ export default function TaxComputationPage() {
                 <StartupSharesPanel shares={startupShares} answer={computeResult?.startup_esop} fy={fy} />
               </div>
             )}
-            {trustOrSociety.nature === "charitable" && (
+            {(trustOrSociety.nature === "charitable" || (isCompany && company.charity)) && (
               <div className="space-y-2 border-t border-ps-border pt-4">
-                <p className="text-2xs font-semibold text-ps-body">Income of the charitable trust</p>
-                <AskedWorksheet kind="trust_income" clientId={clientId} fy={fy} useNewRegime={regime === "new"} onUse={trustOrSociety.useTrustFigures}
+                <p className="text-2xs font-semibold text-ps-body">Income of the {isCompany ? "company as a charity" : "charitable trust"}</p>
+                <AskedWorksheet kind="trust_income" clientId={clientId} fy={fy} useNewRegime={regime === "new"}
+                  onUse={isCompany ? company.useWorksheet : trustOrSociety.useTrustFigures}
                   intro="Enter the year's income, donations and what was applied. The answer says how much stays out of tax, what is taxed at ordinary rates and what at 30%." />
               </div>
             )}

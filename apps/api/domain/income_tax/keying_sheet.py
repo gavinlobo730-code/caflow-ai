@@ -206,7 +206,8 @@ def tax_figures_from_computation(
     payable = c.get("payable") or {}
     return {
         "gross_total_income_paise": int(income.get("gross_total_paise") or 0),
-        "total_deductions_paise": int(income.get("total_deductions_paise") or 0),
+        # What was allowed: the form limits its own total to the income without what is taxed at special rates.
+        "total_deductions_paise": int(income.get("total_deductions_paise") or 0) - int(income.get("deductions_not_used_paise") or 0),
         "total_income_paise": int(income.get("taxable_income_paise") or 0),
         "tax_on_total_income_paise": int(tax.get("tax_before_cess_paise") or 0),
         "rebate_87a_paise": int(tax.get("rebate_87a_paise") or 0),

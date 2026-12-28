@@ -307,6 +307,9 @@ class ComputeITRRequest(BaseModel):
     society_regime: Literal["normal", "115BAD", "115BAE"] = "normal"
     society_other_income_paise: Optional[int] = Field(default=None, ge=0)
     deduction_80p_paise: int = Field(default=0, ge=0)
+    # A §115BAB company's income that is not from manufacture (22%, POST-A-962), and whether a company is registered as a charity (POST-A-961).
+    company_other_income_paise: Optional[int] = Field(default=None, ge=0)
+    company_is_registered_charity: bool = False
 
     # WAS THIS ASSESSEE RESIDENT IN INDIA THIS YEAR (§6)?
     #
@@ -449,8 +452,9 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             detail=(f"Unknown assessee kind {kind!r}. Expected one of "
                     f"{', '.join(ALL_ASSESSEE_KINDS)}."))
 
-    if kind != "trust" and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
-        raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are a trust's, and this client is not assessed as one. Clear them.")
+    has_an_exemption = kind == "trust" or (kind == "domestic_company" and req.company_is_registered_charity)
+    if not has_an_exemption and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
+        raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are for a trust, or for a company registered as a charity. This client is not computed as either. Clear them.")
     if kind != "cooperative_society" and req.deduction_80p_paise:
         raise HTTPException(status_code=422, detail="Section 80P is a deduction of a co-operative society, and this client is not assessed as one. Clear it.")
     if req.dividend_income_paise is not None and req.dividend_income_paise > max(0, req.other_income_paise):
@@ -481,7 +485,8 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         trust_income_paise=req.trust_income_paise, specified_income_115bbi_paise=req.specified_income_115bbi_paise,
         anonymous_donations_115bbc_paise=req.anonymous_donations_115bbc_paise,
         society_regime=req.society_regime, society_other_income_paise=req.society_other_income_paise, deduction_80p_paise=req.deduction_80p_paise,
-        company_regime=req.company_regime,
+        company_regime=req.company_regime, company_other_income_paise=req.company_other_income_paise,
+        company_is_registered_charity=req.company_is_registered_charity,
         special_purpose_vehicle=req.special_purpose_vehicle,
         turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
         book_profit_paise=req.book_profit_paise,
@@ -616,6 +621,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "gross_total_paise": result.gross_total_income_paise,
             "standard_deduction_paise": result.standard_deduction_paise,
             "total_deductions_paise": result.total_deductions_paise,
+            "deductions_not_used_paise": result.deductions_not_used_paise,
             "taxable_income_paise": result.taxable_income_paise,
             # s.288A (s.516 of the 2025 Act): what taking the total to the nearest ten rupees added or took away, and the sentence for it.
             "rounding_paise": result.total_income_rounding_paise,
@@ -630,8 +636,8 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         # THE HEAD, before the losses set off, which are its items 7 and 9 and
         # are here under their own keys.
         #
-        # Empty for a firm, an LLP or a company — the entity branch computes one
-        # figure and has no heads, which `assessee` already reports.
+        # A firm, an LLP, a company and a society have them too since POST-A-962:
+        # until then the entity branch kept none, so ITR-5 and ITR-6 showed no head.
         "income_heads": result.income_heads_paise,
         # A trust's income beside the heads, and the 30% on the last two (POST-C-104). Nil for everyone else.
         "trust": {

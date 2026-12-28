@@ -26,6 +26,7 @@ LATER = "2026-27"
 
 #: Words of the rule, as the stored section prints them (spaces and line breaks apart).
 WORDS = {
+    "332": "make an application for registration",
     "2": "In this Act", "11": "any income enumerated in Schedules II", "16": "salary", "17": "perquisite", "18": "profits in lieu of salary", "19": "Standard deduction", "20": "annual value of property",
     "21": "the actual rent received or receivable by the owner", "22": "30% of the annual value", "23": "unrealised rent realised subsequently",
     "24": "definite and ascertainable share", "25": "transfers without adequate consideration", "26": "Profits and gains of business or profession", "33": "in respect of depreciation of",
@@ -52,7 +53,7 @@ WORDS = {
 STAYS = {
     "8": "a company's or a trust's own label, not a section of the income-tax law",
     "15": "MSMED Act s.15", "16": "MSMED Act s.16", "23": "MSMED Act s.23", "2(b)": "MSMED Act s.2(b)",
-    "25F(b)": "the Industrial Disputes Act 1947's", "16(ii)": "said of FY 2025-26 or earlier only: the 2025 Act gives no such deduction",
+    "164(2)": "said of FY 2025-26 or earlier only: s.334(1)(b) of the 2025 Act settles the question it leaves open", "25F(b)": "the Industrial Disputes Act 1947's", "16(ii)": "said of FY 2025-26 or earlier only: the 2025 Act gives no such deduction",
     "21(6)": "quoted from section 202(2)(a)(v) of the 2025 Act", "22(1)(b)": "quoted from the same", "22(1)(c)": "the 2025 Act's own, set beside it",
     "143": "Companies Act 2013 s.143", "3(4)(b)": "Finance Act 2026", "38(2)": "the printed return of AY 2026-27", "40(a)(ii)": "the 1961 half of a pair chosen by year",
     "112(1)(c)(iii)": "said of a transfer before 23 July 2024 only", "115JAA": "the credit of the 1961 Act, by its own name", "115JD": "the credit of the 1961 Act, by its own name",

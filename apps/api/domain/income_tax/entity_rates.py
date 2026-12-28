@@ -46,6 +46,19 @@ by a tenth.
                   22% on what is not from manufacture (section 115BAE), each with
                   surcharge at a flat 10%.
 
+  CAPITAL GAINS (POST-A-962)
+                  Sections 111A, 112 and 112A charge "an assessee", and each says the tax
+                  is the tax on the gain at its own rate and "the amount of income-tax
+                  payable on the balance ... as if such balance amount were the total
+                  income". So the entity's rate is charged on what is left without the
+                  gains. Sections 115BAA, 115BAB, 115BAD and 115BAE are "subject to the
+                  provisions of this Chapter", which those three sections are in, so a
+                  company or society on a chosen rate pays the same on its gains.
+                  THE SURCHARGE is the entity's own on both parts: the First Schedule's
+                  paragraph for each names "the provisions of section 111A or section 112
+                  or section 112A" beside its own rates, and the ten per cent. of a
+                  chosen rate is on "the income-tax computed under this sub-section".
+
 All monetary values are integer paise. Never float.
 """
 from __future__ import annotations
@@ -54,7 +67,8 @@ from dataclasses import dataclass
 from typing import Callable, Literal, Optional
 
 from domain.income_tax.statutory_rates import (
-    SlabBracket, SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for, slab_tax_paise,
+    SlabBracket, SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for, resolve_surcharge_bracket, slab_tax_paise,
+    surcharge_where_gains_are_capped,
 )
 from domain.money_sentence import rupee_text
 
@@ -93,6 +107,10 @@ class EntityTaxRates:
     # docs/compliance/sources/income-tax/taxation-and-other-laws-amendment-act-2026-act-21.txt). Schedule V Note 2 of the 2025
     # Act: "an Indian company in which the business trust holds controlling interest".
     spv_concessional_surcharge_percent: Optional[int] = None
+    # WHAT A §115BAB COMPANY DID NOT MAKE (POST-A-962): the provisos to s. 115BAB(1), and s. 201(1) Table Sl. No. 1(b) and (c) of the 2025 Act, tax income
+    # "which has neither been derived from nor is incidental to manufacturing" and has no rate of its own, and a short-term gain on an asset with no
+    # depreciation, at twenty-two per cent. with no deduction of any expenditure.
+    s115bab_other_income_rate_percent: int = 22
     # A COMPANY OTHER THAN A DOMESTIC COMPANY (POST-A-616), None where the year's Act was not read for it. Paragraph E II of the
     # First Schedule: 50% on royalties and fees for technical services received from the Government or an Indian concern under
     # an agreement made after 31-03-1961 (royalties) or 29-02-1964 (fees) and before 01-04-1976 and approved by the Central
@@ -219,38 +237,72 @@ def _concessional_surcharge(rates: EntityTaxRates, spv: Optional[bool], workings
     return rates.concessional_surcharge_percent
 
 
-def _society_tax(total_income_paise: int, fy: Optional[str], regime: SocietyRegime, other_income_paise: Optional[int]) -> "EntityTaxResult":
+@dataclass(frozen=True)
+class TaxedApart:
+    """The part of the total income that has a rate of its own, and the tax on it: the gains of §§111A, 112 and 112A, which `gains_by_rate` worked, and the
+    30% of §§115BBI and 115BBC on a company registered as a charity."""
+    income_paise: int = 0
+    tax_paise: int = 0
+
+
+NOTHING_APART = TaxedApart()
+
+
+def _surcharge(income: int, ordinary_tax: int, apart: TaxedApart, brackets: tuple[SurchargeBracket, ...],
+               tax_on: Callable[[int], int], top_rate_percent: int) -> tuple[int, int, int]:
+    """(surcharge, the step it is limited at, how much lower it may be): the entity's own steps, on the tax on its gains too.
+
+    With nothing taxed apart the tax at the step is a known figure and the relief is applied in full. Otherwise the Act does not say which of the income makes up the
+    step's amount, so `surcharge_where_gains_are_capped` applies what every reading gives and names the rest."""
+    if not apart.income_paise:
+        return apply_surcharge_with_marginal_relief(income, ordinary_tax, brackets, None, tax_on), 0, 0
+    _, step = resolve_surcharge_bracket(income, brackets, None)
+    surcharge, may_be_less = surcharge_where_gains_are_capped(
+        income, 0, ordinary_tax + apart.tax_paise, 0, brackets, None, 0, top_rate_percent, part_at_a_fixed_rate=True)
+    return surcharge, step, may_be_less
+
+
+def _split_by_manufacture(income: int, other_income_paise: Optional[int], rate: int, other_rate: int) -> tuple[int, int]:
+    """(tax, the part at the other rate): 15% on what a new manufacturing company or society made and 22% on what it did not."""
+    other = min(max(0, other_income_paise or 0), income)
+    return other * other_rate // 100 + (income - other) * rate // 100, other
+
+
+def _society_tax(total_income_paise: int, fy: Optional[str], regime: SocietyRegime, other_income_paise: Optional[int],
+                 apart: TaxedApart = NOTHING_APART) -> "EntityTaxResult":
     """Paragraph B of the First Schedule, or the rate a co-operative society resident in India chose under §115BAD or §115BAE."""
     if fy is not None and fy not in RATES_BY_FY:
         raise ValueError(f"The rates for a co-operative society are not held for FY {fy}: only {', '.join(sorted(RATES_BY_FY))} have been read "
                          "against their Finance Act.")
     rates = entity_rates_for(fy)
-    income = max(0, total_income_paise)
+    whole = max(0, total_income_paise)
+    income = max(0, whole - apart.income_paise)
     flat = rates.concessional_surcharge_percent
+    step = may_be_less = 0
     if regime == "normal":
         slabs = rates.society_slabs
         tax = slab_tax_paise(income, slabs)
-        surcharge = apply_surcharge_with_marginal_relief(income, tax, rates.society_surcharge, None, lambda inc: slab_tax_paise(inc, slabs))
+        surcharge, step, may_be_less = _surcharge(whole, tax, apart, rates.society_surcharge, lambda inc: slab_tax_paise(inc, slabs), slabs[-1].rate_percent)
         rate = 0
         workings = ["A co-operative society is taxed at 10% up to ₹10,000, 20% up to ₹20,000 and 30% above it (First Schedule, Paragraph B), with surcharge of 7% "
                     "above ₹1 crore and 12% above ₹10 crore and marginal relief at both."]
     elif regime == "115BAD":
         rate = rates.s115bad_rate_percent
         tax = income * rate // 100
-        surcharge = tax * flat // 100
+        surcharge = (tax + apart.tax_paise) * flat // 100
         workings = [f"§115BAD: {rate}%, with surcharge at a flat {flat}% whatever the income. The option, once used, applies to every later year."]
     else:
         rate, other_rate = rates.s115bae_rate_percent, rates.s115bae_other_income_rate_percent
-        other = min(max(0, other_income_paise or 0), income)
-        tax = other * other_rate // 100 + (income - other) * rate // 100
-        surcharge = tax * flat // 100
+        tax, other = _split_by_manufacture(income, other_income_paise, rate, other_rate)
+        surcharge = (tax + apart.tax_paise) * flat // 100
         workings = [f"§115BAE: {rate}% for a new manufacturing society, with {other_rate}% on {rupee_text(other)} that is not from manufacture or is a short-term gain on an "
                     f"asset with no depreciation, and surcharge at a flat {flat}%."]
         if other_income_paise is None:
             workings.append("No income was stated that is not from manufacture. Such income is taxed at 22% with no expense deducted from it, so state it if there is any.")
+    tax += apart.tax_paise
     cess = cess_paise(tax + surcharge, rates_for(rates.fy))
     return EntityTaxResult(
-        entity="cooperative_society", regime=regime, fy=rates.fy, rate_percent=rate, tax_before_surcharge_paise=tax, surcharge_paise=surcharge, cess_paise=cess,
+        surcharge_step_paise=step, surcharge_may_be_less_by_paise=may_be_less, entity="cooperative_society", regime=regime, fy=rates.fy, rate_percent=rate, tax_before_surcharge_paise=tax, surcharge_paise=surcharge, cess_paise=cess,
         total_tax_paise=tax + surcharge + cess, turnover_reference_fy=None, workings=tuple(workings))
 
 
@@ -266,6 +318,121 @@ class EntityTaxResult:
     total_tax_paise: int
     turnover_reference_fy: Optional[str]
     workings: tuple[str, ...]
+    # Just above a step with a gain in the income (POST-A-962): the step, and what another reading of the Act's limit would take off.
+    surcharge_step_paise: int = 0
+    surcharge_may_be_less_by_paise: int = 0
+
+
+@dataclass(frozen=True)
+class _Charge:
+    """How one entity's own rate is charged: the tax on an income, the surcharge steps or the flat surcharge, and the words for it."""
+    rate: int
+    tax_on: Callable[[int], int]
+    brackets: tuple[SurchargeBracket, ...]
+    workings: tuple[str, ...]
+    flat_surcharge: Optional[int] = None
+    reference_fy: Optional[str] = None
+
+
+def _firm_charge(entity: EntityKind, rates: EntityTaxRates) -> _Charge:
+    rate = rates.firm_rate_percent
+    return _Charge(rate, lambda inc: inc * rate // 100, rates.firm_surcharge, (
+        f"A {'partnership firm' if entity == 'firm' else 'limited liability partnership'} "
+        f"is taxed at a flat {rate}% from the first rupee — no slabs and no "
+        f"exemption limit.",))
+
+
+def _company_charge(rates: EntityTaxRates, company_regime: CompanyRegime, turnover_in_reference_year_paise: Optional[int],
+                    special_purpose_vehicle: Optional[bool], income: int, company_other_income_paise: Optional[int]) -> _Charge:
+    workings: list[str] = []
+    tax_on: Optional[Callable[[int], int]] = None
+    ref_fy = turnover_reference_fy(rates.fy, rates)
+    if company_regime == "115BAA":
+        rate = rates.s115baa_rate_percent
+        brackets: tuple[SurchargeBracket, ...] = ()
+        spv_notes: list[str] = []
+        flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
+        workings.append(
+            f"§115BAA: {rate}%, with surcharge at a flat "
+            f"{flat_surcharge}% whatever the income."
+        )
+        workings.extend(spv_notes)
+    elif company_regime == "115BAB":
+        rate = rates.s115bab_rate_percent
+        brackets = ()
+        spv_notes = []
+        flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
+        workings.append(
+            f"§115BAB: {rate}% for a new domestic manufacturing company, "
+            f"with surcharge at a flat {flat_surcharge}%."
+        )
+        workings.extend(spv_notes)
+        other_rate = rates.s115bab_other_income_rate_percent
+        _, other = _split_by_manufacture(income, company_other_income_paise, rate, other_rate)
+        if company_other_income_paise is None:
+            workings.append("No income was stated that is not from manufacture. Such income, and a short-term gain on an asset with no depreciation, is taxed "
+                            f"at {other_rate}% with no expense deducted from it, so state it if there is any.")
+        elif other:
+            workings.append(f"{rupee_text(other)} of it is not from manufacture, or is a short-term gain on an asset with no depreciation, and is taxed at "
+                            f"{other_rate}%.")
+
+        def _made_and_not(inc: int) -> int:
+            return _split_by_manufacture(inc, company_other_income_paise, rates.s115bab_rate_percent, rates.s115bab_other_income_rate_percent)[0]
+        tax_on = _made_and_not
+    else:
+        flat_surcharge = None
+        brackets = rates.company_surcharge
+        if turnover_in_reference_year_paise is None:
+            rate = rates.company_rate_percent
+            workings.append(
+                f"Turnover for {ref_fy} was not supplied, so the "
+                f"{rate}% rate applies. The "
+                f"{rates.company_concessional_rate_percent}% rate has to be "
+                f"established, not assumed."
+            )
+        elif turnover_in_reference_year_paise <= rates.company_turnover_limit_paise:
+            rate = rates.company_concessional_rate_percent
+            workings.append(
+                f"Turnover for {ref_fy} of "
+                f"{rupee_text(turnover_in_reference_year_paise)} is within the "
+                f"{rupee_text(rates.company_turnover_limit_paise)} limit, so "
+                f"{rate}% applies."
+            )
+        else:
+            rate = rates.company_rate_percent
+            workings.append(
+                f"Turnover for {ref_fy} exceeds the "
+                f"{rupee_text(rates.company_turnover_limit_paise)} limit, so "
+                f"{rate}% applies."
+            )
+    return _Charge(rate, tax_on or (lambda inc: inc * rate // 100), brackets, tuple(workings), flat_surcharge, ref_fy)
+
+
+def _foreign_company_charge(rates: EntityTaxRates, income: int, pre_1976_agreement_income_paise: Optional[int]) -> _Charge:
+    workings: list[str] = []
+    if rates.foreign_company_rate_percent is None or rates.foreign_company_legacy_agreement_rate_percent is None:
+        raise ValueError(f"The rates for a company other than a domestic company are not held for FY {rates.fy}.")
+    rate = rates.foreign_company_rate_percent
+    legacy_rate = rates.foreign_company_legacy_agreement_rate_percent
+    brackets = rates.foreign_company_surcharge
+    legacy = min(max(0, pre_1976_agreement_income_paise or 0), income)
+
+    def _split(inc: int) -> int:
+        part = min(legacy, inc)
+        return part * legacy_rate // 100 + (inc - part) * rate // 100
+    workings.append(
+        f"A company other than a domestic company is taxed at {rate}% of its total income (First Schedule, Paragraph E II),"
+        f" with surcharge of {brackets[0].rate_percent}% above {rupee_text(brackets[0].above_paise)} and"
+        f" {brackets[1].rate_percent}% above {rupee_text(brackets[1].above_paise)}, and marginal relief at both.")
+    if pre_1976_agreement_income_paise is None:
+        workings.append(
+            f"No income was stated from royalties or fees for technical services under an agreement with the Government or"
+            f" an Indian concern made before 1 April 1976 and approved by the Central Government; such income is taxed at"
+            f" {legacy_rate}%, so state it if there is any.")
+    elif legacy:
+        workings.append(f"{rupee_text(legacy)} of royalties or fees under an approved agreement made before 1 April 1976 is"
+                        f" taxed at {legacy_rate}% and the balance at {rate}%.")
+    return _Charge(rate, _split, brackets, tuple(workings))
 
 
 def compute_entity_tax(
@@ -279,6 +446,8 @@ def compute_entity_tax(
     pre_1976_agreement_income_paise: Optional[int] = None,
     society_regime: SocietyRegime = "normal",
     society_other_income_paise: Optional[int] = None,
+    company_other_income_paise: Optional[int] = None,
+    apart: TaxedApart = NOTHING_APART,
 ) -> EntityTaxResult:
     """Tax for a firm, an LLP, a company or a co-operative society.
 
@@ -289,128 +458,55 @@ def compute_entity_tax(
     lower rate understates a liability, which is the direction that produces a
     demand notice.
 
+    `total_income_paise` is the whole, the gains included: the surcharge steps are measured on it, and the entity's own rate is charged on what is left
+    without them. `company_other_income_paise` is what a §115BAB company did not make, for its 22%.
+
     `special_purpose_vehicle` says whether a s. 200 or s. 201 company is a special purpose vehicle of a business trust
     (Schedule V Note 2): from FY 2026-27 one is surcharged at 25% and every other at 10% (POST-A-654). None means nobody said;
     the 10% row is applied and the working says so in words, with what it would be otherwise.
     """
     if entity == "cooperative_society":
-        return _society_tax(total_income_paise, fy, society_regime, society_other_income_paise)
+        return _society_tax(total_income_paise, fy, society_regime, society_other_income_paise, apart)
     if entity == "foreign_company" and fy is not None and fy not in RATES_BY_FY:
         # Never the latest year's rates for a year nobody read: the fallback below would apply them silently.
         raise ValueError(f"The rates for a company other than a domestic company are not held for FY {fy}: only "
                          f"{', '.join(sorted(RATES_BY_FY))} have been read against their Finance Act.")
+    if entity == "foreign_company" and apart.income_paise:
+        raise ValueError("The capital gains of a company other than a domestic company are not worked here: section 112 has rates of its own for them.")
     rates = entity_rates_for(fy)
-    income = max(0, total_income_paise)
-    workings: list[str] = []
-    ref_fy: Optional[str] = None
-    tax_on: Optional[Callable[[int], int]] = None
-
+    whole = max(0, total_income_paise)
+    income = max(0, whole - apart.income_paise)
     if entity in ("firm", "llp"):
-        rate = rates.firm_rate_percent
-        brackets = rates.firm_surcharge
-        flat_surcharge = None
-        workings.append(
-            f"A {'partnership firm' if entity == 'firm' else 'limited liability partnership'} "
-            f"is taxed at a flat {rate}% from the first rupee — no slabs and no "
-            f"exemption limit."
-        )
+        charge = _firm_charge(entity, rates)
     elif entity == "domestic_company":
-        ref_fy = turnover_reference_fy(rates.fy, rates)
-        if company_regime == "115BAA":
-            rate = rates.s115baa_rate_percent
-            brackets = ()
-            spv_notes: list[str] = []
-            flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
-            workings.append(
-                f"§115BAA: {rate}%, with surcharge at a flat "
-                f"{flat_surcharge}% whatever the income."
-            )
-            workings.extend(spv_notes)
-        elif company_regime == "115BAB":
-            rate = rates.s115bab_rate_percent
-            brackets = ()
-            spv_notes = []
-            flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
-            workings.append(
-                f"§115BAB: {rate}% for a new domestic manufacturing company, "
-                f"with surcharge at a flat {flat_surcharge}%."
-            )
-            workings.extend(spv_notes)
-        else:
-            flat_surcharge = None
-            brackets = rates.company_surcharge
-            if turnover_in_reference_year_paise is None:
-                rate = rates.company_rate_percent
-                workings.append(
-                    f"Turnover for {ref_fy} was not supplied, so the "
-                    f"{rate}% rate applies. The "
-                    f"{rates.company_concessional_rate_percent}% rate has to be "
-                    f"established, not assumed."
-                )
-            elif turnover_in_reference_year_paise <= rates.company_turnover_limit_paise:
-                rate = rates.company_concessional_rate_percent
-                workings.append(
-                    f"Turnover for {ref_fy} of "
-                    f"{rupee_text(turnover_in_reference_year_paise)} is within the "
-                    f"{rupee_text(rates.company_turnover_limit_paise)} limit, so "
-                    f"{rate}% applies."
-                )
-            else:
-                rate = rates.company_rate_percent
-                workings.append(
-                    f"Turnover for {ref_fy} exceeds the "
-                    f"{rupee_text(rates.company_turnover_limit_paise)} limit, so "
-                    f"{rate}% applies."
-                )
+        charge = _company_charge(rates, company_regime, turnover_in_reference_year_paise, special_purpose_vehicle, income, company_other_income_paise)
     elif entity == "foreign_company":
-        if rates.foreign_company_rate_percent is None or rates.foreign_company_legacy_agreement_rate_percent is None:
-            raise ValueError(f"The rates for a company other than a domestic company are not held for FY {rates.fy}.")
-        rate = rates.foreign_company_rate_percent
-        legacy_rate = rates.foreign_company_legacy_agreement_rate_percent
-        brackets = rates.foreign_company_surcharge
-        flat_surcharge = None
-        legacy = min(max(0, pre_1976_agreement_income_paise or 0), income)
-
-        def _split(inc: int) -> int:
-            part = min(legacy, inc)
-            return part * legacy_rate // 100 + (inc - part) * rate // 100
-        tax_on = _split
-
-        workings.append(
-            f"A company other than a domestic company is taxed at {rate}% of its total income (First Schedule, Paragraph E II),"
-            f" with surcharge of {brackets[0].rate_percent}% above {rupee_text(brackets[0].above_paise)} and"
-            f" {brackets[1].rate_percent}% above {rupee_text(brackets[1].above_paise)}, and marginal relief at both.")
-        if pre_1976_agreement_income_paise is None:
-            workings.append(
-                f"No income was stated from royalties or fees for technical services under an agreement with the Government or"
-                f" an Indian concern made before 1 April 1976 and approved by the Central Government; such income is taxed at"
-                f" {legacy_rate}%, so state it if there is any.")
-        elif legacy:
-            workings.append(f"{rupee_text(legacy)} of royalties or fees under an approved agreement made before 1 April 1976 is"
-                            f" taxed at {legacy_rate}% and the balance at {rate}%.")
+        charge = _foreign_company_charge(rates, income, pre_1976_agreement_income_paise)
     else:
         raise ValueError(f"{entity!r} is not an entity this module rates")
 
-    tax = tax_on(income) if tax_on is not None else income * rate // 100
-
-    if flat_surcharge is not None:
+    tax = charge.tax_on(income)
+    step = may_be_less = 0
+    if charge.flat_surcharge is not None:
         # Flat and unconditional, so no marginal relief: there is no threshold
         # to be pushed over.
-        surcharge = tax * flat_surcharge // 100
+        surcharge = (tax + apart.tax_paise) * charge.flat_surcharge // 100
     else:
-        surcharge = apply_surcharge_with_marginal_relief(
-            income, tax, brackets, None, tax_on if tax_on is not None else (lambda inc: inc * rate // 100))
+        surcharge, step, may_be_less = _surcharge(whole, tax, apart, charge.brackets, charge.tax_on, charge.rate)
+    tax += apart.tax_paise
 
     cess = cess_paise(tax + surcharge, rates_for(rates.fy))
     return EntityTaxResult(
         entity=entity,
         regime=company_regime if entity == "domestic_company" else "flat",
         fy=rates.fy,
-        rate_percent=rate,
+        rate_percent=charge.rate,
         tax_before_surcharge_paise=tax,
         surcharge_paise=surcharge,
         cess_paise=cess,
         total_tax_paise=tax + surcharge + cess,
-        turnover_reference_fy=ref_fy,
-        workings=tuple(workings),
+        turnover_reference_fy=charge.reference_fy,
+        workings=charge.workings,
+        surcharge_step_paise=step,
+        surcharge_may_be_less_by_paise=may_be_less,
     )

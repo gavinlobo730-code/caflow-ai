@@ -111,6 +111,7 @@ export interface ITRComputeResult {
     gross_total_paise: number;
     standard_deduction_paise: number;
     total_deductions_paise: number;
+    deductions_not_used_paise?: number;
     taxable_income_paise: number;
   };
   deductions: {

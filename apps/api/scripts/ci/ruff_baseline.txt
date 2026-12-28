@@ -16,8 +16,8 @@ domain/fixed_assets/opening_register.py :: PLR0915 :: plan :: 103
 domain/gst/gstr1_builder.py :: C901 :: build_gstr1 :: 16
 domain/gst/gstr2b.py :: C901 :: parse_gstr2b :: 22
 domain/income_tax/advance_tax_interest_engine.py :: C901 :: _apply_proviso :: 17
-domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 21
-domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 139
+domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 18
+domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 133
 domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 34
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/payroll/declarations.py :: C901 :: validate :: 16

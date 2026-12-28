@@ -88,11 +88,14 @@ def _income(c: dict, fy: str) -> Table:
         rows.append(Row(("Less: other deductions", -other)))
     elif other < 0:
         _must_foot("deductions", total - other, total)
+    not_used = _n(income.get("deductions_not_used_paise"))
+    if not_used:
+        rows.append(Row(("Add back: deductions above the income they can be taken from", not_used)))
     # The total to the nearest ten rupees (s.288A; s.516 of the 2025 Act). A computation saved before 27-12-2026 was not rounded and carries none.
     rounding = _n(income.get("rounding_paise"))
     if rounding:
         rows.append(Row((f"Rounded to the nearest ten rupees ({act_2025.section_label('288A', fy)})", rounding)))
-    _must_foot("total income", max(0, gross - total) + rounding, taxable)
+    _must_foot("total income", max(0, gross - total + not_used) + rounding, taxable)
     rows.append(Row(("Total income", taxable), EMPHASIS))
     return Table(columns=_COLUMNS, rows=tuple(rows), heading="Income")
 
