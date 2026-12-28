@@ -275,6 +275,7 @@ def test_the_caveat_travels_onto_the_rule_43_answer(monkeypatch):
                 def eq(self, *a): return self
                 def is_(self, *a): return self
                 def gt(self, *a): return self
+                def in_(self, *a): return self
                 def order(self, *a, **k): return self
                 def limit(self, n): return self
                 def execute(self): return type("R", (), {"data": []})()

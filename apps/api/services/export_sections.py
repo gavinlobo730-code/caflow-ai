@@ -91,6 +91,10 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("fixed_assets").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_movements.csv", (
         lambda db, f, c, **kw: db.table("fixed_asset_movements").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("fixed_asset_gst_uses.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("fixed_asset_gst_uses").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("gst_exempt_turnover_exclusions.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gst_exempt_turnover_exclusions").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_shift_days.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("fixed_asset_shift_days").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_verifications.csv", (

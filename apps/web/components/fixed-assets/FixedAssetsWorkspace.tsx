@@ -23,6 +23,7 @@ import { CwipTab } from "@/components/fixed-assets/CwipTab";
 import { VerificationTab } from "@/components/fixed-assets/VerificationTab";
 import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRegisterImport";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
+import { AssetGstUse } from "@/components/fixed-assets/AssetGstUse";
 import { AssetSplit } from "@/components/fixed-assets/AssetSplit";
 import { IncomeTaxBlockField } from "@/components/fixed-assets/IncomeTaxBlockField";
 import { OpeningCreditFields } from "@/components/fixed-assets/OpeningCreditFields";
@@ -422,6 +423,7 @@ export function RegisterTab({ clientId, openDoc }:
                         <AssetMovements assetId={a.id}
                           onMoved={(moved) => setAssets((rows) => rows.map((r) => (r.id === a.id
                             ? { ...r, location: moved.to_location ?? undefined, custodian: moved.to_custodian } : r)))} />
+                        {(a.igst_paise ?? 0) + (a.cgst_paise ?? 0) + (a.sgst_paise ?? 0) > 0 && <AssetGstUse assetId={a.id} />}
                         <AssetSplit asset={a} onChanged={load} />
                       </div></td>
                     </tr>

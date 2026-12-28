@@ -94,6 +94,7 @@ firm_lock_pins
 firm_lwf_amounts
 firm_profiles
 firm_pt_slabs
+fixed_asset_gst_uses
 fixed_asset_movements
 fixed_asset_shift_days
 fixed_asset_verification_findings
@@ -107,6 +108,7 @@ godowns
 goods_receipt_lines
 goods_receipt_notes
 gst_credit_ledger_openings
+gst_exempt_turnover_exclusions
 gst_iff_furnished
 gst_portal_snapshots
 gst_portal_statement_openings

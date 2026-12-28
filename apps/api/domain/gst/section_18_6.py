@@ -184,7 +184,7 @@ def _remaining_life_months(start: date, end: date) -> int:
     return max(0, RULE_44_1B_USEFUL_LIFE_MONTHS - used)
 
 
-def _quarters_or_part(start: date, end: date) -> int:
+def quarters_or_part(start: date, end: date) -> int:
     """Rule 40(2)'s count: quarters or PART thereof, from the invoice date.
 
     "Or part thereof" is the statute's own words, so any incomplete quarter
@@ -350,7 +350,7 @@ def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
     if can_reduce:
         assert inv is not None and disp is not None   # can_reduce says so; this tells the type checker
         caveats.append(_TWO_RULES)
-        quarters = _quarters_or_part(inv, disp)
+        quarters = quarters_or_part(inv, disp)
         left_pct = max(0, 100 - RULE_40_2_POINTS_PER_QUARTER * quarters)
         r40 = credit_taken.scaled_up(left_pct, 100)
         pay40, basis40 = _higher(r40, tax_on_value)

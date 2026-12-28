@@ -39,6 +39,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from domain.gst import rule_43
+from services import fixed_asset_gst_uses, gst_exempt_turnover_service
 
 _logger = logging.getLogger("caflow.gst.rule_43")
 
@@ -83,10 +84,11 @@ def _capital_goods(db, firm_id: str, client_id: str) -> list:
         lambda: (db.table("fixed_assets")
                  .select("id, asset_name, asset_code, purchase_date, "
                          "igst_paise, cgst_paise, sgst_paise, itc_eligible, "
-                         "rule_43_use")
+                         "rule_43_use, disposal_date, component_of, carved_out, created_at")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .is_("deleted_at", "null")),
         label="rule_43.fixed_assets")
+    changes = fixed_asset_gst_uses.of_client(db, firm_id, client_id, rows)
     goods = []
     for r in rows:
         raw = r.get("purchase_date")
@@ -104,6 +106,8 @@ def _capital_goods(db, firm_id: str, client_id: str) -> list:
             sgst_paise=int(r.get("sgst_paise") or 0),
             itc_eligible=r.get("itc_eligible"),
             use=r.get("rule_43_use"),
+            changes=changes.get(str(r.get("id")), ()),
+            disposed_on=date.fromisoformat(str(r["disposal_date"])[:10]) if r.get("disposal_date") else None,
         ))
     # Oldest first, so a reader sees the instalments running out in order.
     # `fetch_all` imposes its own ORDER BY id, so any ordering the caller wants
@@ -136,7 +140,6 @@ def _quarterly_readings(db, firm_id: str, client_id: str, period: str, goods: li
     from domain.gst import return_period
     from domain.gst.registrations import QUARTERLY
     from services.client_gst_registration_service import resolve
-    import services.gst_return_service as gst_return_service
     try:
         registration = resolve(db, firm_id, client_id, None)
     except HTTPException:
@@ -145,12 +148,12 @@ def _quarterly_readings(db, firm_id: str, client_id: str, period: str, goods: li
     if registration.filing_frequency != QUARTERLY:
         return None
     window = return_period.resolve(period, QUARTERLY)
-    q = gst_return_service.outward_turnover(db, firm_id, client_id, window.key, QUARTERLY)
+    q = gst_exempt_turnover_service.turnover(db, firm_id, client_id, window.key, QUARTERLY)
     quarter_turnover = rule_43.Turnover(exempt_paise=int(q["exempt_paise"]), total_paise=int(q["total_paise"]))
     readings = {"month_by_month": {"te_paise": {}, "refusal": None}, "quarter_fraction": {"te_paise": {}, "refusal": None}}
     for month in window.months:
         start = _period_start(month)
-        book = gst_return_service.outward_turnover(db, firm_id, client_id, month)
+        book = gst_exempt_turnover_service.turnover(db, firm_id, client_id, month)
         own = rule_43.Turnover(exempt_paise=int(book["exempt_paise"]), total_paise=int(book["total_paise"]))
         for key, turnover in (("month_by_month", own), ("quarter_fraction", quarter_turnover)):
             reading = readings[key]
@@ -161,13 +164,17 @@ def _quarterly_readings(db, firm_id: str, client_id: str, period: str, goods: li
                 reading["refusal"] = f"{month[:2]}/{month[2:]}: {result.refusal}"
                 continue
             reading["te_paise"] = _add_heads(reading["te_paise"], result.te_paise)
+    # Tie turns on no turnover, so it is the same whichever fraction is adopted (POST-B-111).
+    tie: dict[str, int] = {}
+    for month in window.months:
+        tie = _add_heads(tie, rule_43.compute(goods, period=month, period_start=_period_start(month), turnover=None).tie_paise)
     for reading in readings.values():
         reading["te_total_paise"] = None if reading["refusal"] else sum(reading["te_paise"].values())
         if reading["refusal"]:
             reading["te_paise"] = None
     return {"quarter": window.label, "months": list(window.months),
             "quarter_exempt_paise": quarter_turnover.exempt_paise, "quarter_total_paise": quarter_turnover.total_paise,
-            **readings, "note": QUARTERLY_FILER_OPEN}
+            "tie_paise": tie, "tie_total_paise": sum(tie.values()), **readings, "note": QUARTERLY_FILER_OPEN}
 
 
 def for_period(db, firm_id: str, client_id: str, period: str,
@@ -191,7 +198,6 @@ def for_period(db, firm_id: str, client_id: str, period: str,
         breakdown = None
         turnover_caveats: list = []
     else:
-        import services.gst_return_service as gst_return_service
         # NO FILING FREQUENCY, DELIBERATELY, AND THIS IS AN OPEN QUESTION
         # RATHER THAN AN OVERSIGHT (GST-11). `outward_turnover` can now read a
         # QRMP quarter, and Rule 43(1)(c) reverses Tm = Tc ÷ 60 per TAX PERIOD
@@ -202,7 +208,7 @@ def for_period(db, firm_id: str, client_id: str, period: str,
         # `rule_43.compute` keeps its own `period` semantics; a quarterly
         # filer is shown both readings beside it (`_quarterly_readings`,
         # POST-A-726 point 9), with neither chosen.
-        book = gst_return_service.outward_turnover(db, firm_id, client_id, period)
+        book = gst_exempt_turnover_service.turnover(db, firm_id, client_id, period)
         t = rule_43.Turnover(exempt_paise=int(book["exempt_paise"]),
                              total_paise=int(book["total_paise"]))
         turnover_source = "this period's posted outward supplies"
@@ -223,11 +229,12 @@ def for_period(db, firm_id: str, client_id: str, period: str,
     # WHAT TO DO WITH THE ANSWER. A figure with no route onto a return is the
     # defect this finding is about, so the working says which one it takes.
     out["how_to_declare"] = (
-        "Rule 43(1)(h) adds Te to the output tax liability. In this product "
+        "Rule 43(1)(h) adds Te to the output tax liability, and the proviso to 43(1)(c) adds Tie in the period an asset comes into common use. In this product "
         "that is a manual journal crediting GST Input, registered through the "
         "ITC reversal register with ground 'rule_43', a permanent reversal, so "
         "GSTR-3B Table 4(B)(1). \"Prepare the reversal\" drafts both, and nothing "
-        "is posted until you check the entry and post it."
+        "is posted until you check the entry and post it. The credit such an asset claims is not in the return built here: add it in Table 4(A)(5), "
+        "and take it out of the asset's cost if the cost includes it."
     )
     out["ca_review_required"] = True
     # A quarterly filer is shown both readings of the tax period, with neither chosen (POST-A-726 point 9). Only on the books'

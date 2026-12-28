@@ -2738,8 +2738,8 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
         raise HTTPException(status_code=503, detail="No database is configured, so the period's turnover cannot be read. Send E and F.")
     else:
         from core.supabase_client import get_supabase
-        from services import gst_return_service
-        book = gst_return_service.outward_turnover(get_supabase(), current_user["firm_id"], body.client_id, body.period)
+        from services import gst_exempt_turnover_service
+        book = gst_exempt_turnover_service.turnover(get_supabase(), current_user["firm_id"], body.client_id, body.period)
         e_paise, f_paise, source = int(book["exempt_paise"]), int(book["total_paise"]), "books"
         # How E and F were measured belongs on the answer they produced, as on
         # the Rule 43 working (POST-A-055: an outward reverse-charge supply
