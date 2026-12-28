@@ -31,10 +31,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterator, Optional
 
 from core.ist_clock import ist_today
-from domain.day_text import day_text
 from domain.money_sentence import rupee_text
-from domain.tally import ledger_groups
+from domain.tally import ledger_groups, vouchers
 from domain.tally.ledger_groups import Group
+from domain.tally.vouchers import Vouchers
 
 HOW_TO_EXPORT = (
     "In TallyPrime: press Alt+G, choose Chart of Accounts, then Ledgers; press Alt+E and choose Current; press C and set File Format to XML and "
@@ -302,26 +302,6 @@ def _tell_repeated_numbers_apart(bills: list[dict]) -> None:
             b["document_no"] = f"{b['document_no']} ({b['party']})"
 
 
-# ── a voucher ─────────────────────────────────────────────────────────────────────────────────────────────
-
-def _entry_lines(voucher: ET.Element) -> list[dict]:
-    """The ledger lines of a voucher in either view Tally writes. In invoice view the sales or purchase ledger is only inside the item lines
-    (`ACCOUNTINGALLOCATIONS.LIST`), so a reader of the ledger entries alone finds one side of the entry."""
-    entries = voucher.findall("ALLLEDGERENTRIES.LIST")
-    if not entries:
-        entries = voucher.findall("LEDGERENTRIES.LIST")
-        for items in ("ALLINVENTORYENTRIES.LIST", "INVENTORYENTRIES.LIST"):
-            entries += voucher.findall(f"{items}/ACCOUNTINGALLOCATIONS.LIST")
-    lines = []
-    for e in entries:
-        name = _text(e, "LEDGERNAME")
-        if not name:
-            continue
-        amount = paise(e.findtext("AMOUNT") or "")
-        lines.append({"ledger_name": name, "amount_paise": abs(amount), "is_debit": amount < 0})
-    return lines
-
-
 # ── the file ──────────────────────────────────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -330,7 +310,10 @@ class TallyExport:
     vendors: list[dict] = field(default_factory=list)
     ledgers: list[dict] = field(default_factory=list)
     opening_balances: list[dict] = field(default_factory=list)
-    journals: list[dict] = field(default_factory=list)
+    #: The vouchers that move accounts, and every other counted or named (`vouchers.Vouchers`).
+    vouchers: Vouchers = field(default_factory=Vouchers)
+    #: Each voucher type the file defines -> the type of Tally's own it is, or the one it is under. A day book read later needs it.
+    voucher_types: dict[str, str] = field(default_factory=dict)
     #: What each customer or supplier owed or was owed when the books began: a customer's debit and a supplier's credit are positive.
     party_balances: list[dict] = field(default_factory=list)
     #: The bills still unpaid then, each with its own number and date.
@@ -350,8 +333,6 @@ class TallyExport:
     opened_income: list[str] = field(default_factory=list)
     #: Every opening balance this brings in added up, a credit positive: nil where Tally's books balance on the day they open and all of it can come in.
     difference_paise: int = 0
-    #: Vouchers that hold money laid out in a way this does not read (a payroll voucher is laid out by employee), each named.
-    unread_vouchers: list[str] = field(default_factory=list)
 
 
 _CHUNK = 1 << 20
@@ -419,19 +400,9 @@ def _take_ledger(ledger: dict, groups: dict[str, Group], stock_is_in_items: bool
     out.opening_balances.append({k: account[k] for k in ("tally_id", "name", "group", "tally_group", "account_type")} | {"amount_paise": balance})
 
 
-def _take_voucher(node: ET.Element, out: TallyExport) -> None:
-    number, kind, on = _text(node, "VOUCHERNUMBER"), _text(node, "VOUCHERTYPENAME"), day(node.findtext("DATE") or "")
-    lines = _entry_lines(node)
-    if lines:
-        out.journals.append({"tally_id": number, "voucher_number": number, "voucher_type": kind, "date": on,
-                             "narration": _text(node, "NARRATION"), "lines": lines})
-    elif any((a.text or "").strip() for a in node.iter("AMOUNT")):
-        # An attendance voucher holds no money and is no accounting entry; this one does.
-        out.unread_vouchers.append(" ".join(p for p in (kind or "Voucher", number, f"of {day_text(on)}" if on else "") if p))
-
-
-def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
-    """What the export holds. Raises `UnreadableExport` for a file that is not one, never an empty answer."""
+def read(xml_text: str, *, on: Optional[date] = None, voucher_types: Optional[dict[str, str]] = None, year: Optional[tuple[str, str]] = None) -> TallyExport:
+    """What the export holds. Raises `UnreadableExport` for a file that is not one, never an empty answer. `voucher_types` is what the client's masters
+    file said of the firm's own voucher types; this file's own word comes before it. `year` is the first and last day a voucher may be dated."""
     on = on or ist_today()
     if not (xml_text or "").strip():
         raise UnreadableExport(f"There is nothing in this file. {HOW_TO_EXPORT}")
@@ -445,7 +416,9 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
         elif node.tag == "LEDGER":
             held.append(_party_or_ledger(node, on))
         elif node.tag == "VOUCHER":
-            _take_voucher(node, out)
+            vouchers.take(node, day(node.findtext("DATE") or ""), paise, out.vouchers)
+        elif node.tag == "VOUCHERTYPE":
+            out.voucher_types[_name(node).lower()] = (node.get("RESERVEDNAME") or "").strip() or _text(node, "PARENT")
         elif node.tag == "UNIT":
             units[_name(node).lower()] = _text(node, "REPORTINGUQCDETAILS.LIST/REPORTINGUQCNAME").split("-")[0].strip()
         elif node.tag == "STOCKITEM":
@@ -464,6 +437,7 @@ def read(xml_text: str, *, on: Optional[date] = None) -> TallyExport:
     out.difference_paise = (sum(p["opening_balance_paise"] for p in out.customers + out.vendors) + sum(o["amount_paise"] for o in out.opening_balances)
                             - stock_value)
     _tell_repeated_numbers_apart(out.unpaid_bills)
+    vouchers.settle(out.vouchers, {**(voucher_types or {}), **out.voucher_types}, today=on.isoformat(), year=year)
     # The unit's GST code is on the unit, which Tally may write after the item too.
     out.stock_items = [{**item, "unit": _unit(item["unit"], units)} for item in items]
     return out

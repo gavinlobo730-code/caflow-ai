@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._later_guards import take_off_the_guards_put_on_since
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -43,6 +45,7 @@ _ADMIN = os.environ.get("HARNESS_PG")
 _STEM = "573_a_challans_ledger_link_is_unique_and_a_ledger_link_names_an_entry_of_its_own_client"
 MIGRATION = MIGRATIONS / f"{_STEM}.sql"
 ROLLBACK = MIGRATIONS / f"{_STEM}_rollback.sql"
+GUARD = "assert_row_names_a_journal_entry_of_its_client"
 ROLLBACK_568 = next(MIGRATIONS.glob("568_*_rollback.sql"))
 ROLLBACK_593 = next(MIGRATIONS.glob("593_*_rollback.sql"))
 
@@ -371,6 +374,7 @@ def test_the_file_stops_in_words_when_an_entry_is_already_tied_to_two_challans(d
 
 
 def test_the_rollback_takes_the_guards_and_the_unique_index_away_and_puts_568s_index_back(db):
+    take_off_the_guards_put_on_since(db, GUARD, ROLLBACK)
     r = _run_file(db, ROLLBACK)
     assert r.returncode == 0, r.stderr
     assert _ok(db, f"SELECT count(*) FROM pg_indexes WHERE indexname = '{UNIQUE_INDEX}';") == "0"
@@ -381,6 +385,7 @@ def test_the_rollback_takes_the_guards_and_the_unique_index_away_and_puts_568s_i
 
 
 def test_568s_own_rollback_needs_573s_first_and_works_after_it(db):
+    take_off_the_guards_put_on_since(db, GUARD, ROLLBACK)
     before = _run_file(db, ROLLBACK_568)
     assert before.returncode != 0, "a trigger's WHEN clause names the column, so it cannot be dropped while the guard stands"
     assert _run_file(db, ROLLBACK).returncode == 0

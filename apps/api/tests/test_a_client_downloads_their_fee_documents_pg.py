@@ -30,6 +30,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import uuid
@@ -150,7 +151,11 @@ class _Query:
             select = "t.*" if select == "*" else ",".join(f"t.{x.strip()}" for x in select.split(","))
             select += ", emb.j AS customers"
         else:
+            # A row read with the voucher it belongs to, PostgREST's `parent!inner(columns)`: the parent's row, as one JSON object.
+            parents = re.findall(r"(\w+)!inner\(([^)]*)\)", select)
+            select = re.sub(r",?\s*\w+!inner\([^)]*\)", "", select)
             select = "t.*" if select == "*" else ",".join(f"t.{x.strip()}" for x in select.split(","))
+            select += "".join(f", (SELECT row_to_json(e) FROM (SELECT {cols} FROM {parent} p WHERE p.id = t.voucher_id) e) AS {parent}" for parent, cols in parents)
         sql = f"SELECT {select} FROM {self._table} t{joins}"
         if self._where:
             sql += " WHERE " + " AND ".join(self._where)
@@ -225,6 +230,13 @@ def internal_client(monkeypatch):
     import services.internal_client_service as internal_client_service
 
     monkeypatch.setattr(internal_client_service, "get_internal_client_id", lambda firm_id: INTERNAL_CLIENT)
+
+
+@pytest.fixture(autouse=True)
+def the_old_books_are_read_as_the_server_reads_them(db, monkeypatch):
+    """Nobody signed in may read the old books' vouchers (944): the server's own client reads them, for a party the contact's own sign-in has found."""
+    from services import carried_over_voucher_service
+    monkeypatch.setattr(carried_over_voucher_service, "privileged_for", lambda _caller: _privileged(db))
 
 
 def test_the_statement_pdf_is_produced_when_the_letterhead_is_read_with_the_privileged_client(db, internal_client):

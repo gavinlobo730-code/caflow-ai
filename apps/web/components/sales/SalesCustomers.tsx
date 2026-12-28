@@ -523,6 +523,7 @@ export default function Customers({
                       ["debit_notes", "Debit notes"],
                       ["recurring_templates", "Recurring templates"],
                       ["cheques", "Post-dated cheques"],
+                      ["old_books", "Vouchers of the client's old books"],
                       ["opening_balance", "Opening balance"],
                     ] as const)
                       .filter(([k]) => (deleteDeps.dependencies?.[k] ?? 0) > 0)

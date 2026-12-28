@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._later_guards import take_off_the_guards_put_on_since
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATION = next((API_ROOT / "migrations").glob("568_a_recorded_tds_challan_can_be_tied_to_the_ledger_entry_that_paid_it.sql"))
@@ -157,6 +159,7 @@ def test_the_rollback_takes_the_column_and_its_index_away(db):
     # Migration 573 guards the column with triggers whose WHEN clause names it, and a column such a trigger names cannot be dropped, so 573's
     # rollback runs first (its own test holds that the order is needed).
     later = next((API_ROOT / "migrations").glob("573_*_rollback.sql"))
+    take_off_the_guards_put_on_since(db, "assert_row_names_a_journal_entry_of_its_client", later)
     r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(later)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(ROLLBACK)], capture_output=True, text=True)

@@ -1255,6 +1255,11 @@ def reverse_journal_entry(
         if not orig or not can_access_client(current_user, orig.get("client_id")):
             raise HTTPException(status_code=404, detail="Journal entry not found")
 
+        from services.manual_journal_service import OLD_BOOKS_ENTRY
+        # A voucher of the client's old books (POST-C-154): a bare reversal would put the ledger back and leave the party's statement where it was.
+        if orig.get("source_type") == JS.CARRIED_OVER_VOUCHER:
+            raise HTTPException(status_code=422, detail=OLD_BOOKS_ENTRY)
+
         # task #102: a Receipt/Payment journal must be reversed through its own
         # cascade (POST /api/receipts/{id}/reverse or
         # POST /api/purchase-payments/{id}/reverse) — reversing the JOURNAL

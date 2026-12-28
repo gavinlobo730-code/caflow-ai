@@ -28,6 +28,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency
 from domain.reporting.party_advances import (
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
@@ -66,7 +67,7 @@ def _ccy_view(row: dict, base_paise: int, txn_amount) -> dict:
 def build_statement(customer: dict, start: str, end: str,
                     invoices: list[dict], receipts: list[dict],
                     credit_notes: list[dict], debit_notes: list[dict] | None = None,
-                    opening_position: dict | None = None) -> dict:
+                    opening_position: dict | None = None, old_books: list[dict] | None = None) -> dict:
     """Pure builder — no DB. Computes opening, ordered transactions with running
     balance, and closing outstanding from the supplied documents.
 
@@ -119,6 +120,7 @@ def build_statement(customer: dict, start: str, end: str,
                        "debit_paise": 0, "credit_paise": settlement,
                        **_ccy_view(r, settlement, r.get("txn_amount"))})
 
+    events.extend(old_books or [])
     events.sort(key=lambda e: (e["date"], e["rank"], str(e["reference"] or "")))
 
     # Opening = seed balance + everything strictly before the period start —
@@ -138,10 +140,10 @@ def build_statement(customer: dict, start: str, end: str,
         if e["date"] < start or e["date"] > end:
             continue
         running += e["debit_paise"] - e["credit_paise"]
-        invoiced += e["debit_paise"] if e["type"] == "invoice" else 0
-        received += e["credit_paise"] if e["type"] == "receipt" else 0
-        credited += e["credit_paise"] if e["type"] == "credit_note" else 0
-        debited += e["debit_paise"] if e["type"] == "debit_note" else 0
+        invoiced += e["debit_paise"] if e.get("counts_as", e["type"]) == "invoice" else 0
+        received += e["credit_paise"] if e.get("counts_as", e["type"]) == "receipt" else 0
+        credited += e["credit_paise"] if e.get("counts_as", e["type"]) == "credit_note" else 0
+        debited += e["debit_paise"] if e.get("counts_as", e["type"]) == "debit_note" else 0
         transactions.append({
             "date": e["date"], "type": e["type"], "reference": e["reference"],
             "particulars": e["particulars"], "debit_paise": e["debit_paise"],
@@ -281,8 +283,12 @@ class CustomerStatementService:
                .is_("deleted_at", "null"), "debit_note_date"))
         debit_notes = [d for d in dns if (d.get("status") or "") not in _DEAD_DEBIT_NOTE]
 
+        # What the client's old books moved for this customer, brought in as it stood (POST-C-154).
+        old_books = statement_events(db, firm_id, client_id, "customer", customer_id, *((None, None) if opening_position is None else (_d(start_date), _d(end_date))))
+
         return build_statement(customer, start_date, end_date, invoices, receipts,
-                               credit_notes, debit_notes, opening_position=opening_position)
+                               credit_notes, debit_notes, opening_position=opening_position,
+                               old_books=old_books)
 
     def ar_aging(self, db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
         """Client-scoped accounts-receivable aging (the AR mirror of ap_aging): per

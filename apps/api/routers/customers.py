@@ -138,6 +138,7 @@ def _match_existing(candidates: list[dict], gstin: str, pan: str) -> Optional[di
 
 # What blocks a permanent delete, and why, is one list in `services/party_dependencies` since undoing a Tally import asks it too (POST-A-942).
 _DEPENDENCY_TABLES = party_dependencies.CUSTOMER_TABLES
+_PRIVILEGED_DEPENDENCY_TABLES = party_dependencies.CUSTOMER_PRIVILEGED
 _SOFT_DELETE_DEPENDENCY_TABLES = party_dependencies.CUSTOMER_SOFT_DELETED
 
 
@@ -157,7 +158,8 @@ def _customer_dependencies(db, customer_id: str, opening_balance_paise: int) -> 
     for label, table, date_col in _DEPENDENCY_TABLES:
         try:
             columns = "id" if date_col is None else f"id, {date_col}"
-            q = db.table(table).select(columns).eq("customer_id", customer_id)
+            reader = privileged_for(db) if table in _PRIVILEGED_DEPENDENCY_TABLES else db
+            q = reader.table(table).select(columns).eq("customer_id", customer_id)
             if table in _SOFT_DELETE_DEPENDENCY_TABLES:
                 q = q.is_("deleted_at", None)
             resp = q.execute()

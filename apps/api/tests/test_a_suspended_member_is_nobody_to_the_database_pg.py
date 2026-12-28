@@ -423,6 +423,8 @@ USERS_READERS_THAT_DO_NOT_AUTHORISE = {
     # Read the actor named by the `p_actor` ARGUMENT for the audit record. Since migration 486 the logic lives under
     # the renamed original; the public `discard_posted_journal` is a wrapper that asks who is calling.
     "discard_posted_journal", "discard_posted_journal__unguarded",
+    # The same, for the person who undoes an import of old vouchers (migration 944, POST-C-154); the service role alone may call it.
+    "take_back_carried_over_vouchers",
     # Counts a firm's users before purging it; platform-admin and service role.
     "platform_purge_firm",
     # Migration 822 (POST-A-700): the same count and delete, a few steps a call; platform-admin and service role.

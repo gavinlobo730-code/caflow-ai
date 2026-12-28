@@ -16,9 +16,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
-import {
-  ALL_IMPORT_TYPES, WRITTEN_IMPORT_TYPES, importTypeNote, kindInWords, migrationSubtitle, noClientOptionLabel,
-} from "@/lib/migration/writtenTypes";
+import { WRITTEN_IMPORT_TYPES, kindInWords, migrationSubtitle } from "@/lib/migration/writtenTypes";
 
 /**
  * ONE CALL, ANSWERED AS DATA OR AS THE SERVER'S SENTENCE.
@@ -96,7 +94,6 @@ const STATUS_COLOR: Record<string, string> = {
   error: "bg-state-problem-surface text-state-problem",
 };
 
-const IMPORT_TYPES: readonly string[] = ALL_IMPORT_TYPES;
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
 // 1 April with nothing saying so. `financialYearChoicesAround` is the one
@@ -229,8 +226,7 @@ export default function MigrationPage() {
         )?.clients;
         setClients(arrayOrEmpty<ClientOption>(rows));
       })
-      // The picker degrades to "no client", which is enough to read and check
-      // a file; a failed list must not blank the wizard.
+      // A failed list must not blank the wizard; the picker says it has none.
       .catch(() => live && setClients([]));
     return () => { live = false; };
   }, []);
@@ -275,8 +271,8 @@ export default function MigrationPage() {
       title: `Roll back ${j.name}?`,
       message:
         `This permanently deletes what this import created (${j.imported_items} ` +
-        `records): customers, vendors, their opening balances and unpaid bills, ` +
-        `and stock items. ` +
+        `records): customers, vendors, other ledgers, their opening balances and ` +
+        `unpaid bills, stock items and vouchers. ` +
         `One that anything has been recorded against since is kept, and you are ` +
         `told which. It cannot be undone.`,
       confirmLabel: "Roll back import",
@@ -628,7 +624,7 @@ export default function MigrationPage() {
                     clients={clients}
                     value={clientId}
                     onChange={setClientId}
-                    placeholder={noClientOptionLabel()}
+                    placeholder="Choose the client"
                     clearable
                   />
                 </div>
@@ -636,18 +632,15 @@ export default function MigrationPage() {
               <div>
                 <label className="text-3xs text-ps-label mb-2 block">Import Types</label>
                 <div className="flex flex-wrap gap-2">
-                  {IMPORT_TYPES.map(t => (
+                  {WRITTEN_IMPORT_TYPES.map(t => (
                     <button key={t} onClick={() => toggleType(t)}
                       className={`text-3xs px-2 py-1 rounded-full border ${selectedTypes.includes(t) ? "bg-brand text-white border-brand" : "border-ps-border text-ps-label"}`}>
                       {kindInWords(t)}
-                      {importTypeNote(t) && (
-                        <span> · {importTypeNote(t)}</span>
-                      )}
                     </button>
                   ))}
                 </div>
               </div>
-              <button onClick={handleCreate} disabled={working || !name || !fileName}
+              <button onClick={handleCreate} disabled={working || !name || !fileName || !clientId}
                 className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1">
                 {working && <Loader2 size={10} className="animate-spin" />} Create Job →
               </button>
@@ -660,6 +653,10 @@ export default function MigrationPage() {
               <p className="text-2xs text-ps-label">
                 In TallyPrime: press Alt+G, choose Chart of Accounts, then Ledgers. Press Alt+E and choose Current. Press C, set File Format to
                 XML and Type of Masters to All Masters, then export. Choose that file here, or paste its text below.
+              </p>
+              <p className="text-2xs text-ps-label">
+                The vouchers are in a second file: open the Day Book, press Alt+F2 and set the whole year, then press Alt+E, choose Current and
+                export it as XML. Bring in the first file before it, in a job of its own, because a voucher needs its ledgers to be here.
               </p>
               <input aria-label="Tally export file" type="file" accept=".xml,text/xml,application/xml"
                 onChange={e => { void chooseFile(e.target.files?.[0]); }}
@@ -829,8 +826,7 @@ export default function MigrationPage() {
                 </div>
               )}
               {/* The server's own sentence: why the run failed, which items
-                  could not be written, or what this importer does not write at
-                  all. Rendered as given — the screen composes none of it. */}
+                  could not be written, or what is left to do. Rendered as given — the screen composes none of it. */}
               {importResult.message && (
                 <p className={`text-xs rounded-lg px-3 py-2 border ${importResult.status === "error"
                   ? "text-state-problem bg-state-problem-surface border-state-problem-border"
@@ -875,7 +871,7 @@ export default function MigrationPage() {
           <EmptyState
             icon={<Database size={28} />}
             title="No migration jobs yet"
-            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills, and the stock. A preview shows what will be written before anything is."
+            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills, the other ledgers, the stock and the vouchers. A preview shows what will be written before anything is."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Import"

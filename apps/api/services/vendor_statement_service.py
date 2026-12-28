@@ -25,6 +25,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency
 from domain.reporting.party_advances import (
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
@@ -56,7 +57,7 @@ def _ccy_view(row: dict, base_paise: int, txn_amount) -> dict:
 def build_statement(vendor: dict, start: str, end: str,
                     bills: list[dict], payments: list[dict], debit_notes: list[dict],
                     credit_notes: list[dict] | None = None,
-                    opening_position: dict | None = None) -> dict:
+                    opening_position: dict | None = None, old_books: list[dict] | None = None) -> dict:
     """Pure builder — opening, ordered transactions with running payable, closing.
 
     `opening_position` is the vendor's position before `start`, from
@@ -107,6 +108,7 @@ def build_statement(vendor: dict, start: str, end: str,
                        "credit_paise": 0, "debit_paise": _amt,
                        **_ccy_view(p, _amt, p.get("txn_amount"))})
 
+    events.extend(old_books or [])
     events.sort(key=lambda e: (e["date"], e["rank"], str(e["reference"] or "")))
 
     # Payable-positive running balance. Opening = seed + everything before the
@@ -125,10 +127,10 @@ def build_statement(vendor: dict, start: str, end: str,
         if e["date"] < start or e["date"] > end:
             continue
         running += e["credit_paise"] - e["debit_paise"]
-        billed += e["credit_paise"] if e["type"] == "bill" else 0
-        paid += e["debit_paise"] if e["type"] == "payment" else 0
-        debited += e["debit_paise"] if e["type"] == "debit_note" else 0
-        credited += e["credit_paise"] if e["type"] == "credit_note" else 0
+        billed += e["credit_paise"] if e.get("counts_as", e["type"]) == "bill" else 0
+        paid += e["debit_paise"] if e.get("counts_as", e["type"]) == "payment" else 0
+        debited += e["debit_paise"] if e.get("counts_as", e["type"]) == "debit_note" else 0
+        credited += e["credit_paise"] if e.get("counts_as", e["type"]) == "credit_note" else 0
         transactions.append({
             "date": e["date"], "type": e["type"], "reference": e["reference"],
             "particulars": e["particulars"], "debit_paise": e["debit_paise"],
@@ -252,8 +254,12 @@ class VendorStatementService:
               .is_("deleted_at", "null"), "credit_note_date"))
         credit_notes = [x for x in cn if (x.get("status") or "") not in _DEAD_CREDIT_NOTE]
 
+        # What the client's old books moved for this vendor, brought in as it stood (POST-C-154).
+        old_books = statement_events(db, firm_id, client_id, "vendor", vendor_id, *((None, None) if opening_position is None else (_d(start_date), _d(end_date))))
+
         return build_statement(vendor, start_date, end_date, bills, payments, debit_notes,
-                               credit_notes, opening_position=opening_position)
+                               credit_notes, opening_position=opening_position,
+                               old_books=old_books)
 
     def ap_aging(self, db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
         """Accounts-payable aging: per non-cancelled bill, outstanding = net_payable −

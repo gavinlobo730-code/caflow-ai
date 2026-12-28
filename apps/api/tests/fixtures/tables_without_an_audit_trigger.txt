@@ -30,6 +30,8 @@ bonus_disqualifications
 brought_forward_losses
 capital_gain_reinvestments
 capital_work_in_progress
+carried_over_voucher_parties
+carried_over_vouchers
 client_equity_shares
 client_gst_registrations
 client_gst_turnover

@@ -1,7 +1,7 @@
 """ACCOUNTING-06 — the Migration Center says exactly what it writes.
 
-The importer parses and validates six kinds of Tally item and writes exactly two
-(`WRITTEN_ITEM_TYPES`). The screen's heading read "Import data from Tally —
+The importer once read six kinds of Tally item and wrote two; since POST-C-154 it
+writes every kind it reads (`WRITTEN_ITEM_TYPES`). The screen's heading read "Import data from Tally —
 Masters, Ledgers, Journals, Balances", so the sentence a CA read BEFORE starting
 promised four things and delivered one; the honest sentence existed, but only
 after the run.
@@ -52,16 +52,15 @@ def test_the_wizard_offers_exactly_the_types_the_api_documents():
     from routers.tally_migration import CreateJobRequest
     doc = CreateJobRequest.model_fields["import_types"].description
     documented = set(doc.split("|"))
-    assert set(_array(MIRROR.read_text(), "ALL_IMPORT_TYPES")) == documented
+    assert set(_array(MIRROR.read_text(), "WRITTEN_IMPORT_TYPES")) == documented
 
 
 def test_the_validator_builds_items_only_for_types_the_wizard_offers():
-    """Premise: every type the validator reacts to is on the list, so a chip's
-    'not written' note is a statement about every type the screen can select."""
+    """Every type the validator reacts to is one a person can choose."""
     src = Path(svc.__file__).read_text()
     reacted = set(re.findall(r'"(\w+)" in import_types', src))
     assert reacted, "the validator's own branches were not found — the scan is vacuous"
-    offered = set(_array(MIRROR.read_text(), "ALL_IMPORT_TYPES"))
+    offered = set(_array(MIRROR.read_text(), "WRITTEN_IMPORT_TYPES"))
     assert reacted <= offered, f"validator handles {reacted - offered} which no chip offers"
     # the two masters are handled in a loop rather than by name, so name them
     assert {"customers", "vendors"} <= offered
@@ -70,8 +69,10 @@ def test_the_validator_builds_items_only_for_types_the_wizard_offers():
 def test_the_page_takes_its_words_from_the_mirror_and_not_a_literal():
     code = PAGE.read_text()
     assert "migrationSubtitle()" in code
-    assert "noClientOptionLabel()" in code
-    assert "importTypeNote(" in code
+    assert "WRITTEN_IMPORT_TYPES.map(" in code
+    # every kind is one client's own, so the job cannot be made without the client
+    assert "|| !clientId}" in code and svc.client_required_for(_array(MIRROR.read_text(), "WRITTEN_IMPORT_TYPES")) == _array(
+        MIRROR.read_text(), "WRITTEN_IMPORT_TYPES")
     # the promise that was false
     assert "Masters, Ledgers, Journals, Balances" not in code
     assert "firm-level ledgers and journals" not in code

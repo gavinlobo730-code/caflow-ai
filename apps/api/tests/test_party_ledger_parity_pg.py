@@ -67,6 +67,10 @@ VEND1 = "20190000-0000-0000-0000-000000000001"
 VEND_GHOST = "20190000-0000-0000-0000-0000000000ff"
 
 
+#: A voucher of the client's old books (POST-C-154, migration 944). It has no document, and names its party by the entry and the line.
+OLD_BOOKS = "carried_over_voucher"
+
+
 class Ln:
     """One journal line and the document behind it, declared once for both."""
 
@@ -160,10 +164,18 @@ INSERT INTO journal_entries (id, firm_id, client_id, entry_date, reference_no,
 VALUES ('{eid}','{FIRM}','{CLIENT}','{ln.date}','REF/{i:04d}','n','Journal',
         true,'posted','{ln.source_type}',
         {f"'{ln.source_id}'" if ln.source_type in _DOC_TABLE else 'NULL'});
-INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise)
-VALUES ('{eid}','{ln.account}',{ln.debit},{ln.credit});
-INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise)
-VALUES ('{eid}','{REV}',{ln.credit},{ln.debit});""")
+INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise, line_order)
+VALUES ('{eid}','{ln.account}',{ln.debit},{ln.credit},0);
+INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise, line_order)
+VALUES ('{eid}','{REV}',{ln.credit},{ln.debit},1);""")
+        if ln.source_type == OLD_BOOKS and (ln.customer or ln.vendor):
+            total = ln.debit or ln.credit
+            out.append(f"""
+WITH v AS (INSERT INTO carried_over_vouchers (firm_id, client_id, source_key, voucher_type, base_type, voucher_date, total_paise, fingerprint, journal_entry_id)
+           VALUES ('{FIRM}','{CLIENT}','co-{i}','Sales','Sales','{ln.date}',{total},'f','{eid}') RETURNING id)
+INSERT INTO carried_over_voucher_parties (firm_id, client_id, voucher_id, line_order, {'customer_id' if ln.customer else 'vendor_id'}, voucher_date, debit_paise, credit_paise)
+SELECT '{FIRM}','{CLIENT}', v.id, l.line_order, '{ln.customer or ln.vendor}', '{ln.date}', {ln.debit}, {ln.credit}
+  FROM v, journal_lines l WHERE l.journal_entry_id = '{eid}' AND l.account_id = '{ln.account}';""")
     return "\n".join(out)
 
 
@@ -233,6 +245,8 @@ EVERY_LIMB = [
     Ln("TrialBalance", 300000, 0),
     Ln("year_end_adjustment", 0, 150000),
     Ln("bank_transaction", 0, 90000),
+    Ln(OLD_BOOKS, 1180000, 0, customer=CUST1),
+    Ln(OLD_BOOKS, 0, 180000, customer=CUST2),
 ]
 
 

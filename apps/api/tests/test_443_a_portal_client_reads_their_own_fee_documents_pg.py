@@ -61,6 +61,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -609,7 +610,10 @@ class _Query:
                     where.append(f"{col} = {'TRUE' if val else 'FALSE'}")
                 else:
                     where.append(f"{col} = '{str(val).replace(chr(39), chr(39) * 2)}'")
-        sql = f"SELECT {self._select} FROM {self._table}"
+        # A row read with the voucher it belongs to, PostgREST's `parent!inner(columns)`: the parent's row, as one JSON object.
+        picked = re.sub(r"(\w+)!inner\(([^)]*)\)", lambda m: f"(SELECT row_to_json(e) FROM (SELECT {m[2]} FROM {m[1]} p WHERE p.id = {self._table}.voucher_id) e) AS {m[1]}",
+                        self._select)
+        sql = f"SELECT {picked} FROM {self._table}"
         if where:
             sql += " WHERE " + " AND ".join(where)
         if self._order:

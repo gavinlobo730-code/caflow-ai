@@ -150,11 +150,24 @@ def vdnote(n, when, total, *, status="issued", vendor=VEND):
             "status": status, "deleted_at": None}
 
 
+def old_vouchers(*rows) -> dict:
+    """Vouchers of the client's old books (POST-C-154): (n, when, base type, customer, vendor, debit, credit), each with the entry it posted."""
+    who = dict(firm_id=FIRM, client_id=CLIENT)
+    return {
+        "journal_entries": [{"id": _i(900 + n), **who, "entry_date": when, "narration": "n", "entry_type": "Journal", "is_posted": False,
+                             "source_type": "carried_over_voucher"} for n, when, *_ in rows],
+        "carried_over_vouchers": [{"id": _i(930 + n), **who, "source_key": f"co-{n}", "voucher_type": kind, "base_type": kind, "voucher_number": str(n),
+                                   "voucher_date": when, "reference": None, "total_paise": dr or cr, "fingerprint": "f", "journal_entry_id": _i(900 + n)}
+                                  for n, when, kind, _c, _v, dr, cr in rows],
+        "carried_over_voucher_parties": [{"id": _i(960 + n), **who, "voucher_id": _i(930 + n), "line_order": 0, "customer_id": c, "vendor_id": v,
+                                          "voucher_date": when, "debit_paise": dr, "credit_paise": cr} for n, when, _k, c, v, dr, cr in rows]}
+
+
 def _store(**kw) -> dict:
     base = {"client_sales_invoices": [], "receipts": [], "receipt_allocations": [],
             "credit_notes": [], "sales_debit_notes": [], "purchase_bills": [],
             "purchase_payments": [], "purchase_credit_notes": [], "debit_notes": [],
-            "fx_adjustments": []}
+            "fx_adjustments": [], "journal_entries": [], "carried_over_vouchers": [], "carried_over_voucher_parties": []}
     base.update(kw)
     return base
 
@@ -203,6 +216,12 @@ def _customer_scenarios() -> list[tuple[str, dict, int]]:
     out.append(("deleted_invoice_excluded", _store(
         client_sales_invoices=[inv(1, BEFORE, 100_000, deleted=True),
                                inv(2, BEFORE, 100_000)]), 0))
+
+    out.append(("vouchers_of_the_old_books_on_both_sides", _store(
+        client_sales_invoices=[inv(1, BEFORE, 500_000)],
+        **old_vouchers((1, BEFORE, "Sales", CUST, None, 118_000, 0), (2, "2026-03-31", "Receipt", CUST, None, 0, 18_000),
+                       (3, START, "Receipt", CUST, None, 0, 40_000), (4, "2026-06-01", "Journal", CUST, None, 1_000, 0),
+                       (5, BEFORE, "Sales", OTHER_CUST, None, 999_000, 0), (6, AFTER, "Sales", CUST, None, 5_000, 0))), 70_000))
 
     out.append(("notes_on_both_sides", _store(
         client_sales_invoices=[inv(1, BEFORE, 500_000)],
@@ -305,6 +324,11 @@ def _vendor_scenarios() -> list[tuple[str, dict, int]]:
                         bill(2, "2026-06-01", 200_000)],
         purchase_payments=[pay(10, BEFORE, 417_500, cur="USD", txn_amount=5_000)]), 0))
 
+    out.append(("vouchers_of_the_old_books_on_both_sides", _store(
+        purchase_bills=[bill(1, BEFORE, 100_000)],
+        **old_vouchers((1, BEFORE, "Purchase", None, VEND, 0, 200_000), (2, START, "Payment", None, VEND, 50_000, 0),
+                       (3, "2026-06-01", "Debit Note", None, VEND, 7_000, 0), (4, BEFORE, "Purchase", None, OTHER_VEND, 0, 999_000))), 30_000))
+
     out.append(("window_edges", _store(
         purchase_bills=[bill(1, "2026-03-31", 10_000), bill(2, START, 20_000),
                         bill(3, END, 40_000), bill(4, "2027-04-01", 80_000)]), 0))
@@ -392,6 +416,11 @@ _COLUMNS = {
                        "currency", "original_rate", "settlement_rate", "closing_rate",
                        "base_delta_paise", "journal_entry_id", "rate_source", "created_at",
                        "created_by"],
+    "journal_entries": ["id", "firm_id", "client_id", "entry_date", "narration", "entry_type", "is_posted", "source_type"],
+    "carried_over_vouchers": ["id", "firm_id", "client_id", "source_key", "voucher_type", "base_type", "voucher_number", "voucher_date", "reference",
+                              "total_paise", "fingerprint", "journal_entry_id"],
+    "carried_over_voucher_parties": ["id", "firm_id", "client_id", "voucher_id", "line_order", "customer_id", "vendor_id", "voucher_date",
+                                     "debit_paise", "credit_paise"],
 }
 
 

@@ -41,7 +41,7 @@ OPENING_RECORD = "chart_of_accounts.opening_balance"
 _CHUNK = 200
 
 #: The accounts the product fills from other records, and what fills each.
-_FILLED_BY = {"ar": "what each customer owes", "ap": "what is owed to each supplier", "inventory": "the stock items"}
+FILLED_BY = {"ar": "what each customer owes", "ap": "what is owed to each supplier", "inventory": "the stock items"}
 
 #: What `accounts_named_elsewhere` (migration 943) can answer -> the words the CA reads.
 IN_WORDS = {
@@ -103,7 +103,7 @@ class _Ledgers:
     def _why_not_this_one(self, account: dict, data: dict) -> Optional[str]:
         """Why the account of that name on the chart cannot be this ledger's, or None."""
         name = account["account_name"]
-        filled = _FILLED_BY.get(account.get("system_account_key") or "")
+        filled = FILLED_BY.get(account.get("system_account_key") or "")
         if filled:
             return f"{name} is the account that adds up {filled} here, so a ledger of that name cannot be brought into it. Rename it in Tally and export again."
         if account["id"] == self.contra:

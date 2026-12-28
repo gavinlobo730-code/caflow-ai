@@ -17,9 +17,10 @@
  *     itself and pass whenever both drifted together, which is exactly what the
  *     Schedule III caption list did for months.
  *
- * THREE SOURCES ARE THE ENTRY ITSELF.
- *     journal_source.ENTRY_IS_THE_RECORD — a manual journal, an opening balance
- *     and a trial-balance import name no row to open, so they carry no
+ * SOME SOURCES ARE THE ENTRY ITSELF.
+ *     journal_source.ENTRY_IS_THE_RECORD — a manual journal, an opening balance,
+ *     a trial-balance import and a voucher brought in from the client's old books
+ *     name no row to open, so they carry no
  *     source_id and the target is the JOURNAL ENTRY, addressed by `entry_id`.
  *     The journal editor renders a posted entry read-only, which is what the
  *     day book's own row click already relies on.
@@ -52,7 +53,7 @@ export interface LedgerRowSource {
 }
 
 /** journal_source.ENTRY_IS_THE_RECORD, in its own spelling. */
-export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance", "foreign_bank_entry"];
+export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance", "foreign_bank_entry", "carried_over_voucher"];
 
 /** Module + sub-tab per source. The tab ids are the target page's own `TABS`
  *  values — a tab this page does not know is simply a tab the CA has to pick,

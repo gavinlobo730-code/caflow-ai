@@ -394,7 +394,7 @@ class TestTallyMigration:
         assert paise("-100000") == -10_000_000  # negative
 
     def test_validation_detects_unbalanced_journals(self):
-        from domain.tally.migration_service import parse_tally_xml, validate_migration_data
+        from domain.tally import export_reader, migration_service
         unbalanced_xml = """<?xml version="1.0"?>
 <ENVELOPE><BODY><IMPORTDATA>
   <VOUCHER>
@@ -411,9 +411,9 @@ class TestTallyMigration:
     </ALLLEDGERENTRIES.LIST>
   </VOUCHER>
 </IMPORTDATA></BODY></ENVELOPE>"""
-        parsed = parse_tally_xml(unbalanced_xml)
-        items, errors = validate_migration_data(parsed, ["journals"])
-        assert len(errors) > 0
+        read = export_reader.read(unbalanced_xml)
+        assert read.vouchers.taken == []
+        assert any("JNL-BAD" in note and "does not balance" in note for note in migration_service.reading_notes(read, ["journals"], [{}]))
 
     def test_create_job(self):
         from domain.tally.migration_service import create_migration_job

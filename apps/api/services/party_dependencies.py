@@ -43,7 +43,11 @@ CUSTOMER_TABLES: list[tuple[str, str, str | None]] = [
     # referential grounds and says no statutory clock, because whether a memorandum is a book of account is not something this list
     # decides.
     ("cheques", "post_dated_cheques", None),
+    # A voucher of the books the client came from that moved this customer (POST-C-154). DATED: it is an entry of the books.
+    ("old_books", "carried_over_voucher_parties", "voucher_date"),
 ]
+#: A table no signed-in session may read: counted with the API's own client, for a customer the route has already vouched for.
+CUSTOMER_PRIVILEGED = {"carried_over_voucher_parties"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a customer's permanent delete.
 CUSTOMER_SOFT_DELETED = {"client_sales_invoices", "credit_notes", "sales_debit_notes"}
@@ -80,9 +84,11 @@ SUPPLIER_TABLES: list[tuple[str, str, str | None]] = [
     # What the supplier was credited earlier in the year than the client's books came here (POST-B-139, migration 874): typed by a person,
     # ON DELETE CASCADE, and counted toward the payee's yearly limit. UNDATED: it is a figure about documents kept elsewhere.
     ("earlier_in_the_year", "vendor_tds_carried_in", None),
+    # A voucher of the books the client came from that moved this supplier (POST-C-154). DATED: it is an entry of the books.
+    ("old_books", "carried_over_voucher_parties", "voucher_date"),
 ]
 #: A table no signed-in session may read (migration 874): counted with the API's own client, for a supplier the route has already vouched for.
-SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in"}
+SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in", "carried_over_voucher_parties"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a vendor's permanent delete.
 SUPPLIER_SOFT_DELETED = {"purchase_bills", "debit_notes", "purchase_credit_notes"}
@@ -130,7 +136,8 @@ def imported_parties_with_records(db: Any, firm_id: str, table: str, ids: list[s
     """`recorded_against` for the customers or the suppliers an import made, over every list above for that kind."""
     if table == "customers":
         return recorded_against(db, party_table=table, party_column="customer_id", firm_id=firm_id, ids=ids,
-                                tables=CUSTOMER_TABLES + ALSO_NAMES_A_CUSTOMER, soft_deleted=CUSTOMER_SOFT_DELETED, privileged=ALSO_PRIVILEGED)
+                                tables=CUSTOMER_TABLES + ALSO_NAMES_A_CUSTOMER, soft_deleted=CUSTOMER_SOFT_DELETED,
+                                privileged=CUSTOMER_PRIVILEGED | ALSO_PRIVILEGED)
     return recorded_against(db, party_table=table, party_column="vendor_id", firm_id=firm_id, ids=ids,
                             tables=SUPPLIER_TABLES + ALSO_NAMES_A_SUPPLIER, soft_deleted=SUPPLIER_SOFT_DELETED,
                             privileged=SUPPLIER_PRIVILEGED | ALSO_PRIVILEGED)

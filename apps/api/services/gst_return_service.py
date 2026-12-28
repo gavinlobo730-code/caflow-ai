@@ -23,6 +23,7 @@ from typing import Optional, Sequence
 
 from core.ist_clock import ist_fy_label, ist_date_of
 
+import services.carried_over_voucher_service as carried_over_voucher_service
 import services.gst_2b_reconciliation_service as gst_2b_reconciliation_service
 import services.gst_advance_service as gst_advance_service
 import services.table_13_coverage_service as table_13_coverage_service
@@ -54,6 +55,7 @@ from domain.gst.classifier import b2cl_threshold_paise, classify_transaction, EX
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
 from domain.gst import cess_in_force, ecommerce_operator, gstn_offline_rules, gstr3b_utility_rules, other_charges
 from domain.currency.lines_in_rupees import in_rupees
+from domain.accounting.journal_source import CARRIED_OVER_VOUCHER
 from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
@@ -64,6 +66,8 @@ _validator = GSTValidator()
 # Posted (on-books) document statuses. Drafts are off-books; cancelled documents
 # have an equal-and-opposite reversal in the GL, so excluding them here keeps books
 # and ledger in step.
+#: The vouchers of a client's old books that a GST return would have had a line for.
+OLD_BOOKS_SUPPLIES = frozenset({"Sales", "Purchase", "Credit Note", "Debit Note"})
 _SALES_POSTED = ("issued", "partially_paid", "paid")
 _BILL_POSTED = ("received", "partially_paid", "paid")
 
@@ -126,12 +130,14 @@ def _gl_gst_movements(db, firm_id: str, client_id: str, start: str, end: str) ->
                 return h
         return "output"
 
-    entries = fetch_all(lambda: db.table("journal_entries").select("id, entry_date, is_posted, entry_type")
+    entries = fetch_all(lambda: db.table("journal_entries").select("id, entry_date, is_posted, entry_type, source_type")
                .eq("firm_id", firm_id).eq("client_id", client_id)
                .gte("entry_date", start).lte("entry_date", end))
     # An opening balance is what the tax ledgers stood at when the books began, not tax of the month it is dated in: counted, a client brought over
     # with GST still to pay read as having charged that much more in April than its return said (POST-C-155).
-    posted_ids = {e["id"] for e in entries if e.get("is_posted", True) and e.get("entry_type") != "Opening"}
+    # Nor is a voucher of the client's old books: its tax was declared from there, and no document here stands for it (POST-C-154).
+    posted_ids = {e["id"] for e in entries if e.get("is_posted", True) and e.get("entry_type") != "Opening"
+                  and e.get("source_type") != CARRIED_OVER_VOUCHER}
     if not posted_ids:
         return {"output_paise": 0, "itc_paise": 0, "by_head": {}}
 
@@ -2064,7 +2070,16 @@ def _table_4a_gaps() -> list[dict]:
     ]
 
 
-def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequence[str] = (), amended_and_barred: int = 0) -> list[dict]:
+def _old_books_sentence(vouchers: int) -> str:
+    """What a return says of vouchers that came over for its own period. They are in the books and in no return prepared here."""
+    one = vouchers == 1
+    return (f"{vouchers} voucher{' of this period was' if one else 's of this period were'} brought in from the client's old books. "
+            f"{'It is' if one else 'They are'} in the ledger and not in this return, because what {'it' if one else 'they'} declared went into the return made "
+            f"from those books.")
+
+
+def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequence[str] = (), amended_and_barred: int = 0,
+                       old_books: int = 0) -> list[dict]:
     """EVERY row of this GSTR-3B that is nil, or short, because something it needs is not here.
 
     `_table_4a_gaps` above answers the same question for the ITC table and is
@@ -2124,6 +2139,8 @@ def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequ
             "reason": (f"GSTR-2B marks the credit on {amended_and_barred} amended document(s) as not available. The file gives an amended document "
                        "whole and this row takes only the difference the amendment made, so they are left out. Compare the row with the portal's own."),
         })
+    if old_books:
+        rows.append({"row": "Every row", "label": "Vouchers of the client's old books", "reason": _old_books_sentence(old_books)})
     return rows
 
 
@@ -2686,7 +2703,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # literal zero. All three are derived since. A superset, so a screen
         # renders one list.
         "undeclarable_rows": _undeclarable_rows(
-            result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_all) if r.get("is_amendment"))),
+            result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_all) if r.get("is_amendment")),
+            carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, OLD_BOOKS_SUPPLIES)),
         # Two rows that move no tax, in paise (POST-A-059, POST-A-064): the screen's figures behind Table 5 and Table 4(D)(2).
         "inward_untaxed": result.inward_untaxed.as_dict(),
         "itc_barred": {f"{h}_paise": getattr(result, f"itc_barred_{h}") for h in ("igst", "cgst", "sgst", "cess")},
@@ -3375,6 +3393,12 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # not declare because nobody recorded its rate or its place of supply. Same
     # list as the builder's own gaps: a document the return does not carry.
     payload.gaps.extend(table_11.get("gaps") or [])
+
+    # Asked with the ledger, and not for an earlier period built only to be compared with what was filed.
+    old_books = carried_over_voucher_service.of_the_period(
+        db, firm_id, client_id, start, end, OLD_BOOKS_SUPPLIES - {"Purchase"}) if reconcile_to_ledger else 0
+    if old_books:
+        payload.gaps.append({"kind": "old_books_vouchers", "reference_no": period, "reason": _old_books_sentence(old_books)})
 
     # WHAT A QUARTERLY RETURN SAYS ABOUT ITSELF (GST-11; POST-A-732). Two
     # sentences: the form's own `fp` carries the quarter's LAST month, as GSTN's
