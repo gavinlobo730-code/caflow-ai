@@ -38,6 +38,7 @@ from typing import Any, Iterable, Optional
 
 from domain.money_sentence import rupee_text
 from domain.money_text import percent_text
+from domain.payroll import pay_heads
 
 PARA = "Employees' Provident Funds Scheme, 2026, para 19"
 
@@ -104,8 +105,9 @@ def _nearest_rupee(paise: int) -> int:
 
 
 def work(choice: Optional[Choice], *, who: str, month: str, pf_applicable: bool, pf_wages_paise: int, ceiling_paise: int, statutory_rate_bps: int,
-         on_actual_wages: bool, wages_left_paise: int, all_wages_paise: int) -> Worked:
-    """`wages_left_paise` is the wages less every other deduction of the month; `all_wages_paise` the wages themselves, for section 18(3)."""
+         on_actual_wages: bool, wages_left_paise: int, all_wages_paise: int, other_deductions_paise: int) -> Worked:
+    """`wages_left_paise` is the wages less every other deduction of the month (`other_deductions_paise`); `all_wages_paise` the wages section 18(3) takes the
+    half of, which are not the provident fund's (`pay_heads.payment_wages_paise`)."""
     if choice is None:
         return NOTHING
     where = f"{who}, {month_words(month)}: "
@@ -130,7 +132,7 @@ def work(choice: Optional[Choice], *, who: str, month: str, pf_applicable: bool,
     if given and given == asked and not on_actual_wages and given < least:
         said.append(f"{where}the voluntary provident fund contribution of {rupee_text(given)} is less than {percent_text(statutory_rate_bps)} of the wages above "
                     f"the ceiling ({rupee_text(least)}), and {PARA}(1) speaks of that rate or a higher one. It was deducted as recorded.")
-    deducted = int(all_wages_paise) - int(wages_left_paise) + given
+    deducted = int(other_deductions_paise) + given
     if given and 2 * deducted > int(all_wages_paise):
         said.append(f"{where}with the voluntary provident fund contribution the deductions come to {rupee_text(deducted)}, more than half of the wages of "
                     f"{rupee_text(all_wages_paise)}. Section 18(3) of the Code on Wages limits all deductions to fifty per cent, subject to any other law, "
@@ -150,11 +152,11 @@ def of_slip(choice: Optional[Choice], slip: dict, *, who: str, month: str, pf_ap
         return NOTHING
     gross, wages = int(slip.get("gross_paise") or 0), pf_wages_of(slip)
     others = sum(int(slip.get(k) or 0) for k in ("pf_employee_paise", "esi_employee_paise", "pt_paise", "lwf_employee_paise", "tds_paise",
-                                               "loan_recovery_paise")) \
+                                               "loan_recovery_paise", "own_deductions_paise")) \
         - int(slip.get("pf_voluntary_paise") or 0)
     return work(choice, who=who, month=month, pf_applicable=pf_applicable, pf_wages_paise=wages, ceiling_paise=ceiling_paise,
                 statutory_rate_bps=statutory_rate_bps, on_actual_wages=bool(slip.get("pf_on_actual_wages")),
-                wages_left_paise=min(gross, wages) - others, all_wages_paise=wages)
+                wages_left_paise=min(gross, wages) - others, all_wages_paise=pay_heads.payment_wages_paise(slip), other_deductions_paise=others)
 
 
 def added_to(slip: dict, worked: Worked, *, ceiling_paise: int, admin_rate_bps: int) -> dict:

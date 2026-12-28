@@ -32,7 +32,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds
-from domain.payroll import bonus, bonus_register, wage_base
+from domain.payroll import bonus, bonus_register, pay_heads, wage_base
 from core.db_provider import privileged_for
 
 #: `payroll_runs.status` values that mean somebody was actually paid. The same
@@ -67,14 +67,15 @@ def month_wages(slip: dict, month: str) -> tuple[dict, list[str]]:
     slip's own components, without that month's one-off exclusions, which the slip does not itemise."""
     n = {k: int(slip.get(k) or 0) for k in (
         "basic_paise", "da_paise", "hra_paise", "lta_paise", "medical_paise", "special_allowance_paise", "other_allowances_paise",
-        "pf_wages_paise", "one_time_pf_wages_paise", "one_time_earnings_paise", "working_days", "lop_days")}
+        "pf_wages_paise", "one_time_pf_wages_paise", "one_time_earnings_paise", "own_earnings_paise", "working_days", "lop_days")}
     working = n["working_days"] or 26
     paid = max(0, working - n["lop_days"])
     one_off = n["one_time_pf_wages_paise"]
     basic_da = n["basic_paise"] + n["da_paise"]
+    own_wages = sum(int(x["amount_paise"]) for x in pay_heads.lines_of(slip, pay_heads.EARNING) if x.get("pf_wages"))
     recurring = wage_base.code_wages(
-        wage_components_paise=basic_da + n["medical_paise"] + n["special_allowance_paise"] + n["other_allowances_paise"],
-        excluded_components_paise=n["hra_paise"] + n["lta_paise"]).wages_paise
+        wage_components_paise=basic_da + n["medical_paise"] + n["special_allowance_paise"] + n["other_allowances_paise"] + own_wages,
+        excluded_components_paise=n["hra_paise"] + n["lta_paise"] + n["own_earnings_paise"] - own_wages).wages_paise
     stored = bool(slip.get("pf_wages_rule_applied")) and n["pf_wages_paise"] > 0
     code_earned = (n["pf_wages_paise"] if stored else recurring) + one_off
     out = {
@@ -189,7 +190,7 @@ def _year_wages(db, *, firm_id: str, client_id: str, accounting_year: str) -> di
         lambda: privileged_for(db).table("payroll_slips").select(
             "id, run_id, employee_id, basic_paise, da_paise, hra_paise, lta_paise, medical_paise, special_allowance_paise, "
             "other_allowances_paise, pf_wages_paise, pf_wages_rule_applied, one_time_pf_wages_paise, one_time_earnings_paise, "
-            "working_days, lop_days")
+            "own_heads, own_earnings_paise, working_days, lop_days")
         .in_("run_id", run_ids),
         key="id", label="bonus.slips")
     by_run = {str(r["id"]): str(r.get("month") or "") for r in runs}

@@ -280,7 +280,7 @@ def stored_gaps(slips: Iterable[Mapping], by_id: Mapping[str, Mapping], *, year:
         if emp is None:
             continue
         kept = int(slip.get("lwf_employee_paise") or 0)
-        left = sum(int(slip.get(k) or 0) for k in ("net_paise", "loan_recovery_paise", "pf_voluntary_paise")) + kept
+        left = sum(int(slip.get(k) or 0) for k in ("net_paise", "loan_recovery_paise", "pf_voluntary_paise", "own_deductions_paise")) + kept
         due = of_employee(emp, year=year, month=month, registrations=registrations, wages_left_paise=left)
         if (due.employee_paise, due.employer_paise) != (kept, int(slip.get("lwf_employer_paise") or 0)):
             changed.append(str(emp.get("name") or "an employee"))

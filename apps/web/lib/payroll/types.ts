@@ -47,6 +47,7 @@ export type PayrollSlip = {
   /** What else came off the pay (`lib/payroll/otherDeductions`). */
   loan_recovery_paise?: number;
   lwf_employee_paise?: number;
+  own_deductions_paise?: number;
   lwf_employer_paise?: number;
   /**
    * THE EMPLOYER'S SIDE, computed and stored by the server (PAY-09).

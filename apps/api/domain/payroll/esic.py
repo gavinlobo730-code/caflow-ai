@@ -209,7 +209,10 @@ def build_esic_return(
         # edited or deleted after the run.
         one_time_total = int(slip.get("one_time_earnings_paise") or 0)
         one_time_esi = int(slip.get("one_time_esi_wages_paise") or 0)
-        if slip.get("pf_wages_rule_applied"):
+        if slip.get("esi_wages_paise") is not None:
+            # The wage the run charged ESI on, kept since migration 967: a pay head can be wages for ESI and not for provident fund.
+            wages_paise = int(slip["esi_wages_paise"])
+        elif slip.get("pf_wages_rule_applied"):
             # A month the Code governs (POST-A-751): the ESI wage is s.2(88), the s.2(88) figure the slip stores as
             # `pf_wages_paise`, plus the one-time earnings marked as ESI wages. ESIC's circular of 11-12-2025.
             wages_paise = int(slip.get("pf_wages_paise") or 0) + one_time_esi

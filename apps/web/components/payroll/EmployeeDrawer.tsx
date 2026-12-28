@@ -51,6 +51,7 @@ import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierVal
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { OwnPayHeadsSection } from "@/components/payroll/OwnPayHeads";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
 import { EmployeePapersSection } from "@/components/payroll/EmployeePapers";
 
@@ -83,7 +84,7 @@ export type DrawerEmployee = {
   fixed_term_end_date?: string | null;
 };
 
-type Section = "profile" | "settlement" | "revisions" | "loans" | "voluntary-pf" | "perquisites" | "relief" | "papers";
+type Section = "profile" | "settlement" | "revisions" | "pay-heads" | "loans" | "voluntary-pf" | "perquisites" | "relief" | "papers";
 
 const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "profile", label: "Profile",
@@ -92,6 +93,8 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
     hint: "Gratuity, leave encashment, bonus and recoveries — computed, then recorded." },
   { key: "revisions", label: "Salary revisions",
     hint: "The whole component set as at a date. A backdated one gives arrears something to be computed from." },
+  { key: "pay-heads", label: "Own pay heads",
+    hint: "This client's own allowances and deductions, such as a shift allowance or a canteen. The heads themselves are made in payroll Setup." },
   { key: "loans", label: "Loans & advances",
     hint: "Recovered through the payslip, after the statutory deductions." },
   { key: "voluntary-pf", label: "Voluntary PF",
@@ -238,6 +241,7 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
             <RevisionsSection employee={employee} clientId={clientId} onSaved={onChanged}
               onDirtyChange={setDirty} />
           )}
+          {section === "pay-heads" && <OwnPayHeadsSection employeeId={employee.id} clientId={clientId} onDirtyChange={setDirty} />}
           {section === "loans" && (
             <LoansSection employee={employee} clientId={clientId} onDirtyChange={setDirty} />
           )}

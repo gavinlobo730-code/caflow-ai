@@ -145,7 +145,7 @@ export interface Slip {
   pf_employee_paise: number;
   esi_employee_paise: number;
   pt_paise: number;
-  tds_paise: number; loan_recovery_paise?: number; lwf_employee_paise?: number;
+  tds_paise: number; loan_recovery_paise?: number; lwf_employee_paise?: number; own_deductions_paise?: number;
   // True when this slip's PF was computed on ACTUAL wages above the ceiling by
   // the employer's recorded election (payroll-22, migration 477). Stored on the
   // slip by the server; this table only labels it.

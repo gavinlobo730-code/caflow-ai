@@ -194,6 +194,8 @@ _SALARY_COMPONENTS = (
     # said summing components rather than gross keeps a non-salary component out
     # of the salary figure — the first component to actually be one.
     "one_time_taxable_paise",
+    # The client's own pay heads (migration 967), the part of them that is salary. The same distinction, for the same reason.
+    "own_taxable_paise",
 )
 
 

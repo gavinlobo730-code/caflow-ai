@@ -96,8 +96,9 @@ def _keys(dsn, firm):
 def test_the_standard_chart_gets_every_payroll_key_and_the_salary_tds_loses_092s(db):
     _apply(db, _FORWARD)
     keys = _keys(db, STANDARD)
-    # The Labour Welfare Fund's ledger came later, with its key on it (migration 947, tests/test_947_*_pg.py).
-    then = [ledger for ledger in L.ALL if ledger is not L.LWF_PAYABLE]
+    # A ledger added later (the Labour Welfare Fund's by 947, an own deduction's by 967) comes with its key on it from its own migration.
+    then = [ledger for ledger in L.ALL if f"'{ledger.key}'" in _FORWARD.read_text(encoding="utf-8")]
+    assert len(then) >= 8, "the migration's keys were not read"
     assert {ledger.name: keys[ledger.name] for ledger in then} == {ledger.name: ledger.key for ledger in then}
     assert keys["TDS Payable"] == "tds_payable"
 

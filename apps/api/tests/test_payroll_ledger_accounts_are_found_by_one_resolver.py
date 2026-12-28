@@ -206,10 +206,12 @@ def test_the_migrations_list_is_the_vocabulary():
     sql = (_API / "migrations" / "640_payroll_ledger_accounts_carry_a_key.sql").read_text()
     pairs = set(re.findall(r"\('(payroll_[a-z_]+)',\s*'([^']+)'\)", sql))
     # The Labour Welfare Fund's ledger came later, with its key on it from the start (migration 947).
-    later = {(L.LWF_PAYABLE.key, L.LWF_PAYABLE.pattern)}
-    assert pairs == {(l.key, l.pattern) for l in L.ALL} - later
-    since = (_API / "migrations" / "947_the_labour_welfare_fund_is_taken_from_pay_in_maharashtra_and_karnataka.sql").read_text()
-    assert all(key in since and pattern in since for key, pattern in later)
+    # So did the one for a client's own deductions (migration 967).
+    later = {L.LWF_PAYABLE: "947_the_labour_welfare_fund_is_taken_from_pay_in_maharashtra_and_karnataka.sql", L.OWN_DEDUCTIONS_PAYABLE: "967_a_clients_own_pay_heads.sql"}
+    assert pairs == {(l.key, l.pattern) for l in L.ALL if l not in later}
+    for ledger, name in later.items():
+        since = (_API / "migrations" / name).read_text()
+        assert ledger.key in since and ledger.pattern in since
 
 
 def test_every_payroll_key_is_on_the_year_end_statutory_tab_or_is_an_expense_or_asset():

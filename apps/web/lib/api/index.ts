@@ -8082,6 +8082,27 @@ export const api = {
     removeVoluntaryPf: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/voluntary-pf/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
+    /** POST-A-086 — the client's own allowances and deductions, and what each employee has of them. */
+    payHeads: (clientId: string) =>
+      request<ApiResp<PayHeadList>>(`/api/payroll/pay-heads?${new URLSearchParams({ client_id: clientId })}`),
+    addPayHead: (body: PayHeadInput) =>
+      request<ApiResp<PayHead>>("/api/payroll/pay-heads", { method: "POST", body: JSON.stringify(body) }),
+    changePayHead: (id: string, body: PayHeadInput) =>
+      request<ApiResp<PayHead>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+    removePayHead: (clientId: string, id: string) =>
+      request<ApiResp<{ removed: number }>>(
+        `/api/payroll/pay-heads/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
+    givePayHead: (id: string, body: { client_id: string; employee_ids: string[]; amount_paise: number; from_month: string; last_month?: string | null }) =>
+      request<ApiResp<{ given: number }>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}/give`, { method: "POST", body: JSON.stringify(body) }),
+    employeePayHeads: (clientId: string, employeeId: string) =>
+      request<ApiResp<EmployeePayHeads>>(
+        `/api/payroll/pay-heads/employee/${encodeURIComponent(employeeId)}?${new URLSearchParams({ client_id: clientId })}`),
+    endPayHeadAmount: (clientId: string, id: string, lastMonth: string) =>
+      request<ApiResp<EmployeePayHeadAmount>>(
+        `/api/payroll/pay-heads/amounts/${encodeURIComponent(id)}/end`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+    removePayHeadAmount: (clientId: string, id: string) =>
+      request<ApiResp<{ removed: number }>>(
+        `/api/payroll/pay-heads/amounts/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     /** POST-B-152 — how often the client files professional tax in one state, and the year that answer is for; null clears both. The
      *  answer puts that year's dates on the compliance calendar, and `calendar` is the server's sentence about what it did. */
     savePtFilingFrequency: (body: { client_id: string; state: string; return_frequency: string | null; return_frequency_fy: string | null }) =>
@@ -12291,6 +12312,39 @@ export interface OtherEmployerSalaryInput {
   furnished_on: string;
   source_note: string | null;
 }
+
+/** One of the client's own pay heads (POST-A-086). */
+export interface PayHeadInput {
+  client_id: string;
+  name: string;
+  side: "earning" | "deduction";
+  nature: string;
+  pf_wages: boolean;
+  esi_wages: boolean;
+  taxable: boolean;
+  follows_attendance: boolean;
+  carries_forward: boolean;
+  is_active?: boolean;
+}
+export interface PayHead extends Omit<PayHeadInput, "client_id"> {
+  id: string;
+  /** How many people have it this month, and whether anybody ever had it: one that was given is switched off and not removed. */
+  people?: number;
+  ever_given?: boolean;
+}
+/** What a head can be: the server's own words for the law's clause, and the answers it proposes. */
+export interface PayHeadNature { key: string; label: string; rule: string; pf_wages: boolean; esi_wages: boolean; taxable: boolean }
+export interface PayHeadList {
+  heads: PayHead[];
+  earning_natures: PayHeadNature[];
+  deduction_natures: PayHeadNature[];
+  deduction_note: string;
+  carry_note: string;
+  not_a_head: string;
+}
+/** One employee's monthly amount of one head. Months are YYYY-MM. */
+export interface EmployeePayHeadAmount { id: string; head_id: string; amount_paise: number; from_month: string; last_month: string | null }
+export interface EmployeePayHeads { amounts: EmployeePayHeadAmount[]; heads: PayHead[] }
 
 export interface VoluntaryPfInput {
   client_id: string;
