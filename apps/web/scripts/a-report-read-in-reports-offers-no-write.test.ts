@@ -109,8 +109,8 @@ test("a client's Tax draws every firm tool for that client, and its list and lan
 test("Reports draws the payroll reports from the Payroll screen's own code, the two with writes read only", () => {
   const page = read("app/clients/[id]/reports/page.tsx");
   // The salary register and the statutory summary are the Payroll screen's own tabs, which only read and download.
-  assert.match(page, /import\("@\/components\/payroll\/PayrollWorkspace"\)\.then\(\(m\) => m\.ReportsTab\)/);
-  assert.match(page, /import\("@\/components\/payroll\/PayrollWorkspace"\)\.then\(\(m\) => m\.StatutoryTab\)/);
+  assert.match(page, /import\("@\/components\/payroll\/ReportsTab"\)\.then\(\(m\) => m\.ReportsTab\)/);
+  assert.match(page, /import\("@\/components\/payroll\/StatutoryTab"\)\.then\(\(m\) => m\.StatutoryTab\)/);
   assert.match(page, /case "salary-register": body = <PayrollSalaryRegister clientId=\{clientId\} \/>; break;/);
   assert.match(page, /case "payroll-statutory": body = <PayrollStatutory clientId=\{clientId\} \/>; break;/);
   assert.match(page, /case "payroll-review": body = <MonthlyReviewReport clientId=\{clientId\} \/>; break;/);
@@ -126,7 +126,7 @@ test("Reports draws the payroll reports from the Payroll screen's own code, the 
     assert.ok(body.includes(`/clients/\${clientId}/${href}`), `${id} does not link to where it is worked`);
   }
   assert.match(read("app/clients/[id]/payroll/page.tsx"), /export \{ default \} from "@\/components\/payroll\/PayrollWorkspace";/);
-  for (const tab of ["StatutoryTab", "OutputsTab", "ReportsTab"]) assert.match(read("components/payroll/PayrollWorkspace.tsx"), new RegExp(`\nexport function ${tab}\\(`));
+  for (const tab of ["StatutoryTab", "OutputsTab", "ReportsTab"]) assert.match(read(`components/payroll/${tab}.tsx`), new RegExp(`\nexport function ${tab}\\(`));
 });
 
 test("the bonus declaration and the salary TDS certificates offer each write to whoever its route lets do it", () => {

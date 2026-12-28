@@ -6,10 +6,6 @@ import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
-import AmendmentsTab from "@/components/gst/AmendmentsTab";
-import ItcRegisterTab from "@/components/gst/ItcRegisterTab";
-import { ItcTimeBarRadar } from "@/components/gst/ItcTimeBarRadar";
-import RegistrationsTab from "@/components/gst/RegistrationsTab";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { Gstr1Findings } from "@/components/gst/Gstr1Findings";
 import { Gstr1Amendments } from "@/components/gst/Gstr1Amendments";
@@ -41,11 +37,24 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GSTR3BDetailDrawer } from "@/components/gst/Gstr3bDetailDrawer";
 import dynamic from "next/dynamic";
-import { API, GstReadOnly, apiFetch, rupees, STATUS_COLORS, UNFILED, LABEL_OF } from "@/components/gst/gstWorkspaceShared";
+import { GstReadOnly, apiFetch, rupees, STATUS_COLORS, UNFILED, LABEL_OF } from "@/components/gst/gstWorkspaceShared";
 import type { GSTTab } from "@/components/gst/gstWorkspaceShared";
 import { OperatorCashLine } from "@/components/gst/OperatorSupplies";
 export { GstReadOnly } from "@/components/gst/gstWorkspaceShared";
 
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const AmendmentsTab = dynamic(() => import("@/components/gst/AmendmentsTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the amendments"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ItcRegisterTab = dynamic(() => import("@/components/gst/ItcRegisterTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the credit register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ItcTimeBarRadar = dynamic(() => import("@/components/gst/ItcTimeBarRadar").then((m) => m.ItcTimeBarRadar), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the credit about to lapse"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const RegistrationsTab = dynamic(() => import("@/components/gst/RegistrationsTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the registrations"><SkeletonText lines={4} /></LoadingRegion>,
+});
 // The three later tabs are loaded when they are opened (POST-A-133): their code is not shipped with the first view.
 const GSTR2BTab = dynamic(() => import("@/components/gst/Gstr2bTab"), {
   loading: () => <LoadingRegion label="Loading the 2B reconciliation"><SkeletonText lines={4} /></LoadingRegion>,

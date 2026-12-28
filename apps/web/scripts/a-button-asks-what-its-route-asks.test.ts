@@ -4,13 +4,13 @@
 // that changes its permission fails here until the screen follows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gatedBy, gatePair, routePair } from "./buttonGates.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = join(import.meta.dirname, "..");
 const API = join(WEB, "..", "api");
-const read = (...p: string[]) => readFileSync(join(...p), "utf8");
+const read = (...p: string[]) => readScreen(join(...p));
 
 type Row = {
   what: string; file: string[]; anchor: string; gate: string; gateExpr?: string;

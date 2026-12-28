@@ -13,6 +13,7 @@
  * Clicking a row opens that item's movement ledger, mirroring the Accounting
  * tab's ledger drill-down: its own date range, defaulting to the client's FY.
  */
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { openedAt } from "@/lib/accounting/sourceDocument";
@@ -25,14 +26,9 @@ import { DataTable } from "@/components/ui/data-table";
 import type { Column } from "@/lib/table/types";
 import { formatServicePrice } from "@/lib/catalogue/service";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
-import { TableSkeleton } from "@/components/ui/skeleton";
+import { TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { StockCountSheetPanel } from "@/components/inventory/StockCountSheet";
 import { CostFormulaPanel } from "@/components/inventory/CostFormulaPanel";
-import { LocationsAndBatches } from "@/components/inventory/LocationsAndBatches";
-import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
-import { ReorderPanel } from "@/components/inventory/ReorderPanel";
-import { BillsOfMaterialsPanel } from "@/components/inventory/BillsOfMaterialsPanel";
-import { ProductionRunsPanel } from "@/components/inventory/ProductionRunsPanel";
 import { UnrecordedStockPanel } from "@/components/inventory/UnrecordedStockPanel";
 import { NrvReviewPanel } from "@/components/inventory/NrvReviewPanel";
 
@@ -46,6 +42,23 @@ import type { StockPosition } from "@/lib/inventory/stockPosition";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
+
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const LocationsAndBatches = dynamic(() => import("@/components/inventory/LocationsAndBatches").then((m) => m.LocationsAndBatches), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the places and lots"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const StockAgeingPanel = dynamic(() => import("@/components/inventory/StockAgeing").then((m) => m.StockAgeingPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the stock ageing"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ReorderPanel = dynamic(() => import("@/components/inventory/ReorderPanel").then((m) => m.ReorderPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the reorder list"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BillsOfMaterialsPanel = dynamic(() => import("@/components/inventory/BillsOfMaterialsPanel").then((m) => m.BillsOfMaterialsPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the bills of materials"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ProductionRunsPanel = dynamic(() => import("@/components/inventory/ProductionRunsPanel").then((m) => m.ProductionRunsPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the production runs"><SkeletonText lines={4} /></LoadingRegion>,
+});
 interface StockItem {
   id: string;
   name: string;

@@ -8,34 +8,79 @@ import { ArrowRight, Star } from "lucide-react";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useLedgerSpan } from "@/lib/accounting/useLedgerSpan";
-import BooksExportCard from "@/components/reports/BooksExportCard";
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
-import ExportAndShare from "@/components/reports/ExportAndShare";
-import { FXReports } from "@/components/reports/ClientFxReports";
-import { StatementAnalysisPanel } from "@/components/accounting/StatementAnalysisPanel";
-import ScheduleIIIStatements from "@/components/accounting/ScheduleIIIStatements";
-import BudgetVsActuals from "@/components/accounting/BudgetVsActuals";
-import { ProfitAndLoss } from "@/components/accounting/books/ProfitAndLoss";
-import { BalanceSheet } from "@/components/accounting/books/BalanceSheet";
-import { CashFlow } from "@/components/accounting/books/CashFlow";
-import { TrialBalance } from "@/components/accounting/books/TrialBalance";
-import { JournalList } from "@/components/accounting/books/JournalList";
-import { VerifyBooks } from "@/components/accounting/books/VerifyBooks";
-import { LedgerDrillDown } from "@/components/accounting/books/LedgerDrillDown";
 import { useClientAccounts } from "@/components/accounting/books/useClientAccounts";
-import OverdueInterestPanel from "@/components/sales/OverdueInterestPanel";
-import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
-import { VendorStatementsTab } from "@/components/purchases/VendorStatementsTab";
-import { BankReconciliation } from "@/components/banking/ReconcileTab";
-import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
-import AmendmentsTab from "@/components/gst/AmendmentsTab";
-import ItcRegisterTab from "@/components/gst/ItcRegisterTab";
-import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
 import { ReadOnlyHere } from "@/components/reports/ReadOnlyHere";
-import { ItcTimeBarRadar } from "@/components/gst/ItcTimeBarRadar";
 import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
+// Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
+const FXReports = dynamic(() => import("@/components/reports/ClientFxReports").then((m) => m.FXReports), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the foreign-currency reports"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const StatementAnalysisPanel = dynamic(() => import("@/components/accounting/StatementAnalysisPanel").then((m) => m.StatementAnalysisPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the statement analysis"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ScheduleIIIStatements = dynamic(() => import("@/components/accounting/ScheduleIIIStatements"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the statements"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BudgetVsActuals = dynamic(() => import("@/components/accounting/BudgetVsActuals"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the budget"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ProfitAndLoss = dynamic(() => import("@/components/accounting/books/ProfitAndLoss").then((m) => m.ProfitAndLoss), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the profit and loss"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BalanceSheet = dynamic(() => import("@/components/accounting/books/BalanceSheet").then((m) => m.BalanceSheet), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the balance sheet"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const CashFlow = dynamic(() => import("@/components/accounting/books/CashFlow").then((m) => m.CashFlow), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cash flow"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const TrialBalance = dynamic(() => import("@/components/accounting/books/TrialBalance").then((m) => m.TrialBalance), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the trial balance"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const JournalList = dynamic(() => import("@/components/accounting/books/JournalList").then((m) => m.JournalList), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the journal"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const VerifyBooks = dynamic(() => import("@/components/accounting/books/VerifyBooks").then((m) => m.VerifyBooks), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the check of the books"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const LedgerDrillDown = dynamic(() => import("@/components/accounting/books/LedgerDrillDown").then((m) => m.LedgerDrillDown), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the ledger"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const OverdueInterestPanel = dynamic(() => import("@/components/sales/OverdueInterestPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening overdue interest"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PostDatedChequesPanel = dynamic(() => import("@/components/banking/PostDatedChequesPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cheques"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const VendorStatementsTab = dynamic(() => import("@/components/purchases/VendorStatementsTab").then((m) => m.VendorStatementsTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening supplier statements"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BankReconciliation = dynamic(() => import("@/components/banking/ReconcileTab").then((m) => m.BankReconciliation), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the bank reconciliation"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const StockAgeingPanel = dynamic(() => import("@/components/inventory/StockAgeing").then((m) => m.StockAgeingPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the stock ageing"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const AmendmentsTab = dynamic(() => import("@/components/gst/AmendmentsTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the amendments"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ItcRegisterTab = dynamic(() => import("@/components/gst/ItcRegisterTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the credit register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const MissingIrnPanel = dynamic(() => import("@/components/gst/MissingIrnPanel").then((m) => m.MissingIrnPanel), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the missing invoice numbers"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ItcTimeBarRadar = dynamic(() => import("@/components/gst/ItcTimeBarRadar").then((m) => m.ItcTimeBarRadar), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the credit about to lapse"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BooksExportCard = dynamic(() => import("@/components/reports/BooksExportCard"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the books export"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ExportAndShare = dynamic(() => import("@/components/reports/ExportAndShare"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening export and share"><SkeletonText lines={4} /></LoadingRegion>,
+});
 // The customer statements carry a PDF builder, so they load on demand, as they did on the Sales tab.
 // The GST returns, read only (11-12-2026, IST): the GST screen's own tabs, loaded only when one is opened, because they are
 // most of that screen.
@@ -69,13 +114,13 @@ const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
 });
 // Payroll, read only (11-12-2026, IST): the Payroll screen's own report tabs, the bonus register and the monthly review,
 // loaded only when one is opened.
-const PayrollSalaryRegister = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.ReportsTab), {
+const PayrollSalaryRegister = dynamic(() => import("@/components/payroll/ReportsTab").then((m) => m.ReportsTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the salary register"><SkeletonText lines={4} /></LoadingRegion>,
 });
-const PayrollStatutory = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.StatutoryTab), {
+const PayrollStatutory = dynamic(() => import("@/components/payroll/StatutoryTab").then((m) => m.StatutoryTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the statutory summary"><SkeletonText lines={4} /></LoadingRegion>,
 });
-const PayrollOutputs = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.OutputsTab), {
+const PayrollOutputs = dynamic(() => import("@/components/payroll/OutputsTab").then((m) => m.OutputsTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the payroll outputs"><SkeletonText lines={4} /></LoadingRegion>,
 });
 const BonusRegister = dynamic(() => import("@/components/payroll/BonusRegister").then((m) => m.BonusRegisterTab), {
@@ -92,10 +137,10 @@ const StockPositionReport = dynamic(() => import("@/components/inventory/StockPo
 const AssetRegister = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.RegisterTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the asset register"><SkeletonText lines={4} /></LoadingRegion>,
 });
-const AssetDepreciation = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.DepreciationTab), {
+const AssetDepreciation = dynamic(() => import("@/components/fixed-assets/DepreciationTab").then((m) => m.DepreciationTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the depreciation"><SkeletonText lines={4} /></LoadingRegion>,
 });
-const AssetMovementReports = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.AssetMovementTab), {
+const AssetMovementReports = dynamic(() => import("@/components/fixed-assets/AssetMovementTab").then((m) => m.AssetMovementTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the asset movement"><SkeletonText lines={4} /></LoadingRegion>,
 });
 const AssetVerification = dynamic(() => import("@/components/fixed-assets/VerificationTab").then((m) => m.VerificationTab), {

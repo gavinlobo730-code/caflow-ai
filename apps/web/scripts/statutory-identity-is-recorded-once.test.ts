@@ -20,12 +20,12 @@
 //     with nothing to show it was missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAGE = "components/payroll/PayrollWorkspace.tsx";
-const src = fs.readFileSync(path.join(ROOT, PAGE), "utf8");
+const src = readScreen(path.join(ROOT, PAGE));
 
 /** The file with comments stripped — these assertions are about CODE, and the
  *  notes above the component quote the very shapes they warn against. */

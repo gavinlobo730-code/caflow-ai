@@ -20,15 +20,15 @@
 //     Recompute action, plus a per-row marker on the affected employee(s).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = "components/payroll/PayrollWorkspace.tsx";
 
 function read(): string {
-  return stripComments(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
+  return stripComments(readScreen(path.join(WEB, PAGE)));
 }
 
 test("the Slip type carries the staleness flag", () => {

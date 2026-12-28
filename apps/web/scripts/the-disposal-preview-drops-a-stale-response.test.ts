@@ -19,12 +19,12 @@
 //     defect in a different screen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAGE_FILE = "components/fixed-assets/FixedAssetsWorkspace.tsx";
-const src = fs.readFileSync(path.join(ROOT, PAGE_FILE), "utf8");
+const src = readScreen(path.join(ROOT, PAGE_FILE));
 const code = src
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/^\s*\/\/.*$/gm, "");

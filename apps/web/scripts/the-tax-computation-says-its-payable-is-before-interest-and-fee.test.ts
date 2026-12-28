@@ -33,10 +33,10 @@
 // The detectors are exercised on the label that shipped, below.
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = "app/clients/[id]/tax/computation/page.tsx";
@@ -133,7 +133,7 @@ function audit(src: string): Audit {
   return { sites, unqualified, bareLabels, netPayableWithoutQualifier, advanceTaxLinks };
 }
 
-const page = audit(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
+const page = audit(readScreen(path.join(WEB, PAGE)));
 
 test("the screen is read: the places that label the payable figure are found", () => {
   assert.ok(page.sites >= 3,

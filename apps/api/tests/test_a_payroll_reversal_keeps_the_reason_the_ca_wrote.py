@@ -32,6 +32,7 @@ from fastapi.testclient import TestClient
 import routers.payroll as payroll_mod
 from core.auth import get_current_user
 from tests.e2e_harness import FakeDB
+from tests._split_screens import read_screen
 
 FIRM = "FIRM-REV"
 PARTNER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1", "email": "ca@f.test", "role": "Partner"}
@@ -144,6 +145,6 @@ def test_the_browser_sends_the_reason_it_collected():
     api = (web / "lib" / "api" / "index.ts").read_text(encoding="utf-8")
     assert "reverseRun: (runId: string, reason?: string)" in api
     assert "JSON.stringify({ reason: reason.trim() })" in api
-    page = (web / "components" / "payroll" / "PayrollWorkspace.tsx").read_text(encoding="utf-8")
+    page = read_screen("components/payroll/PayrollWorkspace.tsx")
     assert "api.payroll.reverseRun(run.id, reason.trim())" in page
     assert "The server records it\n    // on the transition log" not in page, "the false comment is back"

@@ -6,6 +6,7 @@ The annual forms' pack is held in test_an_annual_mca_form_has_an_upload_pack_fro
 """
 import re
 from pathlib import Path
+from tests._split_screens import read_screen
 
 API = Path(__file__).resolve().parents[1]
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
@@ -21,7 +22,7 @@ def source(*parts: str) -> str:
 
 
 def screen(path: str) -> str:
-    return re.sub(r"\s+", " ", (WEB / path).read_text(encoding="utf-8"))
+    return re.sub(r"\s+", " ", read_screen(path))
 
 
 def _division_i() -> str:

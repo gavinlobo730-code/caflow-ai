@@ -18,14 +18,14 @@
 //     apps/api. This screen renders them and derives nothing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const SCREEN = "components/fixed-assets/FixedAssetsWorkspace.tsx";
 
 function code(rel: string): string {
-  return fs.readFileSync(path.join(WEB, rel), "utf8")
+  return readScreen(path.join(WEB, rel))
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/^\s*\/\/.*$/gm, " ");
 }

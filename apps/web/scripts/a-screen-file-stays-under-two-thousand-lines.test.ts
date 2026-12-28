@@ -18,18 +18,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SCREEN_PARTS } from "./screenParts.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LIMIT = 2000;
 
-/** The files over the limit on 5-12-2026 and the most lines each may have. Lower an entry when its file shrinks; delete it under 2,000.
- *  (The client Sales screen, 5,308 lines, and the Purchases screen, 4,254, left the list the same day, their later tabs moved out; the
- *  GST workspace, 2,500, left it on 13-12-2026, its 2B reconciliation, filing history and GSTR-9 tabs loaded when opened.) */
-const OVER: Record<string, number> = {
-  "app/clients/[id]/tax/computation/page.tsx": 2474,
-  "components/payroll/PayrollWorkspace.tsx": 2595,
-  "components/fixed-assets/FixedAssetsWorkspace.tsx": 2538,
-};
+/** The files over the limit, and the most lines each may have. EMPTY since 28-12-2026: the seven files over it on 5-12-2026 have each left (client Sales 5,308
+ *  lines and Purchases 4,254 that day, the GST workspace 2,500 on 13-12-2026, and the tax computation, payroll and fixed-asset screens, 2,474 to 2,595, last).
+ *  A file that passes the limit is split, not listed. */
+const OVER: Record<string, number> = {};
 
 function lines(rel: string): number {
   const text = fs.readFileSync(path.join(WEB, rel), "utf8");
@@ -98,4 +95,32 @@ test("the customer statements, a report since 11-12-2026 (IST), are loaded on de
   const reports = fs.readFileSync(path.join(WEB, "app/clients/[id]/reports/page.tsx"), "utf8");
   assert.match(reports, /const CustomerStatements = dynamic\(\(\) => import\("@\/components\/sales\/SalesStatements"\)/);
   assert.doesNotMatch(reports, /^import [^\n]*from "@\/components\/sales\/SalesStatements"/m, "the statements are also imported statically");
+});
+
+test("the payroll and fixed-asset screens load their later tabs on demand, and a part of a split screen is named once", () => {
+  const onDemand: [string, string, string[]][] = [
+    ["components/payroll/PayrollWorkspace.tsx", "components/payroll", ["RunsTab", "ReleaseTab", "OutputsTab", "StatutoryIdentityTab"]],
+    ["components/fixed-assets/FixedAssetsWorkspace.tsx", "components/fixed-assets", ["DepreciationTab", "DisposalTab", "AssetMovementTab"]],
+  ];
+  for (const [screen, folder, tabs] of onDemand) {
+    const src = fs.readFileSync(path.join(WEB, screen), "utf8");
+    for (const tab of tabs) {
+      assert.match(src, new RegExp(`const ${tab} = dynamic\\(\\(\\) => import\\("@/${folder}/${tab}"\\)`), `${tab} is not loaded on demand`);
+      assert.doesNotMatch(src, new RegExp(`^import [^\\n]*from "@/${folder}/${tab}"`, "m"), `${tab} is also imported statically`);
+      assert.doesNotMatch(src, new RegExp(`function ${tab}\\(`), `${tab} is still defined in the screen as well`);
+    }
+  }
+  // Reports draws three payroll reports and two asset reports from the tabs' own files, so opening one does not fetch the whole screen.
+  const reports = fs.readFileSync(path.join(WEB, "app/clients/[id]/reports/page.tsx"), "utf8");
+  assert.doesNotMatch(reports, /PayrollWorkspace/);
+  // The parts a rule reads with a split screen (scripts/screenParts.ts) are the screen's: each is reached from it by an import.
+  for (const [screen, parts] of Object.entries(SCREEN_PARTS)) {
+    const reached = new Set([screen]);
+    for (const file of reached) {
+      for (const m of fs.readFileSync(path.join(WEB, file), "utf8").matchAll(/"@\/([\w\-/[\]]+)"/g)) {
+        for (const ext of [".ts", ".tsx"]) if (parts.includes(m[1] + ext)) reached.add(m[1] + ext);
+      }
+    }
+    assert.deepEqual(parts.filter((p) => !reached.has(p)), [], `${screen} no longer draws these parts`);
+  }
 });

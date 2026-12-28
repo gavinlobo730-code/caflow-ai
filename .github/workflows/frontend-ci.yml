@@ -145,6 +145,12 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:8000
         run: pnpm build
 
+      # What each page loads before it can be used, weighed from the build just made (POST-A-133). A page over its ceiling fails here and not on the live site.
+      - name: First load of every page is under its ceiling
+        if: needs.scope.outputs.web == 'true'
+        working-directory: apps/web
+        run: node scripts/first-load.mjs
+
       - name: No frontend changes
         if: needs.scope.outputs.web != 'true'
         run: echo "Nothing under apps/web changed — the frontend suite has nothing to prove here."

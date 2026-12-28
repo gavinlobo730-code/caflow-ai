@@ -30,13 +30,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const EDITOR = "app/payroll/attendance/page.tsx";
 const CLIENT_TAB = "components/payroll/PayrollWorkspace.tsx";
 
 function read(rel: string): string {
-  return fs.readFileSync(path.join(WEB, rel), "utf8");
+  return readScreen(path.join(WEB, rel));
 }
 /** Comments blanked, so a note ABOUT a defect is not read as the defect. */
 function code(src: string): string {

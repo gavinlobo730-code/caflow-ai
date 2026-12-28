@@ -28,6 +28,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAYROLL = path.join(ROOT, "app/payroll/page.tsx");
@@ -42,11 +43,11 @@ const api = () => fs.readFileSync(API, "utf8");
  *  NCP_DAYS, the 0.75% rate — and a test that read comments would fail on the
  *  documentation of its own fix, which is the opposite of what it is for. */
 function payrollCode(): string {
-  return fs.readFileSync(PAYROLL, "utf8")
+  return readScreen(PAYROLL)
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }
-const payroll = () => fs.readFileSync(PAYROLL, "utf8");
+const payroll = () => readScreen(PAYROLL);
 
 test("the browser does not build the EPFO ECR", () => {
   const s = payrollCode();
@@ -166,8 +167,7 @@ test("the statutory card reports the whole EPFO challan, not just the 12%", () =
   //
   // What has to be true HERE is that the card SHOWS the challan rather than the
   // contributions, and names the two parts a CA reconciles against.
-  const page = fs.readFileSync(
-    path.join(ROOT, "components/payroll/PayrollWorkspace.tsx"), "utf8");
+  const page = readScreen(path.join(ROOT, "components/payroll/PayrollWorkspace.tsx"));
   assert.match(page, /amount: data\.pf_challan_total_paise \?\? data\.pf_total_paise/,
     "the card must show the CHALLAN, not the 12% either side");
   assert.match(page, /EDLI \$\{fmt\(data\.edli_paise \?\? 0\)\}/,
@@ -221,7 +221,7 @@ test("no screen sums EDLI or the admin charge out of payslips", () => {
   for (const rel of ["app/payroll/page.tsx",
                      "app/payroll/people/page.tsx",
                      "components/payroll/PayrollWorkspace.tsx"]) {
-    const src = fs.readFileSync(path.join(ROOT, rel), "utf8")
+    const src = readScreen(path.join(ROOT, rel))
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     assert.doesNotMatch(src, /sum\(s => s\.pf_admin_paise/, `${rel} must not sum the admin charge`);

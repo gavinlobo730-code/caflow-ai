@@ -28,7 +28,7 @@ test("each tool is a tab of the client's Accounting, drawn by its shared compone
   for (const t of TOOLS) {
     assert.match(page, new RegExp(`\\{ id: "${t.tab}", label: "${t.label}" \\}`), `${t.tab}: no tab`);
     assert.match(page, new RegExp(`\\| "${t.tab}"`), `${t.tab}: not in the tab type`);
-    assert.match(page, new RegExp(`import ${t.name} from "@/components/accounting/${t.name}"`), `${t.tab}: not imported`);
+    assert.match(page, new RegExp(`const ${t.name} = dynamic\\(\\(\\) => import\\("@/components/accounting/${t.name}"\\)`), `${t.tab}: not loaded when opened`);
     assert.match(page, new RegExp(`tab === "${t.tab}" && <${t.name} clientId=\\{clientId\\}`), `${t.tab}: not drawn for this client`);
   }
 });

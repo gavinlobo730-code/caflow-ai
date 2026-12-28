@@ -59,6 +59,7 @@ from services import payslip_pdf_service
 from services.phase2_journal_service import Phase2JournalService
 from tests._property import kernel
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._split_screens import read_screen
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -968,7 +969,7 @@ def test_the_payslip_says_so_on_the_same_row_and_only_for_an_elected_slip():
 
 
 def _tsx(rel: str) -> str:
-    return (WEB / rel).read_text(encoding="utf-8")
+    return read_screen(rel)
 
 
 def _flat(text: str) -> str:

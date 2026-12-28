@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from domain.payroll import identity as ident
 from models.payroll import StatutoryIdentityIn
 from routers import payroll as pr
+from tests._split_screens import read_screen
 
 _FORM = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "labour-codes"
          / "esi-general-regulations-2026-gazette-690-2026-11-21.txt")
@@ -74,6 +75,6 @@ def test_a_code_recorded_before_the_check_is_named_and_not_changed(mock_mode):
 
 def test_the_screen_shows_the_servers_sentence_beside_the_box():
     web = pathlib.Path(__file__).resolve().parents[2] / "web" / "components" / "payroll"
-    row, screen = (web / "IdentityRow.tsx").read_text(encoding="utf-8"), (web / "PayrollWorkspace.tsx").read_text(encoding="utf-8")
+    row, screen = (web / "IdentityRow.tsx").read_text(encoding="utf-8"), read_screen(web / "PayrollWorkspace.tsx")
     assert "{problem && <p" in row and "problem={recorded.identity_problems?.[f.name]}" in screen
     assert screen.count("setRecorded(res.data);") == 2, "a read and a save both bring it up to date"

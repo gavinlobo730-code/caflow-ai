@@ -19,15 +19,15 @@
 // Run with: node --experimental-strip-types --test scripts/a-loss-can-be-corrected-by-hand-from-the-computation-screen.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 import { lossUsesOf } from "../lib/tax/lossUses.ts";
+import { readScreen } from "./screenParts.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
+const read = (rel: string) => stripComments(readScreen(path.join(WEB, rel)));
 
 const PAGE = read("app/clients/[id]/tax/computation/page.tsx");
 const LIST = read("components/tax/LossUses.tsx");

@@ -15,8 +15,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = path.join(WEB, "app/clients/[id]/tax/computation/page.tsx");
@@ -30,7 +30,7 @@ function withoutComments(src: string): string {
     .join("\n");
 }
 
-const raw = fs.readFileSync(PAGE, "utf8");
+const raw = readScreen(PAGE);
 const code = withoutComments(raw);
 
 test("a pending disallowance says it is not in the return", async (t) => {
@@ -42,8 +42,8 @@ test("a pending disallowance says it is not in the return", async (t) => {
     assert.match(code, /`\/api\/itr\/disallowances\/\$\{id\}\/status`/,
       "nothing calls the status endpoint — the panel is read-only again");
     assert.match(code, /method:\s*"PATCH"/);
-    assert.match(code, /setDisallowanceStatus\(d\.id,\s*"accepted"\)/);
-    assert.match(code, /setDisallowanceStatus\(d\.id,\s*"rejected"\)/);
+    assert.match(code, /setStatus\(d\.id,\s*"accepted"\)/);
+    assert.match(code, /setStatus\(d\.id,\s*"rejected"\)/);
   });
 
   await t.test("a row that is not accepted says so", () => {
@@ -55,12 +55,13 @@ test("a pending disallowance says it is not in the return", async (t) => {
     // The same predicate the compute call uses, shown to the CA.
     assert.match(code, /Added back to income/);
     assert.match(code,
-      /disallowances\.filter\(d => d\.status === "accepted"\)\s*\n?\s*\.reduce/,
+      /rows\.filter\(d => d\.status === "accepted"\)\s*\n?\s*\.reduce/,
       "the total shown is not the accepted-only total");
   });
 
   await t.test("the approve tier comes from the server, not a copy", () => {
-    assert.match(code, /can\("income_tax", "approve"\)/);
+    assert.match(code, /mayAccept=\{can\("income_tax", "approve"\)\}/);
+    assert.match(code, /\{mayAccept \? \(/, "the buttons are drawn whatever the answer");
     // No role names in the screen: the Team screen's own hardcoded ROLE_DEFAULTS
     // had drifted from PERMISSIONS in both directions.
     for (const r of [/"Manager"/, /"Partner"/, /"Executive"/, /role ===/]) {
@@ -80,6 +81,6 @@ test("a pending disallowance says it is not in the return", async (t) => {
 
   await t.test("the comment strip does not make the scan vacuous", () => {
     assert.ok(code.length > raw.length / 2, "too much of the file was stripped");
-    assert.match(code, /const setDisallowanceStatus = async/);
+    assert.match(code, /const setStatus = async/);
   });
 });

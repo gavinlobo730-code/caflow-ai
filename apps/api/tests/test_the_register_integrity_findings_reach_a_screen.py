@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+from tests._split_screens import read_screen
 
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web"
 SCREEN = WEB / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx"
@@ -71,7 +72,7 @@ def test_the_router_still_emits_the_kinds_this_guard_checks():
 
 
 def test_a_screen_calls_the_endpoint():
-    code = _strip_line_comments(SCREEN.read_text())
+    code = _strip_line_comments(read_screen(SCREEN))
     assert "register-integrity" in code, (
         "GET /api/fixed-assets/register-integrity is the whole of FA-02's remedy "
         "and three-quarters of FA-07's. It went un-called by any screen from the "
@@ -87,7 +88,7 @@ def test_every_finding_kind_has_a_title_on_the_screen():
     miniature and inside a guard written to prevent it: the rule is "the screen
     names this kind", and `"..."` was one spelling of it.
     """
-    code = _strip_line_comments(SCREEN.read_text())
+    code = _strip_line_comments(read_screen(SCREEN))
     missing = sorted(k for k in _router_kinds()
                      if not re.search(rf"\b{re.escape(k)}\b", code))
     assert not missing, (
@@ -104,7 +105,7 @@ def test_the_screen_renders_the_servers_sentence_rather_than_rebuilding_it():
     a type is not matching a behaviour, and it is the same error as matching a
     quoting style one test up.
     """
-    code = _strip_line_comments(SCREEN.read_text())
+    code = _strip_line_comments(read_screen(SCREEN))
     assert re.search(r"\{\s*[A-Za-z_$][\w$]*\.what_it_means\s*\}", code), (
         "each finding's sentence is composed in routers/fixed_assets.py, beside "
         "the rule it states, and must be RENDERED — not merely typed. Rebuilding "
@@ -132,7 +133,7 @@ def test_an_all_clear_is_distinguishable_from_a_failed_check():
     catch was changed to report a clean, zero-asset result — the string was
     still there, in the state union TYPE.
     """
-    code = _strip_line_comments(SCREEN.read_text())
+    code = _strip_line_comments(read_screen(SCREEN))
     assert "checked" in code, "the screen must show how many assets were checked"
 
     integrity = code[code.index("register-integrity"):] if "register-integrity" in code else ""

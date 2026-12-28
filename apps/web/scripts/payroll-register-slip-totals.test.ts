@@ -12,12 +12,12 @@
 // Run with: node --experimental-strip-types --test scripts/payroll-register-slip-totals.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
+import { readScreen } from "./screenParts.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAGE = "components/payroll/PayrollWorkspace.tsx";
-const src = fs.readFileSync(path.join(ROOT, PAGE), "utf8");
+const src = readScreen(path.join(ROOT, PAGE));
 
 // The slip table's own TOTAL row, from "TOTAL" to the closing </tr>.
 const footStart = src.indexOf('text-ps-ink text-3xs">TOTAL</td>');
