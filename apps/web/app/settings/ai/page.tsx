@@ -35,6 +35,7 @@ import { Cpu, Loader2, RefreshCw } from "lucide-react";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
+import { AiBooksSwitch } from "@/components/settings/AiBooksSwitch";
 import { AiUsagePanel } from "@/components/settings/AiUsagePanel";
 import { TechnicalDetails } from "@/components/ai/TechnicalDetails";
 import {
@@ -290,6 +291,7 @@ export default function AiStatusPage() {
           </>
         )}
 
+        <AiBooksSwitch />
         <AiUsagePanel />
       </div>
     </>

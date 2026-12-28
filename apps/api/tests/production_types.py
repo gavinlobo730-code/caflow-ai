@@ -73,6 +73,7 @@ _IN_PARTS = "migration 949 (POST-B-214, POST-A-953): an asset split into parts, 
 _EXPORT_KINDS = "migration 952 (POST-A-205): which kind of export a job is, and the files of one kept in parts"
 _PAID_FIRST = "migration 954 (POST-B-136): the tax on an advance paid in a foreign currency, and what a bill takes of it"
 _APPLIED_LATER = "migration 955 (POST-A-957): the day part of a foreign advance was applied, what it was carried at and its exchange difference's entry"
+_BOOKS_SWITCH = "migration 959 (POST-B-082): when a firm turned off its AI's reading of client books, and who did"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{(table, column): _APPLIED_LATER for table in ("purchase_payment_allocations", "receipt_allocations") for column in ("applied_on", "advance_paise", "fx_entry_id")},
     ("purchase_payments", "tds_exchange_rate"): _PAID_FIRST, ("purchase_payments", "tds_exchange_rate_date"): _PAID_FIRST,
@@ -81,6 +82,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("data_export_jobs", "kind"): _EXPORT_KINDS, ("data_export_jobs", "parts"): _EXPORT_KINDS,
     ("fixed_assets", "estimate_from"): _IN_PARTS, ("fixed_assets", "estimate_accumulated_paise"): _IN_PARTS, ("fixed_assets", "split_through"): _IN_PARTS,
     ("fixed_assets", "split_year_opening_paise"): _IN_PARTS, ("fixed_assets", "carved_out"): _IN_PARTS,
+    ("ai_firm_budgets", "books_off_at"): _BOOKS_SWITCH, ("ai_firm_budgets", "books_off_by"): _BOOKS_SWITCH,
     # The schema fixture was refreshed to migration 948 on 28 December 2026 (10:50 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Below: what a migration above that mark adds.
 }

@@ -176,6 +176,13 @@ def withheld_books_brief() -> str:
             "receivable or a payable, say that a Partner decides who may read the books; never guess a figure and never say there is none.")
 
 
+def books_off_brief() -> str:
+    """The block for a firm that has turned the AI's reading of client books off (POST-B-082): that they are not given, and no figure."""
+    return ("THIS CLIENT'S BOOKS are not given to you: the firm has turned that off, so none of their figures is here. If asked for a profit, a balance, a "
+            "receivable, a payable or a tax figure, say that the firm has turned this off and that the client's own screens show it; never guess a figure and "
+            "never say there is none.")
+
+
 def build_books_brief(fy_label: str, start: str, end: str, pl: Optional[dict], bs: Optional[dict]) -> str:
     """The prompt block with this client's books for the year to date. `pl` is `ReportingService.profit_loss`'s answer and
     `bs` is `balance_sheet`'s, or None where the statement could not be read."""

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Pencil, Trash2, Check, X } from "lucide-react";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { api } from "@/lib/api";
@@ -16,6 +17,7 @@ import { fyRangeFor } from "@/lib/dates/periods";
 import { todayIstISO } from "@/lib/dates/format";
 import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { factScreen, recordHref, type FactRecord } from "@/lib/ai/factLinks";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 /**
@@ -28,7 +30,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface Conv { id: string; title: string; last_message_at?: string | null }
 /** What the server read from the books for a question (POST-B-082): shown under the reply, so the person sees what it was given. */
-interface FactLine { label: string; amount_paise: number | null; note?: string | null }
+interface FactLine { label: string; amount_paise: number | null; note?: string | null; record?: FactRecord | null }
 interface Fact { key: string; title: string; lines: FactLine[]; unread?: string | null }
 interface Turn { role: "user" | "assistant"; content: string; facts?: Fact[]; withheld?: boolean }
 interface Figures { revenue: number | null; net: number | null; assets: number | null; failed: boolean }
@@ -59,6 +61,16 @@ export function ClientAiChat({ clientId, initialQuestion }: {
   // The statements refuse a person whose access does not take in the books, and the AI is not given their totals either (POST-A-447).
   const { can, resolved } = usePermissions();
   const booksWithheld = resolved && !can("accounting", "read");
+  // The firm's own switch, in the server's words where it is off (POST-B-082). Not read yet is null, and then nothing is claimed about it.
+  const [firmSwitch, setFirmSwitch] = useState<{ on: boolean; why: string | null } | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.aiStatus.readsTheBooks().then((r) => { if (live && r.data) setFirmSwitch({ on: r.data.reads_books !== false, why: r.data.why_not ?? null }); }).catch(() => {
+      // Quiet: with no answer the chat says nothing about the switch, which is true, and the server applies the firm's setting to every question.
+    });
+    return () => { live = false; };
+  }, []);
+  const switchedOff = firmSwitch?.on === false;
   const forClient = useRef(clientId);
   forClient.current = clientId;
 
@@ -214,7 +226,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
               {t.role === "assistant" && <AiAvatar />}
               <div className={`max-w-[85%] ${t.role === "user" ? BUBBLE_USER : BUBBLE_AI}`}>
                 {t.role === "assistant" ? <ReplyText text={t.content} /> : <span className="whitespace-pre-wrap">{t.content}</span>}
-                {t.role === "assistant" && (t.facts ?? []).length > 0 && <BooksRead facts={t.facts ?? []} withheld={Boolean(t.withheld)} />}
+                {t.role === "assistant" && (t.facts ?? []).length > 0 && <BooksRead clientId={clientId} facts={t.facts ?? []} withheld={Boolean(t.withheld)} />}
               </div>
             </div>
           ))}
@@ -226,9 +238,9 @@ export function ClientAiChat({ clientId, initialQuestion }: {
           <ChatComposer value={input} onChange={setInput} onSend={send} disabled={sending}
             label="Your question about this client" placeholder="Ask about this client…" />
           <AiDisclosure surface="assistant" compact className="mt-2" details={
-            <>Sent with your question: this client&apos;s outstanding work in each module{booksWithheld ? "" : " and the books' totals for the year to date"}. Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
+            <>Sent with your question: this client&apos;s outstanding work in each module{booksWithheld || switchedOff ? "" : " and the books' totals for the year to date"}. {switchedOff ? firmSwitch?.why : <>Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
             figures read for a question go too: GST, receivable, payable and TDS amounts, the largest open invoices and bills by
-            number, and overdue returns, all listed under the reply. No client or party name, document file, ledger line, employee
+            number, and overdue returns, all listed under the reply.</>} No client or party name, document file, ledger line, employee
             record, GSTIN or PAN is sent.</>} />
         </div>
       </section>
@@ -237,7 +249,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
         <p className="text-xs font-semibold text-ps-ink">Key figures</p>
         <p className="mt-0.5 text-3xs text-ps-hint">{booksWithheld
           ? "The books are not part of your access, so their totals are not shown here and the AI is not given them. A Partner decides who may see them."
-          : `FY ${fy} to date, from the books. The AI is given these same totals.`}</p>
+          : `FY ${fy} to date, from the books.${firmSwitch === null ? "" : switchedOff ? " The AI is not given them: your firm has turned that off." : " The AI is given these same totals."}`}</p>
         {booksWithheld ? null : figures === null ? <LoadingRegion label="Reading the books" className="mt-3"><SkeletonText lines={3} /></LoadingRegion> : (
           <dl className="mt-3 space-y-2 text-xs">
             <div><dt className="text-ps-label">Revenue</dt><dd className="font-mono text-sm text-ps-ink">{figure(figures.revenue)}</dd></div>
@@ -252,20 +264,30 @@ export function ClientAiChat({ clientId, initialQuestion }: {
   );
 }
 
+/** The screen a lookup's figures are on. One that was not read has nothing to open. */
+function screenOf(clientId: string, fact: Fact) {
+  const at = fact.unread ? null : factScreen(clientId, fact.key);
+  return at && <Link href={at.href} className="shrink-0 font-normal text-link hover:underline">{at.label}</Link>;
+}
+
 /** The figures the server read from the books for this question (POST-B-082), as it read them. */
-function BooksRead({ facts, withheld }: { facts: Fact[]; withheld: boolean }) {
+function BooksRead({ clientId, facts, withheld }: { clientId: string; facts: Fact[]; withheld: boolean }) {
   return (
     <div className={`mt-3 rounded-lg border px-3 py-2 text-xs ${withheld ? "border-state-attention-border bg-state-attention-surface" : "border-ps-border bg-white"}`}
       data-books-read="">
       <p className="font-semibold text-ps-body">Read from the books for this question</p>
       {facts.map((f) => (
         <div key={f.key} className="mt-2">
-          <p className="font-medium text-ps-label">{f.title}</p>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium text-ps-label">
+            <span className="min-w-0">{f.title}</span>
+            {screenOf(clientId, f)}
+          </p>
           {f.unread && <p className="text-ps-hint">{f.unread}</p>}
           <ul className="mt-1 space-y-0.5">
             {(f.lines ?? []).map((l, i) => (
               <li key={i} className="flex flex-wrap justify-between gap-x-3 text-ps-body">
-                <span className="min-w-0">{l.label}{l.note && l.note !== "none" ? ` (${l.note})` : ""}</span>
+                <span className="min-w-0">{recordHref(clientId, l.record)
+                  ? <Link href={recordHref(clientId, l.record) ?? ""} className="text-link hover:underline">{l.label}</Link> : l.label}{l.note && l.note !== "none" ? ` (${l.note})` : ""}</span>
                 {l.amount_paise !== null && <span className="tabular-nums">{formatPaise(l.amount_paise)}</span>}
               </li>
             ))}

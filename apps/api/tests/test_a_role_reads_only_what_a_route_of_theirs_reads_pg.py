@@ -69,6 +69,11 @@ ROLE_OF = {"partner": "Partner", "manager": "Manager", "exec_assigned": "Executi
 #: A table the BROWSER reads on the caller's sign-in and no route of that role does: the screen's own permission.
 SCREENS = {"form_26as_reconciliations": {"income_tax:read"}}      # the income-tax tab lists the saved comparisons (components/tax/Form26ASRecon.tsx)
 
+#: A read the server makes on its OWN client, which no row policy judges, so no policy has to name the pair. The assistant's look-ups in a client's books
+#: (`services/ai_book_lookups.run`, POST-B-082) build a GSTR-3B from the books on the server's client, after asking the pair of the screen that shows it; the other
+#: two pairs reach the same function only because the document readers call something of the name `run`.
+ON_THE_SERVERS_CLIENT = {"bills_of_entry": {"ai:read", "compliance:write", "document:write"}}
+
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
 
@@ -219,10 +224,19 @@ def test_no_read_policy_is_narrower_than_a_route(routes_reading):
     short = {}
     for table, asked in tiers().items():
         need = {p for p in routes_reading.pairs_reading(table) if p}
-        missing = need - {f"{r}:{a}" for r, a, _m in asked}
+        missing = need - {f"{r}:{a}" for r, a, _m in asked} - ON_THE_SERVERS_CLIENT.get(table, set())
         if missing:
             short[table] = sorted(missing)
     assert not short, f"add the pair to the table's read policy in a new migration, before the route ships: {short}"
+
+
+def test_the_assistants_look_ups_run_on_the_servers_client():
+    """The premise of `ON_THE_SERVERS_CLIENT`: on the caller's sign-in a Reviewer's question would be answered from a return with the import credit missing."""
+    import ast
+    tree = ast.parse((API_ROOT / "routers" / "assistant.py").read_text(encoding="utf-8"))
+    body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_book_facts")
+    run = next(n for n in ast.walk(body) if isinstance(n, ast.Call) and ast.unparse(n.func) == "book_lookups.run")
+    assert ast.unparse(run.args[3]) == "db_provider.service_db_or_none()" and any(k.arg == "may" for k in run.keywords)
 
 
 # ── 3. a person's own ticks ─────────────────────────────────────────────────
