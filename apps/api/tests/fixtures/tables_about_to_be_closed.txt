@@ -3,25 +3,4 @@
 # table here to the same source rule as one on `tables_the_signed_in_role_cannot_write.txt` from the day its writers move; the
 # migration that revokes the grant moves each name to that list and empties this one. The Python ships first, the grant at least an
 # hour later: the old API against a revoked grant fails soft and wrong.
-# Empty since migration 563 (29-10-2026) moved the twelve document tables to the closed list; the next change that moves writers ahead of a grant fills it.
-# The last twenty tables of POST-A-008: their writers moved on 28-12-2026.
-client_lifecycle_events
-client_period_metrics
-dtaa_treaty_rates
-engagement_events
-engagements
-entity_roles
-health_overrides
-knowledge_article_versions
-notifications
-onboarding_checklist_steps
-onboarding_checklists
-onboarding_tasks
-portal_messages
-properties
-proposals
-related_party_loans
-tally_migration_items
-tally_migration_jobs
-task_recurring_configs
-year_end_checklist_items
+# Empty since migration 957 (28-12-2026) moved the last twenty tables of POST-A-008 to the closed list; the next change that moves writers ahead of a grant fills it.

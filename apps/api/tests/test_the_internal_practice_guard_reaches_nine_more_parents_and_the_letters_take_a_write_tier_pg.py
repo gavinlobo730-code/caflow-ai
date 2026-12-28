@@ -250,7 +250,10 @@ def seeded(pg_template):
         give_the_signed_in_writes_back(d)
         # Migration 905 (POST-A-008) took the signed-in write on the payment events as well. The guard measured here is the lock behind
         # that privilege, so the write is handed back the same way; test_905_..._pg.py keeps it away.
-        assert hand_back(d, ("customer_payment_events",)) == ["customer_payment_events"]
+        # Migration 957 took it on the letters and their events, the onboarding tasks, the properties, the Tally jobs and the year-end checklist.
+        handed = ("customer_payment_events", "engagements", "engagement_events", "onboarding_tasks", "properties", "tally_migration_jobs",
+                  "tally_migration_items", "year_end_checklist_items", "onboarding_checklists", "onboarding_checklist_steps")
+        assert hand_back(d, handed) == sorted(handed)
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

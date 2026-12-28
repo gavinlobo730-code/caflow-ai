@@ -32,6 +32,8 @@ import uuid
 from pathlib import Path
 
 import pytest
+
+from tests._signed_in_writes_handed_back import hand_back
 from tests._cross_tenant_rows import LEGACY_ROWS_ALLOWED
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +103,8 @@ def seeded_db(pg_template):
     try:
         seed = _psql(dsn, SEED)
         assert seed.returncode == 0, f"seed failed: {seed.stderr}"
+        # Migration 957 (POST-A-008) took the signed-in write on `related_party_loans`; what is measured here is the lock behind it. test_957_..._pg.py keeps it away.
+        assert hand_back(dsn, ("related_party_loans",)) == ["related_party_loans"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE);')

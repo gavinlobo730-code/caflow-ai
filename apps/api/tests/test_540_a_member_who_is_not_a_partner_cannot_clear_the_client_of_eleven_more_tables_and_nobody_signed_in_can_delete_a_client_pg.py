@@ -259,6 +259,10 @@ def world(seeded):
         # Migration 680 (POST-A-442) took INSERT, UPDATE and DELETE on mca_filings away from the signed-in role; its trigger stays as the
         # second lock and is measured the same way.
         assert hand_back(w.dsn, ["mca_filings"]) == ["mca_filings"]
+        # Migration 957 (POST-A-008) took them on these eight the same way.
+        since_957 = ["client_lifecycle_events", "engagements", "notifications", "onboarding_tasks", "properties", "proposals", "tally_migration_jobs",
+                     "task_recurring_configs"]
+        assert hand_back(w.dsn, since_957) == since_957
         # Migration 823 (POST-A-619) took the signed-in role's writes on `chart_of_accounts` and `clients` too: the screens write them
         # through the API, which writes on its privileged client. 540's guards stay on both as the SECOND lock and this file measures
         # them, so the chart's writes come back as the closed list's rollback gives them, and the client's as 540 left them (INSERT and

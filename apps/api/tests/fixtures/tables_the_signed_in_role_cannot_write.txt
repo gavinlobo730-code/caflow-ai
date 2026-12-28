@@ -44,6 +44,7 @@
 # 903 closes auto_journal_suggestions, client_health_overrides, engagement_letters, entity_client_links, health_dimension_scores and retainer_clients, which nothing reads or writes, and user_notification_preferences, which the API's privileged client alone reads and writes (POST-A-008).
 # 904 closes account_budgets, capital_work_in_progress, cost_centres, cwip_additions, godowns, inventory_batches, purchase_bill_landed_costs, schedule_iii_ratio_explanations, schedule_iii_ratio_inputs and schedule_iii_unbilled_reviews (POST-A-008, the accounting working tables): the API writes them with the privileged client.
 # 905 closes customer_payment_events, customer_payment_links, customer_payments, customer_statement_deliveries and invoice_deliveries (POST-A-008, the payment and delivery records): written by the API's privileged client only, the portal's pay link included.
+# 957 closes the last twenty tables a signed-in session could write that the role-by-table matrix does not observe (POST-A-008).
 account_budgets
 account_group_mappings
 account_period_balances
@@ -326,3 +327,23 @@ obligation_stage_lists
 itr_papers_received
 # 931 creates client_tds_signatories (POST-B-132) with no signed-in privilege at all: the API's privileged client reads and writes it.
 client_tds_signatories
+client_lifecycle_events
+client_period_metrics
+dtaa_treaty_rates
+engagement_events
+engagements
+entity_roles
+health_overrides
+knowledge_article_versions
+notifications
+onboarding_checklist_steps
+onboarding_checklists
+onboarding_tasks
+portal_messages
+properties
+proposals
+related_party_loans
+tally_migration_items
+tally_migration_jobs
+task_recurring_configs
+year_end_checklist_items

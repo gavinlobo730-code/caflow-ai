@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -119,6 +121,8 @@ def db(pg_template):
                 ('{VEND_G}', '{G}', '{C_G}', 'vend G'), ('{VEND_G2}', '{G}', '{C_G2}', 'vend G2');
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 957 (POST-A-008) took the signed-in write on `proposals`; what is measured here is the lock behind it. test_957_..._pg.py keeps it away.
+        assert hand_back(dsn, ("proposals",)) == ["proposals"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

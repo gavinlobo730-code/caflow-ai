@@ -216,7 +216,9 @@ NOT_WRITABLE_BY_A_SIGNED_IN_SESSION = {"recurring_invoice_templates"}
 #: is the second lock behind that privilege, so each throwaway copy is handed the writes back and the proofs measure the policy. What
 #: keeps the eight closed is test_902_..._pg.py, test_904_..._pg.py and test_906_..._pg.py.
 HANDED_BACK = ("ais_uploads", "ais_records", "ais_reconciliations", "income_tax_asset_blocks", "recurring_invoice_runs",
-               "schedule_iii_ratio_explanations", "schedule_iii_ratio_inputs", "schedule_iii_unbilled_reviews")
+               "schedule_iii_ratio_explanations", "schedule_iii_ratio_inputs", "schedule_iii_unbilled_reviews",
+               # migration 957 (test_957_..._pg.py)
+               "onboarding_checklist_steps", "onboarding_checklists", "properties", "tally_migration_items", "tally_migration_jobs")
 CLIENT_TABLES = [t for t, s in SPECS.items() if t not in {"ais_records", "ais_reconciliations", "tally_migration_items",
                                                           "onboarding_checklist_steps", "recurring_invoice_runs"}]
 CHILD_TABLES = {t: s["parent"] for t, s in SPECS.items() if t not in CLIENT_TABLES}

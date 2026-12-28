@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -113,6 +115,8 @@ def db(pg_template):
               {", ".join(f"('{FIRM}', '{INTERNAL}', '{cid}', 'FEE-{c[-2:]}', '2026-04-30')" for c, cid in CUSTOMERS.items())};
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 957 (POST-A-008) took the signed-in write on `portal_messages`; what is measured here is the lock behind it. test_957_..._pg.py keeps it away.
+        assert hand_back(dsn, ("portal_messages",)) == ["portal_messages"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
