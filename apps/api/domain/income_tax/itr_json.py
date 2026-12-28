@@ -111,10 +111,12 @@ class FieldMapping:
 #: Department's utility had to find them by eye.
 #:
 #: Each is a TOTAL that Part B-TI itself carries. The per-transaction interiors
-#: of Schedule CG, HP and BP are deliberately NOT mapped: those need a row per
-#: asset, per property and per business, which this payload does not hold, and
-#: an aggregate written into a row field is exactly the "right value, wrong
-#: field" failure this module exists to refuse.
+#: are NOT here: they need a row per asset, per property and per business, which
+#: this payload does not hold, and an aggregate written into a row field is
+#: exactly the "right value, wrong field" failure this module exists to refuse.
+#: Schedule HP and Schedule CG are filled a row at a time beside it
+#: (`schedule_hp_rows`, `schedule_cg_rows`, POST-B-128); Schedule BP is not,
+#: because nothing here is held per business.
 INCOME_HEAD_KEYS: tuple[str, ...] = (
     "salary", "house_property", "business_income",
     "capital_gains_short_term", "capital_gains_long_term",

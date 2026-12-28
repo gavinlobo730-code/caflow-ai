@@ -156,6 +156,12 @@ def _find(firm_id: str, client_id: str, fy: str, kind: str) -> Optional[dict]:
     return (res.data or [None])[0]
 
 
+def saved_payload(*, firm_id: str, client_id: str, fy: str, kind: str) -> Optional[dict]:
+    """The inputs as saved, or None where the client has no such worksheet for the year: for a reader that works them itself."""
+    _check_kind(kind)
+    return (_find(firm_id, client_id, fy, kind) or {}).get("payload_json") or None
+
+
 def _upsert(*, firm_id: str, client_id: str, fy: str, kind: str,
             payload: dict, user_id: str) -> dict:
     if _USE_MOCK:

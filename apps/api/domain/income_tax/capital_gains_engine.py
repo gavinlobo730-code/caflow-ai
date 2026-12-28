@@ -818,7 +818,7 @@ def _improvement_not_indexed_gap(result: CapitalGainsResult, improvement_cost_pa
     """Explanation (iv) to s.48 indexes an improvement from "the year in which the improvement to the asset took place", which no
     entry records, so it goes in at its actual cost. Said only where a tax on the indexed gain is part of the answer."""
     if not improvement_cost_paise or not (
-            result.tax_with_indexation_paise is not None or result.section_ref == _SECTION_112_INDEXED):
+            result.tax_with_indexation_paise is not None or result.section_ref == SECTION_112_INDEXED):
         return None
     return (
         "The improvement cost was added without indexation, because the year it was spent in is not recorded and s.48 indexes it "
@@ -909,7 +909,7 @@ def compute_capital_gains(
 
 
 #: The section reference of a gain charged on the INDEXED cost with no choice, before 23-07-2024.
-_SECTION_112_INDEXED = "Section 112"
+SECTION_112_INDEXED = "Section 112"
 
 
 def _bond_before_the_fork(months: int, gain_paise: int, indexed_cost_paise: int, gain_with_indexation_paise: int, *,
@@ -948,7 +948,7 @@ def section_48_gain_paise(result: CapitalGainsResult, sale_date: date) -> int:
     applies, without an improvement for a crypto asset, and, for a long-term asset transferred before 23-07-2024 that s.48 indexed,
     on the indexed cost. From that day the 20% option for property only compares two taxes, so the gain is the plain one."""
     indexed = sale_date < FINANCE_NO2_ACT_2024 and (
-        result.section_ref == _SECTION_112_INDEXED or result.tax_with_indexation_paise is not None)
+        result.section_ref == SECTION_112_INDEXED or result.tax_with_indexation_paise is not None)
     return result.gain_with_indexation_paise if indexed else result.gain_paise
 
 
@@ -1168,7 +1168,7 @@ def _compute_capital_gains(
             )
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
-            20.0, None, tax_indexed, None, tax_indexed, _SECTION_112_INDEXED,
+            20.0, None, tax_indexed, None, tax_indexed, SECTION_112_INDEXED,
             "LTCG on this asset transferred before 23-07-2024: 20% WITH indexation "
             "(Section 112(1) with the 2nd proviso to Section 48) — indexation is mandatory "
             "here, not a choice." + debt_mf_note, False,
