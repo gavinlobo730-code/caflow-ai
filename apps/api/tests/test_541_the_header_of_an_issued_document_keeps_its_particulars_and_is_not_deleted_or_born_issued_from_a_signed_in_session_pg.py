@@ -107,6 +107,8 @@ CLASSIFIED = {
             # migration 920 (POST-B-094): who pays the tax of a sale through an e-commerce operator, and the other party's GSTIN
             'ecommerce_supply', 'ecommerce_gstin',
             'delivery_address', 'destination_country',   # migration 930 (POST-A-920): Rule 46 particulars, a draft's to record
+            # migration 946 (POST-B-175): which Tally voucher the document came from, the bills it names, and that the tax is the printed figure
+            'source_key', 'source_bills', 'tax_as_printed',
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {
@@ -132,6 +134,7 @@ CLASSIFIED = {
             'disallowed_43b_h_paise',   # migration 871 (POST-B-124): a tax fact the API records on a carried-over bill
             # migration 945 (POST-A-948): the supplier's own round-off, and whether the tax is the supplier's printed figure
             'round_off_paise', 'tax_as_printed',
+            'source_key', 'source_bills',   # migration 946 (POST-B-175): which Tally voucher the bill came from, and the bills it names
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {

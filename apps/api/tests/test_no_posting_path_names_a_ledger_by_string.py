@@ -132,8 +132,14 @@ class _DB:
     def table(self, name): return _Q(self.store, name)
 
 
-def _find_account(db, firm_id, client_id, pattern, system_key=None):
-    return {"%Bank%": "generic-bank", "%Cash in Hand%": "cash-in-hand"}[pattern]
+CHART = {"%Bank%": "generic-bank", "%Cash in Hand%": "cash-in-hand"}
+
+
+def _find_account(db, firm_id, client_id, pattern, system_key=None, chart=None):
+    try:
+        return (chart or CHART)[pattern]
+    except KeyError:
+        raise ValueError(f"Required account not found: {pattern}.") from None      # as the kernel's own answers a chart without it
 
 
 def _resolve(**kw):
@@ -159,6 +165,16 @@ def test_a_cash_receipt_goes_to_cash_in_hand():
     r = _resolve(payment_mode="cash")
     assert r.account_id == "cash-in-hand" and r.source == "cash"
     assert r.is_fallback is False
+
+
+def test_a_client_brought_over_from_tally_keeps_its_cash_in_the_cash_ledger_it_came_with():
+    """POST-B-175. Tally gives every company a ledger called Cash; it comes in as the client's own, with its opening cash and every cash entry, so a cash
+    receipt typed here and posted to Cash in Hand would leave the client with two cash books, one of them running below nil. The whole name is asked for,
+    so "Petty Cash" is not it."""
+    from domain.accounting.payment_account import resolve_payment_account
+    r = resolve_payment_account(None, firm_id="f1", client_id="c1", payment_mode="cash",
+                                find_account=lambda *a, **k: _find_account(*a, **k, chart={**CHART, "Cash": "the-clients-own-cash"}))
+    assert r.account_id == "the-clients-own-cash" and r.source == "cash" and r.is_fallback is False
 
 
 @pytest.mark.parametrize("mode", ["bank", "cheque", "upi", "neft", "rtgs", "online"])

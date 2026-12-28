@@ -20,6 +20,7 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
+from typing import Optional
 
 from fastapi import HTTPException
 
@@ -290,7 +291,7 @@ def _bills_a_rupee_payment_may_settle(db, firm_id: str, client_id: str, vendor_i
             raise HTTPException(status_code=422, detail=f"Bill {bill_id}: allocation would exceed bill outstanding")
 
 
-def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
+def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Optional[str] = None, withheld_there: Optional[int] = None) -> dict:
     """Create a vendor payment with MULTI-bill allocations — the AP mirror of
     receipt_service.create_receipt_core.
 
@@ -305,6 +306,9 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
     `data['currency']` != INR dispatches to create_foreign_payment_core (a
     per-bill realized-FX path mirroring receipt_service.create_foreign_receipt).
     `actor` supplies audit/timeline attribution: {id, auth_user_id, email}.
+    `row_id` and `withheld_there` are for a payment brought in from other books
+    (`services/tally_settlements_service`): its own id, so the import finds what
+    it made, and the tax withheld there, which must be ours or nothing is written.
     Integer paise throughout.
     """
     client_id = data["client_id"]
@@ -409,9 +413,14 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
             db, firm_id=firm_id, client_id=client_id,
             vendor_id=data["vendor_id"]) - total_allocated))
 
+    if withheld_there is not None and int(tds_cols.get("tds_paise") or 0) != withheld_there:
+        raise HTTPException(status_code=422, detail=(
+            f"{rupee_text(unallocated_paise)} of it is an advance, on which the TDS works out to {rupee_text(int(tds_cols.get('tds_paise') or 0))} here and "
+            f"{rupee_text(withheld_there)} was withheld. Record this payment here by hand."))
+
     now_iso = datetime.now(timezone.utc).isoformat()
     payment_payload = {
-        "id":                str(uuid.uuid4()),   # chosen here so the entry can name the payment it belongs to
+        "id":                row_id or str(uuid.uuid4()),   # chosen here so the entry can name the payment it belongs to
         "firm_id":           firm_id,
         "client_id":         client_id,
         "vendor_id":         data["vendor_id"],

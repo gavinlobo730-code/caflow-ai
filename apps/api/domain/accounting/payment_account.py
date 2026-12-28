@@ -64,6 +64,8 @@ CASH_PAYMENT_MODES = frozenset({"cash", "petty_cash", "petty cash"})
 #: The seeded Cash in Hand ledger (coa_seed_service.STANDARD_COA "1001").
 #: Matched by name because the seed sets no `system_account_key` for it.
 CASH_ACCOUNT_PATTERN = "%Cash in Hand%"
+#: What Tally calls the cash ledger it gives every company. The whole name and not a part of it, so "Petty Cash" is not it.
+TALLYS_CASH = "Cash"
 
 
 @dataclass(frozen=True)
@@ -239,7 +241,11 @@ def resolve_payment_account(
     # 2 — physical cash.
     if is_cash_mode(payment_mode):
         try:
-            cash_id = find_account(db, firm_id, client_id, CASH_ACCOUNT_PATTERN)
+            try:
+                # A client brought over from Tally has a ledger of its own called Cash, with its opening cash and every cash entry in it (POST-B-175).
+                cash_id = find_account(db, firm_id, client_id, TALLYS_CASH)
+            except ValueError:
+                cash_id = find_account(db, firm_id, client_id, CASH_ACCOUNT_PATTERN)
             return PaymentAccount(
                 account_id=cash_id, source="cash", is_fallback=False,
                 reason="Cash payment — posted to Cash in Hand.")

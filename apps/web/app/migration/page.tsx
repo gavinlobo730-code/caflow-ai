@@ -16,7 +16,8 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
-import { WRITTEN_IMPORT_TYPES, kindInWords, migrationSubtitle } from "@/lib/migration/writtenTypes";
+import { PutInTheBooks } from "@/components/migration/PutInTheBooks";
+import { ABOUT_DOCUMENTS, STARTS_WITH, WRITTEN_IMPORT_TYPES, kindInWords, migrationSubtitle } from "@/lib/migration/writtenTypes";
 
 /**
  * ONE CALL, ANSWERED AS DATA OR AS THE SERVER'S SENTENCE.
@@ -103,6 +104,7 @@ const FY_OPTIONS = financialYearChoicesAround(null);
 
 interface MigrationJob {
   id: string;
+  client_id?: string | null;
   name: string;
   source_file_name: string;
   target_financial_year: string;
@@ -184,7 +186,7 @@ export default function MigrationPage() {
   const [xmlContent, setXmlContent] = useState("");
   /** The file chosen, once it has been read, named beside the box so the person can see which one it was. */
   const [chosenFile, setChosenFile] = useState<string | null>(null);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([...WRITTEN_IMPORT_TYPES]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>(STARTS_WITH);
   const [step, setStep] = useState<"create" | "parse" | "preview" | "import">("create");
   const [jobId, setJobId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -199,6 +201,8 @@ export default function MigrationPage() {
    *  make the jobs look unloadable. */
   const [busyJob, setBusyJob] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The run being watched puts the job's drafts in the books, and is not the import. */
+  const [posting, setPosting] = useState(false);
   /** The job as last read while a live import runs in the background. */
   const [progress, setProgress] = useState<MigrationJob | null>(null);
   /** Customers and vendors are a CLIENT's masters, so an import of them has to
@@ -272,7 +276,8 @@ export default function MigrationPage() {
       message:
         `This permanently deletes what this import created (${j.imported_items} ` +
         `records): customers, vendors, other ledgers, their opening balances and ` +
-        `unpaid bills, stock items and vouchers. ` +
+        `unpaid bills, stock items, vouchers, and the invoices and bills still ` +
+        `in draft. One that is in the books already is kept. ` +
         `One that anything has been recorded against since is kept, and you are ` +
         `told which. It cannot be undone.`,
       confirmLabel: "Roll back import",
@@ -547,6 +552,20 @@ export default function MigrationPage() {
     }
   }
 
+  /** Put the job's draft invoices and bills in the books, and watch the server do it. */
+  async function putInTheBooks(id: string) {
+    setWorking(true); setPosting(true); setError(null); setImportResult(null); setProgress(null);
+    try {
+      await call(`/api/tally-migration/jobs/${id}/post-documents`, { method: "POST" });
+      await followImport(id);
+      await load();
+    } catch (e) {
+      setError(sentenceOf(e, "They could not be put in the books."));
+    } finally {
+      setWorking(false); setPosting(false);
+    }
+  }
+
   function toggleType(t: string) {
     setSelectedTypes(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
   }
@@ -569,7 +588,7 @@ export default function MigrationPage() {
         </div>
         {canStartImport && (
           <button onClick={() => { setShowCreate(true); setStep("create"); setJobId(null); setParseResult(null); setImportResult(null); setProgress(null); setClientId(""); setError(null); }}
-            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover flex-shrink-0">
             <Plus size={12} /> New Import
           </button>
         )}
@@ -639,6 +658,7 @@ export default function MigrationPage() {
                     </button>
                   ))}
                 </div>
+                <p className="text-2xs text-ps-label mt-2">{ABOUT_DOCUMENTS}</p>
               </div>
               <button onClick={handleCreate} disabled={working || !name || !fileName || !clientId}
                 className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1">
@@ -792,9 +812,10 @@ export default function MigrationPage() {
             <div className="flex items-center gap-2 bg-state-working-surface border border-ps-border rounded-lg p-4">
               <Loader2 size={14} className="animate-spin text-state-working" />
               <p className="text-xs text-state-working">
-                Importing on the server
-                {progress && ` — ${progress.imported_items ?? 0} imported · ${progress.failed_items ?? 0} failed of ${progress.total_items ?? 0}`}
-                . You can leave this screen; the import carries on.
+                {posting ? (progress?.run_message || "Putting them in the books.") : <>
+                  Importing on the server
+                  {progress && ` — ${progress.imported_items ?? 0} imported · ${progress.failed_items ?? 0} failed of ${progress.total_items ?? 0}`}.
+                </>} You can leave this screen; it carries on.
               </p>
             </div>
           )}
@@ -834,6 +855,10 @@ export default function MigrationPage() {
                   {importResult.message}
                 </p>
               )}
+              {jobId && !importResult.is_dry_run && importResult.status === "completed" && (
+                <PutInTheBooks jobId={jobId} clientId={jobs.find((j) => j.id === jobId)?.client_id ?? null} busy={working}
+                  read={(path) => call(path)} onConfirm={() => void putInTheBooks(jobId)} />
+              )}
               {importResult.is_dry_run && (
                 <Can resource="accounting" action="approve">
                   <button onClick={() => { setIsDryRun(false); setStep("preview"); }}
@@ -871,7 +896,7 @@ export default function MigrationPage() {
           <EmptyState
             icon={<Database size={28} />}
             title="No migration jobs yet"
-            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills, the other ledgers, the stock and the vouchers. A preview shows what will be written before anything is."
+            description="Bring a client's customers and vendors across from a Tally export, with their opening balances and unpaid bills, the other ledgers, the stock, the vouchers, and the year's sales and purchases. A preview shows what will be written before anything is."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Import"

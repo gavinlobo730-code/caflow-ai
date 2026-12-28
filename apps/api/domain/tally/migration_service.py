@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterator
 from uuid import uuid4
 
-from domain.tally import export_reader, party_identifiers
+from domain.tally import documents, export_reader, party_identifiers
 from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds
@@ -51,13 +51,17 @@ _service_supabase = db_provider.service_db
 # are written together, once every party exists, by the function the
 # caller hands in (`services/tally_import_writer.write`: this layer may not
 # import that one).
-OPENING_ITEM_TYPES = frozenset({"ledger", "opening_balance", "party_balance", "unpaid_bill", "stock_item", "journal"})
+#: What stands on the item of a receipt or a payment that waits for the invoices and bills it is against (`services/tally_settlements_service`).
+WAITING = "waiting"
+DOCUMENT_ITEM_TYPES = frozenset({"sales_invoice", "purchase_bill"})
+OPENING_ITEM_TYPES = frozenset({"ledger", "opening_balance", "party_balance", "unpaid_bill", "stock_item", "journal"}) | DOCUMENT_ITEM_TYPES
 WRITTEN_ITEM_TYPES = frozenset({"customer", "vendor"}) | OPENING_ITEM_TYPES
 
 # The job's import_types are plural and the items' item_type singular; every
 # kind written is a CLIENT's own (client_id is NOT NULL on each table).
 _CLIENT_SCOPED_IMPORT_TYPES = {"customers": "customer", "vendors": "vendor", "party_balances": "party_balance", "unpaid_bills": "unpaid_bill",
-                                "stock_items": "stock_item", "ledgers": "ledger", "opening_balances": "opening_balance", "journals": "journal"}
+                                "stock_items": "stock_item", "ledgers": "ledger", "opening_balances": "opening_balance", "journals": "journal",
+                                "sales_invoices": "sales_invoice", "purchase_bills": "purchase_bill"}
 
 
 def client_required_for(import_types: list[str] | None) -> list[str]:
@@ -105,7 +109,7 @@ def _not_written_sentence(by_type: dict[str, int]) -> str:
         f"{total} item{'' if total == 1 else 's'} ({kinds}) "
         f"{'was' if total == 1 else 'were'} not written: this importer brings in "
         "customers, vendors, the other ledgers, every opening balance, the unpaid "
-        "bills, the stock items and the vouchers."
+        "bills, the stock items, the year's sales and purchases and the vouchers."
     )
 
 
@@ -122,8 +126,9 @@ _INSERT_CHUNK = 500
 # enough that the UI moves, large enough that the heartbeat is a rounding error
 # against the work itself.
 _PROGRESS_EVERY = 25
-#: Vouchers brought in between two looks at the progress.
+#: Vouchers brought in between two looks at the progress, and invoices and bills, each of which takes several writes of its own.
 _VOUCHERS_AT_ONCE = 300
+_DOCUMENTS_AT_ONCE = 50
 
 
 def _all_items(sb, job_id: str, firm_id: str, columns: str = "*",
@@ -260,7 +265,21 @@ def parse_tally_xml(xml_content: str) -> dict[str, list[dict]]:
 def vars_of(export: "export_reader.TallyExport") -> dict[str, list[dict]]:
     return {**{kind: getattr(export, kind)
                for kind in ("ledgers", "customers", "vendors", "party_balances", "unpaid_bills", "stock_items", "opening_balances")},
-            "journals": export.vouchers.taken}
+            "sales_invoices": export.vouchers.invoices, "purchase_bills": export.vouchers.bills, "journals": export.vouchers.taken}
+
+
+#: The kind a CA chooses -> Tally's own type of the vouchers it turns into documents.
+_DOCUMENTS_OF = {"sales_invoices": documents.SALES, "purchase_bills": documents.PURCHASE}
+
+
+def make_documents_ready(export: "export_reader.TallyExport", import_types: list[str], known: dict[str, str], *, charges_tax: bool) -> None:
+    """Take the file's sales and purchases out of its vouchers and make them ready as invoices and bills, where the job is to (POST-B-175). `known` is
+    what the client's masters files said of the tax ledgers; this file's own word comes before it."""
+    kinds = tuple(base for kind, base in _DOCUMENTS_OF.items() if kind in import_types)
+    if kinds:
+        read = export.vouchers
+        read.invoices, read.bills, read.taken, read.not_documents = documents.make_ready(
+            read.taken, kinds, {**known, **export.tax_ledgers}, charges_tax=charges_tax, due_day=export_reader.due_day)
 
 
 #: What a kind is called where "journals" would be read as Tally's own Journal type.
@@ -271,8 +290,11 @@ def _voucher_notes(export: "export_reader.TallyExport") -> list[str]:
     """Every voucher of the file that will not come in, and why, so that what comes in and what does not add up to the day book."""
     read, notes = export.vouchers, []
     if read.taken:
-        notes.append(f"{len(read.taken)} voucher{' comes' if len(read.taken) == 1 else 's come'} in as {'an entry' if len(read.taken) == 1 else 'entries'} in the "
-                     f"books and {'goes' if len(read.taken) == 1 else 'go'} on no return prepared here, for months whose returns were made from the old books.")
+        this_year = read.invoices or read.bills or read.not_documents
+        one = len(read.taken) == 1
+        notes.append(f"{len(read.taken)} {'other ' if this_year else ''}voucher{' comes' if one else 's come'} in as {'an entry' if one else 'entries'} in the books "
+                     f"and {'goes' if one else 'go'} on no return prepared here{'' if this_year else ', for months whose returns were made from the old books'}."
+                     + (" What was received and paid goes in against the invoices and bills." if any(v.get("sets_off") for v in read.taken) else ""))
     if read.left_out:
         total = sum(read.left_out.values())
         kinds = ", ".join(f"{n} {why}" for why, n in sorted(read.left_out.items()))
@@ -287,6 +309,23 @@ def _voucher_notes(export: "export_reader.TallyExport") -> list[str]:
         n = len(read.unbalanced)
         notes.append(f"{n} voucher{'' if n == 1 else 's'} {'does' if n == 1 else 'do'} not balance in the file, so {'it is' if n == 1 else 'they are'} not brought "
                      f"in: {_some(read.unbalanced)}. Put {'it' if n == 1 else 'them'} right in Tally and export again.")
+    return notes
+
+
+def _document_notes(export: "export_reader.TallyExport") -> list[str]:
+    """What becomes of this year's sales and purchases, and every one that cannot be an invoice or a bill, by why."""
+    read, notes = export.vouchers, []
+    for rows, one, many in ((read.invoices, "sale", "sales"), (read.bills, "purchase", "purchases")):
+        if rows:
+            total = sum(r["printed"]["total_paise"] for r in rows)
+            tax = sum(r["printed"][head] for r in rows for head in ("cgst_paise", "sgst_paise", "igst_paise"))
+            notes.append(f"{len(rows)} {one if len(rows) == 1 else many} of {rupee_text(total)}, with GST of {rupee_text(tax)}, "
+                         f"{'comes' if len(rows) == 1 else 'come'} in as {'a draft' if len(rows) == 1 else 'drafts'} to look at before "
+                         f"{'it goes' if len(rows) == 1 else 'they go'} in the books and on the returns.")
+    for why, which in read.not_documents.items():
+        n = len(which)
+        notes.append(f"{n} voucher{'' if n == 1 else 's'} {'is' if n == 1 else 'are'} left out, {'' if n == 1 else 'each '}because {why}: {_some(which)}. Record {'it' if n == 1 else 'them'} "
+                     f"here, or put {'it' if n == 1 else 'them'} right in Tally and export again.")
     return notes
 
 
@@ -342,6 +381,7 @@ def reading_notes(export: "export_reader.TallyExport", import_types: list[str], 
         notes.extend(_bill_notes(export))
     if "opening_balances" in import_types:
         notes.extend(_ledger_notes(export))
+    notes.extend(_document_notes(export))
     if "journals" in import_types:
         notes.extend(_voucher_notes(export))
     if export.vouchers.unread:
@@ -429,6 +469,10 @@ def validate_migration_data(
     items.extend({"item_type": "journal", "tally_id": v["tally_id"], "tally_data": v, "status": "validated", "validation_errors": []}
                  for v in (parsed.get("journals", []) if "journals" in import_types else []))
 
+    items.extend({"item_type": item_type, "tally_id": row["tally_id"], "tally_data": row, "status": "validated", "validation_errors": []}
+                 for kind, item_type in (("sales_invoices", "sales_invoice"), ("purchase_bills", "purchase_bill"))
+                 for row in (parsed.get(kind, []) if kind in import_types else []))
+
     for read in (_ledger_items(parsed, import_types), _opening_items(parsed, import_types, financial_year)):
         items.extend(read[0])
         errors.extend(read[1])
@@ -462,19 +506,27 @@ def save_migration_items(
     }).eq("id", job_id).eq("firm_id", firm_id).execute()
 
 
-def known_voucher_types(firm_id: str, client_id: str | None) -> dict[str, str]:
-    """What the client's masters files said of the voucher types the firm made in Tally, the latest file's word last. A day book does not say it itself."""
+def known_from_masters(firm_id: str, client_id: str | None) -> tuple[dict[str, str], dict[str, str]]:
+    """What the client's masters files said of the voucher types the firm made in Tally and of its tax ledgers, the latest file's word last. A day book
+    says neither itself."""
     if _USE_MOCK or not client_id:
-        return {}
-    rows = fetch_all(lambda: _supabase().table("tally_migration_jobs").select("id, created_at, voucher_types").eq("firm_id", firm_id)
-                     .eq("client_id", client_id).not_.is_("voucher_types", "null"), label="tally.voucher_types")
-    return {kind: above for row in sorted(rows, key=lambda r: str(r.get("created_at"))) for kind, above in (row.get("voucher_types") or {}).items()}
+        return {}, {}
+    rows = fetch_all(lambda: _supabase().table("tally_migration_jobs").select("id, created_at, voucher_types, tax_ledgers").eq("firm_id", firm_id)
+                     .eq("client_id", client_id), label="tally.known_from_masters")
+    types: dict[str, str] = {}
+    taxes: dict[str, str] = {}
+    for row in sorted(rows, key=lambda r: str(r.get("created_at"))):
+        types.update(row.get("voucher_types") or {})
+        taxes.update(row.get("tax_ledgers") or {})
+    return types, taxes
 
 
-def keep_voucher_types(firm_id: str, job_id: str, types: dict[str, str]) -> None:
+def keep_for_a_day_book(firm_id: str, job_id: str, export: "export_reader.TallyExport") -> None:
     """Hold what this file defines on its job, for the day book that is read after it."""
-    if types and not _USE_MOCK:
-        _supabase().table("tally_migration_jobs").update({"voucher_types": types}).eq("id", job_id).eq("firm_id", firm_id).execute()
+    if (export.voucher_types or export.tax_ledgers) and not _USE_MOCK:
+        _supabase().table("tally_migration_jobs").update({
+            "voucher_types": export.voucher_types or None, "tax_ledgers": export.tax_ledgers or None,
+        }).eq("id", job_id).eq("firm_id", firm_id).execute()
 
 
 def get_migration_preview(firm_id: str, job_id: str) -> dict:
@@ -568,13 +620,17 @@ def _heartbeat(sb: Any, firm_id: str, job_id: str, imported: int, failed: int) -
 
 
 def _in_turns(waiting: list[dict]) -> Iterator[list[dict]]:
-    """What waits for the parties, a part at a time: everything the books open with, then the vouchers, which name all of it, some hundreds at once."""
-    vouchers = sorted((i for i in waiting if i["item_type"] == "journal"), key=lambda i: (i["tally_data"]["date"], str(i["tally_id"])))
-    opening = [i for i in waiting if i["item_type"] != "journal"]
+    """What waits for the parties, a part at a time: everything the books open with, then the invoices and bills, then the vouchers, which name all of it."""
+    def by_day(kinds: frozenset[str]) -> list[dict]:
+        return sorted((i for i in waiting if i["item_type"] in kinds), key=lambda i: (i["tally_data"]["date"], str(i["tally_id"])))
+
+    later = frozenset({"journal"})
+    opening = [i for i in waiting if i["item_type"] not in later | DOCUMENT_ITEM_TYPES]
     if opening:
         yield opening
-    for at in range(0, len(vouchers), _VOUCHERS_AT_ONCE):
-        yield vouchers[at:at + _VOUCHERS_AT_ONCE]
+    for rows, size in ((by_day(DOCUMENT_ITEM_TYPES), _DOCUMENTS_AT_ONCE), (by_day(later), _VOUCHERS_AT_ONCE)):
+        for at in range(0, len(rows), size):
+            yield rows[at:at + size]
 
 
 def _mock_import(job_id: str, is_dry_run: bool) -> dict:
@@ -966,6 +1022,36 @@ def _import_single_item(
     return None, None
 
 
+def waiting_documents(firm_id: str, job_id: str, drafts: Callable[[Any, list[dict]], list[dict]]) -> list[dict]:
+    """The invoices and bills this job made that are still drafts, in the order they go in the books (`drafts(db, items)` says which), then the receipts and
+    payments that wait for them, in the order of their days."""
+    if _USE_MOCK:
+        return []
+    sb = _supabase()
+    items = _all_items(sb, job_id, firm_id, columns="id, item_type, tally_id, tally_data, created_record_id, created_record_type", status="imported")
+    made = [i for i in items if i["item_type"] in DOCUMENT_ITEM_TYPES and i.get("created_record_id")]
+    money = sorted((i for i in items if i.get("created_record_type") == WAITING), key=lambda i: (i["tally_data"]["date"], str(i["tally_id"])))
+    return (drafts(sb, made) if made else []) + money
+
+
+def post_documents_detached(firm_id: str, job_id: str, waiting: list[dict], post: Callable[[list[dict], Callable[[str], None]], str]) -> None:
+    """Put these drafts in the books for a caller that is no longer waiting, and leave on the job what became of them. `post(waiting, told)` does it."""
+    def say(status: str, sentence: str) -> None:
+        # The service client, for the reason `run_import_detached` gives: the caller's own may be what failed.
+        _service_supabase().table("tally_migration_jobs").update({
+            "status": status, "import_audit_log": _summary_entry(status, sentence), "updated_at": datetime.now(timezone.utc).isoformat(),
+        }).eq("id", job_id).eq("firm_id", firm_id).execute()
+
+    say("importing", f"Putting {len(waiting)} in the books.")
+    try:
+        sentence = post(waiting, lambda so_far: say("importing", so_far))
+    except Exception as e:
+        _logger.exception("Putting the documents of job %s in the books stopped", job_id)
+        from core.exceptions import document_failure_detail
+        sentence = document_failure_detail(e, action="put these in the books")
+    say("completed", sentence)
+
+
 #: The tables the importer writes, and so the only ones a rollback deletes from — never a caller-influenced name (defence in depth around the
 #: dynamic .table()).
 _ROLLBACK_TABLES = ("customers", "vendors")
@@ -1062,6 +1148,8 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
             sb.table("tally_migration_items").update({
                 "status": "validated", "created_record_id": None, "created_record_type": None,
             }).eq("firm_id", firm_id).in_("id", [i["id"] for i in items[at:at + _ROLLBACK_CHUNK]]).execute()
+
+    give_back([i for i in created if i.get("created_record_type") == WAITING])      # in nothing yet, so there is nothing to take off
 
     # Asked of BOTH kinds before anything is changed, so a table that cannot be read stops the whole rollback and not half of it.
     against = ask()

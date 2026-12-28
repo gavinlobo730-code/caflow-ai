@@ -85,6 +85,11 @@ _STATE_CODES = {name.lower(): code for code, name in STATES.items()} | {
 }
 
 
+def code_of(state: Optional[str]) -> Optional[str]:
+    """The GST code of a State as Tally names it, or None for a name that is not on GST's list."""
+    return _STATE_CODES.get(" ".join((state or "").replace("&", " and ").lower().split()))
+
+
 def state_code_for(state: Optional[str], gstin: Optional[str], country: Optional[str] = None) -> tuple[Optional[str], Optional[str]]:
     """(the GST code of a State Tally names, or None; why it was left out, or None). `gstin` is one that may be imported. A party Tally has in
     another country is given no State and is named, because what a foreign party's bills need (the country, the residence) is not read from Tally."""
@@ -92,10 +97,9 @@ def state_code_for(state: Optional[str], gstin: Optional[str], country: Optional
     if abroad and abroad.lower() != "india":
         return None, (f"Tally has them in {abroad}, so no GST State was recorded. If they are outside India, record that on their record before "
                       "their first bill or invoice.")
-    said = " ".join((state or "").replace("&", " and ").lower().split())
-    if not said:
+    if not (state or "").strip():
         return None, None
-    code = _STATE_CODES.get(said)
+    code = code_of(state)
     if code is None:
         return None, f"The State {state!r} was not recorded as their GST State, because it is not on GST's list of States. Choose it on their record."
     if gstin and gstin[:2] != code:

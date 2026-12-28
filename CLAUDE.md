@@ -18,7 +18,7 @@ question; the audit documents that used to answer it were deleted on 8 October
   payroll, and the spreadsheets between them. The aim is to become the standard platform of the Indian market by being
   better, not by forcing anyone. It is well past MVP (see Scope).
 - **Where it stands today.** The goal is the direction, not yet a fact about the product. Today it runs beside Tally,
-  the Tally importer brings in the ledgers, opening balances, stock and old vouchers, and the production footprint is about 7 clients, with no
+  the Tally importer brings in the ledgers, opening balances, stock, old vouchers and the year's sales and purchases, and the production footprint is about 7 clients, with no
   paying firm and no reference firm yet (the strategy note of 30 September 2026 in
   `docs/open-items/decisions-and-strategy.md`). It is **not released to the public and will not be until it is fully
   complete**. What the product says about itself follows what it does today, and moves up only as it earns each claim.
@@ -344,7 +344,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - LATE INTEREST IS CHARGED ON THE BALANCE OWED ON EACH LATE DAY
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 
-### `docs/design-record/opening-balances-and-imports.md` (10 entries): Opening balances as documents and the bulk imports of a migrated client's books
+### `docs/design-record/opening-balances-and-imports.md` (11 entries): Opening balances as documents and the bulk imports of a migrated client's books
 
 - A MIGRATED CLIENT'S BOOKS COME OVER IN BULK, AND EVERY IMPORT SAYS WHAT IT DID NOT DO
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
@@ -356,6 +356,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A TALLY STOCK ITEM COMES IN EVEN WHERE ITS OPENING STOCK CANNOT, AND THE RUN SAYS WHICH AND WHY
 - TALLY'S OTHER LEDGERS BECOME THE CLIENT'S ACCOUNTS BY THEIR GROUP, AND THE BOOKS OPEN WHERE TALLY'S DO
 - A VOUCHER OF THE OLD BOOKS IS POSTED AS IT STOOD THERE, NAMES WHO IT MOVED, AND DECLARES NOTHING HERE
+- THIS YEAR'S TALLY SALES AND PURCHASES COME IN AS DRAFT INVOICES AND BILLS WITH THE TAX THEY WERE ISSUED WITH
 
 ### `docs/design-record/payroll.md` (30 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
@@ -2512,7 +2513,7 @@ than the code does.**
   with a client's data (five named routes excepted), not "every sign-in", and the site still names Partners and Managers only until
   POST-A-618, by the owner's decision to change the website at once later; the audit log records changes, not views;
   the database is in Mumbai, the API in Singapore, and AI calls leave India; the Tally
-  importer writes masters, opening balances and old vouchers (the site still says masters only; the Migration Center's copy is built
+  importer writes masters, opening balances, old vouchers and the year's sales and purchases (the site still says masters only; the Migration Center's copy is built
   from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON
   is produced (a TDS statement file is, POST-B-132; the site does not say so); a client cannot upload to the portal; TDS return dates are
   Q1 31 Jul · Q2 31 Oct · Q3 31 Jan · Q4 31 May, asserted against `compliance_engine`. The

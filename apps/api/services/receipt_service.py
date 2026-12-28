@@ -15,6 +15,7 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
+from typing import Optional
 from types import SimpleNamespace
 
 from fastapi import HTTPException
@@ -851,7 +852,7 @@ def _assert_invoices_can_take_a_rupee_receipt(db, firm_id: str, client_id: str, 
                     chk.data[0].get("invoice_no") or _inv, _billed_in))
 
 
-def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
+def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Optional[str] = None) -> dict:
     """Create a customer receipt with optional invoice allocations — the single
     source of truth for receipt creation.
 
@@ -862,7 +863,8 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
     - audit + timeline logged
 
     `db is None` selects the in-memory mock path. `actor` supplies audit/timeline
-    attribution: {auth_user_id, email}. Returns the receipt dict (with allocations
+    attribution: {auth_user_id, email}. `row_id` is for an import that must find
+    what it made (`services/tally_settlements_service`). Returns the receipt dict (with allocations
     and, in real mode, journal_entry_id). Integer paise throughout.
     """
     client_id    = data["client_id"]
@@ -982,7 +984,7 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
     seq = _next_receipt_seq(db, firm_id, client_id, fy)
     receipt_no = f"RCPT-{fy}-{seq:04d}"
 
-    receipt_id = str(uuid.uuid4())
+    receipt_id = row_id or str(uuid.uuid4())
     _adv_rate, _adv_pos, _adv_interstate = _advance_treatment(
         db, firm_id, client_id, data)
     receipt_payload = {

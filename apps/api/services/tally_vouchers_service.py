@@ -16,10 +16,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import uuid
 from datetime import date
 from typing import Any, Iterable, Optional
 
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from core.exceptions import document_failure_detail
 from core.ist_clock import ist_fy_label
@@ -93,6 +94,63 @@ class Book:
         return (ACCOUNT, record), None
 
 
+class Days:
+    """Whether a voucher of the old books may be dated the day it is, in this client's books."""
+
+    def __init__(self, db: Any, firm_id: str, client_id: str):
+        self.db, self.firm_id, self.client_id = db, firm_id, client_id
+        self.opens = min((d for d in (existing_opening_date(db, firm_id, client_id), opening_day(db, firm_id, client_id)) if d), default=None)
+        self.shut: dict[str, Optional[str]] = {}
+
+    def why_not(self, on: str) -> Optional[str]:
+        if self.opens and on < self.opens:
+            return (f"This client's books here open on {day_text(self.opens)}, and what the voucher of {day_text(on)} moved is already in the opening "
+                    f"balances. To bring that year's vouchers in, the opening balances must be the ones it began with.")
+        year = ist_fy_label(date.fromisoformat(on))
+        if year not in self.shut:
+            self.shut[year] = why_the_day_is_shut(self.db, self.firm_id, self.client_id, on)
+        return self.shut[year]
+
+
+RECEIPTS, PAYMENTS = "receipts", "purchase_payments"
+_MONEY = {RECEIPTS: "a receipt", PAYMENTS: "a payment"}
+_NAMESPACE = uuid.UUID("7d0b8f5e-3c0a-4b55-9b3e-0b1750000175")
+
+
+def money_id(client_id: str, tally_id: str) -> str:
+    """The id of the receipt or payment made for a voucher: the same voucher of the same client always comes to the same one."""
+    return str(uuid.uuid5(_NAMESPACE, f"{client_id}:{tally_id}"))
+
+
+def money_here(db: Any, firm_id: str, client_id: str, keys: list[str]) -> dict[str, tuple[str, str]]:
+    """Each of these vouchers that is a receipt or a payment of this client already -> (the table, its id)."""
+    wanted = {money_id(client_id, k): k for k in keys}
+    receipts = fetch_all_in(lambda: privileged_for(db).table("receipts").select("id").eq("firm_id", firm_id).eq("client_id", client_id), "id", list(wanted),
+                            label="tally_vouchers.receipts")
+    payments = fetch_all_in(lambda: privileged_for(db).table("purchase_payments").select("id").eq("firm_id", firm_id).eq("client_id", client_id), "id",
+                            list(wanted), label="tally_vouchers.payments")
+    return {wanted[str(r["id"])]: (table, str(r["id"])) for table, rows in ((RECEIPTS, receipts), (PAYMENTS, payments)) for r in rows}
+
+
+def documents_here(db: Any, firm_id: str, client_id: str, keys: list[str]) -> dict[str, tuple[str, str]]:
+    """Each of these vouchers that is an invoice or a bill of this client already (POST-B-175) -> (which, its id)."""
+    found: dict[str, tuple[str, str]] = {}
+    invoices = fetch_all_in(lambda: privileged_for(db).table("client_sales_invoices").select("id, source_key").eq("firm_id", firm_id)
+                            .eq("client_id", client_id), "source_key", keys, label="tally_vouchers.invoices")
+    bills = fetch_all_in(lambda: privileged_for(db).table("purchase_bills").select("id, source_key").eq("firm_id", firm_id)
+                         .eq("client_id", client_id), "source_key", keys, label="tally_vouchers.bills")
+    for table, rows in (("an invoice", invoices), ("a bill", bills)):
+        found.update({r["source_key"]: (table, str(r["id"])) for r in rows})
+    return found
+
+
+def entries_here(db: Any, firm_id: str, client_id: str, keys: list[str]) -> set[str]:
+    """Which of these vouchers were posted as they stood, by an import of a past year's."""
+    rows = fetch_all_in(lambda: privileged_for(db).table("carried_over_vouchers").select("id, source_key").eq("firm_id", firm_id)
+                        .eq("client_id", client_id), "source_key", keys, label="tally_vouchers.entries")
+    return {r["source_key"] for r in rows}
+
+
 def fingerprint(data: dict) -> str:
     """A digest of what the voucher says: its day and its lines. The names of the ledgers as Tally gives them, so a renamed account changes nothing."""
     said = [data["date"], *sorted([ln["ledger_name"], bool(ln["is_debit"]), int(ln["amount_paise"])] for ln in data["lines"])]
@@ -111,19 +169,11 @@ class _Vouchers:
     def __init__(self, db: Any, firm_id: str, client_id: str, job_id: Optional[str], user_id: Optional[str]):
         self.db, self.firm_id, self.client_id, self.job_id, self.user_id = db, firm_id, client_id, job_id, user_id
         self.book = Book(db, firm_id, client_id)
-        self.opens = min((d for d in (existing_opening_date(db, firm_id, client_id), opening_day(db, firm_id, client_id)) if d), default=None)
-        self.shut: dict[str, Optional[str]] = {}
+        self.days = Days(db, firm_id, client_id)
         self.numbers: set[tuple[str, str]] = set()
         self.outcomes: dict[str, Outcome] = {}
-
-    def _why_not_that_day(self, on: str) -> Optional[str]:
-        if self.opens and on < self.opens:
-            return (f"This client's books here open on {day_text(self.opens)}, and what the voucher of {day_text(on)} moved is already in the opening "
-                    f"balances. To bring that year's vouchers in, the opening balances must be the ones it began with.")
-        year = ist_fy_label(date.fromisoformat(on))
-        if year not in self.shut:
-            self.shut[year] = why_the_day_is_shut(self.db, self.firm_id, self.client_id, on)
-        return self.shut[year]
+        #: Those of them that are invoices or bills here (POST-B-175).
+        self.documents: dict[str, tuple[str, str]] = {}
 
     def _number(self, data: dict) -> str:
         """What the entry is cited by. Tally may let two vouchers of one kind take one number on one day, so the second carries the end of its own id."""
@@ -136,9 +186,11 @@ class _Vouchers:
     def _prepared(self, item: dict) -> tuple[Optional[dict], Optional[str]]:
         """The voucher as the ledger takes it, or why it cannot be."""
         data = item["tally_data"]
-        problem = self._why_not_that_day(data["date"])
+        problem = self.days.why_not(data["date"])
         if problem:
             return None, problem
+        if data["tally_id"] in self.documents:
+            return None, f"It is in this client's books already, as {self.documents[data['tally_id']][0]}."
         lines: list[dict] = []
         parties: list[dict] = []
         for at, line in enumerate(data["lines"]):
@@ -175,6 +227,9 @@ class _Vouchers:
         return Outcome(problem=document_failure_detail(_Said(answer.get("code") or "", answer.get("said") or ""), action="post this voucher"))
 
     def post_them(self, items: list[dict]) -> None:
+        keys = [i["tally_data"]["tally_id"] for i in items]
+        self.documents = {**documents_here(self.db, self.firm_id, self.client_id, keys),
+                          **{k: (_MONEY[table], made) for k, (table, made) in money_here(self.db, self.firm_id, self.client_id, keys).items()}}
         going: list[dict] = []
         for item in items:
             voucher, problem = self._prepared(item)
@@ -216,13 +271,24 @@ def _bank_ledgers(db: Any, firm_id: str, client_id: str) -> set[str]:
     return {r["coa_account_id"] for r in rows if r.get("coa_account_id")}
 
 
+def _has_imported_documents(db: Any, firm_id: str, client_id: str) -> bool:
+    """Whether this client's sales or purchases came in from its old books as invoices and bills, whose goods the stock register follows."""
+    invoice = (privileged_for(db).table("client_sales_invoices").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+               .not_.is_("source_key", "null").limit(1).execute().data)
+    bill = (privileged_for(db).table("purchase_bills").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .not_.is_("source_key", "null").limit(1).execute().data)
+    return bool(invoice or bill)
+
+
 def _next_steps(db: Any, firm_id: str, client_id: str, book: Book, posted: list[dict]) -> list[str]:
     """What the CA has to know of vouchers that came in as they stood. No counts: the import may be told of them a part at a time."""
     if not posted:
         return []
-    said = ["The vouchers came in as they stood in Tally and declare nothing here: the GST, TDS and other returns of those months were made from the old "
+    beside_documents = _has_imported_documents(db, firm_id, client_id)
+    said = ["The other vouchers came in as entries: they move the accounts and what each customer and supplier owes, and go on no return." if beside_documents else
+            "The vouchers came in as they stood in Tally and declare nothing here: the GST, TDS and other returns of those months were made from the old "
             "books, and the ones prepared here leave them out."]
-    if any(v.get("moves_stock") for v in posted):
+    if any(v.get("moves_stock") for v in posted) and not beside_documents:
         said.append("Tally holds the value of the closing stock in no voucher, so the stock account still shows the opening stock. Pass the year's change in "
                     "stock from Tally's Stock Summary.")
     banks = _bank_ledgers(db, firm_id, client_id)

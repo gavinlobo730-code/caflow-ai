@@ -577,6 +577,15 @@ def _duplicate_bill_message(bill_no: str, existing_id: str) -> str:
     )
 
 
+def _the_tds_withheld_there(printed: Optional[dict], tds_paise: int) -> None:
+    """A bill that comes from other books was paid net of the tax withheld there (POST-B-175), so ours must be the same or the bill waits."""
+    there = (printed or {}).get("tds_paise")
+    if there is not None and int(there) != tds_paise:
+        raise HTTPException(status_code=422, detail=(
+            f"The TDS on this bill works out to {rupee_text(tds_paise)} here and {rupee_text(int(there))} was withheld in the books it comes from. Check the "
+            f"supplier's TDS section and PAN, and that their earlier bills of the year are here."))
+
+
 class _MoreThanRounding(HTTPException):
     """The figures given as printed are a rupee or more from the lines'."""
 
@@ -595,15 +604,9 @@ def _value_of(line: dict, quantity, rate_paise: int) -> int:
     return int(said)
 
 
-def _added_up(lines: list[dict]) -> tuple[int, int, int, int, int]:
-    """(value, CGST, SGST, IGST, cess) over these lines."""
-    value, cgst, sgst, igst, cess = (sum(ln[c] for ln in lines) for c in ("taxable_amount_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise"))
-    return value, cgst, sgst, igst, cess
-
-
 def _as_the_bill_has_it(lines: list[dict], printed: Optional[dict], dc, is_reverse_charge: bool) -> tuple[int, bool]:
     """(the round-off, whether the tax is the supplier's figure). Puts the supplier's tax on the lines where the bill's own is given."""
-    said = printed_figures.Printed(**{k: v for k, v in (printed or {}).items() if v is not None})
+    said = printed_figures.Printed(**{k: v for k, v in (printed or {}).items() if v is not None and k != "tds_paise"})
     if said == printed_figures.Printed():
         return 0, False
     if dc.currency != "INR":
@@ -614,7 +617,7 @@ def _as_the_bill_has_it(lines: list[dict], printed: Optional[dict], dc, is_rever
     try:
         printed_figures.tax_as_printed(lines, said)
         for ln in lines:
-            ln["line_total_paise"] = ln["taxable_amount_paise"] + (0 if is_reverse_charge else sum(ln[c] for c, _ in printed_figures.HEADS))
+            ln["line_total_paise"] = ln["taxable_amount_paise"] if is_reverse_charge else printed_figures.line_total(ln)
         return printed_figures.round_off(sum(ln["line_total_paise"] for ln in lines), said), said.says_tax
     except printed_figures.NotRounding as why:
         raise _MoreThanRounding(status_code=422, detail=str(why)) from why
@@ -720,10 +723,10 @@ def _compute_bill_lines_and_totals(
     round_off_paise, tax_as_printed = _as_the_bill_has_it(computed_lines, printed, dc, is_reverse_charge)
     # The cess is a fourth head, kept apart from the three the whole way: s.11(2)'s proviso (Compensation to States Act) ring-fences its credit
     # ("shall be utilised only towards payment of cess"), so it is never folded into total_gst_paise, which is what GSTR-3B Table 6 sets off.
-    total_taxable, total_cgst, total_sgst, total_igst, total_cess = _added_up(computed_lines)
+    total_taxable, total_cgst, total_sgst, total_igst, total_cess = printed_figures.added_up(computed_lines)
     # CGST Act §17(5): the tax on an itc_eligible=false line is BLOCKED credit, kept apart so it can be left out of the GSTR-3B claim (Table
     # 4(A)) and reported under Table 4(D)(1). It still counts in what the supplier is owed: only the claim changes, never the bill.
-    _blocked_value, total_ineligible_cgst, total_ineligible_sgst, total_ineligible_igst, total_ineligible_cess = _added_up(
+    _blocked_value, total_ineligible_cgst, total_ineligible_sgst, total_ineligible_igst, total_ineligible_cess = printed_figures.added_up(
         [ln for ln in computed_lines if not ln["itc_eligible"]])
 
     # Multi-Currency (Phase 3): the line totals above are in the txn currency's
@@ -800,6 +803,7 @@ def _compute_bill_lines_and_totals(
     # difference automatically — the same §200 credit that stops the aggregate
     # being taxed twice carries an under-deduction forward. No state is needed
     # for it and nothing has to remember.
+    _the_tds_withheld_there(printed, tds_paise)
     deductible_paise = min(tds_paise, total_paise)
     tds_shortfall_paise = tds_paise - deductible_paise
     tds_paise = deductible_paise
@@ -1209,6 +1213,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         "registration_gstin":    registration.stored,
         "bill_no":               data.get("bill_no", ""),
         "our_reference":         data.get("our_reference"),
+        # The id it had in the books it is imported from (POST-B-175). No request carries one.
+        "source_key":            data.get("source_key"),
+        "source_bills":          data.get("source_bills"),
         "bill_date":             data["bill_date"],
         "due_date":              eff_due_date,
         "credit_days":           eff_credit_days,

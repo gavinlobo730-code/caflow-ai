@@ -44,6 +44,7 @@ From a client's books or a login you hold. Nothing here can be found on a public
 | | What to fetch | Item |
 |---|---|---|
 |  | A few real Form 16 PDFs | POST-C-086 |
+|  | From TallyPrime's sample company: a credit note and a debit note with GST, each against an invoice, then the Day Book as XML | POST-B-175 |
 |  | Later, from the first pilot firm: a year's Tally export with Tally's own trial balance, stock summary and GST returns, to prove the import | POST-B-298 |
 |  | The names of your payroll clients' banks and each bank's salary-upload file format | POST-C-126 |
 |  | A real MT940 bank statement file | POST-B-241 |
