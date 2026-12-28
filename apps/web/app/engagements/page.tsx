@@ -565,6 +565,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
   // THE SIGNING LINK IS SHOWN ONCE (POST-B-021). Only its hash is kept, so the link exists on this screen only in the answer to the
   // request that created it (a send, a resend, a regenerate) and is gone when the letter is closed or another is opened.
   const [freshLink, setFreshLink] = useState<string | null>(null);
+  const [started, setStarted] = useState<string[]>([]);
   const [showRecipientInput, setShowRecipientInput] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState("");
   const [showRegenConfirm, setShowRegenConfirm] = useState(false);
@@ -584,7 +585,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
     }
   }, [letter]);
   // A link belongs to the letter it was created for: opening another letter forgets it.
-  useEffect(() => { setFreshLink(null); setCopied(false); }, [letter?.id]);
+  useEffect(() => { setFreshLink(null); setCopied(false); setStarted([]); }, [letter?.id]);
 
   async function doAction(path: string, body?: Record<string, unknown>) {
     setActionLoading(true);
@@ -602,6 +603,8 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
       const link = (json.data as { sign_url?: string | null } | null)?.sign_url;
       if (link) setFreshLink(link);       // a send answers with the new signing link, once
+      const said = (json.data as { started?: unknown } | null)?.started;       // what the signed letter of an accepted proposal began (POST-A-201)
+      setStarted(Array.isArray(said) ? said.filter((x): x is string => typeof x === "string") : []);
     } catch (e) {
       setActionErr(e instanceof Error ? e.message : "Action failed");
     } finally {
@@ -887,6 +890,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
 
           {/* Error */}
           {actionErr && <Callout tone="problem">{actionErr}</Callout>}
+          {started.map((s) => <p key={s} role="status" className="text-sm text-ps-body">{s}</p>)}
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2 pt-1">

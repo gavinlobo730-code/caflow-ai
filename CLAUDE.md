@@ -413,7 +413,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PAYROLL REPORT IS SUMMED BY THE DATABASE AND RETURNED AS ONE DOCUMENT
 - A COMPANY'S PROFIT AND LOSS HAS EXCEPTIONAL ITEMS ON THEIR OWN LINE AND EARNINGS PER SHARE
 
-### `docs/design-record/screens-and-site.md` (36 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
+### `docs/design-record/screens-and-site.md` (37 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 
 - AN ABSENT VALUE IS UNKNOWN, AND A GENUINE ZERO IS A READING
 - A RETURN FOR ONE OF SEVERAL REGISTRATIONS SAYS ITS DOCUMENTS ARE NOT SPLIT
@@ -449,6 +449,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A BUTTON THAT SAVES TELLS THE PERSON WHEN IT FAILS, AND A SCAN OVER EVERY BUTTON HOLDS THE RULE WITH A LIST
 - A SENTENCE THAT SAYS WHO MAY NAMES THE PERMISSION THE CODE ASKS, AND NOBODY IS LEFT WITH A ROLE NAMED UNREAD
 - THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
+- AN ACCEPTED PROPOSAL DRAFTS ITS LETTER, THE SIGNED LETTER STARTS THE ENGAGEMENT AND ITS BILLING, AND THE BILLING TERMS ARE A PARTNER'S
 
 ### `docs/design-record/tax-gst.md` (59 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 

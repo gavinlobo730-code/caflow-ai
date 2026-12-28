@@ -85,6 +85,8 @@ DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     ("bank_reconciliations", "reopened_by"): ("auth", "beside created_by, which holds the sign-in id on every row read"),
     ("bank_transaction_splits", "created_by"): ("auth", "the split route passes the sign-in id to the split function (migration 256)"),
     ("billing_schedules", "created_by"): ("auth", "the billing route writes the caller's sign-in id"),
+    ("proposals", "created_by"): ("auth", "the proposal route writes the caller's sign-in id (POST-A-201)"),
+    ("proposal_billing_terms", "set_by"): ("auth", "the same route writes the sign-in id of whoever said how the proposal is billed (migration 951)"),
     ("client_portal_users", "invited_by"): ("auth", "the portal invitation writes the inviting member's sign-in id"),
     ("closed_account_markers", "auth_user_id"): ("auth", "the purge writes each member's own sign-in id (`users.auth_user_id`) and core/auth "
                                                          "compares it with the caller's verified sign-in id (migration 772)"),
@@ -231,6 +233,8 @@ NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED)
 #: the engagement's own people. (file, function, the value as written) -> (table, column) it is read from.
 READ_OFF_A_ROW: dict[tuple[str, str, str], tuple[str, str]] = {
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('assigned_to')"): ("fee_engagements", "assigned_to"),
+    ("routers/engagement_letters.py", "write_letter_from_proposal", "proposal.get('created_by')"): ("proposals", "created_by"),
+    ("services/proposal_follow_on_service.py", "_start_billing", "terms.get('set_by')"): ("proposal_billing_terms", "set_by"),
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('reviewer_id')"): ("fee_engagements", "reviewer_id"),
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('partner_id')"): ("fee_engagements", "partner_id"),
 }
@@ -248,7 +252,7 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"),
     ("onboarding_workflows", "assigned_to"),
     ("onboarding_workflows", "created_by"), ("pending_invites", "invited_by"), ("platform_admins", "created_by"),
-    ("proposals", "created_by"), ("purchase_credit_notes", "created_by"), ("renewals", "created_by"),
+    ("purchase_credit_notes", "created_by"), ("renewals", "created_by"),
     ("workflow_approvals", "approver_id"), ("workflow_executions", "actor_id"), ("year_end_adjustments", "reviewed_by"),
 }
 
@@ -861,7 +865,7 @@ def test_the_map_names_the_twenty_columns_that_were_read():
 
 
 def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_is_in_two_lists():
-    assert len(DECIDED_FROM_CODE) == 64, len(DECIDED_FROM_CODE)
+    assert len(DECIDED_FROM_CODE) == 66, len(DECIDED_FROM_CODE)
     for key, (kind, why) in DECIDED_FROM_CODE.items():
         assert kind in ("auth", "users") and len(why) > 20, key
     lists = [set(READ_FROM_ROWS), set(DECIDED_FROM_CODE), set(OTHER_PRINCIPALS), NO_PERSON_WRITTEN_YET]
@@ -869,8 +873,8 @@ def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_i
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
     # 33 -> 28: migration 818 dropped three tables (POST-B-315). 28 -> 27: a lead's `created_by` has a writer since migration 877 (POST-B-035).
-    # 27 -> 26: migration 879 dropped `demo_filings` (POST-B-304).
-    assert len(NO_PERSON_WRITTEN_YET) == 26 and len(OTHER_PRINCIPALS) == 4
+    # 27 -> 26: migration 879 dropped `demo_filings` (POST-B-304). 26 -> 25: a proposal's `created_by` is written since POST-A-201.
+    assert len(NO_PERSON_WRITTEN_YET) == 25 and len(OTHER_PRINCIPALS) == 4
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:

@@ -619,6 +619,18 @@ def send_back_on_the_team(to: str, *, practice_name: Optional[str], inviter_name
     return _send(to, subject, html, sender_name=practice_name, reply_to=reply_to)
 
 
+def send_proposal_link(to: str, *, practice_name: str, title: str, link: str, valid_until: Optional[str], sender_name: Optional[str] = None,
+                       reply_to: Optional[str] = None) -> bool:
+    """Send a client the link to a fee proposal (POST-A-201). THE PRACTICE IS THE SENDER: it goes under the practice's name and a reply reaches it.
+    The link is the credential, so the mail says it is for the person it was sent to and nothing else about the proposal but its title."""
+    may_be_accepted = f"<p>It can be accepted until {_esc(valid_until)}.</p>" if valid_until else ""
+    html = (f"<p>Hello,</p><p><strong>{_esc(practice_name)}</strong> has sent you a fee proposal: <strong>{_esc(title)}</strong>.</p>"
+            f'<p><a href="{_esc(link)}" style="background:#4f46e5;color:white;padding:10px 20px;text-decoration:none;border-radius:6px;">Read the proposal</a></p>'
+            f"{may_be_accepted}<p>You can accept or decline it on that page; no account is needed. The link is for you alone, so please do not forward it.</p>"
+            f"<p>If you have a question, reply to this email.</p>")
+    return _send(to, _oneline(f"Fee proposal from {practice_name}: {title}"), html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_signup_link(to: str, *, firm_name: str, link: str, valid_until: str) -> bool:
     """The link that starts a new practice (POST-A-485).
 

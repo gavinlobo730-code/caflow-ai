@@ -4208,6 +4208,14 @@ export type Proposal = {
   accepted_at: string | null;
   accepted_by_name?: string | null;
   created_at: string;
+  /** Several prices, where it offers them (POST-A-201); one fee has none and is charged `how_often`. */
+  options?: { id: string; name: string | null; fee_paise: number; how_often: string | null }[];
+  how_often?: string | null;
+  accepted_option?: { id: string; name: string | null; fee_paise: number; how_often: string | null } | null;
+  link_emailed_to?: string | null;
+  /** The engagement letter written from it, and, for who may read the practice's billing, whether that is set out and has started. */
+  letter?: { id: string; number: string | null; status: string } | null;
+  billing?: { started_at: string | null } | null;
 };
 
 export type Vendor = {
@@ -8753,11 +8761,17 @@ export const api = {
       if (params?.status) q.set("status", params.status);
       return request<ApiResp<Proposal[]>>(`/api/lifecycle/proposals${q.toString() ? `?${q}` : ""}`);
     },
-    create: (body: { lead_id?: string | null; title: string; description?: string | null; total_value_paise: number; valid_days?: number }) =>
+    create: (body: { lead_id?: string | null; client_id?: string | null; title: string; description?: string | null; total_value_paise?: number; how_often?: string;
+      options?: { name: string; detail: string | null; fee_paise: number; how_often: string }[]; valid_days?: number; letter_template_id?: string | null;
+      billing?: { service_id: string; sac_code: string; gst_rate: number } | null }) =>
       request<ApiResp<Proposal>>("/api/lifecycle/proposals", { method: "POST", body: JSON.stringify(body) }),
-    makeLink: (id: string) =>
-      request<ApiResp<{ id: string; status: string; link: string | null; note: string }>>(
-        `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST" }),
+    /** Make the link, and mail it where an address is given and the practice's own mail is switched on: `note` says which. */
+    makeLink: (id: string, emailTo?: string) =>
+      request<ApiResp<{ id: string; status: string; link: string | null; mailed: boolean; note: string }>>(
+        `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST", body: JSON.stringify({ email_to: emailTo || null }) }),
+    /** Draft the engagement letter of an accepted proposal; the one there is comes back if there is one. */
+    writeLetter: (id: string) => request<ApiResp<{ id: string; engagement_number: string }>>(`/api/lifecycle/proposals/${encodeURIComponent(id)}/letter`, { method: "POST" }),
+    letterTemplates: () => request<ApiResp<{ templates: { id: string; name: string }[] }>>("/api/engagement-letters/templates"),
   },
   onboarding: {
     /** Start a 10-step Product Bible Ch. 7 onboarding checklist for a client. */

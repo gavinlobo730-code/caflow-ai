@@ -29,13 +29,15 @@ from models.iso_date import a_real_date
 from core.permissions import rbac
 from core.authz import assert_client_access, assert_lead_access, filter_by_client_or_lead
 from services.audit_service import log_event
-from core.ist_clock import ist_today
+from core.ist_clock import ist_date_of, ist_today
 from domain.engagement import expiry
 from domain.engagement import sign_token as sign_token_form
 from domain.money_sentence import rupee_text, rupee_whole_text
+from domain.practice import proposal_terms
 from core import db_provider
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
+from services import proposal_follow_on_service
 
 _logger = logging.getLogger("caflow.engagement_letters")
 
@@ -1282,6 +1284,63 @@ def create_engagement(
     return api_response(True, {"engagement": created})
 
 
+def _letter_of_proposal(db, firm_id: str, proposal_id: str) -> Optional[dict]:
+    if not db:
+        return next((e for e in _MOCK_ENGAGEMENTS if e.get("proposal_id") == proposal_id and not e.get("is_deleted")), None)
+    rows = (db.table("engagements").select("*").eq("firm_id", firm_id).eq("proposal_id", proposal_id).eq("is_deleted", False).limit(1).execute().data or [])
+    return rows[0] if rows else None
+
+
+def _template_text(db, firm_id: str, template_id: Optional[str]) -> Optional[str]:
+    if not template_id:
+        return None
+    if not db:
+        return next((t.get("content") for t in _MOCK_TEMPLATES if t["id"] == template_id and t.get("firm_id") == firm_id), None)
+    rows = db.table("engagement_templates").select("content").eq("id", template_id).eq("firm_id", firm_id).eq("is_deleted", False).limit(1).execute().data or []
+    return rows[0].get("content") if rows else None
+
+
+def write_letter_from_proposal(proposal: dict, actor: dict) -> dict:
+    """The draft engagement letter of an accepted proposal (POST-A-201): its title, the fee accepted, who accepted it, and the words of what was
+    agreed after the firm's template. ONE letter for a proposal, which the database holds (migration 951): asked twice, the one there is comes
+    back. It is a DRAFT: the CA reads it, generates it and sends it for signature as any other.
+
+    With the server's own client, because the client accepting through a link is nobody signed in; every row is of the proposal's own firm."""
+    db = db_provider.service_db_or_none()
+    firm_id, accepted = proposal["firm_id"], proposal.get("accepted_option") or {}
+    there = _letter_of_proposal(db, firm_id, proposal["id"])
+    if there:
+        return there
+    now = datetime.now(timezone.utc).isoformat()
+    row = {
+        "id": str(uuid.uuid4()), "firm_id": firm_id, "lead_id": proposal.get("lead_id"), "client_id": proposal.get("client_id"),
+        "template_id": proposal.get("letter_template_id"), "proposal_id": proposal["id"], "title": proposal.get("title"), "status": "Draft",
+        "content": proposal_terms.letter_body(proposal, accepted, _template_text(db, firm_id, proposal.get("letter_template_id")),
+                                              _display_date(str(ist_date_of(proposal.get("accepted_at") or now)))),
+        "fee_amount_paise": int(accepted.get("fee_paise") or 0), "recipient_name": proposal.get("accepted_by_name"),
+        "recipient_email": proposal.get("link_emailed_to"), "is_deleted": False, "created_by": proposal.get("created_by"), "created_at": now, "updated_at": now,
+    }
+    for attempt in (1, 2):
+        row["engagement_number"] = _next_engagement_no(_numbering_db(db), firm_id)
+        if not db:
+            _MOCK_ENGAGEMENTS.append(row)
+            break
+        try:
+            row = (db.table("engagements").insert(row).execute().data or [row])[0]
+            break
+        except Exception:
+            # Two answers at once, or a letter numbered in the same moment. The proposal's letter if it is there now, else the next number once.
+            there = _letter_of_proposal(db, firm_id, proposal["id"])
+            if there:
+                return there
+            if attempt == 2:
+                raise
+    _log_engagement_event(db, row["id"], firm_id, "created", actor.get("auth_user_id"),
+                          {"title": row["title"], "engagement_number": row["engagement_number"], "from_proposal": proposal.get("proposal_no")})
+    _advance_lead(row.get("lead_id"), firm_id, "Engagement Drafted", actor)
+    return row
+
+
 @router.get("/{engagement_id}")
 def get_engagement(
     engagement_id: str,
@@ -1977,7 +2036,7 @@ def sign_engagement(
                               {"signed_pdf_url": body.signed_pdf_url})
         # Objective 1: signing a letter advances the linked lead to "Engagement Signed".
         _advance_lead(eng.get("lead_id"), firm_id, "Engagement Signed", current_user)
-        return api_response(True, {"engagement": eng})
+        return api_response(True, {"engagement": eng, "started": []})
 
     try:
         eng_res = (
@@ -2026,7 +2085,8 @@ def sign_engagement(
         capture_soft_failure(swallowed, operation="engagement.audit_sign", firm_id=firm_id, engagement_id=engagement_id)
     # Objective 1: signing a letter advances the linked lead to "Engagement Signed".
     _advance_lead(eng.get("lead_id"), firm_id, "Engagement Signed", current_user)
-    return api_response(True, {"engagement": updated})
+    # A letter written from an accepted proposal starts what was agreed (POST-A-201).
+    return api_response(True, {"engagement": updated, "started": proposal_follow_on_service.start_work(firm_id, updated)})
 
 
 @router.post("/{engagement_id}/reject")

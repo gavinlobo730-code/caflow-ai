@@ -6,8 +6,9 @@ presented token is hashed and looked up, and a stored value read from anywhere o
 proposal the token resolves to, and the answer is a client-safe projection (no ids, no token, no address, no internal notes).
 
 The acceptance keeps the name typed, the explicit consent, the moment, the address our own proxy saw and the browser's description,
-as an engagement letter's signing does. It is a CLIENT acceptance of a fee proposal; it files nothing anywhere. What follows an
-acceptance (the engagement, its letter and its billing) is the next slice: today the proposal is marked Accepted and the CA is told.
+as an engagement letter's signing does. It is a CLIENT acceptance of a fee proposal; it files nothing anywhere. A proposal may offer
+several prices, and the client accepts one of them. What follows: the engagement letter is DRAFTED for the CA to read and send, and
+the firm is told (`services/proposal_follow_on_service.py` has the rest of the way, to the billing).
 
 Registered in main.py WITHOUT the staff guard, like the engagement-letter signing page; rate-limited per address on the router.
 """
@@ -18,15 +19,18 @@ from datetime import date, datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core import db_provider
 from core.client_ip import client_ip
 from core.observability import capture_soft_failure
 from core.ist_clock import ist_today
 from domain.engagement import sign_token as token_form
+from domain.practice import proposal_terms
 from middleware.public_rate_limit import public_limit
 from models.common import api_response
+from routers.engagement_letters import write_letter_from_proposal
+from services import proposal_follow_on_service
 
 router = APIRouter(prefix="/api/public/proposals", tags=["proposal_public"], dependencies=[Depends(public_limit("esign"))])
 _logger = logging.getLogger("caflow.proposal_public")
@@ -40,6 +44,8 @@ MAX_REASON = 2000
 class AcceptBody(BaseModel):
     name: str
     consent: bool = False
+    #: Which of the options is accepted; needed only where the proposal offers more than one.
+    option_id: Optional[str] = Field(default=None, max_length=10)
 
 
 class DeclineBody(BaseModel):
@@ -96,6 +102,10 @@ def _view(row: dict) -> dict:
         "title": row.get("title"),
         "scope_of_work": row.get("scope_of_work") or row.get("description"),
         "fee_paise": row.get("fee_paise") if row.get("fee_paise") is not None else row.get("total_value_paise"),
+        # Each price with how often it is charged, in the words of the letter that follows (POST-A-201).
+        "options": [{**o, "fee_words": proposal_terms.fee_words(o["fee_paise"], o["how_often"])} for o in proposal_terms.options_of(row)],
+        "accepted_option": (row.get("accepted_option") or {}).get("id"),
+        "gst_note": proposal_terms.GST_IS_ADDED,
         "valid_until": str(row.get("valid_until") or "")[:10] or None,
         "status": row.get("status"),
         "firm_name": _firm_name(row.get("firm_id")),
@@ -120,15 +130,17 @@ def _mock_answer(row: dict, values: dict) -> dict:
     return row
 
 
-def _write_acceptance(row: dict, now: str, name: str, ip: Optional[str], user_agent: Optional[str]) -> dict:
-    """Record the acceptance, only while the proposal is still Sent."""
+def _write_acceptance(row: dict, now: str, name: str, ip: Optional[str], user_agent: Optional[str], offer: dict) -> dict:
+    """Record the acceptance and what was accepted, only while the proposal is still Sent."""
     db = db_provider.service_db_or_none()
     if db is None:
         return _mock_answer(row, {"status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
-                                  "accepted_user_agent": user_agent, "updated_at": now})
+                                  "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
+                                  "total_value_paise": offer["fee_paise"]})
     return _answered_once(db.table("proposals").update({
         "status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
-        "accepted_user_agent": user_agent, "updated_at": now,
+        "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
+        "total_value_paise": offer["fee_paise"],
     }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent").execute())
 
 
@@ -170,6 +182,14 @@ def _audit(row: dict, action_status: str, new_data: dict, ip: Optional[str]) -> 
         capture_soft_failure(swallowed, operation="proposal_answer.audit", firm_id=row.get("firm_id"), proposal_id=row.get("id"))
 
 
+def _draft_the_letter(row: dict) -> None:
+    """The engagement letter, drafted for the CA to read and send. The acceptance stands whether or not it could be: the Pipeline offers it again."""
+    try:
+        write_letter_from_proposal(row, {"auth_user_id": None, "email": None})
+    except Exception as failed:                                   # noqa: BLE001
+        capture_soft_failure(failed, operation="proposal_answer.draft_letter", firm_id=row.get("firm_id"), proposal_id=row.get("id"))
+
+
 @router.get("/{token}")
 def view_proposal(token: str):
     """Read the proposal. The first open is noted."""
@@ -194,11 +214,17 @@ def accept_proposal(token: str, body: AcceptBody, request: Request):
         raise HTTPException(status_code=422, detail="Type your full name to accept (at most 200 characters).")
     if not body.consent:
         raise HTTPException(status_code=422, detail="Tick the box to say you accept this proposal and its fee.")
+    try:
+        offer = proposal_terms.chosen(row, body.option_id)
+    except proposal_terms.NotOffered as why:
+        raise HTTPException(status_code=422, detail=str(why)) from why
     now = datetime.now(timezone.utc).isoformat()
     ip = client_ip(request)
-    saved = _write_acceptance(row, now, name, ip, (request.headers.get("user-agent") or "")[:500] or None)
-    _audit(saved, "Accepted", {"accepted_by_name": name}, ip)
+    saved = _write_acceptance(row, now, name, ip, (request.headers.get("user-agent") or "")[:500] or None, offer)
+    _audit(saved, "Accepted", {"accepted_by_name": name, "accepted_option": offer}, ip)
     _timeline(saved, "Proposal Accepted", f"Proposal {saved.get('proposal_no')} accepted online by {name}", "success")
+    _draft_the_letter(saved)
+    proposal_follow_on_service.tell_the_firm(saved, accepted=True)
     return api_response(True, _view(saved))
 
 
@@ -212,4 +238,5 @@ def decline_proposal(token: str, body: DeclineBody, request: Request):
     saved = _write_decline(row, now, reason)
     _audit(saved, "Rejected", {"rejected_reason": reason}, client_ip(request))
     _timeline(saved, "Proposal Declined", f"Proposal {saved.get('proposal_no')} declined online", "warning")
+    proposal_follow_on_service.tell_the_firm(saved, accepted=False)
     return api_response(True, _view(saved))

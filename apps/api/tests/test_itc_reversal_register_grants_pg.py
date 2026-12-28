@@ -59,6 +59,9 @@ pytestmark = pytest.mark.skipif(
 # platform-operator machinery or migration scaffolding, and none of them is
 # read by apps/api on the user-JWT path or by the frontend's PostgREST calls.
 NOT_FOR_THE_API = {
+    # Migration 951 (POST-A-201): how an accepted proposal is billed, said by a Partner. Read and written by `services/proposal_follow_on_service`
+    # with the service-role client only, because a proposal itself may be written by anybody who may write a client.
+    "proposal_billing_terms",
     "schema_migrations",     # the migration runner's own bookkeeping
     # Its sibling: which migrations failed, so a permanently-broken one is not
     # retried forever and cannot re-apply its partial effects over a later fix.

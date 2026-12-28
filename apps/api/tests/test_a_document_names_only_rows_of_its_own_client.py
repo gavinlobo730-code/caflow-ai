@@ -393,8 +393,9 @@ def test_the_ownership_module_reads_each_table_by_a_literal_name():
     # payroll run, the income-tax filing and the practice's service; 18 after POST-A-451's one read of the member's role; 20 after
     # POST-A-553's two (the invoice and the bill a note names, read with the party each belongs to); 21 after POST-A-711's read of the
     # reverse-charge document an e-invoice record names; 24 after migration 860's three (the credit note, the debit note and the
-    # delivery challan an e-invoice or e-way bill record names); 25 after POST-B-332's read of the signed letter a billing row names.
-    assert len(tables) == 25 and all(isinstance(t, ast.Constant) and isinstance(t.value, str) for t in tables)
+    # delivery challan an e-invoice or e-way bill record names); 25 after POST-B-332's read of the signed letter a billing row names;
+    # 26 after POST-A-201's read of the letter template a proposal names.
+    assert len(tables) == 26 and all(isinstance(t, ast.Constant) and isinstance(t.value, str) for t in tables)
 
 
 # ── POST-A-342: a count that cannot be read is not zero ────────────────────────────────────────────────────────────────
