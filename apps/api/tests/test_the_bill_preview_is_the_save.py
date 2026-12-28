@@ -24,7 +24,7 @@ WHY THIS IS A TEST AND NOT A COMMENT
 import pytest
 
 import routers.purchase_bills as pb
-from models.invoices import PurchaseBillIn, PurchaseBillLineIn
+from models.invoices import PurchaseBillIn, PrintedFiguresIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
 FIRM = "FIRM-A"
@@ -81,6 +81,22 @@ def _assert_agrees(preview: dict, saved: dict):
                   "taxable_amount_paise", "total_paise", "net_payable_paise"):
         assert preview[field] == saved[field], (
             f"{field}: preview {preview[field]!r} but the save wrote {saved[field]!r}")
+
+
+def test_the_suppliers_own_figures_are_previewed_and_saved_alike(monkeypatch):
+    """POST-A-948: the tax and the total printed on the bill reach the preview, the bill and its lines as the same figures."""
+    db = _setup(monkeypatch)
+    v = _vendor(db, "194J")
+    said = {"cgst_paise": 9011, "sgst_paise": 9010, "total_paise": 118200} if _preview(v, 1_001_19)["cgst_paise"] else {"igst_paise": 18022, "total_paise": 118200}
+    bill = _payload(v, 1_001_19, "P1").model_copy(update={"printed": PrintedFiguresIn(**said)})
+    preview = pb.preview_purchase_bill_tds(bill, None, CALLER)["data"]
+    saved = pb.create_purchase_bill(bill, CALLER)["data"]
+    _assert_agrees(preview, saved)
+    for field in ("cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "tax_as_printed"):
+        assert preview[field] == saved[field], field
+    assert saved["total_paise"] == 118200 and saved["tax_as_printed"] is True
+    stored = next(r for r in db.rows("purchase_bills") if r["id"] == saved["id"]) if hasattr(db, "rows") else saved
+    assert stored["round_off_paise"] == saved["round_off_paise"]
 
 
 # ── The cases the browser's rate x base could not get right ─────────────────

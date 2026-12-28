@@ -59,6 +59,12 @@ export interface ServerTdsPreview {
    *  resident in India. Absent from a server that predates it. */
   tds_exchange_rate_note?: string | null;
   net_payable_paise: number;
+  /** The bill as it will be recorded, the supplier's own figures in it (POST-A-948). Absent from a server that predates them. */
+  cgst_paise?: number;
+  sgst_paise?: number;
+  igst_paise?: number;
+  cess_paise?: number;
+  round_off_paise?: number;
   txn_currency: string;
   txn_total: number;
   txn_net_payable: number;
@@ -87,6 +93,8 @@ export interface TdsPreviewInput {
   /** The rate the tax of a foreign bill is worked at and its day (POST-A-859), sent exactly as the save sends them. */
   tdsExchangeRate?: string;
   tdsExchangeRateDate?: string;
+  /** The tax and the total on the supplier's bill (`printedPayload`), or null for none. */
+  printed?: Record<string, number> | null;
   enabled: boolean;
 }
 
@@ -108,6 +116,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
 
   const { clientId, vendorId, billDate, isReverseCharge, currency,
           exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, tdsExchangeRate, tdsExchangeRateDate, enabled } = input;
+  const printedKey = JSON.stringify(input.printed ?? null);
   // THE SERIALISED LINES ARE THE DEPENDENCY, and the effect reads the lines
   // back out of it rather than closing over the array. The caller rebuilds the
   // array on every render, so depending on it directly would fire the effect
@@ -144,6 +153,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
             rent_month_count: rentMonthFrom && rentMonthCount ? rentMonthCount : undefined,
             tds_exchange_rate: tdsExchangeRate || undefined,
             tds_exchange_rate_date: tdsExchangeRateDate || undefined,
+            printed: JSON.parse(printedKey) ?? undefined,
           },
           token,
         );
@@ -165,7 +175,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [clientId, vendorId, billDate, linesKey, isReverseCharge, currency,
-      exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, tdsExchangeRate, tdsExchangeRateDate, enabled]);
+      exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, tdsExchangeRate, tdsExchangeRateDate, printedKey, enabled]);
 
   return state;
 }

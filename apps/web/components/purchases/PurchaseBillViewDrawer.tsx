@@ -395,6 +395,7 @@ export function PurchaseBillViewDrawer({
                 value={fmt(bill.tds_paise ?? 0)}
               />
             )}
+            {!!bill.round_off_paise && <DetailRow label="Round-off on the supplier's bill" value={fmt(bill.round_off_paise)} />}
             <DetailRow label="Net payable" value={fmt(bill.net_payable_paise ?? bill.total_paise ?? 0)} />
           </section>
 

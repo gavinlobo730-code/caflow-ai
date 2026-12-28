@@ -790,6 +790,12 @@ class Phase2JournalService:
             _logger.error("journal_for_purchase_credit_note error: %s", e, exc_info=True)
             raise
 
+    def _bill_round_off(self, db, firm_id: str, client_id: str, round_off_paise: int) -> list[dict]:
+        if not round_off_paise:
+            return []
+        return [{"account_id": self._find_account(db, firm_id, client_id, "%Round Off%", system_key="round_off"),
+                 "debit_paise": max(round_off_paise, 0), "credit_paise": max(-round_off_paise, 0), "narration": "Round-off on the supplier's bill"}]
+
     def journal_for_purchase_bill(
         self, bill: dict, firm_id: str, client_id: str,
         *, created_by: Optional[str] = None,
@@ -943,6 +949,8 @@ class Phase2JournalService:
                     "narration": "Compensation cess input credit — Compensation Act s.8",
                 })
 
+            # What the supplier rounded the bill up or down by is part of what is owed and no part of the value of supply (POST-A-948).
+            lines.extend(self._bill_round_off(db, firm_id, client_id, int(bill.get("round_off_paise") or 0)))
             net_payable = bill.get("net_payable_paise", bill["total_paise"])
             lines.append({
                 "account_id": payables_id,

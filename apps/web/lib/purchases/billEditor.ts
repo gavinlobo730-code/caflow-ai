@@ -5,11 +5,10 @@
  *
  * GST math reuses dnLineGst (debitNoteGst.ts) rather than re-deriving it —
  * that function already mirrors the backend's floor-based
- * `_compute_line_gst` (routers/purchase_bills.py) exactly. Purchase bills
- * carry no round-off (unlike sales invoices' Rule 46 presentation rounding
- * — see lib/invoices/gst.ts's previewRoundOffPaise, deliberately not
- * mirrored here since the backend purchase_bills schema has no
- * round_off_paise column).
+ * `_compute_line_gst` (routers/purchase_bills.py) exactly. A bill's round-off
+ * is the supplier's own and not a rule (POST-A-948), so nothing here works one
+ * out: lib/purchases/printedFigures.ts holds what the person typed and the
+ * server's preview says what it comes to.
  */
 import { parseLineAmounts } from "../money/lineInput.ts";
 import { bpsFromPercentInput, paiseFromRupeeInput, typedNumber } from "../money/rupeeInput.ts";
@@ -26,6 +25,9 @@ export interface PurchaseBillLine {
   unit: string;
   expense_account_id: string;
   service_catalogue_id: string;
+  /** The value the supplier's bill prints for the line, where its rate has more decimals than a paisa (POST-A-948): set on a line on file whose value is
+   *  not its quantity times its rate, and dropped the moment either is typed over. */
+  printedValuePaise?: number;
   /** CGST Act §17(5) — false means this line's GST is BLOCKED input tax credit.
    *
    *  NEVER INFERRED, and defaulted true (migration 240's own rule): the
@@ -105,6 +107,7 @@ export interface BillLinePayload {
   quantity: number;
   unit?: string;
   rate_paise: number;
+  printed_value_paise?: number;
   gst_rate_percent: number;
   expense_account_id?: string;
   service_catalogue_id?: string;
@@ -129,6 +132,7 @@ export function buildLinePayload(lines: PurchaseBillLine[]): BillLinePayload[] {
     // Math.round((parseFloat(l.rate) || 0) * 100) — exact for a plain decimal
     // and silently 100 paise for "1,25,000".
     rate_paise: parseLineAmounts(l.qty, l.rate)!.ratePaise,
+    ...(l.printedValuePaise === undefined ? {} : { printed_value_paise: l.printedValuePaise }),
     gst_rate_percent: l.gst_rate,
     expense_account_id: l.expense_account_id || undefined,
     service_catalogue_id: l.service_catalogue_id || undefined,

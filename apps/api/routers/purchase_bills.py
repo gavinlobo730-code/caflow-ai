@@ -19,7 +19,7 @@ from domain.purchases import near_duplicate
 from domain.gst.uqc import recorded as unit_recorded
 from domain.sales import inclusive_price
 from domain.inventory import stock_effect as stock_effects
-from domain.gst import cess_in_force, compensation_cess, draft_bill_from_2b, gstr2b_intake
+from domain.gst import cess_in_force, compensation_cess, draft_bill_from_2b, gstr2b_intake, printed_figures
 from domain.gst.gstr2b import parse_gstr2b
 from domain.extraction_lines import LABELS, UNIT, read_line
 from models.clearable import patch_dict
@@ -181,7 +181,7 @@ def _compute_line_gst(
 
 
 from domain.gst import place_of_supply as _pos  # noqa: E402
-from domain.money_sentence import rupee_whole_text
+from domain.money_sentence import rupee_text, rupee_whole_text
 
 
 def _get_state_code_from_gstin(gstin: Optional[str]) -> Optional[str]:
@@ -450,11 +450,14 @@ def preview_purchase_bill_tds(
             owner=ItemOwner(None if _USE_MOCK else db, firm_id, body["client_id"]),
             rent_month_from=body.get("rent_month_from"), rent_month_count=body.get("rent_month_count"),
             tds_exchange_rate=body.get("tds_exchange_rate"), tds_exchange_rate_date=body.get("tds_exchange_rate_date"),
+            printed=body.get("printed"),
         )
         return api_response(True, {
             "taxable_amount_paise": computed["taxable_amount_paise"],
             "total_paise":          computed["total_paise"],
             "total_gst_paise":      computed["total_gst_paise"],
+            # What is owed and claimed once the supplier's own figures are in it (POST-A-948).
+            **{k: computed[k] for k in ("cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "tax_as_printed")},
             # Compensation cess is in total_paise and NOT in total_gst_paise
             # (Compensation Act s.8 is its own levy and s.11(2)'s proviso
             # ring-fences its credit), so the preview has to state it or the
@@ -574,6 +577,49 @@ def _duplicate_bill_message(bill_no: str, existing_id: str) -> str:
     )
 
 
+class _MoreThanRounding(HTTPException):
+    """The figures given as printed are a rupee or more from the lines'."""
+
+
+def _value_of(line: dict, quantity, rate_paise: int) -> int:
+    """The value of a line: quantity x rate, or the value the bill prints where the supplier's rate has more decimals than a paisa (POST-A-948).
+    A rate kept to the paisa is out by up to half a paisa a unit, and a value further off than that is another rate or another quantity."""
+    worked = int(Decimal(str(quantity)) * rate_paise)
+    said = line.get("printed_value_paise")
+    if said is None:
+        return worked
+    if abs(int(said) - worked) > Decimal(str(quantity)) / 2 + 1:
+        raise HTTPException(status_code=422, detail=(
+            f"{line.get('description') or 'A line'}: its quantity and rate come to {rupee_text(worked)} and the value given is {rupee_text(int(said))}. "
+            f"That is more than the rate's own rounding, so check the quantity and the rate."))
+    return int(said)
+
+
+def _added_up(lines: list[dict]) -> tuple[int, int, int, int, int]:
+    """(value, CGST, SGST, IGST, cess) over these lines."""
+    value, cgst, sgst, igst, cess = (sum(ln[c] for ln in lines) for c in ("taxable_amount_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise"))
+    return value, cgst, sgst, igst, cess
+
+
+def _as_the_bill_has_it(lines: list[dict], printed: Optional[dict], dc, is_reverse_charge: bool) -> tuple[int, bool]:
+    """(the round-off, whether the tax is the supplier's figure). Puts the supplier's tax on the lines where the bill's own is given."""
+    said = printed_figures.Printed(**{k: v for k, v in (printed or {}).items() if v is not None})
+    if said == printed_figures.Printed():
+        return 0, False
+    if dc.currency != "INR":
+        raise HTTPException(status_code=422, detail="The tax and the total as printed are for a bill in rupees. This one is in a foreign currency.")
+    if is_reverse_charge and said.says_tax:
+        raise HTTPException(status_code=422, detail="The supplier charges no tax on a reverse-charge bill (CGST Act s.9(3) and 9(4)), so there is none to "
+                                                    "give as printed. Leave the tax out.")
+    try:
+        printed_figures.tax_as_printed(lines, said)
+        for ln in lines:
+            ln["line_total_paise"] = ln["taxable_amount_paise"] + (0 if is_reverse_charge else sum(ln[c] for c, _ in printed_figures.HEADS))
+        return printed_figures.round_off(sum(ln["line_total_paise"] for ln in lines), said), said.says_tax
+    except printed_figures.NotRounding as why:
+        raise _MoreThanRounding(status_code=422, detail=str(why)) from why
+
+
 def _compute_bill_lines_and_totals(
     lines_data: list[dict],
     is_interstate: bool,
@@ -590,6 +636,7 @@ def _compute_bill_lines_and_totals(
     payee_cache: Optional[dict] = None,
     tds_exchange_rate=None,
     tds_exchange_rate_date: Optional[str] = None,
+    printed: Optional[dict] = None,
 ) -> dict:
     """Compute GST-split lines + vendor TDS for a purchase bill, in integer
     paise. Shared by create (_create_purchase_bill_core) and update
@@ -615,29 +662,12 @@ def _compute_bill_lines_and_totals(
     `owner` (POST-A-246) is whose catalogue the lines' items are checked against: every line must name an item of the bill's
     own client, or the bill would post its payable and credit and move no stock. A caller that has no catalogue to read (mock
     mode) passes None, and `tests/test_an_item_on_a_document_line_is_the_documents_clients.py` fails a router call that omits it.
+
+    `printed` (POST-A-948) is the tax and the total the supplier's own bill carries, where they are not to the paisa what the lines work
+    out to: `domain/gst/printed_figures` puts each where it belongs, or refuses a difference that is not rounding.
     """
     check_items_are_the_clients(owner, lines_data)
     computed_lines: list[dict] = []
-    total_taxable = 0
-    total_cgst    = 0
-    total_sgst    = 0
-    total_igst    = 0
-    # CGST Act §17(5): GST on itc_eligible=false lines is BLOCKED input tax
-    # credit — tracked separately so it can be excluded from the GSTR-3B ITC
-    # claim (Table 4(A)) and reported instead under Table 4(D)(1). It still
-    # counts toward the vendor's total_paise/net_payable (the bill amount
-    # owed is unaffected by ITC eligibility, only the ITC claim is).
-    total_ineligible_cgst = 0
-    total_ineligible_sgst = total_ineligible_igst = 0   # (one statement: the function sits at the 75-statement limit)
-    # GST (Compensation to States) Act 2017 s.8 — a fourth head, kept apart from
-    # the three above the whole way. s.11(2)'s proviso ring-fences its credit
-    # ("shall be utilised only towards payment of cess"), so it must never be
-    # folded into total_gst_paise, which is what GSTR-3B Table 6 sets off.
-    # s.17(5) reaches it exactly as it reaches the GST heads: the blocked
-    # portion is a cost, not a credit, and migration 240's
-    # `ineligible_itc_cess_paise` has been waiting for the figure.
-    total_cess            = 0
-    total_ineligible_cess = 0
 
     for ln in lines_data:
         qty          = ln.get("quantity", 1)
@@ -645,7 +675,7 @@ def _compute_bill_lines_and_totals(
         # Model uses gst_rate_percent (e.g. 18.0), convert to bps (10000 bps = 100%)
         gst_rate_percent = float(ln.get("gst_rate_percent", 0) or ln.get("gst_rate_bps", 0) / 100)
         gst_rate_bps = int(round(gst_rate_percent * 100))
-        taxable      = int(Decimal(str(qty)) * rate_paise)
+        taxable      = _value_of(ln, qty, rate_paise)
         cgst, sgst, igst = _compute_line_gst(taxable, gst_rate_bps, is_interstate)
         # Compensation cess, on the same base and through the same authority the
         # sales side uses (domain/gst/compensation_cess.py).
@@ -657,17 +687,6 @@ def _compute_bill_lines_and_totals(
         )
         cess = _cess.cess_paise
         itc_eligible = ln.get("itc_eligible", True)
-
-        total_taxable += taxable
-        total_cgst    += cgst
-        total_sgst    += sgst
-        total_igst    += igst
-        total_cess    += cess
-        if not itc_eligible:
-            total_ineligible_cgst += cgst
-            total_ineligible_sgst += sgst
-            total_ineligible_igst += igst
-            total_ineligible_cess += cess
 
         computed_lines.append({
             "description":          ln.get("description", ""),
@@ -697,6 +716,16 @@ def _compute_bill_lines_and_totals(
             "untaxed_kind":         ln.get("untaxed_kind"),
         })
 
+    # The supplier's own figures (POST-A-948) go on the lines first, so what is added up here is what the lines carry.
+    round_off_paise, tax_as_printed = _as_the_bill_has_it(computed_lines, printed, dc, is_reverse_charge)
+    # The cess is a fourth head, kept apart from the three the whole way: s.11(2)'s proviso (Compensation to States Act) ring-fences its credit
+    # ("shall be utilised only towards payment of cess"), so it is never folded into total_gst_paise, which is what GSTR-3B Table 6 sets off.
+    total_taxable, total_cgst, total_sgst, total_igst, total_cess = _added_up(computed_lines)
+    # CGST Act §17(5): the tax on an itc_eligible=false line is BLOCKED credit, kept apart so it can be left out of the GSTR-3B claim (Table
+    # 4(A)) and reported under Table 4(D)(1). It still counts in what the supplier is owed: only the claim changes, never the bill.
+    _blocked_value, total_ineligible_cgst, total_ineligible_sgst, total_ineligible_igst, total_ineligible_cess = _added_up(
+        [ln for ln in computed_lines if not ln["itc_eligible"]])
+
     # Multi-Currency (Phase 3): the line totals above are in the txn currency's
     # minor units; convert each to base (INR) paise (sum = base total, exact GL
     # balance) BEFORE TDS, because statutory TDS is always computed on the
@@ -707,7 +736,7 @@ def _compute_bill_lines_and_totals(
     # RCM: the vendor never charged the GST, so the bill total (what the
     # vendor is owed) is the taxable value alone — the self-assessed GST
     # lives in the cgst/sgst/igst columns for 3B/ITC/journal, not in the AP.
-    txn_total     = txn_taxable if is_reverse_charge else txn_taxable + txn_total_gst + txn_cess
+    txn_total     = (txn_taxable if is_reverse_charge else txn_taxable + txn_total_gst + txn_cess) + round_off_paise
     total_taxable = dc.to_base(total_taxable)
     total_cgst    = dc.to_base(total_cgst)
     total_sgst    = dc.to_base(total_sgst)
@@ -720,7 +749,7 @@ def _compute_bill_lines_and_totals(
     total_gst_sum = total_cgst + total_sgst + total_igst
     # Cess is part of what the vendor is owed (and so of net_payable_paise and
     # of migration 278's outstanding_paise), and is NOT part of total_gst_sum.
-    total_paise   = total_taxable if is_reverse_charge else total_taxable + total_gst_sum + total_cess
+    total_paise   = (total_taxable if is_reverse_charge else total_taxable + total_gst_sum + total_cess) + round_off_paise
 
     # ── TDS — routed through the central engine (domain/tds/tds_computer).
     # No inline rate maths: the engine owns thresholds, FY aggregation, payee-type
@@ -785,6 +814,8 @@ def _compute_bill_lines_and_totals(
         "igst_paise":           total_igst,
         "cess_paise":           total_cess,
         "total_paise":          total_paise,
+        "round_off_paise":      round_off_paise,
+        "tax_as_printed":       tax_as_printed,
         "total_gst_paise":      total_gst_paise,
         # CGST Act §17(5) — blocked credit, excluded from the GSTR-3B ITC
         # claim (see the itc_eligible accumulation above).
@@ -848,7 +879,8 @@ def _compute_bill_lines_and_totals(
 
 
 #: Header columns that are the computation's own and are stored as it gives them, on a create and on a draft's edit alike.
-_COMPUTED_COLUMNS = ("rent_month_from", "rent_month_count", "tds_by_month", "tds_exchange_rate", "tds_exchange_rate_date")
+_COMPUTED_COLUMNS = ("rent_month_from", "rent_month_count", "tds_by_month", "tds_exchange_rate", "tds_exchange_rate_date",
+                     "round_off_paise", "tax_as_printed")
 
 
 def _currency_for_the_tax(dc, vendor: dict, bill_date: str, rate, rate_date: Optional[str]):
@@ -1040,6 +1072,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         is_reverse_charge=is_reverse_charge,
         rent_month_from=data.get("rent_month_from"), rent_month_count=data.get("rent_month_count"),
         tds_exchange_rate=data.get("tds_exchange_rate"), tds_exchange_rate_date=data.get("tds_exchange_rate_date"),
+        printed=data.get("printed"),
         payee_cache=None if bulk_cache is None else bulk_cache.setdefault("payee", {}),
         # In a bulk import the batch keeps the items it has already found, so it costs one read per distinct item.
         owner=ItemOwner(None if _USE_MOCK else db, firm_id or "", client_id,
@@ -1689,6 +1722,8 @@ def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, 
         _reject_locked_bill_fields(data)
     else:
         _refuse_a_reverse_charge_change_that_leaves_the_total_behind(data, row)
+        if "lines" not in data and "printed" in data:
+            raise HTTPException(status_code=422, detail="The tax and the total as printed are checked against the bill's lines, so send the lines with them.")
         if "lines" not in data and ("rent_month_from" in data or "rent_month_count" in data):
             raise HTTPException(status_code=422, detail=(
                 "Changing the months a bill's rent is for changes its TDS (s.194-I is tested on each month's rent), so send the bill's "
@@ -1928,6 +1963,7 @@ def update_purchase_bill(
                 is_reverse_charge=bool(data.get("is_reverse_charge", bill_row.get("is_reverse_charge"))),
                 owner=ItemOwner(db, firm_id or "", bill_row.get("client_id") or ""),
                 **_rent_months_after_the_edit(data, bill_row), **_tds_rate_after_the_edit(data, bill_row),
+                printed=data.pop("printed", None),
             )
             line_payloads = [
                 {
@@ -2656,8 +2692,9 @@ def create_bill_from_2b(
     would make a bill nobody has received read as matched.
 
     The answer says whether the engine's arithmetic REPRODUCES the supplier's
-    figures (`agrees_with_2b`) and names every head where it does not; it never
-    adjusts either side.
+    figures (`agrees_with_2b`) and names every head where it does not. A tax
+    within a rupee of ours is recorded as the supplier filed it (POST-A-948);
+    a bigger difference is named and never adjusted.
     """
     assert_client_access(current_user, data.client_id)
     try:
@@ -2725,7 +2762,7 @@ def create_bill_from_2b(
 
         vendor_id = _vendor_for_supplier_gstin(db, firm_id, data.client_id, gstin)
 
-        bill = _create_purchase_bill_core({
+        payload = {
             "client_id": data.client_id,
             "vendor_id": vendor_id,
             # The supplier's own number, as filed. Never folded or replaced.
@@ -2733,7 +2770,13 @@ def create_bill_from_2b(
             "bill_date": doc.document_date,
             "lines":     list(plan.lines),
             "notes":     plan.notes,
-        }, current_user)
+        }
+        try:
+            # The tax as the supplier filed it, where it is within a rupee of the lines' (POST-A-948): a few paise of rounding is no difference to
+            # chase, and the next reconciliation must not call it one. A rupee or more is drafted at our working and named below.
+            bill = _create_purchase_bill_core({**payload, "printed": draft_bill_from_2b.tax_as_filed(doc)}, current_user)
+        except _MoreThanRounding:
+            bill = _create_purchase_bill_core(payload, current_user)
 
         agrees, differences = draft_bill_from_2b.describe_agreement(bill, doc)
 

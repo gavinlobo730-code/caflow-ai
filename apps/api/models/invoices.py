@@ -704,6 +704,8 @@ class PurchaseBillLineIn(BaseModel):
     # credit_note_lines/debit_note_lines, which all share InvoiceLineIn.unit.
     unit: Optional[str] = None
     rate_paise: int
+    #: The value of the line as the bill prints it, where the supplier's rate has more decimals than a paisa (POST-A-948). None is quantity x rate.
+    printed_value_paise: Optional[int] = Field(default=None, ge=0)
     gst_rate_percent: float = 18.0
 
     @field_validator("gst_rate_percent")
@@ -830,6 +832,17 @@ def _rent_months_problem(month_from: Optional[str], count: Optional[int], *, bot
     return None
 
 
+class PrintedFiguresIn(BaseModel):
+    """The tax and the total as the supplier's own bill has them (POST-A-948), each optional. A difference from the lines of under a rupee is recorded as
+    it is printed (`domain/gst/printed_figures`); a rupee or more is refused with both figures."""
+    cgst_paise: Optional[int] = Field(default=None, ge=0)
+    sgst_paise: Optional[int] = Field(default=None, ge=0)
+    igst_paise: Optional[int] = Field(default=None, ge=0)
+    cess_paise: Optional[int] = Field(default=None, ge=0)
+    #: Before any TDS: what the bill asks for.
+    total_paise: Optional[int] = Field(default=None, gt=0)
+
+
 class PurchaseBillIn(BaseModel):
     """Create a purchase bill. IT Act §194C/194I/194J: TDS from vendor master."""
     client_id: str
@@ -878,6 +891,7 @@ class PurchaseBillIn(BaseModel):
     # the 2026 Rules), with the day it was published for. Neither: the bill's own exchange rate is used and the preview says so.
     tds_exchange_rate: Optional[Decimal] = None
     tds_exchange_rate_date: OptionalIsoDate = None
+    printed: Optional[PrintedFiguresIn] = None
 
     @model_validator(mode="after")
     def _rent_months(self):
@@ -928,6 +942,8 @@ class PurchaseBillUpdateIn(BaseModel):
     bill_no: Optional[str] = None
     our_reference: Optional[str] = None
     lines: Optional[list[PurchaseBillLineIn]] = None
+    #: Sent with the lines, which it is checked against. Lines sent without it leave the bill at our own working.
+    printed: Optional[PrintedFiguresIn] = None
     notes: Optional[str] = None
     is_inter_state: Optional[bool] = None
     # Attach (or replace) the original invoice after the bill was already

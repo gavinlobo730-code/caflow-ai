@@ -236,18 +236,24 @@ def plan(doc: GSTR2BDocument, stored: dict, *, period_label: str) -> DraftPlan:
     return DraftPlan(lines=tuple(lines), notes=notes, caveats=tuple(caveats))
 
 
+def tax_as_filed(doc: GSTR2BDocument) -> dict:
+    """The tax the supplier filed, for `domain/gst/printed_figures`: recorded as it is where it is within a rupee of the lines'."""
+    return {key: int(getattr(doc, key) or 0) for key, _label in _HEADS}
+
+
 def describe_agreement(bill: dict, doc: GSTR2BDocument) -> tuple[bool, list[str]]:
     """Does the BOOKS' arithmetic reproduce what the supplier filed?
 
     `bill` is what the bill engine computed from the draft's lines. The engine
     derives each head from the line's rate, floors it, and reads inter-State
     from the vendor's and the client's States; the supplier computed and
-    rounded their own. They normally agree to the paisa and sometimes do not —
-    a paisa where the supplier rounded half up, or a whole head where the
-    vendor's recorded State disagrees with the one the invoice was issued from.
-    Either is REPORTED, never corrected: overriding the engine to match the
-    file would hide the thing the CA is there to look at, and the next
-    reconciliation would say the same in a sentence they could not trace.
+    rounded their own. A few paise of the supplier's rounding is recorded as they
+    filed it (`tax_as_filed`), so what is left to say here is more than that: a
+    whole head where the vendor's recorded State disagrees with the one the
+    invoice was issued from, or another rate. That is REPORTED, never corrected:
+    overriding the engine to match the file would hide the thing the CA is there
+    to look at, and the next reconciliation would say the same in a sentence
+    they could not trace.
     """
     out: list[str] = []
     if int(bill.get("taxable_amount_paise") or 0) != doc.taxable_value_paise:

@@ -32,6 +32,9 @@ import { useServerTdsPreview } from "@/lib/purchases/serverTdsPreview";
 import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
 import type { ExtractedInvoice, ExtractionSupplierCheck, ExtractionTotalsCheck, NearDuplicate } from "@/lib/purchases/billChecks";
 import { tdsRatePayload } from "@/lib/purchases/tdsRate";
+import { unreadableBoxesSentence } from "@/lib/money/rupeeInput";
+import { PrintedFiguresFields } from "@/components/purchases/PrintedFiguresFields";
+import { NOTHING_PRINTED, printedBoxes, printedOnFile, printedPayload, printedTyped } from "@/lib/purchases/printedFigures";
 import { TdsRateFields } from "@/components/purchases/TdsRateFields";
 import { RentMonthsFields } from "@/components/purchases/RentMonthsFields";
 import { formatMoney } from "@/lib/services/formatting";
@@ -182,6 +185,8 @@ export interface PurchaseBillDetail {
   igst_paise?: number;
   total_gst_paise?: number;
   total_paise?: number;
+  round_off_paise?: number | null;
+  tax_as_printed?: boolean | null;
   tds_paise?: number;
   tds_rate_bps?: number;
   tds_section?: string | null;
@@ -203,10 +208,17 @@ export interface PurchaseBillDetail {
   lines: PurchaseBillLineDetail[];
 }
 
+/** The line with the value on file kept beside it where that is not its quantity times its rate, which is a rate of more decimals than a paisa. */
+function asPrintedLine(stored: PurchaseBillLineDetail, line: EditorLine): EditorLine {
+  const kept = stored.taxable_amount_paise ?? 0;
+  return previewBillTotals([{ ...line, service_catalogue_id: line.service_catalogue_id || "any" }], false).taxable_paise === kept
+    ? line : { ...line, printedValuePaise: kept };
+}
+
 /** existing.lines is the server line shape — shared here so re-editing a
  * draft can't drift from how it was originally saved. */
 function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLine[] {
-  return lines.map((l, i) => ({
+  return lines.map((l, i) => asPrintedLine(l, {
     description: l.description ?? "",
     hsn_sac: l.hsn_sac ?? "",
     qty: String(l.quantity ?? 1),
@@ -296,6 +308,9 @@ export function PurchaseBillEditor({
   const recordedTdsRate = existing?.tds_exchange_rate != null ? String(existing.tds_exchange_rate) : "";
   const [tdsRate, setTdsRate] = useState(recordedTdsRate);
   const [tdsRateDay, setTdsRateDay] = useState(existing?.tds_exchange_rate_date ?? "");
+  // The tax and the total on the supplier's own bill (POST-A-948). A bill on file recorded with them opens with them shown.
+  const [printed, setPrinted] = useState(() => printedOnFile(existing));
+  const [printedOpen, setPrintedOpen] = useState(() => printedOnFile(existing) !== NOTHING_PRINTED);
   // Once a bill is received/partially-paid/paid, the backend only accepts
   // our_reference/notes/due_date/document_url on PATCH (routers/purchase_bills.py
   // _SOFT_BILL_UPDATE_FIELDS) — bill_no/bill_date/lines are frozen; a correction
@@ -466,9 +481,10 @@ export function PurchaseBillEditor({
     rentMonthFrom: existing?.rent_month_from ? monthStart(existing.rent_month_from) : "",
     rentMonthCount: existing?.rent_month_count ?? 1,
     tdsRate: recordedTdsRate, tdsRateDay: existing?.tds_exchange_rate_date ?? "",
+    printed: printedOnFile(existing),
   });
   const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, dueDate, isReverseCharge, lines, currency, exchangeRate,
-    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount, tdsRate, tdsRateDay };
+    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount, tdsRate, tdsRateDay, printed };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -676,6 +692,10 @@ export function PurchaseBillEditor({
   // Asked the same way: where the server's last settled answer named the law's rate (the supplier is outside India), or the bill records one.
   const tdsRateVerdict = useRef(!!recordedTdsRate);
   const tdsRateSent = tdsRatePayload({ drawn: isForeign && tdsRateVerdict.current, rate: tdsRate, day: tdsRateDay, recorded: !!recordedTdsRate });
+  const printedShown = printedBoxes(printed, { isInterstate, isReverseCharge, hasCess: totals.cess_paise > 0 });
+  const printedSent = isForeign ? null : printedPayload(printedShown);
+  // The figures are the server's wherever the supplier's own are in the bill: which paise go where is its rule, and nothing here copies it.
+  const byTheServer = !!printedSent || linesRead.some((l) => l.printedValuePaise !== undefined);
   const tds = useServerTdsPreview({
     clientId, vendorId, billDate, lines: buildLinePayload(linesRead), isReverseCharge,
     currency: isForeign ? currency : undefined,
@@ -683,7 +703,8 @@ export function PurchaseBillEditor({
     excludeBillId: isEdit ? existing?.id : undefined,
     rentMonthFrom: rentSent.rent_month_from, rentMonthCount: rentSent.rent_month_count,
     tdsExchangeRate: tdsRateSent.tds_exchange_rate ?? undefined, tdsExchangeRateDate: tdsRateSent.tds_exchange_rate_date ?? undefined,
-    enabled: !!selectedVendor?.tds_applicable,
+    printed: printedSent,
+    enabled: !!selectedVendor?.tds_applicable || byTheServer,
   });
   if (!tds.loading && tds.data) rentVerdict.current = tds.data.tds_aggregate_period === "month" || hadRentMonths;
   if (!tds.loading && tds.data) tdsRateVerdict.current = !!tds.data.tds_exchange_rate_note || !!recordedTdsRate;
@@ -703,6 +724,13 @@ export function PurchaseBillEditor({
   }
   const form15Drawn = form15Verdict.current;
   const tdsPaise = tds.data?.tds_paise ?? null;
+  const fromServer = byTheServer && tds.data ? tds.data : null;
+  const shown = {
+    taxable_paise: fromServer?.taxable_amount_paise ?? totals.taxable_paise, cgst_paise: fromServer?.cgst_paise ?? totals.cgst_paise,
+    sgst_paise: fromServer?.sgst_paise ?? totals.sgst_paise, igst_paise: fromServer?.igst_paise ?? totals.igst_paise,
+    cess_paise: fromServer?.cess_paise ?? totals.cess_paise, round_off_paise: fromServer?.round_off_paise ?? 0,
+    total_paise: fromServer?.total_paise ?? vendorTotalPaise,
+  };
   // In the bill's own currency when there is one — the server froze the rate,
   // so converting an INR deduction back here would be a second conversion.
   const netPayable = tds.data
@@ -783,7 +811,7 @@ export function PurchaseBillEditor({
     // Typing into a field the document did not state IS the CA stating it, so
     // that field stops being flagged (AI-01).
     setLines((prev) => prev.map((l, i) => (
-      i === idx ? { ...l, ...patch, unread: unreadAfterEdit(l.unread, patch) } : l)));
+      i === idx ? { ...l, ...("qty" in patch || "rate" in patch ? { printedValuePaise: undefined } : {}), ...patch, unread: unreadAfterEdit(l.unread, patch) } : l)));
   }
   function removeLine(idx: number) {
     if (lines.length <= 1) return;
@@ -1020,6 +1048,8 @@ export function PurchaseBillEditor({
       setError(validation.errors.vendor ?? validation.errors.billDate ?? validation.errors.unread ?? validation.errors.lines ?? validation.errors.exchangeRate ?? "Fix the highlighted fields.");
       return;
     }
+    const unread = isLocked || isForeign ? null : unreadableBoxesSentence(printedTyped(printedShown));
+    if (unread) { setError(unread); return; }
     setSaving(true);
     setError(null);
     try {
@@ -1062,7 +1092,7 @@ export function PurchaseBillEditor({
               notes: editedText(notes, softOnFile.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
-              ...rentSent, ...tdsRateSent,
+              ...rentSent, ...tdsRateSent, printed: printedSent,
               ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
               // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
               // Form 15CA is filed at the time of remittance, which is after
@@ -1092,7 +1122,7 @@ export function PurchaseBillEditor({
             is_reverse_charge: isReverseCharge,
             document_url: documentUrl || undefined,
             lines: linePayload,
-            ...rentSent, ...tdsRateSent,
+            ...rentSent, ...tdsRateSent, printed: printedSent ?? undefined,
             ...registrationPayload(registrations.list, chosenRegistration, null),
             currency: isForeign ? currency : undefined,
             exchange_rate: isForeign ? exchangeRate : undefined,
@@ -1150,13 +1180,13 @@ export function PurchaseBillEditor({
   const summary = (
     <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
       <p className="font-semibold text-ps-body">Summary{isForeign ? ` (${currency})` : ""}</p>
-      <Row label="Taxable value" value={fmtAmt(totals.taxable_paise)} />
+      <Row label="Taxable value" value={fmtAmt(shown.taxable_paise)} />
       {isInterstate ? (
-        <Row label="IGST" value={fmtAmt(totals.igst_paise)} />
+        <Row label="IGST" value={fmtAmt(shown.igst_paise)} />
       ) : (
         <>
-          <Row label="CGST" value={fmtAmt(totals.cgst_paise)} />
-          <Row label="SGST" value={fmtAmt(totals.sgst_paise)} />
+          <Row label="CGST" value={fmtAmt(shown.cgst_paise)} />
+          <Row label="SGST" value={fmtAmt(shown.sgst_paise)} />
         </>
       )}
       {/* Its own row, never folded into the GST heads: GST (Compensation to
@@ -1164,7 +1194,7 @@ export function PurchaseBillEditor({
           utilised only towards payment of cess", so it stays a separate head
           from the bill all the way to GSTR-3B. */}
       {totals.cess_paise > 0 && (
-        <Row label="Compensation cess" value={fmtAmt(totals.cess_paise)} />
+        <Row label="Compensation cess" value={fmtAmt(shown.cess_paise)} />
       )}
       <p className={`text-3xs ${supplySplit.basis === "client_state_unknown" || supplySplit.basis === "vendor_state_unknown"
         ? "text-state-attention" : "text-ps-hint"}`}>
@@ -1189,10 +1219,18 @@ export function PurchaseBillEditor({
           </p>
         </div>
       )}
+      {shown.round_off_paise !== 0 && <Row label="Round-off" value={fmt(shown.round_off_paise)} />}
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>{isReverseCharge ? "Payable to Vendor" : "Grand Total"}{isForeign ? ` (${currency})` : ""}</span>
-        <span className="font-mono">{fmtAmt(vendorTotalPaise)}</span>
+        <span className="font-mono">{byTheServer && tds.loading ? "…" : fmtAmt(shown.total_paise)}</span>
       </div>
+      {byTheServer && !tds.loading && tds.error && !selectedVendor?.tds_applicable && (
+        <p role="alert" className="text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">{tds.error}</p>
+      )}
+      {!isForeign && (!isLocked || printedOpen) && (
+        <PrintedFiguresFields boxes={printedShown} locked={isLocked} open={printedOpen} onOpen={setPrintedOpen}
+          onChange={(key, value) => setPrinted((p) => ({ ...p, [key]: value }))} />
+      )}
       {isForeign && baseTotal !== null && <Row label="INR total at this rate" value={fmt(baseTotal)} muted />}
       {selectedVendor?.tds_applicable && (
         <div className="border-t border-ps-border pt-2 mt-1 space-y-1.5">
