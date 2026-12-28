@@ -8,8 +8,8 @@ All monetary values stored in integer paise (₹1 = 100 paise) — never float.
 """
 from core.ist_clock import ist_today
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
-from typing import Annotated, Any, Optional, ClassVar, FrozenSet
+from pydantic import BaseModel, Field, field_validator
+from typing import Annotated, Any, Literal, Optional, ClassVar, FrozenSet
 from datetime import datetime, timezone
 import logging
 import os
@@ -19,12 +19,14 @@ from models.common import api_response
 from core.authz import (
     assert_client_access, assert_lead_access, can_see_lead, filter_by_client, filter_by_client_or_lead, scope_query_to_leads,
 )
-from core.permissions import rbac
+from core.permissions import can_user, rbac
 from services.audit_service import audited
 from core.validators import validate_pan, validate_gstin
 from services.timeline_service import timeline_service
 from services.audit_service import log_event
-from services import named_row_ownership
+from services import named_row_ownership, proposal_follow_on_service
+from domain.billing import practice_sac
+from domain.practice import proposal_terms
 from models.fy import FYLabel, OptionalFYLabel
 from core import db_provider
 from core.db_paging import fetch_window
@@ -642,7 +644,38 @@ class LeadConvertIn(BaseModel):
     create_onboarding: bool = True
 
 
+HowOften = Literal["one_time", "monthly", "quarterly", "annual"]
+
+
+class ProposalOptionIn(BaseModel):
+    """One price a proposal offers (POST-A-201)."""
+    name: str = Field(..., min_length=1, max_length=120)
+    detail: Optional[str] = Field(default=None, max_length=2000)
+    fee_paise: int = Field(..., gt=0)
+    how_often: HowOften
+
+
+class ProposalBillingIn(BaseModel):
+    """How the fee is billed once the letter is signed: a Partner's to say, as a billing schedule is (POST-A-201)."""
+    service_id: str = Field(..., min_length=1)
+    sac_code: str
+    gst_rate: float = Field(..., ge=0, le=100)
+
+    @field_validator("sac_code")
+    @classmethod
+    def _a_code_of_the_practice(cls, v: str) -> str:
+        problem = practice_sac.sac_problem(v)
+        if problem:
+            raise ValueError(problem)
+        return v.strip()
+
+
 class ProposalIn(BaseModel):
+    #: Up to six prices the client chooses one of. Empty: the one fee, `total_value_paise`, charged `how_often`.
+    options: list[ProposalOptionIn] = Field(default_factory=list, max_length=proposal_terms.MOST_OPTIONS)
+    how_often: Optional[HowOften] = None
+    letter_template_id: Optional[str] = None
+    billing: Optional[ProposalBillingIn] = None
     lead_id: Optional[str] = None
     client_id: Optional[str] = None
     title: str
@@ -657,6 +690,13 @@ class ProposalIn(BaseModel):
 class ProposalStatusIn(BaseModel):
     status: str  # Sent | Accepted | Rejected
     notes: Optional[str] = None
+    #: Which option was accepted, where the practice records an acceptance given another way and the proposal offers several.
+    option_id: Optional[str] = None
+
+
+class ProposalLinkIn(BaseModel):
+    #: The address to mail the link to. Absent: the link is only shown.
+    email_to: Optional[str] = Field(default=None, max_length=254)
 
 
 class OnboardingIn(BaseModel):
@@ -960,6 +1000,39 @@ def update_lead(
     return api_response(True, {**result, "yours": can_see_lead(current_user, {**existing, **update})})
 
 
+def _start_onboarding(db, firm_id: str, client_id: str, lead_id: str, signed_engagement_id: str, now: str) -> list[str]:
+    """The onboarding workflow of a client just made from a lead, with its first tasks. What could not be done, in words: the client stands either way."""
+    workflow_id = str(uuid.uuid4())
+    try:
+        db.table("onboarding_workflows").insert({
+            "id":            workflow_id,
+            "firm_id":       firm_id,
+            "client_id":     client_id,
+            "lead_id":       lead_id,             # H16: back-reference to originating lead
+            "engagement_id": signed_engagement_id, # H16: back-reference to signed engagement
+            "status":        "in_progress",   # lowercase — DB CHECK constraint
+            "created_at":    now,
+            "updated_at":    now,
+        }).execute()
+        tasks = [
+            {
+                "id":          str(uuid.uuid4()),
+                "workflow_id": workflow_id,
+                "firm_id":     firm_id,
+                "task_name":   t,            # schema column is task_name (no title, no client_id)
+                "status":      "pending",    # lowercase
+                "sort_order":  i + 1,
+                "created_at":  now,
+                "updated_at":  now,
+            }
+            for i, t in enumerate(_DEFAULT_ONBOARDING_TASKS)
+        ]
+        db.table("onboarding_tasks").insert(tasks).execute()
+    except Exception as e:
+        return [f"Client created, but the onboarding workflow could not be created: {e}"]
+    return []
+
+
 @router.post("/leads/{lead_id}/convert")
 def convert_lead(
     lead_id: str,
@@ -1173,36 +1246,8 @@ def convert_lead(
     except Exception as e:
         warnings.append(f"Client created, but the fee engagement record could not be created: {e}")
 
-    # Create onboarding workflow
     if data.create_onboarding:
-        workflow_id = str(uuid.uuid4())
-        try:
-            db.table("onboarding_workflows").insert({
-                "id":            workflow_id,
-                "firm_id":       firm_id,
-                "client_id":     client_id,
-                "lead_id":       lead_id,             # H16: back-reference to originating lead
-                "engagement_id": signed_engagement_id, # H16: back-reference to signed engagement
-                "status":        "in_progress",   # lowercase — DB CHECK constraint
-                "created_at":    now,
-                "updated_at":    now,
-            }).execute()
-            tasks = [
-                {
-                    "id":          str(uuid.uuid4()),
-                    "workflow_id": workflow_id,
-                    "firm_id":     firm_id,
-                    "task_name":   t,            # schema column is task_name (no title, no client_id)
-                    "status":      "pending",    # lowercase
-                    "sort_order":  i + 1,
-                    "created_at":  now,
-                    "updated_at":  now,
-                }
-                for i, t in enumerate(_DEFAULT_ONBOARDING_TASKS)
-            ]
-            db.table("onboarding_tasks").insert(tasks).execute()
-        except Exception as e:
-            warnings.append(f"Client created, but the onboarding workflow could not be created: {e}")
+        warnings += _start_onboarding(db, firm_id, client_id, lead_id, signed_engagement_id, now)
 
     # CRITICAL: if this fails the client exists but the lead still shows as unconverted — surface it loudly rather
     # than corrupting the pipeline silently.
@@ -1249,11 +1294,16 @@ def convert_lead(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.convert_audit", firm_id=firm_id, client_id=client_id)
 
+    # Where the letter came from a proposal whose billing a Partner has set out, the billing starts now that there is a client (POST-A-201).
+    started = [] if link_warning else proposal_follow_on_service.start_work(firm_id, {**chosen_engagement, "client_id": client_id, "status": "Signed"}, engagement_recorded=True)
     return api_response(True, {
+        "started": started,
         "converted_client_id": client_id,
         "lead_id": lead_id,
         "warnings": warnings,
-        "billing_offer": _billing_offer(client_id, fee_paise, service_type, None if link_warning else signed_engagement_id),
+        # Nothing is offered where the billing has just started by itself: a second schedule would bill the client twice.
+        "billing_offer": (None if any(s.startswith(proposal_follow_on_service.BILLING_STARTS) for s in started)
+                          else _billing_offer(client_id, fee_paise, service_type, None if link_warning else signed_engagement_id)),
     })
 
 
@@ -1283,7 +1333,7 @@ def list_proposals(
             result = [p for p in result if p.get("status") == status]
         if not client_id:
             result = filter_by_client_or_lead(current_user, result, db)
-        return api_response(True, result[offset: offset + limit])
+        return api_response(True, proposal_follow_on_service.what_became_of(None, current_user["firm_id"], result[offset: offset + limit], with_billing=False))
 
     q = db.table("proposals").select("*").eq("firm_id", current_user["firm_id"])
     if lead_id:
@@ -1296,7 +1346,8 @@ def list_proposals(
     rows = res.data or []
     if not client_id:
         rows = filter_by_client_or_lead(current_user, rows, db)
-    return api_response(True, rows)
+    return api_response(True, proposal_follow_on_service.what_became_of(
+        privileged_for(db), current_user["firm_id"], rows, with_billing=can_user(current_user, "billing", "read")))
 
 
 @router.post("/proposals")
@@ -1310,6 +1361,16 @@ def create_proposal(
     from services import named_row_ownership
     named_row_ownership.lead_is_the_firms(db, current_user["firm_id"], data.lead_id)
     assert_lead_access(current_user, data.lead_id, db, detail="That lead was not found.")
+    named_row_ownership.letter_template_is_the_firms(db, current_user["firm_id"], data.letter_template_id)
+    if data.billing:
+        # The practice's billing is a Partner's: whoever may write a proposal may not, by writing one, set up a billing schedule.
+        if not can_user(current_user, "billing", "write"):
+            raise HTTPException(status_code=403, detail="Only someone who may set up the practice's billing can say how this proposal is billed. Leave that out, or ask one of them to write it.")
+        if not data.options and not data.how_often:
+            raise HTTPException(status_code=422, detail="Say how often the fee is charged, so it can be billed.")
+        named_row_ownership.service_is_the_practices(db, current_user["firm_id"], data.billing.service_id)
+    options = [{"id": str(n), **o.model_dump()} for n, o in enumerate(data.options, 1)]
+    fee_paise = options[0]["fee_paise"] if options else int(data.total_value_paise)
     proposal_no = _next_proposal_no(db, current_user["firm_id"])
     now = datetime.now(timezone.utc).isoformat()
 
@@ -1322,8 +1383,12 @@ def create_proposal(
         "title":              data.title,
         "description":        data.description,
         "scope_of_work":      data.description,   # schema canonical column
-        "total_value_paise":  int(data.total_value_paise),
-        "fee_paise":          int(data.total_value_paise),  # schema canonical column
+        "total_value_paise":  fee_paise,
+        "fee_paise":          fee_paise,  # schema canonical column; the first option's until one is accepted
+        "options":            options,
+        "how_often":          None if options else data.how_often,
+        "letter_template_id": data.letter_template_id or None,
+        "created_by":         current_user.get("auth_user_id"),
         "valid_until":        data.valid_until or _valid_until_from_days(data.valid_days),
         "status":             data.status,
         "created_at":         now,
@@ -1341,6 +1406,12 @@ def create_proposal(
         return api_response(True, row)
 
     db.table("proposals").insert(row).execute()
+    if data.billing:
+        proposal_follow_on_service.set_billing_terms(
+            privileged_for(db), firm_id=current_user["firm_id"], proposal_id=row["id"], service_id=data.billing.service_id, sac_code=data.billing.sac_code,
+            gst_rate=data.billing.gst_rate, set_by=current_user.get("auth_user_id"))
+        log_event(current_user["firm_id"], "proposal", row["id"], "set_billing_terms", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+                  new_data=data.billing.model_dump())
     timeline_service.log(
         data.client_id or "",
         "lifecycle", "Proposal Created",
@@ -1363,9 +1434,10 @@ def _valid_until_from_days(days: Optional[int]) -> Optional[str]:
 
 @router.post("/proposals/{proposal_id}/link")
 @audited("proposal", "make_link")
-def make_proposal_link(proposal_id: str, current_user: dict = Depends(rbac("client", "write"))):
+def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, current_user: dict = Depends(rbac("client", "write"))):
     """Make the link the client opens to accept or decline the proposal (POST-A-201). The link is in this answer only: the server
-    keeps its hash, so it cannot be shown again, and making a new one stops the earlier link working. A Draft becomes Sent."""
+    keeps its hash, so it cannot be shown again, and making a new one stops the earlier link working. A Draft becomes Sent. With an address the
+    link is mailed as well, where the practice's own mail is switched on; the answer says whether it was."""
     from domain.engagement import sign_token as token_form
     db = _db()
     _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
@@ -1373,7 +1445,7 @@ def make_proposal_link(proposal_id: str, current_user: dict = Depends(rbac("clie
     if not db:
         row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
     else:
-        row = (db.table("proposals").select("id, status, proposal_no").eq("id", proposal_id).eq("firm_id", firm_id)
+        row = (db.table("proposals").select("id, status, proposal_no, title, valid_until").eq("id", proposal_id).eq("firm_id", firm_id)
                .limit(1).execute().data or [None])[0]
     if not row:
         raise HTTPException(status_code=404, detail="Proposal not found")
@@ -1396,11 +1468,39 @@ def make_proposal_link(proposal_id: str, current_user: dict = Depends(rbac("clie
         }).eq("id", proposal_id).eq("firm_id", firm_id).execute()
     base = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
     link = f"{base}/proposal/?t={token}" if base else None
-    return api_response(True, {
-        "id": proposal_id, "status": "Sent", "link": link,
-        "note": ("Copy the link now: it is shown only this once, and making a new one stops this one working."
-                 if link else "The link could not be made because the app's address is not set on this server (FRONTEND_URL)."),
-    })
+    mailed, about_the_mail = proposal_follow_on_service.mail_the_link(firm_id, row, data.email_to if data else None, link)
+    if mailed:
+        sent_to = {"link_emailed_to": (data.email_to or "").strip(), "link_emailed_at": now}
+        if not db:
+            row.update(sent_to)
+        else:
+            db_provider.service_db().table("proposals").update({
+                "link_emailed_to": sent_to["link_emailed_to"], "link_emailed_at": sent_to["link_emailed_at"]}).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+    note = ("Copy the link now: it is shown only this once, and making a new one stops this one working."
+            if link else "The link could not be made because the app's address is not set on this server (FRONTEND_URL).")
+    return api_response(True, {"id": proposal_id, "status": "Sent", "link": link, "mailed": mailed, "note": f"{about_the_mail} {note}".strip()})
+
+
+@router.post("/proposals/{proposal_id}/letter")
+@audited("proposal", "write_letter")
+def write_proposal_letter(proposal_id: str, current_user: dict = Depends(rbac("engagement", "write"))):
+    """Draft the engagement letter of an accepted proposal, where the acceptance did not leave one (it was accepted before letters were drafted
+    by themselves, or the draft was deleted). The one there is comes back if there is one."""
+    from routers.engagement_letters import write_letter_from_proposal
+    db = _db()
+    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
+    if not db:
+        row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
+    else:
+        row = (db.table("proposals").select("*").eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).limit(1).execute().data or [None])[0]
+    if not row:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if row.get("status") != "Accepted":
+        raise HTTPException(status_code=409, detail=f"This proposal is {row.get('status')}; a letter is drafted from an accepted one.")
+    if not row.get("accepted_option"):
+        # Accepted before 951, when a proposal had one fee.
+        row = {**row, "accepted_option": proposal_terms.options_of(row)[0]}
+    return api_response(True, write_letter_from_proposal(row, current_user))
 
 
 @router.patch("/proposals/{proposal_id}/status")
@@ -1416,13 +1516,23 @@ def update_proposal_status(
     if data.notes:
         update["notes"] = data.notes
 
+    def _accepted(row: dict) -> dict:
+        """What an acceptance recorded by the practice agreed: kept beside the status, as the client's own is."""
+        if data.status != "Accepted":
+            return {}
+        try:
+            offer = proposal_terms.chosen(row, data.option_id)
+        except proposal_terms.NotOffered as why:
+            raise HTTPException(status_code=422, detail=str(why)) from why
+        return {"accepted_option": offer, "fee_paise": offer["fee_paise"], "total_value_paise": offer["fee_paise"], "accepted_at": now}
+
     severity_map = {"Accepted": "success", "Rejected": "warning", "Sent": "info"}
     severity = severity_map.get(data.status, "info")
 
     if not db:
         for p in _MOCK_PROPOSALS:
             if p["id"] == proposal_id:
-                p.update(update)
+                p.update({**update, **_accepted(p)})
                 timeline_service.log(
                     p.get("client_id") or "",
                     "lifecycle", f"Proposal {data.status}",
@@ -1436,6 +1546,7 @@ def update_proposal_status(
     if not existing:
         raise HTTPException(status_code=404, detail="Proposal not found")
 
+    update.update(_accepted(existing))
     res = db.table("proposals").update(update).eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).execute()
     timeline_service.log(
         existing.get("client_id") or "",

@@ -463,7 +463,9 @@ UNFIXED: dict[str, str] = {}
 # are plain text and only the values are filled in, so every `or_(f"client_id.eq.{client_id},client_id.is.null")` above is checked.
 # 466 (27-12-2026, POST-A-942): four more, all `services/party_dependencies.recorded_against`, which asks a list of tables one question. The list's
 # own tables and columns are asked of the schema by tests/test_undoing_a_tally_import_asks_every_table_that_names_a_party_pg.py.
-MAX_UNREADABLE = 466
+# 467 (28-12-2026, POST-A-201): one more, the letter an accepted proposal leads to: the row is built in one place, stored, and handed back as it was
+# stored, so the insert takes the name and not a literal. Its columns were read against the migrated table when it was written.
+MAX_UNREADABLE = 467
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

@@ -814,6 +814,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [started, setStarted] = useState<string[]>([]);
   // What the server offers for billing the new client (POST-B-193): the client and the signed letter's fee, for My practice > Billing.
   const [billingOffer, setBillingOffer] = useState<{ fee_paise: number | null; engagement_letter_id?: string | null; sentence: string } | null>(null);
   const { userRole } = useAuth();
@@ -840,6 +841,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
       if (!json.success) throw new Error(json.error ?? "Conversion failed");
       const clientId = json.data?.converted_client_id ?? "";
       setWarnings((json.data?.warnings as string[] | undefined) ?? []);
+      setStarted((json.data?.started as string[] | undefined) ?? []);
       const offer = json.data?.billing_offer as { fee_paise?: unknown; sentence?: unknown } | undefined;
       setBillingOffer(offer && typeof offer.sentence === "string"
         ? { fee_paise: typeof offer.fee_paise === "number" ? offer.fee_paise : null, sentence: offer.sentence }
@@ -863,6 +865,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
             <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 text-sm text-state-ready">
               ✓ Client created successfully. Onboarding workflow started.
             </div>
+            {started.map((s) => <p key={s} className="text-xs text-ps-body">{s}</p>)}
             {warnings.length > 0 && (
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 text-xs text-state-attention space-y-1">
                 <p className="font-semibold">Completed with warnings:</p>

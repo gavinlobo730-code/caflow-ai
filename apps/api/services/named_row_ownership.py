@@ -443,3 +443,11 @@ def service_is_the_practices(db, firm_id: str, service_id) -> None:
     if not rows:
         raise _not_found("service")
 
+
+def letter_template_is_the_firms(db, firm_id: str, template_id) -> None:
+    """404 "That letter template was not found." unless the engagement-letter template is one the firm keeps (POST-A-201)."""
+    named = _named(template_id)
+    if db is None or named is None:
+        return
+    if not _find(db.table("engagement_templates").select("id").eq("id", named).eq("firm_id", firm_id).eq("is_deleted", False).limit(1)):
+        raise _not_found("letter template")

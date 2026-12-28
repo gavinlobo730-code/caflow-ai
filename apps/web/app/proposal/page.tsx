@@ -27,6 +27,10 @@ type Proposal = {
   accepted_by_name: string | null;
   rejected_at: string | null;
   expired: boolean;
+  /** Each price with how often it is charged, in the server's words; one where the proposal has a single fee. */
+  options?: { id: string; name: string | null; detail: string | null; fee_words: string }[];
+  accepted_option?: string | null;
+  gst_note?: string | null;
 };
 
 export default function ProposalPage() {
@@ -41,6 +45,7 @@ export default function ProposalPage() {
   const [actionErr, setActionErr] = useState<string | null>(null);
   const [showDecline, setShowDecline] = useState(false);
   const [reason, setReason] = useState("");
+  const [option, setOption] = useState("");
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("t");
@@ -81,6 +86,9 @@ export default function ProposalPage() {
   }
 
   const answerable = proposal?.status === "Sent" && !proposal.expired;
+  const options = proposal?.options ?? [];
+  const several = options.length > 1;
+  const agreed = options.find((o) => o.id === proposal?.accepted_option);
 
   return (
     <FrontDoor width="letter" card={false} mark={false}>
@@ -122,7 +130,7 @@ export default function ProposalPage() {
                 <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-state-ready" />
                 <p className="text-sm text-state-ready">
                   Accepted by {proposal.accepted_by_name || "you"}{proposal.accepted_at ? ` on ${formatDateTime(proposal.accepted_at)}` : ""}.
-                  {" "}{proposal.firm_name} has been told and will be in touch.
+                  {" "}{proposal.firm_name} has been told and will send you the engagement letter to sign.
                 </p>
               </div>
             )}
@@ -147,8 +155,12 @@ export default function ProposalPage() {
 
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-ps-label">Fee proposed</dt>
-                <dd className="font-semibold text-ps-ink">{proposal.fee_paise !== null ? formatPaise(proposal.fee_paise) : "—"}</dd>
+                <dt className="text-xs text-ps-label">{agreed ? "Fee accepted" : several ? "Fees proposed" : "Fee proposed"}</dt>
+                <dd className="font-semibold text-ps-ink">
+                  {agreed ? agreed.fee_words : several ? `Choose one of the ${options.length} below`
+                    : options[0]?.fee_words ?? (proposal.fee_paise !== null ? formatPaise(proposal.fee_paise) : "—")}
+                </dd>
+                {proposal.gst_note && <dd className="text-2xs text-ps-hint">{proposal.gst_note}</dd>}
               </div>
               <div>
                 <dt className="text-xs text-ps-label">Valid until</dt>
@@ -160,6 +172,22 @@ export default function ProposalPage() {
                 <p className="text-xs text-ps-label">What the work covers</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-ps-body">{proposal.scope_of_work}</p>
               </div>
+            )}
+
+            {several && (
+              <fieldset disabled={!answerable} className="space-y-2">
+                <legend className="text-xs text-ps-label">{answerable ? "Choose one" : "What was offered"}</legend>
+                {options.map((o) => (
+                  <label key={o.id} className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${(answerable ? option : proposal.accepted_option) === o.id ? "border-brand bg-brand-light" : "border-ps-border"}`}>
+                    <input type="radio" name="proposal-option" value={o.id} checked={(answerable ? option : proposal.accepted_option) === o.id} onChange={() => setOption(o.id)} className="mt-0.5 h-4 w-4 text-brand" />
+                    <span className="min-w-0">
+                      <span className="block font-medium text-ps-ink">{o.name}</span>
+                      <span className="block text-ps-body">{o.fee_words}</span>
+                      {o.detail && <span className="mt-1 block whitespace-pre-wrap text-xs text-ps-label">{o.detail}</span>}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
             )}
 
             {answerable && (
@@ -182,8 +210,8 @@ export default function ProposalPage() {
                       </div>
                     )}
                     <div className="flex flex-wrap gap-2">
-                      <Button variant="plain" size="none" spinner={false} disabled={submitting || !name.trim() || !consent}
-                        onClick={() => post("/accept", { name: name.trim(), consent })}
+                      <Button variant="plain" size="none" spinner={false} disabled={submitting || !name.trim() || !consent || (several && !option)}
+                        onClick={() => post("/accept", { name: name.trim(), consent, option_id: several ? option : null })}
                         className="flex items-center gap-1.5 rounded-lg bg-gold px-5 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                         Accept the proposal
@@ -193,6 +221,7 @@ export default function ProposalPage() {
                         Decline
                       </button>
                     </div>
+                    {several && !option && <p className="text-xs text-ps-label">Choose one of the options above first.</p>}
                     <p className="text-xs text-ps-hint">Your name, the date and time, your IP address and your browser are recorded with the acceptance.</p>
                   </>
                 ) : (

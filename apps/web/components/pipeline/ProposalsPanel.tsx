@@ -7,15 +7,18 @@
  * number of days the server turns into the Indian day.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Link2, Plus } from "lucide-react";
+import Link from "next/link";
+import { Copy, FileText, Link2, Plus } from "lucide-react";
 import { api, type Proposal } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import { Field } from "@/components/ui/field";
-import { formatPaise } from "@/lib/money/format";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { NewProposalDialog } from "@/components/pipeline/NewProposalDialog";
+import { feeWords } from "@/lib/practice/proposalOffer";
+import { failureSentence } from "@/lib/api/failureSentence";
+import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatDate } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -29,7 +32,13 @@ const STATUS_CLASS: Record<Proposal["status"], string> = {
   Expired: "bg-state-attention-surface text-state-attention",
 };
 
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+/** What was accepted, or the fee, or how many prices the client chooses from. */
+function whatItAsks(p: Proposal): string {
+  if (p.accepted_option) return feeWords(p.accepted_option.fee_paise, p.accepted_option.how_often);
+  const options = p.options ?? [];
+  if (options.length > 1) return `${options.length} options, from ${feeWords(Math.min(...options.map((o) => o.fee_paise)), null)}`;
+  return feeWords(p.fee_paise ?? p.total_value_paise ?? 0, options[0]?.how_often ?? p.how_often);
+}
 
 export function ProposalsPanel({ leads }: { leads: { id: string; label: string }[] }) {
   const { can } = usePermissions();
@@ -38,6 +47,9 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [shownLink, setShownLink] = useState<{ id: string; link: string | null; note: string } | null>(null);
+  const [linking, setLinking] = useState<Proposal | null>(null);
+  const [mailTo, setMailTo] = useState("");
+  const { flight } = useSingleFlight();
 
   const load = useCallback(async () => {
     try {
@@ -56,12 +68,25 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
   const makeLink = async (p: Proposal) => {
     setError(null);
     try {
-      const res = await api.proposals.makeLink(p.id);
+      const res = await api.proposals.makeLink(p.id, mailTo.trim());
       if (!res?.success || !res.data) throw new Error(res?.error || "The link could not be made.");
       setShownLink({ id: p.id, link: res.data.link, note: res.data.note });
+      setLinking(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The link could not be made.");
+      setLinking(null);
+      setError(failureSentence(e, "The link could not be made.", "write"));
+    }
+  };
+
+  const writeLetter = async (p: Proposal) => {
+    setError(null);
+    try {
+      const res = await api.proposals.writeLetter(p.id);
+      if (!res?.success) throw new Error(res?.error || "The letter could not be drafted.");
+      await load();
+    } catch (e) {
+      setError(failureSentence(e, "The letter could not be drafted.", "write"));
     }
   };
 
@@ -108,17 +133,24 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
               <div className="min-w-0">
                 <p className="text-sm font-medium text-ps-ink">{p.title}</p>
                 <p className="text-xs text-ps-label">
-                  {[p.proposal_no, leadName(p.lead_id), formatPaise(p.fee_paise ?? p.total_value_paise ?? 0),
+                  {[p.proposal_no, leadName(p.lead_id), whatItAsks(p),
                     p.valid_until ? `valid until ${formatDate(p.valid_until)}` : null].filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-3xs font-semibold ${STATUS_CLASS[p.status] ?? STATUS_CLASS.Draft}`}>{statusWords(p.status)}</span>
                   {p.status === "Sent" && <span className="text-3xs text-ps-hint">{p.viewed_at ? "Opened by the client" : "Not opened yet"}</span>}
                   {p.status === "Accepted" && p.accepted_by_name && <span className="text-3xs text-ps-hint">Accepted by {p.accepted_by_name}</span>}
+                  {p.letter && (
+                    <Link href="/engagements/" className="text-3xs text-link hover:underline">Letter {p.letter.number}: {p.letter.status.toLowerCase()}</Link>
+                  )}
+                  {p.billing && <span className="text-3xs text-ps-hint">{p.billing.started_at ? "Billing has started" : "Billing starts when the letter is signed"}</span>}
                 </div>
               </div>
+              {can("engagement", "write") && p.status === "Accepted" && !p.letter && (
+                <Button size="sm" variant="outline" className="gap-1" flight={flight} onClick={() => writeLetter(p)}><FileText size={12} /> Draft the letter</Button>
+              )}
               {mayWrite && (p.status === "Draft" || p.status === "Sent") && (
-                <Button size="sm" variant="outline" className="gap-1" onClick={() => makeLink(p)}>
+                <Button size="sm" variant="outline" className="gap-1" onClick={() => { setMailTo(p.link_emailed_to ?? ""); setLinking(p); }}>
                   <Link2 size={12} /> {p.status === "Draft" ? "Make the link" : "Make a new link"}
                 </Button>
               )}
@@ -126,62 +158,20 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
           ))}
         </ul>
       )}
+      {linking && (
+        <Modal title={linking.status === "Draft" ? "Send the proposal" : "Make a new link"} onClose={() => setLinking(null)} maxWidthClass="max-w-md"
+          footer={<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setLinking(null)}>Cancel</Button>
+            <Button flight={flight} onClick={() => makeLink(linking)}>{mailTo.trim() ? "Make the link and mail it" : "Make the link"}</Button></div>}>
+          <div className="grid gap-3 text-sm text-ps-body">
+            <p>The client opens the link to read the proposal and accepts or declines it once.{linking.status === "Sent" ? " A new link stops the one sent before." : ""}</p>
+            <Field label="Mail it to (optional)" hint="Leave it empty to copy the link and send it yourself.">
+              <input type="email" value={mailTo} onChange={(e) => setMailTo(e.target.value)} maxLength={254}
+                className="w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+            </Field>
+          </div>
+        </Modal>
+      )}
       {creating && <NewProposalDialog leads={leads} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); load(); }} />}
     </section>
-  );
-}
-
-function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: string; label: string }[]; onClose: () => void; onSaved: () => void }) {
-  const [leadId, setLeadId] = useState(leads[0]?.id ?? "");
-  const [title, setTitle] = useState("");
-  const [scope, setScope] = useState("");
-  const [fee, setFee] = useState("");
-  const [days, setDays] = useState("30");
-  const [error, setError] = useState<string | null>(null);
-
-  const save = async () => {
-    setError(null);
-    if (!title.trim()) { setError("Give the proposal a title."); return; }
-    const feePaise = paiseFromRupeeInput(fee);
-    if (feePaise === null || feePaise <= 0) { setError("Type the fee as an amount in rupees."); return; }
-    try {
-      const res = await api.proposals.create({ lead_id: leadId || null, title: title.trim(), description: scope.trim() || null,
-        total_value_paise: feePaise, valid_days: Number(days) });
-      if (!res?.success) throw new Error(res?.error || "The proposal could not be saved.");
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The proposal could not be saved.");
-    }
-  };
-
-  return (
-    <Modal title="New proposal" onClose={onClose} maxWidthClass="max-w-lg"
-      footer={<div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => save()}>Save as a draft</Button></div>}>
-      <div className="grid gap-4">
-        <Field label="For which lead">
-          <select className={BOX} value={leadId} onChange={(e) => setLeadId(e.target.value)}>
-            <option value="">No lead</option>
-            {leads.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-          </select>
-        </Field>
-        <Field label="Title" required>
-          <input className={BOX} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
-        </Field>
-        <Field label="What the work covers">
-          <textarea className={BOX} rows={4} value={scope} onChange={(e) => setScope(e.target.value)} />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Fee, ₹" required>
-            <input className={BOX} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
-          </Field>
-          <Field label="Valid for">
-            <select className={BOX} value={days} onChange={(e) => setDays(e.target.value)}>
-              {["15", "30", "45", "60", "90"].map((d) => <option key={d} value={d}>{d} days</option>)}
-            </select>
-          </Field>
-        </div>
-        {error && <p role="alert" className="text-sm text-state-problem">{error}</p>}
-      </div>
-    </Modal>
   );
 }

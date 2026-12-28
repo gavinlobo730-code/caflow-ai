@@ -40,6 +40,7 @@ from core import db_provider
 from domain.engagement import expiry
 from domain.engagement import sign_token as sign_token_form
 from core.observability import capture_soft_failure
+from services import proposal_follow_on_service
 
 # ops-30: every route on this router answers a stranger holding a link, and each is a round trip to
 # Postgres. The limit is declared on the ROUTER so a route added here next year is covered by default.
@@ -272,6 +273,8 @@ def sign_letter(token: str, body: SignBody, request: Request):
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="engagement_sign.audit", firm_id=eng.get("firm_id"), engagement_id=eng.get("id"))
 
+    # A letter written from an accepted proposal starts what was agreed (POST-A-201). The practice reads what was done; the signer is told nothing of it.
+    proposal_follow_on_service.start_work(eng["firm_id"], eng)
     return api_response(True, _public_view(eng, _firm_name(db, eng.get("firm_id"))))
 
 
