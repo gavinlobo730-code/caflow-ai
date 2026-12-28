@@ -12,6 +12,10 @@ import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { api } from "@/lib/api";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { topLevelNotesFrom } from "@/lib/purchases/registerNotes";
+import { useAdvanceTax } from "@/lib/purchases/advanceTax";
+import { tdsRatePayload } from "@/lib/purchases/tdsRate";
+import { AdvanceTaxPanel } from "@/components/purchases/AdvanceTaxPanel";
+import { TdsRateFields } from "@/components/purchases/TdsRateFields";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -144,13 +148,14 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   const [payFromAccountId, setPayFromAccountId] = useState("");
   const [refNo, setRefNo] = useState("");
 
-  // Multi-Currency (Phase 3 backend, UI added here). Unlike a receipt, a
-  // foreign vendor payment MUST be linked to the bill it settles (the
-  // backend has no "foreign advance" concept for payments) — so the Against
-  // Bill field becomes required, not optional, once a foreign currency is
-  // selected.
+  // Multi-Currency (Phase 3 backend, UI added here). A foreign payment names the
+  // one bill it settles, or none: it is then an advance, and the tax on it is
+  // worked by the server and shown before the payment is saved (POST-B-136).
   const [currency, setCurrency] = useState("");
   const [exchangeRate, setExchangeRate] = useState("");
+  // The rate the TDS on an advance to a supplier outside India is worked at, and its day, as the bill editor has them.
+  const [tdsRate, setTdsRate] = useState("");
+  const [tdsRateDay, setTdsRateDay] = useState("");
   const [mcActive, setMcActive] = useState(false);
   const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
 
@@ -233,6 +238,41 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   // What the payment settles: what is paid, plus a discount received (the server's own sum; this only shows it).
   const unallocatedPaise = (amountPaiseTyped ?? 0) + (discountPaise ?? 0) - allocTotal;
 
+  /** What the save sends, and what the TDS preview asks about: one body, so the figure shown is the figure saved. */
+  function paymentBody(amtPaise: number) {
+    const allocations = isForeign ? [] : allocEntries.map((e) => ({
+      purchase_bill_id: e.bill.id, allocated_paise: e.paise as number,
+    }));
+    return {
+      client_id: clientId,
+      vendor_id: vendorId,
+      payment_date: payDate,
+      amount_paise: amtPaise,
+      payment_mode: mode,
+      reference_no: refNo || undefined,
+      bank_account_id: payFromAccountId || undefined,
+      // The two shapes are mutually exclusive and the server refuses both
+      // together: `purchase_bill_id` for the single foreign settlement,
+      // `allocations` for INR. A payment with neither is a pure advance,
+      // which §194/§195 charge at payment as the earlier event.
+      purchase_bill_id: isForeign ? (billId || undefined) : undefined,
+      allocations: allocations.length ? allocations : undefined,
+      // Sent only when there is one; the server applies the rules (POST-B-172).
+      ...(!isForeign && (discountPaise ?? 0) > 0 ? { discount_paise: discountPaise } : {}),
+      currency: isForeign ? currency : undefined,
+      exchange_rate: isForeign ? exchangeRate : undefined,
+      ...tdsRatePayload({ drawn: isForeign && !billId && asksForTheTdsRate, rate: tdsRate, day: tdsRateDay, recorded: false }),
+    };
+  }
+  // Whether the server said this supplier is outside India, kept while the next answer is on its way so the two boxes do not come and go.
+  const [asksForTheTdsRate, setAsksForTheTdsRate] = useState(false);
+  const askable = showForm && !!vendorId && !!payDate && (amountPaiseTyped ?? 0) > 0 && !allocInvalid && discountPaise !== null && unallocatedPaise >= 0
+    && (!isForeign || rateNum > 0);
+  const advanceTax = useAdvanceTax(askable ? paymentBody(amountPaiseTyped as number) : null);
+  useEffect(() => {
+    if (advanceTax.data) setAsksForTheTdsRate(advanceTax.data.asks_for_the_tds_rate);
+  }, [advanceTax.data]);
+
   /** Fill the payment down the open bills, oldest first, until it runs out. */
   function applyOldestFirst() {
     let left = amountPaiseTyped ?? 0;
@@ -301,6 +341,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     setAlloc({});
     // A discount settles the bills ticked for THIS supplier, so a new supplier starts without one (POST-B-172).
     setDiscount("");
+    // Nor with the last one's rate for the tax: whether this supplier has one is the server's to say.
+    setAsksForTheTdsRate(false); setTdsRate(""); setTdsRateDay("");
   }
 
   // Opening or closing the form starts it afresh: a refusal over the date is said in the banner at the top of the tab, and neither it nor
@@ -326,7 +368,6 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       return;
     }
     if (amtPaise <= 0) { setMsg({ type: "err", text: "Amount must be positive" }); return; }
-    if (isForeign && !billId) { setMsg({ type: "err", text: "Select the bill this foreign payment settles" }); return; }
     if (isForeign && (!exchangeRate.trim() || !(rateNum > 0))) {
       setMsg({ type: "err", text: `Enter a valid exchange rate for ${currency} → INR` });
       return;
@@ -352,35 +393,13 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                                   + `${fmt(amtPaise + discountPaise)}. Reduce an allocation, or raise the amount.` });
       return;
     }
-    const allocations = isForeign ? [] : allocEntries.map((e) => ({
-      purchase_bill_id: e.bill.id, allocated_paise: e.paise as number,
-    }));
     setSaving(true); setMsg(null);
     try {
       const token = await getAuthToken();
       const result = await apiCall(
         "/api/purchase-payments",
         "POST",
-        {
-          client_id: clientId,
-          vendor_id: vendorId,
-          payment_date: payDate,
-          amount_paise: amtPaise,
-          payment_mode: mode,
-          reference_no: refNo || undefined,
-          bank_account_id: payFromAccountId || undefined,
-          // The two shapes are mutually exclusive and the server refuses both
-          // together: `purchase_bill_id` for the single foreign settlement
-          // (which has no multi-bill path), `allocations` for INR. An INR
-          // payment with nothing ticked sends neither and is a pure advance,
-          // which §194/§195 charge at payment as the earlier event.
-          purchase_bill_id: isForeign ? (billId || undefined) : undefined,
-          allocations: allocations.length ? allocations : undefined,
-          // Sent only when there is one; the server applies the rules (POST-B-172).
-          ...(!isForeign && (discountPaise ?? 0) > 0 ? { discount_paise: discountPaise } : {}),
-          currency: isForeign ? currency : undefined,
-          exchange_rate: isForeign ? exchangeRate : undefined,
-        },
+        paymentBody(amtPaise),
         token
       , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
       if (!result.success) throw new Error(result.error ?? "Failed to record payment");
@@ -405,7 +424,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       });
       setShowForm(false);
       setVendorId(""); setBillId(""); setAlloc({}); setAmount(""); setDiscount(""); setRefNo(""); setMode("bank");
-      setCurrency(""); setExchangeRate("");
+      setCurrency(""); setExchangeRate(""); setTdsRate(""); setTdsRateDay("");
       load();
     } catch (e) {
       setMsg({ type: "err", text: e instanceof Error ? e.message : "Save failed" });
@@ -587,7 +606,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             {isForeign && (
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">
-                  Against Bill *
+                  Against Bill
                 </label>
                 <EntityLookup
                   items={visibleBills}
@@ -597,11 +616,13 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                   getLabel={(b) => b.our_reference ?? b.bill_no ?? "—"}
                   getSecondary={(b) => fmtAmt(billDisplayAmt(b))}
                   getSearchFields={(b) => [b.our_reference ?? "", b.bill_no ?? ""]}
-                  clearable={false}
-                  placeholder="— Select the bill this settles —"
+                  placeholder="— None: paid before its bill —"
                   ariaLabel="Against bill"
                 />
-                <p className="mt-1 text-3xs text-ps-hint">A foreign payment must be linked to the bill it settles — no unlinked foreign advance, and one bill per payment.</p>
+                <p className="mt-1 text-3xs text-ps-hint">
+                  {openBillsUnread ? "This supplier's open bills could not be read, so none are listed. Pick the supplier again before you record the payment."
+                    : "Pick the bill this pays, one per payment. Left blank, the payment is an advance, and the TDS on it is worked out below."}
+                </p>
               </div>
             )}
             <div>
@@ -745,6 +766,11 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
               )}
             </div>
           )}
+
+          <AdvanceTaxPanel tax={advanceTax} rateFields={isForeign && !billId && asksForTheTdsRate ? (
+            <TdsRateFields noun="payment" currency={currency} billDate={payDate} rate={tdsRate} day={tdsRateDay} locked={false}
+              onRate={setTdsRate} onDay={setTdsRateDay} onDayState={dates.watch("tdsRateDay", "Day of the rate for the TDS")} />
+          ) : null} />
 
           <div className="flex gap-3 justify-end">
             <button onClick={() => closePaymentForm()} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>

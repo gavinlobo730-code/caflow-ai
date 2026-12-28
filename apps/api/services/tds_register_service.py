@@ -220,11 +220,35 @@ def _filed_statement_gaps(db, *, firm_id: str, client_id: str, when: date, retur
 
 def value_the_tax_was_worked_on(db, bill: dict) -> int:
     """The sum the statement says was paid or credited: the bill's taxable value in rupees, at the rate its TDS was worked at where the bill records one of
-    its own (Rule 26 of the 1962 Rules, rule 207 of the 2026 Rules, POST-A-859)."""
+    its own (Rule 26 of the 1962 Rules, rule 207 of the 2026 Rules, POST-A-859), less what an earlier advance already reported (POST-B-136).
+
+    AN ADVANCE AND ITS BILL ARE TWO ROWS AND ONE SUM. The advance has its own row, for what was paid, on the day it was paid. The bill's used to say its whole
+    value, so an advance of Rs 1,00,000 and its bill of Rs 1,50,000 told the payee's Form 26AS they were paid Rs 2,50,000. A bill whose tax is more than what is
+    left of it (the year's limit was crossed on it) keeps its whole value: a row cannot say more was deducted than was paid."""
+    whole, left = _value_and_what_is_left(db, bill)
+    return whole if left < int(bill.get("tds_paise") or 0) else left
+
+
+def _value_and_what_is_left(db, bill: dict) -> tuple[int, int]:
+    """The bill's taxable value in rupees as its tax was worked, and the same less what an advance carried."""
+    whole, taken_txn = int(bill.get("taxable_amount_paise") or 0), int(bill.get("tds_advance_adjusted_txn") or 0)
     rate = bill.get("tds_exchange_rate")
-    if rate in (None, ""):
-        return int(bill.get("taxable_amount_paise") or 0)
-    return replace(document_currency_from_row(db, bill), rate=Decimal(str(rate))).to_base(int(bill.get("txn_taxable") or 0))
+    if rate in (None, "") and not taken_txn:
+        return whole, max(0, whole - int(bill.get("tds_advance_adjusted_paise") or 0))
+    dc = document_currency_from_row(db, bill)
+    at = dc if rate in (None, "") else replace(dc, rate=Decimal(str(rate)))
+    minor = int(bill.get("txn_taxable") or 0)
+    return at.to_base(minor), at.to_base(max(0, minor - taken_txn))
+
+
+def _an_advance_covered_it(db, bill: dict) -> bool:
+    """Whether nothing is left to report of this bill: what was paid in advance covered it in full, and the advance's own row says it all."""
+    return bool(int(bill.get("tds_advance_adjusted_paise") or 0)) and value_the_tax_was_worked_on(db, bill) <= 0
+
+
+def with_the_value_taxed(db, bill: dict) -> dict:
+    """The bill with `_value_taxed_paise`, for the statement builders: what `value_the_tax_was_worked_on` says, so the register and the statement say one figure."""
+    return {**bill, "_value_taxed_paise": value_the_tax_was_worked_on(db, bill)}
 
 
 def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
@@ -264,7 +288,7 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
     # used. A payment below §194C's threshold still gets no row: that is a sum
     # the section never charged, not a deduction the AO relieved.
     certified = bool(bill.get("tds_certificate_no"))
-    live = on_books and (deducted > 0 or is_195 or certified)
+    live = on_books and (deducted > 0 or ((is_195 or certified) and not _an_advance_covered_it(db, bill)))
 
     try:
         if not live:

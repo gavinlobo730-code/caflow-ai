@@ -775,6 +775,8 @@ def _compute_bill_lines_and_totals(
         rent_month_from=rent_month_from, rent_month_count=rent_month_count,
         # A bulk import's one read of the supplier records holding this PAN (POST-A-444).
         payee_cache=payee_cache,
+        # What was paid in advance to a supplier outside India is counted in the bill's own currency (POST-B-136).
+        foreign=vendor_tds.ForeignSum(minor=txn_taxable, at=tds_dc) if dc.is_foreign else None,
     ) if vendor.get("tds_applicable") else vendor_tds.Withholding(section=(vendor.get("tds_section") or "").upper().strip() or None))
     # `_w.why` is why the resident figure is what it is: not persisted, the preview shows it. None on a s.195 bill, where `_w.basis`
     # carries the reason instead.
@@ -842,7 +844,9 @@ def _compute_bill_lines_and_totals(
         # is therefore NOT charged again (§194 — credit or payment, whichever
         # is earlier). Stored because the next bill has to know the pool was
         # consumed; see services/vendor_tds.aggregate_so_far.
-        "tds_advance_adjusted_paise": _w.advance_adjusted_paise,
+        "tds_advance_adjusted_paise": (_w.advance_adjusted_paise if _w.advance_adjusted_txn is None
+                                       else min(total_taxable, dc.to_base(_w.advance_adjusted_txn))),
+        "tds_advance_adjusted_txn": _w.advance_adjusted_txn or None,
         "tds_certificate_no": _w.certificate_no,
         # Rent only (POST-A-723, migration 839): the months the rent is for as the request gave them (none: the bill's own month), and
         # the tax withheld for each, so a later bill of the same month credits what was withheld for it.
@@ -884,7 +888,7 @@ def _compute_bill_lines_and_totals(
 
 #: Header columns that are the computation's own and are stored as it gives them, on a create and on a draft's edit alike.
 _COMPUTED_COLUMNS = ("rent_month_from", "rent_month_count", "tds_by_month", "tds_exchange_rate", "tds_exchange_rate_date",
-                     "round_off_paise", "tax_as_printed")
+                     "round_off_paise", "tax_as_printed", "tds_advance_adjusted_txn")
 
 
 def _currency_for_the_tax(dc, vendor: dict, bill_date: str, rate, rate_date: Optional[str]):

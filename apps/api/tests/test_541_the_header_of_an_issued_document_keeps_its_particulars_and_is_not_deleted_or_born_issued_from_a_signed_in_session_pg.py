@@ -137,6 +137,7 @@ CLASSIFIED = {
             'round_off_paise', 'tax_as_printed',
             'source_key', 'source_bills',   # migration 946 (POST-B-175): which Tally voucher the bill came from, and the bills it names
             'opening_day_paise',   # migration 948 (POST-A-946): what was unpaid on the day the books came over
+            'tds_advance_adjusted_txn',   # migration 954 (POST-B-136): what an advance had already been taxed on, in the bill's currency
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {

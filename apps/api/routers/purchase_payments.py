@@ -286,13 +286,36 @@ def create_purchase_payment(
                                 body=data.model_dump(), make=lambda: _create_purchase_payment(data, current_user))
 
 
+@router.post("/tds-preview")
+def preview_purchase_payment_tds(
+    data: PurchasePaymentIn,
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """What this payment will withhold as an advance, and what will leave the bank, by the code that will do it. Writes nothing (POST-B-136)."""
+    assert_client_access(current_user, data.client_id)
+    body, firm_id = data.model_dump(), current_user["firm_id"]
+    if _USE_MOCK:
+        return api_response(True, None)
+    if body["amount_paise"] <= 0:
+        raise HTTPException(status_code=422, detail="The amount must be more than nil.")
+    try:
+        db = _get_db()
+        vendor = _vendor_and_account_of_the_client(db, firm_id, body["client_id"], body["vendor_id"], body.get("bank_account_id"))
+        return api_response(True, purchase_payment_service.preview_tax_on_the_advance(firm_id, body["client_id"], body, db, vendor))
+    except HTTPException:
+        raise
+    except Exception as e:
+        log_door_failure(_logger, e, "preview_purchase_payment_tds")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="preview the TDS on this payment")) from e
+
+
 def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
     """
     Record a vendor payment. Auto-creates journal entry:
       Dr Trade Payables = amount_paise
       Cr Bank Account   = amount_paise
 
-    TDS was already deducted at the purchase bill stage, so payment is net.
+    What settles a bill had its TDS deducted at the bill, so that much is net. What names no bill is an advance: the tax is deducted here.
     """
     firm_id = current_user["firm_id"]
     data = data.model_dump()
@@ -402,7 +425,9 @@ def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
         # settles every bill. It repeats the vendor lookup above and that is cheap;
         # doing it here first keeps "this vendor is not part of this client's
         # books" a single sentence whichever shape the request took.
-        if allocations:
+        # A payment in a foreign currency that names no bill is an advance, and goes the same way (POST-B-136): the tax on it is worked there.
+        is_foreign = (data.get("currency") or "INR").strip().upper() != "INR"
+        if allocations or (is_foreign and not purchase_bill_id):
             _made = purchase_payment_service.create_payment_core(
                 firm_id, data,
                 {"id": current_user.get("id"),
@@ -417,7 +442,10 @@ def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
         # ── Multi-Currency (Phase 4): a foreign payment runs a dedicated realized-FX
         # path — the bill is relieved at ITS booked rate, cash at the payment's rate,
         # and the difference posts to Realized FX Gain/Loss. INR path below unchanged.
-        if (data.get("currency") or "INR").strip().upper() != "INR":
+        if is_foreign:
+            if data.get("tds_exchange_rate") is not None or data.get("tds_exchange_rate_date"):
+                raise HTTPException(status_code=422, detail=(
+                    "This payment settles a bill, whose TDS was worked when it was booked. Leave the exchange rate for the TDS out."))
             return api_response(True, _create_foreign_payment(db, firm_id, client_id, data, current_user))
         # ONE TRANSACTION (POST-A-575, migration 784). The bill's own checks, the tax withheld on an advance, and the entry, the
         # payment and the bill's paid amount written together or not at all, are `purchase_payment_service.create_single_bill_payment`.

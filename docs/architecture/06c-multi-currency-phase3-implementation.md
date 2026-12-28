@@ -41,10 +41,10 @@ the base (INR) amounts (authoritative — GL, GST, reports, TDS read these); new
   realized FX, next phase). **Superseded by Phase 4 (`06d`)** for partial, multiple
   and over-payment and for cross-rate settlement, which now post Realized FX; an
   over-payment's unallocated excess is carried as an advance at the settlement rate.
-  **Still refused:** foreign TDS on a receipt (`create_foreign_receipt`). A foreign
-  payment that leaves an unallocated remainder to a TDS-applicable vendor carries the
-  named gap `foreign_advance_not_withheld`, because the tax is remitted in rupees
-  while the vendor is credited in the foreign currency.
+  A receipt from which the customer withheld tax is taken too (POST-B-339), and a
+  payment that leaves a sum no bill has credited bears its TDS that day, at a rate
+  of its own where the supplier is outside India (POST-B-136, `docs/design-record/tax-tds.md`).
+  **Still refused:** putting a foreign advance against a bill afterwards (POST-A-957).
 - **Statements** — customer & vendor statements now show `txn_currency`,
   `exchange_rate` and `txn_amount` beside the authoritative base amounts.
 - **Kernel** — `_currency_kwargs()` reconstructs the frozen rate from the document

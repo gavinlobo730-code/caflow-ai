@@ -67,7 +67,6 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("tds.py", "compute_24q_from_books"): "the employees are the ones on this client's own payroll rows",
     ("tds.py", "compute_26q_from_books"): "the vendors are the ones on this client's own deductions and bills",
     ("tds.py", "compute_27q_from_books"): "the vendors are the ones on this client's own deductions and bills",
-    ("post_dated_cheques.py", "convert_cheque"): "the vendor id is read from the cheque, which `_get` read by firm, client and id; the payment core then repeats the lookup",
 }
 
 

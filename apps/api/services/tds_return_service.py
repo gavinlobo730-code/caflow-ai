@@ -95,6 +95,7 @@ from core.db_provider import privileged_for
 from services import carried_over_voucher_service as old_books
 from services import control_ledger_service
 from services import tds_nothing_deducted_service as nothing_deducted
+from services import tds_register_service
 
 #: What a deduction made in the client's old books means for a statement prepared here (POST-A-945): it has no payee and no section, so it cannot be a row.
 OLD_BOOKS_NOT_HERE = ("None of it is on this statement, because an old entry does not say who the tax was deducted from or under which section. Take those deductions from the "
@@ -187,6 +188,12 @@ def _posted_vendor_tds_bills_including_nil_195(
     for r in nil_195:
         by_id.setdefault(r["id"], r)
     return list(by_id.values())
+
+
+def _bills_with_something_to_report(db, bills: list[dict]) -> list[dict]:
+    """The bills with the value their tax was worked on, less those an advance covered in full: the advance's own row reported that sum (POST-B-136)."""
+    valued = [tds_register_service.with_the_value_taxed(db, b) for b in bills]
+    return [b for b in valued if b["_value_taxed_paise"] > 0 or not int(b.get("tds_advance_adjusted_paise") or 0)]
 
 
 def _withholding_advances(db, firm_id: str, client_id: str, start: str, end: str) -> list[dict]:
@@ -460,7 +467,8 @@ def _as_deduction_event(row: dict, *, kind: str) -> dict:
             "on_date": str(row.get("bill_date") or ""),
             "doc_no": row.get("bill_no") or row["id"],
             "narration": f"Vendor payment — Bill {row.get('bill_no') or row['id']}",
-            "base_paise": int(row.get("taxable_amount_paise") or 0),
+            # Less what an earlier advance already reported, at the rate the tax was worked at (`tds_register_service.with_the_value_taxed`).
+            "base_paise": int(row["_value_taxed_paise"] if "_value_taxed_paise" in row else row.get("taxable_amount_paise") or 0),
             # The bill's total, read only to say whether a typed deduction of the same day and amount may be this bill (`_mark_mirrors`).
             "total_paise": int(row.get("total_paise") or 0),
             "tds_paise": int(row.get("tds_paise") or 0),
@@ -731,7 +739,7 @@ def tds_26q_from_books(
         typed=[r for r in typed_all if int(r.get("tds_paise") or 0) == 0 and _on_this_statement(r)])
 
     events = (
-        [_as_deduction_event(b, kind="bill")
+        [_as_deduction_event(tds_register_service.with_the_value_taxed(db, b), kind="bill")
          for b in _posted_vendor_tds_bills(db, firm_id, client_id, start, end)]
         + [_as_deduction_event(p, kind="advance")
            for p in advances
@@ -1040,7 +1048,7 @@ def tds_27q_from_books(
     typed_rows = _typed_deductions_in_quarter(db, firm_id, client_id, start, end)
     events = (
         [_as_deduction_event(b, kind="bill")
-         for b in _posted_vendor_tds_bills_including_nil_195(db, firm_id, client_id, start, end)]
+         for b in _bills_with_something_to_report(db, _posted_vendor_tds_bills_including_nil_195(db, firm_id, client_id, start, end))]
         + [_as_deduction_event(p, kind="advance")
            for p in _withholding_advances(db, firm_id, client_id, start, end)]
     )
