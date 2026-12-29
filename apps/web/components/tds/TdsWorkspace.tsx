@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { readWindow } from "@/lib/lists/readWindow";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
+import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { paiseFromRupeeInput, bpsFromPercentInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 // The year picker comes from the clock, never a literal list (CLAUDE.md).
@@ -1455,7 +1456,10 @@ export default function TDSWorkspacePage({ embedded = false }: { embedded?: bool
     // `embedded`: drawn inside Reports to be read (11-12-2026, IST), under Reports' own heading, so its title and margin go.
     <div className={embedded ? "space-y-6" : "p-4 sm:p-6 space-y-6"}>
       <div className={embedded ? "hidden" : "flex items-center justify-between"}>
-        <h2 className="text-xl font-semibold">TDS Compliance Workspace</h2>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 className="text-xl font-semibold">TDS Compliance Workspace</h2>
+          <HowThisScreenWorks />
+        </div>
         <Badge variant="outline" className="text-state-attention border-state-attention-border bg-state-attention-surface text-xs">
           CA Review Required before filing
         </Badge>

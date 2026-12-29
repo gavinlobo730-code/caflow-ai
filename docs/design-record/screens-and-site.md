@@ -341,3 +341,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **A limit not reached yet is not a difference** where both clients have the supplier set to the same section. A client that treated its own bills two ways is compared on the greater part and every part
   is shown. A supplier with a GSTIN in two States is two suppliers here.
   **Not derivable, so not there:** whether a supplier filed its return, which nothing in the product holds.
+
+- **HELP TEACHES ONLY WHAT IS ON THE SCREEN AND STATES NO LAW** (POST-A-001, 29-12-2026). There was no help anywhere in the product but "Where is…?", which says where a screen is
+  and not how it works, and the keys that copy a line or open a row were known to whoever read the small print beside them. `components/help/HelpProvider` is one panel the shell
+  holds, opened by a "?" in the bar, the "?" key, "Help and keys" in the account menu (which is where a phone has it, because its bar has no room for a fifth control) and "How this
+  screen works" beside the heading of five statutory screens: GST, TDS, Tax computation, Payroll and Year End.
+  - **Every button and tab it names is quoted, and a test finds each in the screen's own files** (`lib/help/screenHelp.ts`, `scripts/the-help-names-what-is-on-the-screen.test.ts`), so a
+    renamed button fails the build and not the reader. Every key names the file that handles it (`lib/help/shortcuts.ts`), for the same reason.
+  - **No section, rate, limit or date**: a help text is the last thing anybody re-reads when a figure changes, and the test refuses one.
+  - **What the screen does NOT do is always said**, because it is what a person most often assumes: nothing is sent to a portal and no money moves.
+  - **A screen with no help of its own says nothing about itself**: the panel then shows the keys and "Ask where it is", never something general.
+  - "?" typed into a box is a "?", and it opens nothing over a dialog that is already open.
+  - The two other parts of this item had been built before: dismissing the first-run checklist for good (POST-A-002) and the practice's own fee bill as a step (POST-A-533).

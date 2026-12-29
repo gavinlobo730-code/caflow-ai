@@ -6,7 +6,6 @@ IDs `POST-A-NNN` are stable: never renumber; add new items at the next free numb
 
 ## Demo and onboarding
 
-- **POST-A-001** · `demo-and-onboarding` · low · weeks — **Add help menu, per-screen help links and checklist 'dismiss for good'.** PARTLY DONE: the first-run checklist is derived from the firm's own rows (domain/onboarding/first_run, GET /api/onboarding/status, components/onboarding/FirstRunChecklist.tsx on the dashboard: first client, first issued invoice, first statement import, a second active person). REMAINS: there is no help menu, shortcuts overlay, contextual 'what is this' links or tour anywhere in components/shell (UtilityCluster is search, settings and sign-out only); 'dismiss for good' needs a column (users.first_run_dismissed_at, a migration); and the practice's own fee invoices are not counted as a tick. The ? menu should list the shortcuts from frontend_ux-17, and per-screen help should go on the five busiest statutory screens. — _Sources:_ frontend_ux-25 In-product help and a real first-run path — _Refs:_ rm/frontend_ux-25
 
 ## Security, access and RLS
 

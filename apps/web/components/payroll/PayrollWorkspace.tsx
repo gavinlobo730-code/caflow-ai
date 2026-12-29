@@ -12,6 +12,7 @@ import Link from "next/link";
 import { openedForHref } from "@/lib/payroll/openedFor";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { PortalInvites } from "@/components/payroll/PortalInvites";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { EMPLOYEE_IMPORT_COLUMNS } from "@/lib/imports/mappers";
@@ -659,7 +660,9 @@ export default function PayrollPage() {
           icon={<Users size={16} className="text-brand" />}
           title="Payroll"
           className="mb-3"
-        />
+        >
+          <HowThisScreenWorks />
+        </PageHeader>
         <PayrollEnablementLine clientId={clientId} />
         {/* POST-A-534. The firm's own practice is in no list of the firm's clients, so the firm-level payroll screens, whose
             pickers are those lists, could not be opened for it. Each takes `?client=` and offers the practice only when opened

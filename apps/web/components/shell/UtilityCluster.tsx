@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Search, Settings, LogOut, Receipt } from "lucide-react";
+import { Compass, HelpCircle, Search, Settings, LogOut, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMenuDismiss } from "@/lib/ui/useMenuDismiss";
+import { useHelp } from "@/components/help/HelpProvider";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasEmployeePortalAccess } from "@/lib/portal/employeeAccess";
 
@@ -52,6 +53,7 @@ export function UtilityCluster({
   onOpenGuide: () => void;
 }) {
   const { user, userRole, signOut, fullName } = useAuth();
+  const openHelp = useHelp();
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   // The account menu has no layer over the window behind it (POST-A-130): Escape closes it with focus back on the Account button, and a
   // click anywhere else closes it without being swallowed, so the thing clicked still acts.
@@ -111,6 +113,11 @@ export function UtilityCluster({
       >
         <Compass size={15} className="shrink-0" />
         {!isRail && <span className="text-xs font-medium">Where is…?</span>}
+      </button>
+
+      {/* Help (POST-A-001). A phone's bar has no room for a fifth control, so there it is in the account menu, which every width has. */}
+      <button onClick={openHelp} title="Help and keys (?)" aria-label="Help and keys" data-help-open className={cn(button, "max-sm:hidden")}>
+        <HelpCircle size={15} />
       </button>
 
       <button onClick={onOpenSearch} title="Search (⌘K)" aria-label="Search" className={button}>
@@ -186,6 +193,19 @@ export function UtilityCluster({
                   My payslips
                 </Link>
               )}
+              <button
+                onClick={() => {
+                  setAvatarMenuOpen(false);
+                  openHelp();
+                }}
+                className={cn(
+                  "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors",
+                  isDark ? "text-white/70 hover:text-white hover:bg-white/10" : "text-ps-label hover:text-ps-ink hover:bg-ps-bg"
+                )}
+              >
+                <HelpCircle size={13} />
+                Help and keys
+              </button>
               <button
                 onClick={() => {
                   setAvatarMenuOpen(false);

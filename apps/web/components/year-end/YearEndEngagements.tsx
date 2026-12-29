@@ -7,6 +7,7 @@ import { Plus, Loader2, Calendar, ChevronRight, FileCode } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { ListSkeleton } from "@/components/ui/skeleton";
+import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { useClientEntityType, offerWhenKnown } from "@/lib/clients/useClientEntityType";
 import { isCompaniesActCompany, usesScheduleIII } from "@/lib/entityObligations";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
@@ -177,7 +178,10 @@ export default function YearEndPage() {
       <GratuityNotice clientId={clientId} />
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ps-ink">Year-End Engagements</h2>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 className="text-sm font-semibold text-ps-ink">Year-End Engagements</h2>
+            <HowThisScreenWorks />
+          </div>
           {/* Year End is for every client — a proprietorship or a firm still
               closes its books and still needs a balance sheet and a P&L, for
               the ITR and for a §44AB tax audit. What is NOT universal is the

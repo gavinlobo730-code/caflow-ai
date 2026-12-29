@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, useContext } from "react";
 import { useSearchParams } from "next/navigation";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { Badge } from "@/components/ui/badge";
+import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { gstPeriodLabel } from "@/lib/gst/period";
@@ -1732,7 +1733,10 @@ export default function GSTWorkspacePage() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">GST Compliance Workspace</h2>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 className="text-xl font-semibold">GST Compliance Workspace</h2>
+          <HowThisScreenWorks />
+        </div>
         <Badge variant="outline" className="text-state-attention border-state-attention-border bg-state-attention-surface text-xs">
           CA Review Required before filing
         </Badge>
