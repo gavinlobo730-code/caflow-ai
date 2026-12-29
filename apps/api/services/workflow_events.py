@@ -15,7 +15,7 @@ from typing import Optional
 from core.ist_clock import ist_today
 from core.observability import capture_soft_failure
 from repositories.workflow_repository import workflow_repo
-from services import workflow_actions  # noqa: F401 — registers the steps and checks a run may reach
+from services import workflow_actions, workflow_ai_steps  # noqa: F401 — registers the steps and checks a run may reach
 
 #: The two bands a client's health falls to that a workflow is started by, the lower one last.
 FALLEN = ("At Risk", "Critical")

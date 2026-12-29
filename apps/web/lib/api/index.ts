@@ -9290,7 +9290,7 @@ export const api = {
       request(`/api/workflows/instances/${id}/cancel`, { method: "POST" }),
     listApprovals: (params?: Record<string, string>) =>
       request(`/api/workflows/approvals${params ? "?" + new URLSearchParams(params) : ""}`),
-    respondApproval: (id: string, body: { decision: string; response_notes?: string }) =>
+    respondApproval: (id: string, body: { decision: string; response_notes?: string; subject?: string; message?: string }) =>
       request(`/api/workflows/approvals/${id}/respond`, { method: "POST", body: JSON.stringify(body) }),
     listSchedules: (params?: Record<string, string>) =>
       request(`/api/workflows/schedules${params ? "?" + new URLSearchParams(params) : ""}`),

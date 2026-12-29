@@ -88,3 +88,5 @@ services must not import routers | services.recurring_purchase_bill_service | ro
 services must not import routers | services.stock_transfer_supply_service | routers.customers | 1
 services must not import routers | services.stock_transfer_supply_service | routers.sales_invoices | 1
 services must not import routers | services.time_billing_service | routers.sales_invoices | 1
+services must not import routers | services.workflow_ai_steps | routers.document_intelligence_v1 | 1
+services must not import routers | services.workflow_ai_steps | routers.document_intelligence_v2 | 1

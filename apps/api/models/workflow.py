@@ -197,6 +197,9 @@ class ExecutionOut(BaseModel):
 class ApprovalResponseIn(BaseModel):
     decision: Literal["approved", "rejected"]
     response_notes: Optional[str] = None
+    #: The words of an AI's message as the person approves them, where they changed them (POST-A-051).
+    subject: Optional[str] = Field(None, min_length=1, max_length=200)
+    message: Optional[str] = Field(None, min_length=1, max_length=3000)
 
 
 class ApprovalOut(BaseModel):

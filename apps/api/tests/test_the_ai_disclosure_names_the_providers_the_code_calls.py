@@ -58,7 +58,11 @@ SURFACE_MODULES = {
     "copilot": "domain/ai_copilot_service.py",
     # "Where is…?" (POST-A-538): the question and the names of the product's own screens.
     "guide": "routers/guide.py",
+    # The steps of a workflow the AI does (POST-A-051): the message and the summary are asked for here; a bill and a notice through their own readers, below.
+    "workflow": "services/workflow_ai_steps.py",
 }
+#: A surface whose module hands some of its content to another surface's reader: what it lists is what they all call.
+READS_THROUGH = {"workflow": ("routers/document_intelligence_v1.py", "routers/document_intelligence_v2.py")}
 
 #: Modules that send to a provider and are NOT a surface, each with its category and why.
 #:   figures-only: what is sent is figures the product computed itself (counts, totals,
@@ -261,7 +265,11 @@ def test_a_surface_lists_exactly_the_providers_its_backend_calls(surface, disclo
     rel = SURFACE_MODULES[surface]
     path = API / rel
     assert path.exists(), f"{rel} has moved — update SURFACE_MODULES"
-    derived = providers_called_by(path.read_text(encoding="utf-8"))
+    source = path.read_text(encoding="utf-8")
+    derived = providers_called_by(source)
+    for reader in READS_THROUGH.get(surface, ()):
+        assert f"from {reader[:-3].replace('/', '.')} import" in source, f"{rel} no longer reads through {reader}"
+        derived = derived | providers_called_by((API / reader).read_text(encoding="utf-8"))
     assert derived, f"{rel} calls no provider — is {surface} still an AI surface?"
     listed = set(disclosure["entries"][surface]["providers"])
     assert listed == derived, (

@@ -49,6 +49,9 @@ const TRIGGERS: Record<string, AiDisclosureSurface> = {
   "allow_vision": "statement_scan",
   "copilotV2.sendMessage": "copilot",
   "api.guide.where": "guide",
+  // The builder saves a step the AI does; the run that reaches it sends, with nobody looking, so the sentence stands where the
+  // step is set up (POST-A-051).
+  "isAiStep(": "workflow",
 };
 
 /** Screens that call a model route and send it no content a person typed or

@@ -84,6 +84,17 @@ def _active_contacts(firm_id: str, client_id: str) -> list[dict]:
     return out
 
 
+def who_would_be_mailed(firm_id: str, client_id: str) -> dict:
+    """The addresses a message to this client goes to now, or why nobody would be mailed: what a person reads before they approve one."""
+    contacts = _active_contacts(firm_id, client_id)
+    why = None
+    if not mail.mail_enabled():
+        why = "Email notices are switched off for this deployment, so nobody would be emailed."
+    elif not contacts:
+        why = "The client has no active portal contact, so nobody would be emailed. Invite one from the client's portal contacts."
+    return {"emails": [str(c["email"]) for c in contacts], "why_nobody": why}
+
+
 def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref | list[Ref], sender,
                      still: str = " The request is saved and visible on the client's portal.") -> dict:
     """Mail every active contact; return what happened, for the CA to be told.
