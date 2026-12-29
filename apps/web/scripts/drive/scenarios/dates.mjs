@@ -1052,12 +1052,30 @@ export async function openStatutoryValues(env) {
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write"], settings: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /api\/payroll\/statutory-values$/, reply: () => ok({
     pt_slabs: [], pt_levying_states: { GJ: "Gujarat", KL: "Kerala" }, pt_modelled_states: [], pt_recorded_states: [], pt_conflicts: [] }) });
+  stub.route({ method: "GET", re: /labour-welfare-fund\/amounts$/, reply: () => ok(LWF_FIRM_ANSWER) });
+  stub.route({ method: "PUT", re: /labour-welfare-fund\/amounts$/, reply: () => ok(LWF_FIRM_ANSWER) });
   stub.route({ method: "PUT", re: /api\/payroll\/statutory-values\/pt$/, reply: (_req, raw) => { const b = JSON.parse(raw); return ok({ state: b.state, effective_from: b.effective_from, bands: b.bands.length }); } });
   await page.goto(`${env.base}/settings/statutory-values/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Record a notification" }).click();
   await page.getByLabel("State code", { exact: true }).fill("GJ");
   await page.getByLabel("Notification reference", { exact: true }).fill("PFT/2026/12");
   await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("200");
+}
+
+/** A State's Labour Welfare Fund on the same screen (POST-B-159), with everything but its two dates filled. */
+const LWF_FIRM_ANSWER = { recorded: [], may_be_recorded: { GA: "Goa" }, held_here: ["Maharashtra", "Karnataka"], leaves_out: [{ value: "apprentice", label: "an apprentice" }] };
+async function openLabourWelfareFund(env) {
+  await openStatutoryValues(env);
+  const { page } = env;
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Record a State" }).click();
+  await page.getByLabel("Labour Welfare Fund State").selectOption("GA");
+  await page.getByLabel("From each employee (₹)").fill("60");
+  await page.getByLabel("From the employer for each (₹)").fill("180");
+  await page.getByRole("button", { name: "Jun", exact: true }).click();
+  await page.getByLabel("Last day it can be paid on").fill("14");
+  await page.getByLabel("Who the Act reaches, in its own words").fill("a factory");
+  await page.getByLabel("Notification or section you read").fill("section 14");
 }
 
 /** The "New Engagement Letter" dialog (the page's column chooser also has a "Title" box, so every locator is scoped to the dialog). */
@@ -3004,6 +3022,15 @@ const EDITORS = [
       { box: (p) => p.locator("#sv-notified-on"), label: "Notification date", key: "notification_date", full: "10/03/2026", iso: "2026-03-10" },
     ],
     save: (p) => p.getByRole("button", { name: "Record", exact: true }), write: /api\/payroll\/statutory-values\/pt$/,
+  },
+  {
+    id: "labour-welfare-fund-amounts", title: "Settings > Statutory values > Record a State's Labour Welfare Fund: when its amounts began and when they were notified",
+    open: openLabourWelfareFund, saveInView: true, eachField: true,
+    fields: [
+      { box: (p) => p.locator("#lwf-from"), label: "These amounts began on", key: "effective_from", full: "01/02/2026", iso: "2026-02-01" },
+      { box: (p) => p.locator("#lwf-notified"), label: "Its date", key: "notification_date", full: "10/01/2026", iso: "2026-01-10" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Record these amounts", exact: true }), write: /labour-welfare-fund\/amounts$/,
   },
   {
     id: "new-engagement-letter-dates", title: "Engagements > New Engagement: when a letter starts and when it lapses", open: openNewEngagementLetter, eachField: true,

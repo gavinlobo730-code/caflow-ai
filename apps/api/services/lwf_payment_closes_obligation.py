@@ -18,21 +18,23 @@ from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
 from domain.payroll import lwf
 from services import esi_deposit_closes_obligation as esi
+from services import lwf_service
 
 SCHEME = "lwf"
 
 
-def _count_day_of(remittance: dict) -> Optional[tuple[str, date]]:
-    """(the State, the count day of the entry's month), or None when the entry is not one this module answers for."""
+def _count_day_of(db: Any, firm_id: str, remittance: dict) -> Optional[tuple[lwf.Act, date]]:
+    """(the State's Act as this firm holds it, the count day of the entry's month), or None when the entry is not one this module answers for."""
     state, month = str(remittance.get("state") or "").strip().upper(), str(remittance.get("wage_month") or "")[:7]
-    if remittance.get("scheme") != SCHEME or state not in lwf.MODELLED_STATES or len(month) != 7:
+    if remittance.get("scheme") != SCHEME or len(month) != 7:
         return None
-    on = lwf.count_day(state, int(month[:4]), int(month[5:7]))
-    return (state, on) if on else None
+    held = lwf_service.acts(db, firm_id)
+    on = lwf.count_day(state, int(month[:4]), int(month[5:7]), held)
+    return (held[state], on) if on else None
 
 
-def _what(state: str, on: date) -> str:
-    return f"{lwf.ACTS[state].name} Labour Welfare Fund obligation for {lwf.period_words(state, on)}"
+def _what(act: lwf.Act, on: date) -> str:
+    return f"{act.name} Labour Welfare Fund obligation for {lwf.period_words(act, on)}"
 
 
 def lwf_owed(db: Any, firm_id: str, client_id: str, wage_month: str, state: str) -> Optional[tuple[int, int]]:
@@ -54,32 +56,32 @@ def lwf_owed(db: Any, firm_id: str, client_id: str, wage_month: str, state: str)
 def close_for_recorded_remittance(*, db: Any, firm_id: str, client_id: str, remittance: dict, actor: Optional[dict], may_write_compliance: bool,
                                   may_read_payroll: bool = True) -> list[dict[str, Any]]:
     """What became of the State's period when this payment was recorded, in the shape `esi.close_for_recorded_remittance` answers in."""
-    found = _count_day_of(remittance)
-    if found is None or remittance.get("status") != "paid":
+    found = _count_day_of(db, firm_id, remittance) if remittance.get("status") == "paid" else None
+    if found is None:
         return []
-    state, on = found
-    what, wage_month, starts = _what(state, on), on.isoformat()[:7], lwf.period_start(state, on)
+    act, on = found
+    what, wage_month, starts = _what(act, on), on.isoformat()[:7], lwf.period_start(act, on)
 
     def rule() -> esi.Decision:
-        owed = lwf_owed(db, firm_id, client_id, wage_month, state)
+        owed = lwf_owed(db, firm_id, client_id, wage_month, act.state)
         employees, employer = owed or (0, 0)
         return esi.decide(
-            today=ist_today(), due=dates_in_force.lwf_deposit(state, starts, on), month_start=on.replace(day=1), what=what,
+            today=ist_today(), due=dates_in_force.lwf_deposit(act.state, starts, act.paid_by(on)), month_start=on.replace(day=1), what=what,
             owed_paise=None if owed is None else employees + employer, employee_paise=employees, employer_paise=employer,
             paid_paise=int(remittance.get("amount_paise") or 0), paid_on=esi._as_date(remittance.get("paid_on")),
             challan_number=remittance.get("challan_number"), levy="Labour Welfare Fund")
     return esi.close_the_month(
-        what=what, obligation_type=ce.LWF_OBLIGATION_TYPES[state], month_start=starts, wage_month=wage_month, judge=rule,
+        what=what, obligation_type=ce.LWF_OBLIGATION_TYPES[act.state], month_start=starts, wage_month=wage_month, judge=rule,
         operation="lwf_payment_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id, actor=actor,
         may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
 
 
 def note_after_retraction(*, db: Any, firm_id: str, client_id: str, remittance: dict) -> Optional[str]:
     """A period this closed stays closed, and the person retracting the entry is told."""
-    found = _count_day_of(remittance)
+    found = _count_day_of(db, firm_id, remittance)
     if found is None:
         return None
-    state, on = found
+    act, on = found
     return esi.note_that_the_month_stays_closed(
-        firm_id=firm_id, client_id=client_id, remittance={**remittance, "wage_month": lwf.period_start(state, on).isoformat()[:7]},
-        obligation_type=ce.LWF_OBLIGATION_TYPES[state], what=lambda _month: _what(state, on))
+        firm_id=firm_id, client_id=client_id, remittance={**remittance, "wage_month": lwf.period_start(act, on).isoformat()[:7]},
+        obligation_type=ce.LWF_OBLIGATION_TYPES[act.state], what=lambda _month: _what(act, on))

@@ -24,6 +24,7 @@ from datetime import date
 from typing import Optional
 
 from core import db_provider
+from domain import compliance_engine as ce
 from domain.gst.gstin import VALID_STATE_CODES
 
 log = logging.getLogger("caflow.due_date_extensions")
@@ -37,7 +38,7 @@ EXTENDABLE_OBLIGATION_TYPES: frozenset[str] = frozenset({
     "ITR", "TAX_AUDIT", "ADVANCE_TAX",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7", "LLP_FORM_8", "LLP_FORM_11",
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
-    "LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT",
+    *ce.LWF_OBLIGATION_TYPES.values(),
 })
 
 class ExtensionRefused(ValueError):

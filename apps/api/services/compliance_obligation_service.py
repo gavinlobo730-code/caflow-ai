@@ -760,15 +760,15 @@ def _lwf_obligations(financial_year: str, found: Optional[tuple[dict[str, Any], 
     if found is None:
         return [], [LWF_NOT_READ]
     recorded, staffed = found
-    specs, gaps = [], []
-    for state in sorted(lwf.MODELLED_STATES & (set(recorded) | staffed)):
-        rows = lwf.deposits_of_the_year(state, fy_end_year(financial_year))
+    specs, gaps, acts = [], [], lwf.acts_for(recorded)
+    for state in sorted(set(acts) & (set(recorded) | staffed)):
+        rows = lwf.deposits_of_the_year(state, fy_end_year(financial_year), acts)
         if state not in recorded:
             if rows:
-                gaps.append(f"No date for {lwf.ACTS[state].name}'s Labour Welfare Fund was added: say under Payroll, Setup, whether this client is an "
+                gaps.append(f"No date for {acts[state].name}'s Labour Welfare Fund was added: say under Payroll, Setup, whether this client is an "
                             "establishment the Act reaches.")
             continue
-        specs += [_spec(ce.LWF_OBLIGATION_TYPES[state], "Payroll", f"Labour Welfare Fund {lwf.ACTS[state].name}, {d['label']}", d["period_start"], d["period_end"],
+        specs += [_spec(ce.LWF_OBLIGATION_TYPES[state], "Payroll", f"Labour Welfare Fund {acts[state].name}, {d['label']}", d["period_start"], d["period_end"],
                         d["due_date"]) for d in rows if recorded[state].reaches(d["period_end"])]
     return specs, gaps
 

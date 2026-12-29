@@ -182,10 +182,13 @@ def _labour_return_types() -> set:
 
 
 def _welfare_fund_types() -> set:
-    """What the generator emits for a client both States' Labour Welfare Fund Acts reach (POST-A-934)."""
-    from domain.payroll import lwf
-    from domain.payroll.lwf import Registration
-    return {s["obligation_type"] for s in obligations._lwf_obligations("2026-27", ({st: Registration(True) for st in lwf.MODELLED_STATES}, set()))[0]}
+    """What the generator emits for a client within the fund of both States held here (POST-A-934) and of every other the firm recorded (POST-B-159)."""
+    from domain.payroll import lwf_recorded
+    from domain.payroll.lwf import Recorded, Registration
+    row = {"effective_from": "2020-01-01", "employee_paise": 1000, "employer_paise": 2000, "count_months": [12], "pay_by_months": 1, "pay_by_day": 15,
+           "establishment": "a factory", "from_people": 1, "leaves_out": [], "notification_reference": "x"}
+    acts = lwf_recorded.acts_of({**row, "state": code} for code in lwf_recorded.may_be_recorded())
+    return {s["obligation_type"] for s in obligations._lwf_obligations("2026-27", (Recorded({st: Registration(True) for st in acts}, acts), set()))[0]}
 
 
 def _gst_takes_two() -> bool:

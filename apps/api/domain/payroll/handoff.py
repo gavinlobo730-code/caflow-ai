@@ -51,7 +51,7 @@ from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 from domain.compliance_engine import (
     ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
@@ -734,23 +734,23 @@ def professional_tax_obligations(
 
 
 def labour_welfare_fund_obligations(*, wage_month: str, shares: dict[str, tuple[int, int, int]], numbers: dict[str, str],
-                                    recorded_by_state: dict[str, dict]) -> list[Obligation]:
+                                    recorded_by_state: dict[str, dict], acts: Mapping[str, lwf.Act] = lwf.ACTS) -> list[Obligation]:
     """One panel a State whose Labour Welfare Fund this month's payslips carry: `shares` is (people, the employees' paise, the employer's paise). The two
     shares go to the State's Labour Welfare Board together, once in Karnataka's year and twice in Maharashtra's (POST-A-934)."""
     year, month = int(wage_month[:4]), int(wage_month[5:7])
     out = []
-    for state in sorted(set(shares) & lwf.MODELLED_STATES):
-        act, on, number = lwf.ACTS[state], lwf.count_day(state, year, month), (numbers.get(state) or "").strip() or None
+    for state in sorted(set(shares) & set(acts)):
+        act, on, number = acts[state], lwf.count_day(state, year, month, acts), (numbers.get(state) or "").strip() or None
         if on is None:
             continue
         people, employees, employer = shares[state]
         out.append(Obligation(
             scheme=LABOUR_WELFARE_FUND, key=f"{LABOUR_WELFARE_FUND}:{state}", title=f"Labour Welfare Fund — {act.name}", authority=f"{act.name} Labour Welfare Board",
-            portal="the Board, as its own notice says", portal_host="", wage_month=wage_month, period_label=lwf.period_words(state, on), state=state,
-            due_date=dates_in_force.lwf_deposit(state, lwf.period_start(state, on), on).isoformat(),
-            due_note=f"{act.section}(3) has both shares paid {act.paid_by_words}." + (
+            portal="the Board, as its own notice says", portal_host="", wage_month=wage_month, period_label=lwf.period_words(act, on), state=state,
+            due_date=dates_in_force.lwf_deposit(state, lwf.period_start(act, on), act.paid_by(on)).isoformat(),
+            due_note=f"Both shares are paid {act.paid_by_words}, as recorded from {act.read_in}." if act.read_in else f"{act.section}(3) has both shares paid {act.paid_by_words}." + (
                 " From 7 January 2026 it takes the money by net banking, NEFT, RTGS, UPI or demand draft only." if state == "KA" else ""),
-            statute=f"{act.act}, {act.section}",
+            statute=act.read_in or f"{act.act}, {act.section}",
             identity=[IdentityField("Number with the Board", number, "the number the Board gave this establishment."
                                     + ("" if number else " Nothing is recorded: enter it under Payroll → Setup if it has one."))],
             confirm=[Figure("Employees", count=people), Figure("Employees' contribution", amount_paise=employees),

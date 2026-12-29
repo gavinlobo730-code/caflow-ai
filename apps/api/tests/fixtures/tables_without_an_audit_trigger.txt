@@ -89,6 +89,7 @@ firm_branding
 firm_hsn_library
 firm_hsn_rate_history
 firm_lock_pins
+firm_lwf_amounts
 firm_profiles
 firm_pt_slabs
 fixed_asset_movements

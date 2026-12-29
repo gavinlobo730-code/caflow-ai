@@ -8301,6 +8301,12 @@ export const api = {
     labourWelfareFund: (clientId: string) => request<ApiResp<LwfAnswer>>(`/api/payroll/labour-welfare-fund?client_id=${encodeURIComponent(clientId)}`),
     saveLabourWelfareFund: (body: { client_id: string; state: string; reached: boolean; since: string | null; number: string | null }) =>
       request<ApiResp<LwfAnswer>>("/api/payroll/labour-welfare-fund", { method: "PUT", body: JSON.stringify(body) }),
+    /** The amounts a firm recorded for a State whose Act is not held here (POST-B-159). */
+    labourWelfareFundAmounts: () => request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts"),
+    saveLabourWelfareFundAmounts: (body: LwfAmountsBody) =>
+      request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts", { method: "PUT", body: JSON.stringify(body) }),
+    removeLabourWelfareFundAmounts: (state: string, effectiveFrom: string) =>
+      request<ApiResp<LwfFirmAnswer>>(`/api/payroll/labour-welfare-fund/amounts?state=${encodeURIComponent(state)}&effective_from=${encodeURIComponent(effectiveFrom)}`, { method: "DELETE" }),
     updateRunStatus: (runId: string, status: string) =>
       request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
     finalizeRun: (runId: string) =>
@@ -12127,6 +12133,16 @@ export type LwfState = {
   recorded: { reached: boolean; since: string | null; number: string } | null;
 };
 export type LwfAnswer = { states: LwfState[] };
+
+/** GET /api/payroll/labour-welfare-fund/amounts: what the firm recorded of other States, and which it may record. */
+export type LwfAmountsBody = {
+  state: string; effective_from: string; employee_paise: number; employer_paise: number; count_months: number[]; pay_by_months: number; pay_by_day: number;
+  establishment: string; from_people: number; leaves_out: string[]; notification_reference: string; notification_date: string; note: string | null;
+};
+export type LwfAmounts = LwfAmountsBody & { name: string; paid: string };
+export type LwfFirmAnswer = {
+  recorded: LwfAmounts[]; may_be_recorded: Record<string, string>; held_here: string[]; leaves_out: { value: string; label: string }[];
+};
 
 /** Which of the employers left at 10% a client was recorded as, if any. The list and every sentence are the server's. */
 export interface PfRate {

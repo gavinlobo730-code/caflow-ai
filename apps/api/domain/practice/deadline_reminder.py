@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Iterable, Optional, Sequence
 
+from domain import compliance_engine as ce
 from domain.compliance_names import OBLIGATION_NAMES
 
 DEFAULT_DAYS_BEFORE = (7, 1)
@@ -32,7 +33,9 @@ KIND_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
                  "PT_TN_CHENNAI_DEPOSIT", "LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT", "LABOUR_ANNUAL_RETURN")),
     ("Company and LLP", ("MCA_ADT1", "MCA_AOC4", "MCA_MGT7", "LLP_FORM_11", "LLP_FORM_8")),
 )
-NOT_OFFERED = {"TDS": "the calendar's old general row, which names no one deadline"}
+NOT_OFFERED = {"TDS": "the calendar's old general row, which names no one deadline",
+               **dict.fromkeys((t for t in ce.LWF_OBLIGATION_TYPES.values() if t not in ("LWF_MH_DEPOSIT", "LWF_KA_DEPOSIT")),
+                               "a State's Labour Welfare Fund the firm recorded itself: on the calendar, and one line a State would bury the list")}
 KINDS = frozenset(k for _, group in KIND_GROUPS for k in group)
 
 

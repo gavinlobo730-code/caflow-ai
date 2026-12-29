@@ -16,7 +16,7 @@ SENSITIVE_PREFIXES = ("payroll_", "bank_")
 PAYROLL_TABLES = frozenset({
     "leave_balances", "attendance", "salary_structures", "salary_slips",
     "bonus_declarations", "bonus_disqualifications", "client_payroll_settings", "client_pt_registrations", "epfo_ecr_filings",
-    "firm_pt_slabs", "statutory_remittances",
+    "firm_pt_slabs", "firm_lwf_amounts", "statutory_remittances",
 })
 
 #: The document tables. (`documents`, `document_extractions` and `document_risks`, the retired second store, went with migration 879.)

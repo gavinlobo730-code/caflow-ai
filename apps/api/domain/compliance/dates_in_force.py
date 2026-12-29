@@ -193,9 +193,9 @@ def greater_chennai_deposit(half_year_start: date, *, clock: str = CLOCK_DEADLIN
     return in_force(ce.GREATER_CHENNAI_PT_TYPE, half_year_start, ce.greater_chennai_pt_due_date(half_year_start), clock=clock)
 
 
-def lwf_deposit(state: str, period_start: date, counted_on: date, *, clock: str = CLOCK_DEADLINE) -> date:
-    """The day a State's Labour Welfare Fund for the period ending on its count day is paid by (`ce.lwf_due_date`)."""
-    return in_force(ce.LWF_OBLIGATION_TYPES[state], period_start, ce.lwf_due_date(state, counted_on), clock=clock)
+def lwf_deposit(state: str, period_start: date, paid_by: date, *, clock: str = CLOCK_DEADLINE) -> date:
+    """The day a State's Labour Welfare Fund for one period is paid by: `paid_by` is its Act's own day (`lwf.Act.paid_by`)."""
+    return in_force(ce.LWF_OBLIGATION_TYPES[state], period_start, paid_by, clock=clock)
 
 
 def advance_tax_due_dates(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> list[dict]:

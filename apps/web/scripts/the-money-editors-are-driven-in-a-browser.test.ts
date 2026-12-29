@@ -288,6 +288,7 @@ function dateInputsOf(rel: string): string[] {
 
 /** What the date scenarios drive, per editor file: the fields by id or aria-label. */
 const DRIVEN: Record<string, string[]> = {
+  "components/settings/LabourWelfareFundAmounts.tsx": ["#lwf-from", "#lwf-notified"],
   "components/settings/RecordedRates.tsx": ["#recorded-rate-from", "#recorded-rate-until"],
   "components/payroll/LabourWelfareFundCard.tsx": ["[Since (blank if from the start), ${state.name}]"],
   "components/journal/JournalEditor.tsx": ["#je-date"],

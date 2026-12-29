@@ -65,6 +65,9 @@ NOT_FOR_THE_API = {
     # Migration 958 (POST-A-008): tables no route reads with a member's own sign-in and no screen reads at all, so the read was taken from every signed-in role. Five
     # have no reader in the product; `customer_payment_events` is the payment gateway's own notices, read and written by the webhook on the service-role client.
     "client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices",
+    # Migration 963 (POST-B-159): a State's Labour Welfare Fund as the firm read it. `services/lwf_service` is its one reader and writer, on the service-role client;
+    # the Settings page asks the API.
+    "firm_lwf_amounts",
     # Migration 951 (POST-A-201): how an accepted proposal is billed, said by a Partner. Read and written by `services/proposal_follow_on_service`
     # with the service-role client only, because a proposal itself may be written by anybody who may write a client.
     "proposal_billing_terms",
