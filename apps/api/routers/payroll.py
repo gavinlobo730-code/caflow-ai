@@ -42,7 +42,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
+from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, pf_terms_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 from domain.payroll import employer_nps, pay_heads
 from domain.payroll import voluntary_pf as voluntary_pf_domain
@@ -134,6 +134,7 @@ from domain.payroll import one_time_earnings as one_time_domain
 from domain.payroll import overtime
 from domain.payroll import perquisites as perq_domain
 from domain.payroll import pf_wage_election as pf_election
+from domain.payroll import pf_terms
 from dataclasses import replace as _replace
 from core import db_provider
 
@@ -671,7 +672,9 @@ def _pay_in_force(emp: dict, revisions: dict) -> dict:
 
 
 def _with_the_months_own_items(db, firm_id: str, client_id: str, month: str, emps: list[dict]) -> list[dict]:
-    """Each employee's row with what this client records about their pay for this month beside it: its own pay heads, and the employer's NPS contribution."""
+    """Each employee's row with what this client records about their pay for this month beside it: its own pay heads, the employer's NPS contribution, and the terms of a joint option
+    for provident fund (POST-B-161)."""
+    emps = pf_terms_service.put_pf_terms_on_all(db, firm_id, client_id, emps)
     return employer_nps_service.put_nps_on_all(db, firm_id, client_id, month, pay_head_service.put_on_all(db, firm_id, client_id, month, emps))
 
 
@@ -1451,7 +1454,8 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
                 eps_eligible: bool = True,
                 on_actual_wages: bool = False,
                 month: Optional[int] = None,
-                reduced: Optional[Reduced] = None) -> dict:
+                reduced: Optional[Reduced] = None,
+                higher_pension: bool = False) -> dict:
     """
     PF per the Employees' Provident Funds Scheme, 2026 para 18 (G.S.R. 525(E), in force from 29-06-2026, replacing §6 of the 1952 Act and
     the 1952 Scheme), SPLIT as the Employees' Pension Scheme, 2026 requires.
@@ -1501,6 +1505,9 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
 
     `reduced` (POST-A-933) is the client's recorded place among the employers S.O. 3582(E) leaves at ten per cent.: both contributions are
     then ten and not twelve, and the pension share still comes out of the employer's (`domain/payroll/contribution_rate`).
+
+    `higher_pension` (POST-B-161) is EPFO's recorded acceptance of the member's joint option for pension on higher wages: the pension share is then worked on the wage
+    contributed on and not on the ceiling, at the two rates of `domain/payroll/pf_terms`. EDLI stays at the ceiling.
     """
     # The ceilings for the WAGE MONTH, not the year: the wage ceiling moves by notification (Rs 25,000 from 17-09-2026) and all three
     # 2026 schemes follow it, so EPF wages, the employer's EPS wages and EDLI wages are capped at one figure that changes inside a
@@ -1519,7 +1526,7 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
     # Employer's share splits. EPS is computed on the ceiling whatever the election,
     # which is why it is not simply 8.33% of `capped`.
     employer_total = _to_nearest_rupee(capped * r.employer_rate_bps // 10000)
-    employer_eps = _to_nearest_rupee(at_ceiling * r.eps_rate_bps // 10000)
+    employer_eps = _to_nearest_rupee(pf_terms.higher_pension_share(capped, eps_rate_bps=r.eps_rate_bps) if higher_pension else at_ceiling * r.eps_rate_bps // 10000)
     # Never let the pension half exceed the employer's total: if a future
     # notification moved the ceilings apart, the subtraction below must not go
     # negative and quietly credit EPF with a negative contribution.
@@ -1570,7 +1577,8 @@ def _pf_for_slip(emp: dict, pf_wages_paise: int, fy: Optional[str],
     elected = pf_election.applies(emp, fy_label=fy, month=month)
     return _compute_pf(pf_wages_paise, fy,
                        eps_eligible=emp.get("eps_eligible", True) and _pension_share_due(emp, fy, month),
-                       on_actual_wages=elected, month=month, reduced=reduced), elected
+                       on_actual_wages=elected, month=month, reduced=reduced,
+                       higher_pension=pf_terms.pension_on_higher_wages(pf_terms.held_by(emp), _month_label(fy, month), elected=elected)), elected
 
 
 def _pension_share_due(emp: dict, fy: Optional[str], month: Optional[int]) -> bool:
@@ -1926,6 +1934,18 @@ class _PfWage(NamedTuple):
     other_wages_paise: Optional[int]
 
 
+def _held_to_the_agreed_wage(emp: dict, base: Any, one_time_paise: int, fy: Optional[str], month: Optional[int], reduced: Optional[Reduced]) -> Any:
+    """The month's PF wage no higher than the wage the joint option states, where it states one (POST-B-161). The slip keeps what was contributed on, so the return, the charges and
+    the arrears all read the one figure; a payment made once in the month comes inside the same limit."""
+    terms = pf_terms.held_by(emp)
+    if terms.agreed_wage_paise is None:
+        return base
+    whole = base.wages_paise + one_time_paise
+    agreed = pf_terms.wage_contributed(terms, whole, ceiling_paise=contribution_rate.rates(fy, month, reduced).ceiling_for(whole),
+                                       elected=pf_election.applies(emp, fy_label=fy, month=month))
+    return base if agreed == whole else _replace(base, wages_paise=max(0, agreed - one_time_paise))
+
+
 def _pf_wage(emp: dict, components: dict, *, client_pf: ClientPf, one_time_excluded_paise: int = 0,
              one_time_pf_wages_paise: int = 0) -> _PfWage:
     """The PF wage on the reading the employer follows, for the run and for the Statutory Deductions projection alike.
@@ -1934,10 +1954,11 @@ def _pf_wage(emp: dict, components: dict, *, client_pf: ClientPf, one_time_exclu
     fy, month = components["fy"], components["month"]
     # Clause (c) leaves out "any contribution paid by the employer to any pension or provident fund": the NPS one is counted, or not, with the PF one.
     nps = employer_nps.of_the_month(emp, int(components["basic_paise"] or 0) + int(components["da_paise"] or 0))
-    left_out = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise)
+    left_out = _held_to_the_agreed_wage(emp, _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise), one_time_pf_wages_paise, fy, month, client_pf.reduced)
     pf, elected = _pf_for_slip(emp, left_out.wages_paise + one_time_pf_wages_paise, fy, month, client_pf.reduced)
     share = int(pf["employer"] or 0)
-    counted = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share + nps)
+    counted = _held_to_the_agreed_wage(emp, _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share + nps), one_time_pf_wages_paise,
+                                       fy, month, client_pf.reduced)
     if counted.wages_paise == left_out.wages_paise:
         return _PfWage(left_out, pf, elected, 0, None)
     if not client_pf.employer_pf_counted:
@@ -7449,7 +7470,7 @@ def _build_run_ecr(db, current_user: dict, run_id: str, inputs=None):
     return run, month, build_ecr(slips=slips, employees_by_id=by_id,
                                  days_in_month=days_in_month,
                                  wage_ceiling_for=pf_rates.ceiling_for,
-                                 employee_rate_bps=pf_rates.employee_rate_bps)
+                                 employee_rate_bps=pf_rates.employee_rate_bps, eps_rate_bps=pf_rates.eps_rate_bps)
 
 
 def _build_run_esic(db, current_user: dict, run_id: str, inputs=None):

@@ -662,6 +662,8 @@ PAYROLL: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("payroll_opening_positions").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="payroll"),
     Section("payroll_other_employer_salary.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("payroll_other_employer_salary").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="payroll"),
+    Section("payroll_pf_terms.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("payroll_pf_terms").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="payroll"),
     Section("payroll_employer_nps.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("payroll_employer_nps").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="payroll"),
     Section("payroll_voluntary_pf.csv", (

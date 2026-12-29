@@ -108,8 +108,11 @@ PF ON ACTUAL WAGES (payroll-22, migration 477)
 A member whose payslip RECORDS that PF was contributed on actual wages above the
 ceiling — the employer's election, domain/payroll/pf_wage_election.py, paragraph
 9(4) of the Employees' Provident Funds Scheme, 2026 — is declared with the EPF WAGE
-column uncapped. EPS wages and EDLI wages stay at the ceiling for every member:
-the pension and EDLI schemes keep their own. The flag is read off the SLIP, not
+column uncapped. EPS wages and EDLI wages stay at the ceiling: the pension and EDLI
+schemes keep their own. THE ONE MEMBER WHOSE EPS WAGE DOES NOT is one EPFO accepted for
+pension on higher wages (POST-B-161, domain/payroll/pf_terms.py): the slip's own pension
+share is then more than the ceiling can give, and the EPS wage declared is the EPF wage.
+The flag is read off the SLIP, not
 the employee row, which can change after a month is finalised; a member with no
 election produces exactly the line this module produced before.
 
@@ -121,6 +124,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from domain.payroll import pf_terms
 from domain.payroll import pf_wage_election as pf_election
 
 DELIMITER = "#~#"
@@ -331,6 +335,7 @@ def build_ecr(
     days_in_month: int,
     wage_ceiling_for: Callable[[int], int],
     employee_rate_bps: Optional[int] = None,
+    eps_rate_bps: Optional[int] = None,
 ) -> ECRFile:
     """Assemble the return from finalised payslips.
 
@@ -433,6 +438,7 @@ def build_ecr(
         # those two parts goes to the nearest one.
         ceiling_rupees = _rupees(wage_ceiling_for(pf_wages) + 50)
         at_ceiling = min(wage_rupees, ceiling_rupees)
+        higher_pension = on_actual_wages and eps_rate_bps is not None and pf_terms.is_on_higher_wages(_rupees(eps), at_ceiling, eps_rate_bps=eps_rate_bps)
 
         member = ECRMember(
             uan=uan,
@@ -442,7 +448,7 @@ def build_ecr(
             # EPS wages are nil for a member excluded from the pension scheme —
             # otherwise the file claims pension wages against a zero pension
             # contribution and the portal rejects the line.
-            eps_wages=at_ceiling if eps > 0 else 0,
+            eps_wages=(wage_rupees if higher_pension else at_ceiling) if eps > 0 else 0,
             edli_wages=at_ceiling,
             # Column 7 is the EMPLOYEE's contribution alone, as EPFO's own sample has it (1,800 for a Rs 15,000 member), and
             # column 9 is that less column 8 (POST-A-517). Until 19-11-2026 this added the employer's EPF half here, which put
@@ -474,7 +480,7 @@ def build_ecr(
                 f"differ; recompute the month.")
             continue
 
-        if member.eps_wages > ceiling_rupees:
+        if member.eps_wages > ceiling_rupees and not higher_pension:
             out.problems.append(f"{label}: EPS wages exceed the ceiling.")
             continue
         if member.edli_wages > ceiling_rupees:

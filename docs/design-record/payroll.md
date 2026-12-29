@@ -345,3 +345,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **A FLEXIBLE BENEFIT** is a yearly sum a person divides among the flexible kinds, in the portal until a day the practice sets, and claims against bills. What is not claimed is paid in a month the CA names, as wages and taxed: it was promised as remuneration and no bill shows it was spent. While that month is set nothing more is claimed from it, and a claim counted in it is not cancelled.
 
   **NOT DONE, AND SAID WHERE IT MATTERS:** a flexible benefit is not spread over the monthly pay and taxed back; nobody is emailed about a claim; the rule's own limits on conveyance and tour are "to the extent actually incurred", so the product has the bill and the approval and no figure of its own.
+
+**A JOINT OPTION FOR PROVIDENT FUND MAY STATE A WAGE, AND PENSION ON HIGHER WAGES HAS ITS OWN SHARE** (POST-B-161, migration 993, 29-12-2026; the owner's rule of 30-11-2026). The
+election to contribute above the wage ceiling (`pf_wage_election`, paragraph 9(4) of the Employees' Provident Funds Scheme, 2026) was the whole wage or nothing. `domain/payroll/pf_terms`
+holds what else an option may say, one row an employee in `payroll_pf_terms`, and neither term does anything without the election. **An agreed wage**: provident fund is on the figure the
+option states where that is less than the month's wage, and never under the ceiling. The paragraph does not say an option may stop short of the whole wage, so its words are shown beside
+the box and a blank means the whole wage. The slip keeps the wage that was contributed on, so the return, the administrative charge and the arrears read the one figure. **Pension on
+higher wages**: for a member EPFO has accepted, the employer's pension share is 8.33 per cent. of the first Rs 15,000 and 9.49 per cent. of the wages above it (second proviso to
+paragraph 4(2) of the Employees' Pension Scheme, 2026), out of the employer's own contribution; Rs 15,000 is the proviso's figure and does not follow the ceiling. The month it begins and
+EPFO's reference are recorded, never inferred, and the earlier years are settled with EPFO. EDLI stays at the ceiling. The ECR declares the EPS wage as the EPF wage for such a member,
+read from the slip's own pension share, which is more than the ceiling can give. The signed option is kept with the employee's papers ("Joint option for provident fund or pension").
+What is still not known, and said on the screen, is the form the portal asks for.

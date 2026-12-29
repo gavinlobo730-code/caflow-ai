@@ -1015,10 +1015,11 @@ def test_the_payslip_and_the_statutory_screen_label_what_the_server_stored():
     assert "r.pf_on_actual_wages" in statutory
 
 
-def test_the_not_modelled_list_names_the_higher_pension_option():
+def test_what_is_still_not_known_is_named_and_what_was_built_is_not():
+    """An agreed wage and pension on higher wages are `domain/payroll/pf_terms` since POST-B-161."""
     text = " ".join(election.NOT_MODELLED)
-    assert "higher-pension" in text and "para 11(3)" in text
-    assert "all or nothing" in text
+    assert "what the portal requires is in no document read" in text and "earlier years are settled with EPFO" in text
+    assert "all or nothing" not in text
 
 
 def test_the_employees_own_contribution_is_named_as_the_other_route():
@@ -1080,6 +1081,8 @@ def test_the_set_of_backend_files_that_know_the_election_is_exactly_these():
         "domain/dpdp/person_record.py",
         # Asks of a stored slip which rate its contribution was worked at, so it needs the wage that contribution is on (POST-A-933).
         "domain/payroll/contribution_rate.py",
+        # The option's further terms do nothing without the election, so their door reads it off the employee and writes nothing to it (POST-B-161).
+        "routers/payroll_pf_terms.py",
     }
 
 
@@ -1099,7 +1102,9 @@ def test_only_the_two_employee_routes_write_the_election_and_both_need_payroll_w
                "_compute_slip", "statutory_position", "_finalised_run_inputs",
                "_build_run_ecr", "import_employees",
                # reads it off the stored slips, for the voluntary contribution's own sentences (POST-A-806)
-               "_release_gaps", "_pf_with_voluntary_projected"}
+               "_release_gaps", "_pf_with_voluntary_projected",
+               # asks whether the option is in force before a month's wage is held to the one it states (POST-B-161)
+               "_held_to_the_agreed_wage"}
     offenders = []
     for fn in handlers.values():
         body = ast.get_source_segment(source, fn) or ""

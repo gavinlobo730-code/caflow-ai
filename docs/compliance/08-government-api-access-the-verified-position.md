@@ -432,11 +432,11 @@ code rather than remembered:
 | Filing | 1 Compute | 2 Artefact | 3 Pre-flight | 4 Handoff | 6 Ack | 7 Lock + ledger |
 |---|---|---|---|---|---|---|
 | **GSTR-1 / 3B** | yes | yes | partial | ==no== | **yes** | **yes** |
-| **EPFO ECR** | yes | yes | partial | ==no== | record exists | ==no== |
-| **ESIC** | yes | ==CSV — portal wants `.xls`==; mapped-IP check built | yes | ==no== | remittance recorded (365) | ==no== |
+| **EPFO ECR** | yes | yes | partial | ==no== | return and payment recorded (335, 935) | payment tied to its ledger entry; the deposit closes |
+| **ESIC** | yes | ==CSV — portal wants `.xls`==; mapped-IP check built | yes | ==no== | remittance recorded (365) | payment tied to its ledger entry; the deposit closes |
 | **Professional tax** | 4 of 22 states | ==nothing== | n/a | ==no== | ==none== | ==no== |
 | **MCA** | yes | XBRL instance | partial | ==no== | status exists | n/a |
-| **TDS 24Q / 26Q** | yes | yes | yes | ==no== | challans recorded | partial |
+| **TDS 24Q / 26Q** | yes | yes | yes | ==no== | challans recorded | challan tied to its ledger entry; the deposit closes |
 
 ### 5.2 The seven phases
 
