@@ -79,6 +79,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["clients","onboarding"],
   ["copilot"],
   ["deadlines"],
+  ["deadlines","returns"],
   ["documents"],
   ["einvoice"],
   ["engagements"],

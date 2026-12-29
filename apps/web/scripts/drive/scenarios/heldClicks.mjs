@@ -69,13 +69,13 @@ export const scenarios = [
       const { page, stub } = env;
       await atTdsReturns(env);
       await sameTickDouble(page.getByRole("button", { name: "Compute 26Q", exact: true }));
-      await expectWrites(stub, /api\/tds\/26q\/from-books$/, 1, "Compute 26Q pressed twice", "POST");
+      await expectWrites(stub, /api\/tds-workspace\/returns\/build$/, 1, "Compute 26Q pressed twice", "POST");
       await page.getByRole("button", { name: "CA Approve", exact: true }).waitFor();
       stub.forgetWrites();
       await sameTickDouble(page.getByRole("button", { name: "CA Approve", exact: true }));
       // Approve may save the statement and moves its status: whatever it writes, it writes once.
       await stub.quiet();
-      const saves = stub.writesTo(/api\/tds-workspace\/returns$/, "POST").length;
+      const saves = stub.writesTo(/api\/tds-workspace\/returns(\/build)?$/, "POST").length;
       const moves = stub.writesTo(/api\/tds-workspace\/returns\/tr-1\/status$/, "PATCH").length;
       assert.ok(saves + moves > 0, "CA Approve wrote nothing");
       assert.ok(saves <= 1 && moves <= 1, `CA Approve pressed twice wrote ${saves} save(s) and ${moves} status move(s)`);

@@ -112,6 +112,7 @@ from routers import cwip as cwip_router
 from routers import chart_groups as chart_groups_router
 from routers import cost_centres as cost_centres_router
 from routers import supplier_treatment as supplier_treatment_router
+from routers import returns_desk  # POST-B-328 — one return for every client, with where each stands
 # 3b-2. Its own router rather than a seventh /api/accounting/reports entry:
 # that prefix serves the AS-3 cash flow STATEMENT (migration 277), which is
 # what happened, and this is a projection of what is expected to.
@@ -577,6 +578,7 @@ app.include_router(cwip_router.router, dependencies=_STAFF)
 app.include_router(chart_groups_router.router, dependencies=_STAFF)
 app.include_router(cost_centres_router.router, dependencies=_STAFF)
 app.include_router(supplier_treatment_router.router, dependencies=_STAFF)
+app.include_router(returns_desk.router, dependencies=_STAFF)
 app.include_router(cash_flow_forecast.router, dependencies=_STAFF)
 app.include_router(banking.router, dependencies=_STAFF)
 app.include_router(timeline.router, dependencies=_STAFF)

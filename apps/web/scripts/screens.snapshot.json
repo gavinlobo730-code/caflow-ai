@@ -74,6 +74,7 @@
  "/clients/onboarding",
  "/copilot",
  "/deadlines",
+ "/deadlines/returns",
  "/documents",
  "/einvoice",
  "/engagements",

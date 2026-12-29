@@ -46,7 +46,7 @@ test("a group says which permissions put the area on the menu and which only ope
   const of = (area: string, k: string) => groups[area].permissions.find((p) => `${p.resource}:${p.action}` === k);
   assert.equal(groups.deadlines.areaNeeds, "any");
   assert.equal(of("deadlines", "gst:read")?.opensTheArea, true);
-  assert.deepEqual(of("deadlines", "gst:read")?.screens, ["/gst", "/einvoice"]);
+  assert.deepEqual(of("deadlines", "gst:read")?.screens, ["/deadlines/returns", "/gst", "/einvoice"]);
   assert.equal(of("deadlines", "income_tax:compute")?.opensTheArea, false);
   assert.deepEqual(of("deadlines", "income_tax:compute")?.screens, ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/section-80jjaa", "/income-tax/deductions"]);
   assert.equal(groups.accounting.areaNeeds, "all");

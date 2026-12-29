@@ -64,7 +64,7 @@ const LEFT: Record<string, { why: string; files: string[] }> = {
   server: {
     why: "The server sends a window of the rows. A search in the browser would call a row on the next page absent, so what narrows the list is asked of the server.",
     files: [
-      "app/gst/suppliers/page.tsx", "app/income-tax/season/page.tsx", "components/audit/PersonalDataReads.tsx", "components/gst/EwayBillRegister.tsx",
+      "app/gst/suppliers/page.tsx", "app/income-tax/season/page.tsx", "components/audit/PersonalDataReads.tsx", "components/deadlines/ReturnsDesk.tsx", "components/gst/EwayBillRegister.tsx",
       "components/gst/MissingIrnPanel.tsx", "components/inventory/ProductionRunsPanel.tsx", "components/tds/TdsWorkspace.tsx", "components/tds/UnlinkedChallansPanel.tsx",
     ],
   },

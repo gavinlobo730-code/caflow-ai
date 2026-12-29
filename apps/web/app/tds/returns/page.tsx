@@ -20,8 +20,8 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { YearPicker } from "@/components/ui/year-picker";
 import {
-  computeReturnFromBooks, approveTDSReturn, markTDSFiled, StatementIncompleteError,
-  saveTDSReturn, downloadTDSJSON, currentFinancialYear, currentQuarter,
+  buildTDSReturn, approveTDSReturn, markTDSFiled, StatementIncompleteError,
+  downloadTDSJSON, currentFinancialYear, currentQuarter,
   type TDSReturnPayload, type TDSReturnStatus, type TDSQuarter, type TDSReturnType,
   type TDSDeductee,
 } from "@/lib/data/tds";
@@ -176,11 +176,11 @@ export default function TDSReturnsPage() {
   //     so it was invented — `const tan = "MUMB00000A"`, `deductor_pan:
   //     "AAAAA0000A"`. Both are the right shape, so every validator passed and
   //     the return saved clean under a TAN belonging to nobody;
-  //   * `saveTDSReturn` upserted `tds_returns` from the browser, so `rbac()`
+  //   * the save upserted `tds_returns` from the browser, so `rbac()`
   //     never ran, and it wrote the Act's form number ("140" from FY 2026-27)
   //     into a routing column whose CHECK accepts only 24Q/26Q/27Q/27EQ.
   //
-  // All three are the server's job now. The deductor identity is read from
+  // All three are the server's job now, and so are the figures it keeps (POST-B-328). The deductor identity is read from
   // `client_statutory_identity` (migration 325) and REFUSED by name when it
   // is not recorded — the refusal text is what this screen shows.
   // The dialog belongs to ONE statement: a PRN, an acknowledgement number or a date left from the last one would be
@@ -201,14 +201,13 @@ export default function TDSReturnsPage() {
     clearTheFiledDialog();
     setCalendarNote(null);
     try {
-      const payload = await computeReturnFromBooks(returnType, {
+      const built = await buildTDSReturn(returnType, {
         client_id: clientId,
         financial_year: financialYear,
         quarter,
       });
-      const rid = await saveTDSReturn(clientId, returnType, payload);
-      setResult(payload);
-      setReturnId(rid);
+      setResult(built.payload);
+      setReturnId(built.returnId);
       setFilingStatus("prepared");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Computation failed");

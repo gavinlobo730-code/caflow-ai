@@ -146,7 +146,7 @@ export interface TDSKeyingSheet {
  * engine's shortfall check could not fire, and the deductor block had to be
  * invented because the browser had nowhere to read it from.
  *
- * `computeReturnFromBooks` below is the replacement and the endpoints stay —
+ * `buildTDSReturn` below is the replacement and the endpoints stay —
  * they have their own tests and their own reason to exist. What is deleted is
  * the browser-side wrapper, because a dead wrapper for a deleted pattern is
  * an invitation to rebuild it. */
@@ -159,7 +159,7 @@ export interface TDSReturnPayload {
    *  one place that knows it, so the API returns whichever the quarter's own
    *  Act uses. This was typed `"24Q" | "26Q"`, which was a lie the compiler
    *  could not catch (the value crosses the wire as JSON) and which read as
-   *  permission to store it: `saveTDSReturn` wrote it into
+   *  permission to store it: the browser's own save wrote it into
    *  `tds_returns.return_type`, whose CHECK accepts only the four routing
    *  keys, so from 1 April 2026 every save from this screen was rejected
    *  (TDS-18). Display this; never store it. */
@@ -280,20 +280,16 @@ export interface TDSReturn {
  *  Rule 31A(1) routes a deduction by the PAYEE's residency, so which of the
  *  three statements to build is the CA's choice of what they are filing, not
  *  something the browser infers from the books. */
-export async function computeReturnFromBooks(
+export async function buildTDSReturn(
   returnType: TDSReturnType,
   params: { client_id: string; financial_year: string; quarter: TDSQuarter },
-): Promise<TDSReturnPayload> {
-  const path = {
-    "24Q": "/api/tds/24q/from-books",
-    "27Q": "/api/tds/27q/from-books",
-    "26Q": "/api/tds/26q/from-books",
-  }[returnType as "24Q" | "27Q" | "26Q"];
-  if (!path) throw new Error(`No from-books builder for Form ${returnType}.`);
-  const json = await authedFetch<TDSReturnPayload>(path, {
-    method: "POST", body: JSON.stringify(params),
-  }, "read");
-  if (!json.success) {
+): Promise<{ payload: TDSReturnPayload; returnId: string }> {
+  // BUILT AND KEPT BY THE SERVER IN ONE REQUEST (POST-B-328), as the GST returns have been since POST-A-619. This used to ask for the statement and then
+  // send the answer back to be saved, so the figures a CA approved were the ones a browser had sent.
+  const json = await authedFetch<TDSReturnPayload & { saved?: { id?: string } }>("/api/tds-workspace/returns/build", {
+    method: "POST", body: JSON.stringify({ ...params, return_type: returnType }),
+  });
+  if (!json.success || !json.data?.saved?.id) {
     // A 422 from FastAPI is `{detail: "…"}`, not the `{success, data, error}`
     // envelope, and `detail` is where the deductor refusal's sentences are —
     // "This client has no TAN recorded…". Reading only `error` would replace
@@ -303,10 +299,10 @@ export async function computeReturnFromBooks(
     throw new Error(
       json.error
       ?? (typeof detail === "string" ? explainMfaRefusal(detail) : undefined)
-      ?? `Couldn't build Form ${returnType} from the books.`,
+      ?? `Form ${returnType} was not built from the books.`,
     );
   }
-  return json.data;
+  return { payload: json.data, returnId: json.data.saved.id };
 }
 
 /** Authenticated fetch to the TDS API — the ONE way this file talks to it.
@@ -1091,57 +1087,6 @@ export async function markTDSFiled(
   return { calendarNote: obligationNote(resp.data) };
 }
 
-/** Save a computed statement — through the API, under the ROUTING KEY.
- *
- *  TWO THINGS WERE WRONG WITH THE VERSION THIS REPLACES.
- *
- *  It upserted `tds_returns` over PostgREST, so `rbac("tds","compute")` never
- *  ran and neither did the backend's own period-lock check or its deductee-PAN
- *  validation — the same shape as the GST "record as filed" write CLAUDE.md
- *  records, where a filed return did not lock its period because the browser
- *  wrote the row itself.
- *
- *  And it wrote `return_type: payload.form`. `form` is the number the
- *  PERIOD's Act uses — `"140"` for a FY 2026-27 26Q — while `return_type` is
- *  a routing column whose CHECK (migration 037) accepts only 24Q/26Q/27Q/27EQ.
- *  So from 1 April 2026 every save from this screen was rejected by the
- *  database and the CA saw "Failed to save TDS return" with no way to tell
- *  why (TDS-18). The key is passed explicitly now, and `CreateReturnRequest`
- *  constrains it to those four so a caller cannot reintroduce the confusion.
- *
- *  `status` is not sent: the endpoint creates at "pending" and the transition
- *  to prepared / approved / filed goes through `/returns/{id}/status`, which
- *  is where the PRN and acknowledgement are captured. */
-export async function saveTDSReturn(
-  clientId: string,
-  returnType: TDSReturnType,
-  payload: TDSReturnPayload,
-): Promise<string> {
-  const resp = await authedFetch<{ id: string }>("/api/tds-workspace/returns", {
-    method: "POST",
-    body: JSON.stringify({
-      client_id: clientId,
-      return_type: returnType,
-      quarter: payload.quarter,
-      financial_year: payload.financial_year,
-      deductee_details: payload.deductees,
-      total_deductions_paise: payload.total_tds_deducted_paise,
-      total_deposits_paise: payload.total_tds_deposited_paise,
-      deductee_count: payload.deductee_count,
-      validation_errors: payload.validation_errors,
-    }),
-  });
-  if (!resp.success || !resp.data?.id) {
-    const detail = (resp as unknown as { detail?: unknown }).detail;
-    throw new Error(
-      resp.error
-      ?? (typeof detail === "string" ? explainMfaRefusal(detail) : undefined)
-      ?? "Failed to save TDS return",
-    );
-  }
-  return resp.data.id;
-}
-
 export function downloadTDSJSON(payload: TDSReturnPayload): void {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -1159,7 +1104,7 @@ export function downloadTDSJSON(payload: TDSReturnPayload): void {
  * Rule 31A(2)'s quarterly due dates live in
  * `services/compliance_engine.tds_return_due_date`, which is the authority
  * (CLAUDE.md), and `routers/tds_workspace.create_return` derives the stored
- * `due_date` from it. This copy existed only because `saveTDSReturn` wrote
+ * `due_date` from it. This copy existed only because the browser wrote
  * the row itself; the row now comes from the server, which knows the rule. */
 
 export function currentFinancialYear(): string {

@@ -744,20 +744,20 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     if (!computeResult) return;
     setSavingComputed(true);
     setSaveComputedError(null);
-    const d = computeResult;
     try {
-      const res = await apiFetch("/api/tds-workspace/returns", {
+      // Built again and kept by the server, from the same boxes (they are held while a result is on the screen): the figures shown here are not sent back
+      // to be saved, so what is kept is never what a browser said it was (POST-B-328).
+      const res = await apiFetch("/api/tds-workspace/returns/build", {
         method: "POST",
         body: JSON.stringify({
           client_id: clientId,
           return_type: computeForm.return_type,
-          quarter: d.quarter,
-          financial_year: d.financial_year,
-          deductee_details: d.deductees,
-          total_deductions_paise: d.total_tds_deducted_paise,
-          total_deposits_paise: d.total_tds_deposited_paise,
-          deductee_count: d.deductee_count,
-          validation_errors: d.validation_errors,
+          quarter: computeForm.quarter,
+          financial_year: computeForm.financial_year,
+          tan: computeForm.tan,
+          deductor_name: computeForm.deductor_name,
+          deductor_pan: computeForm.deductor_pan,
+          deductor_address: computeForm.deductor_address,
         }),
       });
       if (!res?.success) {

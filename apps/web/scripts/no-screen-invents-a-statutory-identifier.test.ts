@@ -113,7 +113,7 @@ test("the TDS returns screen gets its deductor from the server", () => {
       "refuses by name when it is absent (domain/tds/deductor.py).",
     );
   }
-  assert.match(src, /computeReturnFromBooks/,
+  assert.match(src, /buildTDSReturn/,
     "the statement is built server-side from the posted books, not assembled here");
 });
 
@@ -131,7 +131,7 @@ test("nothing in the browser says a deduction was deposited", () => {
   // same expression. What was deposited is decided by which challan paid which
   // deduction — FIFO within the section and month,
   // apps/api/domain/tds/challan_mapping.py — and no screen holds that. Passing
-  // the SERVER's own two figures through (saveTDSReturn) is untouched by this,
+  // the SERVER's own two figures through is untouched by this,
   // because those are two different reads of one computed payload.
   const PAIR = /tds_deducted_paise\s*:\s*([^,\n}]+)[,\n][\s\S]{0,200}?tds_deposited_paise\s*:\s*([^,\n}]+)/g;
   for (const file of walk(WEB)) {

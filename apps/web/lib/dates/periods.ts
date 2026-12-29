@@ -118,6 +118,17 @@ export function monthEndsPassed(count: number, today: Date = istToday()): string
     .slice(0, count);
 }
 
+/** The most recent quarters of a financial year that have ended, newest first: April to June is Q1. */
+export function quartersPassed(count: number, today: Date = istToday()): Array<{ financialYear: string; quarter: "Q1" | "Q2" | "Q3" | "Q4"; end: string }> {
+  return monthEndsPassed(count * 3 + 2, today)
+    .filter((end) => Number(end.slice(5, 7)) % 3 === 0)
+    .slice(0, count)
+    .map((end) => {
+      const month = Number(end.slice(5, 7));
+      return { financialYear: financialYearOfMonth(end.slice(0, 7), today), quarter: (["Q4", "Q1", "Q2", "Q3"] as const)[month / 3 - 1], end };
+    });
+}
+
 /**
  * The financial year a `YYYY-MM` payroll month belongs to.
  *

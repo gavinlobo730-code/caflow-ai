@@ -64,6 +64,9 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/knowledge": (
         "_assert_client_access", "can_view_client_content",
     ),
+    # One return for every client (POST-B-328). Its rows are read in the service, and every page starts from `_the_callers_clients`, which is `filter_by_client` over the
+    # firm's live clients without its own practice; `test_only_the_callers_clients_…` of the desk's own tests drives a scoped member through all three pages.
+    "/api/returns-desk": ("_the_callers_clients",),
     "/api/clients/{client_id}/instructions": (
         "_assert_client_access", "can_view_client_content",
     ),
@@ -924,6 +927,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
 # a whole-program analysis: endpoint → service function → the helper it calls
 # (knowledge's `_load_article_or_404` is exactly that second level).
 FOLLOW: dict[str, str] = {
+    # Each page is a line over the service, which reads the caller's clients before anything else.
+    "/api/returns-desk": "services.returns_desk_service",
     # The routes are a line each over the service, where the employee is found and the client is asked (`service.employee`).
     "/api/payroll/employee-papers": "services.employee_papers_service",
     # complete_filing is a one-line delegation to update_filing_status IN THE
@@ -1915,6 +1920,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/memory": 13,
               "/api/tasks": 15, "/api/task-recurring": 9,
               "/api/tds-workspace": 12,
+              "/api/returns-desk": 6,
               "/api/tds": 8,
               "/api/gst-workspace": 13, "/api/gst-portal": 5,
               "/api/gst": 7, "/api/mca-workspace": 13,

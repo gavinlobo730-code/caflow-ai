@@ -76,6 +76,7 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/clients/documents", { all: [read("document")] }],
   // Deadlines: the calendar, and each tax desk by its own tick
   ["/deadlines", { any: [read("compliance"), read("compliance_record")] }],
+  ["/deadlines/returns", { any: [read("gst"), read("tds"), read("mca")] }],
   ["/compliance", { any: [read("compliance"), read("compliance_record")] }],
   ["/gst", { all: [read("gst")] }],
   ["/einvoice", { any: [read("gst"), read("einvoice")] }],

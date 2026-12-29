@@ -200,8 +200,7 @@ const firmPageNames = {
     const { page, stub } = env;
     await page.setViewportSize({ width: 440, height: 900 });
     stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { tds: ["read", "write", "approve", "compute"] } }) });
-    stub.route({ method: "POST", re: /api\/tds\/26q\/from-books$/, reply: (_req, raw) => ok({ ...STATEMENT, financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter, excluded_typed: TYPED }) });
-    stub.route({ method: "POST", re: /api\/tds-workspace\/returns$/, reply: () => ok({ id: "tr-1" }) });
+    stub.route({ method: "POST", re: /api\/tds-workspace\/returns\/build$/, reply: (_req, raw) => ok({ ...STATEMENT, saved: { id: "tr-1", status: "pending" }, financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter, excluded_typed: TYPED }) });
     await page.goto(`${env.base}/tds/returns/`, { waitUntil: "networkidle" });
     await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders Pvt Ltd");
     await page.getByLabel("Quarter", { exact: true }).selectOption("Q2");
@@ -210,7 +209,7 @@ const firmPageNames = {
     const { box, table } = await assertTheNoteIsWhole(page, "the firm-level page");
     await assertTheTaxIsInView(box, table, "the firm-level page");
     // and an answer that cannot be read is said on this screen too
-    stub.route({ method: "POST", re: /api\/tds\/26q\/from-books$/, reply: (_req, raw) => ok({ ...STATEMENT, financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter, excluded_typed: { ...TYPED, tds_paise: null } }) });
+    stub.route({ method: "POST", re: /api\/tds-workspace\/returns\/build$/, reply: (_req, raw) => ok({ ...STATEMENT, saved: { id: "tr-1", status: "pending" }, financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter, excluded_typed: { ...TYPED, tds_paise: null } }) });
     await page.getByRole("button", { name: "Compute 26Q", exact: true }).click();
     await unreadableLine(page).first().waitFor({ timeout: 4000 });
     assert.equal(squash(await unreadableLine(page).innerText()), UNREADABLE);

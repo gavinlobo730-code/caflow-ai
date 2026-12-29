@@ -21,6 +21,19 @@
   ]
  },
  {
+  "id": "firm:/deadlines/returns",
+  "name": "Prepare returns",
+  "section": "General",
+  "words": [
+   "bulk gstr-1",
+   "bulk gstr-3b",
+   "all clients returns",
+   "paste arn",
+   "tds statements of every client",
+   "company forms"
+  ]
+ },
+ {
   "id": "firm:/calendar",
   "name": "Calendar",
   "section": "General",

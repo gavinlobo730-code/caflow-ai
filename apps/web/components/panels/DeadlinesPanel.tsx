@@ -59,6 +59,8 @@ const FILING_WORKSPACE_ITEMS: Array<{
   icon: typeof Receipt;
   children?: Array<{ href: string; label: string; icon: typeof Receipt }>;
 }> = [
+  // One return for every client; the desks below are one client, or one kind of tax, at a time (POST-B-328).
+  { href: "/deadlines/returns", label: "Prepare returns", icon: ClipboardCheck },
   {
     href: "/gst",
     label: "GST",
@@ -120,7 +122,7 @@ function DeadlinesPanelInner() {
         <div className="flex items-start gap-2 p-2.5 rounded-[7px] bg-state-attention-surface border border-state-attention-border">
           <Info size={11} className="text-state-attention mt-0.5 shrink-0" />
           <p className="text-2xs text-state-attention leading-relaxed">
-            Triage view. To file, open a{" "}
+            Triage view. To work on one client&apos;s returns, open the{" "}
             <Link
               href="/clients"
               className="text-state-attention hover:underline font-medium"

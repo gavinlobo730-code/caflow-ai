@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from core.db_provider import privileged_for
 from core.permissions import rbac
+from core.exceptions import ValidationError
+from services import tds_deductor_service
 from services.audit_service import audited
 from services.tds_deductor_service import deductor_sources as _deductor_sources
 from core.authz import assert_client_access
@@ -21,8 +23,9 @@ from domain.tds import deductor as tds_deductor
 from domain.tds.section_rates import fy_rate_gap, rates_are_verified, split_note, tds_rates_for
 from domain.tds.tds_computer import is_company_pan, pan_is_a_companys, has_pan as pan_on_file
 from repositories.tds_repository import tds_repo
-from models.fy import FYLabel, OptionalFYLabel
+from models.fy import OptionalFYLabel
 from models.iso_date import OptionalIsoDate
+from models.tds_from_books import FromBooksRequest
 from models.common import api_response
 
 router = APIRouter(prefix="/api/tds", tags=["tds"])
@@ -72,35 +75,6 @@ computer = TDSComputer()
 #
 # `TDSComputer.compute_26q` / `.compute_24q` — the DOMAIN methods — stay and
 # are unchanged. They are what the from-books services call.
-
-
-class FromBooksRequest(BaseModel):
-    """A quarter to build, and optionally who to build it for.
-
-    THE DEDUCTOR BLOCK IS NO LONGER REQUIRED, AND THAT CLOSES A HOLE.
-        These four were mandatory because there was nowhere to read them
-        from — which is what migration 325's own header says it was created
-        to end. Nothing then read it, so `apps/web/app/tds/returns/page.tsx`
-        went on inventing them: `const tan = "MUMB00000A"`, `deductor_pan:
-        "AAAAA0000A"`, `deductor_address: "Address not configured"`. Both
-        literals are the right SHAPE, so every validator passed and the
-        return saved clean under a TAN belonging to nobody.
-
-        Omitted now means "read it from the books" — `client_statutory_
-        identity.tan`, the client's own PAN, legal name and postal address —
-        and a value that is neither supplied nor recorded is REFUSED by name
-        (`domain/tds/deductor.py`), never defaulted. A caller that supplies
-        the block still wins, because the per-client compute form has always
-        offered it and a client whose registrations are not yet recorded has
-        no other way to compute a quarter.
-    """
-    client_id: str
-    financial_year: FYLabel = Field(..., description="e.g. 2025-26")
-    quarter: str = Field(..., description="Q1, Q2, Q3, Q4")
-    tan: Optional[str] = None
-    deductor_name: Optional[str] = None
-    deductor_pan: Optional[str] = None
-    deductor_address: Optional[str] = None
 
 
 class TDSAmountRequest(BaseModel):
@@ -176,29 +150,12 @@ def deductor_block(client_id: str = Query(...),
     })
 
 
-def _deductor_for(db, firm_id: str, req: "FromBooksRequest") -> tds_deductor.Deductor:
-    """Who this statement is filed under — from the request, else from the books.
-
-    REFUSES rather than substituting. A TDS statement carries the deductor's
-    TAN, name, PAN and address; a blank or invented one files the quarter
-    against no account, and the deductees get no credit for tax that was
-    actually withheld from them. `domain/tds/deductor.py` holds the rule and
-    the CA-facing sentences.
-
-    The read is best-effort in the sense that a FAILED read produces gaps
-    rather than an exception — the caller then sees "no TAN recorded", which
-    is the safe direction. It is never treated as "the identifiers are fine".
-    """
-    identity, client = _deductor_sources(db, firm_id, req.client_id)
-    block, codes = tds_deductor.resolve(
-        identity, client,
-        tan=req.tan, name=req.deductor_name,
-        pan=req.deductor_pan, address=req.deductor_address,
-    )
-    if block is None:
-        raise HTTPException(status_code=422,
-                            detail=tds_deductor.refusal_detail(codes))
-    return block
+def _deductor_for(db, firm_id: str, req: FromBooksRequest) -> tds_deductor.Deductor:
+    """Who this statement is filed under, or a 422 naming what is not recorded (`tds_deductor_service.deductor_for`)."""
+    try:
+        return tds_deductor_service.deductor_for(db, firm_id, req.client_id, tan=req.tan, name=req.deductor_name, pan=req.deductor_pan, address=req.deductor_address)
+    except ValidationError as refusal:
+        raise HTTPException(status_code=422, detail=refusal.message) from None
 
 
 @router.post("/26q/from-books")

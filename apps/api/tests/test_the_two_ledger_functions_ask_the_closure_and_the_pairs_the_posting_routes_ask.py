@@ -149,6 +149,8 @@ POSTING_PRIMITIVES = re.compile(r"\b(_create_journal|reverse_entry|post_journal_
 #: has to have one of the listed pairs or be added here with its reason, so the second lock cannot refuse a route nobody
 #: classified. Only shrinks.
 REVIEWED_NOT_POSTING: dict[str, str] = {
+    "tds_workspace": "the TDS statements and challans, and a statement prepared and saved from the books (POST-B-328): it reaches a posting module only through the "
+                     "books the statement is worked from, and posts nothing",
     "year_end_gratuity": "works out the gratuity earned and prepares it as a DRAFT year-end adjustment (POST-B-163); it reaches a posting module only through that "
                          "service, whose own routes submit, approve and post it",
     "team": "the firm's people and each member's work for a year; the cost of late filings (POST-B-344) reads a client's returns through the late-fee "

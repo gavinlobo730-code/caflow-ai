@@ -152,11 +152,10 @@ const clientTabOtherRefusals = {
 async function atFirmReturnsPageWithAComputedStatement(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { tds: ["read", "write", "approve", "compute"] } }) });
-  stub.route({ method: "POST", re: /api\/tds\/26q\/from-books$/, reply: (_req, raw) => ok({
+  stub.route({ method: "POST", re: /api\/tds-workspace\/returns\/build$/, reply: (_req, raw) => ok({
     form: "26Q", tan: "MUMA12345B", deductor_name: "Acme Traders Pvt Ltd", financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter,
     quarter_end_date: "2026-09-30", total_tds_deducted_paise: 0, total_tds_deposited_paise: 0, deductee_count: 0,
-    deductees: [], challans: [], validation_errors: [], warnings: [] }) });
-  stub.route({ method: "POST", re: /api\/tds-workspace\/returns$/, reply: () => ok({ id: "tr-1" }) });
+    deductees: [], challans: [], validation_errors: [], warnings: [], saved: { id: "tr-1", status: "pending" } }) });
   await page.goto(`${env.base}/tds/returns/`, { waitUntil: "networkidle" });
   await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders Pvt Ltd");
   await page.getByLabel("Quarter", { exact: true }).selectOption("Q2");           // Q2 of FY 2026-27 has ended at the pinned 8 October 2026
