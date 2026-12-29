@@ -117,6 +117,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("2011", "Labour Welfare Fund Payable",  "Liability", "Current Liability"),  # payroll_lwf_payable
     ("2012", "Employee Deductions Payable",  "Liability", "Current Liability"),  # payroll_own_deductions_payable
     ("2013", "NPS Payable",                  "Liability", "Current Liability"),  # payroll_nps_payable
+    ("2014", "Provision for Gratuity",       "Liability", "Long-term Provisions"),  # payroll_gratuity_provision
     ("2010", "Compensation Cess Payable",    "Liability", "Current Liability"),  # gst_cess_output
     ("2003", "TDS Payable",                  "Liability", "Current Liability"),  # %TDS Payable%
     ("2004", "TDS Payable - Salary",         "Liability", "Current Liability"),  # %TDS Payable - Salary%
@@ -169,6 +170,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     # the same caption as 5002 — the caption total is unchanged, only the
     # note's sub-split. Migration 375 backfills it for existing firms.
     ("5016", "Contribution to Provident and Other Funds", "Expense", "Employee Benefits"),  # %Contribution to Provident%
+    ("5017", "Gratuity Expense",             "Expense",   "Employee Benefits"),  # payroll_gratuity_expense
     # A receipt that settles an invoice short writes the rest off, books-only (POST-B-172, migration 826 adds both to existing charts).
     ("5401", "Bad Debts",                    "Expense", "Other Expense"),      # %Bad Debts%
     ("5411", "Discount Allowed",             "Expense", "Other Expense"),      # %Discount Allowed%

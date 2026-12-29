@@ -384,6 +384,7 @@ const DRIVEN: Record<string, string[]> = {
   // One box draws every day a kind asks for (`lib/tds/ownStatements`); the scenario types into the payment's, the agreement's and the registration's.
   "components/tds/OwnStatementDialog.tsx": ["[${box.label}]", "#own-deducted"],
   "components/tds/OwnStatementFiledDialog.tsx": ["#own-filed-on", "#own-paid-on"],
+  "components/year-end/GratuityProvision.tsx": ["#gratuity-valued-on"],
   "components/llp/PartnerDialog.tsx": ["#llp-partner-appointed", "#llp-partner-ceased", "#llp-partner-changed"],
   "components/llp/Form11Panel.tsx": ["[Compounding ${i + 1}, date]"],
   "components/purchases/PurchaseVendors.tsx": ["#no-pe-on", "#pan-inoperative-from", "#gst-registration-ended-on"],

@@ -79,6 +79,7 @@ from typing import Optional
 from domain.day_text import day_text
 from domain.income_tax import form_3cd_clause_40 as _c40
 from domain.reporting import fixed_asset_movement as _mv
+from services import gratuity_provision_service
 
 _logger = logging.getLogger("caflow.book_to_tax")
 
@@ -190,6 +191,24 @@ def depreciation_per_books(db, firm_id: str, client_id: str, fy_start: str,
         "the year, read from account_period_balances."), True)
 
 
+GRATUITY_NOT_ADDED_BACK = (
+    "The profit per the accounts was entered, so a gratuity provision charged in reaching it is not added back here: it is not deductible, so enter the profit before it."
+)
+
+
+def gratuity_provided(db, firm_id: str, client_id: str, fy_start: str, fy_end: str) -> DerivedInput:
+    """What the client's provision for gratuity moved by in the year (POST-B-163): up is a charge to add back, down is a payment or a write-back. Read by the
+    module that owns the provision."""
+    try:
+        moved, ledger = gratuity_provision_service.moved_in_the_year(db, firm_id, client_id, fy_start, fy_end)
+    except Exception as e:                                        # noqa: BLE001
+        _logger.warning("gratuity provided for %s %s: %s", client_id, fy_end, e)
+        return DerivedInput(None, "What the accounts provided for gratuity could not be read, so none is added back.", True)
+    if ledger is None:
+        return DerivedInput(0, "These books have no provision for gratuity.", True)
+    return DerivedInput(moved, f"The year's movement on the ledger {ledger}." if moved else "The provision for gratuity did not move in the year.", True)
+
+
 def section_43bh_disallowance(db, firm_id: str, client_id: str,
                               financial_year: str) -> DerivedInput:
     """§43B(h)'s own add-back, from the module that decides it.
@@ -232,7 +251,7 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
         unusable = DerivedInput(None, (
             f"'{financial_year}' could not be read as a financial year, so "
             f"nothing was derived from the books."), True)
-        return {"book_profit": unusable, "tax_on_income": unusable, "disallowances": unusable,
+        return {"book_profit": unusable, "tax_on_income": unusable, "gratuity_provided": unusable, "disallowances": unusable,
                 "depreciation_per_books": unusable}
 
     def _or_caller(supplied, derive):
@@ -242,14 +261,17 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
 
     if book_profit_paise is None:
         profit, tax = book_profit_and_tax(db, firm_id, client_id, fy_start, fy_last, current_user)
+        gratuity = gratuity_provided(db, firm_id, client_id, fy_start, fy_last)
     else:
         # A figure somebody typed says nothing about what it was struck after, so these books' tax is not laid on it.
         profit = DerivedInput(int(book_profit_paise), CALLER_SUPPLIED, False)
         tax = DerivedInput(0, TAX_NOT_ADDED_BACK, False)
+        gratuity = DerivedInput(0, GRATUITY_NOT_ADDED_BACK, False)
 
     return {
         "book_profit": profit,
         "tax_on_income": tax,
+        "gratuity_provided": gratuity,
         "disallowances": _or_caller(
             disallowances_paise,
             lambda: section_43bh_disallowance(db, firm_id, client_id,

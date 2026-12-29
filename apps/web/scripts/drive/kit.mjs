@@ -172,8 +172,10 @@ export const TZ_MATRIX = [
  *  SIX since 18-12-2026: the seconds a run takes were read again off the night of 18 December (smoke-walk run 50186013681: 94 date runs in 555.6 s and 220 other runs in 645.1 s, 5.91 s and
  *  2.93 s a run where the arithmetic still said 4.30 and 2.59), and at those seconds the worst night was 21.5 minutes of the 21 its deadline leaves. Six and not five because five makes the cycle
  *  of zones and parts an odd number of nights, and the other groups alternate nights: in six parts the worst night is about 18.4 minutes, and each (zone, part) pair comes round every eighteen
- *  nights. */
-export const SHARDS = 6;
+ *  nights.
+ *  EIGHT since POST-B-163 (29-12-2026): the scenarios added in ten days put the worst night at 21.0 minutes of the 21 again. Eight and not seven for the reason six was not five; the worst
+ *  night is about 19.5 minutes, and each (zone, part) pair comes round every twenty-four nights. */
+export const SHARDS = 8;
 
 /** How many parts the OTHER groups (every scenario that is not a date scenario) are cut into for a night. They ran in full every night until 22-11-2026. By then there were 400 of them, and the
  *  night of 22 November (smoke-walk run 44967231176) was stopped at its 24-minute deadline with 490 of 499 runs driven and none failed: the 390 of them it reached took 1,011 seconds, 2.59 s a run

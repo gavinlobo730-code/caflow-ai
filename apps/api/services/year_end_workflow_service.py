@@ -59,6 +59,9 @@ def lock_year_if_completing(
             firm_id, financial_year,
         )
         return
+    # The gratuity the staff earned is a liability of the year (AS 15): a year that neither provides for it nor says why is not finalised (POST-B-163).
+    from services.gratuity_provision_service import refuse_a_silent_year
+    refuse_a_silent_year(db, firm_id, client_id, financial_year)
     from services.year_lock_service import set_client_lock
     set_client_lock(
         db, firm_id, client_id, financial_year, lock=True,

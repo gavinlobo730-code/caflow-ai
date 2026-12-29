@@ -61,13 +61,18 @@ OWN_DEDUCTIONS_PAYABLE = PayrollLedger("payroll_own_deductions_payable", "Employ
                                        "what was deducted under the client's own pay heads and is owed to whoever it is for", "Liability")
 NPS_PAYABLE = PayrollLedger("payroll_nps_payable", "NPS Payable", "2013", "%NPS Payable%",
                             "the employer's National Pension System contributions not yet paid into the employees' accounts", "Liability")
+GRATUITY_PROVISION = PayrollLedger("payroll_gratuity_provision", "Provision for Gratuity", "2014", "%Provision for Gratuity%",
+                                   "gratuity owed to the staff at a year end and not yet payable", "Liability")
+GRATUITY_EXPENSE = PayrollLedger("payroll_gratuity_expense", "Gratuity Expense", "5017", "%Gratuity Expense%",
+                                 "gratuity the staff earned in the year", "Expense")
 TDS_PAYABLE_SALARY = PayrollLedger("payroll_tds_payable_salary", "TDS Payable - Salary", "2004", "%TDS Payable - Salary%",
                                    "tax deducted from salary and not yet deposited", "Liability")
 EMPLOYEE_LOANS = PayrollLedger("payroll_employee_loans", "Employee Loans & Advances", "1240", "%Employee Loans%",
                                "loans and advances given to employees and recovered from pay", "Asset")
 
 ALL: tuple[PayrollLedger, ...] = (SALARIES_EXPENSE, EMPLOYER_CONTRIBUTION, NET_SALARY_PAYABLE, PF_PAYABLE, ESI_PAYABLE,
-                                  PT_PAYABLE, LWF_PAYABLE, OWN_DEDUCTIONS_PAYABLE, NPS_PAYABLE, TDS_PAYABLE_SALARY, EMPLOYEE_LOANS)
+                                  PT_PAYABLE, LWF_PAYABLE, OWN_DEDUCTIONS_PAYABLE, NPS_PAYABLE, GRATUITY_PROVISION, GRATUITY_EXPENSE,
+                                  TDS_PAYABLE_SALARY, EMPLOYEE_LOANS)
 BY_KEY: Mapping[str, PayrollLedger] = {ledger.key: ledger for ledger in ALL}
 BY_CODE: Mapping[str, PayrollLedger] = {ledger.code: ledger for ledger in ALL}
 

@@ -16,6 +16,7 @@ import type { Client } from "@/lib/types";
 import type { ComplianceEntry } from "@/lib/data/compliance";
 import { formatDate, ENTITY_TYPE_LABELS } from "@/lib/services/formatting";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
+import { GratuityNotice } from "@/components/year-end/GratuityNotice";
 import { Hub } from "@/components/hub/Hub";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { Skeleton, SkeletonText, MetricCardSkeleton, TimelineSkeleton, LoadingRegion } from "@/components/ui/skeleton";
@@ -136,6 +137,7 @@ export default function OverviewPage() {
              filter, so every figure below is this client's alone. Mounted
              UNCONDITIONALLY (apex-overview-practice-07(a)) — it fetches on
              its own and must not wait for the rest of this page. */}
+        <GratuityNotice clientId={clientId} />
         <Hub clientId={clientId} />
 
         {bodyState === "loading" && <OverviewBodySkeleton />}

@@ -64,6 +64,12 @@ Direction = Literal["add", "deduct"]
 TAX_ON_INCOME_1961 = "IT Act 1961, §40(a)(ii)"
 TAX_ON_INCOME_2025 = "Income-tax Act 2025, §35(a)"
 
+#: Why what the accounts provided for gratuity is added back (POST-B-163). READ 29-12-2026: section 40A(7)(a), "no deduction shall be allowed in respect of any
+#: provision (whether called as such or by any other name) made by the assessee for the payment of gratuity to his employees", and section 29(2)(a) of the 2025 Act
+#: to the same effect. Clause (b) and section 29(1)(d) let through what became payable in the year, which a leaver's settlement charges on its own.
+GRATUITY_1961 = "IT Act 1961, §40A(7)(a)"
+GRATUITY_2025 = "Income-tax Act 2025, §29(2)(a)"
+
 
 @dataclass(frozen=True)
 class BridgeLine:
@@ -107,6 +113,8 @@ def build_bridge(
     tax_on_income_paise: int = 0,
     tax_on_income_reference: str = TAX_ON_INCOME_1961,
     disallowances_paise: int = 0,
+    gratuity_provided_paise: int = 0,
+    gratuity_reference: str = GRATUITY_1961,
     depreciation_per_books_paise: int = 0,
     depreciation_under_section_32_paise: Optional[int] = None,
     brought_forward_loss_set_off_paise: int = 0,
@@ -129,6 +137,9 @@ def build_bridge(
     `tax_on_income_paise` is the income tax the accounts charged in reaching
     `book_profit_paise` (POST-A-890): added back, or deducted where the year's
     tax was a net credit, which raised the profit it is taken off.
+
+    `gratuity_provided_paise` is what the provision for gratuity grew by in the
+    year, negative where more was paid or written back out of it than was added.
 
     A nil adjustment produces no LINE. A statement does not print rows of
     zeros, and a supplied nil is still supplied — completeness is tracked by
@@ -162,6 +173,17 @@ def build_bridge(
             derived=True,
             note="Added back because the expense was taken in the books but is "
                  "not deductible.",
+        ))
+
+    # ── Gratuity provided, or taken back ──
+    if gratuity_provided_paise:
+        lines.append(BridgeLine(
+            label="Gratuity provided for in the accounts" if gratuity_provided_paise > 0 else "Gratuity met out of an earlier provision",
+            amount_paise=abs(gratuity_provided_paise), direction="add" if gratuity_provided_paise > 0 else "deduct",
+            reference=gratuity_reference, derived=True,
+            note=("A provision is not deducted; the payment is, in the year it is made." if gratuity_provided_paise > 0 else
+                  "What was paid or written back reached the accounts against a provision, which was not deducted when it was made. If an earlier "
+                  "year did allow it, this line is not due."),
         ))
 
     # ── Depreciation: two systems, not two rates ─────────────────────────────

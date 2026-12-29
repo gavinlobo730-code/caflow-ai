@@ -42,6 +42,7 @@ def _ledger(monkeypatch, *, net: int, tax_lines=(), where="operating_expenses"):
             return pl
     monkeypatch.setattr("routers.accounting._reporting_service", lambda user: Reporting())
     monkeypatch.setattr(b2t, "section_43bh_disallowance", lambda *a: b2t.DerivedInput(0, "none", True))
+    monkeypatch.setattr(b2t, "gratuity_provided", lambda *a: b2t.DerivedInput(0, "none", True))
     monkeypatch.setattr(b2t, "depreciation_per_books", lambda *a: b2t.DerivedInput(0, "none", True))
     monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(it, "_db", lambda: object())

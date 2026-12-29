@@ -48,6 +48,8 @@ a router must not import another router | routers.year_end_checklist | routers.y
 a router must not import another router | routers.year_end_exports | routers.year_end | 1
 a router must not import another router | routers.year_end_exports | routers.year_end_adjustments | 1
 a router must not import another router | routers.year_end_exports | routers.year_end_notes | 2
+a router must not import another router | routers.year_end_gratuity | routers.payroll | 1
+a router must not import another router | routers.year_end_gratuity | routers.year_end | 1
 a router must not import another router | routers.year_end_notes | routers.year_end | 1
 a router must not import another router | routers.year_end_reviews | routers.year_end | 3
 a router must not import another router | routers.year_end_statements | routers.year_end | 1

@@ -7,9 +7,10 @@ ON DAYS A CA WOULD CHOOSE, FROM THE PRODUCT'S OWN FIGURES. For a year that ended
             at nil in the first year and at the last year's closing written-down value in every later one, read from the product's
             own section 32 working (section 43(6)(c): what is left of the block is what the next year begins with);
   29 May    the closing: the year-end engagement, the bridge from the books' profit to taxable income (the product's, which
-            reads the section 32 working itself and says when it is incomplete), the tax on it from the engine, the provision
-            for it posted as a year-end adjustment dated 31 March, the statements, and the engagement taken through review and
-            approval to locked, which closes the year;
+            reads the section 32 working itself and says when it is incomplete), the gratuity the staff have earned (payroll's
+            own figure, POST-B-163: a year is not finalised without it), the tax on the profit from the engine, both provided
+            for by year-end adjustments dated 31 March, the statements, and the engagement taken through review and approval
+            to locked, which closes the year;
   19 Sep    the Form 3CD register: every clause the product does not work out, answered (`tax_audit.py`);
   25 Sep    the AGM, recorded on the company (POST-A-664), which dates its AOC-4 and MGT-7;
   ADT-1 on 5 October, AOC-4 on 20 October and MGT-7 on 20 November, each created and recorded as filed through the MCA
@@ -216,12 +217,38 @@ class YearEnd:
         self._computed = (bridge, computed)
         return int(((computed.get("tax") or {}).get("total_tax_paise")) or 0)
 
+    def _post(self, eid: str, adjustment: dict, what: str) -> None:
+        """A year-end adjustment through its reviewer to the books, from wherever an earlier night left it."""
+        aid = str(adjustment["id"])
+        for step, done in (("submit", ("pending_review", "approved", "posted")), ("approve", ("approved", "posted")),
+                           ("post", ("posted",))):
+            if adjustment.get("status") not in done:
+                self.api.doing = f"{step} {what}"
+                adjustment = {**adjustment, **(self.api.post(f"/api/year-end/{eid}/adjustments/{aid}/{step}", {}) or {})}
+
+    def gratuity(self, fy: str, eid: str) -> None:
+        """Payroll's own figure for the gratuity the staff have earned, and the entry it asks for, posted (POST-B-163)."""
+        self.api.doing = f"asking what gratuity the staff had earned by the end of {fy}"
+        at = self.api.get(f"/api/year-end/{eid}/gratuity-provision") or {}
+        if at.get("state") == "open":
+            self.api.doing = f"recording the gratuity earned by the end of {fy}"
+            answer = self.api.put(f"/api/year-end/{eid}/gratuity-provision", {"basis": "formula"}) or {}
+        elif at.get("state") == "prepared":
+            answer = at.get("answer") or {}
+        else:
+            return
+        if answer.get("adjustment_id"):
+            self.api.doing = f"finding the gratuity entry of {fy}"
+            found = [a for a in rows(self.api.get(f"/api/year-end/{eid}/adjustments"), "adjustments") if str(a.get("id")) == str(answer["adjustment_id"])]
+            self._post(eid, found[0] if found else {"id": answer["adjustment_id"]}, f"the gratuity entry of {fy}")
+
     def close(self, fy: str) -> None:
         engagement = self._engagement(fy)
         eid = str(engagement["id"])
         if engagement.get("status") == "locked":
             return
         if engagement.get("status") in (None, "draft"):
+            self.gratuity(fy, eid)
             ref = f"TAX/{fy}"
             self.api.doing = f"looking for the tax provision of {fy}"
             found = [a for a in rows(self.api.get(f"/api/year-end/{eid}/adjustments"), "adjustments")
@@ -235,12 +262,7 @@ class YearEnd:
                     "description": f"Provision for income tax for {fy}, at the engine's figure",
                     "debit_account_id": self.accounts[CURRENT_TAX], "credit_account_id": self.accounts[PROVISION],
                     "adjustment_date": year_end(fy).isoformat()}) or {}
-            aid = str(adjustment["id"])
-            for step, done in (("submit", ("pending_review", "approved", "posted")), ("approve", ("approved", "posted")),
-                               ("post", ("posted",))):
-                if adjustment.get("status") not in done:
-                    self.api.doing = f"{step} the tax provision of {fy}"
-                    adjustment = {**adjustment, **(self.api.post(f"/api/year-end/{eid}/adjustments/{aid}/{step}", {}) or {})}
+            self._post(eid, adjustment, f"the tax provision of {fy}")
             self.api.doing = f"drawing the statements of {fy}"
             snapshot = self.api.post(f"/api/year-end/{eid}/financial-statements/snapshot", {}) or {}
             if any(v is False for v in _deep(snapshot, "is_balanced")):
