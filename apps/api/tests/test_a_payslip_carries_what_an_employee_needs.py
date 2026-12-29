@@ -250,5 +250,6 @@ def test_the_year_to_date_query_reads_every_deduction_the_payslip_shows():
             f"the year-to-date would read it as nil for every employee")
     # …and nothing is selected that ytd_totals does not read, which would be a
     # column this query does not need and the scanner would still verify.
-    assert selected == {"employee_id", "gross_paise", "net_paise"} \
+    # The client's own deductions (migration 967) are one sum on the slip, whose lines the payslip prints by name.
+    assert selected == {"employee_id", "gross_paise", "net_paise", "own_deductions_paise"} \
         | {key for _label, key in DEDUCTION_DEFS}

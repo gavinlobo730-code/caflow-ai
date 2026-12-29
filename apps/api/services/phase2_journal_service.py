@@ -1294,6 +1294,10 @@ class Phase2JournalService:
             credits.append((account_ids["lwf"], lwf, "Labour Welfare Fund payable (employee + employer) — the State's own Labour Welfare Fund Act"))
         if tds > 0:
             credits.append((account_ids["tds"], tds, f"TDS on salary payable — {salary_words(month)}"))
+        # Migration 967: taken under the client's own pay heads, owed to the canteen, the society, the union. One line, because the payslips keep who is owed what.
+        own = int(run.get("total_own_deductions_paise") or 0)
+        if own > 0:
+            credits.append((account_ids["own"], own, "Deductions under the client's own pay heads, to be paid over"))
         if loans > 0:
             credits.append((account_ids["loans"], loans,
                             "Advances recovered from net pay — reduces the receivable"))
@@ -1442,12 +1446,13 @@ class Phase2JournalService:
             tds_sal_id     = acct(PL.TDS_PAYABLE_SALARY)
             # Only in a month that carries the fund, for the loans account's reason above.
             lwf_id = acct(PL.LWF_PAYABLE) if int(run.get("total_lwf_paise") or 0) > 0 else None
+            own_id = acct(PL.OWN_DEDUCTIONS_PAYABLE) if int(run.get("total_own_deductions_paise") or 0) > 0 else None
 
             lines = self._build_payroll_lines(
                 {
                     "salary_exp": salary_exp_id, "net": net_sal_id, "pf": pf_id,
                     "esi": esi_id, "pt": pt_id, "tds": tds_sal_id,
-                    "loans": loans_id, "lwf": lwf_id,
+                    "loans": loans_id, "lwf": lwf_id, "own": own_id,
                     "employer_contribution": employer_contribution_id,
                 },
                 run,

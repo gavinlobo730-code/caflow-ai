@@ -86,12 +86,14 @@ COMPONENTS: tuple[tuple[str, str], ...] = (
     ("special_allowance_paise", "Special Allowance"),
     ("other_allowances_paise", "Other Allowances"),
     ("one_time_earnings_paise", "Bonus / Incentive / Arrears"),
+    ("own_earnings_paise", "The client's own allowances"),
     ("pf_employee_paise", "PF (employee)"),
     ("esi_employee_paise", "ESI (employee)"),
     ("pt_paise", "Professional Tax"),
     ("lwf_employee_paise", "Labour Welfare Fund"),
     ("tds_paise", "TDS"),
     ("loan_recovery_paise", "Loan Recovery"),
+    ("own_deductions_paise", "The client's own deductions"),
 )
 
 #: Not money, and reported separately for that reason: a CA reading "LOP 3

@@ -45,7 +45,7 @@ def test_the_scheme_says_what_the_module_says_it_says():
 
 def _work(choice, *, wages=40_000_00, left=30_000_00, joint=False, applicable=True):
     return V.work(choice, who="Asha", month="2026-10", pf_applicable=applicable, pf_wages_paise=wages, ceiling_paise=CEILING, statutory_rate_bps=1200,
-                  on_actual_wages=joint, wages_left_paise=left, all_wages_paise=wages)
+                  on_actual_wages=joint, wages_left_paise=left, all_wages_paise=wages, other_deductions_paise=wages - left)
 
 
 def _rate(bps, first="2026-10", last=None):

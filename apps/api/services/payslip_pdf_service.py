@@ -25,9 +25,11 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
+from domain.payroll import pay_heads
 from domain.payroll.run_status import PAYROLL_RELEASED
 from domain.reporting.amount_words import amount_in_words
 from domain.reporting.pdf_money import rupees_paise
+from domain.reporting.pdf_text import pdf_safe
 from services.pdf_page_furniture import numbered
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
@@ -63,6 +65,33 @@ DEDUCTION_DEFS: tuple[tuple[str, str], ...] = (
 _HIDE_WHEN_ZERO = {"loan_recovery_paise", "lwf_employee_paise"}
 
 
+#: The fixed earnings, in the order a payslip reads.
+EARNING_DEFS: tuple[tuple[str, str], ...] = (
+    ("Basic", "basic_paise"),
+    ("HRA", "hra_paise"),
+    ("Dearness Allowance", "da_paise"),
+    ("LTA", "lta_paise"),
+    ("Medical Allowance", "medical_paise"),
+    ("Special Allowance", "special_allowance_paise"),
+    ("Other Allowances", "other_allowances_paise"),
+    # One-time and variable earnings (migration 331). LAST, because it is
+    # the line that is not a monthly rate — every row above it repeats next
+    # month and this one does not. Without it the earnings block sums to
+    # LESS than the gross printed directly under it, with no line to point
+    # at, which is exactly the reconciliation migration 222 existed to fix.
+    ("Bonus / Incentive / Arrears", "one_time_earnings_paise"),
+)
+
+
+def earning_lines(slip: dict) -> list[list[str]]:
+    """The rows of the earnings table: what the month paid, the client's own allowances by the name each had then (migration 967), and the stored gross."""
+    gross = _paise_to_rupee_str(int(slip.get("gross_paise") or 0))
+    rows = [[label, _paise_to_rupee_str(slip[key])] for label, key in EARNING_DEFS if slip.get(key)]
+    rows += [[pdf_safe(str(x["name"])), _paise_to_rupee_str(int(x["amount_paise"]))] for x in pay_heads.lines_of(slip, pay_heads.EARNING)]
+    # No breakdown stored: the consolidated gross, once as itself and once as the total.
+    return [["Earnings", "Amount (Rs.)"], *(rows or [["Gross Earnings", gross]]), ["Gross Salary", gross]]
+
+
 def _voluntary_words(paise) -> str:
     return f"includes {_paise_to_rupee_str(int(paise))} voluntary"
 
@@ -87,6 +116,10 @@ def deduction_lines(slip: dict) -> tuple[list[list[str]], int]:
             # On the same row for the reason above: the employee's own extra, which the employer does not match (para 19, POST-A-806).
             label = f"{label} - {_voluntary_words(slip['pf_voluntary_paise'])}"
         rows.append([label, _paise_to_rupee_str(value)])
+    for own in pay_heads.lines_of(slip, pay_heads.DEDUCTION):
+        # The client's own, by the name each had when this month was worked out (migration 967).
+        total += int(own["amount_paise"])
+        rows.append([pdf_safe(str(own["name"])), _paise_to_rupee_str(int(own["amount_paise"]))])
     return rows, total
 
 
@@ -214,6 +247,7 @@ def ytd_totals(slips) -> dict:
         tds += int(slip.get("tds_paise") or 0)
         for _label, key in DEDUCTION_DEFS:
             deductions += int(slip.get(key) or 0)
+        deductions += int(slip.get("own_deductions_paise") or 0)
     return {"months": months, "gross_paise": gross,
             "deductions_paise": deductions, "tds_paise": tds, "net_paise": net}
 
@@ -411,32 +445,7 @@ def build_payslip_pdf(slip: dict, employee: dict, run: dict, employer: dict,
     # ─── Earnings ───────────────────────────────────────────────────────────
     # IT Act §17: components constituting 'salary'. Only render lines present
     # on the slip; sum the gross from the stored gross_paise (authoritative).
-    earning_defs = [
-        ("Basic", "basic_paise"),
-        ("HRA", "hra_paise"),
-        ("Dearness Allowance", "da_paise"),
-        ("LTA", "lta_paise"),
-        ("Medical Allowance", "medical_paise"),
-        ("Special Allowance", "special_allowance_paise"),
-        ("Other Allowances", "other_allowances_paise"),
-        # One-time and variable earnings (migration 331). LAST, because it is
-        # the line that is not a monthly rate — every row above it repeats next
-        # month and this one does not. Without it the earnings block sums to
-        # LESS than the gross printed directly under it, with no line to point
-        # at, which is exactly the reconciliation migration 222 existed to fix.
-        ("Bonus / Incentive / Arrears", "one_time_earnings_paise"),
-    ]
-    gross_paise = int(slip.get("gross_paise") or 0)
-    earning_rows = [["Earnings", "Amount (Rs.)"]]
-    has_breakdown = any(slip.get(k) for _, k in earning_defs)
-    if has_breakdown:
-        for label, key in earning_defs:
-            if slip.get(key):
-                earning_rows.append([label, _paise_to_rupee_str(slip[key])])
-    else:
-        # No component breakdown stored — show consolidated gross earnings.
-        earning_rows.append(["Gross Earnings", _paise_to_rupee_str(gross_paise)])
-    earning_rows.append(["Gross Salary", _paise_to_rupee_str(gross_paise)])
+    earning_rows = earning_lines(slip)
 
     earnings = Table(earning_rows, colWidths=[120 * mm, 60 * mm], repeatRows=1)
     earnings.setStyle(TableStyle([
@@ -499,7 +508,7 @@ def build_payslip_pdf(slip: dict, employee: dict, run: dict, employer: dict,
 
     # ─── Net Pay ────────────────────────────────────────────────────────────
     # Net is the authoritative stored value (gross - deductions), integer paise.
-    net_paise = int(slip.get("net_paise") or (gross_paise - total_deductions))
+    net_paise = int(slip.get("net_paise") or (int(slip.get("gross_paise") or 0) - total_deductions))
     net = Table(
         [["Net Pay", _paise_to_rupee_str(net_paise)]],
         colWidths=[120 * mm, 60 * mm],
@@ -795,7 +804,7 @@ def load_ytd(firm_id: Optional[str], client_id: Optional[str],
         rows = (privileged_for(db).table("payroll_slips")
                 .select("employee_id, gross_paise, net_paise, "
                         "pf_employee_paise, esi_employee_paise, pt_paise, "
-                        "tds_paise, loan_recovery_paise, lwf_employee_paise")
+                        "tds_paise, loan_recovery_paise, lwf_employee_paise, own_deductions_paise")
                 .in_("run_id", run_ids).in_("employee_id", ids)
                 .execute().data) or []
     except Exception:  # noqa: BLE001 — see the docstring: the pay is not at stake

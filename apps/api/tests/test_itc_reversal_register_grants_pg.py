@@ -312,6 +312,8 @@ NOT_FOR_THE_API = {
     # Whether the State's Labour Welfare Fund Act reaches a client (947): the payroll routes read and write it with the service-role client only, as
     # they do the client's other payroll settings.
     "client_lwf_registrations",
+    # A client's own pay heads and what each employee has of them (967): `services/pay_head_service` with the service-role client only.
+    "payroll_pay_heads", "payroll_employee_pay_heads",
     # Migration 874 (POST-B-139): what a supplier was credited earlier in the year than the client's books came here. Read and written by
     # `services/vendor_tds_carried_in_service` (and read by `vendor_tds`) with the service-role client only; 874 grants nobody else anything.
     "vendor_tds_carried_in",

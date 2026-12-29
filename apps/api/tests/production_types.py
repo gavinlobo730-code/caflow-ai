@@ -75,7 +75,10 @@ _PAID_FIRST = "migration 954 (POST-B-136): the tax on an advance paid in a forei
 _APPLIED_LATER = "migration 955 (POST-A-957): the day part of a foreign advance was applied, what it was carried at and its exchange difference's entry"
 _BOOKS_SWITCH = "migration 959 (POST-B-082): when a firm turned off its AI's reading of client books, and who did"
 _DEADLINES_CHOSEN = "migration 962 (POST-B-322): which deadlines a client is reminded of, how many days before, and in what words"
+_OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    **{("payroll_slips", column): _OWN_HEADS for column in ("own_heads", "own_earnings_paise", "own_taxable_paise", "own_deductions_paise", "esi_wages_paise")},
+    ("payroll_runs", "total_own_deductions_paise"): _OWN_HEADS,
     **{(table, column): _APPLIED_LATER for table in ("purchase_payment_allocations", "receipt_allocations") for column in ("applied_on", "advance_paise", "fx_entry_id")},
     ("purchase_payments", "tds_exchange_rate"): _PAID_FIRST, ("purchase_payments", "tds_exchange_rate_date"): _PAID_FIRST,
     ("purchase_payments", "tds_base_txn"): _PAID_FIRST, ("purchase_bills", "tds_advance_adjusted_txn"): _PAID_FIRST,

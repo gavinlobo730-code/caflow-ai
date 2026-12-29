@@ -79,6 +79,9 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # A member's increment goes into the firm's OWN payroll, which is no client of the caller's list: `_the_practice` finds the firm's internal client and asks
     # for a Partner (guardrail G4) before anything is read (POST-A-589).
     "/api/payroll/increments": ("_the_practice",),
+    # Every write of a client's own pay heads goes through `_writable`, which asks `assert_client_access` first and then whether payroll is on for the
+    # client (POST-A-086); the two reads ask `assert_client_access` themselves.
+    "/api/payroll/pay-heads": ("assert_client_access", "_writable"),
     "/api/payroll": (
         "assert_client_access", "filter_by_client", "_assert_run_scope",
         "_assert_employee_scope", "_assert_slip_scope",

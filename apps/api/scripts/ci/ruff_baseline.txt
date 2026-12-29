@@ -85,8 +85,8 @@ services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 123
 services/irn_worklist_service.py :: C901 :: worklist :: 22
 services/manual_journal_service.py :: C901 :: ManualJournalService.update :: 18
 services/opening_balance_service.py :: C901 :: _plan_opening :: 18
-services/payslip_pdf_service.py :: C901 :: build_payslip_pdf :: 22
-services/payslip_pdf_service.py :: PLR0915 :: build_payslip_pdf :: 97
+services/payslip_pdf_service.py :: C901 :: build_payslip_pdf :: 19
+services/payslip_pdf_service.py :: PLR0915 :: build_payslip_pdf :: 88
 services/phase2_journal_service.py :: C901 :: Phase2JournalService._create_journal :: 18
 services/phase2_journal_service.py :: C901 :: Phase2JournalService.journal_for_purchase_bill :: 21
 services/receipt_service.py :: C901 :: create_receipt_core :: 21
