@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Annotated, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core import db_provider
@@ -20,6 +20,7 @@ from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
 from domain.loans import deposit_maturity
 from models.common import api_response
+from services import idempotency
 from services import loans_and_deposits_service as records
 from services.internal_client_service import assert_partner_for_internal_id
 
@@ -70,6 +71,14 @@ class DepositIn(BaseModel):
     notes: Optional[str] = Field(default=None, max_length=2000)
 
 
+#: The key a file's row carries, so that the file run again records nothing twice (POST-B-213, `services/idempotency.run_once`).
+SaveKey = Annotated[Optional[str], Header(alias=idempotency.HEADER)]
+
+
+def _once(key: Optional[str], operation: str, body: BaseModel, current_user: dict, make):
+    return idempotency.run_once(idempotency.store(), key=key, current_user=current_user, operation=operation, body=body.model_dump(mode="json"), make=make)
+
+
 def _reader():
     return db_provider.service_db()
 
@@ -86,9 +95,13 @@ def list_loans(current_user: dict = Depends(rbac("accounting", "read"))):
 
 
 @router.post("/loans")
-def record_loan(body: LoanIn, current_user: dict = Depends(rbac("accounting", "write"))):
+def record_loan(body: LoanIn, current_user: dict = Depends(rbac("accounting", "write")), idempotency_key: SaveKey = None):
     assert_client_access(current_user, str(body.client_id), detail=records.CLIENT_NOT_FOUND)
     assert_partner_for_internal_id(str(body.client_id), current_user)
+    return _once(idempotency_key, "loan.create", body, current_user, lambda: _record_loan(body, current_user))
+
+
+def _record_loan(body: LoanIn, current_user: dict) -> dict:
     try:
         made = records.record_loan(_reader(), _writer(), current_user["firm_id"], body.model_dump())
     except records.RecordRefused as e:
@@ -125,9 +138,13 @@ def fixed_deposit_maturity(
 
 
 @router.post("/fixed-deposits")
-def record_fixed_deposit(body: DepositIn, current_user: dict = Depends(rbac("accounting", "write"))):
+def record_fixed_deposit(body: DepositIn, current_user: dict = Depends(rbac("accounting", "write")), idempotency_key: SaveKey = None):
     assert_client_access(current_user, str(body.client_id), detail=records.CLIENT_NOT_FOUND)
     assert_partner_for_internal_id(str(body.client_id), current_user)
+    return _once(idempotency_key, "fixed_deposit.create", body, current_user, lambda: _record_fixed_deposit(body, current_user))
+
+
+def _record_fixed_deposit(body: DepositIn, current_user: dict) -> dict:
     try:
         made = records.record_deposit(_reader(), _writer(), current_user["firm_id"], body.model_dump())
     except records.RecordRefused as e:

@@ -7,7 +7,8 @@
 import { PAYMENT_MODES } from "@/lib/payments/modes";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Plus, AlertCircle, CheckCircle, X } from "lucide-react";
+import { Plus, AlertCircle, CheckCircle, Upload, X } from "lucide-react";
+import { PaymentsImport } from "@/components/purchases/PaymentsImport";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { api } from "@/lib/api";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
@@ -352,6 +353,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
 
   // Opening or closing the form starts it afresh: a refusal over the date is said in the banner at the top of the tab, and neither it nor
   // the date typed for the last payment may outlive the form it was said about.
+  const [importing, setImporting] = useState(false);
+
   function openPaymentForm() { setMsg(null); setPayDate(toDate()); saveKey.renew(); setShowForm(true); }
   function closePaymentForm() { setMsg(null); setShowForm(false); }
 
@@ -805,11 +808,13 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           <EmptyStateActions>
             <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Record Payment"
               onClick={() => openPaymentForm()} />
+            <EmptyStateAction requires={["accounting", "write"]} icon={<Upload size={14} />} label="Import from a spreadsheet" onClick={() => setImporting(true)} />
           </EmptyStateActions>
         }
         toolbarExtra={
           <>
             <FinancialYearPicker value={financialYear} onChange={onFinancialYearChange} />
+            {mayWriteBooks && <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImporting(true)}><Upload size={12} /> Import</Button>}
             {mayWriteBooks && (
               <button onClick={() => (showForm ? closePaymentForm() : openPaymentForm())} className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"><Plus size={12} /> Record Payment</button>
             )}
@@ -842,6 +847,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           </div>
         )}
       />
+
+      {importing && <PaymentsImport clientId={clientId} vendors={vendors} onClose={() => setImporting(false)} onImported={load} />}
 
       {returnedFor && (
         <ChequeReturnedModal kind="payment" onClose={() => setReturnedFor(null)}

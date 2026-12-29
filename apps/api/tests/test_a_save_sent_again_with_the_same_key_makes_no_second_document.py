@@ -195,3 +195,27 @@ def test_a_bill_or_a_note_pressed_twice_with_one_key_is_one_document(monkeypatch
     assert second == {**first, "data": {**first["data"], "replayed": True}} and len(made) == 1, module
     public(body, ME)
     assert len(made) == 2, f"{module}: without a key the create runs as before"
+
+
+@pytest.mark.parametrize("name, body", [
+    ("loan", {"loan_type": "term_loan", "lender_name": "Canara Bank", "principal_paise": 100, "outstanding_paise": 100, "interest_rate_percent": "10.5",
+              "disbursement_date": "2025-04-01"}),
+    ("fixed_deposit", {"bank_name": "Canara Bank", "principal_paise": 100, "interest_rate_percent": "7.1", "start_date": "2026-01-01",
+                       "maturity_date": "2027-01-01"}),
+])
+def test_a_row_of_loans_or_deposits_run_again_records_nothing_twice(monkeypatch, name, body):
+    """POST-B-213: a file of loans or fixed deposits carries a key a row, so running it again after a page closed half way adds nothing."""
+    import routers.loans_and_deposits as R
+    made = []
+    monkeypatch.setattr(R, f"_record_{name}", lambda data, user: made.append(data) or {"success": True, "data": {name: {}}, "error": None})
+    order = []
+    monkeypatch.setattr(R, "assert_client_access", lambda user, client_id, **k: order.append("scope"))
+    monkeypatch.setattr(R, "assert_partner_for_internal_id", lambda client_id, user: order.append("practice"))
+    model = {"loan": R.LoanIn, "fixed_deposit": R.DepositIn}[name](client_id="00000000-0000-4000-8000-0000000000c1", **body)
+    public = getattr(R, f"record_{name}")
+    first = public(model, current_user=ME, idempotency_key=KEY)
+    second = public(model, current_user=ME, idempotency_key=KEY)
+    assert second == {**first, "data": {**first["data"], "replayed": True}} and len(made) == 1
+    assert order == ["scope", "practice"] * 2, "a replayed answer is still asked whose client it is"
+    public(model, current_user=ME)
+    assert len(made) == 2, "without a key the form saves as before"
