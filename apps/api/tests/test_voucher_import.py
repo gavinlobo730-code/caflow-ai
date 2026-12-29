@@ -357,7 +357,7 @@ def world(monkeypatch):
     # asker and `manual_journal_service.create` — which is what lets a test make the
     # period CLOSED and watch both refuse.
     monkeypatch.setattr(svc.period_lock_service, "lock_reason",
-                        lambda db_, f, c, d, cache=None: asked["lock_reason"].append(d))
+                        lambda db_, f, c, d, cache=None, **_: asked["lock_reason"].append(d))
     monkeypatch.setattr(mjs.period_validation_service, "validate_posting_date",
                         lambda f, d: asked["fy"].append(d))
     monkeypatch.setattr(svc.period_validation_service, "validate_posting_date_cached",

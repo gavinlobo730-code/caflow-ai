@@ -700,12 +700,15 @@ def create_asset(
     # July — and names the documents that FEED a return as exactly the place
     # the filed-return branch is asked. A capitalised purchase is one.
     #
+    # A filed GSTR-1 does not stop it (POST-A-963): that return reports outward
+    # supplies, and what is bought is claimed in the GSTR-3B nine days later.
+    #
     # The check is unconditional rather than gated on `itc_claimable_paise`,
     # matching the two paths that already do it: a CA who records the ITC a
     # moment after the asset would otherwise walk through the open door, and a
     # rule that depends on the order two fields are filled in is not a rule.
     period_lock_service.assert_open(db, current_user["firm_id"], client_id,
-                                    data.purchase_date)
+                                    data.purchase_date, only_in_gstr3b=True)
 
     # ── FA-07: the facts that decide the credit leg ─────────────────────────
     # A bill may be capitalised ONCE. Migration 343's partial unique index is
@@ -1803,9 +1806,9 @@ def dispose_asset(
     # nowhere, so it is not asked: refusing it would stop routine bookkeeping that changes no return. Checked before the
     # conditional claim below, so a refused disposal never touches the asset.
     #
-    # THE LOCK IS THE COMBINED ONE (any return covering the date), not "GSTR-3B filed", as create_asset's is: from the day
-    # GSTR-1 is filed (the 11th) the disposal is refused although the open GSTR-3B (due the 20th) would still carry it. That
-    # nine-day window is the cost of one definition of "filed", recorded in the design record rather than hidden here.
+    # THE LOCK IS THE COMBINED ONE (any return covering the date), not "GSTR-3B filed": the sale of an asset is an outward supply,
+    # which CGST Act section 37 puts in the GSTR-1 even though this product's GSTR-1 build has no document to carry it, and from
+    # July 2025 the portal fills Table 3.1 of the GSTR-3B from the GSTR-1. An asset BOUGHT is in the GSTR-3B alone (POST-A-963).
     if data.gst_rate_bps is not None:
         period_lock_service.assert_open(db, current_user["firm_id"], asset.get("client_id"), disposal_date)
 
@@ -2402,9 +2405,9 @@ def correct_asset(
     # latter is firm-FY only and takes no client_id, so it would happily
     # correct an asset inside a period whose GSTR-3B has been filed.
     if tier_b or tier_c:
-        period_lock_service.assert_open(db, firm_id, client_id, asset.get("purchase_date"))
+        period_lock_service.assert_open(db, firm_id, client_id, asset.get("purchase_date"), only_in_gstr3b=True)
         if changes.get("purchase_date"):
-            period_lock_service.assert_open(db, firm_id, client_id, changes["purchase_date"])
+            period_lock_service.assert_open(db, firm_id, client_id, changes["purchase_date"], only_in_gstr3b=True)
 
     if asset.get("is_disposed") and (tier_b or tier_c):
         raise HTTPException(
@@ -2621,7 +2624,7 @@ def delete_asset(
     # a purchase date years inside a closed year must not make a wrong import
     # permanent. Every other asset keeps the check: its deletion reverses a journal.
     if not untouched_opening:
-        period_lock_service.assert_open(db, firm_id, client_id, asset.get("purchase_date"))
+        period_lock_service.assert_open(db, firm_id, client_id, asset.get("purchase_date"), only_in_gstr3b=True)
 
     if asset.get("journal_entry_id"):
         _reverse_tolerating_already_reversed(

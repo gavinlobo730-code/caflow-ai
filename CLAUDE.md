@@ -911,7 +911,7 @@ _Longer design records for this area were moved to `docs/design-record/ai.md`; s
   the kernel: GSTR-1 for June is filed on the 11th of July and GSTR-3B on the 20th,
   while June's bank reconciliation happens after both, so a kernel refusal would stop
   every June receipt, payment, bank entry, depreciation charge and payroll accrual from
-  the 11th onwards. `services/period_lock_service.py` holds the Python twins, pinned to
+  the 11th onwards. What only the GSTR-3B carries (a bill) is not closed by a filed GSTR-1 (973). `services/period_lock_service.py` holds the Python twins, pinned to
   the SQL by `tests/test_period_lock_reason_parity_pg.py`.
   **A RECEIPT IS ONE OF THOSE DOCUMENTS FOR ONE CLASS OF CLIENT, AND THE
   ARGUMENT FOR LEAVING EVERY OTHER RECEIPT OPEN STILL STANDS** (SALES-15).

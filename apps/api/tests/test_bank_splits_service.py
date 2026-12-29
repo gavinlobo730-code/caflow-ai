@@ -96,6 +96,11 @@ class _Rpc:
             return _Resp(_closure_from_tables(
                 self.db, self.params.get("p_firm"), self.params.get("p_client"),
                 self.params.get("p_date")))
+        if self.name == "period_lock_reason_gstr3b":
+            from services.period_lock_service import gstr3b_reason_from_tables
+            return _Resp(gstr3b_reason_from_tables(
+                self.db, self.params.get("p_firm"), self.params.get("p_client"),
+                self.params.get("p_date")))
         if self.name in ("period_lock_reason", "journal_period_lock_reason"):
             # Delegated to the one Python answer rather than stubbed. The
             # posting kernel consults this on every entry (ACC-12), and a stub

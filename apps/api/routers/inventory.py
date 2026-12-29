@@ -372,7 +372,7 @@ def adjust_stock(
         if adjustment_effect.reaches_a_return(
                 direction=data.direction, reverse_itc=data.reverse_itc,
                 gst_rate_bps=item_resp.data[0].get("gst_rate_bps")):
-            period_lock_service.assert_open(db, firm_id or "", data.client_id, data.adjustment_date)
+            period_lock_service.assert_open(db, firm_id or "", data.client_id, data.adjustment_date, only_in_gstr3b=True)
 
         reference_no = data.reference_no or f"ADJ-{data.adjustment_date}"
         movement = apply_stock_adjustment(

@@ -120,10 +120,8 @@ NOT_YET: dict[str, str] = {
     # WHEN THE LINE IS POSTED WITH A GST SPLIT (BANK-24: the rate posted is what GSTR-3B Table 4(A) reads; a line posted
     # without a split declares nothing and stays open). All three are carried by GSTR-3B, which is the return the product's
     # own builders put them in (`gstr1_3b_tie_out.books_only_figures`).
-    # THE KNOWN COST: the lock is the combined one (any return covering the date), as create_asset's already is, so from
-    # the day GSTR-1 is filed (the 11th) these are refused although the still-open GSTR-3B (the 20th) would carry them.
-    # One definition of "filed" for every path is the price; narrowing these three to a filed GSTR-3B is recorded in the
-    # design record and the ledger as an owner decision, not done silently here.
+    # WHICH RETURN (POST-A-963, 28-12-2026, migration 973): a filed GSTR-1 closes the month to outward supplies alone. A stock adjustment and a bank line PAID OUT are in
+    # the GSTR-3B only and say so (`only_in_gstr3b`); a disposal and a bank line RECEIVED are outward supplies, which section 37 puts in the GSTR-1, and keep the wider lock.
     # The rest stay out ON PURPOSE, each for the reason beside it, and the posting kernel's CLOSURE lock (a locked year, a
     # finalised client year) still reaches every one of them.
     "routers/sales_invoices.py:repost_journal":

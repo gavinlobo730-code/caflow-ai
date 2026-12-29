@@ -282,7 +282,7 @@ def add_cost(
     named_row_ownership.bank_account_is_the_clients(db, _firm, data.client_id, data.bank_account_id)
     from services import period_lock_service
     period_lock_service.assert_open(db, current_user.get("firm_id") or "",
-                                    data.client_id, data.incurred_on)
+                                    data.client_id, data.incurred_on, only_in_gstr3b=True)
     result = svc.add_cost(
         db, firm_id=current_user.get("firm_id") or "", client_id=data.client_id,
         cwip_id=cwip_id, incurred_on=data.incurred_on,
@@ -338,7 +338,7 @@ def capitalise(
     db = _db()
     from services import period_lock_service
     period_lock_service.assert_open(db, current_user.get("firm_id") or "",
-                                    data.client_id, data.put_to_use_date)
+                                    data.client_id, data.put_to_use_date, only_in_gstr3b=True)
     result = svc.capitalise(
         db, firm_id=current_user.get("firm_id") or "", client_id=data.client_id,
         cwip_id=cwip_id, put_to_use_date=data.put_to_use_date,

@@ -468,7 +468,9 @@ def issue(db, *, firm_id: str, client_id: str, kind: str, bill_id: Optional[str]
     # BOTH questions. The FY switch is the firm's own; `assert_open` is the
     # client's, and it applies because this document is what Rule 36(1)(b)
     # makes the input credit rest on — issuing one into a period whose GSTR-3B
-    # is filed changes what that return should have said.
+    # is filed changes what that return should have said. The wider lock, and not
+    # the one a purchase bill asks (POST-A-963): GSTR-1's Table 13 declares the
+    # serial numbers of these documents.
     period_validation_service.validate_posting_date(firm_id or "", date)
     period_lock_service.assert_open(db, firm_id, client_id, date)
 

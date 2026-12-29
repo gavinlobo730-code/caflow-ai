@@ -57,7 +57,7 @@ def pay(db, firm_id: str, be_id: str, *, client_id: str, paid_on: date, paid_fro
     day = paid_on.isoformat()
     period_validation_service.validate_posting_date(firm_id, day)
     # The credit joins the GSTR-3B of this day, so a return already filed for it closes the door as it does for any document that feeds one.
-    period_lock_service.assert_open(db, firm_id, client_id, day)
+    period_lock_service.assert_open(db, firm_id, client_id, day, only_in_gstr3b=True)
 
     a, number = boe.assessment_of(row), row.get("be_number")
     waiting = a.creditable_igst_paise + a.creditable_cess_paise
