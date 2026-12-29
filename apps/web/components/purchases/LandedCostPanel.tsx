@@ -30,6 +30,7 @@ import { apiGet, apiCall, getAuthToken, fmt, HELD_DIALOG_MS } from "@/lib/invoic
 import { AMOUNT_MAY_LOOK_LIKE, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { Callout, GapList } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
+import { ItemMeasures, type Measure } from "@/components/purchases/ItemMeasures";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -49,7 +50,10 @@ interface Charge {
 
 interface SplitLine {
   line_id: string;
+  item_id: string;
   item_name: string;
+  /** What one unit weighs or takes up, on a basis that asks for it. */
+  measure: string | null;
   own_cost_paise: number;
   quantity: string;
   landed_cost_paise: number;
@@ -72,7 +76,7 @@ interface LandedCosts {
   unapportioned_paise: number;
   gaps: string[];
   notes: string[];
-  weight_and_volume_refused: string;
+  measure: Measure | null;
   freight_outward_is_not_cost: string;
 }
 
@@ -242,7 +246,7 @@ export function LandedCostPanel({
                     </select>
                   </label>
                 </div>
-                <p className="text-2xs text-ps-hint">{data.weight_and_volume_refused}</p>
+                {data.measure && data.lines.length > 0 && <ItemMeasures key={data.measure.name} clientId={clientId} billId={billId} measure={data.measure} lines={data.lines} onSaved={load} />}
               </div>
 
               {/* WHAT COULD NOT BE DECIDED — actionable, so it is separated

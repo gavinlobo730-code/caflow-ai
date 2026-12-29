@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
-from pydantic import BaseModel, ValidationError as PydanticValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError as PydanticValidationError, field_validator
 from models.iso_date import a_real_date_text
 from dataclasses import asdict, replace
 from domain.purchases import near_duplicate, supplier_date
@@ -37,6 +37,7 @@ from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services import idempotency
+from services import landed_cost_service
 from services import draft_document_lines
 from services import document_registration
 from services.credit_terms import resolve_credit_terms, apply_credit_days_due_date, apply_due_date_credit_days
@@ -2248,6 +2249,9 @@ def receive_purchase_bill(
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.PURCHASE_BILL, bill)
+        waits = landed_cost_service.why_the_receipt_waits(db, firm_id=current_user.get("firm_id") or "", client_id=str(bill.get("client_id") or ""), bill_id=bill_id)
+        if waits:
+            raise HTTPException(status_code=422, detail=waits)
         now_iso = datetime.now(timezone.utc).isoformat()
         update_header(
             db, "purchase_bills", bill_id, {"status": "received", "received_at": now_iso},
@@ -2964,13 +2968,39 @@ class LandedCostBasisIn(BaseModel):
     """How landed costs are split across the lines they covered.
 
     Recorded on the CLIENT (an accounting policy, applied consistently) or
-    overridden on one BILL. `basis` of null clears a bill override; the two
-    permitted values and the refusal naming why weight and volume are not
-    offered come from `domain/inventory/landed_cost.py`.
+    overridden on one BILL. `basis` of null clears a bill override; the
+    permitted values come from `domain/inventory/landed_cost.py`.
     """
     client_id: str
     basis: Optional[str] = None
     bill_id: Optional[str] = None
+
+
+class ItemMeasuresIn(BaseModel):
+    """What one unit of each item weighs (`weight_kg`) or takes up (`volume_cbm`), typed on the bill whose freight is being shared (POST-B-224). A blank takes a figure away."""
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str
+    name: Literal["weight_kg", "volume_cbm"]
+    figures: dict[str, Optional[str]] = Field(max_length=500)
+
+
+@router.put("/{bill_id}/item-measures")
+def put_item_measures(bill_id: str, data: ItemMeasuresIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Keep each item's weight or volume. It stays on the item, so the next bill has it already."""
+    assert_client_access(current_user, data.client_id)
+    _assert_body_client_is_the_bills(_assert_bill_scope(current_user, bill_id), data.client_id, bill_id)
+    if _USE_MOCK:
+        return api_response(True, None)
+    from core.supabase_client import get_supabase
+    from services import landed_cost_service as svc
+    firm_id = current_user.get("firm_id") or ""
+    result = svc.keep_measures(get_supabase(), firm_id=firm_id, client_id=data.client_id, bill_id=bill_id, name=data.name, figures=data.figures, actor_id=current_user.get("id"))
+    if not result.get("ok"):
+        raise HTTPException(status_code=422, detail=result.get("refusal"))
+    log_event(firm_id, "item_freight_measure", bill_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              new_data={"measure": data.name, "figures": data.figures, "bill_id": bill_id})
+    return api_response(True, result)
 
 
 @router.get("/{bill_id}/landed-costs")

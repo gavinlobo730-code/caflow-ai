@@ -23,7 +23,7 @@ What these tests hold:
   1. The split is exact, on both bases, and they differ where it matters.
   2. The basis chain, and what an unrecorded client gets.
   3. The receipt carries it, and each charge's OWN account is relieved.
-  4. What is refused: weight, a service line, nothing to attach to.
+  4. What is refused: a basis nobody offers, a service line, nothing to attach to.
   5. `applied_at` is the boundary — after the receipt, the charge is reported.
   6. The Bill of Entry carry-over, which is INV-05's customs third.
 """
@@ -154,7 +154,7 @@ def test_an_unrecorded_client_gets_value_and_the_answer_says_why():
 
 
 def test_a_rubbish_basis_falls_through_rather_than_raising():
-    assert lc.basis_for("weight", None) == lc.BY_VALUE
+    assert lc.basis_for("by the colour", None) == lc.BY_VALUE
 
 
 # ── 3. the receipt carries it ───────────────────────────────────────────────
@@ -247,12 +247,10 @@ def test_the_charge_is_split_over_the_lines_on_the_bills_own_basis():
 
 # ── 4. what is refused ──────────────────────────────────────────────────────
 
-def test_weight_and_volume_are_refused_with_the_reason():
-    r = lc.basis_refusal("weight")
-    assert "no weight" in r.lower() or "holds a weight" in r
-    assert lc.basis_refusal("volume")
-    assert lc.basis_refusal("value") is None
-    assert lc.basis_refusal("quantity") is None
+def test_weight_and_volume_are_offered_and_anything_else_is_refused_by_name():
+    assert lc.basis_refusal("weight") is None and lc.basis_refusal("Volume") is None
+    r = lc.basis_refusal("by the colour")
+    assert all(word in r for word in ("value", "quantity", "weight", "volume"))
 
 
 def test_a_service_line_takes_no_share():
@@ -626,7 +624,7 @@ def test_the_answer_carries_every_field_the_screen_renders():
     for key in ("basis", "basis_label", "bases", "client_basis", "bill_basis",
                 "basis_is_recorded", "charges", "lines", "total_paise",
                 "unapportioned_paise", "gaps", "notes",
-                "weight_and_volume_refused", "freight_outward_is_not_cost"):
+                "measure", "freight_outward_is_not_cost"):
         assert key in out, f"the screen renders {key} and nothing sent it"
 
     # The two basis OPTIONS come from here, values and labels both — a
@@ -690,7 +688,7 @@ def test_a_bill_override_CAN_be_cleared():
 
 def test_setting_a_basis_the_standard_does_not_offer_is_refused():
     db = FakeDB()
-    out = svc.set_basis(db, firm_id=FIRM, client_id=CLIENT, basis="weight")
+    out = svc.set_basis(db, firm_id=FIRM, client_id=CLIENT, basis="by the colour")
     assert out["ok"] is False and "weight" in out["refusal"].lower()
 
 
@@ -717,7 +715,7 @@ def test_EVERY_read_and_write_in_the_service_carries_the_firm_filter():
                 table = n.args[0].value
         if table in SCOPED_THROUGH_A_PARENT:
             continue
-        if ".insert(" in chain:
+        if ".insert(" in chain or ".upsert(" in chain:      # a written row carries its firm in its own columns
             scoped = "'firm_id'" in chain or '"firm_id"' in chain
         else:
             scoped = "eq('firm_id'" in chain or 'eq("firm_id"' in chain

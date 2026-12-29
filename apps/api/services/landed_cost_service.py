@@ -21,6 +21,7 @@ WHAT IT IS RESPONSIBLE FOR THAT THE DOMAIN MODULE IS NOT
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
@@ -30,7 +31,7 @@ from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import bill_of_entry as boe_domain
 from domain.gst import bill_of_entry_lines as boe_lines
 from domain.inventory import landed_cost as landed
-from domain.inventory_service import own_lines_of_charges
+from domain.inventory_service import freight_measures_of, own_lines_of_charges
 
 
 def _blocked_tax(line: dict) -> int:
@@ -77,13 +78,14 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     goods: set = set()
     if goods_ids:
         items = fetch_all(
-            lambda: db.table("service_catalogue").select("id, kind, name")
+            lambda: db.table("service_catalogue").select("id, kind, name, unit")
             .in_("id", list({str(g) for g in goods_ids})).eq("firm_id", firm_id).eq("client_id", client_id),
             key="id", label="landed_cost.items")
         goods = {str(i["id"]) for i in items if i.get("kind") == "good"}
         names = {str(i["id"]): i.get("name") for i in items}
+        measures = freight_measures_of(db, [i for i in items if str(i["id"]) in goods], firm_id=firm_id, client_id=client_id)
     else:
-        names = {}
+        names, measures = {}, {}
 
     goods_lines = [
         landed.Line(
@@ -91,6 +93,8 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
             service_catalogue_id=str(l.get("service_catalogue_id") or ""),
             cost_paise=int(l.get("taxable_amount_paise") or 0) + _blocked_tax(l),
             quantity=Decimal(str(l.get("quantity") or 0)),
+            item=str(names.get(str(l["service_catalogue_id"])) or ""),
+            **measures.get(str(l["service_catalogue_id"]), {}),
         )
         for l in lines if str(l.get("service_catalogue_id") or "") in goods
     ]
@@ -107,6 +111,7 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     by_line = split.by_line
 
     out = split.as_dict()
+    measure = landed.MEASURES.get(basis)
     out.update({
         "found": True,
         "bill_id": bill_id,
@@ -131,16 +136,65 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
              "item_name": names.get(l.service_catalogue_id) or "",
              "own_cost_paise": l.cost_paise,
              "quantity": str(l.quantity),
+             "item_id": l.service_catalogue_id,
+             # What one unit weighs or takes up, on the basis in force: shown to be typed or corrected, and sent back as it was typed.
+             "measure": None if measure is None or getattr(l, measure[0]) is None else _plain(getattr(l, measure[0])),
              "landed_cost_paise": by_line.get(l.line_id, 0),
              "total_cost_paise": l.cost_paise + by_line.get(l.line_id, 0)}
             for l in goods_lines
         ],
-        "weight_and_volume_refused": landed.WEIGHT_AND_VOLUME_REFUSED,
+        "measure": None if measure is None else {"name": measure[0], "label": measure[1], "why": landed.WEIGHT_AND_VOLUME_NEED_A_FIGURE},
         "freight_outward_is_not_cost": landed.FREIGHT_OUTWARD_IS_NOT_COST,
     })
     if not out["basis_is_recorded"]:
         out["notes"] = list(out.get("notes") or []) + [landed.UNRECORDED_MEANS]
     return out
+
+
+def _plain(figure: Decimal) -> str:
+    """12.500000 as 12.5, never 1.25E+1."""
+    text = f"{figure:f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def why_the_receipt_waits(db, *, firm_id: str, client_id: str, bill_id: str) -> Optional[str]:
+    """What must be typed before the goods are received, or None. Asked only where charges wait to be shared by weight or by volume: once the receipt is posted its cost cannot
+    be opened again, so a charge that could not be shared would stay out of the stock for good."""
+    waiting = (privileged_for(db).table("purchase_bill_landed_costs").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("bill_id", bill_id)
+               .is_("applied_at", "null").limit(1).execute()).data or []
+    if not waiting:
+        return None
+    seen = read_for_bill(privileged_for(db), firm_id=firm_id, client_id=client_id, bill_id=bill_id)
+    if not seen.get("measure") or not seen["unapportioned_paise"]:
+        return None
+    unsaid = [landed.Line(l["line_id"], l["item_id"], 0, Decimal(0), item=l["item_name"]) for l in seen["lines"] if l["measure"] is None]
+    return landed.missing_measure_sentence(unsaid, seen["basis"]) if unsaid else None
+
+
+def keep_measures(db, *, firm_id: str, client_id: str, bill_id: str, name: str, figures: dict, actor_id: Optional[str]) -> dict:
+    """Keep what one unit of each of these items weighs or takes up. Only the goods of the bill are taken: the bill is what the person was looking at. A blank takes the figure away."""
+    words = {held: said for held, said in landed.MEASURES.values()}.get(name)
+    if not words:
+        return {"ok": False, "refusal": "A measure is a weight or a volume."}
+    of_the_bill = {l["item_id"]: l["item_name"] for l in read_for_bill(db, firm_id=firm_id, client_id=client_id, bill_id=bill_id)["lines"]} if figures else {}
+    if any(item not in of_the_bill for item in figures):
+        return {"ok": False, "refusal": "One of these items is not among the goods of this bill. Open the bill again."}
+    for item, value in figures.items():
+        problem = landed.measure_problem(value, words)
+        if problem:
+            return {"ok": False, "refusal": f"{of_the_bill[item]}: {problem}"}
+    if figures:
+        now = datetime.now(timezone.utc).isoformat()
+        # One figure at a time, each written out: the other one the item holds is not touched.
+        if name == "weight_kg":
+            privileged_for(db).table("item_freight_measures").upsert([
+                {"firm_id": firm_id, "client_id": client_id, "service_catalogue_id": item, "updated_by": actor_id, "updated_at": now, "weight_kg": value or None}
+                for item, value in figures.items()], on_conflict="service_catalogue_id").execute()
+        else:
+            privileged_for(db).table("item_freight_measures").upsert([
+                {"firm_id": firm_id, "client_id": client_id, "service_catalogue_id": item, "updated_by": actor_id, "updated_at": now, "volume_cbm": value or None}
+                for item, value in figures.items()], on_conflict="service_catalogue_id").execute()
+    return {"ok": True, "kept": len(figures)}
 
 
 def add_charge(db, *, firm_id: str, client_id: str, bill_id: str, description: str,

@@ -162,6 +162,7 @@ NOT_FOR_THE_API = {
     "trade_document_deliveries",   # migration 988
     "client_invoice_looks",   # migration 989
     "client_month_summaries", "client_month_summary_sends",   # migration 990
+    "item_freight_measures",   # migration 991
     "payroll_leave_settings",   # migration 981
     "payroll_leave_kinds",   # migration 981
     "payroll_leave_holidays",   # migration 981

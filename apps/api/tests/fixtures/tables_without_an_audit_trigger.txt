@@ -148,6 +148,7 @@ invoice_deliveries
 invoice_settings
 invoice_templates
 itc_reversal_register
+item_freight_measures
 itr_filing_versions
 itr_filings
 journal_lines

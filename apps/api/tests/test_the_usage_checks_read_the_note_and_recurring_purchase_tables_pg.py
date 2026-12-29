@@ -68,6 +68,8 @@ SERVICE_LINK_NOT_READ = {
                         "design record), so it goes with the item it prices (POST-A-324)",
     "stock_transfer_supplies": "every row names a stock movement of the same item (movement_id is NOT NULL and a trigger holds that the "
                                "movement is the item's, migration 870), and the stock ledger it names is read (POST-B-221)",
+    "item_freight_measures": "CASCADE; what one unit of the item weighs or takes up, a fact about the item and not a document, so it goes with "
+                             "the item it measures (POST-B-224)",
 }
 
 # Tables that carry `hsn_sac` and that `_find_hsn_usage` does not read.

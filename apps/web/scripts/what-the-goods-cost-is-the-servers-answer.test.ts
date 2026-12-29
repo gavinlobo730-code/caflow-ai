@@ -63,7 +63,7 @@ test("what the goods cost is the server's answer", async (t) => {
   });
 
   await t.test("shows the server's refusals and notes rather than its own", () => {
-    assert.match(code, /data\.weight_and_volume_refused/);
+    assert.match(code, /data\.measure &&/);
     assert.match(code, /data\.freight_outward_is_not_cost/);
     assert.match(code, /c\.why_not_in_cost/);
     assert.match(code, /res\.error/);

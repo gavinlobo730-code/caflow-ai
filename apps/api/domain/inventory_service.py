@@ -44,11 +44,11 @@ import uuid
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 import functools
-from typing import Optional
+from typing import Iterable, Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all_ordered
+from core.db_paging import fetch_all_in, fetch_all_ordered
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today, ist_date_of
 from core.observability import capture_posting_failure
@@ -1555,6 +1555,19 @@ def own_lines_of_charges(db, charges: list, *, firm_id: str, client_id: str) -> 
     return {items[str(r["id"])]: str(r["purchase_bill_line_id"]) for r in rows if r.get("purchase_bill_line_id")}
 
 
+def freight_measures_of(db, items: Iterable[dict], *, firm_id: str, client_id: str) -> dict:
+    """{item id: {"weight_kg", "volume_cbm"}} for these catalogue rows: what was typed on the item, else what its own unit says (POST-B-224). None where neither does."""
+    held = list(items)
+    ids = sorted({str(i["id"]) for i in held})
+    if not ids:
+        return {}
+    typed = {str(r["service_catalogue_id"]): r for r in fetch_all_in(
+        lambda: privileged_for(db).table("item_freight_measures").select("id, service_catalogue_id, weight_kg, volume_cbm").eq("firm_id", firm_id).eq("client_id", client_id),
+        "service_catalogue_id", ids, label="landed_cost.measures")}
+    return {str(i["id"]): {name: landed.measure_in_force(name, (typed.get(str(i["id"])) or {}).get(name), i.get("unit")) for name, _words in landed.MEASURES.values()}
+            for i in held}
+
+
 def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id: str, client_id: str):
     """This bill's unapplied landed costs, and each goods line's share.
 
@@ -1603,12 +1616,20 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
 
     # GOODS LINES ONLY. A service line never reaches the stock ledger, so a
     # share allocated to one would simply disappear out of the cost.
+    try:
+        measures = freight_measures_of(db, goods_by_id.values(), firm_id=firm_id, client_id=client_id) if basis in landed.MEASURES else {}
+    except Exception as e:
+        # Unread is not "none typed", but the answer is the same and is reported: nothing is split, and the charge stays unapplied.
+        capture_posting_failure(e, operation="_landed_costs_for.measures", bill_id=bill.get("id"))
+        measures = {}
     goods_lines = [
         landed.Line(
             line_id=str(l.get("id")),
             service_catalogue_id=str(l.get("service_catalogue_id") or ""),
             cost_paise=int(l.get("taxable_amount_paise") or 0) + _blocked_tax_on_line(l),
             quantity=Decimal(str(l.get("quantity") or 0)),
+            item=str((goods_by_id.get(l.get("service_catalogue_id")) or {}).get("name") or ""),
+            **measures.get(str(l.get("service_catalogue_id")), {}),
         )
         for l in lines if goods_by_id.get(l.get("service_catalogue_id"))
     ]
@@ -1713,7 +1734,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
         # The firm and client filters are what keep a line naming another firm's
         # or another client's item out; see apply_sale_to_inventory for why.
         items = (
-            db.table("service_catalogue").select("id, kind, name")
+            db.table("service_catalogue").select("id, kind, name, unit")
             .in_("id", catalogue_ids).eq("firm_id", firm_id).eq("client_id", client_id).execute().data
         ) or []
         _note_unresolved_catalogue_ids("purchase", catalogue_ids, items)
