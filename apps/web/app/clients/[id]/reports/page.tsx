@@ -79,6 +79,9 @@ const ItcTimeBarRadar = dynamic(() => import("@/components/gst/ItcTimeBarRadar")
 const BooksExportCard = dynamic(() => import("@/components/reports/BooksExportCard"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the books export"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const PaidWithoutCreditReport = dynamic(() => import("@/components/gst/PaidWithoutCreditReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the list"><SkeletonText lines={5} /></LoadingRegion>,
+});
 const MonthSummary = dynamic(() => import("@/components/reports/MonthSummary"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the month on one page"><SkeletonText lines={6} /></LoadingRegion>,
 });
@@ -380,6 +383,7 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
     case "gstr9": body = <GstReturnReport clientId={clientId} kind="gstr9" />; break;
     case "gst-history": body = <GstReturnReport clientId={clientId} kind="history" />; break;
     case "rule37": body = <Rule37Report clientId={clientId} />; break;
+    case "paid-without-credit": body = <PaidWithoutCreditReport clientId={clientId} {...fy} />; break;
     case "missing-irn": body = <MissingIrnPanel clientId={clientId} />; break;
     case "tds-workspace":
       body = (

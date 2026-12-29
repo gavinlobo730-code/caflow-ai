@@ -166,6 +166,28 @@ def _month_add(year: int, month: int, delta: int) -> tuple[int, int]:
     return index // 12, index % 12 + 1
 
 
+def _months_between(first: date, last: date) -> tuple[str, ...]:
+    months, (y, m) = [], (first.year, first.month)
+    while (y, m) <= (last.year, last.month):
+        months.append(f"{m:02d}{y:04d}")
+        y, m = _month_add(y, m, 1)
+    return tuple(months)
+
+
+def last_month_with_a_2b(as_of: date) -> date:
+    """The last day of the newest month whose GSTR-2B exists: it is made on the 14th of the next month, so before the 14th the month before last is the newest."""
+    ly, lm = _month_add(as_of.year, as_of.month, -(1 if as_of.day >= GSTR2B_GENERATED_ON_DAY else 2))
+    return date(ly, lm, calendar.monthrange(ly, lm)[1])
+
+
+def window_between(first: date, last: date, *, as_of: date) -> Optional[ScanWindow]:
+    """The months from `first` to `last` whose GSTR-2B exists as at `as_of`, or None where none does yet (POST-B-231)."""
+    to_date = min(last, last_month_with_a_2b(as_of))
+    if to_date < first:
+        return None
+    return ScanWindow(first, to_date, _months_between(first, to_date), ())
+
+
 def scan_window(as_of: date) -> ScanWindow:
     """The financial years and months the radar reads as at `as_of`.
 
@@ -185,18 +207,8 @@ def scan_window(as_of: date) -> ScanWindow:
         earliest -= 1
 
     from_date = date(earliest - 1, 4, 1)
-    # The last month whose 2B exists: the 14th of the next month is when it is
-    # generated, so before the 14th the previous month's is still outstanding.
-    back = 1 if as_of.day >= GSTR2B_GENERATED_ON_DAY else 2
-    ly, lm = _month_add(as_of.year, as_of.month, -back)
-    to_date = date(ly, lm, calendar.monthrange(ly, lm)[1])
-
-    months: list[str] = []
-    y, m = from_date.year, from_date.month
-    while (y, m) <= (ly, lm):
-        months.append(f"{m:02d}{y:04d}")
-        y, m = _month_add(y, m, 1)
-    return ScanWindow(from_date, to_date, tuple(months),
+    to_date = last_month_with_a_2b(as_of)
+    return ScanWindow(from_date, to_date, _months_between(from_date, to_date),
                       tuple(range(earliest, latest + 1)))
 
 
