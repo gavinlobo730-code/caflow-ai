@@ -306,6 +306,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/DisburseModal.tsx": ["#disburse-date"],
   "components/accounting/OpeningBalancesTab.tsx": ["#opening-doc-date", "#opening-doc-due"],
   "components/purchases/BillOfEntryForm.tsx": ["#boe-date", "#boe-returned-on", "#boe-due-on"],
+  "components/fixed-assets/ValueChangeDrawer.tsx": ["#value-change-on", "#value-change-rest-by"],
   "components/purchases/BillOfEntryRecord.tsx": ["#boe-duty-paid-on", "#boe-refund-applied-on", "#boe-refund-basis-date", "#boe-refund-decided-on", "#boe-refund-received-on"],
   "components/fixed-assets/CwipTab.tsx": ["[Started on]", "[Approved completion date]", "[Now expected to complete on]", "[Incurred on]", "[Ready for use on]"],
   "components/purchases/PurchaseCycleTab.tsx": ["#po-date", "#po-expected", "#grn-received"],

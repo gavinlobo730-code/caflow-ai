@@ -281,6 +281,11 @@ export interface FixedAssetMovementClass {
   closing_accum_paise: number;
   opening_net_paise: number;
   closing_net_paise: number;
+  /** A revaluation or an impairment (POST-B-222): absent or nil for nearly every client. */
+  revaluation_paise?: number;
+  accum_on_revaluation_paise?: number;
+  impairment_paise?: number;
+  closing_impairment_paise?: number;
 }
 
 export interface NoteData {
@@ -288,6 +293,8 @@ export interface NoteData {
   totals?: Omit<FixedAssetMovementClass, "asset_class">;
   posted_depreciation_paise?: number | null;
   financial_year?: string | null;
+  /** What the note says of a revaluation or an impairment (POST-B-222). */
+  disclosures?: string[];
   /** What the note cannot vouch for, in sentences. Rendered beside the
    *  figures, never dropped: a movement shown without the sentence saying the
    *  ledger and the register disagree is the disclosure a reader would rely on

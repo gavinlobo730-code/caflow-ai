@@ -678,6 +678,28 @@ def _movement_table(note_data: dict) -> Optional[Table]:
     return tbl
 
 
+#: What a revaluation or an impairment moved, class by class (POST-B-222), under the movement because eight columns are all a page takes.
+_VALUE_COLUMNS = (("Cost revalued by", "revaluation_paise"), ("Its depreciation by", "accum_on_revaluation_paise"), ("Impairment in the year", "impairment_paise"),
+                  ("Impairment to date", "closing_impairment_paise"))
+
+
+def _value_changes(note_data: dict, st: dict) -> list:
+    """The revaluations and impairments behind the movement, and what the Standards ask to be said of them. Nothing at all for a client that has none."""
+    said = [d for d in note_data.get("disclosures") or [] if isinstance(d, str)]
+    totals = note_data.get("totals") or {}
+    keys = [k for _, k in _VALUE_COLUMNS]
+    out: list = []
+    if any(int(totals.get(k) or 0) for k in keys):
+        moved = [c for c in note_data.get("classes") or [] if any(int(c.get(k) or 0) for k in keys)]
+        rows = [["Class", *(h for h, _ in _VALUE_COLUMNS)], *([str(c.get("asset_class") or "—"), *(_rs(c.get(k, 0)) for k in keys)] for c in moved),
+                ["Total", *(_rs(totals.get(k, 0)) for k in keys)]]
+        width = PAGE_W - 50 * mm
+        tbl = Table(rows, colWidths=[width * 0.24] + [width * 0.19] * 4, repeatRows=1)
+        tbl.setStyle(_table_style(has_total_row=True))
+        out = [Spacer(1, 3 * mm), Paragraph("Revaluation and impairment. The closing figures above count these.", st["note"]), Spacer(1, 1 * mm), tbl]
+    return out + [Paragraph(f"\u2022 {s}", st["note"]) for s in map(_typed, said)]
+
+
 def _note_qualifications(note_data: dict, st: dict) -> list:
     """The sentences saying what a note cannot vouch for.
 
@@ -746,6 +768,7 @@ def generate_notes_pdf(engagement_data: dict, notes_data: list) -> bytes:
         if movement is not None:
             elements.append(Spacer(1, 3 * mm))
             elements.append(movement)
+        elements.extend(_value_changes(note_data, st))
         elements.extend(_note_qualifications(note_data, st))
 
         elements.append(Spacer(1, 6 * mm))
@@ -799,6 +822,7 @@ def generate_complete_pack_pdf(
         if movement is not None:
             elements.append(Spacer(1, 3 * mm))
             elements.append(movement)
+        elements.extend(_value_changes(note_data, st))
         elements.extend(_note_qualifications(note_data, st))
         elements.append(Spacer(1, 4 * mm))
     elements.append(PageBreak())

@@ -44,16 +44,19 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
-import { INPUT, assetLifecycle, fmt, refusalMessage } from "@/components/fixed-assets/fixedAssetsShared";
+import { INPUT, assetLifecycle, fmt, grossOf, refusalMessage, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
-/** Three tabs load when they are opened (POST-A-133): their code is no part of the screen's first load, and one on its way says so. */
+/** Four tabs load when they are opened (POST-A-133): their code is no part of the screen's first load, and one on its way says so. */
 const DepreciationTab = dynamic(() => import("@/components/fixed-assets/DepreciationTab").then((m) => m.DepreciationTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening depreciation"><SkeletonText lines={4} /></LoadingRegion>,
 });
 const DisposalTab = dynamic(() => import("@/components/fixed-assets/DisposalTab").then((m) => m.DisposalTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening disposals"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const ValueChangesTab = dynamic(() => import("@/components/fixed-assets/ValueChangesTab").then((m) => m.ValueChangesTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening value changes"><SkeletonText lines={4} /></LoadingRegion>,
 });
 const AssetMovementTab = dynamic(() => import("@/components/fixed-assets/AssetMovementTab").then((m) => m.AssetMovementTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the asset reports"><SkeletonText lines={4} /></LoadingRegion>,
@@ -67,12 +70,13 @@ const AssetMovementTab = dynamic(() => import("@/components/fixed-assets/AssetMo
 // from lib/api is the one client that attaches the Bearer token (and refreshes
 // it once on a 401, and reads a refusal out of `detail`).
 
-type FATab = "register" | "cwip" | "depreciation" | "disposal" | "verification" | "reports";
+type FATab = "register" | "cwip" | "depreciation" | "values" | "disposal" | "verification" | "reports";
 
 const TABS: { id: FATab; label: string }[] = [
   { id: "register",    label: "Asset Register" },
   { id: "cwip",        label: "Work in Progress" },
   { id: "depreciation",label: "Depreciation" },
+  { id: "values",      label: "Value Changes" },
   { id: "disposal",    label: "Disposal" },
   { id: "verification", label: "Physical Verification" },
   { id: "reports",     label: "Reports" },
@@ -197,6 +201,8 @@ export default function FixedAssetsPage() {
         {tab === "cwip"         && <CwipTab clientId={clientId} openDoc={openDoc}
                                      asOf={fyRangeFor(financialYear).end} />}
         {tab === "depreciation" && <DepreciationTab clientId={clientId} />}
+        {/* Revaluation and impairment (POST-B-222). */}
+        {tab === "values"       && <ValueChangesTab clientId={clientId} openDoc={openDoc} />}
         {tab === "disposal"     && <DisposalTab     clientId={clientId} />}
         {/* The physical count of the assets, the audit's working paper (POST-A-112, migration 592). */}
         {tab === "verification" && <VerificationTab clientId={clientId} />}
@@ -231,27 +237,12 @@ export function RegisterTab({ clientId, openDoc }:
     if (!clientId || clientId === "_placeholder") { setLoading(false); return; }
     setLoading(true);
     try {
-      // Direct Supabase, not api.fixed-assets.list(): that endpoint is a client-scoped select (RLS enforces firm_id) of the
-      // assets not disposed, plus one derived field (current_wdv_paise = cost less accumulated depreciation, worked out on
-      // every read, see routers/fixed_assets.py:list_assets). No business logic here worth an extra backend hop for.
-      const supabase = getSupabaseClient();
-      const { data, error } = await selectAll(() => supabase
-        .from("fixed_assets")
-        .select("id, asset_code, asset_name, asset_category, location, custodian, purchase_date, purchase_cost_paise, salvage_value_paise, depreciation_method, wdv_rate_percent, useful_life_years, accumulated_depreciation_paise, is_disposed, notes, it_block_key, put_to_use_date, component_of, opening_position_date, igst_paise, cgst_paise, sgst_paise, itc_eligible")
-        .eq("client_id", clientId)
-        .eq("is_disposed", false)
-        // SOFT-DELETED ASSETS ARE NOT ON THE REGISTER. The API excludes them everywhere; without this filter a deleted
-        // asset stayed in the grid and its cost in the Gross Block, though the Delete dialog says it leaves the register.
-        .is("deleted_at", null)
-        .order("purchase_date", { ascending: false })
-        .order("id"));
-      // A non-null PostgREST error is a real failure, not an empty register.
-      if (error) throw error;
-      const rows = ((data as Omit<Asset, "current_wdv_paise" | "lifecycle">[]) ?? []).map((a) => ({
-        ...a,
-        current_wdv_paise: a.purchase_cost_paise - a.accumulated_depreciation_paise,
-        lifecycle: assetLifecycle(a),
-      }));
+      // The API's list and not the table: what an asset stands at after a revaluation or an impairment is the server's figure (POST-B-222). It leaves out the
+      // sold and the deleted, which are not on the register.
+      const j = await request<ApiEnvelope<Omit<Asset, "lifecycle">[]>>(`/api/fixed-assets?client_id=${encodeURIComponent(clientId)}`);
+      // A refusal is a real failure, not an empty register.
+      if (!j.success) throw new Error(j.error ?? "The register could not be read.");
+      const rows = arrayOrEmpty<Omit<Asset, "lifecycle">>(j.data).map((a) => ({ ...a, lifecycle: assetLifecycle(a) }));
       setAssets(withComponentsUnderTheirAsset(rows));
       setLoadFailed(false);
     } catch {
@@ -273,18 +264,18 @@ export function RegisterTab({ clientId, openDoc }:
   };
 
   // Summary stats
-  const totalCost  = assets.reduce((s, a) => s + a.purchase_cost_paise, 0);
-  const totalAccum = assets.reduce((s, a) => s + a.accumulated_depreciation_paise, 0);
-  const totalWDV   = totalCost - totalAccum;
+  const totalCost  = assets.reduce((s, a) => s + grossOf(a), 0);
+  const totalWDV   = assets.reduce((s, a) => s + standsAt(a), 0);
+  const totalAccum = totalCost - totalWDV;
 
   const list = useList(assets, {
     code: (a) => a.asset_code,
     name: (a) => a.asset_name,
     category: (a) => a.asset_category,
     bought: (a) => a.purchase_date,
-    cost: (a) => a.purchase_cost_paise,
-    accumulated: (a) => a.accumulated_depreciation_paise,
-    wdv: (a) => a.purchase_cost_paise - a.accumulated_depreciation_paise,
+    cost: grossOf,
+    accumulated: (a) => grossOf(a) - standsAt(a),
+    wdv: standsAt,
     method: (a) => a.depreciation_method,
     status: (a) => a.lifecycle.replace("_", " "),
     where: (a) => `${a.location ?? ""} ${a.custodian ?? ""}`,
@@ -396,13 +387,14 @@ export function RegisterTab({ clientId, openDoc }:
                           Component of {assets.find((p) => p.id === a.component_of)?.asset_code ?? "another asset"}, depreciated over its own life
                         </span>
                       )}
+                      {valueSaid(a) && <span className="block text-3xs font-normal text-ps-label">{valueSaid(a)}</span>}
                     </td>
                     <td className="px-3 py-2.5 text-ps-label">{a.asset_category}</td>
                     <td className="px-3 py-2.5 text-ps-label">{formatDate(a.purchase_date)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(a.purchase_cost_paise)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-state-attention">{fmt(a.accumulated_depreciation_paise)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(grossOf(a))}</td>
+                    <td className="px-3 py-2.5 text-right font-mono text-state-attention">{fmt(grossOf(a) - standsAt(a))}</td>
                     <td className="px-3 py-2.5 text-right font-mono font-semibold text-ps-ink">
-                      {fmt(a.purchase_cost_paise - a.accumulated_depreciation_paise)}
+                      {fmt(standsAt(a))}
                     </td>
                     <td className="px-3 py-2.5 text-ps-label">
                       {a.depreciation_method === "WDV"

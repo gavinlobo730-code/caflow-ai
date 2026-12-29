@@ -82,6 +82,8 @@ NUMBER_SERIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "fixed_assets":          ("asset_code",     ("firm_id", "client_id")),
     # Migration 813 (POST-B-217): a production run, PRD-0001, a series per client.
     "production_vouchers":   ("voucher_no",     ("firm_id", "client_id")),
+    # Migration 1002 (POST-B-222): a revaluation or an impairment of fixed assets, FAV-0001, a series per client. It is also its journal's reference.
+    "fixed_asset_valuations": ("valuation_no",  ("firm_id", "client_id")),
 }
 
 #: How many numbers to read back before taking the numeric maximum. One row

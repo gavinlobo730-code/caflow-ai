@@ -12,6 +12,7 @@ export const PAPER_KINDS = {
   customer: { what: "customer", hint: "Their GST registration certificate, PAN or agreement.", example: "GST certificate", change: ["accounting", "write"] },
   supplier: { what: "supplier", hint: "Their Udyam certificate, GST registration certificate, PAN or agreement.", example: "Udyam certificate", change: ["accounting", "write"] },
   "fixed-asset": { what: "asset", hint: "The purchase invoice, the warranty or the insurance policy.", example: "Purchase invoice", change: ["accounting", "write"] },
+  "asset-valuation": { what: "entry", hint: "The valuer's report, or the working behind what the asset can fetch or earn.", example: "Valuation report", change: ["accounting", "write"] },
   "tds-challan": { what: "challan", hint: "The paid challan as the bank or the portal gave it.", example: "Challan 00123", change: ["tds", "compute"] },
   task: { what: "task", hint: "Whatever the work needs: a letter, a working, a mail.", example: "Client's letter", change: ["task", "write"] },
 } as const satisfies Record<string, { what: string; hint: string; example: string; change: readonly [string, string] }>;
@@ -30,6 +31,7 @@ export const PAPER_ROUTES: Record<PaperKind, { papers: (id: string) => string; t
   customer: { papers: (id) => `/api/kept-documents/customer/${id}`, takeOff: (id) => `/api/kept-documents/customer/${id}/remove` },
   supplier: { papers: (id) => `/api/kept-documents/supplier/${id}`, takeOff: (id) => `/api/kept-documents/supplier/${id}/remove` },
   "fixed-asset": { papers: (id) => `/api/kept-documents/fixed-asset/${id}`, takeOff: (id) => `/api/kept-documents/fixed-asset/${id}/remove` },
+  "asset-valuation": { papers: (id) => `/api/kept-documents/asset-valuation/${id}`, takeOff: (id) => `/api/kept-documents/asset-valuation/${id}/remove` },
   "tds-challan": { papers: (id) => `/api/kept-documents/tds-challan/${id}`, takeOff: (id) => `/api/kept-documents/tds-challan/${id}/remove` },
   task: { papers: (id) => `/api/kept-documents/task/${id}`, takeOff: (id) => `/api/kept-documents/task/${id}/remove` },
 };

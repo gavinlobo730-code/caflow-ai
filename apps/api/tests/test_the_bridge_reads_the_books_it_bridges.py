@@ -77,7 +77,7 @@ def test_a_zero_is_a_figure_and_suppresses_the_derivation():
 
 def test_an_unreadable_financial_year_derives_nothing_and_says_so():
     out = b2t.resolve_inputs(object(), FIRM, CLIENT, "not-a-year", USER)
-    for key in ("book_profit", "tax_on_income", "gratuity_provided", "disallowances", "depreciation_per_books"):
+    for key in ("book_profit", "tax_on_income", "gratuity_provided", "disallowances", "depreciation_per_books", *b2t._ON_ASSETS):
         assert out[key].value is None
         assert "financial year" in out[key].source
 
@@ -203,6 +203,7 @@ def _readable(book=10_00_000, disallow=1_00_000, depn=3_00_000, tax=2_50_000):
         "book_profit": b2t.DerivedInput(book, "from the P&L", True),
         "tax_on_income": b2t.DerivedInput(tax, "from the same P&L", True),
         "gratuity_provided": b2t.DerivedInput(0, "the ledger did not move", True),
+        **dict.fromkeys(b2t._ON_ASSETS, b2t.DerivedInput(0, "none was written down or sold", True)),
         "disallowances": b2t.DerivedInput(disallow, "§43B(h)", True),
         "depreciation_per_books": b2t.DerivedInput(depn, "from the ledger", True),
     }
@@ -227,7 +228,7 @@ def test_a_figure_that_could_not_be_read_makes_the_bridge_incomplete(monkeypatch
     whatever the endpoint did.
     """
     unreadable = {k: b2t.DerivedInput(None, "could not be read", True)
-                  for k in ("book_profit", "tax_on_income", "gratuity_provided", "disallowances",
+                  for k in (*b2t._ON_ASSETS, "book_profit", "tax_on_income", "gratuity_provided", "disallowances",
                             "depreciation_per_books")}
     data = _endpoint_with(monkeypatch, unreadable, section_32_complete=True)
     assert data["foots"] is True, "the arithmetic still works on zeros"
@@ -254,7 +255,7 @@ def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
                                     book_profit_paise=10_00_000)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
     inputs = out["data"]["inputs"]
-    assert set(inputs) == {"book_profit", "tax_on_income", "gratuity_provided", "disallowances",
+    assert set(inputs) == {*b2t._ON_ASSETS, "book_profit", "tax_on_income", "gratuity_provided", "disallowances",
                            "depreciation_per_books"}
     assert inputs["book_profit"]["value_paise"] == 10_00_000
     assert inputs["book_profit"]["derived"] is False

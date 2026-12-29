@@ -57,6 +57,8 @@ STAYS = {
     "21(6)": "quoted from section 202(2)(a)(v) of the 2025 Act", "22(1)(b)": "quoted from the same", "22(1)(c)": "the 2025 Act's own, set beside it",
     "143": "Companies Act 2013 s.143", "3(4)(b)": "Finance Act 2026", "38(2)": "the printed return of AY 2026-27", "40(a)(ii)": "the 1961 half of a pair chosen by year",
     "40A(7)(a)": "the 1961 half of a pair chosen by year (book_to_tax_bridge)",
+    "37(1)": "the 1961 half of a pair chosen by year (bridge_fixed_assets)", "41(1)": "the 1961 half of a pair chosen by year (bridge_fixed_assets)", "43(6)(c)": "the 1961 half of a pair chosen by year (bridge_fixed_assets)",
+    "34(1)": "the 2025 half of a pair chosen by year (bridge_fixed_assets)", "38(1)(a)": "the 2025 half of a pair chosen by year (bridge_fixed_assets)", "41(1)(c)": "the 2025 half of a pair chosen by year (bridge_fixed_assets)",
     "112(1)(c)(iii)": "said of a transfer before 23 July 2024 only", "115JAA": "the credit of the 1961 Act, by its own name", "115JD": "the credit of the 1961 Act, by its own name",
     "115JEE(2)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(4)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
     "115JC(4)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(5)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",

@@ -8,6 +8,10 @@ is named with its direction and usual cause and nothing is netted, posted or cor
 COMPARED AS THE TWO STAND NOW, not as at the position date. Every movement after the position (a month's depreciation, an addition, a disposal)
 moves both by the same amount, so a difference at the position is the same difference today, and a journal passed by hand since then shows too.
 
+A REVALUATION OR AN IMPAIRMENT recorded here moves both sides alike (POST-B-222): the cost's side is what revaluations left it at, and an impairment counts with the
+depreciation, as AS 10 paragraph 81(d) has it. One posted as a journal moves the ledger alone, and the register goes on charging what the asset was bought for, which is
+why the sentences name it.
+
 A CLIENT WHOSE LEDGER CARRIES ITS ASSETS AT WRITTEN-DOWN VALUE is common in small books: depreciation is credited to the asset's own ledger.
 Cost and accumulated then both differ by the same amount and the NET agrees. That is said as what it is and not as two mistakes.
 """
@@ -17,6 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Iterable
 
+from domain.fixed_assets import value
 from domain.money_sentence import rupee_text
 
 #: The two Schedule III lines a fixed asset's ledgers present on (`year_end_lines`). Work in progress has lines of its own and is not here.
@@ -42,6 +47,10 @@ def _side(register: int, ledger: int) -> dict:
     return {"register_paise": register, "ledger_paise": ledger, "difference_paise": ledger - register}
 
 
+#: A value changed by hand leaves the register charging the old one, so where the ledger is the higher this is said.
+_BY_JOURNAL = ("If a revaluation or an impairment was posted as a journal, take that journal back and record it under Value changes, so that the depreciation follows it.")
+
+
 def _more_or_less(difference: int) -> str:
     return f"{rupee_text(abs(difference))} {'more' if difference > 0 else 'less'}"
 
@@ -56,12 +65,12 @@ def _sentences(cost: int, accumulated: int, anything: bool) -> list[str]:
     out = []
     if cost:
         out.append(f"The ledger holds {_more_or_less(cost)} than the register in the cost of fixed assets. "
-                   + ("An asset not yet on the register, or an opening balance entered twice, is the usual cause."
+                   + ("An asset not yet on the register, or an opening balance entered twice, is the usual cause. " + _BY_JOURNAL
                       if cost > 0 else "An opening balance not yet entered, or an asset on the register whose cost never reached the ledger, is the "
                                        "usual cause."))
     if accumulated:
         out.append(f"The ledger holds {_more_or_less(accumulated)} than the register in accumulated depreciation. "
-                   + ("Depreciation passed by a journal and not through the register is the usual cause."
+                   + ("Depreciation passed by a journal and not through the register is the usual cause. " + _BY_JOURNAL
                       if accumulated > 0 else "An opening balance not yet entered, or a depreciation entry reversed by hand, is the usual cause."))
     return out
 
@@ -70,8 +79,8 @@ def compare(assets: Iterable[dict], ledgers: Iterable[LedgerBalance]) -> dict:
     """The register's live, undisposed assets against the ledgers they are the breakup of."""
     on_hand = [a for a in assets if not a.get("is_disposed")]
     held = sorted((x for x in ledgers if x.debit_paise), key=lambda x: (x.account_code or "", x.account_name or ""))
-    cost_register = sum(int(a.get("purchase_cost_paise") or 0) for a in on_hand)
-    accumulated_register = sum(int(a.get("accumulated_depreciation_paise") or 0) for a in on_hand)
+    cost_register = sum(value.gross_paise(a) for a in on_hand)
+    accumulated_register = cost_register - sum(value.stands_at(a) for a in on_hand)
     cost = _side(cost_register, sum(x.debit_paise for x in held if not x.holds_depreciation))
     accumulated = _side(accumulated_register, sum(-x.debit_paise for x in held if x.holds_depreciation))
     net = _side(cost_register - accumulated_register, cost["ledger_paise"] - accumulated["ledger_paise"])

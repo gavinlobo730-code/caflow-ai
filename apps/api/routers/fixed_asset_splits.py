@@ -12,11 +12,12 @@ from core.authz import can_access_client
 from core.ist_clock import ist_date_of
 from core.permissions import rbac
 from domain.fixed_assets import asset_code as code_rule
+from domain.fixed_assets.charge import month_charge
 from domain.money_sentence import rupee_whole_text
 from models.accounting import one_line
 from models.common import api_response
-from routers.fixed_assets import _month_charge
 from services import fixed_asset_split_service as splits
+from services import fixed_asset_valuation_service as valuations
 from services.audit_service import log_event
 from services.numbering import next_sequence
 from services.timeline_service import timeline_service
@@ -78,12 +79,13 @@ def how_it_was_split(asset_id: str, current_user: dict = Depends(rbac("accountin
 def split_asset(asset_id: str, body: SplitIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Take a significant part out of a recorded asset, to be depreciated over its own life. No journal moves."""
     db, asset = _asset_in_reach(asset_id, current_user)
+    valuations.refuse_while_one_stands(db, asset, "This asset is not split")
     firm_id, client_id = current_user["firm_id"], asset["client_id"]
     code = body.asset_code or "FA-{:04d}".format(next_sequence(db, "fixed_assets", "FA-", firm_id=firm_id, client_id=client_id))
     plan = splits.work_out(asset, name=body.part_name, cost_paise=body.cost_paise, life_years=body.useful_life_years, rate=body.wdv_rate_percent, code=code, notes=body.notes,
                            by=current_user.get("id"))
     try:
-        shown = splits.as_shown(asset, plan, lambda row, month: _month_charge(row, month)[:2])
+        shown = splits.as_shown(asset, plan, lambda row, month: month_charge(row, month)[:2])
     except ValueError as e:                                             # neither the row nor Schedule II gives a basis for a charge
         raise HTTPException(status_code=422, detail=str(e)) from e
     if body.preview:
@@ -100,6 +102,7 @@ def split_asset(asset_id: str, body: SplitIn, current_user: dict = Depends(rbac(
 def take_back_split(asset_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
     """Put a part split out of an asset back into it, while neither has been charged since."""
     db, part = _asset_in_reach(asset_id, current_user)
+    valuations.refuse_while_one_stands(db, part, "This part is not put back into the asset")
     firm_id, client_id = current_user["firm_id"], part["client_id"]
     whole_id = splits.take_back(db, firm_id, client_id, asset_id, current_user.get("id"))
     log_event(firm_id, "fixed_asset", whole_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),

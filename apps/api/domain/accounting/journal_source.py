@@ -89,6 +89,9 @@ ASSET_DISPOSAL = "asset_disposal"
 #: journal path. A generic reversal REFUSES it (the asset's pointer would stay set while its history moved back); the dedicated undo is
 #: the only way back.
 AMORTISATION_RECLASS = "amortisation_reclass"
+#: A revaluation, an impairment, an impairment reversed or a surplus moved to retained earnings (POST-B-222). It names the ENTRY of `fixed_asset_valuations` and not an
+#: asset, because one of them values a whole class. It moves no cash and is no acquisition, and only its own taking back puts the register back with it.
+ASSET_VALUATION = "asset_valuation"
 #: An asset UNDER CONSTRUCTION, which is not one of the four above and must not
 #: be (migration 397). Schedule III Division I presents capital work-in-progress
 #: on its own line and AS-10 paragraph 20 does not start depreciating it, so a
@@ -123,7 +126,7 @@ ALL_SOURCES = frozenset({
     PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE, PURCHASE_PAYMENT,
     BILL_OF_ENTRY, GOODS_ACCRUAL,
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
-    FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS,
+    FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS, ASSET_VALUATION,
     CWIP_ADDITION, CWIP_CAPITALISATION,
     PRODUCTION_VOUCHER,
     BANK_TRANSACTION, BANK_OVERPAYMENT, FOREIGN_BANK_ENTRY,
@@ -167,6 +170,7 @@ SOURCE_LABEL = {
     DEPRECIATION: "depreciation charge",
     ASSET_DISPOSAL: "asset disposal",
     AMORTISATION_RECLASS: "reclassification of accumulated amortisation",
+    ASSET_VALUATION: "revaluation or impairment of fixed assets",
     CWIP_ADDITION: "capital work-in-progress",
     CWIP_CAPITALISATION: "capitalisation of work-in-progress",
     PRODUCTION_VOUCHER: "production run",

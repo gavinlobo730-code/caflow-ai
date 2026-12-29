@@ -3,6 +3,7 @@
 /**
  * What the fixed-asset tabs share (POST-A-133): the shapes the server sends, the money and refusal words, and the form field.
  */
+import { formatDate } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import type { UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
@@ -28,6 +29,10 @@ export interface Asset {
    *  recorded, which is what that panel used to show (FA-15). */
   disposal_date?: string | null;
   current_wdv_paise?: number;
+  /** A revaluation or an impairment (POST-B-222): what the cost was moved by, what was written down, and the day it was last valued. */
+  revaluation_paise?: number | null;
+  impairment_paise?: number | null;
+  revalued_on?: string | null;
   /** DERIVED IN THE BROWSER, and not a column — which is why it is not called
    *  `status`. `fixed_assets` has no status; this is computed from
    *  `is_disposed` and how far the accumulated depreciation has got.
@@ -56,14 +61,27 @@ export interface Asset {
   itc_eligible?: boolean | null;
 }
 
+type Stands = Pick<Asset, "purchase_cost_paise" | "accumulated_depreciation_paise" | "current_wdv_paise" | "revaluation_paise">;
+
+/** What the asset is carried at before its depreciation: what it cost, or what a revaluation left it at. */
+export const grossOf = (a: Pick<Asset, "purchase_cost_paise" | "revaluation_paise">): number => a.purchase_cost_paise + (a.revaluation_paise ?? 0);
+
+/** What it stands at, as the server says it. */
+export const standsAt = (a: Stands): number => a.current_wdv_paise ?? grossOf(a) - a.accumulated_depreciation_paise;
+
+/** That it was revalued or impaired, for the line under its name; nothing for an asset carried at cost. */
+export function valueSaid(a: Pick<Asset, "revalued_on" | "impairment_paise">): string | null {
+  const said = [a.revalued_on ? `Revalued on ${formatDate(a.revalued_on)}` : "", a.impairment_paise ? `${formatPaise(a.impairment_paise)} written down for impairment` : ""].filter(Boolean);
+  return said.length ? said.join("; ") : null;
+}
+
 // fixed_assets has no status column (migration 025/054) — routers/
 // fixed_assets.py never computes one either, only current_wdv_paise. Derive
 // the display status the same way the backend's own "fully depreciated"
 // check does (_compute_annual_depreciation: wdv_now <= salvage).
-export function assetLifecycle(a: Pick<Asset, "is_disposed" | "purchase_cost_paise" | "accumulated_depreciation_paise" | "salvage_value_paise">): Asset["lifecycle"] {
+export function assetLifecycle(a: Pick<Asset, "is_disposed" | "salvage_value_paise"> & Stands): Asset["lifecycle"] {
   if (a.is_disposed) return "disposed";
-  const wdv = a.purchase_cost_paise - a.accumulated_depreciation_paise;
-  return wdv <= a.salvage_value_paise ? "fully_depreciated" : "active";
+  return standsAt(a) <= a.salvage_value_paise ? "fully_depreciated" : "active";
 }
 
 /** What one asset's range run did, as routers/fixed_assets.run_depreciation

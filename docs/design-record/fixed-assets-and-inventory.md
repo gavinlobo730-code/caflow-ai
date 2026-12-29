@@ -560,3 +560,30 @@ Entry by item, and where the entry does not say it by item, or its duty is defer
 single adjustment and the count sheet, ask `services/write_off_credit_service.credit_to_give_back`, and the filed-return lock is asked when there IS credit to give back, not when the
 item has a rate. `stock_write_off_credits` keeps the bills of each write-off, so the next one does not count the same units again. Nothing posted before is reworked. Not built: naming
 the bills on a count sheet's own line (the oldest are taken; a line that needs another answer is posted as a single adjustment), and a batch that carries its bill.
+
+**A FIXED ASSET IS REVALUED OR WRITTEN DOWN AS AN ENTRY OF ITS OWN, AND ITS DEPRECIATION FOLLOWS WHAT IT THEN STANDS AT** (POST-B-222, migration 1002, 29-12-2026; the owner's
+decision of 1-12-2026). **WHAT WAS WRONG:** a revaluation or an impairment could only be posted as a journal, and the register went on charging depreciation on the cost from before
+it. **THE TEXTS**, read before a line was written: AS 10 paragraphs 28 to 44, 63 to 67 and 81 to 88, AS 26 paragraph 62, AS 28 whole (all from the Companies (Accounting Standards)
+Rules, 2021, stored), Schedule III Division I note I(iii) and (iv), section 2(43) of the Companies Act (a surplus is no free reserve). Ind AS 16, 36 and 38 are not held, so a client
+on Ind AS is refused in words.
+  - **Four entries, one door** (Fixed Assets, Value Changes; `services/fixed_asset_valuation_service`): a class of assets revalued, assets written down for impairment (one alone, or a
+    group that earns together, goodwill first and nothing below what it can itself bring), an impairment reversed, and a surplus moved to retained earnings. Each is worked out and
+    shown before it is recorded, posted by the kernel as one journal of source `asset_valuation`, and taken back whole while nothing has moved its assets since.
+  - **What the register keeps**: `purchase_cost_paise` stays what was paid. `revaluation_paise` is what revaluations moved the asset's own ledger by, `impairment_paise` its accumulated
+    impairment, credited to the ledger its depreciation is in, `revaluation_surplus_paise` what the reserve holds for it. **`domain/fixed_assets/value` says what an asset stands at, and
+    nothing else may subtract depreciation from cost to find it.** A rise is income as far as it reverses an earlier loss and surplus beyond; a fall uses the asset's own surplus first.
+    An impairment is reversed no further than had it never been made, which is worked out from the months charged since.
+  - **The charge** (`domain/fixed_assets/charge`): the months to come spread what the asset stands at over the life that is left, so the entry revises the estimate from the next month,
+    and an entry is made only on the first or the last day of a month, with everything before that day charged and nothing after it. A month from before one, a sale from before one and a change of cost are refused while it stands.
+  - **What the year end says** (`domain/fixed_assets/value_disclosure`): who valued the class, whether they are independent and a registered valuer, how, the 10% change, the reserve's
+    movement, what caused an impairment and what can be recovered, with a class's revaluations for the five years Schedule III asks. The movement by class has the figures of their
+    own; the policy sentence says how a class is measured.
+  - **Income tax**: a write-down is added back and a reversal taken out (sections 37(1) and 41(1); 34(1) and 38(1)(a) of the 2025 Act), and **found with it: the statement never took
+    out the accounts' own profit or loss on SELLING a fixed asset**, whose block is reduced by the money received instead (section 43(6)(c); 41(1)(c)). ITR-6's impairment boxes fill.
+  - **LAST YEAR'S NOTE IS RIGHT AFTER THIS YEAR'S MONTHS ARE CHARGED.** The register keeps one year's opening per asset, so once April was posted last year's note had no charge by
+    class and its closing figure held April. An earlier year is read off each asset's own depreciation entries (`fixed_asset_charges_by_year`), or from the opening the row kept for
+    the year it was bought, brought over or split in.
+  - **Its own profit in the cash flow**: an entry that is part surplus and part profit and loss moves no cash and touches equity, and was left out of "net profit" whole
+    (`cash_flow_report` and its twin).
+  - Not built: Ind AS; deferred tax on any of it (the product works out no deferred tax at all, a CA enters it); a value change of capital work in progress; a class moved between the cost and the revaluation model
+    in one step; free reserves or net worth, which nothing in the product computes.

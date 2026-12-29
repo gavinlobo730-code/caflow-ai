@@ -102,9 +102,9 @@ AID = {a.id: str(uuid.uuid5(uuid.NAMESPACE_DNS, f"cfparity.{a.id}")) for a in AC
 BY_UUID = {v: k for k, v in AID.items()}
 
 
-def je(jid, lines, date="2026-06-01", entry_type="Journal"):
+def je(jid, lines, date="2026-06-01", entry_type="Journal", source_type=None):
     return JournalEntry(id=jid, entry_date=date, client_id=CLIENT, firm_id=FIRM,
-                        entry_type=entry_type, lines=tuple(JournalLine(*l) for l in lines))
+                        entry_type=entry_type, lines=tuple(JournalLine(*l) for l in lines), source_type=source_type)
 
 
 # ── Scenarios ────────────────────────────────────────────────────────────────
@@ -249,6 +249,13 @@ SCENARIOS += [
         je("r4", [("bank", 4000, 0), ("intdue", 0, 4000)], "2026-12-01"),
         je("r5", [("bank", 11900, 0), ("ar", 0, 11800), ("intinc", 0, 100)]),
     ]),
+    ("fixed assets revalued and written down, part through the reserve and part through profit", [
+        je("v1", [("fa", 500000, 0), ("retd", 0, 500000)], source_type="asset_valuation"),
+        je("v2", [("retd", 500000, 0), ("loss", 80000, 0), ("fa", 0, 580000)], "2026-09-30", source_type="asset_valuation"),
+        je("v3", [("loss", 30000, 0), ("accdep", 0, 30000)], "2026-10-31", source_type="asset_valuation"),
+        je("v4", [("rev", 9000, 0), ("retd", 0, 9000)], "2027-03-31"),
+        je("v5", [("bank", 9000, 0), ("rev", 0, 9000)]),
+    ]),
     ("income tax paid, and refunded", [
         je("t10", [("advtax", 45000, 0), ("bank", 0, 45000)]),
         je("t11", [("bank", 5200, 0), ("advtax", 0, 5000), ("rev", 0, 200)], "2026-11-01"),
@@ -286,9 +293,9 @@ INSERT INTO clients (id, firm_id, client_name, entity_type)
         out.append(
             "INSERT INTO journal_entries "
             "(id, firm_id, client_id, entry_date, reference_no, narration, entry_type, "
-            " is_posted, status) VALUES ("
+            " is_posted, status, source_type) VALUES ("
             f"'{eid}', '{FIRM}', '{CLIENT}', '{e.entry_date}', 'REF-{i}', 'n', {_q(e.entry_type)}, "
-            "true, 'posted');"
+            f"true, 'posted', {_q(e.source_type)});"
         )
         for ln in e.lines:
             out.append(

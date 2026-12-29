@@ -55,8 +55,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Iterable, Optional
+from typing import Any, Iterable, Mapping, Optional, Sequence
 from domain.accounting import control_accounts
+from domain.fixed_assets import value
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.fixed_asset_movement")
@@ -70,7 +71,12 @@ MOVEMENT_KEYS: tuple[str, ...] = (
     "closing_gross_paise", "opening_accum_paise", "charge_paise",
     "accum_on_deductions_paise", "closing_accum_paise",
     "closing_net_paise", "opening_net_paise",
+    # A revaluation or an impairment (POST-B-222), nil for nearly every client: what the class's cost was moved by, what of its depreciation went with it, and what
+    # was written down for an impairment less what was reversed. "Accumulated depreciation" here is "aggregated with accumulated impairment losses" (AS 10 para 81(d)).
+    "revaluation_paise", "accum_on_revaluation_paise", "impairment_paise", "closing_impairment_paise",
 )
+#: Those that are shown only where one of them is not nil. The last is a part of the closing accumulated depreciation, which ITR-6 takes in a box of its own.
+VALUE_KEYS: tuple[str, ...] = MOVEMENT_KEYS[-4:]
 
 
 def fy_window(fy_end: Optional[str]) -> tuple[Optional[str], Optional[str]]:
@@ -108,11 +114,11 @@ def fy_end_for_label(fy_label: Optional[str]) -> Optional[str]:
 class Movement:
     """One client's movement, by class and in total.
 
-    `split_known` is False where at least one asset was last depreciated in a
-    DIFFERENT financial year, so the register cannot say how much of its
-    accumulated depreciation belongs to this one. The class-level charge is
-    then incomplete, and the caller must say so rather than presenting a split
-    that silently omits an asset.
+    `split_known` is False where neither the register nor the ledger's own
+    entries say how much of at least one asset's accumulated depreciation
+    belongs to this year. The class-level charge is then incomplete, and the
+    caller must say so rather than presenting a split that silently omits an
+    asset.
     """
     classes: list[dict] = field(default_factory=list)
     totals: dict = field(default_factory=dict)
@@ -125,7 +131,66 @@ def _blank() -> dict:
     return {k: 0 for k in MOVEMENT_KEYS}
 
 
-def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str]) -> Movement:
+def _moved(entries: Sequence[Mapping[str, Any]], *keys: str) -> int:
+    return sum(int(e.get(k) or 0) for e in entries for k in keys)
+
+
+def _by_value(m: dict, entries: Sequence[Mapping[str, Any]]) -> None:
+    """The year's own revaluations and impairments of one asset, on its class's row."""
+    revalued = [e for e in entries if e["kind"] == value.REVALUATION]
+    m["revaluation_paise"] += _moved(revalued, "gross_paise")
+    m["accum_on_revaluation_paise"] += _moved(revalued, "accumulated_paise", "impairment_paise")
+    m["impairment_paise"] += _moved([e for e in entries if e["kind"] in (value.IMPAIRMENT, value.REVERSAL)], "impairment_paise")
+
+
+def year_of(day: Any) -> Optional[int]:
+    """The calendar year the financial year of a day starts in: 2025 for any day of 2025-26."""
+    text = str(day or "")[:10]
+    return int(text[:4]) - (1 if text[5:7] < "04" else 0) if len(text) >= 7 else None
+
+
+def _opened_at(a: Mapping[str, Any], year: int) -> Optional[int]:
+    """The accumulated depreciation the asset opened that financial year with, where the row says it: nil for one bought in it, and what was kept for the year it was split in
+    or brought over in, some of whose charge is on no entry of its own. None where the row does not."""
+    split = a.get("split_year_opening_paise") if year == year_of(a.get("split_through")) else None
+    brought = a.get("opening_year_accumulated_paise") if year == year_of(a.get("opening_position_date")) else None
+    bought = 0 if year == year_of(a.get("purchase_date")) else None
+    return next((int(x) for x in (split, brought, bought) if x is not None), None)
+
+
+def _charged(a: Mapping[str, Any], year: int, moved: tuple[int, int], ledger: Optional[Mapping[int, int]]) -> tuple[Optional[int], int]:
+    """(what the asset was charged in the financial year starting in `year`, or None where that is not on record; what it has been charged since).
+
+    The row's own pair (`depreciation_fy` with its opening) speaks for the year it was LAST charged in. A year end is prepared in the year that follows, by when that year's
+    first months are usually charged and the pair has moved on. An earlier year is then what the asset stood at when it ended less what it opened with where the row says that
+    (`_opened_at`), and otherwise what the ledger's own depreciation entries of the asset say (`ledger`, by starting year; None where they could not be read). `moved` is what
+    revaluations moved its accumulated depreciation by, within the year and after it."""
+    accumulated, opened = int(a.get("accumulated_depreciation_paise") or 0), int(a.get("depreciation_fy_start_accum_paise") or 0)
+    last = int(str(a["depreciation_fy"])[:4]) if a.get("depreciation_fy") else None
+    brought = year_of(a.get("opening_position_date"))
+    if last is None:
+        return (None if accumulated and (brought is None or year <= brought) else 0), 0
+    if year >= last:
+        return (accumulated - opened if year == last else 0), 0
+    since = accumulated - opened + sum(paise for charged_in, paise in (ledger or {}).items() if year < charged_in < last)
+    if (ledger is None and last > year + 1) or (brought is not None and year < brought):
+        return None, since
+    opening, (within, after) = _opened_at(a, year), moved
+    if opening is not None:
+        return accumulated - since - after - within - opening, since
+    split = year_of(a.get("split_through"))
+    return (None if ledger is None or year in (brought, split) else ledger.get(year, 0)), since
+
+
+def _in_another_class(rows: Sequence[Mapping[str, Any]], year: int) -> bool:
+    """Whether a part was split, after the year asked about, out of an asset of another class held since before it: the charge of the year is on the asset it came out of."""
+    held = {str(r.get("id")): r for r in rows}
+    return any((year_of(r.get("split_through")) or 0) > year > (year_of(r.get("purchase_date")) or 0)
+               and (held.get(str(r.get("component_of"))) or r).get("asset_category") != r.get("asset_category") for r in rows if r.get("carved_out"))
+
+
+def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str], entries: Optional[Mapping[str, Sequence[Mapping[str, Any]]]] = None,
+                       charged: Optional[Mapping[str, Mapping[int, int]]] = None) -> Movement:
     """The movement per asset class over the financial year ending `fy_end`.
 
     `rows` are `fixed_assets` rows — every one of them, disposed included, and
@@ -136,14 +201,20 @@ def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str]) -> Movement:
     the accumulated depreciation it carried out with it. The per-class charge
     comes from `accumulated_depreciation_paise` less
     `depreciation_fy_start_accum_paise`, which the posting path writes — and
-    that pair speaks only for the asset's CURRENT depreciation FY, which is why
-    `split_known` exists.
+    that pair speaks only for the asset's CURRENT depreciation FY, so an earlier
+    year is read from `charged`, each asset's posted depreciation by the year its
+    financial year starts in (`_charged`). `split_known` says where even that
+    does not answer.
+
+    `entries` are each asset's revaluations and impairments that stand (`services/fixed_asset_valuation_service.value_changes_on`). The row holds the asset as it is after all of
+    them, so what each did is taken off to say where it stood when the year opened, and one made after the year's end is taken off its closing figures too.
     """
     fy_start, fy_last = fy_window(fy_end)
     fy_label = f"{fy_start[:4]}-{fy_last[2:4]}" if fy_start else None
+    rows = list(rows)
 
     by_class: dict[str, dict] = {}
-    split_known = True
+    split_known = not (fy_start and _in_another_class(rows, int(fy_start[:4])))
 
     for a in rows:
         cls = a.get("asset_category") or "Other"
@@ -153,42 +224,49 @@ def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str]) -> Movement:
         bought = str(a.get("purchase_date") or "")[:10]
         sold = str(a.get("disposal_date") or "")[:10] if a.get("is_disposed") else ""
 
+        own = (entries or {}).get(str(a.get("id")), ())
+        behind = accum + int(a.get("impairment_paise") or 0)          # what stands against its cost: depreciation, and any impairment
         if not fy_start:
-            m["closing_gross_paise"] += cost
-            m["closing_accum_paise"] += accum
+            m["closing_gross_paise"] += value.gross_paise(a)
+            m["closing_accum_paise"] += behind
+            m["closing_impairment_paise"] += int(a.get("impairment_paise") or 0)
             continue
+        earlier = [e for e in own if str(e["valued_on"])[:10] < fy_start]
+        within = [e for e in own if fy_start <= str(e["valued_on"])[:10] <= str(fy_last)]
+        since_open = [e for e in own if str(e["valued_on"])[:10] >= fy_start]
+        opened_at = cost + _moved(earlier, "gross_paise")
 
         held_at_open = bool(bought) and bought < fy_start and (not sold or sold >= fy_start)
         added = bool(bought) and fy_start <= bought <= fy_last
         removed = bool(sold) and fy_start <= sold <= fy_last
 
-        charge = 0
-        if a.get("depreciation_fy") and fy_label and a["depreciation_fy"] == fy_label:
-            charge = accum - int(a.get("depreciation_fy_start_accum_paise") or 0)
-        elif accum and (held_at_open or added or removed):
-            # It has been depreciated, but not in the year this covers — so how
-            # much of that belongs to this year is not on the row. An asset that
-            # was sold before the year began (or bought after it) enters none
-            # of this year's figures, so what it was depreciated in does not
-            # make this year's split unknown.
+        moved = _moved(within, "accumulated_paise"), _moved([e for e in since_open if e not in within], "accumulated_paise")
+        told, since = _charged(a, int(fy_start[:4]), moved, None if charged is None else charged.get(str(a.get("id")), {}))
+        charge = told or 0
+        if told is None and (held_at_open or added or removed):
+            # An asset that was sold before the year began (or bought after it) enters none of this year's figures, so what it was depreciated in
+            # does not make this year's split unknown.
             split_known = False
 
         if held_at_open:
-            m["opening_gross_paise"] += cost
-            m["opening_accum_paise"] += accum - charge
+            m["opening_gross_paise"] += opened_at
+            m["opening_accum_paise"] += behind - since - charge - _moved(since_open, "accumulated_paise", "impairment_paise")
         if added:
             m["additions_paise"] += cost
+        if held_at_open or added:
+            _by_value(m, within)
+            m["closing_impairment_paise"] += 0 if removed else int(a.get("impairment_paise") or 0) - _moved([e for e in since_open if e not in within], "impairment_paise")
         if removed:
-            m["deductions_paise"] += cost
-            m["accum_on_deductions_paise"] += accum
+            m["deductions_paise"] += value.gross_paise(a)
+            m["accum_on_deductions_paise"] += behind
         m["charge_paise"] += charge
 
     for m in by_class.values():
         if fy_start:
             m["closing_gross_paise"] = (m["opening_gross_paise"] + m["additions_paise"]
-                                        - m["deductions_paise"])
-            m["closing_accum_paise"] = (m["opening_accum_paise"] + m["charge_paise"]
-                                        - m["accum_on_deductions_paise"])
+                                        + m["revaluation_paise"] - m["deductions_paise"])
+            m["closing_accum_paise"] = (m["opening_accum_paise"] + m["charge_paise"] + m["accum_on_revaluation_paise"]
+                                        + m["impairment_paise"] - m["accum_on_deductions_paise"])
         m["opening_net_paise"] = m["opening_gross_paise"] - m["opening_accum_paise"]
         m["closing_net_paise"] = m["closing_gross_paise"] - m["closing_accum_paise"]
 
@@ -323,7 +401,7 @@ def movement_gaps(movement: Movement, posted_charge_paise: Optional[int]) -> lis
             f"The difference of {rupees(abs(posted_charge_paise - register))} is "
             f"not explained here.")
     if not movement.split_known:
-        gaps.append("One or more assets were last depreciated in a different "
-                    "financial year, so this year's charge could not be "
+        gaps.append("What one or more assets were charged in this financial year "
+                    "is not on record here, so this year's charge could not be "
                     "attributed to their class from the register.")
     return gaps

@@ -335,10 +335,12 @@ def _schedule_iii_slots() -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
     assets = (
         Slot("tangible_assets", "Tangible assets (net block)", nca + ".FixedAsset.Tangible.NetBlock", ("tangible_assets",),
              parts=(Part(nca + ".FixedAsset.Tangible.GrossBlock", "Gross block", register="gross_tangible_assets"),
-                    Part(nca + ".FixedAsset.Tangible.Depreciation", "Depreciation", register="accumulated_tangible_assets"))),
+                    Part(nca + ".FixedAsset.Tangible.Depreciation", "Depreciation", register="accumulated_tangible_assets"),
+                    Part(nca + ".FixedAsset.Tangible.ImpairmentLosses", "Impairment losses", register="impairment_tangible_assets"))),
         Slot("intangible_assets", "Intangible assets (net block)", nca + ".FixedAsset.InTangible.NetBlock", ("intangible_assets",),
              parts=(Part(nca + ".FixedAsset.InTangible.GrossBlock", "Gross block", register="gross_intangible_assets"),
-                    Part(nca + ".FixedAsset.InTangible.Amortization", "Amortisation", register="accumulated_intangible_assets"))),
+                    Part(nca + ".FixedAsset.InTangible.Amortization", "Amortisation", register="accumulated_intangible_assets"),
+                    Part(nca + ".FixedAsset.InTangible.ImpairmentLosses", "Impairment losses", register="impairment_intangible_assets"))),
         Slot("capital_wip", "Capital work-in-progress", nca + ".FixedAsset.CapWrkProg", ("capital_wip",)),
         Slot("intangible_assets_under_development", "Intangible assets under development", nca + ".FixedAsset.IntangibleAssetUnDev",
              ("intangible_assets_under_development",)),
@@ -919,7 +921,7 @@ def register_by_line(register: Optional[dict], statements: dict) -> tuple[Option
         return None, ("The fixed-asset register was not split between tangible and intangible assets, so " + left + ". The net block of "
                       "each is the ledger's."), []
     ledger_lines = register["ledger_lines"]
-    per_line = {line: {"gross": 0, "accumulated": 0, "net": 0} for line in REGISTER_LINES}
+    per_line = {line: {"gross": 0, "accumulated": 0, "impairment": 0, "net": 0} for line in REGISTER_LINES}
     unreadable: list[str] = []
     for category in register["classes"]:
         if not _has_a_figure(category):
@@ -932,6 +934,7 @@ def register_by_line(register: Optional[dict], statements: dict) -> tuple[Option
             continue
         per_line[line]["gross"] += int(category.get("closing_gross_paise") or 0)
         per_line[line]["accumulated"] += int(category.get("closing_accum_paise") or 0)
+        per_line[line]["impairment"] += int(category.get("closing_impairment_paise") or 0)
         per_line[line]["net"] += int(category.get("closing_net_paise") or 0)
     if unreadable:
         return None, ("The fixed-asset register could not be split between tangible and intangible assets: " + "; ".join(unreadable)
@@ -967,7 +970,9 @@ def register_by_line(register: Optional[dict], statements: dict) -> tuple[Option
     flat = {}
     for line in REGISTER_LINES:
         flat[f"gross_{line}"] = per_line[line]["gross"]
-        flat[f"accumulated_{line}"] = per_line[line]["accumulated"]
+        # The form takes the impairment losses in a box of their own, and the accounts keep them with the depreciation (POST-B-222).
+        flat[f"accumulated_{line}"] = per_line[line]["accumulated"] - per_line[line]["impairment"]
+        flat[f"impairment_{line}"] = per_line[line]["impairment"]
     return flat, None, rows_out
 
 
@@ -1138,9 +1143,6 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
 
     gaps = [*bs["gaps"], *register_gaps]
     if bs["layout"] == LAYOUT_SCHEDULE_III:
-        # ITR-6 also takes the impairment losses of each kind of asset, and the register has no column for one.
-        gaps.append("The form also takes the impairment losses of tangible and of intangible assets. The fixed-asset register does not "
-                    "record them, so they are left for the CA to key.")
         gaps.append(framework_gap(framework))
     return assembled(form=form, assessment_year=assessment_year, financial_year=financial_year, statements=statements, framework=FRAMEWORK,
                      balance_sheet=bs, profit_loss=pl, depreciation=dep, checks=checks, gaps=gaps)

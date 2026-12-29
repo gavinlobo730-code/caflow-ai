@@ -23,7 +23,7 @@ CLIENT, UNREACHED = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-
 DOC, THEIRS = "aaaaaaaa-2222-3333-4444-555555555555", "bbbbbbbb-2222-3333-4444-555555555555"
 TABLES = {"quotation": "sales_quotations", "sales-order": "sales_orders", "credit-note": "credit_notes", "debit-note": "sales_debit_notes", "receipt": "receipts",
           "supplier-payment": "purchase_payments", "customer": "customers", "supplier": "vendors", "fixed-asset": "fixed_assets", "tds-challan": "tds_challans",
-          "task": "tasks"}
+          "task": "tasks", "asset-valuation": "fixed_asset_valuations"}
 NOTES = ("credit-note", "debit-note")
 
 

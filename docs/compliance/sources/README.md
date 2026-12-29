@@ -779,6 +779,8 @@ sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has 
   (identical SHA-256).
 - `accounting-standards/as-20-from-the-2021-rules.txt` (added 26-12-2026): AS 20, Earnings Per Share, whole with its illustrations, from the
   same Rules PDF (identical SHA-256).
+- `accounting-standards/as-28-from-the-2021-rules.txt` (added 29-12-2026): AS 28, Impairment of Assets, whole with its illustrations, from the same
+  Rules PDF (identical SHA-256). What an asset is written down to, how a group shares a loss (paragraphs 87 and 88), and how far one is reversed (101, 107, 108).
 - `partnership-and-llp/llp-rules-2009-rules-24-25-as-notified.txt`: rule 3 and rules 24 to 26 of the LLP Rules 2009 as notified
   (a scanned Gazette, so the print is poor; amendments not checked).
 - `central-acts/constitution-article-279A-as-on-2026-09-10.txt` (added 26-12-2026, India Code): the GST Council; clause (4)(g) is the list of

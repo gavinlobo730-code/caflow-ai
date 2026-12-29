@@ -53,7 +53,7 @@ All monetary values are integer paise. Never float.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Literal, Optional, Sequence
 
 Direction = Literal["add", "deduct"]
 
@@ -115,6 +115,7 @@ def build_bridge(
     disallowances_paise: int = 0,
     gratuity_provided_paise: int = 0,
     gratuity_reference: str = GRATUITY_1961,
+    fixed_assets: Sequence[BridgeLine] = (),
     depreciation_per_books_paise: int = 0,
     depreciation_under_section_32_paise: Optional[int] = None,
     brought_forward_loss_set_off_paise: int = 0,
@@ -140,6 +141,8 @@ def build_bridge(
 
     `gratuity_provided_paise` is what the provision for gratuity grew by in the
     year, negative where more was paid or written back out of it than was added.
+
+    `fixed_assets` are `bridge_fixed_assets.lines`: what was written down and what was sold.
 
     A nil adjustment produces no LINE. A statement does not print rows of
     zeros, and a supplied nil is still supplied — completeness is tracked by
@@ -185,6 +188,8 @@ def build_bridge(
                   "What was paid or written back reached the accounts against a provision, which was not deducted when it was made. If an earlier "
                   "year did allow it, this line is not due."),
         ))
+
+    lines.extend(fixed_assets)
 
     # ── Depreciation: two systems, not two rates ─────────────────────────────
     if depreciation_under_section_32_paise is None:

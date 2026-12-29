@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Iterable, Optional
 
-from domain.fixed_assets import estimate, schedule_ii
+from domain.fixed_assets import estimate, schedule_ii, value
 from domain.money_sentence import rupee_text
 
 
@@ -91,7 +91,9 @@ COLUMNS = (
     "is_disposed, asset_category, depreciation_method, wdv_rate_percent, "
     "useful_life_years, opening_position_date, accumulated_account_id, "
     # POST-B-214, POST-A-953 (migration 949): whether the row is a part of another asset, and whether its life was revised part way.
-    "component_of, purchase_date, estimate_from, estimate_accumulated_paise"
+    "component_of, purchase_date, estimate_from, estimate_accumulated_paise, "
+    # POST-B-222 (migration 1002): what a revaluation moved the cost by, and any impairment.
+    "revaluation_paise, impairment_paise"
 )
 
 #: Every `kind` `register_findings` can produce. DECLARED here rather than
@@ -147,8 +149,8 @@ def _is_the_rate_of_a_revised_life(asset: dict, rate: Decimal, classes) -> bool:
     start, life = estimate.revised_from(asset), asset.get("useful_life_years")
     if not start or not life or not asset.get("purchase_date") or not any(c["useful_life_years"] == int(life) for c in classes):
         return False
-    cost = int(asset.get("purchase_cost_paise") or 0)
-    return rate == estimate.reducing_balance_rate(cost, cost - int(asset["estimate_accumulated_paise"]), int(asset.get("salvage_value_paise") or 0),
+    charged_on = int(value.as_charged(asset).get("purchase_cost_paise") or 0)
+    return rate == estimate.reducing_balance_rate(int(asset.get("purchase_cost_paise") or 0), charged_on - int(asset["estimate_accumulated_paise"]), int(asset.get("salvage_value_paise") or 0),
                                                   estimate.months_left(asset["purchase_date"], int(life), start))
 
 
@@ -271,9 +273,8 @@ def wdv_with_no_stopping_point(asset: dict) -> Optional[dict]:
     rate = asset.get("wdv_rate_percent")
     if rate is None or Decimal(str(rate)) <= 0:
         return None                    # nothing is being charged
-    cost = int(asset.get("purchase_cost_paise") or 0)
-    accum = int(asset.get("accumulated_depreciation_paise") or 0)
-    if cost <= 0 or cost - accum <= 0:
+    stands = value.stands_at(asset)
+    if int(asset.get("purchase_cost_paise") or 0) <= 0 or stands <= 0:
         return None
     prescribed = sorted({c["useful_life_years"] for c in classes
                          if c["useful_life_years"]})
@@ -283,7 +284,7 @@ def wdv_with_no_stopping_point(asset: dict) -> Optional[dict]:
         "asset_name": asset.get("asset_name"),
         "wdv_rate_percent": float(rate),
         "prescribed_useful_life_years": prescribed,
-        "amount_paise": cost - accum,
+        "amount_paise": stands,
         "what_it_means": (
             "This asset depreciates on the reducing balance with no useful life "
             "recorded and no salvage value, so nothing ever stops the charge — "
@@ -301,12 +302,11 @@ def disposed_without_disposal_journal(asset: dict, links: LedgerLinks) -> Option
         return None
     if str(asset.get("id")) in links.disposal_journalled_asset_ids:
         return None
-    cost = int(asset.get("purchase_cost_paise") or 0)
     return {
         "kind": "disposed_asset_has_no_disposal_journal",
         "asset_code": asset.get("asset_code"),
         "asset_name": asset.get("asset_name"),
-        "amount_paise": cost - int(asset.get("accumulated_depreciation_paise") or 0),
+        "amount_paise": value.stands_at(asset),
         "what_it_means": (
             "The register says this asset was disposed of and the ledger holds no disposal entry for it, so its cost and its "
             "accumulated depreciation are still on the balance sheet and no gain or loss has reached the profit and loss "
@@ -342,7 +342,7 @@ def amortisation_in_the_shared_ledger(asset: dict, facts: AccumulatedLedgerFacts
         return None
     if str(asset.get("id")) not in facts.belongs_asset_ids:
         return None
-    amount = int(asset.get("accumulated_depreciation_paise") or 0)
+    amount = value.gross_paise(asset) - value.stands_at(asset)
     return {
         "kind": "intangible_amortisation_in_the_shared_ledger",
         "asset_code": asset.get("asset_code"),
@@ -361,13 +361,13 @@ def amortisation_in_the_shared_ledger(asset: dict, facts: AccumulatedLedgerFacts
 def accumulated_ledger_disagrees(assets: list, facts: AccumulatedLedgerFacts) -> Optional[dict]:
     """The Accumulated Amortisation ledger against the live assets pointed at it. One finding per client, not per asset (POST-A-345).
 
-    A disposed asset is left out because its disposal debits the ledger it was pointed at for exactly its accumulated figure, so the
+    An impairment is kept in the same ledger (POST-B-222), so it counts. A disposed asset is left out because its disposal debits the ledger it was pointed at for exactly its accumulated figure, so the
     ledger no longer holds it. The difference is named with its direction and NOT absorbed: an unexplained credit is often a trial
     balance mapped to this ledger by name, an unexplained shortfall a reclassification journal reversed by hand, and which it is, is
     the person's answer."""
     if facts.own_ledger_id is None or facts.own_ledger_credit_paise is None:
         return None
-    pointed = sum(int(a.get("accumulated_depreciation_paise") or 0) for a in assets
+    pointed = sum(value.gross_paise(a) - value.stands_at(a) for a in assets
                   if not a.get("is_disposed") and str(a.get("accumulated_account_id") or "") == facts.own_ledger_id)
     held = facts.own_ledger_credit_paise
     if held == pointed:

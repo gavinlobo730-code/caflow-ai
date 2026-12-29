@@ -128,6 +128,7 @@ NO_PARTY_REASON: dict[str, str] = {
 NO_PARTY_REASON["carried_over_voucher"] = "A voucher of the client's old books that moved this account and names no customer or supplier."
 
 NO_PARTY_REASON["goods_accrual"] = "Goods received and not billed at a period end, recorded as one figure for the day and taken back the next."
+NO_PARTY_REASON["asset_valuation"] = "Fixed assets revalued or written down, which names no customer or supplier."
 
 #: Recorded so the absence reads as a decision. See the module docstring.
 BILL_OF_ENTRY_IS_NOT_A_PARTY = (

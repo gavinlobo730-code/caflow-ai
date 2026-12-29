@@ -45,9 +45,9 @@ ACCOUNTS = [
 ]
 
 
-def je(jid, lines, date="2026-06-01", entry_type="x"):
+def je(jid, lines, date="2026-06-01", entry_type="x", source_type=None):
     return JournalEntry(id=jid, entry_date=date, client_id=CLIENT, firm_id=FIRM,
-                        entry_type=entry_type, lines=tuple(JournalLine(*l) for l in lines))
+                        entry_type=entry_type, lines=tuple(JournalLine(*l) for l in lines), source_type=source_type)
 
 
 # ₹10,000 opening cash, introduced before the window (capital). Affects opening only.
@@ -540,3 +540,13 @@ def test_reconciles_false_on_unbalanced_journal():
     assert s["net_change_paise"] == 10000          # actual bank cash is reported correctly
     assert total(s, "operating") == 10000
     assert s["operating_reconciliation"]["net_profit_paise"] == 8000
+
+
+def test_what_a_value_change_put_through_profit_is_in_the_net_profit_the_working_starts_from():
+    """A revaluation or an impairment moves no cash and may touch equity and profit in one entry (POST-B-222). Left out whole, as a reserve transfer is, the working would start from
+    a net profit that is not the Profit & Loss's."""
+    fall = lambda source: [OPENING, je("v", [("retd", 500000, 0), ("loss", 80000, 0), ("fa", 0, 580000)], source_type=source)]      # noqa: E731
+    working = lambda source: cf(svc_for(fall(source)))["operating_reconciliation"]      # noqa: E731
+    said = working("asset_valuation")
+    assert (said["net_profit_paise"], said["other_items_paise"], said["net_cash_operating_paise"], said["ties_out"]) == (-80000, 80000, 0, True)
+    assert working(None)["net_profit_paise"] == 0, "any other entry between equity and an asset is a position and stays out"

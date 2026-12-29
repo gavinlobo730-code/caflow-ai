@@ -120,6 +120,16 @@ FX_UNREALISED = ControlLedger("fx_unrealized", "Foreign Exchange Gain/Loss (Unre
 GOODS_BILL_AWAITED = ControlLedger("goods_bill_awaited", "Goods Received, Bill Awaited", "1203", "", "Asset", "stock received whose bill has not come")
 GOODS_NOT_INVOICED = ControlLedger("goods_not_invoiced", "Goods Received Not Invoiced", "2015", "", "Liability", "what is owed for goods received and not billed")
 GOODS_ACCRUAL: tuple[ControlLedger, ...] = (GOODS_BILL_AWAITED, GOODS_NOT_INVOICED)
+
+# A fixed asset revalued or impaired (POST-B-222, migration 1002). What is written off for an impairment is kept with the asset's depreciation (AS 10 para 81(d)), so it
+# has no ledger of its own here. RETAINED_EARNINGS is where a surplus goes once it is realised (AS 10 para 44).
+REVALUATION_RESERVE = ControlLedger("revaluation_reserve", "Revaluation Reserve", "3005", "%Revaluation Reserve%", "Equity", "surplus on revaluing fixed assets")
+ASSET_VALUE_LOSS = ControlLedger("asset_value_loss", "Impairment & Revaluation Loss on Assets", "5902", "%Impairment%Loss on Assets%", "Expense",
+                                 "fixed assets written down to what can be recovered, or to a lower fair value", never=("reversed",))
+ASSET_VALUE_LOSS_REVERSED = ControlLedger("asset_value_loss_reversed", "Impairment & Revaluation Loss Reversed", "4902", "%Impairment%Loss Reversed%", "Revenue",
+                                          "an earlier write-down of fixed assets reversed")
+RETAINED_EARNINGS = ControlLedger("retained_earnings", "Retained Earnings", "3002", "%Retained Earnings%", "Equity", "profits kept in the business")
+ASSET_VALUE: tuple[ControlLedger, ...] = (REVALUATION_RESERVE, ASSET_VALUE_LOSS, ASSET_VALUE_LOSS_REVERSED, RETAINED_EARNINGS)
 #: The three seeded for a new firm only; an existing chart is not given them (the owner, 29-11-2026: no backfill).
 GST_INPUT_BY_HEAD: tuple[ControlLedger, ...] = (GST_INPUT_CGST, GST_INPUT_SGST, GST_INPUT_IGST)
 #: A chart's own choice; the standard chart keeps them together.
@@ -134,11 +144,11 @@ ALL: tuple[ControlLedger, ...] = (
     ASSET_COMPUTERS, ASSET_VEHICLES, ASSET_BUILDING, ASSET_INTANGIBLE, ASSET_OFFICE, CWIP, ACCUMULATED_DEPRECIATION, ACCUMULATED_AMORTISATION,
     FX_REALISED, FX_UNREALISED)
 NOT_ON_THE_CHART: tuple[ControlLedger, ...] = (*GST_OUTPUT_BY_HEAD, STOCK_WRITTEN_DOWN, STOCK_SURPLUS)
-_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *NOT_ON_THE_CHART)
+_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE, *NOT_ON_THE_CHART)
 BY_KEY: Mapping[str, ControlLedger] = {ledger.key: ledger for ledger in _EVERY}
-BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL)}
+BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE)}
 #: The ledger a posting that names only a pattern means.
-BY_PATTERN: Mapping[str, ControlLedger] = {ledger.pattern: ledger for ledger in (*ALL, STOCK_WRITTEN_DOWN, STOCK_SURPLUS) if ledger.pattern}
+BY_PATTERN: Mapping[str, ControlLedger] = {ledger.pattern: ledger for ledger in (*ALL, *ASSET_VALUE, STOCK_WRITTEN_DOWN, STOCK_SURPLUS) if ledger.pattern}
 
 
 def asked_for(pattern: str, system_key: Optional[str]) -> ControlLedger:

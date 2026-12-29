@@ -362,6 +362,23 @@ async function openPostDatedCheque(env) {
 /** A modal over a drawer: the open dialog is the last one. */
 const modalOf = (page) => page.getByRole("dialog").last();
 
+/** The value-change drawer on a class of two assets, one of them given its fair value, so the two days are what is left. */
+async function openValueChange(env) {
+  const { page, stub } = env;
+  const shop = (id, code) => ({ id, asset_code: code, asset_name: `Shop ${id}`, asset_category: "Buildings", purchase_date: "2020-04-01", purchase_cost_paise: 10000000, salvage_value_paise: 0,
+    depreciation_method: "SL", useful_life_years: 30, accumulated_depreciation_paise: 0, is_disposed: false });
+  stub.setTable("fixed_assets", [shop("fa-1", "FA-0001"), shop("fa-2", "FA-0002")]);
+  stub.route({ method: "GET", re: /fixed-assets\/valuations\?client_id=/, reply: () => ok({ entries: [] }) });
+  stub.route({ method: "POST", re: /fixed-assets\/valuations\/preview$/, reply: () => ok({ kind: "revaluation", title: "Revaluation", valued_on: "2026-09-30", charges_from: null, assets: [], notes: [], entry: [], totals: {} }) });
+  await page.goto(env.at("/fixed-assets/?tab=values"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Change a value" }).click();
+  await page.getByLabel("Class of assets").selectOption("Buildings");
+  await page.getByLabel("Fair value of FA-0001, Shop fa-1").fill("120000");
+  await page.getByLabel("Who valued the assets").fill("R. Iyer");
+  for (const question of ["Are they independent of the client?", "Are they a registered valuer?", "Were the values taken from market prices or recent sales?"]) await page.getByLabel(question).selectOption("yes");
+  await page.getByLabel("How the fair values were found").fill("Sales nearby");
+}
+
 /** The Add Asset drawer on the register, its categories loaded and the name and cost typed, so only the date is left. */
 async function openAddAsset(env) {
   const { page, stub } = env;
@@ -3609,6 +3626,8 @@ const EDITORS = [
   },
   {
     id: "foreign-advance-applied-on", shortForm: "15/01/2026", title: "Purchases > Payments > Apply, on a payment made in dollars before its bill: the day it is applied (its exchange difference is dated by it)", open: openForeignAdvance,
+    // Apply waits for the server's own working of the day, so it is held while there is no day to ask about.
+    heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#advance-applied-on"), label: "Applied on", key: "applied_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }), write: /api\/foreign-advances\/payment\/pp-usd\/apply$/,
   },
@@ -3705,6 +3724,14 @@ const EDITORS = [
     id: "goods-objection", shortForm: "15/01/2026", title: "Purchases > Orders & Goods Receipts > a delivery: the day it was objected to in writing", open: (env) => openTheDelivery(env),
     fields: [{ box: (p) => p.locator("#grn-objection"), label: "Objected on", key: "objection_raised_on", full: "25/09/2026", iso: "2026-09-25" }],
     save: (p) => p.getByRole("button", { name: "Record an objection in writing", exact: true }), write: /purchase-cycle\/receipts\/grn-1\?/,
+  },
+  {
+    id: "value-change", shortForm: "15/01/2026", title: "Fixed assets > Value Changes: the day the assets were valued on, and the day the rest of the class is by", open: openValueChange,
+    fields: [
+      { box: (p) => p.locator("#value-change-on"), label: "As on", key: "valued_on", full: "30/09/2026", iso: "2026-09-30" },
+      { box: (p) => p.locator("#value-change-rest-by"), label: "The rest will have been revalued by", key: "rest_by", full: "31/12/2026", iso: "2026-12-31" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Show me first", exact: true }), write: /fixed-assets\/valuations\/preview$/,
   },
   {
     id: "goods-not-billed", shortForm: "15/01/2026", title: "Purchases > Orders & Goods Receipts > Received, not billed: the day it is as at", open: (env) => openNotBilled(env),

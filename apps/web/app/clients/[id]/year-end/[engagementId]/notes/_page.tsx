@@ -7,6 +7,7 @@ import { yearEndApi, type NoteToAccount, type NoteData } from "@/lib/api/yearEnd
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { useEngagementId } from "../_engagementId";
+import { ValueMovement } from "@/components/fixed-assets/ValueMovement";
 import { GapList } from "@/components/ui/callout";
 import { formatDate } from "@/lib/dates/format";
 import { EmptyState } from "@/components/ui/states";
@@ -392,6 +393,7 @@ function FixedAssetMovement({ data }: { data?: NoteData | null }) {
           </tbody>
         </table>
       </div>
+      <ValueMovement classes={classes} totals={totals} disclosures={data?.disclosures} />
       {/* "does not account for" is a WITHHELD statement, not a warning: the
           figure below is what the ledger holds and these are the things it
           cannot see. Amber said the note was wrong. */}

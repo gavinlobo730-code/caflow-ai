@@ -149,6 +149,8 @@ NOT_FOR_THE_API = {
     "bill_of_entry_lines",   # migration 969
     "customs_duty_refunds",   # migration 969
     "fixed_asset_gst_uses",   # migration 971
+    "fixed_asset_valuations",   # migration 1002
+    "fixed_asset_valuation_lines",   # migration 1002
     "gst_exempt_turnover_exclusions",   # migration 971
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974

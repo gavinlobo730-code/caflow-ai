@@ -3182,6 +3182,7 @@ def book_to_tax_bridge(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
     """
     assert_client_access(current_user, req.client_id)
+    from domain.income_tax import bridge_fixed_assets
     from domain.income_tax.book_to_tax_bridge import GRATUITY_1961, GRATUITY_2025, TAX_ON_INCOME_1961, TAX_ON_INCOME_2025, build_bridge
     from domain.tds.vocabulary import ACT_2025, act_for_fy
     from services import book_to_tax_service as _b2t
@@ -3215,6 +3216,7 @@ def book_to_tax_bridge(
         }
         resolved["tax_on_income"] = _b2t.DerivedInput(0, _b2t.TAX_NOT_ADDED_BACK, False)
         resolved["gratuity_provided"] = _b2t.DerivedInput(0, _b2t.GRATUITY_NOT_ADDED_BACK, False)
+        resolved |= dict.fromkeys(bridge_fixed_assets.KEYS, _b2t.DerivedInput(0, _b2t.ASSETS_NOT_ADJUSTED, False))
     unreadable = [d.source for d in resolved.values() if d.value is None]
 
     bridge = build_bridge(
@@ -3223,6 +3225,7 @@ def book_to_tax_bridge(
         tax_on_income_reference=(TAX_ON_INCOME_2025 if act_for_fy(req.fy) == ACT_2025 else TAX_ON_INCOME_1961),
         gratuity_provided_paise=resolved["gratuity_provided"].value or 0,
         gratuity_reference=(GRATUITY_2025 if act_for_fy(req.fy) == ACT_2025 else GRATUITY_1961),
+        fixed_assets=bridge_fixed_assets.lines({k: resolved[k].value or 0 for k in bridge_fixed_assets.KEYS}, act_for_fy(req.fy) == ACT_2025),
         disallowances_paise=resolved["disallowances"].value or 0,
         depreciation_per_books_paise=(
             resolved["depreciation_per_books"].value or 0),
@@ -3246,7 +3249,7 @@ def book_to_tax_bridge(
         "is_complete": bridge.is_complete and not unreadable,
         "missing": list(bridge.missing),
         "reasons": list(bridge.reasons) + unreadable
-                   + [resolved[k].source for k in ("tax_on_income", "gratuity_provided") if not resolved[k].derived]
+                   + [resolved[k].source for k in ("tax_on_income", "gratuity_provided", "asset_value_loss") if not resolved[k].derived]
                    + [_b2t.BF_LOSS_IS_NOT_DERIVED],
         "foots": bridge.foots(),
         # Where each input came from, so a reader can tell a figure this

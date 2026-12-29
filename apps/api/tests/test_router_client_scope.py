@@ -861,6 +861,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # `_asset_in_reach` is fixed_asset_splits' resolve-then-assert guard: the asset under the firm, then `can_access_client`, one 404 for both.
     "/api/fixed-assets": (
         "assert_client_access", "can_access_client", "_asset_in_reach",
+        # fixed_asset_valuations' two: the client named in the request, and an entry found under the firm; both ask `can_access_client`.
+        "_of_a_client_in_reach", "_entry_in_reach",
     ),
     # analytics.py — three of the five routes build NAMED per-client lists
     # (client_name alongside revenue, cost, margin, realization rate). clients

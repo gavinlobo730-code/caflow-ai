@@ -22,12 +22,12 @@ FIRM, CLIENT = "92400000-0000-0000-0000-000000000001", "92400000-0000-0000-0000-
 ROW = "92400000-0000-0000-0000-0000000000e1"
 TABLES = {"quotation": "sales_quotations", "sales-order": "sales_orders", "credit-note": "credit_notes", "debit-note": "sales_debit_notes", "receipt": "receipts",
           "supplier-payment": "purchase_payments", "customer": "customers", "supplier": "vendors", "fixed-asset": "fixed_assets", "tds-challan": "tds_challans",
-          "task": "tasks"}
+          "task": "tasks", "asset-valuation": "fixed_asset_valuations"}
 #: What a live row of each says where "any value" would break one of its rules.
 LIVE = {"credit_notes": {"status": "'issued'"}, "sales_debit_notes": {"status": "'issued'"}, "sales_quotations": {"status": "'sent'", "kind": "'quotation'"},
         "sales_orders": {"status": "'confirmed'"}, "receipts": {"payment_mode": "'neft'"}, "purchase_payments": {"payment_mode": "'neft'"},
         "tds_challans": {"status": "'deposited'", "quarter": "'Q1'", "bsr_code": "'0123456'", "minor_head": "'200'"}, "tasks": {"status": "'todo'", "priority": "'medium'"},
-        "fixed_assets": {"depreciation_method": "'SL'"}}
+        "fixed_assets": {"depreciation_method": "'SL'"}, "fixed_asset_valuations": {"kind": "'impairment'"}}
 BY_TYPE = {"uuid": f"'{ROW}'", "text": "'x'", "character varying": "'x'", "date": "'2026-06-01'", "bigint": "0", "integer": "0", "numeric": "0", "boolean": "false",
            "timestamp with time zone": "now()", "jsonb": "'{}'", "ARRAY": "'{}'", "smallint": "0"}
 
