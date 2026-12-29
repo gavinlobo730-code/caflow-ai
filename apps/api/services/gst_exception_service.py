@@ -42,8 +42,8 @@ _SUBMITTED = "submitted"
 SUBMITTED = _SUBMITTED
 
 
-def _filed_return(db, firm_id: str, client_id: str, period: str,
-                  gstin: str) -> Optional[dict]:
+def gstr1_as_filed(db, firm_id: str, client_id: str, period: str,
+                   gstin: str) -> Optional[dict]:
     """The submitted GSTR-1 for this client, period AND REGISTRATION.
 
     The GSTIN is REQUIRED, with no default. Migration 390 keyed
@@ -63,6 +63,39 @@ def _filed_return(db, firm_id: str, client_id: str, period: str,
             .eq("gstin", gstin)
             .limit(1).execute().data) or []
     return rows[0] if rows else None
+
+
+def filed_gstr1as(db, firm_id: str, client_id: str, gstin: str) -> dict[str, dict]:
+    """{period: its filed GSTR-1A} of one registration (migration 974).
+
+    The whole registration's in one read, remembered for a build that compares
+    several months (`gst_read_memo`): there is at most one a period.
+    """
+    from core.db_paging import fetch_all
+    from core.db_provider import privileged_for
+    from services import gst_read_memo
+    rows = gst_read_memo.remember(("gstr1a.filed", firm_id, client_id, gstin), lambda: fetch_all(
+        lambda: privileged_for(db).table("gstr1a_statements").select("id, period, arn, filed_on, as_amended").eq("firm_id", firm_id)
+        .eq("client_id", client_id).eq("gstin", gstin).eq("status", "filed"), label="gstr1a.filed"))
+    return {str(r["period"]): r for r in rows}
+
+
+def _filed_return(db, firm_id: str, client_id: str, period: str,
+                  gstin: str) -> Optional[dict]:
+    """`gstr1_as_filed`, with the period's filed GSTR-1A applied to it (POST-B-097, migration 974).
+
+    Once a GSTR-1A is filed the portal holds the two together, and that is what
+    the books are compared with: against the GSTR-1 alone, a correction already
+    made would be proposed again for the next month's Table 9A. `gstr1a` says so
+    on the row, with its own ARN and day.
+    """
+    row = gstr1_as_filed(db, firm_id, client_id, period, gstin)
+    if not row or row.get("status") != _SUBMITTED or not row.get("payload_json"):
+        return row
+    made = filed_gstr1as(db, firm_id, client_id, gstin).get(str(period))
+    if not made:
+        return row
+    return {**row, "payload_json": made["as_amended"], "gstr1a": {"arn": made.get("arn"), "filed_on": made.get("filed_on")}}
 
 
 def filed_gstr1(db, firm_id: str, client_id: str, period: str,
@@ -202,5 +235,7 @@ def gstr1_exceptions(db, firm_id: str, client_id: str, period: str,
             db, firm_id, client_id, gstin),
         "filed_at": filed.get("submitted_at"),
         "arn": filed.get("arn"),
+        # The GSTR-1A already filed for the period, whose entries are in what the books are compared with (POST-B-097); None where none is recorded.
+        "gstr1a": filed.get("gstr1a"),
         **report,
     }

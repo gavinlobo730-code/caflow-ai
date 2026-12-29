@@ -123,6 +123,10 @@ def _doc_key(kind: str, doc_no: Any) -> str:
     return f"{kind}:{str(doc_no or '').strip().upper()}"
 
 
+#: Public for the GSTR-1A list, which names a document by the key this report does.
+doc_key = _doc_key
+
+
 #: What is declared about a document beside its tax, and what a person calls it. (key on the entry, words, whether it is money)
 _ENTRY_PARTICULARS = (
     ("idt", "the document's date"), ("nt_dt", "the document's date"), ("ntty", "credit or debit note"),

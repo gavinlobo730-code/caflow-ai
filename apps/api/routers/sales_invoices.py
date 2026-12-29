@@ -1180,7 +1180,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         from core.supabase_client import get_supabase
         period_lock_service.assert_open(
             get_supabase(), firm_id or "", data.get("client_id"), data.get("invoice_date"),
-            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None)
+            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, outward=True)
 
     # WHAT THE INVOICE DECLARES HAS TO MATCH THE TAX IT CARRIES (SALES-16).
     # `supply_type` and `is_reverse_charge` were stored and never consulted, so
@@ -2050,9 +2050,9 @@ def update_invoice(
         # A DRAFT CANNOT BE RE-POINTED AT A SIBLING CLIENT'S CUSTOMER (POST-A-338): create reads the customer under the client
         # and this door wrote `customer_id` wholesale.
         named_row_ownership.customer_is_the_clients(db, firm_id, _client_id, data.get("customer_id"))
-        period_lock_service.assert_open(db, firm_id, _client_id, existing_date)
+        period_lock_service.assert_open(db, firm_id, _client_id, existing_date, outward=True)
         if data.get("invoice_date"):
-            period_lock_service.assert_open(db, firm_id, _client_id, data["invoice_date"])
+            period_lock_service.assert_open(db, firm_id, _client_id, data["invoice_date"], outward=True)
 
         # Keep due_date and credit_days in sync whichever one was edited directly
         # (credit_days -> due_date, or due_date -> credit_days), so the derived

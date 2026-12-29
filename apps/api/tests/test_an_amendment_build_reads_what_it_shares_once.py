@@ -157,6 +157,8 @@ def test_the_whole_build_reads_each_shared_thing_once_and_the_ledger_not_at_all(
     # The documents of the span: once for the whole span (invoices and cancelled invoices are two reads), not once per period.
     assert c["client_sales_invoices"] <= 2 and c["credit_notes"] <= 1 and c["sales_debit_notes"] <= 1, dict(c)
     assert c["client_sales_invoice_lines"] <= 1 and c["customers"] <= 1, dict(c)
+    # The registration's filed GSTR-1As, which join the return they correct (POST-B-097).
+    assert c["gstr1a_statements"] == 1, dict(c)
     # A rebuild reads no part of the ledger: that reconciliation belongs to the main build, not to the comparison.
     assert c["journal_entries"] == 0 and c["journal_lines"] == 0 and c["chart_of_accounts"] == 0, dict(c)
     # What does stay per period is the filed return it is compared with.

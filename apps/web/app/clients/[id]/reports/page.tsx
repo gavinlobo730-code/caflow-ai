@@ -13,6 +13,7 @@ import { useClientAccounts } from "@/components/accounting/books/useClientAccoun
 import { ReadOnlyHere } from "@/components/reports/ReadOnlyHere";
 import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { GstReadOnly } from "@/components/gst/gstWorkspaceShared";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const FXReports = dynamic(() => import("@/components/reports/ClientFxReports").then((m) => m.FXReports), {
@@ -366,7 +367,8 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
         </>
       );
       break;
-    case "gst-amendments": body = <AmendmentsTab clientId={clientId} />; break;
+    // Read only, like the returns below: a month is opened for a GSTR-1A and one is recorded on the GST screen (POST-B-097).
+    case "gst-amendments": body = <GstReadOnly.Provider value><AmendmentsTab clientId={clientId} /></GstReadOnly.Provider>; break;
     // The returns, read only (the owner's rule of 11-12-2026, IST): approved, filed and worked on the GST screen, read here.
     case "gstr1": body = <GstReturnReport clientId={clientId} kind="gstr1" />; break;
     case "gstr3b": body = <GstReturnReport clientId={clientId} kind="gstr3b" />; break;

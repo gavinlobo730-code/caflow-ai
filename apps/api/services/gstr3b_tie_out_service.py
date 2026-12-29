@@ -125,7 +125,7 @@ def _build(db, firm_id: str, client_id: str, gstin: str, *, window: Any,
     books_3b = tie.read_gstr3b_outward(result)
     comparison = tie.compare(filed, books_3b)
 
-    gaps: list[str] = [tie.NOT_HELD]
+    gaps: list[str] = [tie.GSTR_1A_COUNTED if filed_row.get("gstr1a") else tie.NOT_HELD]
     if window.is_quarter:
         gaps.append(
             "A quarterly registration may have furnished the first two months "

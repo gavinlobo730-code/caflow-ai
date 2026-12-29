@@ -320,6 +320,47 @@ def reason_from_tables(db, firm_id: str, client_id: Optional[str],
 gstr3b_reason_from_tables = partial(reason_from_tables, leaving_out=_GSTR1)
 
 
+#: Said where the GSTR-1 alone closes the day: the one case with a way to correct the period itself.
+GSTR1A_IS_OPEN = (" Until this period's GSTR-3B is filed it can still be corrected in a GSTR-1A: open the month for one under GST, Amendments. After that a later month's GSTR-1 "
+                  "carries the correction.")
+_LATER_RETURN = " Correct it with a reversal and an amendment in the next return."
+
+
+def _opened_for_a_gstr1a(db, firm_id: str, client_id: str, date_str: str) -> bool:
+    """Whether somebody has opened this day's period for a GSTR-1A (migration 974)."""
+    from core.db_provider import privileged_for
+    rows = (privileged_for(db).table("gstr1a_statements").select("id, period_start, period_end").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("status", "open").execute().data) or []
+    day = str(date_str)[:10]
+    return any(str(r["period_start"])[:10] <= day <= str(r["period_end"])[:10] for r in rows)
+
+
+def outward_lock_reason(db, firm_id: str, client_id: Optional[str],
+                        date_str: Optional[str], cache: Optional[dict] = None) -> Optional[str]:
+    """`lock_reason` for a document the GSTR-1 reports: a sales invoice, a note to a customer, a receipt or voucher for an advance (POST-B-097).
+
+    A filed GSTR-1 closes the month to them, until somebody opens it for a
+    GSTR-1A, which the proviso to CGST rule 59(1) allows while the period's
+    GSTR-3B is not filed. A closed year, a filed GSTR-3B and a check that could
+    not run are answered exactly as before. The open day is not remembered in
+    `cache`: another path in the same batch may ask the wider question.
+    """
+    reason = lock_reason(db, firm_id, client_id, date_str, cache)
+    if reason is None or reason == UNVERIFIABLE:
+        return reason
+    other = lock_reason(db, firm_id, client_id, date_str, cache, only_in_gstr3b=True)
+    if other is not None:
+        return other
+    try:
+        if _opened_for_a_gstr1a(db, firm_id, str(client_id), str(date_str)):
+            return None
+    except Exception as e:                                       # noqa: BLE001
+        # Fail closed, as every check here does: the GSTR-1 is filed, and whether the month was opened again is not known.
+        _logger.warning("the months opened for a GSTR-1A could not be read (%s)", e)
+        return UNVERIFIABLE
+    return reason.removesuffix(_LATER_RETURN) + GSTR1A_IS_OPEN
+
+
 def assert_not_closed(db, firm_id: str, client_id: Optional[str],
                       date_str: Optional[str], cache: Optional[dict] = None) -> None:
     """Raise 422 carrying the closure's reason, or return quietly.
@@ -339,7 +380,7 @@ def assert_not_closed(db, firm_id: str, client_id: Optional[str],
 
 
 def assert_open(db, firm_id: str, client_id: Optional[str],
-                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False) -> None:
+                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False, outward: bool = False) -> None:
     """Raise 422 carrying the reason, or return quietly.
 
     422 rather than 403: the request is well-formed and the caller is allowed to
@@ -348,8 +389,10 @@ def assert_open(db, firm_id: str, client_id: Optional[str],
 
     `cache` and `only_in_gstr3b` are passed straight through to `lock_reason` —
     see its docstring for what is and is not remembered, and for which documents
-    may say the second.
+    may say the second. `outward` is said by a document the GSTR-1 reports: a
+    month opened for a GSTR-1A is open to it (`outward_lock_reason`).
     """
-    reason = lock_reason(db, firm_id, client_id, date_str, cache, only_in_gstr3b=only_in_gstr3b)
+    reason = (outward_lock_reason(db, firm_id, client_id, date_str, cache) if outward
+              else lock_reason(db, firm_id, client_id, date_str, cache, only_in_gstr3b=only_in_gstr3b))
     if reason:
         raise HTTPException(status_code=422, detail=reason)

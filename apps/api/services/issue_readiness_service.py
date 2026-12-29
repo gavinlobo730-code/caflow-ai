@@ -81,7 +81,7 @@ def _locks(found: list[ir.Blocker], db, firm_id: str, invoice: dict) -> None:
         return
     _ask(found, ir.PERIOD_LOCKED, lambda: period_validation_service.validate_posting_date(firm_id, date))
     if not found:
-        _ask(found, ir.PERIOD_LOCKED, lambda: period_lock_service.assert_open(db, firm_id, invoice.get("client_id"), date))
+        _ask(found, ir.PERIOD_LOCKED, lambda: period_lock_service.assert_open(db, firm_id, invoice.get("client_id"), date, outward=True))
 
 
 def _number(found: list[ir.Blocker], invoice: dict) -> None:

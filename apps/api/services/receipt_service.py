@@ -174,7 +174,7 @@ def _assert_open_where_a_receipt_feeds_a_return(db, firm_id: str, client_id: str
     from services.gst_advance_service import advance_tax_applicable
     if not advance_tax_applicable(db, firm_id or "", client_id):
         return
-    period_lock_service.assert_open(db, firm_id or "", client_id, receipt_date)
+    period_lock_service.assert_open(db, firm_id or "", client_id, receipt_date, outward=True)
 
 
 def _foreign_tax_withheld(data: dict, ccy: str, minor: int) -> tuple[int, int]:

@@ -20,7 +20,7 @@ from core.ist_clock import ist_date_of, ist_today
 from domain.gst import gstr9_builder as g9
 from domain.gst import gstr9_inward, gstr9_outward, return_period
 from domain.gst.registrations import QUARTERLY, Registration
-from services import (client_gst_registration_service, gst_2b_reconciliation_service, gst_exception_service, gst_registration_scope,
+from services import (client_gst_registration_service, gst_2b_reconciliation_service, gst_exception_service, gst_registration_scope, gstr1a_service,
                       gstr9_inward_service, gstr9c_service)
 from services.gst_return_service import gstr9_fy_periods
 
@@ -231,6 +231,10 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
     # Every GSTR-1 of the registration: the year's own twelve, and the next year's months that Tables 10 and 11 read.
     all_g1 = {str(r.get("period")): r for r in _gstr1_rows(db, firm_id, client_id, gstin)
               if (r.get("return_type") or "gstr1") == "gstr1"}
+    # A month's GSTR-1 as its filed GSTR-1A leaves it (POST-B-097): the annual return consolidates what the portal holds, which is the two together.
+    for p, said in gstr1a_service.amended_payloads(db, firm_id, client_id, gstin).items():
+        if p in all_g1 and all_g1[p].get("payload_json"):
+            all_g1[p] = {**all_g1[p], "payload_json": said}
     g1 = {p: r for p, r in all_g1.items() if p in in_fy}
     g3 = {str(r.get("period")): r for r in _gstr3b_rows(db, firm_id, client_id, gstin)
           if str(r.get("period")) in in_fy}

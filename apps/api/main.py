@@ -102,6 +102,7 @@ from routers import fixed_asset_shift_days
 from routers import fixed_asset_gst_uses
 from routers import gst_exempt_turnover
 from routers import gst_variance_reviews
+from routers import gstr1a
 from routers import fixed_asset_splits
 from routers import fixed_asset_verifications
 from routers import cwip as cwip_router
@@ -553,6 +554,7 @@ app.include_router(fixed_asset_shift_days.router, dependencies=_STAFF)
 app.include_router(fixed_asset_gst_uses.router, dependencies=_STAFF)
 app.include_router(gst_exempt_turnover.router, dependencies=_STAFF)
 app.include_router(gst_variance_reviews.router, dependencies=_STAFF)
+app.include_router(gstr1a.router, dependencies=_STAFF)
 app.include_router(fixed_asset_splits.router, dependencies=_STAFF)
 app.include_router(fixed_asset_verifications.router, dependencies=_STAFF)
 # Capital work-in-progress (FA-11a). Its own router BECAUSE it is not a fixed

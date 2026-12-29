@@ -231,7 +231,7 @@
    "ca_review_required": true,
    "draft_exists": false,
    "gaps": [
-    "A GSTR-1A or an IFF filed on the portal is not held here, and either could already have changed what the portal shows in Table 3.1 for this period."
+    "A GSTR-1A filed on the portal and not recorded here (under GST, Amendments), or an IFF, could already have changed what the portal shows in Table 3.1 for this period."
    ],
    "gstin": "27AAACA1234A1ZK",
    "message": "This period's GSTR-1 has not been filed, so the portal has nothing to fill Table 3.1 from yet and there is nothing to compare this build against. That is not the same as the two agreeing.",
