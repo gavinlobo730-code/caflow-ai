@@ -34,7 +34,7 @@ from domain.income_tax.assessee import (
 from domain.income_tax.relief_reach import unavailable_for
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
-from domain.income_tax import act_2025_places, rounding, trust_basis
+from domain.income_tax import act_2025_places, rounding, startup_esop, trust_basis
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
 from services import income_tax_block_names, personal_data_access
@@ -405,6 +405,10 @@ class ComputeITRRequest(BaseModel):
     #: Credit for tax paid abroad: with a country that has a treaty (s.90, s.90A) and with one that has none (s.91). POST-C-103.
     relief_90_90a_paise: int = Field(default=0, ge=0)
     relief_91_paise: int = Field(default=0, ge=0)
+    #: Shares an eligible start-up allotted its employee: the part of `gross_salary_paise` they are, the tax on them put off, and an earlier year's now due.
+    startup_esop_perquisite_paise: int = Field(default=0, ge=0)
+    startup_esop_tax_deferred_paise: int = Field(default=0, ge=0)
+    startup_esop_tax_due_now_paise: int = Field(default=0, ge=0)
 
     # IT-10. Losses carried forward from earlier years, as brought_forward_losses
     # holds them. Passed straight through to the engine, which sets each off only
@@ -555,6 +559,9 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         advance_tax_paid_paise=req.advance_tax_paid_paise,
         relief_90_90a_paise=req.relief_90_90a_paise,
         relief_91_paise=req.relief_91_paise,
+        startup_esop_perquisite_paise=req.startup_esop_perquisite_paise,
+        startup_esop_tax_deferred_paise=req.startup_esop_tax_deferred_paise,
+        startup_esop_tax_due_now_paise=req.startup_esop_tax_due_now_paise,
     )
 
     result = itr_engine.compute(engine_req)
@@ -692,7 +699,11 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "note": "Section 10 income is reported (Schedule EI) and is not "
                     "part of total income, so it does not change the tax.",
         },
+        # A start-up's shares: the two figures for the tax on them and the last day it can be paid (POST-B-127). {} where there are none.
+        "startup_esop": startup_esop.share_of_the_tax(engine_req, result, itr_engine.compute),
         "payable": {
+            "startup_esop_tax_deferred_paise": result.startup_esop_tax_deferred_paise,
+            "startup_esop_tax_due_now_paise": result.startup_esop_tax_due_now_paise,
             "relief_90_90a_paise": result.relief_90_90a_paise,
             "relief_91_paise": result.relief_91_paise,
             "tds_and_advance_paise": result.tds_and_advance_paise,
@@ -2218,6 +2229,8 @@ class ITRFieldPlacementsRequest(BaseModel):
     total_tax_paise: int = Field(default=0, ge=0)
     relief_90_90a_paise: int = Field(default=0, ge=0)
     relief_91_paise: int = Field(default=0, ge=0)
+    tax_deferred_startup_esop_paise: int = Field(default=0, ge=0)
+    tax_deferred_due_now_paise: int = Field(default=0, ge=0)
     tds_tcs_paise: int = Field(default=0, ge=0)
     advance_tax_paid_paise: int = Field(default=0, ge=0)
     self_assessment_tax_paise: int = Field(default=0, ge=0)
@@ -2263,6 +2276,8 @@ def itr_field_placements_endpoint(
         total_tax_paise=req.total_tax_paise,
         relief_90_90a_paise=req.relief_90_90a_paise,
         relief_91_paise=req.relief_91_paise,
+        tax_deferred_startup_esop_paise=req.tax_deferred_startup_esop_paise,
+        tax_deferred_due_now_paise=req.tax_deferred_due_now_paise,
         tds_tcs_paise=req.tds_tcs_paise,
         advance_tax_paid_paise=req.advance_tax_paid_paise,
         self_assessment_tax_paise=req.self_assessment_tax_paise,

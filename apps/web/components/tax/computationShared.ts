@@ -95,7 +95,10 @@ export interface Disallowance {
 export interface ComputeResult {
   income: { taxable_income_paise: number; rounding_note?: string };
   tax: { total_tax_paise: number; rebate_87a_paise: number; surcharge_paise?: number; surcharge_basis?: string };
-  payable: { net_payable_paise: number; is_refund: boolean; rounding_note?: string; relief_90_90a_paise?: number; relief_91_paise?: number };
+  payable: { net_payable_paise: number; is_refund: boolean; rounding_note?: string; relief_90_90a_paise?: number; relief_91_paise?: number;
+             startup_esop_tax_deferred_paise?: number; startup_esop_tax_due_now_paise?: number };
+  /** An eligible start-up's shares: the two figures for the tax on them and the server's sentence. {} where there are none. */
+  startup_esop?: unknown;
   warnings: string[];
   validation_errors?: string[];
   /** Where each loss went: the year's own (s.71), then the ones brought forward (IT-10, POST-A-074). */

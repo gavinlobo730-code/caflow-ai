@@ -23,6 +23,10 @@ const USE_OPTIONS = [
   { key: "let_out", label: "Let out" },
   { key: "self_occupied", label: "Self-occupied" },
   { key: "deemed_let_out", label: "Deemed let-out (a third house)" },
+  { key: "let_with_furniture", label: "Let with furniture, as one letting" },
+  { key: "own_business", label: "Used for the owner's own business" },
+  { key: "stock_in_trade", label: "A builder's unsold house" },
+  { key: "no_longer_owned", label: "No longer owned" },
 ];
 const PURPOSE_OPTIONS = [
   { key: "", label: "Not stated" },
@@ -37,7 +41,29 @@ interface Row {
   municipalTax: string; interest: string; preConstruction: string;
   completionFy: string; loanTakenOn: string; completedOn: string; loanPurpose: string;
   lenderCertificate: "" | "yes" | "no";
+  livedIn: boolean; certificateOn: string; arrears: string; recovered: string;
+  repairs: string; depreciation: string; otherExpenses: string;
 }
+type Money = "municipalValue" | "fairRent" | "standardRent" | "rent" | "unrealised" | "municipalTax" | "repairs" | "depreciation" | "otherExpenses";
+
+/** The boxes each use asks for. One that is not asked for is not sent, so a figure typed before the use was changed cannot decide anything. */
+const VALUE_BOXES: [string, Money][] = [
+  ["Municipal value (₹)", "municipalValue"], ["Fair rent (₹)", "fairRent"], ["Standard rent (₹) — if fixed", "standardRent"]];
+const TAX_BOX: [string, Money] = ["Municipal tax paid (₹)", "municipalTax"];
+const BOXES: Record<string, [string, Money][]> = {
+  let_out: [...VALUE_BOXES, ["Rent receivable (₹)", "rent"], ["Unrealised rent (₹)", "unrealised"], TAX_BOX],
+  deemed_let_out: [...VALUE_BOXES, TAX_BOX],
+  stock_in_trade: [...VALUE_BOXES, TAX_BOX],
+  let_with_furniture: [["Rent receivable (₹)", "rent"], TAX_BOX, ["Repairs and insurance (₹)", "repairs"], ["Depreciation (₹)", "depreciation"],
+    ["Other expenses of the letting (₹)", "otherExpenses"]],
+};
+const boxesFor = (use: string) => BOXES[use] ?? [];
+/** The interest boxes: none for a house that brings no income here, and no instalments for one let with furniture. */
+const takesInterest = (use: string) => use !== "own_business" && use !== "no_longer_owned";
+const takesInstalments = (use: string) => takesInterest(use) && use !== "let_with_furniture";
+
+/** The uses whose working is an annual value, so the line of figures is drawn for them alone. */
+const VALUED = ["let_out", "deemed_let_out", "self_occupied", "stock_in_trade"];
 
 let _seq = 0;
 function newRow(over: Partial<Row> = {}): Row {
@@ -46,7 +72,8 @@ function newRow(over: Partial<Row> = {}): Row {
     key: `p${Date.now().toString(36)}${_seq}`, name: "", use: "let_out", sharePct: "100",
     municipalValue: "", fairRent: "", standardRent: "", rent: "", unrealised: "",
     rule4: "", vacant: false, municipalTax: "", interest: "", preConstruction: "",
-    completionFy: "", loanTakenOn: "", completedOn: "", loanPurpose: "", lenderCertificate: "", ...over,
+    completionFy: "", loanTakenOn: "", completedOn: "", loanPurpose: "", lenderCertificate: "",
+    livedIn: false, certificateOn: "", arrears: "", recovered: "", repairs: "", depreciation: "", otherExpenses: "", ...over,
   };
 }
 
@@ -74,6 +101,9 @@ function rowsFrom(payload: unknown): Row[] {
       completionFy: str("completion_fy"), loanTakenOn: str("loan_taken_on"),
       completedOn: str("completed_on"), loanPurpose: str("loan_purpose"),
       lenderCertificate: o.lender_certificate === true ? "yes" : o.lender_certificate === false ? "no" : "",
+      livedIn: o.lived_in_part_of_year === true, certificateOn: str("completion_certificate_on"),
+      arrears: boxText("arrears_of_rent_paise"), recovered: boxText("unrealised_rent_recovered_paise"), repairs: boxText("letting_repairs_insurance_paise"),
+      depreciation: boxText("letting_depreciation_paise"), otherExpenses: boxText("letting_other_expenses_paise"),
     } as Partial<Row>);
   });
 }
@@ -88,18 +118,27 @@ function payloadFrom(rows: Row[]): { payload?: Record<string, unknown>; error?: 
       const v = paiseFromRupeeInput(text);
       return v === null ? `${label}: ${what} is not an amount.` : v;
     };
+    const shown = new Set(boxesFor(r.use).map(([, field]) => field));
+    const asked = (field: Money): string => (shown.has(field) ? r[field] : "");
     const fields: [string, string, string][] = [
-      ["municipal_value_paise", r.municipalValue, "municipal value"],
-      ["fair_rent_paise", r.fairRent, "fair rent"],
-      ["rent_receivable_paise", r.rent, "rent receivable"],
-      ["unrealised_rent_paise", r.unrealised, "unrealised rent"],
-      ["municipal_tax_paid_paise", r.municipalTax, "municipal tax paid"],
-      ["interest_paise", r.interest, "interest"],
-      ["pre_construction_interest_paise", r.preConstruction, "pre-construction interest"],
+      ["municipal_value_paise", asked("municipalValue"), "municipal value"],
+      ["fair_rent_paise", asked("fairRent"), "fair rent"],
+      ["rent_receivable_paise", asked("rent"), "rent receivable"],
+      ["unrealised_rent_paise", asked("unrealised"), "unrealised rent"],
+      ["municipal_tax_paid_paise", asked("municipalTax"), "municipal tax paid"],
+      ["interest_paise", takesInterest(r.use) ? r.interest : "", "interest"],
+      ["pre_construction_interest_paise", takesInstalments(r.use) ? r.preConstruction : "", "pre-construction interest"],
+      ["arrears_of_rent_paise", r.arrears, "arrears of rent"],
+      ["unrealised_rent_recovered_paise", r.recovered, "unrealised rent recovered"],
+      ["letting_repairs_insurance_paise", asked("repairs"), "repairs and insurance"],
+      ["letting_depreciation_paise", asked("depreciation"), "depreciation"],
+      ["letting_other_expenses_paise", asked("otherExpenses"), "other expenses of the letting"],
     ];
     const one: Record<string, unknown> = {
       key: r.key, name: r.name.trim(), use: r.use,
-      vacant_part_of_year: r.vacant,
+      vacant_part_of_year: r.use === "let_out" && r.vacant,
+      lived_in_part_of_year: r.use === "let_out" && r.livedIn,
+      completion_certificate_on: r.use === "stock_in_trade" ? r.certificateOn || null : null,
       unrealised_rent_rule_4_met: r.rule4 === "" ? null : r.rule4 === "yes",
       completion_fy: r.completionFy.trim() || null,
       loan_taken_on: r.loanTakenOn || null,
@@ -112,8 +151,8 @@ function payloadFrom(rows: Row[]): { payload?: Record<string, unknown>; error?: 
       if (typeof v === "string") return { error: v };
       one[field] = v;
     }
-    if (r.standardRent.trim() !== "") {
-      const v = amount(r.standardRent, "standard rent");
+    if (asked("standardRent").trim() !== "") {
+      const v = amount(asked("standardRent"), "standard rent");
       if (typeof v === "string") return { error: v };
       one.standard_rent_paise = v;
     }
@@ -142,13 +181,15 @@ function payloadFrom(rows: Row[]): { payload?: Record<string, unknown>; error?: 
  * computation still applies §71(3A) or §115BAC(2) to a loss.
  */
 export function HousePropertyWorksheet({
-  clientId, fy, useNewRegime, onUse,
+  clientId, fy, useNewRegime, onUse, onUseOther,
 }: {
   clientId: string;
   fy: string;
   useNewRegime: boolean;
   /** Called with the head's income in paise — negative for a loss. */
   onUse: (headIncomePaise: number) => void;
+  /** Called with what a house let with furniture brings as income from other sources. Absent while the computation's Other Income box already holds a figure. */
+  onUseOther?: (otherSourcesPaise: number) => void;
 }) {
   const say = actWords(fy);
   const [rows, setRows] = useState<Row[]>([]);
@@ -238,30 +279,36 @@ export function HousePropertyWorksheet({
               </button>
             </div>
 
-            {!own && (
+            {boxesFor(r.use).length > 0 && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
-                {([
-                  ["Municipal value (₹)", "municipalValue"], ["Fair rent (₹)", "fairRent"],
-                  ["Standard rent (₹) — if fixed", "standardRent"],
-                  ...(r.use === "deemed_let_out" ? [] : [
-                    ["Rent receivable (₹)", "rent"], ["Unrealised rent (₹)", "unrealised"],
-                  ] as [string, keyof Row][]),
-                  ["Municipal tax paid (₹)", "municipalTax"],
-                ] as [string, keyof Row][]).map(([label, field]) => (
+                {boxesFor(r.use).map(([label, field]) => (
                   <div key={field}>
                     <label className="text-3xs text-ps-label block mb-1">{label}</label>
-                    <input aria-label={label} className={input} inputMode="decimal" value={r[field] as string}
+                    <input aria-label={label} className={input} inputMode="decimal" value={r[field]}
                       onChange={e => set(r.key, { [field]: e.target.value } as Partial<Row>)} />
                   </div>
                 ))}
+                {r.use === "stock_in_trade" && (
+                  <div>
+                    <label className="text-3xs text-ps-label block mb-1">Completion certificate obtained on</label>
+                    <DateInput key={`${loadSeq}:cert:${r.key}`} className={input} value={r.certificateOn} aria-label="Completion certificate obtained on"
+                      onChange={v => set(r.key, { certificateOn: v })}
+                      onStateChange={dates.watch(`cert-${r.key}`, "Completion certificate obtained on")} />
+                  </div>
+                )}
               </div>
             )}
-            {!own && r.use === "let_out" && (
+            {r.use === "let_out" && (
               <div className="flex flex-wrap gap-4 items-center">
                 <label className="flex items-center gap-1.5 text-2xs text-ps-body">
                   <input type="checkbox" checked={r.vacant}
                     onChange={e => set(r.key, { vacant: e.target.checked })} />
                   Vacant for part of the year
+                </label>
+                <label className="flex items-center gap-1.5 text-2xs text-ps-body">
+                  <input type="checkbox" checked={r.livedIn}
+                    onChange={e => set(r.key, { livedIn: e.target.checked })} />
+                  The owner lived in it for part of the year
                 </label>
                 {r.unrealised.trim() !== "" && r.unrealised.trim() !== "0" && (
                   <label className="flex items-center gap-1.5 text-2xs text-ps-body">
@@ -278,12 +325,12 @@ export function HousePropertyWorksheet({
             )}
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
-              <div>
+              {takesInterest(r.use) && <div>
                 <label className="text-3xs text-ps-label block mb-1">Interest — your own share (₹)</label>
                 <input aria-label="Interest — your own share (₹)" className={input} inputMode="decimal" value={r.interest}
                   onChange={e => set(r.key, { interest: e.target.value })} />
-              </div>
-              <div>
+              </div>}
+              {takesInstalments(r.use) && <><div>
                 <label className="text-3xs text-ps-label block mb-1">Interest before completion — total (₹)</label>
                 <input aria-label="Interest before completion — total (₹)" className={input} inputMode="decimal" value={r.preConstruction}
                   onChange={e => set(r.key, { preConstruction: e.target.value })} />
@@ -292,7 +339,7 @@ export function HousePropertyWorksheet({
                 <label className="text-3xs text-ps-label block mb-1">Year of completion (e.g. 2023-24)</label>
                 <input aria-label="Year of completion (e.g. 2023-24)" className={input} value={r.completionFy} placeholder="2023-24"
                   onChange={e => set(r.key, { completionFy: e.target.value })} />
-              </div>
+              </div></>}
               {own && (
                 <>
                   <div>
@@ -325,6 +372,13 @@ export function HousePropertyWorksheet({
                   </div>
                 </>
               )}
+              {([["Arrears of rent received — your own (₹)", "arrears"], ["Unrealised rent recovered — your own (₹)", "recovered"]] as [string, "arrears" | "recovered"][]).map(([label, field]) => (
+                <div key={field}>
+                  <label className="text-3xs text-ps-label block mb-1">{label}</label>
+                  <input aria-label={label} className={input} inputMode="decimal" value={r[field]}
+                    onChange={e => set(r.key, { [field]: e.target.value } as Partial<Row>)} />
+                </div>
+              ))}
             </div>
           </div>
         );
@@ -352,15 +406,15 @@ export function HousePropertyWorksheet({
               <div className="flex justify-between gap-2">
                 <strong>{l.name}</strong>
                 <span className={l.income_paise < 0 ? "text-state-attention" : ""}>
-                  {formatPaise(l.income_paise)}
+                  {l.use === "let_with_furniture" && !l.income_paise ? `${formatPaise(l.other_sources_income_paise ?? 0)} as other income` : formatPaise(l.income_paise)}
                 </span>
               </div>
-              <p className="text-3xs text-ps-label">
+              {VALUED.includes(l.use) && <p className="text-3xs text-ps-label">
                 Annual value {formatPaise(l.gross_annual_value_paise)} · municipal tax {formatPaise(l.municipal_tax_paise)}
                 {" "}· net {formatPaise(l.net_annual_value_paise)}{say(" · §24(a) ")}{formatPaise(l.standard_deduction_paise)}
                 {" "}· interest allowed {formatPaise(l.interest_allowed_paise)}
                 {l.interest_disallowed_paise > 0 && ` (${formatPaise(l.interest_disallowed_paise)} above the cap)`}
-              </p>
+              </p>}
               {arrayOrEmpty<string>(l.workings).map((w, i) => <p key={i} className="text-3xs text-ps-hint">{w}</p>)}
             </div>
           ))}
@@ -374,6 +428,17 @@ export function HousePropertyWorksheet({
               Use this figure in the computation
             </button>
           </div>
+          {(result.other_sources_income_paise ?? 0) !== 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold">Income from other sources, from a house let with furniture: {formatPaise(result.other_sources_income_paise ?? 0)}</p>
+              {onUseOther ? (
+                <button type="button" onClick={() => onUseOther(result.other_sources_income_paise ?? 0)}
+                  className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">
+                  Put it in Other Income
+                </button>
+              ) : <p className="text-3xs text-ps-label">Other Income in the computation already holds a figure. Add this one to it.</p>}
+            </div>
+          )}
         </div>
       )}
 

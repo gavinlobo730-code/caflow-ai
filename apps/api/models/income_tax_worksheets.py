@@ -21,6 +21,7 @@ from core.validators import validate_tan
 from domain.income_tax import foreign_assets as fa
 from domain.income_tax import foreign_tax_credit as ftc
 from domain.income_tax import house_property as hp
+from domain.income_tax import retirement_benefits as rb
 from domain.income_tax import return_countries
 from domain.income_tax import schedule_s as ss
 from domain.income_tax import section_80p
@@ -66,6 +67,13 @@ class PropertyIn(_Strict):
     completed_on: Optional[date] = None
     loan_purpose: Optional[str] = None
     lender_certificate: Optional[bool] = None
+    lived_in_part_of_year: bool = False
+    completion_certificate_on: Optional[date] = None
+    arrears_of_rent_paise: int = _paise()
+    unrealised_rent_recovered_paise: int = _paise()
+    letting_repairs_insurance_paise: int = _paise()
+    letting_depreciation_paise: int = _paise()
+    letting_other_expenses_paise: int = _paise()
 
     @field_validator("use")
     @classmethod
@@ -134,6 +142,32 @@ class EsopIn(_Strict):
     shares: int = _paise()
     fmv_per_share_paise: int = _paise()
     exercise_price_per_share_paise: int = _paise()
+    eligible_startup: bool = False
+
+
+class RetirementBenefitIn(_Strict):
+    kind: str
+    received_paise: int = _paise()
+    paid_by: str = ""
+    average_monthly_salary_paise: int = _paise()
+    years: int = Field(default=0, ge=0, le=80)
+    leave_days: int = Field(default=0, ge=0, le=36_500)
+    retired_on: Optional[date] = None
+    full_commuted_value_paise: int = _paise()
+    gratuity_also_received: Optional[bool] = None
+    section_25f_paise: int = _paise()
+    used_before_paise: Optional[int] = Field(default=None, ge=0)
+    vrs_conditions_met: Optional[bool] = None
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v: str) -> str:
+        if v not in rb.KINDS:
+            raise ValueError(f"kind must be one of {', '.join(rb.KINDS)}")
+        return v
+
+    def to_domain(self) -> rb.Benefit:
+        return rb.Benefit(**self.model_dump())
 
 
 class EmployerIn(_Strict):
@@ -147,6 +181,10 @@ class EmployerIn(_Strict):
     profits_in_lieu_17_3_paise: int = _paise()
     exemptions: list[ExemptionIn] = Field(default_factory=list, max_length=MAX_LINES)
     professional_tax_paise: int = _paise()
+    retirement_benefits: list[RetirementBenefitIn] = Field(default_factory=list, max_length=MAX_LINES)
+    is_government: bool = False
+    entertainment_allowance_paise: int = _paise()
+    salary_without_allowances_paise: int = _paise()
 
     @field_validator("tan")
     @classmethod
@@ -167,12 +205,16 @@ class EmployerIn(_Strict):
                               for p in self.perquisites),
             esop_exercises=tuple(
                 ss.EsopExercise(e.description, e.shares, e.fmv_per_share_paise,
-                                e.exercise_price_per_share_paise)
+                                e.exercise_price_per_share_paise, e.eligible_startup)
                 for e in self.esop_exercises),
             profits_in_lieu_17_3_paise=self.profits_in_lieu_17_3_paise,
             exemptions=tuple(ss.ExemptionLine(x.kind, x.amount_paise)
                              for x in self.exemptions),
             professional_tax_paise=self.professional_tax_paise,
+            retirement_benefits=tuple(b.to_domain() for b in self.retirement_benefits),
+            is_government=self.is_government,
+            entertainment_allowance_paise=self.entertainment_allowance_paise,
+            salary_without_allowances_paise=self.salary_without_allowances_paise,
         )
 
 

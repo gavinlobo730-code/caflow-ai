@@ -275,6 +275,11 @@ def _entitlement(wage_paise: int, years: int) -> int:
     return min(_formula(wage_paise, years), GRATUITY_CEILING_PAISE)
 
 
+def amount_under_the_law(wage_paise: int, years_counted: int) -> int:
+    """What the gratuity law gives on a monthly wage and the years it counts, held at its ceiling: the limit of §10(10)(ii) for a person's own return."""
+    return _entitlement(wage_paise, years_counted)
+
+
 def _years_text(years: int) -> str:
     return f"{years} completed year{'' if years == 1 else 's'} of service"
 

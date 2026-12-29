@@ -251,6 +251,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR2.PartB-TI.DeductionsUnderScheduleVIA",
             "total_income": "ITR.ITR2.PartB-TI.TotalIncome",
+            "tax_deferred_startup_esop": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.GrossTaxPay.TaxDeferred17",
+            "tax_deferred_due_now": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.GrossTaxPay.TaxDeferredPayableCY",
             "relief_90_90a": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
             "relief_91": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR2.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
@@ -273,6 +275,8 @@ FIELD_MAPPINGS: dict[str, FieldMapping] = {
             "tax_on_total_income": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxPayableOnTotInc",
             "total_deductions": "ITR.ITR3.PartB-TI.DeductionsUndSchVIADtl.TotDeductUndSchVIA",
             "total_income": "ITR.ITR3.PartB-TI.TotalIncome",
+            "tax_deferred_startup_esop": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.GrossTaxPay.TaxDeferred17",
+            "tax_deferred_due_now": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.GrossTaxPay.TaxDeferredPayableCY",
             "relief_90_90a": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section90",
             "relief_91": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.TaxRelief.Section91",
             "total_tax": "ITR.ITR3.PartB_TTI.ComputationOfTaxLiability.NetTaxLiability",
@@ -728,6 +732,8 @@ def build_itr_payload(
     total_tax_paise: int = 0,
     relief_90_90a_paise: int = 0,
     relief_91_paise: int = 0,
+    tax_deferred_startup_esop_paise: int = 0,
+    tax_deferred_due_now_paise: int = 0,
     donations_115bbc_paise: int = 0,
     income_115bbi_paise: int = 0,
     tds_tcs_paise: int = 0,
@@ -771,6 +777,11 @@ def build_itr_payload(
         ("relief_90_90a", "Relief for tax paid in a country with a treaty", relief_90_90a_paise, "IT Act §90"),
         ("relief_91", "Relief for tax paid in a country with no treaty", relief_91_paise, "IT Act §91")) if paise]
 
+    later = [PayloadValue(key, label, paise, "Part B-TTI", ref) for key, label, paise, ref in (
+        ("tax_deferred_startup_esop", "Tax deferred on a start-up's shares", tax_deferred_startup_esop_paise, "IT Act §191(2)"),
+        ("tax_deferred_due_now", "Tax deferred from earlier years, payable now", tax_deferred_due_now_paise, "IT Act §191(2)")) if paise]
+    left = max(0, total_tax_paise - tax_deferred_startup_esop_paise + tax_deferred_due_now_paise - relief_90_90a_paise - relief_91_paise)
+
     at_30 = [PayloadValue(key, label, paise, "Part B-TI", ref) for key, label, paise, ref in (
         ("donations_115bbc", "Anonymous donations taxed at 30%", donations_115bbc_paise, "IT Act §115BBC"),
         ("income_115bbi", "Specified income taxed at 30%", income_115bbi_paise, "IT Act §115BBI")) if paise]
@@ -791,10 +802,12 @@ def build_itr_payload(
                      surcharge_paise, "Part B-TTI", "Finance Act, First Schedule"),
         PayloadValue("cess", "Health and Education Cess",
                      cess_paise, "Part B-TTI", "Finance Act"),
+        *later,
         *relief,
-        # The box is the form's NET tax liability, so the relief is off it.
-        PayloadValue("total_tax", "Tax liability after the relief for tax paid abroad" if relief else "Total Tax Liability",
-                     max(0, total_tax_paise - relief_90_90a_paise - relief_91_paise), "Part B-TTI", "IT Act §4"),
+        # The box is the form's NET tax liability, so the relief is off it, and so is tax put off.
+        PayloadValue("total_tax", "Tax liability after the tax put off and any relief" if later
+                     else "Tax liability after the relief for tax paid abroad" if relief else "Total Tax Liability",
+                     left, "Part B-TTI", "IT Act §4"),
         PayloadValue("tds_tcs", "Tax Deducted / Collected at Source",
                      tds_tcs_paise, "Schedule TDS / TCS", "IT Act Chapter XVII-B and XVII-BB"),
         PayloadValue("advance_tax_paid", "Advance Tax Paid",

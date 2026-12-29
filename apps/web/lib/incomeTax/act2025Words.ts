@@ -96,12 +96,18 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Depreciation under §33 (was §32)",
   "Donations — §80G":
     "Donations — §133 (was §80G)",
+  "ESOP and RSU exercised — §17(2)(vi)":
+    "ESOP and RSU exercised — §17(1)(d) (was §17(2)(vi))",
   "Each of these is tax the deductor may have deposited. Leave them out and the reconciliation reports the deductor as missing from 26AS, and the return claims less credit than the portal shows (IT Act s.199).":
     "Each of these is tax the deductor may have deposited. Leave them out and the reconciliation reports the deductor as missing from 26AS, and the return claims less credit than the portal shows (s.390(5), 2025 Act).",
+  "Eligible start-up (§80-IAC): tax paid later":
+    "Eligible start-up (§121, was §80-IAC): tax paid later",
   "Employer's contributions above ₹7.5 lakh — §17(2)(vii)/(viia)":
     "Employer's contributions above ₹7.5 lakh — §17(1)(h) and (i) (was §17(2)(vii)/(viia))",
   "Fee §234F (₹)":
     "Fee §428 (was §234F) (₹)",
+  "First such claim, no §89 relief on it, scheme meets Rule 2BA":
+    "First such claim, no §157 (was §89) relief on it, scheme meets Rule 2BA",
   "Follows the financial year — IT Act §2(9)":
     "Follows the financial year — §2(9)",
   "For a resident who paid tax in another country (§90, §90A and §91). Each income is worked by itself: the credit is the lower of the tax paid there and the tax payable here on it.":
@@ -192,8 +198,12 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Rebate under §156 (was §87A) — NIL tax",
   "Rebate §87A":
     "Rebate §156 (was §87A)",
+  "Received on leaving or retiring — part of the salary above; the exempt part is worked out (§10(10) to §10(10C))":
+    "Received on leaving or retiring — part of the salary above; the exempt part is worked out (section 19(1) (Table: Sl. Nos. 3 to 6), 2025 Act, to section 19(1) (Table: Sl. No. 12))",
   "Relief under §89, §90 or §91 (₹)":
     "Relief under §157, §159(1) or §160 (was §89, §90 or §91) (₹)",
+  "Retrenchment compensation — §10(10B)":
+    "Retrenchment compensation — section 19(1) (Table: Sl. Nos. 10 and 11; was §10(10B))",
   "Salary for the §80CCD(2) ceiling":
     "Salary for the §124(1) (was §80CCD(2)) ceiling",
   "Salary for the §80CCD(2) ceiling (₹)":
@@ -272,6 +282,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Section 153 (was §80TTB) — Interest Income (Senior)",
   "Self-assessment tax — §140A, Challan 280":
     "Self-assessment tax — §266 (was §140A), Challan 280",
+  "Shares given by an employer that is an eligible start-up (§80-IAC) are income of this year, and the tax on them may be paid later (§191(2)). Compute first: the answer gives the figures to choose from.":
+    "Shares given by an employer that is an eligible start-up (§121, 2025 Act-IAC) are income of this year, and the tax on them may be paid later (§391(2)). Compute first: the answer gives the figures to choose from.",
   "Short-term capital gain under §50":
     "Short-term capital gain under §74 (was §50)",
   "Specified income, taxed at 30% — §115BBI (₹)":

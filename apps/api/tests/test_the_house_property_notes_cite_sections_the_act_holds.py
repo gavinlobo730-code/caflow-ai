@@ -38,7 +38,9 @@ def test_the_set_off_bar_and_cap_are_the_sections_the_note_names():
     assert "to the extent the amount of the loss exceeds two lakh rupees, against income under the other head" in _flat("ita-1961-pages-0201-0300.txt")
 
 
-def test_the_note_cites_25a_and_not_25b():
+def test_the_working_cites_25a_and_not_25b():
     notes = " ".join(house_property.NOT_MODELLED)
-    assert "§25A" in notes and "§25B" not in notes
+    late = house_property.compute([house_property.Property(key="p", name="Shop", use="no_longer_owned", arrears_of_rent_paise=100_00)], fy="2025-26",
+                                  use_new_regime=False).to_dict()["properties"][0]["workings"]
+    assert "§25A" in " ".join(late) and "§25B" not in notes + " ".join(late)
     assert "§115BAC(2)(ii)(b)" in notes

@@ -12,6 +12,8 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { Callout } from "@/components/ui/callout";
 
 import { Button } from "@/components/ui/button";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { RetirementBenefitLines, benefitPayload, benefitRowsFrom, type BenefitKind, type BenefitRow } from "@/components/tax/RetirementBenefitLines";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
 // The redeploy-window FALLBACK for the vocabularies `domain/income_tax/
 // schedule_s` owns (PERQUISITE_KINDS, EXEMPTION_KINDS), pinned from the Python
@@ -30,6 +32,7 @@ const EXEMPTION_OPTIONS = [
   { key: "leave_encashment_10_10aa", label: cited("Leave encashment on retirement — §10(10AA)") },
   { key: "commuted_pension_10_10a", label: cited("Commuted pension — §10(10A)") },
   { key: "vrs_10_10c", label: cited("Voluntary retirement — §10(10C)") },
+  { key: "retrenchment_10_10b", label: cited("Retrenchment compensation — §10(10B)") },
   { key: "travel_daily_conveyance_10_14_i", label: cited("Travel on tour or transfer, daily or conveyance allowance — §10(14)(i), Rule 2BB(1)(a) to (c)") },
   { key: "helper_research_uniform_10_14_i", label: cited("Helper, academic or research, or uniform allowance — §10(14)(i), Rule 2BB(1)(d) to (f)") },
   { key: "disabled_transport_10_14_ii", label: cited("Transport allowance of an employee with a disability — §10(14)(ii), Rule 2BB(2) serial 11") },
@@ -40,12 +43,13 @@ const EXEMPTION_OPTIONS = [
 ];
 
 interface PerqRow { kind: string; amount: string; description: string }
-interface EsopRow { description: string; shares: string; fmv: string; price: string }
+interface EsopRow { description: string; shares: string; fmv: string; price: string; startup: boolean }
 interface ExemptRow { kind: string; amount: string }
 interface Emp {
   key: string; name: string; tan: string; previous: boolean;
   salary: string; profitsInLieu: string; professionalTax: string;
-  perqs: PerqRow[]; esop: EsopRow[]; exempts: ExemptRow[];
+  perqs: PerqRow[]; esop: EsopRow[]; exempts: ExemptRow[]; benefits: BenefitRow[];
+  government: boolean; entertainment: string; plainSalary: string;
 }
 interface HraState { basic: string; received: string; rent: string; metro: boolean }
 
@@ -55,7 +59,7 @@ function newEmp(over: Partial<Emp> = {}): Emp {
   return {
     key: `e${Date.now().toString(36)}${_seq}`, name: "", tan: "", previous: false,
     salary: "", profitsInLieu: "", professionalTax: "",
-    perqs: [], esop: [], exempts: [], ...over,
+    perqs: [], esop: [], exempts: [], benefits: [], government: false, entertainment: "", plainSalary: "", ...over,
   };
 }
 
@@ -77,8 +81,10 @@ function empsFrom(payload: unknown): Emp[] {
       esop: arrayOrEmpty<Record<string, unknown>>(o.esop_exercises).map(x => ({
         description: str(x, "description"),
         shares: typeof x.shares === "number" ? String(x.shares) : "",
-        fmv: boxText(x, "fmv_per_share_paise"), price: boxText(x, "exercise_price_per_share_paise"),
+        fmv: boxText(x, "fmv_per_share_paise"), price: boxText(x, "exercise_price_per_share_paise"), startup: x.eligible_startup === true,
       })),
+      benefits: benefitRowsFrom(o.retirement_benefits), government: o.is_government === true,
+      entertainment: boxText(o, "entertainment_allowance_paise"), plainSalary: boxText(o, "salary_without_allowances_paise"),
       exempts: arrayOrEmpty<Record<string, unknown>>(o.exemptions).map(x => ({
         kind: str(x, "kind") || "other_10", amount: boxText(x, "amount_paise"),
       })),
@@ -120,9 +126,14 @@ function payloadFrom(emps: Emp[], hra: HraState): { payload?: Record<string, unk
             shares: x.shares.trim() === "" ? 0 : Number(x.shares),
             fmv_per_share_paise: amt(x.fmv, `${who}: the fair market value per share`),
             exercise_price_per_share_paise: amt(x.price, `${who}: the exercise price per share`),
+            eligible_startup: x.startup,
           };
         }),
         exemptions: e.exempts.map(x => ({ kind: x.kind, amount_paise: amt(x.amount, `${who}: an exemption`) })),
+        retirement_benefits: benefitPayload(e.benefits, who, amt),
+        is_government: e.government,
+        entertainment_allowance_paise: e.government ? amt(e.entertainment, `${who}: entertainment allowance`) : 0,
+        salary_without_allowances_paise: e.government ? amt(e.plainSalary, `${who}: salary without allowances`) : 0,
       };
     });
     return {
@@ -170,8 +181,14 @@ export function SalaryWorksheet({
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [benefitKinds, setBenefitKinds] = useState<BenefitKind[]>([]);
+  // The day of retirement decides which limit a leave encashment has: text that is not a date is refused, not read as "not known".
+  const dates = useDateProblems();
+  const [loadSeq, setLoadSeq] = useState(0);
 
   const take = useCallback((r: WorksheetResponse<SalaryResult>) => {
+    setLoadSeq(n => n + 1);
+    setBenefitKinds(arrayOrEmpty<BenefitKind>(objectOrNull<{ retirement_benefits?: unknown }>(r.choices)?.retirement_benefits));
     setEmps(empsFrom(r.payload));
     setHra(hraFrom(r.payload));
     setResult(objectOrNull<SalaryResult>(r.result));
@@ -189,6 +206,7 @@ export function SalaryWorksheet({
   }, [clientId, fy, useNewRegime, take]);
 
   async function workOut() {
+    if (dates.first) { dates.refuseWith(setErr); return; }
     const built = payloadFrom(emps, hra);
     if (built.error || !built.payload) { setErr(built.error ?? "Check the figures."); return; }
     setBusy(true); setErr(null);
@@ -288,6 +306,11 @@ export function SalaryWorksheet({
                 <input aria-label={`Price paid per share (₹, 0 for an RSU), grant ${i + 1}`} className="w-28 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
                   placeholder="Price paid ₹ (0 for RSU)" value={x.price}
                   onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, price: ev.target.value } : y) })} />
+                <label className="flex items-center gap-1.5 text-2xs text-ps-body">
+                  <input type="checkbox" checked={x.startup} aria-label={`Eligible start-up employer, grant ${i + 1}`}
+                    onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, startup: ev.target.checked } : y) })} />
+                  {say("Eligible start-up (§80-IAC): tax paid later")}
+                </label>
                 <button type="button" aria-label="Remove this exercise" className="p-1 text-ps-hint hover:text-state-problem"
                   onClick={() => upd(e.key, { esop: e.esop.filter((_, j) => j !== i) })}>
                   <Trash2 size={12} />
@@ -295,7 +318,7 @@ export function SalaryWorksheet({
               </div>
             ))}
             <button type="button" className="text-2xs text-link inline-flex items-center gap-1"
-              onClick={() => upd(e.key, { esop: [...e.esop, { description: "", shares: "", fmv: "", price: "" }] })}>
+              onClick={() => upd(e.key, { esop: [...e.esop, { description: "", shares: "", fmv: "", price: "", startup: false }] })}>
               <Plus size={11} /> Add an exercise
             </button>
           </div>
@@ -321,6 +344,22 @@ export function SalaryWorksheet({
               onClick={() => upd(e.key, { exempts: [...e.exempts, { kind: "gratuity_10_10", amount: "" }] })}>
               <Plus size={11} /> Add an exemption
             </button>
+          </div>
+
+          <RetirementBenefitLines rows={e.benefits} kinds={benefitKinds} fy={fy} loadSeq={loadSeq} dates={dates} owner={e.key}
+            onChange={benefits => upd(e.key, { benefits })} />
+
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex items-center gap-1.5 text-2xs text-ps-body pb-1.5">
+              <input type="checkbox" checked={e.government} onChange={ev => upd(e.key, { government: ev.target.checked })} />
+              Salary from the Government, with an entertainment allowance
+            </label>
+            {e.government && ([["Entertainment allowance (₹)", "entertainment"], ["Salary without any allowance or perquisite (₹)", "plainSalary"]] as [string, "entertainment" | "plainSalary"][]).map(([label, field]) => (
+              <div key={field} className="w-56">
+                <label className="text-3xs text-ps-label block mb-1">{label}</label>
+                <input aria-label={label} className={input} inputMode="decimal" value={e[field]} onChange={ev => upd(e.key, { [field]: ev.target.value } as Partial<Emp>)} />
+              </div>
+            ))}
           </div>
         </div>
       ))}

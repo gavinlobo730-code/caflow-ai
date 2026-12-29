@@ -131,8 +131,12 @@ def test_an_rsu_is_an_esop_with_nothing_paid():
     assert rupees(ss.esop_perquisite_paise(ss.EsopExercise("RSU", 100, rs(500), 0))) == 50_000
 
 
-def test_the_start_up_deferment_is_named_not_modelled():
-    assert any("§192(1C)" in c for c in run().caveats)
+def test_a_start_ups_shares_are_income_of_the_year_and_their_tax_is_handed_on():
+    """§191(2) moves the day the tax is paid and not the year of the income (POST-B-127)."""
+    share = ss.EsopExercise("2025 grant", 100, 500_00, 100_00, eligible_startup=True)
+    res = run([ss.Employer(key="e", name="Startup", salary_17_1_paise=10_00_000_00, esop_exercises=(share,))])
+    assert res.gross_salary_paise == 10_40_000_00 and res.engine_inputs["startup_esop_perquisite_paise"] == 40_000_00
+    assert any("§191(2)" in w for w in res.employers[0].workings)
 
 
 # ══ the old regime ═══════════════════════════════════════════════════════════
@@ -259,7 +263,7 @@ def test_the_hra_figures_cannot_be_negative():
 def test_every_answer_says_it_was_read_and_names_what_it_leaves_out():
     d = run().to_dict()
     assert d["verified"] is True, "read against the stored Act on 15-12-2026 (POST-A-719)"
-    assert any("§16(ii)" in c for c in d["not_modelled"])
+    assert any("§89" in c for c in d["not_modelled"])
 
 
 def test_the_exemption_vocabulary_says_which_survive_the_new_regime():
@@ -267,7 +271,7 @@ def test_the_exemption_vocabulary_says_which_survive_the_new_regime():
     Rule 2BB(1)(a) to (c) and serial 11 of the 2BB(2) table under §115BAC."""
     assert {k: v[1] for k, v in ss.EXEMPTION_KINDS.items()} == {
         "gratuity_10_10": True, "leave_encashment_10_10aa": True,
-        "commuted_pension_10_10a": True, "vrs_10_10c": True,
+        "commuted_pension_10_10a": True, "vrs_10_10c": True, "retrenchment_10_10b": True,
         "travel_daily_conveyance_10_14_i": True,
         "helper_research_uniform_10_14_i": False,
         "disabled_transport_10_14_ii": True,

@@ -134,13 +134,19 @@ def _tax(c: dict, fy: str) -> Table:
     abroad = _n(payable.get("relief_90_90a_paise")) + _n(payable.get("relief_91_paise"))
     if abroad:
         rows.append(Row(("Less: credit for tax paid abroad", -abroad)))
+    deferred, due_now = _n(payable.get("startup_esop_tax_deferred_paise")), _n(payable.get("startup_esop_tax_due_now_paise"))
+    if deferred:
+        rows.append(Row(("Less: tax on a start-up's shares, paid later", -deferred)))
+    if due_now:
+        rows.append(Row(("Add: tax put off in an earlier year, payable now", due_now)))
+    after = max(0, total - credit - abroad - deferred + due_now)
     paid, net = _n(payable.get("tds_and_advance_paise")), _n(payable.get("net_payable_paise"))
     rounding = _n(payable.get("rounding_paise"))
     rows.append(Row(("Less: tax deducted and advance tax paid", -paid)))
     if rounding:
         rows.append(Row((f"Rounded to the nearest ten rupees ({act_2025.section_label('288B', fy)})", rounding)))
     rows.append(Row(("Refund due" if net < 0 else "Left to pay, before interest and any late fee", abs(net)), EMPHASIS))
-    _must_foot("tax payable", total - credit - abroad - paid + rounding, net)
+    _must_foot("tax payable", after - paid + rounding, net)
     return Table(columns=_COLUMNS, rows=tuple(rows), heading="Tax")
 
 

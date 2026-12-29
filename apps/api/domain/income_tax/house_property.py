@@ -44,6 +44,21 @@ THE RULES, IN THE ORDER THEY ARE APPLIED
                 aggregated and allowed in FIVE EQUAL instalments from the year
                 of completion (the Explanation to §24(b)), and those instalments
                 sit inside the same cap on a self-occupied house.
+    §22         A house the owner uses for their own business is outside the head,
+                and is a use of its own here, so that it can be listed and shown
+                to bring nothing.
+    §23(5)      A builder's unsold house (stock-in-trade), not let at any time in
+                the year: NIL for up to two years from the end of the year its
+                completion certificate was obtained, and the expected rent after.
+                The interest is not capped: the caps are for the houses of
+                §23(2) alone.
+    §25A        Arrears of rent, and rent once unrealised, are income of the year
+                they are RECEIVED, whether or not the house is still owned, less
+                30%. The figure is this owner's own, so it is not scaled.
+    §56(2)(iii) A house let with furniture or plant where the two lettings cannot
+                be separated is INCOME FROM OTHER SOURCES and not of this head. It
+                is worked here because it is a house, and handed on as its own
+                figure: the rent less §57's deductions.
     §26         Co-owners with definite shares are each assessed on their own
                 share, so the property-level figures are scaled by the share.
                 `interest_paise` is NOT scaled: it is the interest attributable
@@ -68,13 +83,25 @@ REFUSALS, NOT GUESSES
       answer says why — the lower limit cannot under-state income.
     * Unrealised rent is NOT deducted unless Rule 4's conditions are stated as
       met, and the figure is named.
+    * A builder's unsold house with rent entered is refused: the nil value is
+      for one not let at any time in the year.
+    * A house lived in for part of the year and let for the rest is a LET-OUT
+      house for the whole of it (§23(3)(a)). Living in it is not a vacancy, so
+      where both are stated the lower figure of §23(1)(c) is not given and the
+      answer says why.
+    * From tax year 2026-27 the new regime names "section 22(1)(b)" for a
+      self-occupied house and not s.22(1)(c), the instalments of interest from
+      before completion. No text read settles whether those survive, so nothing
+      is deducted and the words are shown.
 
 NOT MODELLED, AND NAMED ON EVERY ANSWER (`NOT_MODELLED`)
-    Arrears of rent and unrealised rent recovered (§25A; §25B is no longer in the Act), the property let
-    with furniture or services (income from other sources), a house used for
-    business or profession (§22 proviso), a house held as stock-in-trade
-    (§23(5)), a part-year of self occupation, and the transfer of a house
-    between co-owners mid-year.
+    A house bought, sold or passed between co-owners part way through the year,
+    and income passed through by a business trust or an investment fund.
+
+READ 28-12-2026 (POST-B-127): s.22, s.23(3) and (5), s.25A, s.56(2)(ii) and
+(iii) and s.57(ii) and (iii) of the 1961 Act, and ss.20 to 23, 92(2)(f) and (g),
+93(1)(c) and (e) and 202(2)(a)(v) of the 2025 Act with ss.37 and 38 of the
+Finance Act 2026, which amend its s.21(5) and s.22(2).
 
 READ 15-12-2026 against the stored Act and Rules (POST-A-719): s.22 to s.27,
 Rule 4, and the 2025 Act's s.21 and s.22. Every figure and rule here matched;
@@ -99,7 +126,18 @@ VERIFIED = True
 USE_LET_OUT = "let_out"
 USE_SELF_OCCUPIED = "self_occupied"
 USE_DEEMED_LET_OUT = "deemed_let_out"
-USES = (USE_LET_OUT, USE_SELF_OCCUPIED, USE_DEEMED_LET_OUT)
+#: §56(2)(iii): let with furniture or plant in one letting that cannot be separated.
+USE_LET_WITH_FURNITURE = "let_with_furniture"
+#: §22: occupied for the owner's own business or profession.
+USE_OWN_BUSINESS = "own_business"
+#: §23(5): a builder's unsold house.
+USE_STOCK_IN_TRADE = "stock_in_trade"
+#: §25A(1): arrears are taxed "whether the assessee is the owner of the property or not in that financial year".
+USE_NO_LONGER_OWNED = "no_longer_owned"
+USES = (USE_LET_OUT, USE_SELF_OCCUPIED, USE_DEEMED_LET_OUT, USE_LET_WITH_FURNITURE, USE_OWN_BUSINESS, USE_STOCK_IN_TRADE,
+        USE_NO_LONGER_OWNED)
+#: The uses rent may be entered against.
+USES_WITH_RENT = (USE_LET_OUT, USE_LET_WITH_FURNITURE)
 
 PURPOSE_ACQUIRE_OR_CONSTRUCT = "acquire_construct"
 PURPOSE_REPAIR_OR_RECONSTRUCT = "repair_renew_reconstruct"
@@ -124,14 +162,13 @@ PRE_CONSTRUCTION_INSTALMENTS = 5
 #: §23(2)(b) as amended: the number of houses that may be treated as
 #: self-occupied with a nil annual value.
 MAX_SELF_OCCUPIED_HOUSES = 2
+#: §23(5): nil for this many years from the end of the year the completion certificate was obtained.
+STOCK_IN_TRADE_NIL_YEARS = 2
 
 NOT_MODELLED: tuple[str, ...] = (
-    "Arrears of rent and unrealised rent later recovered (§25A; s.23 of the "
-    "2025 Act) are not modelled; each is taxed in the year of receipt, with a "
-    "30% deduction.",
-    "A house let with furniture or services, a house used for the owner's own "
-    "business or profession (§22 proviso), a house held as stock-in-trade "
-    "(§23(5)) and a part-year of self occupation are not modelled.",
+    "A house bought, sold or passed between co-owners part way through the year "
+    "is worked for the whole year, and income passed through by a business trust "
+    "or an investment fund is not in this worksheet.",
     "Whether a loss may be set off against other income is the computation's "
     "rule (§71(3A) under the old regime, nothing under §115BAC(2)(ii)(b)), not this "
     "worksheet's: the head's figure is reported as it is.",
@@ -175,6 +212,17 @@ class Property:
     #: 2025 Act s.22(2)(a)(ii)). None is "nobody said", which is treated as not
     #: held and named.
     lender_certificate: Optional[bool] = None
+    #: A let-out house the owner lived in for part of the year (§23(3)(a)).
+    lived_in_part_of_year: bool = False
+    #: §23(5): the day a builder's completion certificate was obtained.
+    completion_certificate_on: Optional[date] = None
+    # §25A, THIS owner's own receipts, not scaled.
+    arrears_of_rent_paise: int = 0
+    unrealised_rent_recovered_paise: int = 0
+    # §57, for a house let with furniture in one letting. For the WHOLE property; scaled by the share.
+    letting_repairs_insurance_paise: int = 0
+    letting_depreciation_paise: int = 0
+    letting_other_expenses_paise: int = 0
 
 
 @dataclass
@@ -192,7 +240,12 @@ class PropertyResult:
     interest_disallowed_paise: int = 0
     pre_construction_instalment_paise: int = 0
     pre_construction_instalment_number: Optional[int] = None
+    #: §25A: what was received, and the 30% off it.
+    recovered_rent_paise: int = 0
+    recovered_rent_deduction_paise: int = 0
     income_paise: int = 0
+    #: §56(2)(iii): never part of `income_paise`.
+    other_sources_income_paise: int = 0
     workings: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
 
@@ -209,7 +262,10 @@ class PropertyResult:
             "interest_disallowed_paise": self.interest_disallowed_paise,
             "pre_construction_instalment_paise": self.pre_construction_instalment_paise,
             "pre_construction_instalment_number": self.pre_construction_instalment_number,
+            "recovered_rent_paise": self.recovered_rent_paise,
+            "recovered_rent_deduction_paise": self.recovered_rent_deduction_paise,
             "income_paise": self.income_paise,
+            "other_sources_income_paise": self.other_sources_income_paise,
             "workings": list(self.workings), "gaps": list(self.gaps),
         }
 
@@ -220,6 +276,8 @@ class HousePropertyResult:
     use_new_regime: bool
     properties: list = field(default_factory=list)
     head_income_paise: int = 0
+    #: Houses let with furniture in one letting: income from other sources, for the computation's own box.
+    other_sources_income_paise: int = 0
     gaps: list = field(default_factory=list)
     caveats: list = field(default_factory=list)
 
@@ -233,6 +291,7 @@ class HousePropertyResult:
             "properties": [p.to_dict() for p in self.properties],
             "head_income_paise": self.head_income_paise,
             "is_loss": self.is_loss,
+            "other_sources_income_paise": self.other_sources_income_paise,
             "gaps": list(self.gaps), "caveats": list(self.caveats),
             "not_modelled": list(NOT_MODELLED),
             "verified": VERIFIED,
@@ -360,6 +419,24 @@ def _fy_label(start_year: int) -> str:
     return f"{start_year}-{str(start_year + 1)[-2:]}"
 
 
+#: Every amount of a property and its name in a refusal.
+_AMOUNTS: tuple[tuple[str, str], ...] = (
+    ("municipal value", "municipal_value_paise"), ("fair rent", "fair_rent_paise"), ("rent receivable", "rent_receivable_paise"),
+    ("unrealised rent", "unrealised_rent_paise"), ("municipal tax paid", "municipal_tax_paid_paise"), ("interest", "interest_paise"),
+    ("pre-construction interest", "pre_construction_interest_paise"), ("arrears of rent", "arrears_of_rent_paise"),
+    ("unrealised rent recovered", "unrealised_rent_recovered_paise"), ("repairs and insurance", "letting_repairs_insurance_paise"),
+    ("depreciation", "letting_depreciation_paise"), ("other expenses of the letting", "letting_other_expenses_paise"))
+
+#: Why rent cannot stand against a use that has none.
+_NO_RENT_WITH: dict[str, str] = {
+    USE_DEEMED_LET_OUT: "rent is entered against a house marked deemed let-out. Rent receivable means it IS let out — mark it so, or remove the rent.",
+    USE_STOCK_IN_TRADE: "rent is entered against a builder's unsold house. The nil value is for one not let at any time in the year (§23(5)) — mark it "
+                        "let out, or remove the rent.",
+    USE_OWN_BUSINESS: "rent is entered against a house used for the owner's own business — mark it let out, or remove the rent.",
+    USE_NO_LONGER_OWNED: "rent for the year is entered against a house no longer owned. Rent received late goes in the arrears boxes.",
+}
+
+
 def _validate(properties: list[Property]) -> None:
     seen = set()
     for p in properties:
@@ -372,26 +449,16 @@ def _validate(properties: list[Property]) -> None:
         if not 1 <= p.share_bps <= 10_000:
             raise WorksheetRefused(
                 f"{p.name}: the ownership share must be between 0.01% and 100%.")
-        for label, value in (
-                ("municipal value", p.municipal_value_paise),
-                ("fair rent", p.fair_rent_paise),
-                ("rent receivable", p.rent_receivable_paise),
-                ("unrealised rent", p.unrealised_rent_paise),
-                ("municipal tax paid", p.municipal_tax_paid_paise),
-                ("interest", p.interest_paise),
-                ("pre-construction interest", p.pre_construction_interest_paise)):
-            if value < 0:
+        for label, name in _AMOUNTS:
+            if getattr(p, name) < 0:
                 raise WorksheetRefused(f"{p.name}: {label} cannot be negative.")
         if p.standard_rent_paise is not None and p.standard_rent_paise < 0:
             raise WorksheetRefused(f"{p.name}: standard rent cannot be negative.")
         if p.loan_purpose is not None and p.loan_purpose not in PURPOSES:
             raise WorksheetRefused(
                 f"{p.name}: the loan purpose must be one of {', '.join(PURPOSES)}.")
-        if p.use == USE_DEEMED_LET_OUT and p.rent_receivable_paise:
-            raise WorksheetRefused(
-                f"{p.name}: rent is entered against a house marked deemed "
-                "let-out. Rent receivable means it IS let out — mark it so, or "
-                "remove the rent.")
+        if p.use in _NO_RENT_WITH and p.rent_receivable_paise:
+            raise WorksheetRefused(f"{p.name}: {_NO_RENT_WITH[p.use]}")
         if p.unrealised_rent_paise > p.rent_receivable_paise:
             raise WorksheetRefused(
                 f"{p.name}: unrealised rent exceeds the rent receivable.")
@@ -405,6 +472,200 @@ def _validate(properties: list[Property]) -> None:
             "the others deemed let-out.")
 
 
+def _self_occupied(p: Property, r: PropertyResult, *, fy: str, use_new_regime: bool, pool: int) -> int:
+    """§23(2): nil value, and the interest within the cap. Returns what is left of the cap the two houses share."""
+    claimed = r.interest_claimed_paise
+    r.workings.append(
+        "Self-occupied: the annual value is nil (§23(2)), so there is no "
+        "municipal-tax deduction and no 30% deduction (§24(a)).")
+    if use_new_regime:
+        allowed = 0
+        if claimed:
+            r.workings.append(
+                "Interest on a self-occupied house is not allowed under "
+                "§115BAC(2): nothing is deducted.")
+        if r.pre_construction_instalment_paise and _fy_start_year(fy) >= LOAN_DATE_CONDITION_ENDS_FY_START:
+            r.gaps.append(
+                f"{p.name}: {rupee_whole_text(r.pre_construction_instalment_paise)} is this year's instalment of interest from before completion. "
+                'Section 202(2)(a)(v) of the Income-tax Act 2025 takes away "section 22(1)(b), in respect of properties referred to in section '
+                '21(6)" under the new regime, and that instalment is section 22(1)(c), which it does not name. No text read settles whether it is '
+                "allowed, so it is not deducted here.")
+    else:
+        cap = min(_self_occupied_cap(p, r, fy), pool)
+        allowed = min(claimed, cap)
+        pool -= allowed
+    r.interest_allowed_paise = allowed
+    r.interest_disallowed_paise = claimed - allowed
+    r.income_paise = -allowed
+    if r.interest_disallowed_paise and not use_new_regime:
+        r.workings.append(
+            f"{rupee_whole_text(r.interest_disallowed_paise)} of interest is above "
+            "the cap and is not allowed.")
+    return pool
+
+
+def _expected_rent(p: Property, r: PropertyResult) -> int:
+    """§23(1)(a): what the house might reasonably let for, never above the standard rent."""
+    expected = max(_scaled(p.municipal_value_paise, p.share_bps),
+                   _scaled(p.fair_rent_paise, p.share_bps))
+    if p.standard_rent_paise is not None:
+        expected = min(expected, _scaled(p.standard_rent_paise, p.share_bps))
+    if not p.municipal_value_paise and not p.fair_rent_paise:
+        r.gaps.append(
+            f"{p.name}: neither municipal value nor fair rent is "
+            "recorded, so the expected rent is nil and the annual value "
+            "is the rent actually receivable. §23(1)(a) takes the higher "
+            "of the two.")
+    return expected
+
+
+def _rent_after_unrealised(p: Property, r: PropertyResult) -> int:
+    """The rent receivable, less what cannot be realised where Rule 4 is stated as met."""
+    receivable = _scaled(p.rent_receivable_paise, p.share_bps)
+    unrealised = _scaled(p.unrealised_rent_paise, p.share_bps)
+    if not unrealised:
+        return receivable
+    if p.unrealised_rent_rule_4_met is True:
+        r.workings.append(
+            "Unrealised rent deducted from the rent receivable "
+            "(Rule 4).")
+        return receivable - unrealised
+    r.gaps.append(
+        f"{p.name}: unrealised rent is recorded but Rule 4's "
+        "conditions are not stated as met, so it was NOT "
+        "deducted. Rule 4 needs a bona fide tenancy, a "
+        "defaulting tenant who has vacated or whom steps "
+        "have been taken to evict, that tenant not "
+        "occupying any other property of the owner, and "
+        "reasonable steps to recover the rent by law "
+        "(or proof that proceedings would be useless).")
+    return receivable
+
+
+def _let_out_value(p: Property, r: PropertyResult, expected: int) -> int:
+    """§23(1) for a house that is let: the higher of the two, or the rent where a vacancy brought it below."""
+    receivable = _rent_after_unrealised(p, r)
+    if p.lived_in_part_of_year:
+        r.workings.append(
+            "Lived in for part of the year and let for the rest: a house let for any part of the year is a let-out house for the whole of it "
+            "(§23(3)(a)), so the expected rent of the full year stands against the rent receivable.")
+    if p.vacant_part_of_year and receivable < expected:
+        if p.lived_in_part_of_year:
+            r.gaps.append(
+                f"{p.name}: the rent fell short of the expected rent in a year the house stood vacant and was also lived in. §23(1)(c) takes the lower "
+                "figure only where the shortfall is owing to the vacancy, and the months the owner lived there are not one, so the expected rent was "
+                "taken.")
+        else:
+            r.workings.append(
+                "Vacant for part of the year, and that is why the rent "
+                "fell short of the expected rent: the annual value is "
+                "the rent actually receivable (§23(1)(c)).")
+            return receivable
+    else:
+        r.workings.append(
+            "Annual value: the higher of the expected rent and the "
+            "rent receivable (§23(1)).")
+    return max(expected, receivable)
+
+
+def _stock_in_trade_is_nil(p: Property, r: PropertyResult, fy: str) -> bool:
+    """§23(5): whether a builder's unsold house still has a nil value in this year."""
+    got = p.completion_certificate_on
+    if got is None:
+        r.gaps.append(
+            f"{p.name}: the day the completion certificate was obtained is not recorded, so the nil value of §23(5) was not given and the expected rent "
+            "was taken. The nil value runs for up to two years from the end of the year of that certificate.")
+        return False
+    last = date(got.year + (1 if got.month >= 4 else 0) + STOCK_IN_TRADE_NIL_YEARS, 3, 31)
+    if _fy_start_year(fy) >= last.year:
+        r.workings.append(
+            f"Unsold stock: the nil value ended on {day_text(last)}, two years from the end of the year the completion certificate was obtained (§23(5)), "
+            "so the annual value is the expected rent.")
+        return False
+    r.workings.append(
+        f"Unsold stock, not let in the year: the annual value is nil until {day_text(last)} (§23(5)). The interest is not capped, because the caps are "
+        "for a self-occupied house. If the business charges this interest to its profit or adds it to the cost of the stock, do not enter it here too.")
+    return True
+
+
+def _at_annual_value(p: Property, r: PropertyResult, *, fy: str) -> None:
+    """A house charged on its annual value: let out, deemed let out, or a builder's unsold house."""
+    if p.use == USE_STOCK_IN_TRADE and _stock_in_trade_is_nil(p, r, fy):
+        gross = 0
+    else:
+        expected = _expected_rent(p, r)
+        if p.use == USE_LET_OUT:
+            gross = _let_out_value(p, r, expected)
+        else:
+            gross = expected
+            if p.use == USE_DEEMED_LET_OUT:
+                r.workings.append(
+                    "Deemed let-out (§23(4)(b)): the annual value is the "
+                    "expected rent.")
+    tax_paid = _scaled(p.municipal_tax_paid_paise, p.share_bps)
+    net = max(0, gross - tax_paid)
+    if tax_paid > gross:
+        r.workings.append(
+            "Municipal tax paid exceeds the annual value; the net "
+            "annual value is taken as nil.")
+    standard = net * STANDARD_DEDUCTION_BPS // 10_000
+    r.gross_annual_value_paise = gross
+    r.municipal_tax_paise = min(tax_paid, gross)
+    r.net_annual_value_paise = net
+    r.standard_deduction_paise = standard
+    r.interest_allowed_paise = r.interest_claimed_paise
+    r.income_paise = net - standard - r.interest_claimed_paise
+
+
+def _let_with_furniture(p: Property, r: PropertyResult) -> None:
+    """§56(2)(iii) with §57(ii) and (iii): one letting of a house and its furniture that cannot be separated is income from other sources."""
+    rent = _scaled(p.rent_receivable_paise, p.share_bps)
+    spent = {label: _scaled(paise, p.share_bps) for label, paise in (
+        ("repairs and insurance", p.letting_repairs_insurance_paise), ("depreciation", p.letting_depreciation_paise),
+        ("municipal tax", p.municipal_tax_paid_paise), ("other expenses", p.letting_other_expenses_paise))}
+    spent["interest"] = p.interest_paise
+    r.interest_allowed_paise = p.interest_paise
+    r.interest_disallowed_paise = r.interest_claimed_paise - p.interest_paise
+    r.other_sources_income_paise = rent - sum(spent.values())
+    off = ", ".join(f"{label} {rupee_whole_text(paise)}" for label, paise in spent.items() if paise)
+    r.workings.append(
+        "Let with furniture in one letting that cannot be separated: income from other sources and not of this head (§56(2)(iii)). Rent "
+        f"{rupee_whole_text(rent)}" + (f" less {off} (§57(ii) and §57(iii))." if off else ", with nothing deducted.")
+        + " There is no annual value and no 30% deduction. Where the letting is run as a business it is business income instead.")
+    if p.unrealised_rent_paise:
+        r.gaps.append(f"{p.name}: unrealised rent was not deducted. Rule 4 is for a house whose income is under this head.")
+    if r.interest_disallowed_paise:
+        r.gaps.append(f"{p.name}: the instalment of interest from before completion was not deducted. The five instalments are §24(b)'s, for a house "
+                      "whose income is under this head.")
+
+
+def _brings_nothing(p: Property, r: PropertyResult) -> None:
+    """A house used for the owner's own business (§22), or one no longer owned, has no annual value."""
+    r.interest_disallowed_paise = r.interest_claimed_paise
+    if p.use == USE_OWN_BUSINESS:
+        r.workings.append("Used for the owner's own business or profession: its annual value is not charged under this head (§22). Its expenses, the "
+                          "interest among them, belong in the business's own accounts.")
+    else:
+        r.workings.append("No longer owned: only rent received late is taxed (§25A).")
+    if r.interest_disallowed_paise:
+        r.gaps.append(f"{p.name}: {rupee_whole_text(r.interest_disallowed_paise)} of interest is entered and is not deducted under this head.")
+
+
+def _recovered_rent(p: Property, r: PropertyResult) -> None:
+    """§25A: arrears of rent, and rent once unrealised, in the year received, less 30%."""
+    got = p.arrears_of_rent_paise + p.unrealised_rent_recovered_paise
+    if not got:
+        return
+    r.recovered_rent_paise = got
+    r.recovered_rent_deduction_paise = got * STANDARD_DEDUCTION_BPS // 10_000
+    r.income_paise += got - r.recovered_rent_deduction_paise
+    r.workings.append(
+        f"Rent received late: {rupee_whole_text(got)}, taxed in the year it is received whether or not the house is still owned, less 30% (§25A).")
+    if p.unrealised_rent_recovered_paise:
+        r.workings.append("Rent once unrealised is taxed when it is realised. If it was never taken off in the earlier year it has been taxed already: "
+                          "check that year's working before entering it here.")
+
+
 def compute(properties: list[Property], *, fy: str,
             use_new_regime: bool) -> HousePropertyResult:
     """The head, property by property. Refuses (WorksheetRefused) rather than
@@ -416,7 +677,7 @@ def compute(properties: list[Property], *, fy: str,
 
     # The aggregate §24(b) cap across the self-occupied houses, shared in the
     # order the CA listed them.
-    self_occupied_pool = SELF_OCCUPIED_INTEREST_CAP_PAISE
+    pool = SELF_OCCUPIED_INTEREST_CAP_PAISE
 
     for p in properties:
         r = PropertyResult(key=p.key, name=p.name, use=p.use, share_bps=p.share_bps)
@@ -425,94 +686,22 @@ def compute(properties: list[Property], *, fy: str,
                 f"Co-owned: this owner's share is {p.share_bps / 100:g}%. The "
                 "property's figures are taken at that share; the interest is "
                 "this owner's own (§26).")
-        instalment = _pre_construction_instalment(p, fy, r)
-        r.pre_construction_instalment_paise = instalment
-        claimed = p.interest_paise + instalment
-        r.interest_claimed_paise = claimed
+        r.pre_construction_instalment_paise = _pre_construction_instalment(p, fy, r)
+        r.interest_claimed_paise = p.interest_paise + r.pre_construction_instalment_paise
 
         if p.use == USE_SELF_OCCUPIED:
-            r.workings.append(
-                "Self-occupied: the annual value is nil (§23(2)), so there is no "
-                "municipal-tax deduction and no 30% deduction (§24(a)).")
-            if use_new_regime:
-                allowed = 0
-                if claimed:
-                    r.workings.append(
-                        "Interest on a self-occupied house is not allowed under "
-                        "§115BAC(2): nothing is deducted.")
-            else:
-                cap = min(_self_occupied_cap(p, r, fy), self_occupied_pool)
-                allowed = min(claimed, cap)
-                self_occupied_pool -= allowed
-            r.interest_allowed_paise = allowed
-            r.interest_disallowed_paise = claimed - allowed
-            r.income_paise = -allowed
-            if r.interest_disallowed_paise and not use_new_regime:
-                r.workings.append(
-                    f"{rupee_whole_text(r.interest_disallowed_paise)} of interest is above "
-                    "the cap and is not allowed.")
+            pool = _self_occupied(p, r, fy=fy, use_new_regime=use_new_regime, pool=pool)
+        elif p.use == USE_LET_WITH_FURNITURE:
+            _let_with_furniture(p, r)
+        elif p.use in (USE_OWN_BUSINESS, USE_NO_LONGER_OWNED):
+            _brings_nothing(p, r)
         else:
-            expected = max(_scaled(p.municipal_value_paise, p.share_bps),
-                           _scaled(p.fair_rent_paise, p.share_bps))
-            if p.standard_rent_paise is not None:
-                expected = min(expected, _scaled(p.standard_rent_paise, p.share_bps))
-            if not p.municipal_value_paise and not p.fair_rent_paise:
-                r.gaps.append(
-                    f"{p.name}: neither municipal value nor fair rent is "
-                    "recorded, so the expected rent is nil and the annual value "
-                    "is the rent actually receivable. §23(1)(a) takes the higher "
-                    "of the two.")
-            if p.use == USE_DEEMED_LET_OUT:
-                gross = expected
-                r.workings.append(
-                    "Deemed let-out (§23(4)(b)): the annual value is the "
-                    "expected rent.")
-            else:
-                receivable = _scaled(p.rent_receivable_paise, p.share_bps)
-                unrealised = _scaled(p.unrealised_rent_paise, p.share_bps)
-                if unrealised:
-                    if p.unrealised_rent_rule_4_met is True:
-                        receivable -= unrealised
-                        r.workings.append(
-                            "Unrealised rent deducted from the rent receivable "
-                            "(Rule 4).")
-                    else:
-                        r.gaps.append(
-                            f"{p.name}: unrealised rent is recorded but Rule 4's "
-                            "conditions are not stated as met, so it was NOT "
-                            "deducted. Rule 4 needs a bona fide tenancy, a "
-                            "defaulting tenant who has vacated or whom steps "
-                            "have been taken to evict, that tenant not "
-                            "occupying any other property of the owner, and "
-                            "reasonable steps to recover the rent by law "
-                            "(or proof that proceedings would be useless).")
-                if p.vacant_part_of_year and receivable < expected:
-                    gross = receivable
-                    r.workings.append(
-                        "Vacant for part of the year, and that is why the rent "
-                        "fell short of the expected rent: the annual value is "
-                        "the rent actually receivable (§23(1)(c)).")
-                else:
-                    gross = max(expected, receivable)
-                    r.workings.append(
-                        "Annual value: the higher of the expected rent and the "
-                        "rent receivable (§23(1)).")
-            tax_paid = _scaled(p.municipal_tax_paid_paise, p.share_bps)
-            net = max(0, gross - tax_paid)
-            if tax_paid > gross:
-                r.workings.append(
-                    "Municipal tax paid exceeds the annual value; the net "
-                    "annual value is taken as nil.")
-            standard = net * STANDARD_DEDUCTION_BPS // 10_000
-            r.gross_annual_value_paise = gross
-            r.municipal_tax_paise = min(tax_paid, gross)
-            r.net_annual_value_paise = net
-            r.standard_deduction_paise = standard
-            r.interest_allowed_paise = claimed
-            r.income_paise = net - standard - claimed
+            _at_annual_value(p, r, fy=fy)
+        _recovered_rent(p, r)
 
         out.properties.append(r)
         out.gaps.extend(r.gaps)
 
     out.head_income_paise = sum(r.income_paise for r in out.properties)
+    out.other_sources_income_paise = sum(r.other_sources_income_paise for r in out.properties)
     return out
