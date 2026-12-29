@@ -317,6 +317,7 @@ NAMED_BUILDERS = (
 )
 #: Where a text built from a firm-typed field is NOT a model request, with the reason. Each pair is checked to exist.
 NOT_A_PROMPT = {
+    ("domain/ai/draft_request.py", "_a_title"): "makes the title of a task on a card out of the model's ANSWER (POST-B-087); nothing it returns goes to a model",
     ("domain/ai/statutory_brief.py", "act_transition_block"):
         "`gap.note` is the vocabulary module's own sentence about a statutory gap (domain/tds/vocabulary), written in "
         "code and not by the firm",

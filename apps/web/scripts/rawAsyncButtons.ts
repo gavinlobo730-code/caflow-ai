@@ -156,6 +156,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
  *  gets a repeat click held, not the one that lets a duplicate through. */
 export const READS_BY_POST: Readonly<Record<string, string>> = {
   "api.assistant.ask": "puts a question to the model and returns the answer",
+  "api.assistant.draftFigures": "works out the invoice on a draft card and stores nothing",
   "api.copilotV2.quickChat": "one stateless question to the model, nothing stored",
   "api.accounting.fxRevaluation.preview": "the dry run of the revaluation; `run` is the posting",
   "api.banking.postingPreview": "what posting this bank line would book; `post` books it",

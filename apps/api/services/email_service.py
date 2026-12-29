@@ -883,6 +883,15 @@ def send_fee_invoice_to_client(
     return _send_with_attachment(to, _oneline(subject), html, pdf_bytes, pdf_filename, sender_name=sender_name, reply_to=reply_to)
 
 
+def payment_reminder_words(*, invoice_no: str, firm_name: str, reminder_number: int) -> tuple[str, str]:
+    """(the subject, the first sentence) of a payment reminder, whose tone rises with its number. One wording, for the mail and for the screen that shows it before it goes (POST-B-087)."""
+    if reminder_number <= 1:
+        return f"Payment reminder: Invoice {invoice_no} from {firm_name}", f"This is a friendly reminder that Invoice {invoice_no} is now past its due date."
+    if reminder_number == 2:
+        return f"Second reminder: Invoice {invoice_no} is overdue", f"We notice Invoice {invoice_no} remains unpaid. Please arrange payment at the earliest."
+    return f"Final reminder: Invoice {invoice_no} overdue", f"This is a final reminder that Invoice {invoice_no} is significantly overdue. Please clear the outstanding amount promptly."
+
+
 def send_payment_reminder_to_customer(
     to: str,
     customer_name: str,
@@ -914,18 +923,8 @@ def send_payment_reminder_to_customer(
     `sender_name` / `reply_to` are the CLIENT's, for the same reason too.
     """
     amount_str = _fmt_rupees(max(outstanding_paise, 0))
-    if reminder_number <= 1:
-        subject = f"Payment reminder: Invoice {invoice_no} from {firm_name}"
-        opener = (f"This is a friendly reminder that Invoice <strong>{invoice_no}</strong> "
-                  f"is now past its due date.")
-    elif reminder_number == 2:
-        subject = f"Second reminder: Invoice {invoice_no} is overdue"
-        opener = (f"We notice Invoice <strong>{invoice_no}</strong> remains unpaid. "
-                  f"Please arrange payment at the earliest.")
-    else:
-        subject = f"Final reminder: Invoice {invoice_no} overdue"
-        opener = (f"This is a final reminder that Invoice <strong>{invoice_no}</strong> "
-                  f"is significantly overdue. Please clear the outstanding amount promptly.")
+    subject, opening = payment_reminder_words(invoice_no=invoice_no, firm_name=firm_name, reminder_number=reminder_number)
+    opener = opening.replace(f"Invoice {invoice_no}", f"Invoice <strong>{invoice_no}</strong>", 1)
     html = f"""
     <p>Dear {customer_name},</p>
     <p>{opener}</p>

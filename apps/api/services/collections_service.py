@@ -615,6 +615,11 @@ def _client_supplier_name(db, firm_id: str, client_id, supplier: Optional[dict] 
     return row.get("legal_name") or row.get("client_name") or "Your supplier"
 
 
+def client_name_on_mails(db, firm_id: str, client_id) -> str:
+    """The name a reminder to a client's customer is written in, for a screen that shows the mail before it goes (POST-B-087)."""
+    return _client_supplier_name(db, firm_id, client_id)
+
+
 def _dispatch_invoice_reminder(db, firm_id: str, inv: dict, customer: dict,
                                reminder_number: int, actor_id: Optional[str] = None,
                                attach_pdf: bool = True, manual: bool = False) -> bool:

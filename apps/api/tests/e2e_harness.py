@@ -309,7 +309,8 @@ class _Query:
     def _ilike(value: Any, pattern: str) -> bool:
         if value is None:
             return False
-        rx = "^" + re.escape(str(pattern)).replace("%", ".*").replace("_", ".") + "$"
+        # PostgREST takes `*` for `%`, which is how a pattern is written inside `.or_(…)`.
+        rx = "^" + re.escape(str(pattern).replace("*", "%")).replace("%", ".*").replace("_", ".") + "$"
         return re.match(rx, str(value), re.IGNORECASE) is not None
 
     @classmethod
