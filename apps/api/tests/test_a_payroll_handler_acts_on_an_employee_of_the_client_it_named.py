@@ -238,6 +238,7 @@ EXEMPT = {
     "get_other_employer_salary": "the records and the roster are read by firm and client; no employee id comes from the request (POST-A-084)",
     "put_opening_positions": "the roster is read by firm and client and an employee id outside it is refused with its own sentence (POST-A-082)",
     "put_one_time_earnings": "the roster is read by firm and client; an id outside it is refused (`strangers`)",
+    "overtime_rates": "the staff are read by firm and client; no employee id comes from the request (POST-B-148)",
     "payroll_employee_exceptions": "reads the firm's employees and narrows the result to the caller's clients at the end",
     "tds_projection": "`compute_tds_projection` reads the employee by firm, client AND id",
     "statutory_position": "employees are read by firm and client; the employee id is only a key into those rows",

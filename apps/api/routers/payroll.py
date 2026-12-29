@@ -130,6 +130,7 @@ from domain.payroll import settlement as settlement_domain
 from domain.payroll import arrears as arrears_domain
 from domain.payroll import in_lieu, in_lieu_relief
 from domain.payroll import one_time_earnings as one_time_domain
+from domain.payroll import overtime
 from domain.payroll import perquisites as perq_domain
 from domain.payroll import pf_wage_election as pf_election
 from dataclasses import replace as _replace
@@ -2313,6 +2314,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         "one_time_taxable_paise":   ot.taxable_paise,
         # The part of it that is a profit in lieu of salary, for the year's salary statement (migration 968).
         "one_time_in_lieu_paise":   ot.in_lieu_paise,
+        # Each of them by name, with an hour's or a shift's rate where it was recorded so (migration 980).
+        "one_time_lines": list(ot.lines),
         # The client's own pay heads, each line as it was paid (migration 967). The deductions among them are added by `pay_heads.with_deductions`.
         "own_heads": list(own.lines), "own_earnings_paise": own.total_paise, "own_taxable_paise": own.total_paise - own.not_taxable_paise,
         "own_deductions_paise": 0,
@@ -5715,7 +5718,7 @@ def _one_time_for(db, firm_id: str, client_id: str, month: str) -> dict:
             # Columns named inline, not `*`: a select list is the only place
             # these get checked against the real schema by
             # tests/test_backend_columns_exist_pg.py.
-            .select("id, employee_id, kind, label, amount_paise, "
+            .select("id, employee_id, kind, label, amount_paise, quantity, rate_paise, "
                     "pf_wages, esi_wages, taxable, payment_interval_months")
             .eq("firm_id", firm_id)
             .eq("client_id", client_id)
@@ -6534,16 +6537,20 @@ def get_one_time_earnings(
                 if f == firm_id and c == client_id and m == month]
     else:
         rows = (db.table("payroll_one_time_earnings")
-                .select("id, employee_id, kind, label, amount_paise, pf_wages, "
+                .select("id, employee_id, kind, label, amount_paise, quantity, rate_paise, pf_wages, "
                         "esi_wages, taxable, payment_interval_months, note, "
                         "entered_by, entered_at")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("month", f"{month}-01")
                 .execute().data) or []
 
+    by_hour = [r for r in rows if r.get("kind") == "overtime" and r.get("rate_paise") is not None]
+    wages = _wages_of_a_month(db, firm_id, client_id, month) if db and by_hour and one_time_domain.governed_by_code(month) else {}
     out = []
     for r in rows:
-        out.append({**r, "divergence": one_time_domain.divergence_note(r, month)})
+        name, a_month = wages.get(str(r["employee_id"]), ("", 0)) if r in by_hour else ("", 0)
+        low = overtime.below_the_least(name, r["rate_paise"], a_month) if a_month else None
+        out.append({**r, "divergence": " ".join(x for x in (one_time_domain.divergence_note(r, month), low) if x) or None})
 
     b = one_time_domain.bundle(rows)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
@@ -6567,6 +6574,36 @@ def get_one_time_earnings(
     })
 
 
+def _wages_of_a_month(db, firm_id: str, client_id: str, month: str) -> dict[str, tuple[str, int]]:
+    """Employee id -> (name, the month's wages by the Code's definition at the rate of pay in force), overtime and loss of pay left out: what a rate of overtime is
+    measured by. Where the client has not recorded which reading of the one-half test it follows, the higher of the two, so a rate below either is said."""
+    year, number = attendance_domain.parse_month(month)
+    last = date(year, number, calendar.monthrange(year, number)[1])
+    staff = fetch_all(lambda: db.table("payroll_employees").select("*").eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "active"),
+                      label="payroll.overtime_staff")
+    client_pf, revisions = _client_pf(db, firm_id, client_id), _salary_in_force(db, firm_id, client_id, month)
+    out = {}
+    for emp in _with_the_months_own_items(db, firm_id, client_id, month, staff):
+        found = _gratuity_wages(_pay_in_force(emp, revisions), last, client_pf)
+        out[str(emp["id"])] = (str(emp.get("name") or "An employee"), max(found.get("code_wages_paise") or 0, found.get("code_wages_other_reading_paise") or 0))
+    return out
+
+
+@router.get("/one-time-earnings/overtime-rates")
+def overtime_rates(client_id: str, month: MonthLabel, current_user: dict = Depends(rbac("payroll", "read"))):
+    """The least an hour of overtime may be paid at for each employee in this month: twice the normal rate (section 14 of the Code on Wages, 2019)."""
+    assert_client_access(current_user, client_id)
+    assert_practice_payroll_is_the_partners(client_id, current_user)
+    db, governed = _db(), one_time_domain.governed_by_code(month)
+    wages = _wages_of_a_month(db, current_user["firm_id"], client_id, month) if db and governed else {}
+    personal_data_access.record(current_user, kind="payroll", what="the least overtime rate of each employee",
+                                route="/api/payroll/one-time-earnings/overtime-rates", client_id=client_id)
+    return api_response(True, {
+        "month": month,
+        "how": overtime.HOW_THE_RATE_IS_WORKED if governed else overtime.BEFORE_THE_CODE,
+        "rates": [{"employee_id": i, "least_rate_paise": overtime.least_rate_paise(w)} for i, (_name, w) in wages.items() if w > 0]})
+
+
 @router.put("/one-time-earnings")
 @audited("payroll_one_time_earnings", "update")
 def put_one_time_earnings(
@@ -6575,7 +6612,7 @@ def put_one_time_earnings(
 ):
     """Replace this client-month's one-time earnings for the employees named.
 
-    REPLACE, PER EMPLOYEE. An employee sent with no rows has their earnings for
+    REPLACE, PER EMPLOYEE. An employee named in `cleared_employee_ids` has their earnings for
     the month cleared; an employee not sent at all is untouched. Upserting row
     by row instead would make "I deleted the duplicate bonus" impossible to
     express, and keying on (employee, month, kind) would make two separate
@@ -6605,7 +6642,7 @@ def put_one_time_earnings(
                         f"inputs disagreeing with the payslips, the ECR and the "
                         f"ledger. Reverse the run first."))
         roster = {str(e["id"]) for e in _client_roster(db, firm_id, body.client_id)}
-        strangers = sorted({str(r.employee_id or "").strip() for r in body.rows}
+        strangers = sorted({str(i or "").strip() for i in (*(r.employee_id for r in body.rows), *body.cleared_employee_ids)}
                            - roster - {""})
         if strangers:
             raise HTTPException(
@@ -6620,14 +6657,12 @@ def put_one_time_earnings(
 
     # Whole-request validation. Every problem at once, addressed to a row a CA
     # can find on the screen, rather than the first one the loop happens to hit.
-    problems: list[str] = []
-    for i, r in enumerate(body.rows, start=1):
-        for msg in one_time_domain.validate(r.model_dump()):
-            problems.append(f"Row {i}: {msg}")
+    rows = [one_time_domain.worked(r.model_dump()) for r in body.rows]
+    problems = [f"Row {i}: {msg}" for i, r in enumerate(rows, start=1) for msg in one_time_domain.validate(r)]
     if problems:
         raise HTTPException(status_code=422, detail=" ".join(problems))
 
-    touched = sorted({str(r.employee_id).strip() for r in body.rows})
+    touched = sorted({str(i).strip() for i in (*(r["employee_id"] for r in rows), *body.cleared_employee_ids)})
     stamped = datetime.now(timezone.utc).isoformat()
 
     if not db:
@@ -6636,15 +6671,10 @@ def put_one_time_earnings(
             if (f, c, m) == (firm_id, body.client_id, body.month) and \
                str(_MOCK_ONE_TIME[key].get("employee_id")) in touched:
                 del _MOCK_ONE_TIME[key]
-        for i, r in enumerate(body.rows):
+        for i, r in enumerate(rows):
             _MOCK_ONE_TIME[(firm_id, body.client_id, body.month, f"mock-ote-{i}")] = {
-                "id": f"mock-ote-{i}", "employee_id": str(r.employee_id).strip(),
-                "kind": r.kind.strip().lower(), "label": r.label,
-                "amount_paise": int(r.amount_paise),
-                "pf_wages": bool(r.pf_wages), "esi_wages": bool(r.esi_wages),
-                "taxable": bool(r.taxable),
-                "payment_interval_months": r.payment_interval_months,
-                "note": r.note, "entered_at": stamped,
+                "id": f"mock-ote-{i}", **{k: r[k] for k in ("label", "quantity", "rate_paise", "payment_interval_months", "note", "pf_wages", "esi_wages", "taxable")},
+                "employee_id": str(r["employee_id"]).strip(), "kind": r["kind"].strip().lower(), "amount_paise": int(r["amount_paise"]), "entered_at": stamped,
             }
         return api_response(True, {"client_id": body.client_id, "month": body.month,
                                    "saved": len(body.rows),
@@ -6661,21 +6691,23 @@ def put_one_time_earnings(
          .eq("month", f"{body.month}-01")
          .in_("employee_id", touched[i:i + 200]).execute())
 
-    if body.rows:
+    if rows:
         db.table("payroll_one_time_earnings").insert(
             [{"firm_id": firm_id, "client_id": body.client_id,
               "month": f"{body.month}-01",
-              "employee_id": str(r.employee_id).strip(),
-              "kind": r.kind.strip().lower(),
-              "label": r.label,
-              "amount_paise": int(r.amount_paise),
-              "pf_wages": bool(r.pf_wages),
-              "esi_wages": bool(r.esi_wages),
-              "taxable": bool(r.taxable),
-              "payment_interval_months": r.payment_interval_months,
-              "note": r.note,
+              "employee_id": str(r["employee_id"]).strip(),
+              "kind": r["kind"].strip().lower(),
+              "label": r["label"],
+              "amount_paise": int(r["amount_paise"]),
+              "quantity": None if r["quantity"] is None else str(r["quantity"]),
+              "rate_paise": r["rate_paise"],
+              "pf_wages": bool(r["pf_wages"]),
+              "esi_wages": bool(r["esi_wages"]),
+              "taxable": bool(r["taxable"]),
+              "payment_interval_months": r["payment_interval_months"],
+              "note": r["note"],
               "entered_by": current_user.get("id"),
-              "entered_at": stamped} for r in body.rows]).execute()
+              "entered_at": stamped} for r in rows]).execute()
 
     timeline_service.log(
         body.client_id, "work", "Payroll Earnings Recorded",

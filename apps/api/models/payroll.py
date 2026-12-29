@@ -5,6 +5,7 @@ s.2(88) base after). ESI: employee 0.75%, employer 3.25%.
 IT Act §192: TDS on salary (new regime slabs + 4% cess).
 All monetary amounts in integer paise.
 """
+from decimal import Decimal
 from datetime import date as _date
 from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 from pydantic_core import PydanticCustomError
@@ -16,6 +17,7 @@ from domain.pan import NOT_THE_SHAPE, pan_problem
 from domain.payroll import greater_chennai, lwf
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
+from domain.quantity import quantity_violation
 from models.calendar_month import MonthLabel
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
@@ -972,14 +974,25 @@ class OneTimeEarningIn(BaseModel):
     employee_id: str
     kind: str = Field(..., description="incentive | bonus | ex_gratia | arrears | "
                                        "commission | reimbursement | overtime | other")
-    amount_paise: int = Field(..., description="Integer paise. Signed: a negative "
-                                               "amount recovers an earlier overpayment.")
+    amount_paise: Optional[int] = Field(None, description="Integer paise. Signed: a negative amount recovers an earlier overpayment. Left out where "
+                                                          "`quantity` and `rate_paise` say it.")
+    #: Hours of overtime or number of shifts, and what each is paid (migration 980). `domain/payroll/overtime` says what they may be.
+    quantity: Optional[Decimal] = None
+    rate_paise: Optional[int] = None
     pf_wages: bool
     esi_wages: bool
     taxable: bool
     label: Optional[str] = None
     payment_interval_months: Optional[int] = None
     note: Optional[str] = None
+
+    @field_validator("quantity")
+    @classmethod
+    def _quantity(cls, v):
+        problem = quantity_violation(v)
+        if problem:
+            raise ValueError(problem)
+        return v
 
 
 class OneTimeEarningsIn(BaseModel):
@@ -993,6 +1006,8 @@ class OneTimeEarningsIn(BaseModel):
     client_id: str
     month: MonthLabel = Field(..., description='Payroll month, e.g. "2026-08"')
     rows: list[OneTimeEarningIn]
+    #: Employees whose last payment of the month was taken off the screen: theirs are cleared. A name in `rows` need not be here.
+    cleared_employee_ids: list[str] = Field(default_factory=list)
 
 
 class PayrollSettingsIn(BaseModel):
