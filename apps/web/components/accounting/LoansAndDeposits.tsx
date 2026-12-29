@@ -24,6 +24,7 @@ import {
   TrendingDown,
   Landmark,
   Bell,
+  Upload,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getFirmId } from "@/lib/data/getFirmId";
@@ -34,6 +35,7 @@ import { daysBetweenLocalISO } from "@/lib/dateMath";
 import { maturityBasis, receiptAmount, termsToSend } from "@/lib/loans/fdMaturity";
 import { DepositTerms } from "@/components/accounting/DepositTerms";
 import { LoanScheduleDialog } from "@/components/accounting/LoanSchedule";
+import { LoansImport } from "@/components/accounting/LoansImport";
 import { LoansAtTheYearEnd } from "@/components/accounting/LoansAtTheYearEnd";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
@@ -172,6 +174,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
 
   // Add Loan modal
   const [showAddLoan, setShowAddLoan] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [loanForm, setLoanForm] = useState({
     client_id: clientId ?? "",
     loan_type: "term_loan" as LoanType,
@@ -479,6 +482,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   const addButton = can("accounting", "write") ? (
+    <div className="flex flex-wrap items-center gap-2">
+    <Button variant="outline" onClick={() => setImporting(true)}><Upload className="mr-1.5 h-4 w-4" /> Import</Button>
     <button
       onClick={() => tab === "loans" ? setShowAddLoan(true) : setShowAddFD(true)}
       className="flex items-center gap-1.5 px-3 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
@@ -486,6 +491,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       <Plus className="w-4 h-4" />
       {tab === "loans" ? "Add Loan" : "Add FD"}
     </button>
+    </div>
   ) : null;
 
   return (
@@ -509,6 +515,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       )}
 
       {error && <Callout tone="problem">{error}</Callout>}
+      {importing && <LoansImport kind={tab} clientId={clientId} clients={clients} onClose={() => setImporting(false)} onImported={() => void loadData()} />}
 
       {/* Tabs */}
       <div className="flex gap-1 bg-ps-muted rounded-xl p-1 w-fit">

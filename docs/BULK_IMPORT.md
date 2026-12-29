@@ -14,6 +14,9 @@ or kept in Excel).
 | **Receipts** | Sales → Receipts | `POST /api/receipts/` | Customer (by name) |
 | **Vendors** | Purchases → Vendors | `POST /api/vendors/` | — |
 | **Purchase Bills** | Purchases → Purchase Bills | `POST /api/purchase-bills/` | Vendor (by name) |
+| **Payments to suppliers** | Purchases → Payments | `POST /api/purchase-payments` | Vendor (by name), Purchase Bill (by number, optional) |
+| **Loans** | Accounting → Loans & FDs (firm or client) | `POST /api/accounting/loans` | Client (by name, in the firm's file only) |
+| **Fixed deposits** | Accounting → Loans & FDs (firm or client) | `POST /api/accounting/fixed-deposits` | Client (by name, in the firm's file only) |
 | **Employees** | Payroll → Employees | `POST /api/payroll/employees` | — |
 | **Sales Credit Notes** | Sales → Credit Notes | `POST /api/credit-notes/` | Customer (by name), Sales Invoice (by number, optional) |
 | **Sales Debit Notes** | Sales → Debit Notes | `POST /api/sales-debit-notes/` | Customer (by name), Sales Invoice (by number, optional) |
@@ -124,6 +127,21 @@ rows group by `vendor` + `bill_date`). A `bill_no` reused across two vendors is 
 `payment_mode`* (bank/cash/cheque/upi/neft/rtgs) · `reference_no`.
 Imports **unallocated** receipts; matching a receipt to specific invoices stays a manual step.
 
+### Payments to suppliers
+`vendor`* · `payment_date`* (YYYY-MM-DD) · `amount`* (₹) · `payment_mode`* (bank/cash/cheque/upi/neft/rtgs) · `bill_no` · `reference_no`.
+Rows with the same supplier, day, mode and reference are ONE payment, set against each bill they name, because the bank has one line for it. A `bill_no` the
+supplier does not have, or has twice, or a draft's, is an error and never an advance; a blank one is an advance, from which the server deducts TDS where the
+supplier is marked, and the report says how much. The account it was paid from is chosen once for the file.
+
+### Loans
+`lender`* · `loan_type`* (term loan/overdraft/cash credit/home loan/vehicle loan/personal loan/other) · `account_number` · `principal`* (₹) · `outstanding`* (₹) ·
+`interest_rate`* (% a year) · `emi` (₹) · `disbursed_on`* · `matures_on` · `notes`; and `client`* first, in a file uploaded on the firm's page.
+
+### Fixed deposits
+`bank`* · `fd_number` · `principal`* (₹) · `interest_rate`* · `start_date`* · `maturity_date`* · `maturity_amount` (the receipt's own amount only) ·
+`interest_paid` · `added_every` · `days_left` · `tds` (blank is yes) · `notes`; and `client`* first, in a file uploaded on the firm's page. With no amount and no
+terms the maturity amount stays unknown; with terms the server works it out.
+
 ### Employees
 `name`* · `pan` · `aadhaar` · `designation` · `department` · `basic`* (₹/month) ·
 `hra_percent` (default 40) · `pf_applicable` (default yes) · `esi_applicable`
@@ -177,13 +195,13 @@ APIs so server-side rules and rate limits are respected.
 cd apps/web
 node --experimental-strip-types --test lib/imports/imports.test.ts                  # customers, vendors, bills, receipts, employees
 node --experimental-strip-types --test lib/imports/creditDebitNoteImports.test.ts   # credit & debit notes (all four)
+node --experimental-strip-types --test lib/imports/vendorPayments.test.ts           # payments to suppliers
+node --experimental-strip-types --test lib/imports/loansAndDeposits.test.ts         # loans and fixed deposits
 node --experimental-strip-types --test lib/invoices/importMapping.test.ts           # sales invoices
 ```
 
 ## Not yet covered (deliberately)
 
-These have create forms but were left out of this batch — add on demand:
-chart of accounts, journal entries, fixed assets, loans/FDs,
-purchase payments, firm-level accounting invoices, and **payroll monthly
-variable inputs** (the current payroll run computes from the employee master +
-statutory rules; there is no separate per-month input entity to import yet).
+Nothing that has a create form is left. The chart of accounts, vouchers, opening documents, the opening fixed-asset register and payroll attendance have importers
+of their own on their screens. **The practice's own fee invoices need none**: the practice bills from its own books, so its Sales screen, opened from My practice →
+Billing, imports them as **Sales Invoices** above, like any client's.
