@@ -279,3 +279,37 @@ def test_a_document_that_is_not_the_clients_or_is_deleted_is_not_found_and_nothi
             call()
         assert e.value.status_code == 404
     assert kept == []
+
+
+# ── an entry is read with its papers ─────────────────────────────────────────
+
+class _GivesOnlyWhatIsAsked:
+    """A database that answers a select with the columns it names and no others, as PostgREST does."""
+
+    def __init__(self, row: dict):
+        self.row = row
+
+    def table(self, _name):
+        return self
+
+    def select(self, columns: str):
+        import re
+        asked = {c.strip() for c in re.sub(r"\w+:\w+\(.*\)", "", columns).split(",")}
+        self.answer = {k: v for k, v in self.row.items() if k in asked | {"lines"}}
+        return self
+
+    def __getattr__(self, _name):
+        return lambda *_a, **_k: self
+
+    def execute(self):
+        return type("Answer", (), {"data": [self.answer]})()
+
+
+def test_an_entry_is_read_with_its_supporting_documents():
+    """The editor opens an entry with what this read gives it and saves a draft with what it holds, so a read that left the papers out showed none and
+    took them off the draft as it was saved."""
+    from services.manual_journal_service import manual_journal_service
+    papers = [{"name": "Rent agreement", "document_id": OURS}]
+    db = _GivesOnlyWhatIsAsked({"id": "j1", "client_id": None, "entry_date": "2026-06-01", "is_posted": False, "is_reversed": False, "source_type": None,
+                                "entry_type": "Journal", "attachments": papers, "lines": []})
+    assert manual_journal_service.get(db, FIRM, "j1")["attachments"] == papers

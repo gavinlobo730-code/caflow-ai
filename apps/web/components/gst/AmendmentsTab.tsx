@@ -29,7 +29,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type {
-  GSTExceptionDoc, GSTHeads, GSTR1AmendmentsReport, GSTR1ExceptionReport,
+  GSTAmendmentWindow, GSTExceptionDoc, GSTHeads, GSTR1AmendmentsReport, GSTR1ExceptionReport,
   GSTR1WithAmendments,
 } from "@/lib/api";
 // MMYYYY, and NOT the YYYY-MM every other month in this product uses — see
@@ -64,14 +64,14 @@ const FIELD =
 /** The §37(3)/§16(4) window, as the server graded it. Never recomputed here:
  *  the limit is 30 November following the FY OR the date GSTR-9 was furnished,
  *  whichever is EARLIER, and filing the annual return early shuts it early. */
-function WindowBadge({ window: w }: { window?: { status?: string; closes_on?: string } }) {
+function WindowBadge({ window: w }: { window?: GSTAmendmentWindow }) {
   if (!w?.status) return null;
-  const tone = w.status === "expired" ? "bg-state-problem-surface text-state-problem border-state-problem-border"
+  const tone = w.status === "closed" ? "bg-state-problem-surface text-state-problem border-state-problem-border"
     : w.status === "closing_soon" ? "bg-state-attention-surface text-state-attention border-state-attention-border"
     : "bg-state-ready-surface text-state-ready border-state-ready-border";
   return (
     <span className={`text-3xs px-1.5 py-0.5 rounded-full border ${tone}`}>
-      {w.status === "expired" ? "window closed"
+      {w.status === "closed" ? "window closed"
         : w.status === "closing_soon" ? "closing soon" : "open"}
       {w.closes_on ? ` · ${formatDate(w.closes_on)}` : ""}
     </span>
@@ -403,7 +403,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                 {amendments.expired.map((e, i) => (
                   <p key={i} className="text-2xs text-state-problem mt-0.5">
                     · {periodLabel(e.period)} <WindowBadge window={e.window} />
-                    {e.window?.reason ? ` — ${e.window.reason}` : ""}
+                    {e.window?.rule ? ` — ${e.window.rule}` : ""}
                   </p>
                 ))}
               </div>

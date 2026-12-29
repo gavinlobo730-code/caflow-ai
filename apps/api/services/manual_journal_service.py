@@ -231,7 +231,7 @@ class ManualJournalService:
         """
         rows = (db.table("journal_entries")
                 .select("id, client_id, entry_date, reference_no, voucher_no, narration, entry_type, "
-                        "is_posted, is_reversed, source_type, created_at, "
+                        "is_posted, is_reversed, source_type, created_at, attachments, "
                         "lines:journal_lines(id, account_id, debit_paise, credit_paise, "
                         "narration, line_order, created_at, cost_centre_id, customer_id, vendor_id, settles_invoice_id, settles_bill_id, "
                         "account:chart_of_accounts(account_name, account_code))")
