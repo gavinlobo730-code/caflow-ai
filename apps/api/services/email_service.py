@@ -784,6 +784,7 @@ def send_invoice_to_customer(
     *,
     sender_name: Optional[str] = None,
     reply_to: Optional[str] = None,
+    opening: Optional[str] = None,
 ) -> tuple[bool, Optional[str]]:
     """
     Send a GST tax invoice PDF to a customer by email via Resend.
@@ -791,8 +792,10 @@ def send_invoice_to_customer(
 
     NO FIRM TEMPLATE, DELIBERATELY. `email_templates` is the PRACTICE's, and
     this mail goes from the client to the client's customer — the same boundary
-    `build_sales_invoice_pdf` holds for `branding` and `layout`. A client
-    wanting their own wording needs their own store, which is a migration.
+    `build_sales_invoice_pdf` holds for its look. `opening` is the CLIENT's
+    own wording as HTML (`client_invoice_look_service.wording_of`, POST-B-207),
+    in place of the first two lines; the figures and the sign-off follow it
+    whatever it says.
 
     `sender_name` and `reply_to` are the CLIENT's (the supplier's) display name
     and contact address, for the same reason: a customer replying to this mail
@@ -802,10 +805,11 @@ def send_invoice_to_customer(
     """
     subject = f"Invoice {invoice_no} from {firm_name}"
     amount_str = _fmt_rupees(total_paise)
-    html = f"""
-    <p>Dear {customer_name},</p>
+    first_words = f"<p>{opening}</p>" if opening else f"""<p>Dear {customer_name},</p>
     <p>Please find attached Invoice <strong>{invoice_no}</strong>
-    from <strong>{firm_name}</strong>.</p>
+    from <strong>{firm_name}</strong>.</p>"""
+    html = f"""
+    {first_words}
     <table cellpadding="8">
       <tr><td><strong>Invoice No</strong></td><td>{invoice_no}</td></tr>
       <tr><td><strong>Invoice Date</strong></td><td>{day_text(invoice_date)}</td></tr>

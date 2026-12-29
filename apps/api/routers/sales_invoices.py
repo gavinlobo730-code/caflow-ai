@@ -49,6 +49,7 @@ from core.query_day import query_day
 from domain.gst import invoice_series
 from services import sales_numbering_service
 from services.line_item_ownership import assert_items_are_the_clients
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
@@ -2994,6 +2995,7 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     """
     from core.supabase_client import get_supabase
     from services.invoice_pdf_service import get_sales_invoice_pdf
+    from services.client_invoice_look_service import wording_of
     from services.email_service import send_fee_invoice_to_client, send_invoice_to_customer
 
     db = get_supabase()
@@ -3108,7 +3110,10 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
         # The practice's own fee invoice: the supplier IS the practice, so its own wording opens the mail (POST-A-960).
         success, provider_id = send_fee_invoice_to_client(client_name=customer.get("name") or "Client", firm_id=firm_id, **letter)
     else:
-        success, provider_id = send_invoice_to_customer(customer_name=customer.get("name") or "Customer", **letter)
+        opening = wording_of(db, firm_id, str(inv["client_id"]), {
+            "customer_name": customer.get("name"), "business_name": real_supplier_name, "invoice_number": inv["invoice_no"],
+            "invoice_amount": rupee_text(int(inv.get("total_paise") or 0)), "due_date": day_text(inv["due_date"]) if inv.get("due_date") else None})
+        success, provider_id = send_invoice_to_customer(customer_name=customer.get("name") or "Customer", opening=opening, **letter)
 
     # 9. Update delivery status
     now_iso = datetime.now(timezone.utc).isoformat()

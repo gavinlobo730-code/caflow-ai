@@ -203,18 +203,19 @@ def problem_with(kind: str, subject: Optional[str],
     return None
 
 
-def render(text: Optional[str], values: dict) -> Optional[str]:
+def render(text: Optional[str], values: dict, *, known: Optional[dict[str, str]] = None) -> Optional[str]:
     """Substitute every placeholder, or REFUSE.
 
     None where the text uses a field `values` has no non-empty answer for, or
     one this product does not know — the caller then sends its own built-in
     wording. Half-applying a template is the one outcome nobody wants: the
-    client sees the CA's sentence with a gap in it.
+    client sees the CA's sentence with a gap in it. `known` is another store's own
+    list of fields (a client's invoice wording), where it is not the firm's.
     """
     if not text:
         return None
     for name in placeholders_in(text):
-        if name not in MERGE_FIELDS:
+        if name not in (MERGE_FIELDS if known is None else known):
             return None
         if not str(values.get(name) or "").strip():
             return None

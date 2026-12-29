@@ -360,7 +360,7 @@ function InvoiceSettings() {
             <h2 className="text-sm font-semibold text-ps-ink">Payment Details</h2>
           </div>
           <div className="px-5 py-4 space-y-4">
-            <p className="text-xs text-ps-hint">These details are printed under Payment Details on the invoices your practice issues to its own clients, so they can pay you directly, when a bank name, an account number or a UPI ID is filled in. The account holder and the IFSC code are printed with the bank details, and the QR picture with either. A client&apos;s own invoices do not carry them.</p>
+            <p className="text-xs text-ps-hint">These details are printed under Payment Details on the invoices your practice issues to its own clients, so they can pay you directly, when a bank name, an account number or a UPI ID is filled in. The account holder and the IFSC code are printed with the bank details, and the QR picture with either. A client&apos;s own invoices do not carry them. Theirs are on the client&apos;s Sales page, under Invoice Look.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">Bank Name</label>

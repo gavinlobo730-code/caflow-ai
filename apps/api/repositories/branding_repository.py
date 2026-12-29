@@ -17,6 +17,8 @@ if _USE_MOCK:
 _get_db = db_provider.request_db
 
 
+#: Every write, and the four reads a document or a mail is drawn from. Those four are named by the firm and are asked for by whoever makes the document, who may well not be somebody who may
+#: open Settings: read on their own sign-in the row security of these tables answered with nothing, and the page went out with no logo, no bank account and the default words (POST-B-207).
 _svc = db_provider.service_db
 
 
@@ -27,7 +29,7 @@ class BrandingRepository(BaseRepository[dict]):
     def get_branding(self, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             return _MOCK_BRANDING.get(firm_id)
-        r = _get_db().table("firm_branding").select("*").eq("firm_id", firm_id).maybe_single().execute()
+        r = _svc().table("firm_branding").select("*").eq("firm_id", firm_id).maybe_single().execute()
         return r.data
 
     def upsert_branding(self, firm_id: str, data: dict) -> dict:
@@ -61,7 +63,7 @@ class BrandingRepository(BaseRepository[dict]):
     def get_invoice_settings(self, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             return _MOCK_INVOICE_SETTINGS.get(firm_id)
-        r = _get_db().table("invoice_settings").select("*").eq("firm_id", firm_id).maybe_single().execute()
+        r = _svc().table("invoice_settings").select("*").eq("firm_id", firm_id).maybe_single().execute()
         return r.data
 
     def upsert_invoice_settings(self, firm_id: str, data: dict) -> dict:
@@ -121,7 +123,7 @@ class BrandingRepository(BaseRepository[dict]):
             return next((t for t in _MOCK_INVOICE_TEMPLATES
                          if t["firm_id"] == firm_id
                          and t.get("is_default") and t.get("is_active", True)), None)
-        r = (_get_db().table("invoice_templates")
+        r = (_svc().table("invoice_templates")
              .select("id, firm_id, name, template_type, logo_position, "
                      "header_style, footer_style, signature_placement, "
                      "is_active, is_default")
@@ -222,7 +224,7 @@ class BrandingRepository(BaseRepository[dict]):
                          if t["firm_id"] == firm_id
                          and t.get("template_type") == template_type
                          and t.get("is_active", True)), None)
-        r = (_get_db().table("email_templates")
+        r = (_svc().table("email_templates")
              .select("id, firm_id, template_type, subject, body, is_active")
              .eq("firm_id", firm_id).eq("template_type", template_type)
              .eq("is_active", True).limit(1).execute())

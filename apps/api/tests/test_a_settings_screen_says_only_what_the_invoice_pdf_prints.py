@@ -216,10 +216,13 @@ def test_the_invoice_template_is_read_by_the_invoice_pdf_and_by_nothing_that_bui
 
 
 def test_a_clients_own_invoice_carries_none_of_the_practices_branding_or_payment_details():
+    """Since POST-B-207 a client's invoice has a look of its own, so the rule is who the look comes from: the practice's is loaded for a sales invoice in one place, and only
+    where the supplier is the practice's own internal client (`test_a_clients_own_invoices_wear_the_clients_own_look.py` prints both)."""
     text = PDF.read_text(encoding="utf-8")
-    body = text[text.index("def build_sales_invoice_pdf"):text.index("def get_invoice_pdf")]
-    call = body[body.index("return _render_tax_invoice("):]
-    assert "branding" not in call and "layout" not in call, "a client's own invoice is rendered with the practice's branding or layout: the payment-details sentence is no longer true"
+    loads = [line for line in text.splitlines() if "_load_branding(" in line and not line.startswith("def ")]
+    assert len(loads) == 2, f"the practice's branding is loaded somewhere new: {loads}"
+    chosen = text[text.index("def _look_of("):text.index("def sample_sales_invoice(")]
+    assert 'if client.get("is_internal"):' in chosen and chosen.count("_load_branding(") == 1 and chosen.index("is_internal") < chosen.index("_load_branding(")
 
 
 # ── the pictures and the payment block are measured ────────────────────────────────────────────────
