@@ -34,6 +34,7 @@ import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProbl
 import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { journalEntryHref } from "@/lib/accounting/sourceDocument";
 import { statusWords } from "@/lib/text/statusWords";
+import { mainAction } from "@/lib/keys/onScreen";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "End date: it is before the start date.";
@@ -809,7 +810,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
               <button onClick={() => setModalOpen(false)} disabled={busyId === "save"} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg disabled:opacity-50">
                 Cancel
               </button>
-              <Button variant="plain" size="none"
+              <Button variant="plain" size="none" {...mainAction()}
                 onClick={handleSave}
                 disabled={busyId === "save"}
                 className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"

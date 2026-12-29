@@ -46,6 +46,7 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { mainAction } from "@/lib/keys/onScreen";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -522,7 +523,7 @@ export default function PostDatedChequesPanel({
 
           <div className="flex gap-2">
             <Button
-              variant="plain" size="none" spinner={false} flight={flight}
+              variant="plain" size="none" spinner={false} flight={flight} {...mainAction()}
               type="button"
               onClick={() => submit()}
               disabled={busy !== null}

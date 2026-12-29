@@ -43,6 +43,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { fmt, TDS_SECTION_NAMES } from "@/components/purchases/purchasesShared";
 import { computeTdsAmount, listTdsSections, type TDSAmountResult, type TDSSection } from "@/lib/data/tds";
 import { formatPaise } from "@/lib/money/format";
+import { mainAction } from "@/lib/keys/onScreen";
 
 // ── Vendors ────────────────────────────────────────────────────────────────
 
@@ -1442,7 +1443,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
           {(formError || noPeRefusal.shown) && <p role="alert" className="text-xs text-state-problem text-right">{formError || noPeRefusal.shown}</p>}
           <div className="flex gap-3 justify-end">
             <button onClick={() => { setShowForm(false); setEditingVendor(null); }} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleSave} disabled={actionInFlight} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
+            <Button variant="plain" size="none" {...mainAction()} onClick={handleSave} disabled={actionInFlight} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
               {saving ? "Saving…" : editingVendor ? "Save Changes" : "Add Vendor"}
             </Button>
           </div>

@@ -50,6 +50,7 @@ import { GoodsReceiptPanel, type BillChoice } from "@/components/purchases/Goods
 import { PurchaseOrderPanel } from "@/components/purchases/PurchaseOrderPanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { purchaseServiceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
+import { mainAction } from "@/lib/keys/onScreen";
 
 type Tab = "orders" | "receipts" | "unbilled";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -694,7 +695,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
           </div>
 
           <div className="mt-4 flex gap-2">
-            <Button variant="plain" size="none"
+            <Button variant="plain" size="none" {...mainAction()}
               disabled={saving}
               onClick={() => save()}
               className="rounded bg-gold px-4 py-1.5 text-sm text-brand-dark disabled:opacity-50"

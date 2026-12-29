@@ -18,6 +18,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Drawer } from "@/components/ui/drawer";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { BillOfEntryItems } from "@/components/purchases/BillOfEntryItems";
+import { mainAction } from "@/lib/keys/onScreen";
 
 const BOX = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg";
 
@@ -203,7 +204,7 @@ export function BillOfEntryForm({ clientId, accounts, accountsUnread, authoritie
         )}
         <div className="sticky bottom-0 bg-white px-5 py-3 border-t border-ps-border flex justify-end gap-2">
           <button disabled={saving} onClick={onClose} className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-          <Button variant="plain" size="none" flight={flight} onClick={() => handleSave()} disabled={saving}
+          <Button variant="plain" size="none" flight={flight} {...mainAction()} onClick={() => handleSave()} disabled={saving}
             className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Save"}
           </Button>

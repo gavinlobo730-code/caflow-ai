@@ -4,7 +4,7 @@
  * THIS DECIDES NOTHING. Which lines, what quantity, which order line each bills and what to read first are the server's
  * (`services/purchase_order_billing.bill_from_an_order`). A quantity the one parser cannot read is refused, never guessed.
  */
-import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import type { OrderBillSeed } from "@/lib/api";
 import { parseQuantity } from "../money/rupeeInput.ts";
 

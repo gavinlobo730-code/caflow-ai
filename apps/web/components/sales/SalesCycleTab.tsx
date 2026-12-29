@@ -55,6 +55,7 @@ import { priceListRate } from "@/lib/sales/priceListRate";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
+import { mainAction } from "@/lib/keys/onScreen";
 
 type Tab = "quotations" | "orders" | "challans";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -921,7 +922,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
           )}
 
           <div className="mt-4 flex gap-2">
-            <Button variant="plain" size="none"
+            <Button variant="plain" size="none" {...mainAction()}
               disabled={saving}
               onClick={() => save()}
               className="rounded bg-gold px-4 py-1.5 text-sm text-brand-dark disabled:opacity-50"

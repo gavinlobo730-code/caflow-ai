@@ -63,6 +63,7 @@ import { formatPaise } from "@/lib/money/format";
 import { todayIstISO } from "@/lib/dates/format";
 import { api, type JournalEntryDetail, type JournalLineIO } from "@/lib/api";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
+import { mainAction } from "@/lib/keys/onScreen";
 
 export const ENTRY_TYPES = [
   "Journal", "Sales", "Purchase", "Payment", "Receipt", "Contra", "Opening",
@@ -725,20 +726,20 @@ export function JournalEditor({
               Cancel
             </button>
             {isPosted ? (
-              <Button variant="plain" size="none" flight={flight}
+              <Button variant="plain" size="none" flight={flight} {...mainAction()}
                       onClick={() => handleSave("correct")} disabled={saving || !isBalanced}
                       className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40 max-sm:px-3">
                 {saving ? "Saving…" : "Save Correction"}
               </Button>
             ) : (
               <>
-                <Button variant="plain" size="none" flight={flight}
+                <Button variant="plain" size="none" flight={flight} {...(mayPost ? {} : mainAction())}
                         onClick={() => handleSave("draft")} disabled={saving || !isBalanced}
                         className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40 max-sm:px-3">
                   Save Draft
                 </Button>
                 {mayPost ? (
-                  <Button variant="plain" size="none" flight={flight}
+                  <Button variant="plain" size="none" flight={flight} {...mainAction()}
                           onClick={() => handleSave("post")} disabled={saving || !isBalanced}
                           className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40 max-sm:px-3">
                     {saving ? "Saving…" : "Post Entry"}

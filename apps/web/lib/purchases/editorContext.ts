@@ -10,7 +10,8 @@
  */
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
-import type { PurchaseVendor, PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseVendor } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import type { AccountLike } from "@/components/lookups/AccountLookup";
 import { apiGet, getAuthToken } from "@/lib/invoices/shared";
 import { objectWithLists } from "@/lib/api/shape";

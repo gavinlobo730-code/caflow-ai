@@ -44,6 +44,8 @@ import { formatDate } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { useSaveKey } from "@/lib/api/saveKey";
 import { fmt, fyRange, toDate, type CurrencyOption } from "@/components/purchases/purchasesShared";
+import { mainAction } from "@/lib/keys/onScreen";
+import { useAsksForNew } from "@/lib/keys/useAsksForNew";
 
 // ── Payments ───────────────────────────────────────────────────────────────
 
@@ -357,6 +359,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
 
   function openPaymentForm() { setMsg(null); setPayDate(toDate()); saveKey.renew(); setShowForm(true); }
   function closePaymentForm() { setMsg(null); setShowForm(false); }
+  useAsksForNew(() => { if (mayWriteBooks) openPaymentForm(); });
 
   async function handleSave() {
     if (dates.first) { dates.refuseWith(setMsg, (text) => ({ type: "err" as const, text })); return; }
@@ -782,7 +785,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
 
           <div className="flex gap-3 justify-end">
             <button onClick={() => closePaymentForm()} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">{saving ? "Saving…" : "Record Payment"}</Button>
+            <Button variant="plain" size="none" {...mainAction()} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">{saving ? "Saving…" : "Record Payment"}</Button>
           </div>
         </div>
       )}

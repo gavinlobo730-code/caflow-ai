@@ -35,6 +35,7 @@ import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/com
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
+import { mainAction } from "@/lib/keys/onScreen";
 
 const EMPTY_FORM: ServiceFormInput = {
   name: "", description: "", kind: "service", hsn_sac: "", gstRate: 18,
@@ -297,7 +298,7 @@ export function ProductServiceFormModal({
 
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} disabled={saving} className="text-sm px-3.5 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-          <Button variant="plain" size="none" spinner={false} type="button" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
+          <Button variant="plain" size="none" {...mainAction()} spinner={false} type="button" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
             {saving && <Loader2 size={14} className="animate-spin" />} {existing ? "Save changes" : "Create"}
           </Button>
         </div>

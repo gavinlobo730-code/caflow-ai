@@ -23,7 +23,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
-import { PurchaseBillEditor, type PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import { PurchaseBillEditor } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import {
   InvoiceEditorSkeleton, SummaryPanelSkeleton, InvoiceToolbarSkeleton,

@@ -15,7 +15,7 @@ import { SelfInvoicesToIssue } from "@/components/purchases/SelfInvoicesToIssue"
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillUploadQueue } from "@/components/purchases/BillUploadQueue";
 import { openedAt } from "@/lib/accounting/sourceDocument";
-import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import { invoiceDay } from "@/lib/purchases/lateBill";
 import { writePurchaseBillDuplicateSeed } from "@/lib/purchases/duplicateSeed";
 import { registerNotesFrom, dedupeRegisterNotes, type RegisterNote } from "@/lib/purchases/registerNotes";
