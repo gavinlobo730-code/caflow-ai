@@ -159,6 +159,7 @@ NOT_FOR_THE_API = {
     "payroll_claim_kinds",   # migration 987
     "payroll_claims",   # migration 987
     "payroll_flexible_plans",   # migration 987
+    "trade_document_deliveries",   # migration 988
     "payroll_leave_settings",   # migration 981
     "payroll_leave_kinds",   # migration 981
     "payroll_leave_holidays",   # migration 981

@@ -100,6 +100,14 @@ def _calls():
         ("goods receipt lines", lambda: pc.receipt_lines(GR, client_id=A, current_user=USER), "That goods receipt was not found."),
         ("goods receipt PATCH", lambda: pc.update_receipt(GR, pc.GoodsReceiptUpdateIn(objection_raised_on="2026-06-05"), client_id=A,
                                                           current_user=USER), "That goods receipt was not found."),
+        ("quotation PDF", lambda: sc.download_quotation_pdf(QT, client_id=A, current_user=USER), "That quotation was not found."),
+        ("quotation sends", lambda: sc.quotation_sends(QT, client_id=A, current_user=USER), "That quotation was not found."),
+        ("quotation send", lambda: sc.send_quotation(QT, sc.SendTradeDocumentIn(to_email="x@example.test"), client_id=A, current_user=USER),
+         "That quotation was not found."),
+        ("purchase order PDF", lambda: pc.download_order_pdf(PO, client_id=A, current_user=USER), "That purchase order was not found."),
+        ("purchase order sends", lambda: pc.order_sends(PO, client_id=A, current_user=USER), "That purchase order was not found."),
+        ("purchase order send", lambda: pc.send_order(PO, pc.SendTradeDocumentIn(to_email="x@example.test"), client_id=A, current_user=USER),
+         "That purchase order was not found."),
         ("bill match", lambda: pc.match_bill(PB, client_id=A, current_user=USER), "That bill was not found."),
         ("remittance link", lambda: payroll_router.link_remittance_payment(A, RM, payroll_router.RemittancePaymentIn(journal_entry_id=JE),
                                                                            current_user=USER), "Remittance not found"),
@@ -214,7 +222,7 @@ def test_every_handler_with_a_document_id_in_its_path_ties_the_document_to_the_c
 
 def test_the_exemptions_are_still_needed_and_the_rule_is_not_vacuous():
     covered = {r: [n for n, s in _id_handlers(r) if _calls_a_helper(s)] for r in ("sales_cycle.py", "purchase_cycle.py")}
-    assert len(covered["sales_cycle.py"]) == 10 and len(covered["purchase_cycle.py"]) == 8, covered      # 9: the lot retraction door ties its challan to the client (POST-A-418); 7: the challan issue door (POST-A-398) ties the challan to the client too; 8: so does the order's invoice seed (POST-A-104); 10: and the challan's printed copies (POST-A-922); purchase: 6, and 8 with the order's position and its bill seed (POST-B-210)
+    assert len(covered["sales_cycle.py"]) == 13 and len(covered["purchase_cycle.py"]) == 11, covered      # three more each: print, sends and send (POST-B-204); 9: the lot retraction door ties its challan to the client (POST-A-418); 7: the challan issue door (POST-A-398) ties the challan to the client too; 8: so does the order's invoice seed (POST-A-104); 10: and the challan's printed copies (POST-A-922); purchase: 6, and 8 with the order's position and its bill seed (POST-B-210)
     for (router, name) in EXEMPT:
         handlers = dict(_id_handlers(router))
         assert name in handlers and not _calls_a_helper(handlers[name]), (router, name)

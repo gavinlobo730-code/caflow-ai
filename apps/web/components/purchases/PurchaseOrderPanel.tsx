@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { TradeDocumentSend } from "@/components/documents/TradeDocumentSend";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -117,6 +118,7 @@ export function PurchaseOrderPanel({ clientId, orderId, canWrite, onClose, onCha
               <Button size="sm" variant="outline" className="mt-2" onClick={read.go}>Open the bill</Button>
             </Callout>
           )}
+          <TradeDocumentSend clientId={clientId} record="order" id={orderId} version={position.order?.status} canWrite={canWrite} onSent={() => undefined} />
           <p className="text-xs text-ps-label">{position.posts_nothing}</p>
         </div>
       )}

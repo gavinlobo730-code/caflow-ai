@@ -779,7 +779,7 @@ def _render_tax_invoice(
     ]
     if invoice.get("due_date"):
         meta_lines.append(f"<b>Due Date:</b> {day_text(invoice['due_date'])}")
-    meta_lines.extend([f"<b>Status:</b> {str(invoice.get('status') or '').replace('_', ' ')}",
+    meta_lines.extend([*([f"<b>Status:</b> {str(invoice['status']).replace('_', ' ')}"] if invoice.get("status") else []),
                        *("<b>{}:</b> {}".format(*map(escape, fact.split(": ", 1))) for fact in document.facts)])
     # Rule 46(n): place of supply, with the name of the State, on an inter-State
     # supply. Printed whenever it is recorded; flagged below when it is not.
@@ -1070,6 +1070,12 @@ def build_note_pdf(kind: str, note: dict, client: dict, customer: dict, against:
         buyer["address"] = [*buyer["address"], f"State: {_place_of_supply_label(code)}"]
     return _render_tax_invoice({**note, "states_reverse_charge": False}, supplier, buyer, line_detail=True, hsn_sac_fallback=None, fallback_line_label=None,
                                report_gaps=True, document=document)
+
+
+def render_trade_document(page: dict, client: dict, other_side: dict, document: supply_document.SupplyDocument) -> bytes:
+    """A client's quotation, proforma invoice or purchase order on the client's own page (POST-B-204). The CA practice is on none of them, for the reason it is on no sale."""
+    return _render_tax_invoice(page, _client_party(client, legal_name_first=True), _customer_party(other_side), line_detail=True, hsn_sac_fallback=None,
+                               fallback_line_label=None, report_gaps=False, document=document)
 
 
 def render_challan_copy(challan: dict, consigner: dict, document: supply_document.SupplyDocument) -> bytes:

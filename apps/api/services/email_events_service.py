@@ -7,7 +7,8 @@ writes. Three places learn of a permanent bounce or a complaint:
     (`practice_mail_service.deliver` asks it, and so does the outbox drain). Global, not per
     firm: all firms send from one domain and share one reputation;
   * `email_outbox` - the message the provider names is marked `bounced` or `complained`;
-  * `invoice_deliveries` and `customer_statement_deliveries` - their `bounced` status has existed
+  * `trade_document_deliveries` (a quotation, a proforma invoice, a purchase order), and
+    `invoice_deliveries` and `customer_statement_deliveries` - their `bounced` status has existed
     since migrations 097 and 105 ("for future webhook reconciliation") and nothing ever set it,
     so an invoice the customer's mail server refused sat as `sent` for ever. A hard bounce now
     sets it. A complaint does not: the mail was delivered.
@@ -82,6 +83,13 @@ def _mark_deliveries_bounced(db, message_id: str) -> int:
     for row in (db.table("customer_statement_deliveries").select("id, firm_id, client_id")
                 .eq("provider_message_id", message_id).eq("status", "sent").execute().data or []):
         res = (privileged_for(db).table("customer_statement_deliveries")
+               .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
+               .eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"])
+               .eq("provider_message_id", message_id).eq("status", "sent").execute())
+        n += len(res.data or [])
+    for row in (privileged_for(db).table("trade_document_deliveries").select("id, firm_id, client_id")
+                .eq("provider_message_id", message_id).eq("status", "sent").execute().data or []):
+        res = (privileged_for(db).table("trade_document_deliveries")
                .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
                .eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"])
                .eq("provider_message_id", message_id).eq("status", "sent").execute())

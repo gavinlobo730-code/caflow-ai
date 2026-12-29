@@ -25,12 +25,15 @@ from models.purchase_cycle import (
     BilledOnIn, GoodsNotBilledIn, GoodsReceiptIn, GoodsReceiptUpdateIn, PurchaseOrderIn,
     PurchaseOrderUpdateIn,
 )
+from models.sales_cycle import SendTradeDocumentIn
 from domain.purchases import order_cycle as oc
 from domain.purchases import three_way_match as twm
 from domain.purchases.goods_accrual import Answer
+from domain.sales.trade_document import PURCHASE_ORDER
 from models.iso_date import IsoDate
 from services import goods_accrual_service as accrual
 from services import purchase_cycle_service as svc
+from services import trade_document_service as paper
 from services.purchase_order_billing import bill_from_an_order
 from core import db_provider
 
@@ -123,6 +126,43 @@ def bill_seed(order_id: str, client_id: str = Query(...), current_user: dict = D
         return api_response(True, {"order": {"id": order_id, "document_no": None, "currency": "INR"}, "seed": {"vendor_id": None, "lines": []}, "notes": []})
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     return api_response(True, bill_from_an_order(_db(), current_user.get("firm_id"), order_id))
+
+
+def _order_as_paper(db, row: dict) -> paper.TradeDocument:
+    return paper.TradeDocument(PURCHASE_ORDER, row, svc.order_lines(db, row["firm_id"], row["id"]))
+
+
+@router.get("/orders/{order_id}/pdf")
+def download_order_pdf(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The approved order as the page the supplier is given (POST-B-204). Transmits nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
+    db = _db()
+    row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
+    return paper.trade_document_pdf(db, current_user["firm_id"], client_id, _order_as_paper(db, row))
+
+
+@router.get("/orders/{order_id}/sends")
+def order_sends(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """Who the order was mailed to and when, what the mail service answered, and what stops the page or the mail today."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"send_to": None, "cannot_print": None, "cannot_send": None, "moves": [], "sends": []})
+    db = _db()
+    row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
+    return api_response(True, paper.how_a_trade_document_was_sent(db, current_user["firm_id"], client_id, _order_as_paper(db, row)))
+
+
+@router.post("/orders/{order_id}/send")
+def send_order(order_id: str, payload: SendTradeDocumentIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
+    """Mail the approved order to the supplier, once, by this click. The order's status is not touched."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"sent": True, "sent_to": payload.to_email, "said": None})
+    db = _db()
+    row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
+    return api_response(True, paper.send_trade_document(db, current_user, client_id, _order_as_paper(db, row), typed=payload.to_email))
 
 
 def _audit(current_user: dict, entity: str, entity_id: str, action: str, client_id: str, data: dict) -> None:

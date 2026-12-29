@@ -22,13 +22,14 @@ from models.common import api_response
 from models.fy import FYLabel
 from models.sales_cycle import (
     ChallanLotRetractIn, CycleInclusiveRateIn, ChallanReturnIn, DeliveryChallanIn, DeliveryChallanUpdateIn, QuotationIn, QuotationUpdateIn,
-    SalesOrderIn, SalesOrderUpdateIn,
+    SalesOrderIn, SalesOrderUpdateIn, SendTradeDocumentIn,
 )
 from domain.gst import delivery_challan as dc
 from domain.sales import inclusive_price
 from domain.sales import order_cycle as oc
 from services import challan_pdf_service
 from services import sales_cycle_service as svc
+from services import trade_document_service as paper
 from core import db_provider
 
 router = APIRouter(prefix="/api/sales-cycle", tags=["sales_cycle"])
@@ -168,6 +169,43 @@ def update_quotation(
     return api_response(True, svc.update_quotation(
         _db(), current_user.get("firm_id"), quotation_id,
         payload.model_dump()))
+
+
+def _quotation_as_paper(db, row: dict) -> paper.TradeDocument:
+    return paper.TradeDocument(str(row.get("kind")), row, svc.quotation_lines(db, row["firm_id"], row["id"]))
+
+
+@router.get("/quotations/{quotation_id}/pdf")
+def download_quotation_pdf(quotation_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
+    """The quotation or proforma invoice as the page the customer is given (POST-B-204). Its own words say it is not a tax invoice. Transmits nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
+    db = _db()
+    row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
+    return paper.trade_document_pdf(db, current_user["firm_id"], client_id, _quotation_as_paper(db, row))
+
+
+@router.get("/quotations/{quotation_id}/sends")
+def quotation_sends(quotation_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
+    """Who it was mailed to and when, what the mail service answered, and what stops the page or the mail today."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"send_to": None, "cannot_print": None, "cannot_send": None, "moves": [], "sends": []})
+    db = _db()
+    row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
+    return api_response(True, paper.how_a_trade_document_was_sent(db, current_user["firm_id"], client_id, _quotation_as_paper(db, row)))
+
+
+@router.post("/quotations/{quotation_id}/send")
+def send_quotation(quotation_id: str, payload: SendTradeDocumentIn, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "write"))):
+    """Mail it to the customer, once, by this click. A draft that goes out becomes `sent`."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"sent": True, "sent_to": payload.to_email, "said": None})
+    db = _db()
+    row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
+    return api_response(True, paper.send_trade_document(db, current_user, client_id, _quotation_as_paper(db, row), typed=payload.to_email))
 
 
 # ── Sales orders ────────────────────────────────────────────────────────────

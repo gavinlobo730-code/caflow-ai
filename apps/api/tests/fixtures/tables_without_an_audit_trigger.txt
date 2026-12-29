@@ -261,6 +261,7 @@ tax_disallowances
 tds_challan_statement_payees
 tds_challan_statements
 tds_lower_deduction_certificates
+trade_document_deliveries
 user_notification_preferences
 user_permissions
 vendor_tds_carried_in

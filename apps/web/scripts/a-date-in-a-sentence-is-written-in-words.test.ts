@@ -22,6 +22,7 @@ const A_DAY = /(^|_)(date|on|from|to|until|day)$|(as_of|as_at|due_date|period_st
 const NOT_A_DAY: Record<string, string> = {
   "app/clients/[id]/sales/page.tsx d.sent_to": "the address a mail went to",
   "components/sales/StatementDeliveryLog.tsx d.sent_to": "the address a mail went to",
+  "components/documents/TradeDocumentSend.tsx s.sent_to": "the address a mail went to",
   "components/portal/DataRightsTab.tsx view.goes_to": "who a request goes to",
   "components/gst/BulkGstr2bPanel.tsx recent.limited_to": "how many are listed",
   "components/gst/MissingIrnPanel.tsx counts.last_day": "a count of invoices on their last day",

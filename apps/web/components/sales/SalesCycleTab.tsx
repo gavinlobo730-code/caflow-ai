@@ -38,6 +38,8 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DraftChallanEditor } from "@/components/sales/DraftChallanEditor";
 import { ChallanEwayBill } from "@/components/sales/ChallanEwayBill";
 import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
+import { QuotationPanel } from "@/components/sales/QuotationPanel";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { JobWorkerStateBox } from "@/components/sales/JobWorkerStateBox";
 import { jobWorkerHasNoGstin, owesItsBackDay } from "@/lib/sales/challanOffers";
 import { DateInput } from "@/components/ui/date-input";
@@ -128,6 +130,9 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
   // The same for "Cancel draft" (POST-A-417), and whether the draft's correction form is open (it is the open detail's, and closes with it).
   const [cancelAnswer, setCancelAnswer] = useState<{ id: string; text: string } | null>(null);
   const [correcting, setCorrecting] = useState(false);
+  const { can } = usePermissions();
+  const [openQuote, setOpenQuote] = useState<string | null>(null);
+  const quoteOpen = quotations.find((q) => q.id === openQuote);
   const [position, setPosition] = useState<OrderPosition | null>(null);
   // POST-A-104 — raising an invoice from the open order: the server's sentences to read first, held until the CA goes on, and its
   // refusal in its own words. Both belong to the order shown, and closing the order clears them.
@@ -948,7 +953,11 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
             <PapersButton key="papers" kind="quotation" recordId={q.id} label={q.document_no} />,
           ])}
           empty="No quotations or proforma invoices yet."
+          onRow={(i) => setOpenQuote(quotations[i].id)}
         />
+      )}
+      {tab === "quotations" && quoteOpen && (
+        <QuotationPanel clientId={clientId} quotation={quoteOpen} canWrite={can("invoice", "write")} onClose={() => setOpenQuote(null)} onChanged={load} />
       )}
 
       {tab === "orders" && (
