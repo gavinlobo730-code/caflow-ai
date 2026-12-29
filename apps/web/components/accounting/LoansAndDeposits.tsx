@@ -33,6 +33,8 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { daysBetweenLocalISO } from "@/lib/dateMath";
 import { maturityBasis, receiptAmount, termsToSend } from "@/lib/loans/fdMaturity";
 import { DepositTerms } from "@/components/accounting/DepositTerms";
+import { LoanScheduleDialog } from "@/components/accounting/LoanSchedule";
+import { LoansAtTheYearEnd } from "@/components/accounting/LoansAtTheYearEnd";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -75,6 +77,8 @@ interface Loan {
   account_number: string | null;
   principal_paise: number;
   outstanding_paise: number;
+  /** What the loan's schedule says is owed today; null where it has none, or none due around today. */
+  owed_by_schedule_paise?: number | null;
   interest_rate_percent: number;
   emi_paise: number | null;
   disbursement_date: string;
@@ -214,6 +218,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
   // is already running. Guarding each on its own flag alone let two fire at
   // once, and the second could act on what the first was still changing.
   const actionInFlight = fdSaving || loanSaving;
+
+  const [scheduleOf, setScheduleOf] = useState<Loan | null>(null);
 
   // EMI Calculator
   const [calcPrincipal, setCalcPrincipal] = useState("");
@@ -563,7 +569,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
               <h2 className="text-sm font-semibold text-ps-ink">Loan Register</h2>
             </div>
             {loading ? (
-              <TableSkeleton cols={9} bare />
+              <TableSkeleton cols={10} bare />
             ) : loans.length === 0 ? (
               <EmptyState
                 className="py-12"
@@ -586,6 +592,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                       <th className="text-right px-4 py-2.5">EMI</th>
                       <th className="text-left px-4 py-2.5">Maturity</th>
                       <th className="text-left px-4 py-2.5">Status</th>
+                      <th className="text-left px-4 py-2.5">Repayments</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
@@ -612,6 +619,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                         </td>
                         <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
                           {formatPaise(loan.outstanding_paise)}
+                          {typeof loan.owed_by_schedule_paise === "number" && loan.owed_by_schedule_paise !== loan.outstanding_paise && (
+                            <span className="block text-3xs font-normal text-ps-label">{formatPaise(loan.owed_by_schedule_paise)} by its schedule</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right text-xs text-ps-label">
                           {loan.interest_rate_percent}%
@@ -625,6 +635,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                         <td className="px-4 py-3">
                           <LoanStatusBadge status={loan.status} />
                         </td>
+                        <td className="px-4 py-3">
+                          <Button size="sm" variant="outline" aria-label={`Repayment schedule of ${loan.lender_name}`} onClick={() => setScheduleOf(loan)}>Schedule</Button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -632,6 +645,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
               </div>
             )}
           </div>
+
+          {clientId && loans.length > 0 && <LoansAtTheYearEnd clientId={clientId} />}
 
           {/* EMI Calculator */}
           <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">
@@ -862,6 +877,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       {/* ================================================================== */}
       {/* MODAL: Add Loan                                                       */}
       {/* ================================================================== */}
+      {scheduleOf && (
+        <LoanScheduleDialog loan={scheduleOf} mayWrite={can("accounting", "write")} onClose={() => setScheduleOf(null)} onChanged={() => { void loadData(); }} />
+      )}
       {showAddLoan && (
         <Modal title="Add Loan" maxWidthClass="max-w-lg" onClose={() => { if (!actionInFlight) { setShowAddLoan(false); resetLoanForm(); } }}
           footer={<>

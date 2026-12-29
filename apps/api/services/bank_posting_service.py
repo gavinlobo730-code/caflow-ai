@@ -30,6 +30,7 @@ from domain.banking.memo import narrates, voucher_narration
 from domain.banking.tie import is_already_in_the_books
 from domain.banking.splits import build_split_lines, carries_gst, SplitError
 from services.bank_split_service import bank_split_service
+from services import loan_schedule_service
 from services.bank_transfer_service import bank_transfer_service
 from services.bank_reconciliation_service import bank_reconciliation_service
 from services.banking_service import assert_bank_account_is_inr
@@ -1050,6 +1051,7 @@ class BankPostingService:
             "gst_rate_bps": None, "gst_is_interstate": False, "gst_credit_blocked_clause": None,
             "gst_place_of_supply": None, "gst_recipient_class": None, "gst_by_leg": False,
         }).eq("id", txn_id).eq("firm_id", firm_id).eq("match_status", "posted").execute()
+        loan_schedule_service.untie_an_undone_line(db, firm_id, client_id, txn_id)
 
         try:
             from services.audit_service import log_event

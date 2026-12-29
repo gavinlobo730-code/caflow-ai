@@ -537,7 +537,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # /api/copilot/intelligence/* is still the line not yet drawn.
     "/api/accounting": (
         "assert_client_access", "can_access_client", "filter_by_client",
-        "_assert_account_scope", "_assert_draft_scope", "_assert_journal_scope",
+        "_assert_account_scope", "_assert_draft_scope", "_assert_journal_scope", "_assert_loan_scope",
     ),
     # approvals.py — Module 9.0/M4 maker-checker governance inbox.
     # approval_requests has a firm_id and NO client_id column at all

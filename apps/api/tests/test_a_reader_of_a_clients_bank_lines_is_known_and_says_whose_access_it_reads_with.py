@@ -75,6 +75,8 @@ CHOSEN_READER = {
     "services/gst_return_service.py",        # `_service_db() or db` in `_bank_lines_declaring_gst`
     "services/fixed_asset_disposal_undo.py",  # `privileged_for(db)`: is a bank line tied to a sale being taken back, after the route has checked the
                                              # caller's access to the client (POST-A-773; proved in its own test file)
+    "services/loan_schedule_service.py",     # `privileged_for(db)`: the day each instalment's bank line left the bank, behind the loan routes' accounting tier and
+                                             # `assert_client_access`, or for the banking module itself (POST-B-240)
     "services/late_interest_service.py",     # `privileged_for(db)` for the bank lines that settled an invoice, behind the routes'
                                              # accounting tier and `assert_client_access` (POST-A-101; proved in its own test file)
 }

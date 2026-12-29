@@ -141,6 +141,8 @@ NOT_FOR_THE_API = {
     "gst_portal_statement_openings",
     "gst_iff_furnished",
     "payroll_voluntary_pf",
+    "loan_schedules",   # migration 984
+    "loan_instalments",   # migration 984
     "bill_of_entry_lines",   # migration 969
     "customs_duty_refunds",   # migration 969
     "fixed_asset_gst_uses",   # migration 971

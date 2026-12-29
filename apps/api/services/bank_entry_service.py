@@ -44,8 +44,10 @@ from services.bank_payee_service import bank_payee_service
 from services.bank_transfer_service import bank_transfer_service
 from services import trusted_rule_authority
 from services.bank_posting_service import bank_posting_service
+from services.bank_split_service import bank_split_service
 from services.banking_service import banking_service
 from services import bank_draft_staleness
+from services import loan_schedule_service
 from services import tds_challan_ledger_service as challan_ledger
 from core.db_provider import privileged_for
 
@@ -550,6 +552,7 @@ class BankEntryService:
             bank_names = self._bank_account_names(db, firm_id, client_id)
             account_names = self._account_names(db, firm_id, rules, index)
             challans = self._untied_challans(db, firm_id, client_id, rows)
+            instalments = loan_schedule_service.open_instalments(db, firm_id, client_id, rows)
             now = _now()
             # A document already chosen as an EARLIER row's own draft in this
             # same chunk cannot also be top pick for a later one — confirmed
@@ -578,11 +581,12 @@ class BankEntryService:
                 # lines in different chunks is possible, and the second to be passed is refused in words by the tie (one entry
                 # pays one challan; the first tied it).
                 draft = self._draft_for(t, rules, index, candidates, pairs, bank_names, account_names,
-                                        [c for c in challans if (E.SOURCE_CHALLAN, str(c["id"])) not in claimed_documents])
+                                        [c for c in challans if (E.SOURCE_CHALLAN, str(c["id"])) not in claimed_documents],
+                                        [i for i in instalments if (E.SOURCE_INSTALMENT, str(i["id"])) not in claimed_documents])
                 if draft is not None and draft.source == E.SOURCE_DOCUMENT and draft.entity_id:
                     claimed_documents.add((draft.entity_type, str(draft.entity_id)))
-                if draft is not None and draft.source == E.SOURCE_CHALLAN and draft.entity_id:
-                    claimed_documents.add((E.SOURCE_CHALLAN, str(draft.entity_id)))
+                if draft is not None and draft.source in (E.SOURCE_CHALLAN, E.SOURCE_INSTALMENT) and draft.entity_id:
+                    claimed_documents.add((draft.source, str(draft.entity_id)))
                 # Column names written out at the call, not spread from a dict:
                 # tests/test_backend_columns_exist_pg.py reads literal keys and
                 # counts anything else as a blind spot.
@@ -597,6 +601,8 @@ class BankEntryService:
                         "draft_entity_type": c["draft_entity_type"], "draft_entity_id": c["draft_entity_id"],
                         "draft_rule_id": c["draft_rule_id"], "draft_gst_rate_bps": c["draft_gst_rate_bps"],
                         "draft_is_interstate": c["draft_is_interstate"],
+                        "draft_payee_type": c["draft_payee_type"], "draft_payee_id": c["draft_payee_id"],
+                        "draft_flags_tds_decision": c["draft_flags_tds_decision"],
                     }).eq("id", t["id"]).eq("firm_id", firm_id).execute())
                 else:
                     (privileged_for(db).table("bank_transactions").update({"drafted_at": now, "draft_error": None})
@@ -606,7 +612,7 @@ class BankEntryService:
                 "stale_before": stale_before}
 
     def _draft_for(self, t, rules, index, candidates, pairs, bank_names, account_names,
-                   challans: Optional[list] = None) -> Optional[E.Draft]:
+                   challans: Optional[list] = None, instalments: Optional[list] = None) -> Optional[E.Draft]:
         amount = max(int(t.get("debit_paise") or 0), int(t.get("credit_paise") or 0))
         is_debit = int(t.get("credit_paise") or 0) == 0
         hit = match_rule(t.get("description"), amount, is_debit, rules,
@@ -624,7 +630,9 @@ class BankEntryService:
             other_name = bank_names.get(other_acct)
         tr_d = E.from_transfer(pair, str(t.get("id")), other_name)
         ch_d = E.from_challan(t, challans or [])
-        return E.choose(rule_d, doc_d, tr_d, hist_d, ch_d)
+        loan_d = E.from_loan_instalment(t, instalments or [])
+        ledgers = {i[k] for i in instalments or [] if loan_d and i["id"] == loan_d.entity_id for k in ("principal_account_id", "interest_account_id")}
+        return E.choose(rule_d, doc_d, tr_d, hist_d, ch_d, loan_d, ledgers)
 
     def _untied_challans(self, db, firm_id: str, client_id: str, rows: list[dict]) -> list[dict]:
         """The client's recorded TDS challans tied to no ledger entry, each with the ledger account its section clears, for the lines
@@ -867,6 +875,7 @@ class BankEntryService:
         if applied and txn.get("draft_source") == E.SOURCE_CHALLAN:
             tie_note = self._tie_challan(db, firm_id, txn, result.get("posted_journal_id"),
                                          actor_id=actor_id, actor_auth_id=actor_auth_id)
+        self._tie_a_loans_instalment(db, firm_id, txn, applied)
         if by_rule:
             (privileged_for(db).table("bank_transactions")
              .update({"posted_by_rule_id": by_rule.get("id"), "updated_at": _now()})
@@ -915,6 +924,8 @@ class BankEntryService:
                     "tds_decision_needed": before.get("tds_decision_needed", False),
                     "updated_at": _now(),
                 }).eq("id", txn["id"]).eq("firm_id", firm_id).execute())
+                if txn.get("draft_source") == E.SOURCE_INSTALMENT:
+                    bank_split_service.replace(db, firm_id, txn["id"], [])
         except Exception as e:  # pragma: no cover - the refusal is still reported
             _logger.warning("could not restore bank line %s after a failed pass: %s", txn["id"], e)
 
@@ -994,11 +1005,12 @@ class BankEntryService:
             primary, counter = (txn_id, other) if is_out else (other, txn_id)
             bank_transfer_service.pair(db, firm_id, primary, counter, actor_id=actor_id, actor_auth_id=actor_auth_id)
             return primary, None, False
-        if source == E.SOURCE_CHALLAN:
-            return self._apply_challan_draft(db, firm_id, txn)
+        from_a_record = {E.SOURCE_CHALLAN: self._apply_challan_draft, E.SOURCE_INSTALMENT: self._apply_instalment_draft}.get(source)
+        if from_a_record:
+            return from_a_record(db, firm_id, txn, actor_auth_id)
         raise HTTPException(status_code=422, detail=f"Unknown proposal source '{source}'.")
 
-    def _apply_challan_draft(self, db, firm_id, txn) -> tuple[str, Optional[int], bool]:
+    def _apply_challan_draft(self, db, firm_id, txn, _actor_auth_id=None) -> tuple[str, Optional[int], bool]:
         """The ledger is the whole of what a challan proposal applies: the same coding a person makes by choosing TDS Payable on the line.
         The challan is tied only after the line has posted (`_tie_challan`), because a tie to an entry that is not there would be a claim
         the books do not support. No GST treatment: a tax deposit is not a supply."""
@@ -1006,6 +1018,24 @@ class BankEntryService:
             raise HTTPException(status_code=422, detail="The proposal names no ledger.")
         banking_service.set_account(db, firm_id, txn["id"], txn["draft_account_id"], derive_category=True)
         return txn["id"], None, False
+
+    def _apply_instalment_draft(self, db, firm_id, txn, actor_auth_id=None) -> tuple[str, Optional[int], bool]:
+        """A loan's instalment goes on the line as the split a person would type (POST-B-240): what repays the loan, and the interest. The parts are read again from the
+        schedule. The question about tax on the interest is recorded the way a rule's is."""
+        parts = loan_schedule_service.parts_of(db, firm_id, txn["client_id"], txn.get("draft_entity_id"))
+        if len(parts) == 1:
+            banking_service.set_account(db, firm_id, txn["id"], parts[0]["account_id"], derive_category=True)
+        else:
+            bank_split_service.replace(db, firm_id, txn["id"], parts, actor_id=actor_auth_id)       # the parts and their audit row name the sign-in id
+        if txn.get("draft_flags_tds_decision"):
+            (privileged_for(db).table("bank_transactions").update({"tds_decision_needed": True}).eq("id", txn["id"]).eq("firm_id", firm_id).execute())
+        return txn["id"], None, False
+
+    @staticmethod
+    def _tie_a_loans_instalment(db, firm_id: str, txn: dict, applied: bool) -> None:
+        """A line passed as a split may be a loan's instalment, whether the schedule proposed it or a person split it the same way. Any other line is not looked at."""
+        if txn.get("has_splits") or (applied and txn.get("draft_source") == E.SOURCE_INSTALMENT):
+            loan_schedule_service.tie_a_passed_line(db, firm_id, txn["client_id"], {**txn, "account_id": txn.get("account_id") or txn.get("draft_account_id")})
 
     def _tie_challan(self, db, firm_id: str, txn: dict, journal_entry_id: Optional[str], *,
                      actor_id: Optional[str], actor_auth_id: Optional[str]) -> Optional[str]:

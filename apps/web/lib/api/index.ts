@@ -6785,6 +6785,13 @@ export const api = {
   loansAndDeposits: {
     loans: () => request<ApiResp<{ loans: unknown[] }>>("/api/accounting/loans"),
     deposits: () => request<ApiResp<{ deposits: unknown[] }>>("/api/accounting/fixed-deposits"),
+    /** A loan's repayment schedule, kept or worked out by the server (POST-B-240). */
+    schedule: (loanId: string) => request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`),
+    keepSchedule: (loanId: string, body: Record<string, unknown>) =>
+      request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`, { method: "PUT", body: JSON.stringify(body) }),
+    removeSchedule: (loanId: string) => request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`, { method: "DELETE" }),
+    atTheYearEnd: (clientId: string, financialYear: string) =>
+      request<ApiResp<unknown>>(`/api/accounting/loans/year-end?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
     recordLoan: (body: Record<string, unknown>) =>
       request<ApiResp<{ loan: unknown }>>("/api/accounting/loans", { method: "POST", body: JSON.stringify(body) }),
     /** What the deposit's own terms give, by the rule the record is made with; a 422 names the term still needed. */

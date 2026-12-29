@@ -126,8 +126,8 @@ def test_choose_still_works_with_the_four_arguments_every_old_caller_passes():
     assert E.choose(_d("rule", "ready"), None, None, None).source == "rule"
 
 
-def test_the_source_vocabulary_has_five_words():
-    assert E.SOURCES == ("rule", "document", "history", "transfer", "challan")
+def test_the_source_vocabulary_has_six_words():
+    assert E.SOURCES == ("rule", "document", "history", "transfer", "challan", "loan_instalment")
 
 
 # ── redraft ─────────────────────────────────────────────────────────────────────────────────────────────

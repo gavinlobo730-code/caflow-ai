@@ -33,6 +33,7 @@ from uuid import uuid4
 from core.authz import within_client_scope
 from core.db_paging import fetch_all
 from domain.loans import deposit_maturity
+from services import loan_schedule_service
 
 #: The selects and the inserts below spell out their columns in the call itself, so the column check (tests/_backend_query_parser)
 #: can read every one against the real schema.
@@ -70,7 +71,9 @@ def list_loans(db, firm_id: str, *, allowed_client_ids: Optional[set[str]]) -> l
     rows = fetch_all(lambda: db.table("loans").select(
         "id, client_id, loan_type, lender_name, account_number, principal_paise, outstanding_paise, interest_rate_percent, "
         "emi_paise, disbursement_date, maturity_date, status, notes, created_at").eq("firm_id", firm_id), label="loans_list")
-    return _named(db, firm_id, within_client_scope(rows, allowed_client_ids))
+    rows = within_client_scope(rows, allowed_client_ids)
+    owed = loan_schedule_service.owed_today(db, firm_id, [str(r["id"]) for r in rows])
+    return _named(db, firm_id, [{**r, "owed_by_schedule_paise": owed.get(str(r["id"]))} for r in rows])
 
 
 def list_deposits(db, firm_id: str, *, allowed_client_ids: Optional[set[str]]) -> list[dict]:

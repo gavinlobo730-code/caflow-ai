@@ -36,6 +36,7 @@ import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
 import { atTheEntry } from "./bankDialogs.mjs";
 import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
+import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -3632,6 +3633,11 @@ const EDITORS = [
     id: "computation-loan-sanctioned-on", title: "Tax > Computation: the date the housing loan was sanctioned (it decides section 80EE or 80EEA; blank claims nothing)", open: openComputationLoanDate,
     fields: [{ box: (p) => p.locator("#computation-loan-sanctioned-on"), label: "Loan sanctioned on", key: "housing_loan_sanctioned_on", full: "15/03/2019", iso: "2019-03-15", read: (b) => b.chapter_vi_a.housing_loan_sanctioned_on }],
     save: (p) => p.getByRole("button", { name: "Compute & Save Snapshot", exact: true }), write: /api\/income-tax\/compute$/,
+  },
+  {
+    id: "loan-first-due", title: "Loans > Schedule > Work it out: the day the next instalment is due", open: (env) => openLoanSchedule(env),
+    fields: [{ box: (p) => p.getByLabel("Next instalment due"), label: "Next instalment due", key: "first_due_on", full: "05/11/2026", iso: "2026-11-05" }],
+    save: (p) => p.getByRole("button", { name: "Work it out and keep it", exact: true }), write: /loans\/loan-1\/schedule$/,
   },
   {
     id: "leave-days", title: "Payroll > Leave > Record a leave: the first and the last day", open: openRecordLeave,

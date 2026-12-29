@@ -622,6 +622,31 @@ class _Rpc:
         return [name for name, rows in self.db._tables.items()
                 if rows and not any(r.get("firm_id") == firm and r.get("client_id") in (client, None) for r in rows)]
 
+    def _fn_replace_loan_schedule(self):
+        """Migration 984: a loan's schedule and its instalments, together; an instalment whose bank line is in the books stays."""
+        p, s = self.params, self.params["p_schedule"]
+        if not any(r["id"] == p["p_loan_id"] and r["firm_id"] == p["p_firm_id"] and r["client_id"] == p["p_client_id"] for r in self.db.rows("loans")):
+            raise Exception("LOAN_NOT_FOUND")
+        where = {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "loan_id": p["p_loan_id"]}
+        self.db._tables["loan_schedules"] = [r for r in self.db.rows("loan_schedules") if r["loan_id"] != p["p_loan_id"]]
+        self.db.seed("loan_schedules", {**where, **s, "made_at": "2026-10-01T06:00:00+00:00"})
+        posted = {r["id"] for r in self.db.rows("bank_transactions") if r.get("match_status") == "posted"}
+        self.db._tables["loan_instalments"] = [r for r in self.db.rows("loan_instalments") if r["loan_id"] != p["p_loan_id"] or r.get("bank_transaction_id") in posted]
+        for r in p["p_instalments"]:
+            self.db.seed("loan_instalments", {**where, **r, "bank_transaction_id": None})
+        return len(p["p_instalments"])
+
+    def _fn_replace_bank_transaction_splits(self):
+        """Migration 256: a line's parts, together, and the row told whether it has any."""
+        p = self.params
+        self.db._tables["bank_transaction_splits"] = [r for r in self.db.rows("bank_transaction_splits") if r["bank_transaction_id"] != p["p_txn_id"]]
+        for i, r in enumerate(p["p_splits"], start=1):
+            self.db.seed("bank_transaction_splits", {"firm_id": p["p_firm_id"], "bank_transaction_id": p["p_txn_id"], "sequence_no": i, **r})
+        for row in self.db.rows("bank_transactions"):
+            if row["id"] == p["p_txn_id"]:
+                row["has_splits"] = bool(p["p_splits"])
+        return len(p["p_splits"])
+
     def _fn_save_tds_challan_statement(self):
         """Migration 977: the statement and the people paid, whole, and nothing where the draft is not there."""
         p, s = self.params, self.params["p_statement"]

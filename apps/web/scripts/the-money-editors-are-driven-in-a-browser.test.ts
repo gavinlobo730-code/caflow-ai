@@ -318,6 +318,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/sales/SalesDebitNoteEditor.tsx": ["#sales-dn-date"],
   "components/purchases/DebitNoteEditor.tsx": ["#purchase-dn-date"],
   "components/purchases/PurchaseCreditNoteEditor.tsx": ["#purchase-cn-date"],
+  "components/accounting/LoanSchedule.tsx": ["[Next instalment due]"],
   "components/accounting/LoansAndDeposits.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
   "components/MainGstRegistrationFields.tsx": ["#client-gst-registration-date", "#client-gst-registration-end-date"],
   "components/gst/IffFurnishedRecord.tsx": ["[Furnished on]"],
