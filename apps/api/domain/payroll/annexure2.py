@@ -52,6 +52,7 @@ from typing import Optional
 
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
+from domain.payroll import claims
 from domain.tds.provisions import provision
 from domain.tds.vocabulary import ACT_1961, act_for_fy
 
@@ -394,11 +395,14 @@ def build_annexure_ii(
         in_the_months = sum(int(s.get("one_time_in_lieu_paise") or 0) for s in emp_slips)
         salary -= in_the_months
         profits_in_lieu = int(settled.get("gross_17_3_paise") or 0) + in_the_months
+        # A claim paid for something that is not the employer's work is a perquisite at what it cost the employer (POST-B-149): moved from salary to that line.
+        claimed_perquisites = sum(claims.perquisite_of(s) for s in emp_slips)
+        salary -= claimed_perquisites
         exempt_10 = int(settled.get("exempt_paise") or 0)
         tds += int(settled.get("tds_paise") or 0)
 
         perquisite_value = sum(int(p.get("value_paise") or 0)
-                               for p in perquisites_by_employee.get(emp_id, []))
+                               for p in perquisites_by_employee.get(emp_id, [])) + claimed_perquisites
         if salary > 0 and not perquisites_by_employee.get(emp_id):
             any_unvalued_perquisites = True
 

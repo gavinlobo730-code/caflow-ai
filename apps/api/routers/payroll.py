@@ -42,7 +42,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import employer_nps_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
+from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 from domain.payroll import employer_nps, pay_heads
 from domain.payroll import voluntary_pf as voluntary_pf_domain
@@ -129,6 +129,7 @@ from domain.payroll import leave_encashment as leave_domain
 from domain.payroll import settlement as settlement_domain
 from domain.payroll import arrears as arrears_domain
 from domain.payroll import in_lieu, in_lieu_relief
+from domain.payroll import claims as claims_domain
 from domain.payroll import one_time_earnings as one_time_domain
 from domain.payroll import overtime
 from domain.payroll import perquisites as perq_domain
@@ -3419,7 +3420,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
 
     # One-time and variable earnings for the month (migration 331), also one
     # query for the whole run.
-    one_time_by_emp = _one_time_for(db, firm_id, client_id, month)
+    one_time_by_emp = _one_time_for(db, firm_id, client_id, month, declarations)
     client_pf = _client_pf(db, firm_id, client_id)
     chennai = greater_chennai_tax_service.positions(db, firm_id=firm_id, client_id=client_id, month=month, employees=emps)
     lwf_recorded = lwf_service.registrations(db, firm_id, client_id)
@@ -4295,7 +4296,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
                                               "tds_with_other_employer_paise, tds_on_own_salary_alone_paise, "
-                                              "own_heads, own_deductions_paise, esi_wages_paise, one_time_earnings_paise, "
+                                              "own_heads, own_deductions_paise, esi_wages_paise, one_time_earnings_paise, one_time_lines, "
                                               "basic_paise, da_paise, pf_employer_paise, nps_employer_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
@@ -4317,6 +4318,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month),
                                    client_pf.reduced))
     gaps.extend(_own_head_gaps(slips, by_id, month, pay_head_service.held_for(db, firm_id, client_id, month)))
+    gaps.extend(_claim_gaps(slips, by_id, month, _claim_rows_for(db, firm_id, client_id, month)))
     with_nps = {str(e["id"]): e for e in employer_nps_service.put_nps_on_all(db, firm_id, client_id, month, emps)}
     for slip in slips:
         gaps.extend(employer_nps.changed_since(slip, with_nps.get(str(slip.get("employee_id"))) or {}, month=month,
@@ -5702,8 +5704,28 @@ def _attendance_for(db, firm_id: str, emp_ids: list[str], year: int, month: int)
     return out
 
 
-def _one_time_for(db, firm_id: str, client_id: str, month: str) -> dict:
-    """Every one-time earning recorded for this client-month, bundled per employee.
+def _claim_rows_for(db, firm_id: str, client_id: str, month: str, declarations: Optional[dict] = None) -> list[dict]:
+    """The approved claims this month pays, as one-time rows (POST-B-149). Some are left out of salary under the old tax regime only, so each person's is asked."""
+    regimes = {str(e): decl_domain.REGIME_NEW if d.uses_new_regime else decl_domain.REGIME_OLD for e, d in (declarations or {}).items()}
+    return expense_claim_service.claim_rows_of_a_month(db, firm_id, client_id, month, regimes)
+
+
+def _claim_gaps(slips: list[dict], by_id: dict, month: str, rows: list[dict]) -> list[str]:
+    """What a release says where the claims approved for the month are not what its payslips pay."""
+    due: dict[str, list[dict]] = {}
+    for r in rows:
+        due.setdefault(str(r["employee_id"]), []).append(r)
+    out: list[str] = []
+    for slip in slips:
+        who = str(slip.get("employee_id"))
+        out.extend(claims_domain.left_out_of(slip, due.pop(who, ()), who=(by_id.get(who) or {}).get("name") or "An employee", month=month))
+    for who, mine in due.items():
+        out.extend(claims_domain.left_out_of({}, mine, who=(by_id.get(who) or {}).get("name") or "An employee with no payslip in this run", month=month))
+    return out
+
+
+def _one_time_for(db, firm_id: str, client_id: str, month: str, declarations: Optional[dict] = None) -> dict:
+    """Every one-time earning recorded for this client-month, and every claim approved into it, bundled per employee.
 
     ONE query for the whole run, like the attendance read above and for the same
     reason: a 200-employee run must not make 200 round trips to Mumbai. Scoped
@@ -5724,7 +5746,7 @@ def _one_time_for(db, firm_id: str, client_id: str, month: str) -> dict:
             .eq("client_id", client_id)
             .eq("month", f"{month}-01")
             .execute().data) or []
-    return one_time_domain.bundles_by_employee(rows)
+    return one_time_domain.bundles_by_employee([*rows, *_claim_rows_for(db, firm_id, client_id, month, declarations)])
 
 
 @router.get("/attendance")

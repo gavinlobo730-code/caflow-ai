@@ -12,9 +12,10 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
 import type { EmployeePayslipEmail, EmployeePortalLeaveBalances, EmployeePortalPayslips } from "@/lib/api";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
-import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2, UserLock } from "lucide-react";
+import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2, UserLock, Wallet } from "lucide-react";
 import { DataRightsTab } from "@/components/portal/DataRightsTab";
 import { PayslipEmailChoice } from "@/components/portal/PayslipEmailChoice";
+import { ClaimsTab } from "@/components/portal/ClaimsTab";
 import { LeaveTab } from "@/components/portal/LeaveTab";
 import { TaxDeclarationTab } from "@/components/portal/TaxDeclarationTab";
 import { TdsProjectionTab } from "@/components/portal/TdsProjectionTab";
@@ -77,7 +78,7 @@ const LEAVE_TYPES: ReadonlyArray<{ label: string; key: LeaveBalanceKey }> = [
   { label: "Earned", key: "earned_leave_balance" },
 ];
 
-type TabId = "payslips" | "leave" | "declaration" | "tds" | "certificates" | "data" | "profile";
+type TabId = "payslips" | "leave" | "claims" | "declaration" | "tds" | "certificates" | "data" | "profile";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -269,6 +270,7 @@ export default function EmployeePortalPage() {
   const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: "payslips", label: "Payslips", icon: <FileText size={15} /> },
     { id: "leave", label: "Leave", icon: <Calendar size={15} /> },
+    { id: "claims", label: "Claims", icon: <Wallet size={15} /> },
     { id: "declaration", label: "Tax Declaration", icon: <Receipt size={15} /> },
     { id: "tds", label: "Tax Deducted", icon: <TrendingUp size={15} /> },
     { id: "certificates", label: "TDS Certificates", icon: <FileCheck2 size={15} /> },
@@ -364,6 +366,8 @@ export default function EmployeePortalPage() {
             )}
           </div>
         )}
+
+        {activeTab === "claims" && <ClaimsTab />}
 
         {/* Leave Balance Tab */}
         {activeTab === "leave" && <LeaveTab typed={(

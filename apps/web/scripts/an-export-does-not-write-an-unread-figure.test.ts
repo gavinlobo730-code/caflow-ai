@@ -123,6 +123,9 @@ const ALLOWED: Record<string, { why: string; holds: RegExp }> = {
   "components/tax/AisReview.tsx::AisReview::error": {
     why: "an upload, a typed amount or a save refused leaves the statement as read; the load clears it on failure",
     holds: /setStatement\(null\)/ },
+  "components/payroll/ClientClaimsTab.tsx::ClientClaimsTab::error": {
+    why: "the register is made by the server from its own read when it is asked for, so nothing on screen reaches the file",
+    holds: /const res = await claimsApi\.register\(clientId, fy\);[\s\S]*downloadCsv\(res\.data\.file_name, res\.data\.csv\)/ },
   "app/payroll/attendance/page.tsx::AttendancePage::loadError": {
     why: "it is the wording of a failed load, set beside loadFailed, which ends the render before any export is drawn",
     holds: /setLoadFailed\(true\);\s*setLoadError\([\s\S]*\n  if \(loadFailed\) \{\s*return / },
