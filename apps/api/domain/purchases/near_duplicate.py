@@ -63,6 +63,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Iterable, Optional
 from domain.day_text import day_text
+from domain.purchases import supplier_date
 
 #: How far apart two bills of identical value may sit and still look like one
 #: bill entered twice. A week: a supplier invoice is typically keyed within
@@ -185,7 +186,7 @@ def near_duplicates(
         other_no = row.get("bill_no") or ""
         other_key = normalise_number(other_no)
         other_total = int(row.get("total_paise") or 0)
-        other_date = _as_date(row.get("bill_date"))
+        other_date = _as_date(supplier_date.document_day(row))
 
         # The exact-number case is the OTHER guard's (a 409 refusal); saying
         # it twice, in two voices, would be worse than saying it once. But

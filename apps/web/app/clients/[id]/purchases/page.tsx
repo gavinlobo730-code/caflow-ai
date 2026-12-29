@@ -16,6 +16,7 @@ import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillUploadQueue } from "@/components/purchases/BillUploadQueue";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import { invoiceDay } from "@/lib/purchases/lateBill";
 import { writePurchaseBillDuplicateSeed } from "@/lib/purchases/duplicateSeed";
 import { registerNotesFrom, dedupeRegisterNotes, type RegisterNote } from "@/lib/purchases/registerNotes";
 import { bulkStockSentence, stockEffectProblem, stockEffectSummary, withMoreStockSentences } from "@/lib/documents/stockEffect";
@@ -277,6 +278,7 @@ interface PurchaseBillRow {
   bill_no: string | null;
   our_reference: string | null;
   bill_date: string;
+  supplier_invoice_date?: string | null;
   due_date: string | null;
   vendor_id: string;
   vendors?: { name: string };
@@ -821,7 +823,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     { key: "vendor", header: "Vendor", accessor: (b) => b.vendors?.name ?? "", searchable: true, sticky: true, hideable: false,
       render: (b) => <span className="font-medium text-ps-ink">{b.vendors?.name ?? "—"}</span> },
     { key: "bill_date", header: "Date", accessor: (b) => b.bill_date, sortable: true,
-      render: (b) => <span className="text-ps-label">{formatDate(b.bill_date)}</span> },
+      render: (b) => <span className="text-ps-label">{formatDate(b.bill_date)}{b.supplier_invoice_date && <span className="block text-3xs text-ps-hint">bill of {formatDate(b.supplier_invoice_date)}</span>}</span> },
     { key: "taxable", header: "Taxable", accessor: (b) => b.taxable_amount_paise, align: "right",
       render: (b) => <span className="font-mono text-ps-body">{fmt(b.taxable_amount_paise)}</span> },
     { key: "gst", header: "GST", accessor: (b) => b.total_gst_paise, align: "right",
@@ -842,12 +844,12 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     // row means one of the two, and a column that printed the same thing for
     // both would tell a CA a supplier had defaulted when nobody had checked.
     { key: "gstr2b", header: "GSTR-2B",
-      accessor: (b) => recon2BLabel(recon2B[b.id], reconciledPeriods.has(periodOf(b.bill_date))),
+      accessor: (b) => recon2BLabel(recon2B[b.id], reconciledPeriods.has(periodOf(invoiceDay(b)))),
       sortable: true,
       render: (b) => {
         const r = recon2B[b.id];
         if (!r) {
-          return reconciledPeriods.has(periodOf(b.bill_date))
+          return reconciledPeriods.has(periodOf(invoiceDay(b)))
             ? <span className="text-3xs text-state-problem" title="This period's GSTR-2B was reconciled and this bill is not in it — §16(2)(aa) holds the credit back until the supplier files.">supplier has not filed</span>
             : <span className="text-3xs text-ps-hint" title="No GSTR-2B has been reconciled for this bill's period. Upload it on the GST tab.">not reconciled</span>;
         }
@@ -881,7 +883,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     // The filter a CA actually reaches for: show me the bills the supplier has
     // not filed, so I know how much credit to hold back this month.
     { key: "gstr2b", label: "GSTR-2B", type: "select",
-      accessor: (b) => recon2BLabel(recon2B[b.id], reconciledPeriods.has(periodOf(b.bill_date))),
+      accessor: (b) => recon2BLabel(recon2B[b.id], reconciledPeriods.has(periodOf(invoiceDay(b)))),
       options: [
         { value: "matched", label: "Matched" },
         { value: "amount mismatch", label: "Amount mismatch" },

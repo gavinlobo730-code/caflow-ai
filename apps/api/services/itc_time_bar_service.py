@@ -48,10 +48,12 @@ from core.db_paging import fetch_all
 from domain.accounting import opening_documents as _opening
 from domain.gst import itc_time_bar as bar
 from domain.gst import rule_36_4
+from domain.purchases import supplier_date
 from services import carried_over_voucher_service
 from services import gst_2b_reconciliation_service as recon
 from services import gst_amendment_service
 from services import gst_return_service as returns
+from services import supplier_dated_bills
 
 _logger = logging.getLogger("caflow.itc_time_bar")
 
@@ -61,20 +63,19 @@ def _bills(db, firm_id: str, client_id: str, window: bar.ScanWindow) -> list[dic
     # the row, so a projection that omitted it would make the filter a silent
     # no-op and put a carried-over bill on the radar (it has no 2B counterpart,
     # ever).
-    rows = fetch_all(
+    # Section 16(4) counts from the year the INVOICE is of, so a bill that came late is asked by its supplier's date (POST-A-964).
+    rows = supplier_dated_bills.read(
         lambda: db.table("purchase_bills").select(
-            "id, vendor_id, bill_no, our_reference, bill_date, status, "
+            "id, vendor_id, bill_no, our_reference, bill_date, supplier_invoice_date, status, "
             "is_opening, is_reverse_charge, registration_gstin, created_at, igst_paise, cgst_paise, "
             "sgst_paise, cess_paise, ineligible_itc_igst_paise, "
             "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
             "ineligible_itc_cess_paise")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .in_("status", list(returns._BILL_POSTED))
-        .is_("deleted_at", "null")
-        .gte("bill_date", window.from_date.isoformat())
-        .lte("bill_date", window.to_date.isoformat()),
-        key="id", label="itc time bar: bills")
-    return _opening.without_carried_over(rows)
+        .is_("deleted_at", "null"),
+        window.from_date.isoformat(), window.to_date.isoformat(), key="id", label="itc time bar: bills")
+    return [{**r, "bill_date": supplier_date.document_day(r)} for r in _opening.without_carried_over(rows)]
 
 
 def _unbooked_documents(db, firm_id: str, client_id: str,

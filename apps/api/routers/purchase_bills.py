@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ValidationError as PydanticValidationError, field_validator
 from models.iso_date import a_real_date_text
 from dataclasses import asdict, replace
-from domain.purchases import near_duplicate
+from domain.purchases import near_duplicate, supplier_date
 from domain.gst.uqc import recorded as unit_recorded
 from domain.sales import inclusive_price
 from domain.inventory import stock_effect as stock_effects
@@ -448,7 +448,7 @@ def preview_purchase_bill_tds(
             exclude_bill_id=exclude_bill_id,
             is_reverse_charge=bool(body.get("is_reverse_charge", False)),
             owner=ItemOwner(None if _USE_MOCK else db, firm_id, body["client_id"]),
-            rent_month_from=body.get("rent_month_from"), rent_month_count=body.get("rent_month_count"),
+            **_own_month_of_a_late_rent_bill(body, vendor, {k: body.get(k) for k in ("rent_month_from", "rent_month_count")}),
             tds_exchange_rate=body.get("tds_exchange_rate"), tds_exchange_rate_date=body.get("tds_exchange_rate_date"),
             printed=body.get("printed"),
         )
@@ -555,7 +555,7 @@ def _near_duplicates(db, client_id: str, vendor_id: str, *, bill_no,
         return []
     try:
         rows = (db.table("purchase_bills")
-                .select("id, bill_no, bill_date, total_paise, status, deleted_at")
+                .select("id, bill_no, bill_date, supplier_invoice_date, total_paise, status, deleted_at")
                 .eq("client_id", client_id).eq("vendor_id", vendor_id)
                 .neq("status", "cancelled").is_("deleted_at", "null")
                 .order("bill_date", desc=True).limit(200)
@@ -915,6 +915,16 @@ def _rent_months_after_the_edit(data: dict, row: dict) -> dict:
     return {"rent_month_from": row.get("rent_month_from"), "rent_month_count": row.get("rent_month_count")}
 
 
+def _own_month_of_a_late_rent_bill(after: dict, vendor: dict, months: dict) -> dict:
+    """A rent bill that came late and names no month is for the month of the supplier's invoice, and not for the month it was booked in (s.194-I is tested on
+    each month's rent, POST-A-723 and POST-A-964). Every other bill keeps `months` as they are."""
+    from domain.tds.section_rates import is_monthly
+    if (months.get("rent_month_from") or not after.get("supplier_invoice_date") or not vendor.get("tds_applicable")
+            or not is_monthly(vendor.get("tds_section"), ist_fy_label(str(after["bill_date"])[:10]))):
+        return months
+    return {"rent_month_from": f"{str(after['supplier_invoice_date'])[:7]}-01", "rent_month_count": 1}
+
+
 def _refuse_rent_months_where_the_section_is_not_rent(month_from, month_count, period: str, section: Optional[str]) -> None:
     """The months a bill's rent is for are asked only where its TDS is tested a month at a time, which is s.194-I's (POST-A-723). Sent
     for any other supplier they would be stored and mean nothing, so the request is refused in words."""
@@ -1018,13 +1028,91 @@ def _resolve_vendor_and_interstate(
     return vendor, is_interstate, db
 
 
+#: Said after the lock's own sentence: the date is right and the day in the books is what has to move.
+_IT_CAN_BE_BOOKED_LATER = (" If this bill came late, keep the supplier's date and give a later day as the date in the books: its credit is then claimed in that month's GSTR-3B "
+                           "(CGST Act section 16(4)).")
+
+
+def _supplier_day(said, books_day) -> Optional[str]:
+    """The supplier's date to store on a bill in the books on `books_day`, or a 422 where the two cannot stand together (`supplier_date`)."""
+    day = supplier_date.settled(said, books_day)
+    refusal = supplier_date.problem(day, str(books_day))
+    if refusal:
+        raise HTTPException(status_code=422, detail=refusal)
+    return day
+
+
+def _supplier_day_after_the_edit(data: dict, row: dict) -> None:
+    """The supplier's date a draft will have after this edit, written onto `data` where the edit moves either day. A received bill never reaches here with one: both
+    days are locked content. A draft moved to its invoice's own day is no longer late, so the second date is taken off."""
+    if "supplier_invoice_date" not in data and not data.get("bill_date"):
+        return
+    said = data["supplier_invoice_date"] if "supplier_invoice_date" in data else row.get("supplier_invoice_date")
+    data["supplier_invoice_date"] = _supplier_day(said, data.get("bill_date") or row.get("bill_date"))
+
+
+def _late_credit_after_the_edit(db, firm_id: str, row: dict, data: dict, figures: dict) -> None:
+    """Section 16(4) asked of the draft as it will be after this edit; `figures` holds its tax."""
+    after = {**row, **data}
+    _late_credit_window(db, firm_id, str(row.get("client_id") or ""), after.get("supplier_invoice_date"), str(after.get("bill_date") or ""), credit_paise=_claimable(figures))
+
+
+def _keep_the_terms_in_step(data: dict, row: dict) -> None:
+    """The due date and the credit days, whichever of the two was edited, counted from the supplier's invoice."""
+    if data.get("credit_days") is not None or data.get("due_date"):
+        base_date = supplier_date.document_day({**row, **data})
+        apply_credit_days_due_date(data, base_date)
+        apply_due_date_credit_days(data, base_date)
+
+
+def _assert_the_edited_days_are_open(db, firm_id: str, row: dict, data: dict) -> None:
+    """The year locks and the filed GSTR-3B, asked of the day a bill has and of the day an edit moves it to.
+
+    A bill inside a filed period carries credit already claimed in that GSTR-3B. A DRAFT is in no return and has posted nothing, so one that is being moved is asked about
+    the new day alone: a June draft found after June was filed is moved to an open day and keeps its supplier's date (POST-A-964)."""
+    draft, moved = row.get("status") == "draft", data.get("bill_date")
+    for day in ([moved] if draft and moved else [row.get("bill_date"), moved]):
+        if day:
+            period_validation_service.validate_posting_date(firm_id, day)
+            period_lock_service.assert_open(db, firm_id, row.get("client_id"), day, only_in_gstr3b=True, and_say=_IT_CAN_BE_BOOKED_LATER if draft else "")
+
+
+def _claimable(computed: dict) -> int:
+    """The input tax a bill claims: its tax less what its lines mark as not claimable."""
+    return sum(int(computed.get(f"{h}_paise") or 0) - int(computed.get(f"ineligible_itc_{h}_paise") or 0) for h in ("igst", "cgst", "sgst", "cess"))
+
+
+def _late_credit_window(db, firm_id: str, client_id: str, supplier_day: Optional[str], books_day: str, *, credit_paise: int) -> Optional[dict]:
+    """Section 16(4)'s window for a bill that came late, or a 422 where its credit's time ended before the day in the books. Nothing is read for a bill that is not late."""
+    if not supplier_day:
+        return None
+    from services.gst_amendment_service import annual_returns_filed_safely
+    window = supplier_date.credit_window(supplier_day, books_day, annual_returns_filed={} if _USE_MOCK else annual_returns_filed_safely(db, firm_id, client_id))
+    refusal = supplier_date.credit_problem(window, credit_paise=credit_paise)
+    if refusal:
+        raise HTTPException(status_code=422, detail=refusal)
+    return window
+
+
+def _dated_for_the_books(firm_id: str, client_id: str, document_day: str) -> dict:
+    """The dates a draft made from a document takes: the document's own day, or, where that day's GSTR-3B is filed or its year closed, today with the document's day
+    beside it (POST-A-964). A check that could not run is left to the create door, which refuses in its own words."""
+    if not document_day or _USE_MOCK:
+        return {"bill_date": document_day}
+    from core.supabase_client import get_supabase
+    reason = period_lock_service.lock_reason(get_supabase(), firm_id, client_id, document_day, only_in_gstr3b=True)
+    if reason is None or reason == period_lock_service.UNVERIFIABLE:
+        return {"bill_date": document_day}
+    return {"bill_date": ist_today().isoformat(), "supplier_invoice_date": document_day}
+
+
 def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_registration.DocumentRegistration:
     """Which of the client's GST registrations received the bill (POST-B-091): the supplier's invoice names the recipient's GSTIN,
     and the credit is that registration's to claim. None chosen is the main registration and reads nothing."""
     if _USE_MOCK or not data.get("registration_gstin"):
         return document_registration.MAIN
     from core.supabase_client import get_supabase
-    return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=data["bill_date"])
+    return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=str(supplier_date.document_day(data)))
 
 
 def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
@@ -1059,6 +1147,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     if not lines_data:
         raise HTTPException(status_code=422, detail="At least one line item is required")
 
+    data = {**data, "supplier_invoice_date": _supplier_day(data.get("supplier_invoice_date"), data["bill_date"])}
     registration = _bill_registration(firm_id or "", client_id, data)
     vendor, is_interstate, db = _resolve_vendor_and_interstate(
         firm_id or "", client_id, vendor_id, bulk_cache, registration_state=registration.state_code)
@@ -1066,8 +1155,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     # Snapshot credit terms onto the bill. The vendor's credit_days is the
     # DEFAULT; an explicit due_date or credit_days on the request overrides
     # it. Mirrors sales_invoices.py's identical snapshot for customers.
+    # The supplier's days run from their own invoice, on a bill that came late too (POST-A-964).
     eff_due_date, eff_credit_days = resolve_credit_terms(
-        data["bill_date"], data.get("due_date"), data.get("credit_days"),
+        supplier_date.document_day(data), data.get("due_date"), data.get("credit_days"),
         vendor.get("credit_days"),
     )
 
@@ -1078,7 +1168,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         lines_data, is_interstate, vendor, data["bill_date"], firm_id or "", dc,
         db=(db if not _USE_MOCK else None),
         is_reverse_charge=is_reverse_charge,
-        rent_month_from=data.get("rent_month_from"), rent_month_count=data.get("rent_month_count"),
+        **_own_month_of_a_late_rent_bill(data, vendor, {k: data.get(k) for k in ("rent_month_from", "rent_month_count")}),
         tds_exchange_rate=data.get("tds_exchange_rate"), tds_exchange_rate_date=data.get("tds_exchange_rate_date"),
         printed=data.get("printed"),
         payee_cache=None if bulk_cache is None else bulk_cache.setdefault("payee", {}),
@@ -1151,7 +1241,8 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         from core.supabase_client import get_supabase
         period_lock_service.assert_open(
             get_supabase(), firm_id or "", client_id, data["bill_date"],
-            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, only_in_gstr3b=True)
+            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, only_in_gstr3b=True, and_say=_IT_CAN_BE_BOOKED_LATER)
+    late_window = _late_credit_window(db, firm_id or "", client_id, data["supplier_invoice_date"], data["bill_date"], credit_paise=_claimable(computed))
 
     if _USE_MOCK:
         bill_id = str(uuid.uuid4())
@@ -1163,6 +1254,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             "bill_no":               data.get("bill_no", ""),
             "our_reference":         data.get("our_reference"),
             "bill_date":             data["bill_date"],
+            "supplier_invoice_date": data["supplier_invoice_date"],
             "due_date":              eff_due_date,
             "credit_days":           eff_credit_days,
             "is_interstate":         is_interstate,
@@ -1224,6 +1316,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         "source_key":            data.get("source_key"),
         "source_bills":          data.get("source_bills"),
         "bill_date":             data["bill_date"],
+        "supplier_invoice_date": data["supplier_invoice_date"],
         "due_date":              eff_due_date,
         "credit_days":           eff_credit_days,
         "is_interstate":         is_interstate,
@@ -1285,7 +1378,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     _near = [] if bulk_cache is not None else _near_duplicates(
         db, bill_payload.get("client_id"), bill_payload.get("vendor_id"),
         bill_no=bill_payload.get("bill_no"),
-        bill_date=bill_payload.get("bill_date"),
+        bill_date=supplier_date.document_day(bill_payload),
         total_paise=bill_payload.get("total_paise") or 0)
 
     # Written as the API, after the checks above; the row names its firm and client (the signed-in role holds no write on the header
@@ -1352,6 +1445,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     # compare against and an empty list would read as "checked, and clean".
     if _near:
         bill["near_duplicates"] = _near
+    late = supplier_date.late_note(data["supplier_invoice_date"], data["bill_date"], late_window)
+    if late:
+        bill["late_note"] = late
     return bill
 
 
@@ -1547,7 +1643,7 @@ def get_purchase_bill(
             if not bill:
                 raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
             bill["lines"] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") == bill_id]
-            bill["cess_notice"] = cess_in_force.for_document(bill.get("bill_date"), bill["lines"], cess_in_force.PURCHASE)
+            bill["cess_notice"] = cess_in_force.for_document(supplier_date.document_day(bill), bill["lines"], cess_in_force.PURCHASE)
             return api_response(True, bill)
 
         from core.supabase_client import get_supabase
@@ -1558,7 +1654,7 @@ def get_purchase_bill(
         bill = resp.data[0]
         lines_resp = db.table("purchase_bill_lines").select("*").eq("bill_id", bill_id).order("sort_order").execute()
         bill["lines"] = lines_resp.data or []
-        bill["cess_notice"] = cess_in_force.for_document(bill.get("bill_date"), bill["lines"], cess_in_force.PURCHASE)
+        bill["cess_notice"] = cess_in_force.for_document(supplier_date.document_day(bill), bill["lines"], cess_in_force.PURCHASE)
         return api_response(True, bill)
     except HTTPException:
         raise
@@ -1746,6 +1842,9 @@ def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, 
                                     or (data.get("bill_date") and str(row.get("tds_exchange_rate_date") or "")[:10] > data["bill_date"])):
             raise HTTPException(status_code=422, detail=(
                 "Changing the exchange rate the TDS is worked at changes the TDS, so send the bill's lines with it and it is worked out again."))
+        _supplier_day_after_the_edit(data, row)
+        if "lines" not in data:
+            _late_credit_after_the_edit(db, firm_id, row, data, row)
     if db is not None:
         _registration_on_a_draft_bill_edit(db, firm_id, row, data)
 
@@ -1758,10 +1857,10 @@ def _registration_on_a_draft_bill_edit(db, firm_id: str, row: dict, data: dict) 
     line: the lines must come with the change, and inter-State is worked out again from the supplier's state and the new one, by the
     rule the create path uses (`_resolve_vendor_and_interstate`)."""
     sent = "registration_gstin" in data
-    if not sent and not (data.get("bill_date") and row.get("registration_gstin")):
+    if not sent and not ((data.get("bill_date") or "supplier_invoice_date" in data) and row.get("registration_gstin")):
         return
     chosen = data.get("registration_gstin") if sent else row.get("registration_gstin")
-    reg = document_registration.choose(db, firm_id, row["client_id"], chosen, on=data.get("bill_date") or row.get("bill_date"))
+    reg = document_registration.choose(db, firm_id, row["client_id"], chosen, on=str(supplier_date.document_day({**row, **data})))
     if not sent:
         return
     if reg.stored == (row.get("registration_gstin") or None):
@@ -1844,7 +1943,7 @@ def update_purchase_bill(
                         raise HTTPException(status_code=422, detail="Cancelled bills cannot be updated")
                     _reject_an_edit_the_bill_cannot_take(status, data, b)
                     if data.get("credit_days") is not None or data.get("due_date"):
-                        base_date = data.get("bill_date") or b.get("bill_date")
+                        base_date = supplier_date.document_day({**b, **data})
                         apply_credit_days_due_date(data, base_date)
                         apply_due_date_credit_days(data, base_date)
                     _correct_mock_lines(bill_id, line_units, line_untaxed_kinds)
@@ -1868,7 +1967,7 @@ def update_purchase_bill(
                             current_user.get("firm_id") or "", dc, db=None, exclude_bill_id=bill_id,
                             is_reverse_charge=bool(data.get("is_reverse_charge", b.get("is_reverse_charge"))),
                             owner=None,   # mock mode has no catalogue to read
-                            **_rent_months_after_the_edit(data, b), **_tds_rate_after_the_edit(data, b),
+                            **_own_month_of_a_late_rent_bill({**b, **data}, vendor, _rent_months_after_the_edit(data, b)), **_tds_rate_after_the_edit(data, b),
                         )
                         MOCK_PURCHASE_BILL_LINES[:] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") != bill_id]
                         for ln in computed["computed_lines"]:
@@ -1919,29 +2018,16 @@ def update_purchase_bill(
         if status == "cancelled":
             raise HTTPException(status_code=422, detail="Cancelled bills cannot be updated")
         _reject_an_edit_the_bill_cannot_take(status, data, bill_row, db=db, firm_id=current_user.get("firm_id") or "")
-        # FY-lock: block editing a bill dated in a locked year, and block moving it
-        # INTO a locked year. (Create already validates; edits were the gap.)
         firm_id = current_user.get("firm_id") or ""
         existing_date = bill_row.get("bill_date")
-        if existing_date:
-            period_validation_service.validate_posting_date(firm_id, existing_date)
-        if data.get("bill_date"):
-            period_validation_service.validate_posting_date(firm_id, data["bill_date"])
-        # Filed-return lock, same reasoning as the sales side. A purchase bill
-        # inside a filed period carries ITC already claimed in that GSTR-3B.
-        _client_id = resp.data[0].get("client_id")
-        period_lock_service.assert_open(db, firm_id, _client_id, existing_date, only_in_gstr3b=True)
-        if data.get("bill_date"):
-            period_lock_service.assert_open(db, firm_id, _client_id, data["bill_date"], only_in_gstr3b=True)
+        _client_id = bill_row.get("client_id")
+        _assert_the_edited_days_are_open(db, firm_id, bill_row, data)
 
         # Keep due_date and credit_days in sync whichever one was edited
         # directly (credit_days -> due_date, or due_date -> credit_days), so
         # the derived "Terms" label never goes stale relative to the actual
         # due date. Mirrors sales_invoices.py's identical update-time sync.
-        if data.get("credit_days") is not None or data.get("due_date"):
-            base_date = data.get("bill_date") or existing_date
-            apply_credit_days_due_date(data, base_date)
-            apply_due_date_credit_days(data, base_date)
+        _keep_the_terms_in_step(data, bill_row)
 
         # Per-line unit correction — safe on any non-cancelled status since
         # unit never affects rate/quantity/amount/GST.
@@ -1976,9 +2062,10 @@ def update_purchase_bill(
                 # its lines was totalled as if the supplier still charged the tax (POST-A-335, found by the issue-time check).
                 is_reverse_charge=bool(data.get("is_reverse_charge", bill_row.get("is_reverse_charge"))),
                 owner=ItemOwner(db, firm_id or "", bill_row.get("client_id") or ""),
-                **_rent_months_after_the_edit(data, bill_row), **_tds_rate_after_the_edit(data, bill_row),
+                **_own_month_of_a_late_rent_bill({**bill_row, **data}, vendor, _rent_months_after_the_edit(data, bill_row)), **_tds_rate_after_the_edit(data, bill_row),
                 printed=data.pop("printed", None),
             )
+            _late_credit_after_the_edit(db, firm_id, bill_row, data, computed)
             line_payloads = [
                 {
                     "bill_id":               bill_id,
@@ -2144,7 +2231,7 @@ def receive_purchase_bill(
             # checking at the moment nothing was posted.
             period_lock_service.assert_open(
                 db, current_user.get("firm_id") or "", bill.get("client_id"),
-                bill["bill_date"], only_in_gstr3b=True)
+                bill["bill_date"], only_in_gstr3b=True, and_say=_IT_CAN_BE_BOOKED_LATER)
 
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
@@ -2602,7 +2689,7 @@ def create_bill_from_document(
             "client_id":          client_id,
             "vendor_id":          vendor_id,
             "bill_no":            extracted_data.get("invoice_no", ""),
-            "bill_date":          extracted_data.get("invoice_date", ""),
+            **_dated_for_the_books(firm_id or "", client_id, extracted_data.get("invoice_date", "")),
             "lines":              lines,
             "is_ai_extracted":    True,
             "ai_extraction_data": extracted_data,
@@ -2781,7 +2868,7 @@ def create_bill_from_2b(
             "vendor_id": vendor_id,
             # The supplier's own number, as filed. Never folded or replaced.
             "bill_no":   doc.document_number,
-            "bill_date": doc.document_date,
+            **_dated_for_the_books(firm_id, data.client_id, doc.document_date),
             "lines":     list(plan.lines),
             "notes":     plan.notes,
         }
@@ -2807,7 +2894,7 @@ def create_bill_from_2b(
             "status": bill.get("status"),
             "agrees_with_2b": agrees,
             "differences": differences,
-            "caveats": list(plan.caveats),
+            "caveats": [*([bill["late_note"]] if bill.get("late_note") else []), *plan.caveats],
         })
     except HTTPException:
         raise

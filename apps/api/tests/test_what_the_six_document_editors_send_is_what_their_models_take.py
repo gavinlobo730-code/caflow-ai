@@ -49,6 +49,7 @@ _SPREADS = {
     "registrationPayload": {"registration_gstin"},             # lib/invoices/documentRegistration.ts: the registration, when it changes (POST-B-091)
     "registrationSent": {"registration_gstin"},                # the two sales note editors: the same, on a note against no invoice
     "registrationOnCreate": {"registration_gstin"},            # the same, on a new note against no invoice
+    "datesToSend": {"bill_date", "supplier_invoice_date"},      # PurchaseBillEditor: lib/purchases/lateBill.ts, the day in the books and the supplier's where it is earlier (POST-A-964)
     "rentSent": {"rent_month_from", "rent_month_count"},       # PurchaseBillEditor: lib/purchases/rentMonths.ts, the months a rent bill is for (POST-A-723)
     "tdsRateSent": {"tds_exchange_rate", "tds_exchange_rate_date"},   # PurchaseBillEditor: lib/purchases/tdsRate.ts, the rate a foreign bill's TDS is worked at (POST-A-859)
 }

@@ -31,7 +31,8 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test",
 #: (file, function) -> why no GSTR-1 reports what it writes. A path is added by naming the box of the GSTR-3B that carries it.
 ONLY_IN_GSTR3B = {
     ("routers/purchase_bills.py", "_create_purchase_bill_core"): "Input tax credit, Table 4(A); tax payable on reverse charge, Table 3.1(d).",
-    ("routers/purchase_bills.py", "update_purchase_bill"): "The same bill, corrected or moved to another date.",
+    ("routers/purchase_bills.py", "_assert_the_edited_days_are_open"): "The same bill, corrected or moved to another date.",
+    ("routers/purchase_bills.py", "_dated_for_the_books"): "Asks which day a bill made from a document can be booked on, before the door above asks it again.",
     ("routers/purchase_bills.py", "receive_purchase_bill"): "The same bill, put on the books.",
     ("routers/purchase_credit_notes.py", "create_purchase_credit_note"): "More credit on a bill, Table 4(A).",
     ("routers/purchase_credit_notes.py", "update_purchase_credit_note"): "The same note, corrected or moved.",

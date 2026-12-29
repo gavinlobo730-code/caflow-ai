@@ -19,6 +19,7 @@ const GOOD: BillDraftFields = {
   form15cbUdin: "",
   notes: "September rent",
   billDate: "2026-09-30",
+  bookedOn: "",
   dueDate: "2026-10-10",
   isReverseCharge: false,
   currency: "",

@@ -20,6 +20,7 @@ import { apiGet, apiCall, getAuthToken, fmt } from "@/lib/invoices/shared";
 import { formatDateTime } from "@/lib/services/formatting";
 import { termLabelForDays } from "@/lib/sales/paymentTerms";
 import { diffDaysISO } from "@/lib/sales/dateMath";
+import { invoiceDay } from "@/lib/purchases/lateBill";
 import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
 import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
 import { FormSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -279,11 +280,12 @@ export function PurchaseBillViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="Bill date" value={bill.bill_date} />
+              <DetailRow label="Bill date" value={invoiceDay(bill)} />
+              {bill.supplier_invoice_date && <DetailRow label="Date in our books" value={bill.bill_date} />}
               <DetailRow label="Due date" value={bill.due_date ?? "—"} />
               <DetailRow label="Outstanding" value={fmt(outstanding)} />
               {(() => {
-                const days = bill.credit_days ?? (bill.due_date ? diffDaysISO(bill.bill_date, bill.due_date) : null);
+                const days = bill.credit_days ?? (bill.due_date ? diffDaysISO(invoiceDay(bill), bill.due_date) : null);
                 return <DetailRow label="Terms" value={days == null ? "—" : termLabelForDays(days)} />;
               })()}
               <DetailRow label="Vendor invoice no." value={bill.bill_no || "—"} />

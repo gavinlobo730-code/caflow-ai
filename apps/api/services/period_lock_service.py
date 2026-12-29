@@ -380,7 +380,7 @@ def assert_not_closed(db, firm_id: str, client_id: Optional[str],
 
 
 def assert_open(db, firm_id: str, client_id: Optional[str],
-                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False, outward: bool = False) -> None:
+                date_str: Optional[str], cache: Optional[dict] = None, *, only_in_gstr3b: bool = False, outward: bool = False, and_say: str = "") -> None:
     """Raise 422 carrying the reason, or return quietly.
 
     422 rather than 403: the request is well-formed and the caller is allowed to
@@ -391,8 +391,10 @@ def assert_open(db, firm_id: str, client_id: Optional[str],
     see its docstring for what is and is not remembered, and for which documents
     may say the second. `outward` is said by a document the GSTR-1 reports: a
     month opened for a GSTR-1A is open to it (`outward_lock_reason`).
+    `and_say` is what this kind of document can do about it, put after the
+    reason; a check that could not run is answered in its own words alone.
     """
     reason = (outward_lock_reason(db, firm_id, client_id, date_str, cache) if outward
               else lock_reason(db, firm_id, client_id, date_str, cache, only_in_gstr3b=only_in_gstr3b))
     if reason:
-        raise HTTPException(status_code=422, detail=reason)
+        raise HTTPException(status_code=422, detail=reason if reason == UNVERIFIABLE else reason + and_say)

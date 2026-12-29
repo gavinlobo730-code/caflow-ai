@@ -11,6 +11,7 @@
  * (Sales invoices have their own mapper at lib/invoices/importMapping.ts.)
  */
 
+import { datesToSend } from "../purchases/lateBill.ts";
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity } from "../money/rupeeInput.ts";
 import { gstRateCellProblem } from "./gstRate.ts";
 // Relative, not "@/…": the node test runner resolves no tsconfig paths and
@@ -418,6 +419,8 @@ export interface BuiltBill {
   client_id: string;
   vendor_id: string;
   bill_date: string;
+  /** The day on the supplier's invoice, where the bill is booked on a later one (POST-A-964). */
+  supplier_invoice_date?: string | null;
   due_date?: string;
   bill_no?: string;
   /** The tax and the total the supplier's own bill carries, where the file has them (POST-A-949). The server judges the difference. */
@@ -466,6 +469,8 @@ export const PURCHASE_BILL_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "bill_no", label: "Bill No", required: false, hint: "Vendor's bill number (also groups multiple line rows into one bill)" },
   { key: "bill_date", label: "Bill Date", required: true, hint: "YYYY-MM-DD" },
   { key: "due_date", label: "Due Date", required: false, hint: "YYYY-MM-DD (optional)" },
+  { key: "booked_on", label: "Date in our books", required: false,
+    hint: "YYYY-MM-DD (optional), only for a bill that came after its month's GSTR-3B was filed: a later day, in the month you are booking it" },
   { key: "product_service", label: "Product/Service", required: true, hint: "REQUIRED on every line — existing catalogue item name (the server rejects a line with no catalogue item); links this line so a received bill restocks inventory, and pre-fills HSN/rate/GST/unit" },
   { key: "description", label: "Description", required: false, hint: "Required unless the Product/Service has its own description" },
   { key: "hsn_sac", label: "HSN/SAC", required: false, hint: "HSN or SAC code (optional; overrides the Product/Service's own)" },
@@ -500,6 +505,7 @@ export function buildPurchaseBills(
     const vendorName = str(r.vendor);
     const billDate = str(r.bill_date);
     const dueDate = str(r.due_date);
+    const bookedOn = str(r.booked_on);
     const billNo = str(r.bill_no);
     const productName = str(r.product_service);
     const vendorId = byName.get(vendorName.toLowerCase());
@@ -508,6 +514,7 @@ export function buildPurchaseBills(
     if (!vendorId) { errors.push(`Row ${rowNo}: unknown vendor "${vendorName}" — create the vendor first`); return; }
     if (!DATE_RE.test(billDate)) { errors.push(`Row ${rowNo}: bill_date must be YYYY-MM-DD`); return; }
     if (dueDate && !DATE_RE.test(dueDate)) { errors.push(`Row ${rowNo}: due_date must be YYYY-MM-DD`); return; }
+    if (bookedOn && !DATE_RE.test(bookedOn)) { errors.push(`Row ${rowNo}: booked_on must be YYYY-MM-DD`); return; }
     if (!productName) { errors.push(`Row ${rowNo}: product_service is required on every line (Product/Service is mandatory on every bill line)`); return; }
     if (!service) { errors.push(`Row ${rowNo}: unknown product/service "${productName}" — create it first`); return; }
 
@@ -545,7 +552,7 @@ export function buildPurchaseBills(
     const bill: BuiltBill = existing ?? {
       client_id: clientId,
       vendor_id: vendorId,
-      bill_date: billDate,
+      ...datesToSend(billDate, bookedOn, false),
       due_date: dueDate || undefined,
       bill_no: billNo || undefined,
       lines: [],

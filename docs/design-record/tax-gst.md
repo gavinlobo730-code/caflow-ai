@@ -1854,3 +1854,20 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   **ONCE FILED THE TWO ARE ONE RETURN.** `as_amended` is the GSTR-1 with the entries the CA ticked applied to it, and `gst_exception_service._filed_return` answers with it, so the comparison,
   a later month's amendments, the GSTR-3B tie-out and the annual return all read what the portal holds. Read alone, the GSTR-1 would have a correction already made proposed again in
   Table 9A. What was not ticked stays a difference. The return as it was filed is untouched (`gstr1_as_filed`). One a period (GSTN's FAQs), held by a partial unique index.
+- **A BILL THAT CAME LATE IS IN THE BOOKS ON ONE DAY AND KEEPS ITS SUPPLIER'S DATE** (POST-A-964, 28-12-2026, migration 975; `domain/purchases/supplier_date.py`,
+  `services/supplier_dated_bills.py`, `services/late_credit_service.py`, `BookedOnField.tsx`). An invoice of 28 June that arrives on 25 July, after June's GSTR-3B, was refused under its own
+  date and could go in only under a false one. CGST Act section 16(4) gives its credit until 30 November after the year, or the annual return if that is earlier.
+  **`bill_date` DID NOT CHANGE ITS MEANING: IT IS THE DAY IN THE BOOKS.** The journal, the GSTR-3B that claims the credit, the TDS, the registers, the balances and the locks read it as
+  before. `supplier_invoice_date` is written only where the invoice's day is earlier (a CHECK), so every bill there was keeps one date and no reader had to change for it.
+  **WHO READS THE SUPPLIER'S DAY, through `document_day`**: the match against GSTR-2B and whether a bill was examined by it; the section 16(4) radar and its SQL twin; the 180 days of rule
+  37; the fifteen or forty-five days of the MSMED Act (the YEAR of a section 43B(h) disallowance stays the books'); the time of supply on reverse charge, the thirty days of a self-invoice
+  and the supplier's registration on the day; the credit days, so the due date, and the age of a bill with no due date (the Schedule III note's SQL twin too); the search for a second copy.
+  A rent bill that came late and names no month is for its invoice's month, because section 194-I is tested on each month's rent.
+  **THE GSTR-3B THAT CLAIMS IT READS THE EARLIER MONTH'S GSTR-2B FOR IT.** June's 2B carries the invoice whatever month it was booked in, so its row counts towards July's ceiling and its
+  bar withholds July's credit; it is not listed again in July's Table 4(D)(2), which June's return already did. `late_bills` names each one on the return, and says where section 16(4)
+  shut before that return could be filed.
+  **REFUSED**: a supplier's date after the day in the books, and a credit whose time had ended before that day, until its lines are marked not claimable. **SAID**: that the cost of a bill
+  of another year falls in the later one, and that a bill booked in the last month cannot be claimed in time, because that month's return is filed after it ends.
+  A draft is in no return, so one found after its month was filed is asked about the new day alone and can be moved. The draft made from a GSTR-2B document or from a scanned bill of a filed
+  month is dated today with its own date beside it. FORM GSTR-9 asks the CA for the credit of one year claimed in the next (6A1, 8C, 13): what the books hold of it is said beside the box and
+  never put in it, because a supplier may also have filed late.

@@ -114,7 +114,7 @@ export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyC
             {rows.map((row) => (
               <tr key={row.key} className="align-top">
                 <td className="py-1.5 font-mono text-ps-label">{row.code}</td>
-                <td className="py-1.5 text-ps-ink pr-2">{row.label}</td>
+                <td className="py-1.5 text-ps-ink pr-2">{row.label}{row.books_say && <span className="block text-2xs text-ps-label">{row.books_say}</span>}</td>
                 {columns.map((h) => (
                   <td key={h.key} className="py-1 pl-1">
                     {headsOf(row).includes(h) && <input inputMode="decimal" className={box} aria-label={`${row.code} ${h.label}`}

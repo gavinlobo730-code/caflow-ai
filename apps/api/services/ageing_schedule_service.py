@@ -39,6 +39,7 @@ from fastapi import HTTPException
 from core.ist_clock import ist_today
 from core.db_provider import privileged_for
 from domain.reporting import ageing
+from domain.purchases import supplier_date
 from core.db_paging import fetch_all
 
 _logger = logging.getLogger("caflow.ageing")
@@ -105,7 +106,7 @@ def _fetch_receivables(db, firm_id: str, client_id: str, as_of: date) -> list:
 
 def _fetch_payables(db, firm_id: str, client_id: str, as_of: date) -> list:
     rows = fetch_all(lambda: db.table("purchase_bills")
-            .select("id, vendor_id, bill_date, due_date, outstanding_paise, status, is_disputed")
+            .select("id, vendor_id, bill_date, supplier_invoice_date, due_date, outstanding_paise, status, is_disputed")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .is_("deleted_at", "null")
             .not_.in_("status", list(_DEAD_BILL))
@@ -123,7 +124,8 @@ def _fetch_payables(db, firm_id: str, client_id: str, as_of: date) -> list:
         v = vendors.get(b.get("vendor_id")) or {}
         out.append(ageing.Payable(
             outstanding_paise=int(b.get("outstanding_paise") or 0),
-            ref_date=_as_date(b.get("due_date")) or billed,
+            # With no due date a bill ages from the transaction: the day of the supplier's invoice, where the bill came late (POST-A-964).
+            ref_date=_as_date(b.get("due_date")) or _as_date(supplier_date.document_day(b)),
             disputed=bool(b.get("is_disputed")),
             # NOT defaulted. An unclassified vendor is a gap, never an "Other" —
             # see domain/reporting/ageing.MSME_ROW_STATUSES.

@@ -332,6 +332,7 @@ export interface GSTR3BComputeResult {
    *  older backend, which is rendered as nothing rather than as a clean tie. */
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
+  late_bills?: LateBillRow[] | null;
   papers_behind_the_credit?: PapersBehindTheCredit | null;
   /** The tax on imports whose customs duty was still unpaid when the period ended, in one sentence (POST-B-198). */
   imports_waiting?: string | null;
@@ -580,6 +581,19 @@ export interface ReverseChargeTiming {
   not_seen: string | null;
 }
 
+/** A bill of this return whose invoice is of an earlier month: it came late and was booked in this one (POST-A-964). */
+export interface LateBillRow {
+  bill_id: string;
+  bill_no: string;
+  supplier: string;
+  invoice_date: string;
+  booked_on: string;
+  credit_paise: number;
+  /** Section 16(4) had shut before this return could be filed, and the bill still claims its credit. */
+  credit_time_over: boolean;
+  credit_until: string | null;
+}
+
 /** POST-B-109 — bills of this return whose credit has no paper behind it here: a reverse-charge bill with no self-invoice, and a bill that charges GST from
  *  a supplier whose registration had ended. Named by the server; no figure moves. */
 export interface PaperMissingRow { bill_id: string; bill_no: string; supplier: string; bill_date: string; tax_paise: number }
@@ -670,6 +684,7 @@ interface FromBooksGSTR3B {
   registration_caveat?: string | null;
   gstr1_tie_out?: Gstr1TieOutBlock | null;
   reverse_charge_timing?: ReverseChargeTiming | null;
+  late_bills?: LateBillRow[] | null;
   papers_behind_the_credit?: PapersBehindTheCredit | null;
   /** The tax on imports whose customs duty was still unpaid when the period ended, in one sentence (POST-B-198). */
   imports_waiting?: string | null;
@@ -1138,6 +1153,7 @@ export async function computeGSTR3B(
     registration_caveat: result.registration_caveat ?? null,
     gstr1_tie_out: result.gstr1_tie_out ?? null,
     reverse_charge_timing: result.reverse_charge_timing ?? null,
+    late_bills: result.late_bills ?? null,
     papers_behind_the_credit: result.papers_behind_the_credit ?? null,
     imports_waiting: result.imports_waiting ?? null,
     reconciliation: result.reconciliation,

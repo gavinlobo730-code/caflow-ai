@@ -33,6 +33,7 @@ from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import rcm_documents as rd
 from domain.gst import self_invoice_clock
 from services import rcm_timing_service, self_invoice_clock_service
+from domain.purchases import supplier_date
 from domain.gst.invoice_series import (
     SeriesSettings,
     format_number,
@@ -193,7 +194,7 @@ def _first(rows) -> Optional[dict]:
 
 def _bill_or_none(db, firm_id: str, bill_id: str) -> Optional[dict]:
     return _first(db.table("purchase_bills").select(
-        "id, firm_id, client_id, vendor_id, bill_no, bill_date, "
+        "id, firm_id, client_id, vendor_id, bill_no, bill_date, supplier_invoice_date, "
         "is_reverse_charge, is_interstate, txn_currency, txn_taxable, taxable_amount_paise, "
         "cgst_paise, sgst_paise, igst_paise, cess_paise, total_gst_paise, "
         "total_paise, deleted_at")
@@ -341,7 +342,7 @@ def preview_self_invoice(db, *, firm_id: str, client_id: str, bill_id: str,
     vendor = _vendor(db, firm_id, bill["vendor_id"])
     received = rcm_timing_service.first_receipts(db, firm_id, client_id, [bill]).get(str(bill_id))
     decision = rd.self_invoice_due(bill, vendor, received)
-    registration, _why = rd.registration_of(vendor, received or rd.day_of(bill.get("bill_date")))
+    registration, _why = rd.registration_of(vendor, received or rd.day_of(supplier_date.document_day(bill)))
     existing = existing_for(db, firm_id, bill_id=bill_id)
     issued_on = rd.day_of((existing or {}).get("document_date"))
     clock = self_invoice_clock_service.clock_of(bill, received, issued_on or ist_today()) if decision.due else None

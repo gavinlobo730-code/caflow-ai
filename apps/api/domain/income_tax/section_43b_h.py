@@ -137,6 +137,7 @@ class Bill:
     vendor_name: str
     #: 'micro' | 'small' | 'medium' | 'large' | None. None is a GAP.
     msme_status: Optional[str]
+    #: The day the bill is in the books: the year its expense belongs to.
     bill_date: Optional[date]
     #: What §15 requires be paid — the whole invoice.
     total_paise: int
@@ -147,6 +148,9 @@ class Bill:
     #: The period agreed with this supplier IN WRITING, if any. None means no
     #: written agreement, and §15's appointed day applies.
     agreed_days: Optional[int] = None
+    #: The day on the supplier's invoice, where the bill came late and is in the
+    #: books on a later one (POST-A-964). The clock's proxy; never the year.
+    invoice_date: Optional[date] = None
     payments: tuple = ()
     #: True where the bill was capitalised into a fixed asset, so nothing was
     #: deducted and clause (h) has nothing to disallow.
@@ -428,14 +432,15 @@ def compute(bills: Iterable[Bill], *, financial_year: str, today: Optional[date]
         # than the bill date — goods arrive after the invoice is raised as
         # often as before — so using it lengthens the period and can only
         # REMOVE a disallowance the proxy manufactured, never create one.
-        from_date = b.acceptance_date or b.bill_date
+        proxy = b.invoice_date or b.bill_date
+        from_date = b.acceptance_date or proxy
         if b.acceptance_date is None:
             acceptance_proxied = True
         else:
             acceptance_proxied = False
         due = from_date + timedelta(days=days)
         source = source + (
-            f" Measured from the bill date, {day_text(b.bill_date)} — no "
+            f" Measured from the bill date, {day_text(proxy)} — no "
             f"goods receipt records the day of acceptance."
             if acceptance_proxied else
             f" Measured from the day of acceptance, "

@@ -82,6 +82,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_slips", "one_time_in_lieu_paise"): _IN_LIEU, ("payroll_settlements", "later_payment_on"): _IN_LIEU,
     **{("payroll_slips", column): _OWN_HEADS for column in ("own_heads", "own_earnings_paise", "own_taxable_paise", "own_deductions_paise", "esi_wages_paise")},
     ("payroll_runs", "total_own_deductions_paise"): _OWN_HEADS,
+    ("purchase_bills", "supplier_invoice_date"): "migration 975 (POST-A-964): the day on the supplier's invoice, on a bill that came late",
     ("vendors", "gst_registration_ended_on"): "migration 964 (POST-B-109): the day a supplier's GST registration ended",
     ("client_reminder_settings", "deadline_kinds"): _DEADLINES_CHOSEN,
     ("client_reminder_settings", "deadline_days_before"): _DEADLINES_CHOSEN,

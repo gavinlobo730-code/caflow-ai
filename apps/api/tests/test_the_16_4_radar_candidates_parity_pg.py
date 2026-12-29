@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 from domain.accounting import opening_documents as _opening
+from domain.purchases import supplier_date  # noqa: E402
 from domain.gst import rule_36_4
 from services import gst_return_service as returns
 
@@ -86,16 +87,16 @@ _seq = iter(range(1, 100_000))
 
 
 def _bill(dsn, label, bill_date, *, status="received", cgst=9_000, sgst=9_000, igst=0, cess=0, created=BEFORE,
-          firm=FIRM, client=CLIENT, opening=False, deleted=False, rc=False, ineligible=(0, 0, 0, 0)) -> str:
+          firm=FIRM, client=CLIENT, opening=False, deleted=False, rc=False, ineligible=(0, 0, 0, 0), dated=None) -> str:
     bid = str(uuid.uuid4())
     n = next(_seq)
     total = 100_000 + cgst + sgst + igst + cess
     r = _run(dsn, "SET session_replication_role = replica; "
-             "INSERT INTO purchase_bills (id, firm_id, client_id, vendor_id, bill_no, bill_date, status, taxable_amount_paise, "
+             "INSERT INTO purchase_bills (id, firm_id, client_id, vendor_id, bill_no, bill_date, supplier_invoice_date, status, taxable_amount_paise, "
              "cgst_paise, sgst_paise, igst_paise, cess_paise, total_paise, net_payable_paise, is_opening, is_reverse_charge, "
              "created_at, deleted_at, ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
              "ineligible_itc_cess_paise) VALUES "
-             f"('{bid}', '{firm}', '{client}', '{VENDOR}', '{label}', '{bill_date}', '{status}', 100000, {cgst}, {sgst}, {igst}, "
+             f"('{bid}', '{firm}', '{client}', '{VENDOR}', '{label}', '{bill_date}', {repr(dated) if dated else 'NULL'}, '{status}', 100000, {cgst}, {sgst}, {igst}, "
              f"{cess}, {total}, {total}, {str(opening).lower()}, {str(rc).lower()}, '{created}', "
              f"{'now()' if deleted else 'NULL'}, {ineligible[0]}, {ineligible[1]}, {ineligible[2]}, {ineligible[3]});")
     assert r.returncode == 0, (label, n, r.stderr)
@@ -148,6 +149,10 @@ def _world(dsn) -> dict[str, str]:
     b["more_in_2b"] = _bill(dsn, "LESS-IN-BOOKS", "2025-04-15", cgst=8_000, sgst=8_000); _two_b(dsn, b["more_in_2b"], "042025")
     b["other_client"] = _bill(dsn, "OTHER-CLIENT", "2025-04-16", client=OTHER_CLIENT)
     b["other_firm"] = _bill(dsn, "OTHER-FIRM", "2025-04-17", firm=OTHER_FIRM)
+    # Booked after the months read, on an invoice inside them (POST-A-964); and the reverse, an invoice of an earlier month booked inside them.
+    b["late_not_in_2b"] = _bill(dsn, "LATE", "2025-09-05", dated="2025-06-20")
+    b["late_matched"] = _bill(dsn, "LATE-MATCHED", "2025-09-05", dated="2025-06-21"); _two_b(dsn, b["late_matched"], "062025")
+    b["late_of_an_earlier_month"] = _bill(dsn, "LATE-OF-MARCH", "2025-04-18", dated="2025-03-20")
     _two_b(dsn, None, "042025", number="UNBOOKED")
     return b
 
@@ -158,12 +163,17 @@ def _database(dsn) -> dict[str, dict]:
     return {r["id"]: r for r in rows}
 
 
+def _month(bill) -> str:
+    day = supplier_date.document_day(bill)
+    return f"{day[5:7]}{day[:4]}"
+
+
 def _python(dsn) -> tuple[dict, dict, set, set]:
     """The radar's own read and pass, over the rows as they are (`itc_time_bar_service._read_here` and the verdict loop)."""
     bills = _json(dsn, "SELECT coalesce(json_agg(row_to_json(b)), '[]'::json) FROM purchase_bills b "
                        f"WHERE firm_id = '{FIRM}' AND client_id = '{CLIENT}' AND deleted_at IS NULL "
-                       f"AND status IN ('received', 'partially_paid', 'paid') AND bill_date BETWEEN '{FROM}' AND '{TO}';")
-    bills = [b for b in _opening.without_carried_over(bills) if f"{b['bill_date'][5:7]}{b['bill_date'][:4]}" in PERIODS]
+                       f"AND status IN ('received', 'partially_paid', 'paid') AND COALESCE(supplier_invoice_date, bill_date) BETWEEN '{FROM}' AND '{TO}';")
+    bills = [b for b in _opening.without_carried_over(bills) if _month(b) in PERIODS]
     stored = _json(dsn, "SELECT coalesce(json_agg(row_to_json(g) ORDER BY g.id), '[]'::json) FROM gstr2a_records g "
                         f"WHERE firm_id = '{FIRM}' AND client_id = '{CLIENT}' AND return_period = ANY (ARRAY{PERIODS}::text[]);")
     headers = {h["return_period"]: h["reconciled_at"] for h in _json(
@@ -174,7 +184,7 @@ def _python(dsn) -> tuple[dict, dict, set, set]:
     verdicts = []
     for period in PERIODS:
         docs = []
-        for b in (x for x in bills if f"{x['bill_date'][5:7]}{x['bill_date'][:4]}" == period):
+        for b in (x for x in bills if _month(x) == period):
             heads = {h: int(b[f"{h}_paise"] or 0) - int(b[f"ineligible_itc_{h}_paise"] or 0) for h in ("igst", "cgst", "sgst", "cess")}
             net[b["id"]] = heads
             docs.append(rule_36_4.BookDocument(
@@ -193,9 +203,10 @@ def test_the_database_keeps_exactly_the_bills_the_pass_does_not_allow(db):
     assert {names[i] for i in got} == {names[i] for i in not_allowed}
     # The scenarios are not vacuous: each kind of verdict is among them, and so is each kind of exclusion.
     assert {"not_in_2b", "blocked", "over_cgst", "heads_swapped", "recorded_after", "two_rows_one_blocked", "row_outside_the_months",
-            "cess_over", "paid_not_in_2b"} <= {names[i] for i in got}
+            "cess_over", "paid_not_in_2b", "late_not_in_2b"} <= {names[i] for i in got}
     assert not ({"matched", "reverse_charge", "all_blocked_17_5", "part_blocked_17_5", "recorded_exactly_at", "opening", "deleted",
-                 "draft", "unreconciled_month", "two_rows_summing", "more_in_2b", "other_client", "other_firm"}
+                 "draft", "unreconciled_month", "two_rows_summing", "more_in_2b", "other_client", "other_firm",
+                 "late_matched", "late_of_an_earlier_month"}
                 & {names[i] for i in got})
 
 

@@ -324,7 +324,8 @@ def test_a_service_that_paged_privately_reads_every_row_through_the_one_pager(na
         monkeypatch.setattr(col, "_db", lambda: db)
     out = call(db)
     if table is not None:
-        assert db.pages(table) == [3, 3, 2], f"{name}: {db.log}"
+        # The bills of a month are two reads: those booked on their invoice's day, and those booked later (POST-A-964). The stub hands both every row.
+        assert db.pages(table) == [3, 3, 2] * (2 if name == "gst_2b.read_book_bills" else 1), f"{name}: {db.log}"
     if expected is not None:
         assert len(out) == expected, f"{name} handed back {len(out)} of 8 rows"
 

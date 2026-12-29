@@ -30,6 +30,7 @@ from domain.day_text import day_text
 from domain.gst.rcm_documents import day_of, registration_of
 from domain.income_tax import form_3cd as f3cd
 from services import carried_over_voucher_service, clause_40_service
+from domain.purchases import supplier_date
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
 
 _logger = logging.getLogger("caflow.form_3cd")
@@ -412,7 +413,7 @@ def _clause_44(db, firm_id: str, client_id: str,
     start, end = _fy_window(financial_year)
     bills = without_carried_over(fetch_all(
         lambda: (db.table("purchase_bills")
-                 .select("id, vendor_id, bill_date, total_paise, status, is_opening")
+                 .select("id, vendor_id, bill_date, supplier_invoice_date, total_paise, status, is_opening")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .gte("bill_date", start).lte("bill_date", end)
                  .neq("status", "cancelled")),
@@ -433,7 +434,7 @@ def _clause_44(db, firm_id: str, client_id: str,
         amt = int(b.get("total_paise") or 0)
         total += amt
         v = vendors.get(str(b.get("vendor_id"))) or {}
-        buckets[registration_of(v, day_of(b.get("bill_date")))[0]] += amt
+        buckets[registration_of(v, day_of(supplier_date.document_day(b)))[0]] += amt
 
     value = {"total_expenditure_paise": total,
              "registered_paise": buckets["registered"],

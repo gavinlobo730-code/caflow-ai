@@ -56,6 +56,8 @@ export interface BillDraftFields {
   form15cbUdin: string;
   notes: string;
   billDate: string;
+  /** The day it enters our books, where that is not the bill's own (POST-A-964). A draft kept before the box existed has none. */
+  bookedOn: string;
   dueDate: string;
   isReverseCharge: boolean;
   currency: string;
@@ -184,6 +186,7 @@ export function validateBillDraft(raw: unknown): BillDraftFields | null {
   const form15cbUdin = readField.string(r.form15cbUdin, 200);
   const notes = readField.string(r.notes, 4_000);
   const billDate = dateOrEmpty(r.billDate);
+  const bookedOn = dateOrEmpty(r.bookedOn ?? "");
   const dueDate = dateOrEmpty(r.dueDate);
   const isReverseCharge = readField.boolean(r.isReverseCharge);
   const currency = readField.string(r.currency, 8);
@@ -192,7 +195,7 @@ export function validateBillDraft(raw: unknown): BillDraftFields | null {
   const rawLines = readField.list(r.lines, MAX_DRAFT_BILL_LINES);
   if (vendorId === undefined || billNo === undefined || ourReference === undefined ||
       form15caAckNo === undefined || form15caFiledOn === undefined ||
-      form15cbUdin === undefined || notes === undefined || billDate === undefined ||
+      form15cbUdin === undefined || notes === undefined || billDate === undefined || bookedOn === undefined ||
       dueDate === undefined || isReverseCharge === undefined || currency === undefined ||
       exchangeRate === undefined || documentAttached === undefined || !rawLines) return null;
 
@@ -204,7 +207,7 @@ export function validateBillDraft(raw: unknown): BillDraftFields | null {
   }
   return {
     vendorId, billNo, ourReference, form15caAckNo, form15caFiledOn, form15cbUdin, notes,
-    billDate, dueDate, isReverseCharge, currency, exchangeRate, documentAttached, lines,
+    billDate, bookedOn, dueDate, isReverseCharge, currency, exchangeRate, documentAttached, lines,
   };
 }
 

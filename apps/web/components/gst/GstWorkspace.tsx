@@ -20,7 +20,7 @@ import { CashInLedgerBoxes } from "@/components/gst/CashInLedgerBoxes";
 import { NO_CASH_TYPED, cashInLedgerBody } from "@/lib/gst/cashInLedger";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { Callout } from "@/components/ui/callout";
-import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateFilingBlock, PapersBehindTheCredit, ReturnPeriodWindow, ReverseChargeTiming, UndeclarableRow } from "@/lib/data/gst";
+import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateBillRow, LateFilingBlock, PapersBehindTheCredit, ReturnPeriodWindow, ReverseChargeTiming, UndeclarableRow } from "@/lib/data/gst";
 import type { ValidationError, PayloadGap, Table13Coverage } from "@/lib/data/gst";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -1367,6 +1367,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   registrationCaveat={computeResult.registration_caveat as string | null | undefined}
                   gstr1TieOut={computeResult.gstr1_tie_out as Gstr1TieOutBlock | null | undefined}
                   reverseChargeTiming={computeResult.reverse_charge_timing as ReverseChargeTiming | null | undefined}
+                  lateBills={computeResult.late_bills as LateBillRow[] | null | undefined}
                   papersBehindTheCredit={computeResult.papers_behind_the_credit as PapersBehindTheCredit | null | undefined}
                   importsWaiting={computeResult.imports_waiting as string | null | undefined}
                 />

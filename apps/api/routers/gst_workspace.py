@@ -1993,6 +1993,7 @@ def _gstr9_working(current_user: dict, client_id: str, financial_year: str, gsti
                                    "figure_rows": gstr9_service.figure_rows(financial_year)})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
+    from services import late_credit_service
     db = get_supabase()
     firm_id = current_user.get("firm_id")
     registration = regs.resolve(db, firm_id, client_id, gstin)
@@ -2003,8 +2004,9 @@ def _gstr9_working(current_user: dict, client_id: str, financial_year: str, gsti
         source = "saved draft" if figures else "none"
     working = gstr9_service.build(db, firm_id, client_id, financial_year=financial_year,
                                   gstin=registration.gstin, inputs=gstr9_service.inputs_from(figures))
+    books_say = late_credit_service.beside_the_figures(db, firm_id, client_id, financial_year, registration.gstin)
     return api_response(True, {**working, "figures": figures or {}, "figures_from": source,
-                               "figure_rows": gstr9_service.figure_rows(financial_year, working, figures)})
+                               "figure_rows": gstr9_service.figure_rows(financial_year, working, figures, books_say)})
 
 
 class GSTR9WorkingIn(BaseModel):

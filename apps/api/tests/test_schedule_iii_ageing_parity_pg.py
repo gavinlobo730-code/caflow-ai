@@ -97,10 +97,11 @@ class Bill:
     def __init__(self, ref: str, vendor: str, total: int, bill_date: str,
                  due_date: str | None = None, paid: int = 0,
                  disputed: bool = False, status: str = "received",
-                 deleted: bool = False):
+                 deleted: bool = False, dated: str | None = None):
         self.ref, self.vendor, self.total, self.bill_date = ref, vendor, total, bill_date
         self.due_date, self.paid, self.disputed = due_date, paid, disputed
         self.status, self.deleted = status, deleted
+        self.dated = dated      # the supplier's own date, on a bill that came late (POST-A-964)
 
     @property
     def live(self) -> bool:
@@ -109,7 +110,7 @@ class Bill:
                 and date.fromisoformat(self.bill_date) <= AS_OF)
 
     def to_python(self, vendors: dict[str, tuple[str, str | None]]) -> ageing.Payable:
-        ref = self.due_date or self.bill_date
+        ref = self.due_date or self.dated or self.bill_date
         vid, status = vendors[self.vendor]
         return ageing.Payable(
             outstanding_paise=self.total - self.paid,
@@ -208,6 +209,12 @@ SCENARIOS: list[tuple[str, list, list]] = [
         Bill("P-nodue",     "Beta Small Works",    250_00, "2022-01-01", None),
     ]),
 
+    ("payables — a bill that came late ages from its invoice where it has no due date", [], [
+        Bill("P-late",       "Beta Small Works", 100_00, "2025-05-10", None, dated="2025-03-20"),
+        Bill("P-late-due",   "Beta Small Works", 200_00, "2025-05-10", "2025-05-31", dated="2025-03-20"),
+        Bill("P-late-after", "Beta Small Works", 900_00, "2026-04-05", None, dated="2026-03-20"),   # not in the books yet
+    ]),
+
     ("both tables at once", [
         Inv("B-r1", 100_00, "2025-12-01", "2025-12-31"),
         Inv("B-r2", 200_00, "2023-12-01", "2023-12-31", disputed=True),
@@ -297,9 +304,9 @@ INSERT INTO customers (id, firm_id, client_id, name)
     for b in bills:
         out.append(
             "INSERT INTO purchase_bills (firm_id, client_id, vendor_id, bill_no, bill_date, "
-            " due_date, total_paise, net_payable_paise, paid_paise, status, is_disputed, "
+            " supplier_invoice_date, due_date, total_paise, net_payable_paise, paid_paise, status, is_disputed, "
             " deleted_at) VALUES ("
-            f"'{FIRM}', '{CLIENT}', '{VENDOR_IDS[b.vendor]}', {_q(b.ref)}, {_q(b.bill_date)}, "
+            f"'{FIRM}', '{CLIENT}', '{VENDOR_IDS[b.vendor]}', {_q(b.ref)}, {_q(b.bill_date)}, {_q(b.dated)}, "
             f"{_q(b.due_date)}, {b.total}, {b.total}, {b.paid}, {_q(b.status)}, "
             f"{str(b.disputed).lower()}, {'now()' if b.deleted else 'NULL'});")
     return "\n".join(out)

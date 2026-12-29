@@ -321,10 +321,11 @@ def saved_figures(db, firm_id: str, client_id: str, financial_year: str, gstin: 
     return kept or None
 
 
-def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Optional[dict] = None) -> list[dict]:
+def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Optional[dict] = None, books_say: Optional[dict[str, str]] = None) -> list[dict]:
     """The annual figures the year's form asks the CA for, in the form's order, with the row each fills (POST-A-630).
 
-    The parts of 6C and 6D are asked only where the year has reverse-charge credit, or where one was stated before."""
+    The parts of 6C and 6D are asked only where the year has reverse-charge credit, or where one was stated before. `books_say` is what the books hold for
+    a box (`late_credit_service`), shown beside it and never put in it."""
     new_form = g9._from_13_2025(financial_year)
     rows = []
     if new_form:
@@ -355,4 +356,4 @@ def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Op
              for key, code, label in gstr9_inward.FIGURES_15]
     # Section 47(2) charges the fee under the CGST Act and under the State's, so there is no integrated-tax or cess box to fill.
     rows.append({"key": "late_fee_paid", "code": "19", "label": "Late fee paid with this return", "heads": ["cgst_paise", "sgst_paise"]})
-    return rows
+    return [{**r, "books_say": books_say[str(r["key"])]} if books_say and str(r["key"]) in books_say else r for r in rows]

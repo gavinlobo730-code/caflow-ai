@@ -34,6 +34,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 from domain.day_text import day_text
+from domain.purchases import supplier_date
 
 _logger = logging.getLogger("caflow.bill_upload")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -262,14 +263,14 @@ def near_duplicates(firm_id: str, client_id: str, bill: dict) -> list[str]:
         return []
     from core.db_paging import fetch_all
     db = _db()
-    rows = fetch_all(lambda: db.table("purchase_bills").select("id, bill_no, bill_date, total_paise, status")
+    rows = fetch_all(lambda: db.table("purchase_bills").select("id, bill_no, bill_date, supplier_invoice_date, total_paise, status")
                      .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id)
                      .is_("deleted_at", "null").neq("status", "cancelled"),
                      key="id", label="bill_upload.near_duplicates")
     out = []
     mine_no, mine_total = _fold(bill.get("bill_no")), _paise(bill.get("total_paise"))
     try:
-        mine_day = date.fromisoformat(str(bill.get("bill_date"))[:10])
+        mine_day = date.fromisoformat(str(supplier_date.document_day(bill)))
     except ValueError:
         # a draft with no readable date is compared by its number only; no total is near it in time
         mine_day = None
@@ -280,14 +281,14 @@ def near_duplicates(firm_id: str, client_id: str, bill: dict) -> list[str]:
         same_total = False
         if mine_day and mine_total and _paise(row.get("total_paise")) == mine_total:
             try:
-                same_total = abs((date.fromisoformat(str(row.get("bill_date"))[:10]) - mine_day).days) <= NEAR_DUPLICATE_DAYS
+                same_total = abs((date.fromisoformat(str(supplier_date.document_day(row))) - mine_day).days) <= NEAR_DUPLICATE_DAYS
             except ValueError:
                 # a bill with no readable date cannot be near this one in time; its number is still compared
                 same_total = False
         if same_no or same_total:
             why = "the same number" if same_no else f"the same total within {NEAR_DUPLICATE_DAYS} days"
             out.append(f"This supplier already has bill {row.get('bill_no') or '(no number)'} dated "
-                       f"{day_text(row.get('bill_date'))} ({row.get('status')}) with {why}. Check it is not entered twice.")
+                       f"{day_text(supplier_date.document_day(row))} ({row.get('status')}) with {why}. Check it is not entered twice.")
     return out
 
 

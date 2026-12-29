@@ -2650,6 +2650,15 @@ const EDITORS = [
     ],
     save: (p) => p.getByRole("button", { name: "Save Draft" }), write: /purchase-bills\/$/,
   },
+  // POST-A-964: a bill that came late. The first date is the supplier's and the second is the day in the books, which the server keeps as `bill_date`.
+  {
+    id: "purchase-bill-booked-late", title: "purchase bill editor: a bill that came late", open: openBill,
+    fields: [
+      { box: (p) => p.locator("#bill-date"), label: "Bill date", key: "supplier_invoice_date", full: "15/06/2026", iso: "2026-06-15" },
+      { box: (p) => p.locator("#bill-booked-on"), label: "Date in our books", key: "bill_date", full: "15/07/2026", iso: "2026-07-15" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save Draft" }), write: /purchase-bills\/$/,
+  },
   {
     id: "sales-record-payment", title: "Record Payment on an invoice", open: openInvoicePayment,
     fields: [{ box: (p) => modalOf(p).locator('input[aria-label="Payment date"]'), label: "Payment date", key: "receipt_date", full: "15/07/2026", iso: "2026-07-15" }],

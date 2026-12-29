@@ -28,6 +28,8 @@ from fastapi import HTTPException
 from services import foreign_advance_service
 from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
+from domain.day_text import day_text
+from domain.purchases import supplier_date
 from domain.reporting.party_advances import (
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
 )
@@ -71,7 +73,9 @@ def build_statement(vendor: dict, start: str, end: str,
         _np = int(b.get("net_payable_paise") or 0)
         events.append({"date": _d(b.get("bill_date")), "rank": 0, "type": "bill",
                        "reference": b.get("bill_no"),
-                       "particulars": f"Bill {b.get('bill_no', '')}".strip(),
+                       # Dated by the day in the books, as the ledger is; a bill that came late says its own date too (POST-A-964).
+                       "particulars": (f"Bill {b.get('bill_no', '')}".strip()
+                                       + (f", dated {day_text(supplier_date.document_day(b))}" if supplier_date.came_late(b) else "")),
                        "credit_paise": _np, "debit_paise": 0,
                        **_ccy_view(b, _np, b.get("txn_net_payable"))})
     for cn in (credit_notes or []):
@@ -273,7 +277,7 @@ class VendorStatementService:
         # .ar_aging for the reasoning; this is its mirror. outstanding_paise is a
         # generated column (migration 278).
         bills = fetch_all(lambda: db.table("purchase_bills")
-                 .select("id, vendor_id, bill_no, bill_date, due_date, net_payable_paise, paid_paise, "
+                 .select("id, vendor_id, bill_no, bill_date, supplier_invoice_date, due_date, net_payable_paise, paid_paise, "
                          "debited_paise, credit_note_paise, outstanding_paise, status, txn_currency, "
                          "exchange_rate, txn_net_payable, paid_txn, is_disputed")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -293,7 +297,7 @@ class VendorStatementService:
             outstanding = int(b.get("outstanding_paise") or 0)
             if outstanding <= 0:                     # belt and braces: a stale fake DB
                 continue
-            ref = b.get("due_date") or b.get("bill_date")
+            ref = b.get("due_date") or supplier_date.document_day(b)
             # A date that cannot be read ages the bill as current, which understates what is overdue, so it is reported (POST-A-505).
             days = days_old(ref, today, operation="vendor_statement.ap_aging.unreadable_date", bill_id=str(b.get("id")))
             bucket = _aging_bucket(days)
@@ -302,7 +306,7 @@ class VendorStatementService:
             row = {
                 "bill_id": b.get("id"), "bill_no": b.get("bill_no"),
                 "vendor_id": b.get("vendor_id"), "vendor_name": vnames.get(b.get("vendor_id")),
-                "bill_date": _d(b.get("bill_date")), "outstanding_paise": outstanding,
+                "bill_date": _d(supplier_date.document_day(b)), "outstanding_paise": outstanding,
                 "days_overdue": max(days, 0), "aging_bucket": bucket,
                 # The Schedule III mark (migration 303). "Considered doubtful"
                 # has no counterpart here: the payables table splits on
