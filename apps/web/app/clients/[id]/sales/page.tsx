@@ -59,6 +59,9 @@ const OverdueInterestPanel = dynamic(() => import("@/components/sales/OverdueInt
 const PostDatedChequesPanel = dynamic(() => import("@/components/banking/PostDatedChequesPanel"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the cheques"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const InvoiceLookPanel = dynamic(() => import("@/components/sales/InvoiceLookPanel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening how invoices look"><SkeletonText lines={4} /></LoadingRegion>,
+});
 /** Every tab but the first two loads when it is opened (POST-A-133): their code is not part of the page's first load, and a
  * tab whose code is on its way says so, as every other read here does. */
 const RecurringInvoices = dynamic(() => import("@/components/sales/RecurringInvoices"), {
@@ -94,6 +97,7 @@ const TABS: { id: SalesTab; label: string }[] = [
   // accounting-21 — cheques received, dated ahead. A memorandum: nothing is in the
   // books until a due cheque is converted into a receipt.
   { id: "post-dated-cheques", label: "Post-dated Cheques" },
+  { id: "invoice-look", label: "Invoice Look" },
 ];
 
 
@@ -307,6 +311,7 @@ export default function SalesPage() {
         {tab === "post-dated-cheques" && (
           <PostDatedChequesPanel clientId={clientId} direction="received" />
         )}
+        {tab === "invoice-look" && <InvoiceLookPanel clientId={clientId} />}
       </div>
     </div>
   );

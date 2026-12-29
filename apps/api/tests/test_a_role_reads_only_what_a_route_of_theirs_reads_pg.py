@@ -82,6 +82,8 @@ ON_THE_SERVERS_CLIENT = {
                              "year_end:final_approve"},
     "purchase_order_lines": {"task:write", "team:write"},
     "purchase_orders": {"task:write", "team:write"},
+    # The practice's own look, drawn on a document by whoever makes it (POST-B-207).
+    **{table: {"invoice:read"} for table in ("email_templates", "firm_branding", "invoice_settings", "invoice_templates")},
 }
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
@@ -262,6 +264,15 @@ def test_the_order_a_bill_is_for_is_read_on_the_servers_client():
     body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "order_a_bill_is_for")
     read = [ast.unparse(n.func.value) for n in ast.walk(body) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "table"]
     assert read == ["privileged_for(db)"] * 2
+
+
+def test_what_a_document_wears_is_read_on_the_servers_client():
+    """The premise of the four branding rows above. Whoever makes the document need not be somebody who may open the practice's Settings."""
+    import re
+    code = (API_ROOT / "repositories" / "branding_repository.py").read_text(encoding="utf-8")
+    for name in ("get_branding", "get_invoice_settings", "get_default_invoice_template", "get_active_email_template"):
+        body = re.search(rf"    def {name}\(.*?(?=\n    def |\Z)", code, re.S).group(0)
+        assert "_svc()" in body and "_get_db()" not in body and '.eq("firm_id", firm_id)' in body, name
 
 
 # ── 3. a person's own ticks ─────────────────────────────────────────────────

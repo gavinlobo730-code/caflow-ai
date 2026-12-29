@@ -205,14 +205,17 @@ def test_the_renderer_reads_the_layout_rather_than_a_column():
         assert asked in src, asked
 
 
-def test_a_clients_own_sales_invoice_gets_no_template_and_no_branding():
+def test_a_clients_own_sales_invoice_gets_no_template_and_no_branding(monkeypatch):
     """The practice's signature placement on a document its client issues to a
     stranger is the same confusion as the practice's UPI id on it."""
     from services import invoice_pdf_service as pdf
-    src = inspect.getsource(pdf.build_sales_invoice_pdf)
-    assert "layout=" not in src and "branding=" not in src
-    sig = inspect.signature(pdf.build_sales_invoice_pdf)
-    assert "layout" not in sig.parameters and "branding" not in sig.parameters
+    monkeypatch.setattr(pdf.client_invoice_look_service, "branding_for", lambda db, firm_id, client: {"tagline": "the client's own"})
+    monkeypatch.setattr(pdf, "_load_branding", lambda firm_id: {"tagline": "the practice's"})
+    monkeypatch.setattr(pdf, "_load_layout", lambda firm_id: il.layout_from_row({"signature_placement": "none"}))
+    assert pdf._look_of(None, "f", {"id": "c"}) == {"look": {"tagline": "the client's own"}}
+    own = pdf._look_of(None, "f", {"id": "c", "is_internal": True})
+    assert own["look"] == {"tagline": "the practice's"} and own["layout"].signature_placement == "none"
+    assert "branding" not in inspect.signature(pdf.build_sales_invoice_pdf).parameters
 
 
 def test_the_fee_invoice_door_loads_the_firms_template():

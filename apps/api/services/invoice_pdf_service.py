@@ -82,6 +82,7 @@ from domain.branding.invoice_layout import DEFAULT_LAYOUT, InvoiceLayout, layout
 from domain.currency.document_currency import document_currency_from_row
 from domain.currency.lines_in_rupees import in_rupees, is_foreign
 from domain.money_text import minor_units_text
+from services import client_invoice_look_service
 from services.client_gst_turnover_service import highest_turnover_within_rule_48_4
 
 logger = logging.getLogger("caflow.services")
@@ -92,7 +93,7 @@ logger = logging.getLogger("caflow.services")
 # criminal law", which is why the practice now bills on the sales engine under the code a Partner chooses for each billing
 # schedule (POST-A-606, `domain/billing/practice_sac.py`). It is never printed on a client's sales invoice: what the client sells
 # is not what the CA sells, and nothing else may use it.
-from core.ist_clock import ist_day_iso
+from core.ist_clock import ist_day_iso, ist_today
 from domain.reporting.pdf_money import rupees_paise
 
 RETIRED_FEE_ENGINE_SAC = "998211"
@@ -367,21 +368,34 @@ def _remote_image(url: Optional[str], *, max_width_mm: float, max_height_mm: flo
         if not blob or len(blob) > _MAX_IMAGE_BYTES:
             logger.warning("caflow.invoice_pdf: branding image is empty or too large")
             return None
-        img = Image(io.BytesIO(blob))
-        # Scale to fit the box, never up: a 64px logo blown up to 40mm is worse
-        # than a small one.
-        scale = min(max_width_mm * mm / img.imageWidth,
-                    max_height_mm * mm / img.imageHeight, 1.0)
-        img.drawWidth = img.imageWidth * scale
-        img.drawHeight = img.imageHeight * scale
-        return img
+        return _fitted(blob, max_width_mm=max_width_mm, max_height_mm=max_height_mm)
     except Exception:                       # noqa: BLE001 — see the docstring
         logger.warning("caflow.invoice_pdf: could not load the branding image")
         return None
 
 
+def _fitted(blob: bytes, *, max_width_mm: float, max_height_mm: float):
+    """A picture scaled to fit the box, never up: a 64px logo blown up to 40mm is worse than a small one."""
+    img = Image(io.BytesIO(blob))
+    scale = min(max_width_mm * mm / img.imageWidth, max_height_mm * mm / img.imageHeight, 1.0)
+    img.drawWidth = img.imageWidth * scale
+    img.drawHeight = img.imageHeight * scale
+    return img
+
+
 def _logo(url: Optional[str]):
     return _remote_image(url, max_width_mm=45, max_height_mm=18)
+
+
+def _logo_of(brand: dict):
+    """The supplier's logo: a client's is a file already read from its own folder, the practice's is the address on its branding."""
+    if not brand.get("logo_bytes"):
+        return _logo(brand.get("logo_url"))
+    try:
+        return _fitted(brand["logo_bytes"], max_width_mm=45, max_height_mm=18)
+    except Exception:                       # noqa: BLE001 - a picture the page cannot draw costs the invoice its logo, never the invoice
+        logger.warning("caflow.invoice_pdf: could not draw the client's logo")
+        return None
 
 
 def _place_of_supply_label(code: Optional[str]) -> Optional[str]:
@@ -764,7 +778,7 @@ def _render_tax_invoice(
     story = []
     # The supplier's own logo, above their name. Fetched over the network, so
     # a slow or dead URL must not take the invoice down with it — see _logo.
-    logo = _logo(brand.get("logo_url"))
+    logo = _logo_of(brand)
     if logo is not None:
         # WHERE it sits is the template's; WHETHER it is fetched is not.
         logo.hAlign = lay.logo_alignment
@@ -1018,21 +1032,15 @@ def build_invoice_pdf(invoice: dict, firm: dict, client: dict,
     )
 
 
-def build_sales_invoice_pdf(invoice: dict, client: dict, customer: dict) -> bytes:
+def build_sales_invoice_pdf(invoice: dict, client: dict, customer: dict, *, look: Optional[dict] = None, layout: Optional["InvoiceLayout"] = None) -> bytes:
     """Render a CLIENT's own sales invoice: the client supplies, the client's
     customer receives. The CA practice is not a party to this supply and appears
     nowhere on it.
 
-    NO `branding` AND NO `layout` ARGUMENT, DELIBERATELY. firm_branding,
-    invoice_settings and invoice_templates are all the PRACTICE's, and the
-    practice's logo, bank account and UPI on this document would ask the
-    client's customer to pay the accountant; its chosen signature placement on
-    a document its client issues to a stranger is the same confusion one step
-    quieter. It is the
-    same confusion the supplier line, the customer statement and the payslip
-    employer each had. A client's own branding would be a different store —
-    `clients` has no logo, bank, UPI or footer column at all — and adding one is
-    a migration, not a wiring job.
+    `look` IS THE SUPPLIER'S OWN (POST-B-207), and `_look_of` is the one place that says whose: a client's comes from `client_invoice_looks`. firm_branding,
+    invoice_settings and invoice_templates are the PRACTICE's, and its logo, bank account and UPI on a client's document would ask the client's customer to pay the
+    accountant, the same confusion the supplier line, the customer statement and the payslip employer each had. They reach this page, with the practice's layout, only
+    where the supplier IS the practice: an invoice on its own internal client.
 
     WHAT THE DOCUMENT IS follows what was sold and how the client is registered (POST-A-919): a tax invoice, a bill of supply, one paper for both, or a plain
     invoice where the client has no GSTIN.
@@ -1051,6 +1059,8 @@ def build_sales_invoice_pdf(invoice: dict, client: dict, customer: dict) -> byte
         hsn_sac_fallback=None,
         fallback_line_label=None,
         report_gaps=True,
+        branding=look,
+        layout=layout,
         document=document,
         declaration=supply_document.no_irn_declaration(
             document, invoice_date=str(invoice.get("invoice_date") or ""), has_irn=bool(invoice.get("irn")),
@@ -1190,8 +1200,30 @@ def _load_firm(firm_id: Optional[str]) -> dict:
 # GST registration is held in; state_code backs the place-of-supply label.
 _SUPPLIER_COLUMNS = (
     "id,client_name,legal_name,trade_name,gstin,pan,"
-    "address_line1,address_line2,city,state,pincode,state_code,gst_registration_type"
+    "address_line1,address_line2,city,state,pincode,state_code,gst_registration_type,is_internal"
 )
+
+
+def _look_of(db, firm_id: str, client: dict) -> dict:
+    """Whose look a sales invoice wears, as `build_sales_invoice_pdf`'s own arguments. The practice's own invoices are sales invoices of its internal client, and until
+    29-12-2026 they printed with no logo, bank account or UPI ID, though Settings said they carried them: only the earlier fee engine's page had been given the look."""
+    if client.get("is_internal"):
+        return {"look": _load_branding(firm_id), "layout": _load_layout(firm_id)}
+    return {"look": client_invoice_look_service.branding_for(db, firm_id, client)}
+
+
+def sample_sales_invoice(db, firm_id: str, client_id: str) -> bytes:
+    """A made-up sale in the client's own look, headed as the sample it is."""
+    client = (db.table("clients").select("id, client_name, legal_name, gstin, pan, address_line1, address_line2, city, state, pincode, is_internal").eq("id", client_id)
+              .eq("firm_id", firm_id).limit(1).execute().data or [{}])[0]
+    shown = supply_document.SupplyDocument("SAMPLE", "", says=("How this client's invoices look. This is not an invoice.",), states_reverse_charge=False)
+    page = {"invoice_no": "SAMPLE", "invoice_date": ist_today().isoformat(), "status": None, "amount_paise": 10_000_00, "cgst_paise": 900_00, "sgst_paise": 900_00, "igst_paise": 0,
+            "total_paise": 11_800_00, "states_reverse_charge": False,
+            "lines": [{"description": "What was sold", "hsn_sac": None, "quantity": 1, "unit": "NOS", "rate_paise": 10_000_00, "taxable_amount_paise": 10_000_00,
+                       "cgst_paise": 900_00, "sgst_paise": 900_00, "igst_paise": 0}]}
+    worn = _look_of(db, firm_id, client)
+    return _render_tax_invoice(page, _client_party(client, legal_name_first=True), _customer_party({"name": "Your customer"}), line_detail=True, hsn_sac_fallback=None,
+                               fallback_line_label=None, report_gaps=False, branding=worn["look"], layout=worn.get("layout"), document=shown)
 
 
 def _einvoice_record_for(db, firm_id: str, invoice_id: str) -> Optional[dict]:
@@ -1367,6 +1399,6 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         # turnover) and must not cost the invoice its PDF.
         **_einvoice_particulars(_einvoice_record_for(rest, firm_id, invoice_id)),
     }
-    pdf = build_sales_invoice_pdf(invoice_dict, client, customer)
+    pdf = build_sales_invoice_pdf(invoice_dict, client, customer, **_look_of(rest, firm_id, client))
     filename = f"invoice-{data.get('invoice_no', invoice_id)}.pdf"
     return pdf, filename
