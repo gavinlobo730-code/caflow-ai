@@ -30,6 +30,7 @@ from fastapi import HTTPException
 import routers.data_export as route
 import services.client_books_export_service as svc
 from core.permissions import PERMISSIONS, Role
+from domain.spreadsheet_file import A_NUMBER
 from domain.reporting.export_document import ExportRefused
 from tests._capped_postgrest import DB_MAX_ROWS, CappedDB
 from tests.e2e_harness import FakeDB
@@ -457,8 +458,8 @@ def test_a_file_starts_with_a_byte_order_mark_so_a_spreadsheet_reads_the_rupee_s
 
 
 def test_only_ascii_digits_make_a_number_and_a_trailing_newline_does_not():
-    assert svc._PLAIN_NUMBER.fullmatch("-5") and svc._PLAIN_NUMBER.fullmatch("+12.50")
-    assert not svc._PLAIN_NUMBER.fullmatch("-5\n") and not svc._PLAIN_NUMBER.fullmatch("-\u0663")
+    assert A_NUMBER.fullmatch("-5") and A_NUMBER.fullmatch("+12.50")
+    assert not A_NUMBER.fullmatch("-5\n") and not A_NUMBER.fullmatch("-\u0663")
 
 
 def test_a_child_is_read_a_page_at_a_time_with_the_clock_asked_for_each_request():

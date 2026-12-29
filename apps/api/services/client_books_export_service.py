@@ -57,6 +57,7 @@ from core.db_paging import IN_CHUNK, iter_pages
 from core.ist_clock import ist_now
 from domain.money_sentence import rupee_text
 from domain.reporting.export_document import ExportRefused
+from domain.spreadsheet_file import would_run
 from services import export_sections
 from services.export_sections import Child, Section
 
@@ -148,9 +149,6 @@ BOOKS = Plan(
                   "stock_position_from_the_stock_ledger_file.csv (every movement on every date; it is not compared with the Inventory account here)."),
     nothing_for_them="You are blocked from the books, TDS, the bank and GST for this firm, so there is nothing of this client's that this export may hand you.")
 
-_PLAIN_NUMBER = re.compile(r"[-+]?[0-9]+(\.[0-9]+)?", re.ASCII)
-_RISKY_FIRST = ("=", "+", "-", "@", "\t", "\r")
-
 
 class _Counting(io.RawIOBase):
     """A writable that hashes and counts what passes through to a ZIP member, so the manifest's SHA-256 is of exactly the bytes in the file."""
@@ -199,7 +197,7 @@ class _CsvMember:
         if isinstance(value, (dict, list)):
             return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         text = str(value)
-        if text.startswith(_RISKY_FIRST) and not _PLAIN_NUMBER.fullmatch(text):
+        if would_run(text):
             self.prefixed += 1
             return "'" + text
         return text

@@ -17,6 +17,7 @@
  * in an unmarked row, so uploading the template as downloaded reported two valid
  * rows: the hint row and a copy of it.)
  */
+import { withoutTheApostrophe } from "../export/csv.ts";
 
 export interface CsvColumnShape {
   key: string;
@@ -50,13 +51,13 @@ export function parseCsvLine(line: string): string[] {
       if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
       else inQuotes = !inQuotes;
     } else if (ch === "," && !inQuotes) {
-      result.push(cur.trim());
+      result.push(withoutTheApostrophe(cur.trim()));
       cur = "";
     } else {
       cur += ch;
     }
   }
-  result.push(cur.trim());
+  result.push(withoutTheApostrophe(cur.trim()));
   return result;
 }
 

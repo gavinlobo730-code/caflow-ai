@@ -11,7 +11,6 @@ again says so by itself, and an approved claim a payslip left out is shown as le
 """
 from __future__ import annotations
 
-import csv
 import io
 from datetime import date, datetime, timezone
 from typing import Any, Iterable, Mapping, Optional
@@ -29,7 +28,7 @@ from domain.money_text import rupees_paise
 from domain.payroll import claims
 from domain.payroll.contribution_rate import month_words
 from domain.payroll.run_status import PAYROLL_RELEASED
-from domain.practice.obligation_csv import safe_cell
+from domain.spreadsheet_file import safe_writer
 
 BUCKET, FOLDER, LINK_SECONDS = "Documents", "employee-claims", 300
 NO_CLAIM = "That claim was not found."
@@ -217,10 +216,10 @@ def register_of_a_year(db: Any, firm_id: str, client_id: str, fy: str) -> dict:
     """The year's paid claims for money spent on the employer's work, with the certificate rule 3(7)(v) asks the employer to give (rule 15(5)(b) of the 2026 Rules)."""
     told = [c for c in claims_of_a_year(db, firm_id, client_id, fy)["claims"] if c["is_work"] and c["payment"] == "paid"]
     out = io.StringIO()
-    sheet = csv.writer(out)
+    sheet = safe_writer(out)
     sheet.writerow(["Employee", "Spent on", "What for", "Kind", "Claimed (Rs.)", "Paid (Rs.)", "Paid with the salary of", "Bill kept"])
     for c in sorted(told, key=lambda c: (str(c["name"] or ""), str(c["spent_on"]))):
-        sheet.writerow([safe_cell(c["name"] or ""), c["spent_on"], safe_cell(c["what"]), safe_cell(c["kind"] or ""), rupees_paise(c["amount_paise"]).replace(",", ""),
+        sheet.writerow([c["name"], c["spent_on"], c["what"], c["kind"], rupees_paise(c["amount_paise"]).replace(",", ""),
                         rupees_paise(c["approved_paise"]).replace(",", ""), c["pay_month_words"], "Yes" if c["has_bill"] else "No"])
     sheet.writerow([])
     sheet.writerow([claims.CERTIFICATE])

@@ -50,10 +50,22 @@
  * an Indian FORMAT, and a CSV wants the digits.
  */
 
+/** What a spreadsheet would take for a formula: `=`, `+`, `-` or `@` first, or a tab or a return in front of one. A dash alone is a dash. */
+const RUNS = /^[=+\-@\t\r][\s\S]/;
+const A_NUMBER = /^[-+]?[0-9][0-9,]*(\.[0-9]+)?$/;
+
+/** Text as a spreadsheet may be given it. WORDS SOMEBODY ELSE TYPED NEVER RUN (POST-A-968): a UPI remark is in the bank's narration and from there in the books, and
+ *  `=HYPERLINK(…)` in one would be a live cell on the machine of whoever opens the file. An apostrophe in front keeps it text; a figure keeps its minus. The server's
+ *  files have the same rule (`apps/api/domain/spreadsheet_file.py`), and `shared/spreadsheet-cell-vectors.json` holds the two to each other. */
+export const safeText = (text: string): string => (RUNS.test(text) && !A_NUMBER.test(text) ? `'${text}` : text);
+
+/** What `safeText` was given: a file this product wrote and somebody loads again says what it said. */
+export const withoutTheApostrophe = (text: string): string => (text.startsWith("'") && safeText(text.slice(1)) === text ? text.slice(1) : text);
+
 /** One field, escaped per RFC 4180. */
 export function csvField(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const s = String(value);
+  const s = typeof value === "string" ? safeText(value) : String(value);
   // A leading or trailing space is quoted too, which `csvCell` did not do: an
   // unquoted one is ambiguous and several parsers drop it, so the FILE should
   // say the space was there. Our own importer trims regardless — that is

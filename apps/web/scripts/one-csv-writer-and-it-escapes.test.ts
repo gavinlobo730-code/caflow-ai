@@ -47,7 +47,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { csvField, toCsvRows } from "../lib/export/csv.ts";
+import { csvField, safeText, toCsvRows, withoutTheApostrophe } from "../lib/export/csv.ts";
+import { parseCsvLine } from "../lib/spreadsheet/parseCsv.ts";
+import cells from "../../../shared/spreadsheet-cell-vectors.json" with { type: "json" };
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const WRITER = "lib/export/csv.ts";
@@ -180,4 +182,19 @@ test("a number goes out bare, with no grouping and no rupee mark", () => {
   // carrying an Indian FORMAT — which is why the two modules cannot share one.
   assert.equal(csvField(1234567.89), "1234567.89");
   assert.equal(csvField(0), "0");
+});
+
+test("words somebody else typed never run when the file is opened, and a figure keeps its minus", () => {
+  assert.ok(cells.cells.length > 15);
+  for (const [typed, written] of cells.cells) {
+    assert.equal(safeText(typed), written, JSON.stringify(typed));
+    assert.equal(withoutTheApostrophe(written), typed, `${JSON.stringify(written)} read back`);
+  }
+  assert.equal(csvField("=HYPERLINK(\"x\",\"y\")"), `"'=HYPERLINK(""x"",""y"")"`);
+  assert.equal(csvField(-1250.5), "-1250.5");
+});
+
+test("a file this product wrote and somebody loads again says what it said", () => {
+  const row = ["-being cash paid", "Acme, Mumbai", "+91 98200 12345", "'quoted by its owner'", "-1250.00"];
+  assert.deepEqual(parseCsvLine(toCsvRows([row])), row);
 });

@@ -94,6 +94,7 @@ from typing import Optional
 
 from domain.day_text import day_text
 from domain.pan import is_pan
+from domain.spreadsheet_file import safe_writer
 from domain.tds import deductee_payment_code, vocabulary
 from domain.tds.provisions import provision
 
@@ -424,11 +425,10 @@ def to_csv(src: "Form24QSource", *, financial_year: str, quarter: str) -> bytes:
     that does not say what it is and is not gets forwarded, and the next person
     to open it has no way to know it was never filed.
     """
-    import csv as _csv
     import io as _io
 
     buf = _io.StringIO()
-    writer = _csv.writer(buf)
+    writer = safe_writer(buf)
 
     # THE BANNER NAMES THE PERIOD'S FORM AND SECTION, NOT A CONSTANT. A working
     # paper headed "Form 24Q" for a 2026-27 quarter is a document a CA would

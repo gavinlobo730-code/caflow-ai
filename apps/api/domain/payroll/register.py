@@ -22,8 +22,9 @@ what a register is for.
 
 from __future__ import annotations
 
-import csv
 import io
+
+from domain.spreadsheet_file import safe_writer
 
 #: (csv header, slip key). Order is the document's order and is deliberate:
 #: identity, then attendance, then what was EARNED, then what was DEDUCTED,
@@ -106,7 +107,7 @@ def to_csv(slips: list[dict]) -> bytes:
     somebody do that in a spreadsheet invites the arithmetic to be skipped.
     """
     buf = io.StringIO()
-    writer = csv.writer(buf)
+    writer = safe_writer(buf)
     writer.writerow([h for h, _k in COLUMNS])
 
     totals: dict[str, int] = {k: 0 for k in _MONEY}

@@ -17,19 +17,19 @@ WHAT A SPREADSHEET FILE HAS TO GET RIGHT
       name in Devanagari is otherwise rubbish.
     * A CELL THAT STARTS WITH `=`, `+`, `-`, `@`, a tab or a carriage return IS A FORMULA to a spreadsheet. A client's name is typed by
       a person, and `=HYPERLINK(...)` in one would run on the CA's machine when they open the file. Such a cell is written with a
-      leading apostrophe, which a spreadsheet shows as text and does not evaluate.
+      leading apostrophe, which a spreadsheet shows as text and does not evaluate (`domain/spreadsheet_file.py`).
     * A COMMA, A QUOTE OR A LINE BREAK in a cell is quoted by the writer (`csv`), not by hand.
     * A ROW WITH NO USABLE DUE DATE IS KEPT, with an empty date: a spreadsheet can hold a blank, and a row that quietly left the file
       would read as nothing being due. (The iCalendar file cannot place such a row, and says how many it left out.)
 """
 from __future__ import annotations
 
-import csv
 import io
 from datetime import date
 from typing import Iterable
 
 from domain.practice.compliance_overdue import NOT_REQUIRED
+from domain.spreadsheet_file import safe_writer
 
 #: The header row. The first names what the date is, so a file passed on without its screen is not read as a filing record.
 COLUMNS = ("Due date (not a filing date)", "Client", "Obligation", "Type", "Status", "On the calendar")
@@ -38,14 +38,6 @@ COLUMNS = ("Due date (not a filing date)", "Client", "Obligation", "Type", "Stat
 #: NOT_REQUIRED_LABEL for an obligation recorded as not owed (`bucket_label`).
 BUCKET_LABEL = {"overdue": "Overdue", "upcoming": "Upcoming", "completed": "Filed"}
 NOT_REQUIRED_LABEL = "Not required"
-
-_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
-
-
-def safe_cell(value: object) -> str:
-    """The text of a cell, with a leading apostrophe when a spreadsheet would take it for a formula."""
-    text = "" if value is None else str(value)
-    return "'" + text if text.startswith(_FORMULA_STARTS) else text
 
 
 def _day(value: object) -> str:
@@ -84,8 +76,8 @@ def from_rows(rows: Iterable[tuple[str, dict]], client_names: dict) -> bytes:
     # Dated rows by date, then by client and obligation so the order is stable between two downloads; undated ones after them.
     lines.sort(key=lambda cells: (cells[0] == "", cells[0], cells[1], cells[2], cells[6]))
     buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\r\n")
+    writer = safe_writer(buf, lineterminator="\r\n")
     writer.writerow(COLUMNS)
     for cells in lines:
-        writer.writerow([safe_cell(c) for c in cells[:6]])
+        writer.writerow(cells[:6])
     return buf.getvalue().encode("utf-8-sig")

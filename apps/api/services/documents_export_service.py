@@ -10,13 +10,13 @@ A FILE THAT CANNOT BE READ IS NAMED in the index and the summary, and the export
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import io
 import logging
 import re
 from typing import Callable, Iterator, Optional
 
+from domain.spreadsheet_file import safe_writer
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.storage_door import FolderStorage, StoragePathRefused, storage_folder
@@ -125,14 +125,10 @@ def add_files(parts: Parts, db, firm_id: str, client_id: Optional[str], folder: 
         index.append(row)
     if index:
         out = io.StringIO()
-        writer = csv.DictWriter(out, fieldnames=COLUMNS, lineterminator="\r\n")
-        writer.writeheader()
-        writer.writerows([{k: _cell(v) for k, v in row.items()} for row in index])
+        writer = safe_writer(out, lineterminator="\r\n")
+        writer.writerow(COLUMNS)
+        writer.writerows([[row[name] for name in COLUMNS] for row in index])
         parts.add(f"{folder}index.csv", out.getvalue().encode("utf-8-sig"))
     return {"files": sum(1 for r in index if r["file"]), "left_for_another_export": left, "problems": problems}
 
 
-def _cell(value: object) -> str:
-    """A cell a spreadsheet does not run: a title is typed by a stranger (the books export's own rule)."""
-    text = "" if value is None else str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text

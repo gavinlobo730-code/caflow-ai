@@ -53,6 +53,7 @@ from typing import Optional
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
 from domain.payroll import claims
+from domain.spreadsheet_file import safe_writer
 from domain.tds.provisions import provision
 from domain.tds.vocabulary import ACT_1961, act_for_fy
 
@@ -623,11 +624,10 @@ def to_csv(ann: "AnnexureII", *, financial_year: str) -> bytes:
     forwarded, filed and turned into a certificate. A banner on the screen that
     produced it does not travel with it.
     """
-    import csv as _csv
     import io as _io
 
     buf = _io.StringIO()
-    writer = _csv.writer(buf)
+    writer = safe_writer(buf)
 
     # The year's own form and certificate, as the screen shows them: a file headed "Form 24Q" for FY 2026-27 names a form that year has not got.
     writer.writerow([f"# {salary_detail_heading(financial_year)} — {financial_year}"])
