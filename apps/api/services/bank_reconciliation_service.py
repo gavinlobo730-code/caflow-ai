@@ -10,7 +10,6 @@ enforced on every query.
 """
 from __future__ import annotations
 
-import csv
 import io
 import logging
 from datetime import datetime, timezone
@@ -29,6 +28,7 @@ from core.observability import capture_soft_failure
 from core.authz import scope_query_to_clients
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
+from domain.spreadsheet_file import safe_writer
 
 _logger = logging.getLogger("caflow.bank_reconciliation")
 
@@ -1198,7 +1198,7 @@ class BankReconciliationService:
         rep = self.report(db, firm_id, recon_id)
         s, v = rep["summary"], rep["reconciliation"]
         buf = io.StringIO()
-        w = csv.writer(buf)
+        w = safe_writer(buf)
         rupees = lambda p: f"{p / 100:.2f}"  # noqa: E731 - display only; storage is paise
         w.writerow(["Bank Reconciliation Report"])
         w.writerow(["Bank account", v["bank_account_id"], "Account no", v.get("account_no") or ""])
@@ -1210,7 +1210,7 @@ class BankReconciliationService:
         w.writerow(["Less: Withdrawals (reconciled)", rupees(s["withdrawals_paise"])])
         w.writerow(["Adjustments", rupees(s["adjustments_paise"]),
                     v.get("adjustments_reason") or ""])
-        w.writerow(["= Reconciled book balance", rupees(s["reconciled_book_balance_paise"])])
+        w.writerow(["Reconciled book balance", rupees(s["reconciled_book_balance_paise"])])
         w.writerow(["Statement closing balance", rupees(s["statement_closing_balance_paise"])])
         w.writerow(["Difference", rupees(s["difference_paise"])])
         w.writerow(["Ties out", "YES" if rep["ties_out"] else "NO"])

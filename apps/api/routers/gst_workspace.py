@@ -45,6 +45,7 @@ from services.gst_filing_record_service import (
     record_filing, return_status_patch,
 )
 from domain.money_text import rupees_paise
+from domain.spreadsheet_file import safe_writer
 
 router = APIRouter(prefix="/api/gst-workspace", tags=["gst_workspace"])
 _logger = logging.getLogger("caflow.gst_workspace")
@@ -1720,7 +1721,6 @@ def download_ims_worksheet(
     """The IMS worksheet as a CSV, headed by what it is (POST-B-092). Refused in words when the month has not been reconciled.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    import csv
     import io
 
     from fastapi.responses import Response
@@ -1732,7 +1732,7 @@ def download_ims_worksheet(
         raise HTTPException(status_code=409, detail="This month's GSTR-2B has not been reconciled yet: upload it first, then "
                                                     "download the IMS worksheet.")
     buf = io.StringIO()
-    writer = csv.writer(buf)
+    writer = safe_writer(buf)
     writer.writerow([ims_worksheet.WHAT_THIS_IS])
     for row in ims_worksheet.csv_rows(sheet):
         writer.writerow(row)

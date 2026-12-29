@@ -12,13 +12,13 @@ non-billable hour and a running entry leave those cells EMPTY: "nobody said what
 it is worth" is not "it is worth nothing". The column keeps its old name, because
 it is still the rate for an hour and a saved spreadsheet reads it by name.
 """
-import csv
 import io
 from typing import Optional
 
 from core.ist_clock import ist_day_iso
 from domain.billing import time_rate
 from domain.money_text import rupees_paise
+from domain.spreadsheet_file import keep_text_as_text, safe_writer
 
 EXPORT_COLUMNS = [
     "date", "user_name", "client_name", "task_id", "description",
@@ -60,10 +60,9 @@ def build_export_rows(entries: list[dict], users_by_id: dict, clients_by_id: dic
 
 def rows_to_csv(rows: list[dict]) -> bytes:
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=EXPORT_COLUMNS)
-    writer.writeheader()
-    for row in rows:
-        writer.writerow(row)
+    writer = safe_writer(buf)
+    writer.writerow(EXPORT_COLUMNS)
+    writer.writerows([[row[name] for name in EXPORT_COLUMNS] for row in rows])
     return buf.getvalue().encode("utf-8-sig")  # BOM so Excel opens UTF-8 correctly
 
 
@@ -79,6 +78,7 @@ def rows_to_xlsx(rows: list[dict]) -> bytes:
         cell.font = Font(bold=True)
     for row in rows:
         ws.append([row[c] for c in EXPORT_COLUMNS])
+    keep_text_as_text(wb)
 
     out = io.BytesIO()
     wb.save(out)

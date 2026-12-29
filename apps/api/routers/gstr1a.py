@@ -1,7 +1,6 @@
 """FORM GSTR-1A: prepared from the books, entered by the CA on the portal and recorded here (POST-B-097). See `services/gstr1a_service`."""
 from __future__ import annotations
 
-import csv
 import io
 from datetime import date
 from typing import Annotated, Optional
@@ -14,7 +13,7 @@ from core import db_provider
 from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.gst.money import paise_to_rupees_2dp
-from domain.practice.obligation_csv import safe_cell
+from domain.spreadsheet_file import safe_writer
 from models.common import api_response
 from models.gst_period import PeriodMMYYYY
 from services import gstr1a_service as service
@@ -65,11 +64,6 @@ _COLUMNS = ("Table", "What to do", "Document no", "Document date", "Original no"
 _ACTION = {"add": "Add", "amend": "Amend", "ask": "Decide first"}
 
 
-def _is_an_amount(text: str) -> bool:
-    """A figure keeps its minus sign: it is a number, and not text a spreadsheet would run."""
-    return text.removeprefix("-").replace(".", "", 1).isdigit()
-
-
 def _lines(entry: dict):
     rows = entry.get("rows") or [{**{h: entry.get(h) or 0 for h in ("taxable_paise", "igst_paise", "cgst_paise", "sgst_paise", "cess_paise")}, "rate": ""}]
     for r in rows:
@@ -88,10 +82,10 @@ def gstr1a_csv(client_id: Annotated[str, Query(...)], period: Annotated[PeriodMM
     assert_client_access(current_user, client_id)
     sheet = service.prepare(_db(), current_user["firm_id"], client_id, period, gstin)
     out = io.StringIO()
-    writer = csv.writer(out)
+    writer = safe_writer(out)
     writer.writerow(_COLUMNS)
     for entry in sheet["entries"]:
-        writer.writerows([safe_cell(v) if isinstance(v, str) and not _is_an_amount(v) else v for v in line] for line in _lines(entry))
+        writer.writerows(_lines(entry))
     return Response(content=out.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="gstr-1a-{period}.csv"'})
 
 

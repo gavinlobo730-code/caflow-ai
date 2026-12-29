@@ -22,7 +22,6 @@ WHO
 """
 from __future__ import annotations
 
-import csv
 import io
 from datetime import date, datetime
 from typing import Literal, Optional
@@ -38,6 +37,7 @@ from core.ist_clock import ist_now, ist_today
 from core.permissions import rbac
 from domain.dpdp import retention
 from domain.dpdp import rights_notice
+from domain.spreadsheet_file import safe_writer
 from models.common import api_response
 from services import data_rights_service, person_answer_service
 from services.audit_service import log_event
@@ -432,7 +432,7 @@ def processing_record(current_user: dict = Depends(rbac("firm", "admin"))):
     the retention position the erasure refusals already use (`domain/dpdp/retention`). A period this product has not established
     is said so, never filled in."""
     out = io.StringIO()
-    w = csv.writer(out)
+    w = safe_writer(out)
     w.writerow(["category", "what it holds", "tables", "statute", "provision", "who must keep it", "period",
                 "period established", "note"])
     for cat in retention.position():

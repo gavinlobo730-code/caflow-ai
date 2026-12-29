@@ -8,14 +8,13 @@ The log is read in the order it was written and each client's rows go to a file 
 """
 from __future__ import annotations
 
-import csv
 import json
 import tempfile
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
+from domain.spreadsheet_file import safe_writer
 from core.db_provider import privileged_for
-from services.documents_export_service import _cell
 from services.export_parts import Parts
 
 COLUMNS = ("when_utc", "who", "who_id", "kind_of_record", "record_id", "change", "before", "after", "about", "log_id")
@@ -40,8 +39,8 @@ def _json(value: object) -> str:
 
 
 def _written(row: dict) -> list[str]:
-    return [_cell(row.get("created_at")), _cell(row.get("actor_email")), _cell(row.get("actor_id")), _cell(row.get("entity_type")), _cell(row.get("entity_id")),
-            _cell(row.get("action")), _json(row.get("old_data")), _json(row.get("new_data")), _json(row.get("metadata")), _cell(row.get("id"))]
+    return [row.get("created_at"), row.get("actor_email"), row.get("actor_id"), row.get("entity_type"), row.get("entity_id"),
+            row.get("action"), _json(row.get("old_data")), _json(row.get("new_data")), _json(row.get("metadata")), row.get("id")]
 
 
 def add_log(parts: Parts, db, firm_id: str, *, file_for: Callable[[Optional[str]], Optional[str]]) -> dict:
@@ -62,7 +61,7 @@ def add_log(parts: Parts, db, firm_id: str, *, file_for: Callable[[Optional[str]
                 new = name not in on_disk
                 path = on_disk.setdefault(name, Path(where) / f"{len(on_disk)}.csv")
                 with path.open("a", encoding="utf-8-sig" if new else "utf-8", newline="") as f:
-                    writer = csv.writer(f, lineterminator="\r\n")
+                    writer = safe_writer(f, lineterminator="\r\n")
                     if new:
                         writer.writerow(COLUMNS)
                     writer.writerows(lines)

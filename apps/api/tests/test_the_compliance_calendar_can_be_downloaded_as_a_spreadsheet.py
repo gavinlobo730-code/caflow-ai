@@ -30,6 +30,7 @@ from fastapi.testclient import TestClient
 import routers.compliance_ops as ops
 from core.auth import get_current_user
 from domain.practice import obligation_csv as oc
+from domain.spreadsheet_file import safe_cell
 from mock_data import MOCK_COMPLIANCE_RECORDS
 from services import compliance_obligation_service as ob
 
@@ -83,7 +84,7 @@ def test_a_safe_name_is_not_changed_and_an_awkward_one_is_one_cell():
     names = {"c1": 'Rao, "Rao" & Sons\nTraders'}
     table = _table(oc.from_rows([("upcoming", _row("a", "2026-11-20"))], names))
     assert table[1][1] == 'Rao, "Rao" & Sons\nTraders' and len(table[1]) == len(oc.COLUMNS)
-    assert oc.safe_cell("Mine Traders") == "Mine Traders" and oc.safe_cell(None) == "" and oc.safe_cell(5) == "5"
+    assert safe_cell("Mine Traders") == "Mine Traders" and safe_cell(None) == "" and safe_cell(5) == 5
 
 
 def test_a_devanagari_name_survives():
