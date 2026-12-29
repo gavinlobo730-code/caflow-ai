@@ -916,10 +916,11 @@ class AttendanceRowIn(BaseModel):
     """
     employee_id: str
     working_days: int
-    days_present: int
-    casual_leaves: int = 0
-    sick_leaves: int = 0
-    earned_leaves: int = 0
+    days_present: float
+    casual_leaves: float = 0
+    sick_leaves: float = 0
+    earned_leaves: float = 0
+    other_leaves: float = 0
     lop_days: Optional[int] = None
 
 

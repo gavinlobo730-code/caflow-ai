@@ -138,7 +138,7 @@ export interface PayrollAttendanceBoard {
   employees: { id: string; name: string; designation: string; client_id: string }[];
   attendance: {
     id: string; employee_id: string; working_days: number; days_present: number;
-    casual_leaves: number; sick_leaves: number; earned_leaves: number;
+    casual_leaves: number; sick_leaves: number; earned_leaves: number; other_leaves?: number;
   }[];
   /** The firm's own practice client, when its roster was added to the sheet because the screen was opened for it. */
   practice_client_id?: string | null;

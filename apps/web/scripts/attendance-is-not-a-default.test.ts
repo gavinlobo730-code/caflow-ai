@@ -64,7 +64,7 @@ test("the importer rejects a day count that is not a number", () => {
   // `parseInt(row.working_days ?? "26") || 26` turned an unparseable value into
   // a confident 26 — the seeded-row fault, one column down.
   assert.doesNotMatch(code, /parseInt\(row\.working_days \?\? "26"\) \|\| 26/);
-  assert.match(code, /is not a whole number of days/);
+  assert.match(code, /is not a number of \$\{field === "working_days" \? "whole days" : "whole or half days"\}/);
 });
 
 test("loss of pay is NOT sent — the server derives it", () => {

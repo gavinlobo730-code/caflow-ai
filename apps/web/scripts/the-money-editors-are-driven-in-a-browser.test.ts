@@ -333,6 +333,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/invoices/ComplianceForms.tsx": ["[Acknowledgement date]", "[Transport date]", "[EWB date]", "[Valid upto]"],
   // The fifth slice (4-11-2026): the capital-gains screen's calculator, register dialog and reinvestment claim.
   // The sixth slice (4-11-2026): an employee's drawer.
+  "components/payroll/leaveShared.tsx": ["#leave-first-day", "#leave-last-day"],
+  "components/payroll/LeaveRulesCard.tsx": ["#leave-holiday-on"],
   "components/payroll/PaidAfterLeaving.tsx": ["#after-leaving-paid-on", "#after-leaving-left-on"],
   "components/payroll/EmployeeDrawer.tsx": ["#drawer-joining-date", "#drawer-last-working-day", "#settlement-payment-date", "#drawer-revision-effective-from", "#drawer-loan-started-on"],
   // The seventh slice (4-11-2026): single-purpose panels.

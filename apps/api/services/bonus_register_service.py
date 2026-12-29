@@ -28,6 +28,7 @@ WHAT IT HAS TO GO AND GET, AND WHY EACH SOURCE
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Optional
 
 from core.db_paging import fetch_all
@@ -233,7 +234,7 @@ def _working_days(db, *, firm_id: str, accounting_year: str,
         .eq("firm_id", firm_id).in_("year", years),
         key="id", label="bonus.attendance")
     wanted = set(months)
-    out: dict = {}
+    out: dict[str, Decimal] = {}
     for r in rows:
         eid = str(r.get("employee_id"))
         if eid not in employee_ids:
@@ -245,8 +246,9 @@ def _working_days(db, *, firm_id: str, accounting_year: str,
             continue
         if pair not in wanted:
             continue
-        out[eid] = out.get(eid, 0) + int(r.get("days_present") or 0)
-    return out
+        out[eid] = out.get(eid, Decimal(0)) + Decimal(str(r.get("days_present") or 0))
+    # Two halves are a day; a half left over at the end of the year is not one.
+    return {eid: int(days) for eid, days in out.items()}
 
 
 def _disqualifications(db, *, firm_id: str, client_id: str,

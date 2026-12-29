@@ -26,16 +26,17 @@ the serious one:
 
 THE IDENTITY, WHICH IS NOW ENFORCED RATHER THAN FLOORED
 
-    days_present + casual + sick + earned + lop = working_days
+    days_present + casual + sick + earned + other + lop = working_days
 
-Days present are days AT WORK. Casual, sick and earned leave are paid and are
-counted separately. Loss of pay is the remainder — the days nobody was at work
+Days present are days AT WORK. Casual, sick, earned and other paid leave are paid and are
+counted separately, in whole and half days (POST-B-154). Loss of pay is in whole days: it
+becomes the PF return's days without contribution and the ESI return's days paid for. Loss of pay is the remainder — the days nobody was at work
 and nobody is paying for. It is not decorative arithmetic:
 routers/payroll.py::_compute_slip prorates on `working_days - lop_days`, so
 every rupee of basic, HRA, DA, LTA and medical comes off this line.
 
 `lop_days` may be OMITTED and is then derived, because it is the only one of
-the five that is purely a remainder. Sent and inconsistent, it is REFUSED
+the numbers that is purely a remainder. Sent and inconsistent, it is REFUSED
 rather than corrected: silently replacing a number a CA typed is how the
 disagreement between what is on the screen and what is in the table starts.
 
@@ -54,10 +55,15 @@ from __future__ import annotations
 import calendar
 import re
 from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
 
+#: How a leave counts on the sheet, and what each is called. A client's own kinds of leave (`domain/payroll/leave`) each count as one of these.
+UNPAID = "unpaid"
+COUNTS_AS = {"casual": "Casual leave", "sick": "Sick leave", "earned": "Earned leave", "other": "Other paid leave", UNPAID: "Leave without pay"}
 #: The leave heads that are PAID and therefore not loss of pay.
-PAID_LEAVE_FIELDS = ("casual_leaves", "sick_leaves", "earned_leaves")
-#: Every integer column a caller may set, in the order the identity reads.
+PAID_LEAVE_FIELDS = ("casual_leaves", "sick_leaves", "earned_leaves", "other_leaves")
+#: Every column a caller may set, in the order the identity reads.
 DAY_FIELDS = ("working_days", "days_present", *PAID_LEAVE_FIELDS, "lop_days")
 
 _MONTH_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
@@ -92,10 +98,11 @@ class AttendanceRow:
     """One employee's month, with the identity already satisfied."""
     employee_id: str
     working_days: int
-    days_present: int
-    casual_leaves: int
-    sick_leaves: int
-    earned_leaves: int
+    days_present: float
+    casual_leaves: float
+    sick_leaves: float
+    earned_leaves: float
+    other_leaves: float
     lop_days: int
 
     def as_write(self) -> dict:
@@ -106,6 +113,7 @@ class AttendanceRow:
             "casual_leaves": self.casual_leaves,
             "sick_leaves": self.sick_leaves,
             "earned_leaves": self.earned_leaves,
+            "other_leaves": self.other_leaves,
             "lop_days": self.lop_days,
         }
 
@@ -125,6 +133,19 @@ def _whole_number(raw, field: str, who: str) -> int:
     return value
 
 
+def _whole_or_half(raw: Any, field: str, who: str) -> float:
+    """A number of days at work or on paid leave. A half is exact as a float, and a whole number stays an int, so what is stored reads as it was typed."""
+    try:
+        value = Decimal(str(raw).strip()) if raw is not None and not isinstance(raw, bool) else None
+    except ArithmeticError:
+        value = None
+    if value is None or not value.is_finite() or value * 2 % 1:
+        raise AttendanceError(f"{who}: {field} is " + ("required." if raw is None else f"a number of whole or half days, got {raw!r}."))
+    if value < 0:
+        raise AttendanceError(f"{who}: {field} cannot be negative.")
+    return int(value) if value % 1 == 0 else float(value)
+
+
 def build_row(raw: dict, *, period: str, who: str) -> AttendanceRow:
     """One employee's submitted row, or a refusal naming them and the field.
 
@@ -140,8 +161,8 @@ def build_row(raw: dict, *, period: str, who: str) -> AttendanceRow:
             f"days. It must be between 1 and {month_length} — a payroll month "
             f"cannot be longer than the month.")
 
-    present = _whole_number(raw.get("days_present"), "days_present", who)
-    leaves = {f: _whole_number(raw.get(f, 0), f, who) for f in PAID_LEAVE_FIELDS}
+    present = _whole_or_half(raw.get("days_present"), "days_present", who)
+    leaves = {f: _whole_or_half(raw.get(f, 0), f, who) for f in PAID_LEAVE_FIELDS}
     accounted = present + sum(leaves.values())
 
     sent_lop = raw.get("lop_days")
@@ -155,7 +176,11 @@ def build_row(raw: dict, *, period: str, who: str) -> AttendanceRow:
                 f"leave is {accounted} days, which is more than the {working} "
                 f"working days in the month. Nothing is left for loss of pay, so "
                 f"one of those numbers is wrong.")
-        lop = derived
+        if derived % 1:
+            raise AttendanceError(
+                f"{who}: the days leave {derived:g} for loss of pay, which is in whole days because the PF and ESI returns are. "
+                f"Count the half day as worked or as leave.")
+        lop = int(derived)
     else:
         lop = _whole_number(sent_lop, "lop_days", who)
         if present + sum(leaves.values()) + lop != working:
@@ -172,6 +197,7 @@ def build_row(raw: dict, *, period: str, who: str) -> AttendanceRow:
         casual_leaves=leaves["casual_leaves"],
         sick_leaves=leaves["sick_leaves"],
         earned_leaves=leaves["earned_leaves"],
+        other_leaves=leaves["other_leaves"],
     )
 
 

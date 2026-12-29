@@ -5692,7 +5692,7 @@ def _attendance_for(db, firm_id: str, emp_ids: list[str], year: int, month: int)
         # tests/test_backend_columns_exist_pg.py, and it cannot read a Name.
         rows = (db.table("attendance")
                 .select("employee_id, working_days, days_present, casual_leaves, "
-                        "sick_leaves, earned_leaves, lop_days, entered_by, entered_at")
+                        "sick_leaves, earned_leaves, other_leaves, lop_days, entered_by, entered_at")
                 .eq("firm_id", firm_id)
                 .in_("employee_id", emp_ids[i:i + 200])
                 .eq("month", month).eq("year", year)
@@ -5848,7 +5848,7 @@ def attendance_board(
     reach = {str(e["id"]) for e in employees}
     rows = fetch_all(
         lambda: db.table("attendance").select(
-            "id, employee_id, working_days, days_present, casual_leaves, sick_leaves, earned_leaves")
+            "id, employee_id, working_days, days_present, casual_leaves, sick_leaves, earned_leaves, other_leaves")
         .eq("firm_id", firm_id).eq("month", mon).eq("year", year),
         "id", label="attendance")
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.

@@ -17,6 +17,7 @@ export type AttendanceDays = {
   casual_leaves: number;
   sick_leaves: number;
   earned_leaves: number;
+  other_leaves: number;
 };
 
 export type AttendanceExportRow = {
@@ -28,6 +29,7 @@ export type AttendanceExportRow = {
   casual_leaves: number | null;
   sick_leaves: number | null;
   earned_leaves: number | null;
+  other_leaves: number | null;
   lop: number | null;
   net_pay_days: number | null;
 };
@@ -55,7 +57,7 @@ export function attendanceExportRows<R extends AttendanceDays>(
     if (!row || (!entered.has(emp.id) && !touched.has(emp.id))) {
       return {
         ...base, status: ATTENDANCE_STATUS.notEntered,
-        working_days: null, days_present: null, casual_leaves: null, sick_leaves: null, earned_leaves: null,
+        working_days: null, days_present: null, casual_leaves: null, sick_leaves: null, earned_leaves: null, other_leaves: null,
         lop: null, net_pay_days: null,
       };
     }
@@ -67,6 +69,7 @@ export function attendanceExportRows<R extends AttendanceDays>(
       casual_leaves: row.casual_leaves,
       sick_leaves: row.sick_leaves,
       earned_leaves: row.earned_leaves,
+      other_leaves: row.other_leaves,
       ...figures(row),
     };
   });

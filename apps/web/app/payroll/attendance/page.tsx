@@ -22,7 +22,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Save, Upload, Download, Edit2, Check, X, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { CalendarCheck, Save, Upload, Download, Edit2, Check, X, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -31,6 +31,8 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { api } from "@/lib/api";
 import type { OvertimeRates, PayrollAttendanceBoard, PayrollLeaveLedger } from "@/lib/api";
+import { leaveApi, type LeaveSheet, type LeaveSheetDays } from "@/lib/api/leave";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { objectWithLists } from "@/lib/api/shape";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
@@ -62,6 +64,8 @@ type AttendanceRow = {
   casual_leaves: number;
   sick_leaves: number;
   earned_leaves: number;
+  /** Paid leave that is none of the three: a client's own kind (migration 981). */
+  other_leaves: number;
 };
 
 /** One extra amount paid in this month that is NOT a monthly rate.
@@ -162,6 +166,7 @@ const ATTENDANCE_IMPORT_COLUMNS = [
   { key: "casual_leaves",  label: "Casual Leaves",   required: false, hint: "e.g. 1" },
   { key: "sick_leaves",    label: "Sick Leaves",     required: false, hint: "e.g. 0" },
   { key: "earned_leaves",  label: "Earned Leaves",   required: false, hint: "e.g. 1" },
+  { key: "other_leaves",   label: "Other Paid Leaves", required: false, hint: "e.g. 0" },
 ];
 
 /** The five attendance boxes' names, from the same columns the import reads, so a box and its column heading cannot be worded two ways. */
@@ -176,6 +181,7 @@ const ATTENDANCE_EXPORT_COLUMNS: Column<AttendanceExportRow>[] = [
   { key: "casual_leaves",  header: "CL",             accessor: (r) => r.casual_leaves },
   { key: "sick_leaves",    header: "SL",             accessor: (r) => r.sick_leaves },
   { key: "earned_leaves",  header: "EL",             accessor: (r) => r.earned_leaves },
+  { key: "other_leaves",   header: "Other leave",    accessor: (r) => r.other_leaves },
   { key: "lop",            header: "LOP",            accessor: (r) => r.lop },
   { key: "net_pay_days",   header: "Net Pay Days",   accessor: (r) => r.net_pay_days },
 ];
@@ -187,7 +193,7 @@ const ATTENDANCE_EXPORT_COLUMNS: Column<AttendanceExportRow>[] = [
  *  resolve — the server refuses such a row. calcLOP's `Math.max(0, …)` used to
  *  hide it, and hiding it paid a full month. */
 function rawLOP(row: AttendanceRow): number {
-  return row.working_days - row.days_present - row.casual_leaves - row.sick_leaves - row.earned_leaves;
+  return row.working_days - row.days_present - row.casual_leaves - row.sick_leaves - row.earned_leaves - row.other_leaves;
 }
 
 function calcLOP(row: AttendanceRow): number {
@@ -223,6 +229,7 @@ export default function AttendancePage() {
   const [showImport, setShowImport] = useState(false);
 
   // Leave balance tab state
+  const [fromLeave, setFromLeave] = useState<{ problem: string | null; said: string[] } | null>(null);
   const [leaveYear, setLeaveYear] = useState(today.getFullYear());
   const [leaveBalances, setLeaveBalances] = useState<LeaveBalance[]>([]);
   /** Employees who genuinely HAVE a row for this month. Not the same as the
@@ -336,7 +343,7 @@ export default function AttendancePage() {
       // only `touched` rows are ever sent.
       const have = new Set<string>();
       for (const emp of emps) {
-        const existing = (attRes.data ?? []).find((a: AttendanceRow & { employee_id: string }) => a.employee_id === emp.id);
+        const existing = (attRes.data ?? []).find(a => a.employee_id === emp.id);
         if (existing) have.add(emp.id);
         attMap[emp.id] = existing
           ? {
@@ -346,6 +353,7 @@ export default function AttendancePage() {
               casual_leaves: existing.casual_leaves,
               sick_leaves: existing.sick_leaves,
               earned_leaves: existing.earned_leaves,
+              other_leaves: existing.other_leaves ?? 0,
             }
           : {
               employee_id: emp.id,
@@ -354,6 +362,7 @@ export default function AttendancePage() {
               casual_leaves: 0,
               sick_leaves: 0,
               earned_leaves: 0,
+              other_leaves: 0,
             };
       }
       setAttendance(attMap);
@@ -664,6 +673,32 @@ export default function AttendancePage() {
     setTouched(prev => new Set(prev).add(empId));
   }
 
+  /** Put the month's calendar and approved leave into the rows nobody has entered, for the CA to check and save. A row already entered or typed into is left alone,
+   *  and where an entered one holds other leave than was approved it is said. */
+  async function fillFromLeave() {
+    setFromLeave(null);
+    try {
+      const res = await leaveApi.sheet(attClient, `${attYear}-${String(attMonth).padStart(2, "0")}`);
+      const sheet = objectWithLists<LeaveSheet>(res.data, "lines", "differences", "holidays");
+      if (!sheet) { setFromLeave({ problem: "The client's leave could not be read.", said: [] }); return; }
+      const fresh = sheet.lines.filter(l => l.days && !entered.has(l.employee_id) && !touched.has(l.employee_id));
+      setAttendance(prev => ({ ...prev, ...Object.fromEntries(fresh.map(({ employee_id, days }) => {
+        const d = days as LeaveSheetDays;
+        return [employee_id, { employee_id, working_days: d.working_days, days_present: d.days_present, casual_leaves: d.casual_leaves, sick_leaves: d.sick_leaves,
+          earned_leaves: d.earned_leaves, other_leaves: d.other_leaves }];
+      })) }));
+      setTouched(prev => new Set([...prev, ...fresh.map(l => l.employee_id)]));
+      setFromLeave({ problem: null, said: [
+        fresh.length ? `Filled ${fresh.length === 1 ? "1 employee" : `${fresh.length} employees`} on ${sheet.working_days} working days. Check the rows and save them.` : "Nobody was left to fill.",
+        ...sheet.lines.filter(l => l.why && !l.entered).map(l => `${l.name}: ${l.why}.`),
+        ...sheet.differences,
+        ...(sheet.waiting ? [`${sheet.waiting === 1 ? "1 leave in this month is" : `${sheet.waiting} leaves in this month are`} still waiting to be decided and not counted.`] : []),
+      ] });
+    } catch (e) {
+      setFromLeave({ problem: failureSentence(e, "The client's leave could not be read.", "read"), said: [] });
+    }
+  }
+
   /** Save ONLY the employees the CA touched, through the API.
    *
    *  What this replaces upserted `Object.values(attendance)` straight into
@@ -710,6 +745,7 @@ export default function AttendancePage() {
           casual_leaves: row.casual_leaves,
           sick_leaves: row.sick_leaves,
           earned_leaves: row.earned_leaves,
+          other_leaves: row.other_leaves,
         };
       });
       try {
@@ -864,6 +900,11 @@ export default function AttendancePage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {attClient && (
+                      <Button variant="outline" size="sm" onClick={() => fillFromLeave()} disabled={saving} className="flex items-center gap-1.5">
+                        <CalendarCheck size={14} />Fill from leave
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="flex items-center gap-1.5">
                       <Upload size={14} />Import CSV
                     </Button>
@@ -894,6 +935,11 @@ export default function AttendancePage() {
                   </div>
                 </div>
                 <p className="mt-2 text-xs text-ps-label">{ATTENDANCE_EXPORT_NOTE}</p>
+                {fromLeave && (
+                  <div role="status" className={`mt-3 space-y-1 text-xs ${fromLeave.problem ? "text-state-problem" : "text-ps-body"}`}>
+                    {fromLeave.problem ? <p>{fromLeave.problem}</p> : fromLeave.said.map(line => <p key={line}>{line}</p>)}
+                  </div>
+                )}
                 {saveMsg && (
                   <p className={`mt-3 text-sm font-medium ${saveMsg.startsWith("Error") ? "text-state-problem" : "text-state-ready"}`}>
                     {saveMsg}
@@ -921,6 +967,7 @@ export default function AttendancePage() {
                           <th className="text-center py-3 px-3">CL</th>
                           <th className="text-center py-3 px-3">SL</th>
                           <th className="text-center py-3 px-3">EL</th>
+                          <th className="text-center py-3 px-3">Other leave</th>
                           <th className="text-center py-3 px-3">LOP (auto)</th>
                           <th className="text-center py-3 px-3">Net Pay Days</th>
                         </tr>
@@ -930,7 +977,7 @@ export default function AttendancePage() {
                           const row = attendance[emp.id] ?? {
                             employee_id: emp.id,
                             working_days: 26, days_present: 26,
-                            casual_leaves: 0, sick_leaves: 0, earned_leaves: 0,
+                            casual_leaves: 0, sick_leaves: 0, earned_leaves: 0, other_leaves: 0,
                           };
                           const remainder = rawLOP(row);
                           const lop = calcLOP(row);
@@ -957,14 +1004,15 @@ export default function AttendancePage() {
                                   </div>
                                 )}
                               </td>
-                              {(["working_days", "days_present", "casual_leaves", "sick_leaves", "earned_leaves"] as const).map(field => (
+                              {(["working_days", "days_present", "casual_leaves", "sick_leaves", "earned_leaves", "other_leaves"] as const).map(field => (
                                 <td key={field} className="py-2 px-3 text-center">
                                   <input aria-label={`${ATTENDANCE_FIELD_LABEL[field]} — ${emp.name}`}
                                     type="number"
                                     min={0}
                                     max={31}
+                                    step={field === "working_days" ? 1 : 0.5}
                                     value={row[field]}
-                                    onChange={e => updateAtt(emp.id, field, parseInt(e.target.value) || 0)}
+                                    onChange={e => updateAtt(emp.id, field, Number(e.target.value) || 0)}
                                     className="w-16 border rounded px-2 py-1 text-center text-sm"
                                   />
                                 </td>
@@ -975,7 +1023,7 @@ export default function AttendancePage() {
                                   // this row, and quietly displaying 0 would leave
                                   // the CA wondering why the save was rejected.
                                   <span className="text-3xs font-medium text-state-problem">
-                                    {row.days_present + row.casual_leaves + row.sick_leaves + row.earned_leaves} days
+                                    {row.days_present + row.casual_leaves + row.sick_leaves + row.earned_leaves + row.other_leaves} days
                                     entered vs {row.working_days} working
                                   </span>
                                 ) : (
@@ -1477,12 +1525,12 @@ export default function AttendancePage() {
               let bad = false;
               for (const [field, fallback] of [["working_days", 26], ["days_present", 26],
                                                ["casual_leaves", 0], ["sick_leaves", 0],
-                                               ["earned_leaves", 0]] as [string, number][]) {
+                                               ["earned_leaves", 0], ["other_leaves", 0]] as [string, number][]) {
                 const raw = (row as Record<string, string | undefined>)[field];
                 if (raw === undefined || raw === "") { nums[field] = fallback; continue; }
                 const n = Number(raw.trim());
-                if (!Number.isInteger(n) || n < 0) {
-                  errors.push(`${emp.name}: ${field} "${raw}" is not a whole number of days`);
+                if (!Number.isInteger(field === "working_days" ? n : n * 2) || n < 0) {
+                  errors.push(`${emp.name}: ${field} "${raw}" is not a number of ${field === "working_days" ? "whole days" : "whole or half days"}`);
                   bad = true;
                   break;
                 }
@@ -1498,6 +1546,7 @@ export default function AttendancePage() {
                   casual_leaves: nums.casual_leaves,
                   sick_leaves: nums.sick_leaves,
                   earned_leaves: nums.earned_leaves,
+                  other_leaves: nums.other_leaves,
                 },
               }));
               // An imported row is an entered row: it goes to the server on the
@@ -1510,8 +1559,8 @@ export default function AttendancePage() {
           validateRow={(row) => {
             const errs: string[] = [];
             if (!row.employee_name) errs.push("employee_name is required");
-            if (row.working_days && isNaN(parseInt(row.working_days))) errs.push("working_days must be a number");
-            if (row.days_present && isNaN(parseInt(row.days_present))) errs.push("days_present must be a number");
+            if (row.working_days && isNaN(Number(row.working_days))) errs.push("working_days must be a number");
+            if (row.days_present && isNaN(Number(row.days_present))) errs.push("days_present must be a number");
             return errs;
           }}
         />

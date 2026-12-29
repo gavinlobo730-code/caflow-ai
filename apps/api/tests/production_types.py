@@ -75,8 +75,10 @@ _IN_LIEU = "migration 968 (POST-B-166): a profit in lieu of salary on the paysli
 _EMPLOYER_NPS = "migration 978 (POST-B-155): the employer's NPS contribution on the payslip and in the run's totals"
 _OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
 _CUSTOMS_LATER = "migration 969 (POST-B-197, POST-B-198): a Bill of Entry's items and a duty paid after the goods were cleared"
+_LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
 _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,
     **{("payroll_one_time_earnings", column): _BY_THE_HOUR for column in ("quantity", "rate_paise")}, ("payroll_slips", "one_time_lines"): _BY_THE_HOUR,
     **{("bills_of_entry", column): _CUSTOMS_LATER for column in (
         "is_deferred", "deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id", "duty_paid_on", "duty_paid_from_account_id",

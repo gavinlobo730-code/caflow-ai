@@ -121,7 +121,7 @@ def test_the_board_names_four_columns_of_a_person_and_no_pan_salary_or_bank_deta
     db = wire(payroll_employees=[_emp(1)], attendance=[])
     pr.attendance_board(month="2026-08", current_user=USER)
     assert db.selects["payroll_employees"] == ["id, name, designation, client_id"]
-    assert db.selects["attendance"] == ["id, employee_id, working_days, days_present, casual_leaves, sick_leaves, earned_leaves"]
+    assert db.selects["attendance"] == ["id, employee_id, working_days, days_present, casual_leaves, sick_leaves, earned_leaves, other_leaves"]
 
 
 def test_the_board_narrows_people_and_their_rows_to_the_callers_clients(wire, scoped):
