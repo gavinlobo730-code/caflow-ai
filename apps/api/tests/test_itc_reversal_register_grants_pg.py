@@ -155,6 +155,7 @@ NOT_FOR_THE_API = {
     "gst_rate_list",   # migration 976
     "tds_challan_statement_payees",   # migration 977
     "tds_challan_statements",   # migration 977
+    "xbrl_filing_classes",   # migration 986
     "payroll_leave_settings",   # migration 981
     "payroll_leave_kinds",   # migration 981
     "payroll_leave_holidays",   # migration 981

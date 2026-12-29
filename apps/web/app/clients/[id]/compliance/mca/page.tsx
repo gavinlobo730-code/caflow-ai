@@ -1042,7 +1042,7 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
                 {packFor === r.id && (
                   <tr className="border-b">
                     <td colSpan={5} className="px-3 py-3">
-                      <McaFilingPack form={r.form_type as string} financialYear={r.financial_year as string} />
+                      <McaFilingPack clientId={clientId} form={r.form_type as string} financialYear={r.financial_year as string} />
                     </td>
                   </tr>
                 )}

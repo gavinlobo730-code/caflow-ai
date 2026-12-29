@@ -42,7 +42,6 @@ def test_without_an_agm_date_no_date_is_invented():
 
 def test_what_the_texts_held_do_not_settle_is_said():
     p = pack(form="AOC-4", financial_year="2025-26")
-    assert any("XBRL" in n and "are cut off in the copy held" in n and "confirm the class before filing" in n for n in p["notes"])
     assert "certified by a chartered accountant, a company secretary or a cost accountant in whole-time practice" in p["who"]
     assert "except for a One Person Company or a small company (rule 8(12)(b)(iv))" in p["who"]
     assert "not confirmed by any text read" in p["not_confirmed"] and "kit is not held" not in p["not_confirmed"]
@@ -107,9 +106,10 @@ def _stored(name: str) -> str:
     return " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/companies-act" / name).read_text(encoding="utf-8").split())
 
 
-def test_the_classes_that_file_in_xbrl_are_the_rules_own_and_what_the_copy_lacks_is_said():
+def test_the_classes_that_file_in_xbrl_and_the_exempt_ones_are_the_rules_own():
     """Rule 3 of the XBRL Rules 2015 as substituted by G.S.R. 1372(E) of 06-11-2017 (POST-A-732, 25-12-2026). The note said the
-    notification of the classes "is not read here"; the Rules were stored on 19-12-2026 and name them."""
+    notification of the classes "is not read here"; the Rules were stored on 19-12-2026 and name them. The copy stopped before the two provisos,
+    so the note called power companies exempt, by the proviso of 2015; read whole on 29-12-2026, the exemption of the power sector is gone (POST-B-256)."""
     rules = _stored("xbrl-rules-2015-with-2016-and-2017-amendments.txt")
     assert ("(i) companies listed with stock exchanges in India and their Indian subsidiaries; (ii) companies having paid up capital of "
             "five crore rupees or above; (iii) companies having turnover of one hundred crore rupees or above; (iv) all companies which "
@@ -117,11 +117,13 @@ def test_the_classes_that_file_in_xbrl_are_the_rules_own_and_what_the_copy_lacks
     assert "The class of companies as may be notified by the Central Government from time to time, shall mandatorily file" in _stored(
         "accounts-rules-2014-rule-12.txt")
     note = next(n for n in pack(form="AOC-4", financial_year="2025-26")["notes"] if "XBRL" in n)
-    for words in ("listed in India and its Indian subsidiaries", "paid-up capital of five crore rupees or more",
-                  "turnover of one hundred crore rupees or more", "Indian Accounting Standards", "as substituted in 2017"):
+    for words in ("listed in India or an Indian subsidiary of one that is", "paid-up capital of five crore rupees or more",
+                  "turnover of one hundred crore rupees or more", "required to follow Ind AS", "A company in the power sector was exempt until 7 November 2017"):
         assert words in note, words
     assert "not read here" not in note
-    assert re.search(r"Provided that the companies in Banking. lnsurance. .{0,30}from XBRL filing. Banking Financial companies are exempted", rules)
+    assert ("Provided further that non-banking financial companies, housing finance companies and companies engaged in the business of banking and insurance sector "
+            "are exempted from filing of financial statements under these rules.") in rules
+    assert "in banking, insurance, power sector, non-banking financial companies and housing finance companies need not file" in rules      # the proviso of 2016
 
 
 def test_what_a_small_company_is_comes_from_the_section_and_the_rule():

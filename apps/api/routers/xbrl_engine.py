@@ -16,9 +16,9 @@ A company's XBRL file: made from its year-end statements, checked, and downloade
 """
 from __future__ import annotations
 
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
 from core.authz import assert_client_access, can_access_client
@@ -26,6 +26,7 @@ from core.permissions import rbac
 from domain.income_tax.xbrl_taxonomy import DEFAULT_TAXONOMY, UnknownTaxonomy, taxonomy_for
 from models.common import api_response
 from models.fy import FYLabel
+from services import xbrl_class_service
 from services import xbrl_package_service as xbrl
 from services.audit_service import audited
 from services.timeline_service import timeline_service
@@ -69,6 +70,40 @@ def _refuse_where_the_tags_are_not_the_companys(firm_id: str, client_id: str, fi
     framework = ind_as_service.for_return(firm_id, client_id, financial_year)
     if framework and framework["applies"]:
         raise HTTPException(422, detail=NO_IND_AS_TAGS)
+
+
+class FilingClassIn(BaseModel):
+    """What the CA says of the facts no ledger holds. One left out is "nobody has said"."""
+    client_id: str
+    financial_year: FYLabel
+    listed_or_subsidiary: Optional[bool] = None
+    business: Optional[Literal["nbfc", "housing_finance", "banking", "insurance", "none"]] = None
+    ind_as_by_choice: Optional[bool] = None
+
+
+@router.get("/filing-class")
+def read_filing_class(
+    client_id: str,
+    financial_year: Annotated[FYLabel, Query()],
+    current_user: dict = Depends(rbac("year_end", "read")),
+):
+    """Whether this company files Form AOC-4 XBRL for the year, by which limb of the rule, and what is still not known (POST-B-256)."""
+    from core import db_provider
+    assert_client_access(current_user, client_id)
+    return api_response(True, xbrl_class_service.filing_class_of(db_provider.service_db(), firm_id=current_user["firm_id"], client_id=client_id, financial_year=financial_year))
+
+
+@router.put("/filing-class")
+def record_filing_class(
+    req: FilingClassIn,
+    current_user: dict = Depends(rbac("year_end", "write")),
+):
+    """Keep what the CA says of the company, and answer with what the rule then gives."""
+    from core import db_provider
+    assert_client_access(current_user, req.client_id)
+    return api_response(True, xbrl_class_service.record_filing_class(
+        db_provider.service_db(), firm_id=current_user["firm_id"], client_id=req.client_id, financial_year=req.financial_year,
+        answers=req.model_dump(include={"listed_or_subsidiary", "business", "ind_as_by_choice"}), user=current_user))
 
 
 @router.post("/packages")
