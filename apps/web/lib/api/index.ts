@@ -9697,12 +9697,16 @@ export const api = {
     /** Whether a document of this date can still carry the compensation cess typed on it (POST-A-764). `question` is
      *  `lib/gst/cessInForce.cessQuestion`'s query string. */
     cessInForce: (question: string) => request<ApiResp<{ notice: string | null }>>(`/api/hsn/cess-in-force?${question}`),
+    /** What the GST rate list says of each line's code and rate (POST-B-107). `question` is `lib/gst/rateList.rateQuestion`'s query string. */
+    rateList: (question: string) => request<ApiResp<{ lines: unknown[] }>>(`/api/hsn/rate-list?${question}`),
   },
   serviceCatalogue: {
     // Product & Service master (goods + services) — client-owned
     // (migration 182: "Client B must never inherit Client A's products").
     // hsn_sac must be a code from the firm-wide firmHsnLibrary. See
     // routers/service_catalogue.py.
+    /** The active products whose GST rate the rate list does not give their code today (POST-B-107). */
+    rateCheck: (clientId: string) => request<ApiResp<{ rows: { id: string; hsn: string; rate_bps: number; warning: string }[] }>>(`/api/service-catalogue/rate-check?client_id=${clientId}`),
     list: (clientId: string, opts?: { q?: string; include_archived?: boolean; limit?: number }) => {
       const p = new URLSearchParams({ client_id: clientId });
       if (opts?.q) p.set("q", opts.q);
@@ -9736,6 +9740,8 @@ export const api = {
     // The firm's own CA-owned, CA-curated HSN/SAC codes — the only source
     // Products/Services and invoice lines select from. Caflow ships no
     // shared master here. See routers/firm_hsn_library.py.
+    /** The active codes whose GST rate the rate list does not give them today (POST-B-107). */
+    rateCheck: () => request<ApiResp<{ rows: { id: string; hsn: string; rate_bps: number; warning: string }[] }>>("/api/firm-hsn-library/rate-check"),
     // Answers a WINDOW (`{codes, has_more, limit, max_limit}`; read it through `readWindow(data, "codes", limit)`).
     // `archived_only` lists only the retired codes, so the Archived tab is a window over them.
     list: (opts?: { q?: string; hsn_type?: string; include_archived?: boolean; archived_only?: boolean; limit?: number }) => {

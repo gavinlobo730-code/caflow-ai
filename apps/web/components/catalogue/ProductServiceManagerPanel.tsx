@@ -22,6 +22,7 @@ import { ProductServiceFormModal } from "@/components/catalogue/ProductServiceFo
 import {
   formatServiceRate, formatServicePrice, formatServiceKind, type ServiceCatalogueItem,
 } from "@/lib/catalogue/service";
+import { RatesOutOfDate } from "@/components/gst/RatesOutOfDate";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { Modal } from "@/components/ui/modal";
@@ -343,6 +344,11 @@ export function ProductServiceManagerPanel({
           Showing the first {CATALOGUE_FETCH_LIMIT} items — there may be more.
           Search to narrow the list.
         </div>
+      )}
+
+      {!loading && (
+        <RatesOutOfDate load={() => api.serviceCatalogue.rateCheck(clientId)} asked={items}
+          nameOf={(id) => items.find((i) => i.id === id)?.name ?? null} onOpen={(id) => setEditing(items.find((i) => i.id === id) ?? null)} />
       )}
 
       {/* Table — shared DataTable (search, sort, filters, pagination, export, bulk-select) */}

@@ -1336,6 +1336,18 @@ EXEMPT: dict[str, str] = {
         "lists the platform's own permanent-delete requests (`platform_purge_requests`), rows about firms, never about a client.",
     "/api/platform/purge-requests/{request_id}/cancel":
         "cancels one of those requests: a row about a firm, never a client.",
+    # The list of GST rates copied from the notifications (POST-B-107, migration 976): one list for every firm, ticked by a platform administrator. It has neither
+    # firm_id nor client_id, so there is no client to scope any of these to.
+    "/api/platform/gst-rates":
+        "reads the list of rates, and adds one entry typed from a notification: a row of the law's, of no firm and no client.",
+    "/api/platform/gst-rates/mark":
+        "ticks entries of that list as read against the notification.",
+    "/api/platform/gst-rates/{entry_id}":
+        "takes away an entry nobody has ticked.",
+    "/api/platform/gst-rates/{entry_id}/end":
+        "records the day a later notification ended an entry.",
+    "/api/platform/gst-rates/{entry_id}/settle":
+        "records which of two readings of an entry the text settles.",
     # The central list of due-date extensions (POST-B-324, migration 803): one list for every firm, written from the repository when
     # the API starts (POST-A-653) and only read here. An entry names an obligation type, the periods and the states it covers, never
     # a client; the obligations it moves are every firm's, moved by the database function, not by this route.
@@ -1381,6 +1393,9 @@ EXEMPT: dict[str, str] = {
     "/api/dsc/{dsc_id}/renew":
         "same table, the renew (extend expiry) operation.",
     # hsn.py — whether a cess typed on a document can still apply on its date (POST-A-764).
+    "/api/hsn/rate-list":
+        "Takes HSN and SAC codes, a date and goods or services, and answers from gst_rate_list: the notifications' own entries, one list for every firm "
+        "(migration 976). It names no client and reads no row of one.",
     "/api/hsn/cess-in-force":
         "Takes a date, the lines' HSN codes and sale or purchase, reads no row and names no client: the answer is the notifications' "
         "alone (domain/gst/cess_in_force).",
@@ -1393,6 +1408,8 @@ EXEMPT: dict[str, str] = {
         "design, shared across every client the firm serves (see the "
         "module docstring). Covers GET (list_library) and POST (add_code), "
         "which share this path.",
+    "/api/firm-hsn-library/rate-check":
+        "the firm's own library, which has no client_id, set beside the notifications' list of rates: no client is named and none is read.",
     "/api/firm-hsn-library/bulk":
         "same table, the bulk-import variant.",
     "/api/firm-hsn-library/bulk-delete":

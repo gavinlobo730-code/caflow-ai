@@ -1065,3 +1065,16 @@ The Form 138, 140, 143 and 144 user manuals say how each statement is uploaded: 
 
 The four entries whose duty or tax the Explanations to CGST Rules 42 and 43 take out of the exempt and the total turnover, copied from India Code's print of the Constitution; the
 file's head says where it is from and its SHA-256.
+
+### `gst-council/`, read by Claude on 29-12-2026 (IST)
+
+Two of the GST Council's own newsletters (`gstcouncil.gov.in`, the page "GST Council Newsletter", which runs to April 2026). Text only; `SHA256SUMS-2026-12-29.txt`
+records the text files, and the PDFs' SHA-256 are `a0cd7387...` (December 2025) and `747cf960...` (April 2026).
+
+| File | What it says that is used |
+|---|---|
+| `newsletter-2025-12.txt` | page 3: Notification 19/2025-Central Tax (Rate) of 31-12-2025 amends 9/2025 from 1 February 2026: Schedule VII (14%) and its entries go, biris (2403 19 21, 2403 19 29) into Schedule II, pan masala (2106 90 20) and the rest of headings 2401 to 2404 into Schedule III |
+| `newsletter-2026-04.txt` | Notification 1/2026-Central Tax (Rate) of 30-04-2026 re-words the entries of heading 2202 in Schedules I and III of 9/2025 |
+
+They describe the two notifications and are not them: the entries they touch carry an open point on the GST rate list (migration 976) until the texts are read. The Council's
+own list of Central Tax (Rate) notifications (`gstcouncil.gov.in/cgst-rate-notification`) stops at 8/2025.

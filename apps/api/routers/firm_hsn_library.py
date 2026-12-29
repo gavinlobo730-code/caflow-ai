@@ -26,11 +26,14 @@ from models.common import api_response
 from models.firm_hsn_library import FirmHsnLibraryIn, FirmHsnLibraryUpdateIn
 from models.clearable import patch_dict
 from core import db_provider
+from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.ist_clock import ist_today
 from core.list_window import split
 from core.permissions import rbac
 from core.search_text import typed
 from core.auth import mfa_guard
+from services import gst_rate_list_service
 from services.audit_service import audited
 from domain.gst.goods_or_services import kind_word
 
@@ -132,6 +135,18 @@ def list_library(
     except Exception as e:
         _logger.error("list_library: %s", e)
         return api_response(False, None, "Unable to load the HSN/SAC library. Please try again.")
+
+
+@router.get("/rate-check", dependencies=[Depends(mfa_guard)])
+def library_rates_out_of_date(current_user: dict = Depends(rbac("accounting", "read"))):
+    """The active codes of the library whose GST rate is not one the rate list gives them today (POST-B-107), each with the sentence and the rates it
+    does give. Nothing is changed: the CA corrects each code."""
+    if _USE_MOCK:
+        return api_response(True, {"rows": []})
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    rows = fetch_all(lambda: db.table("firm_hsn_library").select("id, hsn_code, gst_rate_pct").eq("firm_id", current_user.get("firm_id")).eq("is_active", True), label="firm_hsn_library.rate_check")
+    return api_response(True, {"rows": gst_rate_list_service.out_of_date(db, ist_today(), rows, code="hsn_code", rate_bps=lambda r: round(float(r["gst_rate_pct"] or 0) * 100))})
 
 
 def _library_window(rows: list[dict], limit: int):

@@ -11,7 +11,7 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <!-- THE FRAME (POST-A-679, design P): a navy bar across the top and, once signed in, a navy side menu of the site's four
+  <!-- THE FRAME (POST-A-679, design P): a navy bar across the top and, once signed in, a navy side menu of the site's five
        parts. On a phone the side menu is a drawer the Menu button opens. EACH ENTRY OPENS A PAGE OF ITS OWN (POST-A-923, the
        owner, 27-12-2026 IST): one part is shown at a time, its address is its name (#part-firms), and app.js marks its entry. -->
   <header class="bar">
@@ -33,6 +33,7 @@
     <a href="#part-platform" data-part="part-platform">Platform</a>
     <a href="#part-firms" data-part="part-firms">Firms</a>
     <a href="#part-purges" data-part="part-purges">Permanent deletes <span id="purges-count" class="count" hidden></span></a>
+    <a href="#part-rates" data-part="part-rates">GST rate list</a>
     <a href="#part-activity" data-part="part-activity">Activity on these pages</a>
   </nav>
   <main>
@@ -103,9 +104,54 @@
       </div>
       </section>
 
+      <!-- The rates of GST as a notification gives them (POST-B-107). A row nobody has checked says nothing to any firm. -->
+      <section data-page="part-rates" aria-labelledby="part-rates" hidden>
+      <h2 id="part-rates" tabindex="-1">GST rate list</h2>
+      <p class="hint">Each entry is copied from its notification. Read it there and tick it. Until then no firm sees it, and it is only ever a hint: no tax is worked from this list.</p>
+      <p id="rates-counts"></p>
+      <p class="hint">Later notifications that change this list and have not been read. Check an entry against them too:</p>
+      <ul id="rates-later" class="hint"></ul>
+      <form id="rates-find" class="line-form" autocomplete="off">
+        <label>Show <select id="rates-state"></select></label>
+        <label>Schedule <select id="rates-schedule"><option value="">All</option></select></label>
+        <label>HSN code <input id="rates-code" inputmode="numeric" maxlength="8"></label>
+        <button type="submit">Find</button>
+      </form>
+      <p class="line-form">
+        <label class="tick"><input id="rates-all" type="checkbox"> All on this page</label>
+        <button id="rates-check" type="button">Mark as checked</button>
+        <button id="rates-uncheck" type="button">Take the check off</button>
+      </p>
+      <div class="table-card">
+        <table>
+          <thead><tr><th scope="col">Entry</th><th scope="col">Codes</th><th scope="col">Goods</th><th scope="col">Rate</th><th scope="col">In force</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="rates"></tbody>
+        </table>
+      </div>
+      <p class="line-form">
+        <button id="rates-back" type="button">Back</button>
+        <span id="rates-page"></span>
+        <button id="rates-next" type="button">Next</button>
+      </p>
+      <details>
+        <summary>Add an entry of another notification</summary>
+        <form id="rate-new" autocomplete="off">
+          <label>Notification, as it is cited <input id="rate-new-notification" required placeholder="19/2025-Central Tax (Rate)"></label>
+          <label>Its date <input id="rate-new-dated" type="date" required></label>
+          <label>Schedule <input id="rate-new-schedule" required maxlength="20"></label>
+          <label>Serial number <input id="rate-new-serial" required maxlength="20"></label>
+          <label>Codes, as printed <input id="rate-new-codes" required></label>
+          <label>Goods, as printed <input id="rate-new-words" required></label>
+          <label>Whole rate in per cent (central and State together) <input id="rate-new-rate" inputmode="decimal" required></label>
+          <label>In force from <input id="rate-new-from" type="date" required></label>
+          <button type="submit">Add the entry</button>
+        </form>
+      </details>
+      </section>
+
       <section data-page="part-activity" aria-labelledby="part-activity" hidden>
       <h2 id="part-activity" tabindex="-1">Activity on these pages</h2>
-      <p class="hint">Every sign-in to these pages and every action is also mailed to the addresses on the platform list.</p>
+      <p class="hint">Every sign-in to these pages and every action on a firm is also mailed to the addresses on the platform list.</p>
       <div class="table-card">
         <table>
           <thead><tr><th scope="col">When (IST)</th><th scope="col">What</th><th scope="col">Firm</th><th scope="col">By</th><th scope="col">From</th></tr></thead>

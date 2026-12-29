@@ -16,12 +16,14 @@
  * management page derives its own toast text from the returned item.
  */
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { todayIstISO } from "@/lib/dates/format";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api, type ApiResp } from "@/lib/api/index";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
+import { RateListHint } from "@/components/gst/RateListNotes";
 import { gstRateOptions, gstRateToPercent } from "@/lib/invoices/shared";
 import { UQC_CODES } from "@/lib/constants/uqc";
 import {
@@ -62,6 +64,7 @@ export function ProductServiceFormModal({
     existing ? serviceToForm(existing) : { ...EMPTY_FORM, name: seedName ?? "" },
   );
   const [attempted, setAttempted] = useState(false);
+  const rated = useMemo(() => ({ hsn_sac: form.hsn_sac, gst_rate: form.gstRate }), [form.hsn_sac, form.gstRate]);
   // A blank opening date defaults to the client's financial-year start, so text that is not a date would have dated the opening stock to a
   // day nobody chose: it is refused in the date's own sentence (frontend_ux-19).
   const dates = useDateProblems();
@@ -168,6 +171,7 @@ export function ProductServiceFormModal({
             </select>
           </Field>
         </div>
+        {form.kind !== "service" && <RateListHint on={todayIstISO()} line={rated} onUse={(gstRate) => set("gstRate", gstRate)} />}
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Selling price (₹, optional)" error={attempted ? v.errors.rate : undefined}>
             <input type="number" min="0" step="0.01" value={form.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" className={inputCls} />

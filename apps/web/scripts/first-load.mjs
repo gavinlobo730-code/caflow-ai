@@ -14,12 +14,8 @@ import { fileURLToPath } from "node:url";
 const NEXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".next");
 const COMMON = 300; // KiB, gzip
 const OWN = {
-  "/clients/[id]/sales/invoices/[invoiceId]/edit": 340, // the invoice editor, every box of which is on the screen at once
-  "/clients/[id]/purchases/bills/[billId]/edit": 338, // the bill editor, the same
-  "/clients/[id]/purchases/debit-notes/[dnId]/edit": 318,
-  "/clients/[id]/purchases/credit-notes/[pcnId]/edit": 318,
-  "/clients/[id]/sales/credit-notes/[cnId]/edit": 314,
-  "/clients/[id]/sales/debit-notes/[sdnId]/edit": 314,
+  "/clients/[id]/sales/invoices/[invoiceId]/edit": 313, // the invoice editor, every box of which is on the screen at once
+  "/clients/[id]/purchases/bills/[billId]/edit": 310, // the bill editor, the same
   "/clients/[id]/payroll": 318, // the employee form, drawn on the tab the screen opens on
   "/clients/[id]/purchases": 312,
   "/clients/[id]/bank": 312, // the Entries tab, which the screen opens on

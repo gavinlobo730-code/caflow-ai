@@ -27,7 +27,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 syst
 .bar-button:focus-visible, .side a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #sign-out { flex-shrink: 0; }
 
-/* The side menu: the site's four parts. The open one is a white pill with a gold dot, as in the product. */
+/* The side menu: the site's five parts. The open one is a white pill with a gold dot, as in the product. */
 .frame { display: flex; align-items: flex-start; }
 .side { position: sticky; top: 56px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; width: 246px; height: calc(100vh - 56px); padding: 16px 12px; background: var(--brand); border-top: 1px solid rgba(175, 210, 250, 0.18); }
 .side-title { margin: 0 8px 12px; color: #fff; font-size: 14px; font-weight: 700; }
@@ -87,6 +87,15 @@ button[type="submit"].danger { background: var(--danger); border-color: var(--da
 button[type="submit"].danger:hover { filter: brightness(0.9); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 td button + a { margin-left: 8px; }
+
+/* A line of controls above or below a list, and the box that marks a row. */
+.line-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; max-width: none; margin: 12px 0; }
+.line-form label { min-width: 120px; }
+.line-form label.tick { align-self: center; }
+.line-form label.tick, td label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink); }
+select { font: inherit; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); }
+select:focus-visible, summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+summary { padding: 8px 0; color: var(--brand); cursor: pointer; }
 
 /* The platform counts are cards. */
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin: 0; }
@@ -162,5 +171,5 @@ menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
   #step-password, #step-code { margin: 16px 0; padding: 18px; }
 }
 @media screen and (pointer: coarse) {
-  input { font-size: 16px; }
+  input, select { font-size: 16px; }
 }

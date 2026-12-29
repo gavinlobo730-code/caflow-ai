@@ -65,7 +65,7 @@ import {
 import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
 import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
-import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
+import { LineRateNotices } from "@/components/gst/RateListNotes";
 import { ClassificationNotice } from "@/components/invoices/ClassificationNotice";
 import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
@@ -1913,7 +1913,7 @@ export function InvoiceEditor({
           {lines.some((l) => l.chargeKind) && <ChargesNote />}
           {ledgerColumn && <IncomeLedgersUnread of={incomeLedgers} />}
           {fieldErr(validation.errors.lines)}
-          {!isLocked && <CessInForceNotice on={invoiceDate} lines={lines} side="sale" />}
+          {!isLocked && <LineRateNotices on={invoiceDate} lines={lines} side="sale" onUse={(idx, gst_rate) => setLine(idx, { gst_rate })} />}
           {!isLocked && <RecordedRateHint lines={lines} invoiceDate={invoiceDate} onUse={(idx, gst_rate) => setLine(idx, { gst_rate })} />}
           {priceNotice && !isLocked && (
             <p className="mt-2 text-xs text-ps-label" role="status">{priceNotice}</p>

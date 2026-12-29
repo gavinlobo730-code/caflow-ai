@@ -39,9 +39,10 @@ from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateI
 from models.clearable import patch_dict
 from core import db_provider
 from core.db_order import newest_first
+from core.db_paging import fetch_all
 from core.permissions import rbac
 from core.search_text import typed
-from services import catalogue_usage, income_ledger
+from services import catalogue_usage, gst_rate_list_service, income_ledger
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -342,6 +343,20 @@ def _assert_batch_scope(current_user: dict, client_ids) -> None:
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
+@router.get("/rate-check")
+def rates_out_of_date(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The client's active products whose GST rate is not one the rate list gives their code today (POST-B-107), each with the sentence and the rates it
+    does give. Nothing is changed: a code with two rates is decided by what the goods are."""
+    assert_client_access(current_user, client_id)
+    if _USE_MOCK:
+        return api_response(True, {"rows": []})
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    rows = fetch_all(lambda: db.table("service_catalogue").select("id, hsn_sac, gst_rate_bps").eq("firm_id", current_user.get("firm_id")).eq("client_id", client_id)
+                     .eq("is_active", True), label="service_catalogue.rate_check")
+    return api_response(True, {"rows": gst_rate_list_service.out_of_date(db, ist_today(), rows, code="hsn_sac", rate_bps=lambda r: int(r["gst_rate_bps"] or 0))})
+
 
 @router.get("/")
 def list_services(

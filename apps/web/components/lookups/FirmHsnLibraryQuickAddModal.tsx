@@ -18,11 +18,13 @@
  * their own library; Caflow neither owns nor confirms that judgement.
  */
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api, type ApiResp } from "@/lib/api";
-import { GST_RATES } from "@/lib/invoices/shared";
+import { RateListHint } from "@/components/gst/RateListNotes";
+import { todayIstISO } from "@/lib/dates/format";
+import { gstRateOptions } from "@/lib/invoices/gst";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 export interface FirmHsnLibraryRow {
@@ -60,6 +62,7 @@ export function FirmHsnLibraryQuickAddModal({
   const [gstRate, setGstRate] = useState<number | "">(18);
   const [uqc, setUqc] = useState("");
   const [saving, setSaving] = useState(false);
+  const rated = useMemo(() => ({ hsn_sac: hsnCode, gst_rate: gstRate === "" ? 0 : gstRate }), [hsnCode, gstRate]);
   const [error, setError] = useState<string | null>(null);
 
   const codeValid = /^\d{2,8}$/.test(hsnCode.trim());
@@ -140,10 +143,11 @@ export function FirmHsnLibraryQuickAddModal({
               className={inputCls}
             >
               <option value="">Varies / not set</option>
-              {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+              {gstRateOptions(gstRate === "" ? 0 : gstRate).map((r) => <option key={r} value={r}>{r}%</option>)}
             </select>
           </label>
         </div>
+        {hsnType === "goods" && codeValid && <RateListHint on={todayIstISO()} line={rated} onUse={setGstRate} />}
 
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">Unit (optional)</span>

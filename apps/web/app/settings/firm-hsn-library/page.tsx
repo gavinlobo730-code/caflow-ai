@@ -10,7 +10,7 @@
  * from THIS list; see FirmHsnLibraryQuickAddModal for the same add flow
  * reachable inline from an invoice/product form.
  */
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Plus, Pencil, Archive, RotateCcw, Search, Hash, History, Upload, Download, Trash2, X } from "lucide-react";
 import { ChangePart, ReadOnlyNotice, useMayChange } from "@/components/settings/ChangePart";
 import { api, type ApiResp } from "@/lib/api/index";
@@ -18,6 +18,9 @@ import {
   FirmHsnLibraryQuickAddModal, type FirmHsnLibraryRow,
 } from "@/components/lookups/FirmHsnLibraryQuickAddModal";
 import { RecordedRates } from "@/components/settings/RecordedRates";
+import { RateListHint } from "@/components/gst/RateListNotes";
+import { RatesOutOfDate } from "@/components/gst/RatesOutOfDate";
+import { todayIstISO } from "@/lib/dates/format";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { FIRM_HSN_LIBRARY_IMPORT_COLUMNS, buildFirmHsnCodes } from "@/lib/imports/firmHsnLibrary";
@@ -297,6 +300,11 @@ export default function FirmHsnLibraryPage() {
 
         <ReadOnlyNotice resource="accounting" action="write" page="Firm HSN/SAC Library" />
 
+        {!loading && filter === "active" && (
+          <RatesOutOfDate load={() => api.firmHsnLibrary.rateCheck()} asked={items}
+            nameOf={(id) => items.find((i) => i.id === id)?.hsn_code ?? null} onOpen={mayChange ? (id) => setEditing(items.find((i) => i.id === id) ?? null) : undefined} />
+        )}
+
         {/* Search + filters. On a phone the search takes the whole first line and the two filters the line below, so the
             Active / Archived pair does not run past the card (the owner's phone check, 11-12-2026 IST); a laptop keeps one row. */}
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -488,6 +496,7 @@ function EditCodeModal({ row, onClose, onSaved, onError }: {
   const [description, setDescription] = useState(row.description);
   const [gstRate, setGstRate] = useState<number | "">(row.gst_rate_pct ?? "");
   const [saving, setSaving] = useState(false);
+  const rated = useMemo(() => ({ hsn_sac: row.hsn_code, gst_rate: gstRate === "" ? 0 : gstRate }), [row.hsn_code, gstRate]);
 
   async function submit() {
     if (!description.trim()) { onError("Description cannot be blank."); return; }
@@ -534,6 +543,7 @@ function EditCodeModal({ row, onClose, onSaved, onError }: {
             className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </label>
+        <RateListHint on={todayIstISO()} line={rated} onUse={setGstRate} />
     </Modal>
   );
 }
