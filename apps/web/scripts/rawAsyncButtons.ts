@@ -132,6 +132,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   yearEndApi: "lib/api/yearEnd.ts",
   partyCreditsApi: "lib/api/partyCredits.ts",
   leaveApi: "lib/api/leave.ts",
+  claimsApi: "lib/api/claims.ts",
 };
 
 /** Client methods that send a POST and WRITE NOTHING — each with why. Keyed `<client>.<path>`.

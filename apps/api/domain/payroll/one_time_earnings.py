@@ -350,6 +350,8 @@ def bundle(rows: Iterable[dict]) -> Bundle:
         line = {"kind": r.get("kind"), "label": r.get("label"), "amount_paise": amount}
         if r.get("quantity") is not None:                       # as text: the slip keeps it in JSON, which has no decimals
             line.update(quantity=str(r["quantity"]), rate_paise=int(r["rate_paise"]))
+        if r.get("claim_id"):                                   # an approved claim, or a flexible benefit nobody claimed (`domain/payroll/claims`)
+            line.update(claim_id=str(r["claim_id"]), perquisite=bool(r.get("perquisite")))
         lines.append(line)
     return Bundle(total_paise=total, pf_wages_paise=pf, esi_wages_paise=esi,
                   taxable_paise=taxable, in_lieu_paise=in_lieu, pf_excluded_paise=pf_out, esi_excluded_paise=esi_out,

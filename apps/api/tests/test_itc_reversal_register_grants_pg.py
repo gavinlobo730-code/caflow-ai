@@ -156,6 +156,9 @@ NOT_FOR_THE_API = {
     "tds_challan_statement_payees",   # migration 977
     "tds_challan_statements",   # migration 977
     "xbrl_filing_classes",   # migration 986
+    "payroll_claim_kinds",   # migration 987
+    "payroll_claims",   # migration 987
+    "payroll_flexible_plans",   # migration 987
     "payroll_leave_settings",   # migration 981
     "payroll_leave_kinds",   # migration 981
     "payroll_leave_holidays",   # migration 981

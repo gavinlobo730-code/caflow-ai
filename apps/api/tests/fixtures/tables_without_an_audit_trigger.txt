@@ -163,8 +163,11 @@ onboarding_checklist_steps
 onboarding_checklists
 party_credit_balances
 party_credit_ledger
+payroll_claim_kinds
+payroll_claims
 payroll_employee_pay_heads
 payroll_employer_nps
+payroll_flexible_plans
 payroll_it_declaration_items
 payroll_it_declarations
 payroll_leave_holidays

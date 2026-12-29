@@ -337,6 +337,8 @@ const DRIVEN: Record<string, string[]> = {
   // The fifth slice (4-11-2026): the capital-gains screen's calculator, register dialog and reinvestment claim.
   // The sixth slice (4-11-2026): an employee's drawer.
   "components/payroll/leaveShared.tsx": ["#leave-first-day", "#leave-last-day"],
+  "components/payroll/claimShared.tsx": ["#claim-spent-on"],
+  "components/payroll/ClientClaimsTab.tsx": ["#flexible-choose-by"],
   "components/payroll/LeaveRulesCard.tsx": ["#leave-holiday-on"],
   "components/payroll/PaidAfterLeaving.tsx": ["#after-leaving-paid-on", "#after-leaving-left-on"],
   "components/payroll/EmployeeDrawer.tsx": ["#drawer-joining-date", "#drawer-last-working-day", "#settlement-payment-date", "#drawer-revision-effective-from", "#drawer-loan-started-on"],

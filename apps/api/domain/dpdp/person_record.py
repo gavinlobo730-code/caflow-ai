@@ -97,6 +97,7 @@ KINDS: tuple[Kind, ...] = (
                   Related("employee_tax_certificates", "employee_id", "tax certificates (Form 16)"), Related("attendance", "employee_id", "attendance entries"),
                   Related("leave_balances", "employee_id", "leave balances"), Related("payroll_leave_requests", "employee_id", "leave asked for and taken"),
                   Related("payroll_leave_openings", "employee_id", "leave brought into a year"), Related("payroll_loans", "employee_id", "loans and advances"),
+                  Related("payroll_claims", "employee_id", "expense claims, with their bills"), Related("payroll_flexible_plans", "employee_id", "flexible benefits"),
                   Related("payroll_perquisites", "employee_id", "perquisites"), Related("payroll_other_employer_salary", "employee_id", "statements of another employer's salary"),
                   Related("payroll_salary_revisions", "employee_id", "salary revisions"), Related("payroll_settlements", "employee_id", "final settlements"),
                   Related("payroll_one_time_earnings", "employee_id", "one-time payments")),

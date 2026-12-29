@@ -35,6 +35,7 @@ import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeduction
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
 import { atTheEntry } from "./bankDialogs.mjs";
+import { openClaimsTab } from "./expenseClaims.mjs";
 import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
 import { openNotBilled, openTheDelivery } from "./goodsNotBilled.mjs";
 import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
@@ -1873,6 +1874,30 @@ const openRecordLeave = async (env) => {
   await form.getByLabel("Kind of leave").selectOption("k-el");
 };
 
+/** Payroll > Claims > Record a claim, with everything but its day. */
+const openRecordClaim = async (env) => {
+  const { page, stub } = env;
+  stub.route({ method: "POST", re: /payroll\/claims$/, reply: () => ok({ id: "c-9", status: "asked" }) });
+  await openClaimsTab(env, { claims: [] });
+  await page.getByRole("button", { name: "Record a claim", exact: true }).click();
+  const form = page.getByRole("group", { name: "Record the claim" });
+  await form.getByLabel("Employee").selectOption("emp-1");
+  await form.getByLabel("Kind of claim").selectOption("k-phone");
+  await form.getByLabel("Amount (₹)").fill("500");
+  await form.getByLabel("What it was for").fill("Phone bill");
+};
+
+/** Payroll > Claims > Give a flexible benefit, with somebody and the sum. */
+const openGiveFlexible = async (env) => {
+  const { page, stub } = env;
+  stub.route({ method: "PUT", re: /payroll\/claims\/flexible$/, reply: () => ok({ id: "p-1" }) });
+  await openClaimsTab(env, { claims: [] });
+  await page.getByRole("button", { name: "Give a flexible benefit", exact: true }).click();
+  const form = page.getByRole("group", { name: "Give a flexible benefit for 2026-27" });
+  await form.getByLabel("Employee").selectOption("emp-1");
+  await form.getByLabel("For the whole year (₹)").fill("10,000");
+};
+
 /** Payroll > Setup > Leave rules, with a holiday half typed. */
 const openLeaveHoliday = async (env) => {
   const { page, stub } = env;
@@ -3657,6 +3682,17 @@ const EDITORS = [
       { box: (p) => p.locator("#leave-last-day"), label: "Last day", key: "last_day", full: "14/10/2026", iso: "2026-10-14" },
     ],
     save: (p) => p.getByRole("button", { name: "Record the leave", exact: true }), write: /payroll\/leave\/requests$/,
+  },
+  {
+    id: "claim-spent-on", shortForm: "15/01/2026", title: "Payroll > Claims > Record a claim: the day the money was spent (sent in a multipart form)", open: openRecordClaim,
+    parse: multipartField("spent_on"),
+    fields: [{ box: (p) => p.locator("#claim-spent-on"), label: "Day it was spent", key: "spent_on", full: "02/10/2026", iso: "2026-10-02" }],
+    save: (p) => p.getByRole("button", { name: "Record the claim", exact: true }), write: /payroll\/claims$/,
+  },
+  {
+    id: "flexible-choose-by", title: "Payroll > Claims > Give a flexible benefit: the last day they may divide it", open: openGiveFlexible,
+    fields: [{ box: (p) => p.locator("#flexible-choose-by"), label: "Last day they may divide it", key: "choose_by", full: "31/12/2026", iso: "2026-12-31" }],
+    save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /payroll\/claims\/flexible$/,
   },
   {
     id: "leave-holiday", title: "Payroll > Setup > Leave rules: the day of a holiday", open: openLeaveHoliday,

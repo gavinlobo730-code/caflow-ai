@@ -19,7 +19,7 @@ import { completionBody, movementBody, type EwayMovement } from "@/lib/einvoice/
 // What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
 export { refusalData } from "@/lib/api/refusal";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 /** What PATCH /api/compliance/calendar/{id}/filed answers.
  *
