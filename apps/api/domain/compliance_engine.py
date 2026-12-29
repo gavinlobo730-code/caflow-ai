@@ -611,6 +611,28 @@ def tds_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, TDS_DEPOSIT_DAY)
 
 
+#: Days after the month a deduction is made in, to pay the tax on property, rent, a large contract or a virtual digital asset with its own statement.
+CHALLAN_STATEMENT_DAYS = 30
+#: Days after that, to hand the person paid their certificate.
+CHALLAN_STATEMENT_CERTIFICATE_DAYS = 15
+
+
+def tds_challan_statement_due_date(deducted_on: date) -> date:
+    """When tax paid with its own challan-cum-statement is due, and the statement with it (POST-A-592).
+
+    "within a period of thirty days from the end of the month in which the deduction is made and shall be accompanied by a challan-cum-statement": rule 30(2A)
+    to (2D) of the 1962 Rules (Forms 26QB, 26QC, 26QD and 26QE) and rule 218(3) of the 2026 Rules (Form No. 141), with rules 31A(4A) to (4D) and 219(5) the
+    same for the statement. March has no date of its own here: thirty days from 31 March is 30 April. Tax deducted in January is due on 2 March, and on
+    1 March in a leap year."""
+    return last_day_of_month(deducted_on.year, deducted_on.month) + timedelta(days=CHALLAN_STATEMENT_DAYS)
+
+
+def tds_challan_statement_certificate_due_date(statement_due: date) -> date:
+    """The certificate to the person paid: "within fifteen days from the due date for furnishing" the statement (rule 31(3A) to (3D) of the 1962 Rules, Forms
+    16B, 16C, 16D and 16E; rule 215(1), Table Sl. No. 3 of the 2026 Rules, Form No. 132). Counted from the due date and not from the day it was filed."""
+    return statement_due + timedelta(days=CHALLAN_STATEMENT_CERTIFICATE_DAYS)
+
+
 def salary_tds_deposit_due_date(wage_year: int, wage_month: int, paid_on: Optional[date] = None) -> date:
     """When the tax on one wage month's salary is due for deposit, given the day that salary was paid (POST-A-466).
 

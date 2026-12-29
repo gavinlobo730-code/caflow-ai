@@ -124,6 +124,17 @@ def test_a_late_tds_deposit_costs_the_interest_its_challans_record_and_a_nil_the
     assert cost["total_paise"] is None and "interest is charged for it" in cost["why"]
 
 
+def test_a_payers_own_tax_statement_costs_what_was_worked_when_it_was_recorded():
+    late = _row("TDS_CHALLAN_STATEMENT", "2026-06-01", "2026-06-30", "2026-07-30", "2026-08-10")
+    db = _Db()
+    assert "No filed return is saved" in _costs(db, late)[0]["why"]
+    for i, (deducted, event, fee, interest) in enumerate((("2026-06-10", "2026-06-10", 2_200_00, 900_00), (None, "2026-06-20", 1_000_00, 0), ("2026-07-02", "2026-06-20", 7, 7))):
+        db.seed("tds_challan_statements", {"id": f"s{i}", "firm_id": FIRM, "client_id": "c1", "status": "filed", "event_on": event, "deducted_on": deducted,
+                                           "figures": {"prepared": {"late": {"fee_paise": fee, "interest_paise": interest}}}})
+    cost = _costs(db, late)[0]
+    assert (cost["fee_paise"], cost["interest_paise"]) == (3_200_00, 900_00), "the one deducted in July is July's"
+
+
 @pytest.mark.parametrize("entity, income, fee", [
     ("Private Limited", 4_00_000_00, 1_000_00), ("Private Limited", 5_00_000_01, 5_000_00), ("LLP", 0, 1_000_00),
     ("Proprietorship", 9_00_000_00, 5_000_00), ("Proprietorship", 4_50_000_00, 1_000_00), ("Proprietorship", 2_00_000_00, None),

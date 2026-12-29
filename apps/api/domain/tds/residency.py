@@ -452,10 +452,8 @@ def section_refusal(section: Optional[str],
 #: nothing was deducted. A vendor bill is never salary.
 SECTION_192_SALARY = "192"
 
-#: Deductions made by a property BUYER, which this software cannot file. Kept
-#: as a set rather than tested by name in the message, so adding s.194-IC or
-#: s.194M later is a one-line change beside the reason rather than a new branch.
-_PROPERTY_SECTIONS = frozenset({"194IA", "194-IA", "194IB", "194-IB"})
+#: Deductions a payer reports with a challan-cum-statement of its own, by the form of the 1961 Act (`domain/tds/challan_statement.py`, POST-A-592).
+_PAID_WITH_ITS_OWN_STATEMENT = {"194IA": "Form 26QB", "194IB": "Form 26QC", "194M": "Form 26QD"}
 
 #: THE THREE THE REGISTRY HOLDS THAT A SUPPLIER MAY NEVER CARRY (POST-A-591, POST-A-722).
 #:
@@ -473,7 +471,8 @@ _REGISTER_ONLY_AND_WHY: dict[str, str] = {
              "TDS screen, where it is computed at 0.1%."),
     "194S": ("Section 194S (Sl. No. 8(vi) from FY 2026-27) is deducted on the consideration for transferring a VIRTUAL DIGITAL ASSET, "
              "which is not a bill, so a supplier cannot carry it. Record it on the TDS screen, where it is computed at 1% once the "
-             "year's consideration passes ₹10,000."),
+             "year's consideration passes ₹10,000. An individual or a HUF whose business was not over the limit pays it with a statement of its own: "
+             "the TDS screen's Property, rent and large payments tab."),
 }
 
 #: A SECTION WHERE THE CLIENT IS THE DEDUCTEE, NOT THE DEDUCTOR (TDS-23).
@@ -629,6 +628,14 @@ def deduction_section_refusal(section: Optional[str],
     if of_the_year:
         return of_the_year
 
+    if code.replace("-", "") in _PAID_WITH_ITS_OWN_STATEMENT:
+        # POST-A-592. Never a row here: `return_type_for` picks a statement by residency alone, so it would be stamped 26Q, which is not where it is reported.
+        return (
+            f"Tax under section {code} is paid with a statement of its own ({_PAID_WITH_ITS_OWN_STATEMENT[code.replace('-', '')]}, or Form 141 from 1 April 2026) and is not on the "
+            "quarterly statement, so it is not recorded here. Prepare it on the TDS screen's Property, rent and large payments tab. If this payment falls under another section, "
+            "record that one."
+        )
+
     # s.192 and s.206C are excluded from the suggestion for the same reason
     # they are refused above: offering either would answer one refusal with
     # another. s.192's failure is silent and s.206C's is on the wrong return.
@@ -641,22 +648,6 @@ def deduction_section_refusal(section: Optional[str],
         f"cannot work out what to withhold on a bill for this vendor. The "
         f"sections it can compute are: {known}. "
     )
-    if code in _PROPERTY_SECTIONS:
-        # Named, because these two are the ones a CA reaches for first and a
-        # rate alone would not fix them. Only what this repository proves is
-        # asserted: the certificate side already refuses to name their form
-        # (routers/tds_workspace.py's _CERTIFICATE_KIND deliberately omits 16B
-        # and 16C), and return_type_for() picks a statement by RESIDENCY alone
-        # while tds_deductions.return_type CHECKs ('24Q','26Q','27Q','27EQ') —
-        # so a computed row here would be stamped 26Q, which is not where a
-        # property deduction is reported.
-        why += (
-            f"Section {code} is also not simply a missing rate: this software "
-            f"has no way to file it. Every deduction it records is routed to "
-            f"24Q, 26Q, 27Q or 27EQ, and a property deduction belongs on none "
-            f"of them, so a figure computed here would be reported on the "
-            f"wrong return. "
-        )
     return why + (
         f"Either record the section this payment actually falls under, or turn "
         f"TDS off on this vendor and deduct under section {code} outside the "

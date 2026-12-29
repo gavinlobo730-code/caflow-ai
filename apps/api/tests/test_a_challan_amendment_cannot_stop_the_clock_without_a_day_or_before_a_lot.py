@@ -309,7 +309,9 @@ _WRITERS = {("services/sales_cycle_service.py", "_write_an_amendment"): {"update
 #: challan's header and lines, a job-work lot with its stamp, and a draft's corrections, each in one transaction, and none of them writes the status `issued` (the migration's own tests say so), so the
 #: service holds no insert of the table and no stamp of the lot door's own. Any other module naming a function with "challan" in it is a second door.
 _CHALLAN_FUNCTIONS = {"services/delivery_challan_writes.py": {"create_delivery_challan_atomic", "record_challan_lot_atomic", "correct_draft_challan_lines_atomic",
-                                                                    "retract_challan_lot_atomic", "issue_delivery_challan_atomic"}}
+                                                                    "retract_challan_lot_atomic", "issue_delivery_challan_atomic"},
+                     # A tax challan, not a delivery challan: the payer's own statement of migration 977 (POST-A-592).
+                     "services/challan_statement_service.py": {"save_tds_challan_statement"}}
 #: Helpers that take the table's name to READ it.
 _READ_HELPERS = {"_one", "_refuse_duplicate", "row_of_client"}
 #: Modules that list the table's name as data (the tables a delete counts), never as a client.

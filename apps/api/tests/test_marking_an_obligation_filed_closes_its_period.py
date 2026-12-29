@@ -452,6 +452,7 @@ def test_only_update_record_moves_an_obligation_to_filed():
             "the due date only, of an open AOC-4 of a One Person Company (POST-A-734)"),
         ("services/compliance_obligation_service.py", "redate_salary_deposit_obligation"): (
             "the due date only (its rule date where an extension covers it), of an open salary TDS deposit (POST-A-466)"),
+        ("services/compliance_obligation_service.py", "keep_one_for_a_record"): "born 'Not Started' (a payment whose tax goes with its own statement, POST-A-592)",
         ("services/itr_verification_service.py", "start"): "born 'Not Started' (the days left to verify a filed income-tax return, POST-A-908)",
     }
     found: set[tuple[str, str]] = set()

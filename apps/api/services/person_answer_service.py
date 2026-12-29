@@ -39,6 +39,7 @@ _ROWS: dict[str, Callable[[Any, str], Any]] = {
     "director": lambda db, f: db.table("mca_directors").select("*").eq("firm_id", f),
     "llp_partner": lambda db, f: db_provider.privileged_for(db).table("llp_partners").select("*").eq("firm_id", f),
     "signatory": lambda db, f: db.table("client_tds_signatories").select("*").eq("firm_id", f),
+    "payee_of_a_statement": lambda db, f: db_provider.privileged_for(db).table("tds_challan_statement_payees").select("*").eq("firm_id", f),
     "enquiry": lambda db, f: db.table("leads").select("*").eq("firm_id", f),
     "portal_contact": lambda db, f: db.table("client_portal_users").select("*").eq("firm_id", f),
     "member": lambda db, f: db.table("users").select("*").eq("firm_id", f),

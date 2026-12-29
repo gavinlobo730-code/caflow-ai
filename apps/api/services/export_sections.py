@@ -423,6 +423,10 @@ _BESIDE_THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("mca_directors").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="mca"),
     Section("mca_filings.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("mca_filings").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="mca"),
+    Section("tds_challan_statements.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tds_challan_statements").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="tds"),
+    Section("tds_challan_statement_payees.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tds_challan_statement_payees").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="tds"),
     Section("llp_partners.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("llp_partners").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="mca"),
     Section("llp_form_papers.csv", (

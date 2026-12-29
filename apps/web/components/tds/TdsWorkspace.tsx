@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, useEffect, useCallback } from "react";
 import { readWindow } from "@/lib/lists/readWindow";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
@@ -38,8 +39,15 @@ import { OldBooksNote } from "@/components/ui/old-books-note";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
-import DeclarationsTab from "@/components/tds/DeclarationsTab";
 import { formatDate } from "@/lib/dates/format";
+
+// Each tab's own code is loaded when the tab is opened (POST-A-133): it is no part of what the screen loads first.
+const DeclarationsTab = dynamic(() => import("@/components/tds/DeclarationsTab"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the declarations"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const OwnStatementsTab = dynamic(() => import("@/components/tds/OwnStatementsTab").then((m) => m.OwnStatementsTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the statements"><SkeletonText lines={4} /></LoadingRegion>,
+});
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -102,7 +110,7 @@ function rupees(paise: number) {
   return formatPaise(paise);
 }
 
-type TDSTab = "dashboard" | "deductions" | "challans" | "returns" | "form26as" | "certificates" | "lower_deduction" | "declarations";
+type TDSTab = "dashboard" | "deductions" | "challans" | "returns" | "form26as" | "certificates" | "lower_deduction" | "declarations" | "own_statements";
 
 /** One thing the challan mapping could not settle — domain/tds/challan_mapping.py.
  *  `message` is the server's own wording and is rendered as it arrives; the
@@ -1431,6 +1439,8 @@ const TABS: { id: TDSTab; label: string }[] = [
   { id: "lower_deduction", label: "§197 Certificates" },
   // The declarations a payee gives the client so that no tax is deducted (Forms 15G and 15H, Form No. 121 from 2026-27).
   { id: "declarations", label: "15G / 15H / 121" },
+  // What a payer deducts with no TAN and files by itself: Forms 26QB to 26QE, Form 141 from 1 April 2026 (POST-A-592).
+  { id: "own_statements", label: "Property, rent and large payments" },
 ];
 
 export default function TDSWorkspacePage({ embedded = false }: { embedded?: boolean } = {}) {
@@ -1473,6 +1483,7 @@ export default function TDSWorkspacePage({ embedded = false }: { embedded?: bool
         {tab === "certificates" && <CertificatesTab clientId={clientId} />}
         {tab === "lower_deduction" && <LowerDeductionTab clientId={clientId} />}
         {tab === "declarations" && <DeclarationsTab clientId={clientId} apiFetch={apiFetch} />}
+        {tab === "own_statements" && <OwnStatementsTab clientId={clientId} />}
       </div>
     </div>
   );

@@ -1898,6 +1898,18 @@ def add_one(firm_id: str, client_id: str, obligation_type: str, *, period_start:
     return rec
 
 
+def keep_one_for_a_record(firm_id: str, client_id: str, spec: dict, actor: Optional[dict], source: str) -> dict:
+    """The obligation a recorded fact brings (POST-A-592: a payment whose tax goes with a statement of its own), added once for its kind and period and left as it is where
+    it stands already. `spec` is the generator's own shape. A live extension of the due date is applied as it is to every other."""
+    for row in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, include_practice=True):
+        if row.get("obligation_type") == spec["obligation_type"] and str(row.get("period_start") or "")[:10] == spec["period_start"]:
+            return row
+    rec = compliance_records_repo.create({"firm_id": firm_id, "client_id": client_id, "engagement_id": None, "priority": "medium", **spec, "status": "Not Started"})
+    _audit_timeline_generate(firm_id, rec, actor, source=source)
+    _apply_extensions(firm_id, client_id)
+    return rec
+
+
 def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_year: str,
                                      specs: list[dict], existing: list[dict],
                                      *, owns_the_gst_leg: bool) -> tuple[set, set, list[str]]:

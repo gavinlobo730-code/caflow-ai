@@ -97,7 +97,7 @@ for (const [type, category] of [
   ["ITR_E_VERIFICATION", "IncomeTax"], ["EPF_DEPOSIT", "Payroll"], ["ESI_DEPOSIT", "Payroll"], ["ESI_FORM_8B", "Payroll"], ["LABOUR_ANNUAL_RETURN", "Payroll"], ["TDS_SALARY_DEPOSIT", "Payroll"],
   ["PT_MH_DEPOSIT", "Payroll"], ["PT_MH_YEARLY_DEPOSIT", "Payroll"], ["PT_KA_RETURN", "Payroll"], ["PT_WB_RETURN", "Payroll"],
   // A §194-series deposit is owed by a TDS engagement, not a payroll one.
-  ["TDS_NON_SALARY_DEPOSIT", "TDS"],
+  ["TDS_NON_SALARY_DEPOSIT", "TDS"], ["TDS_CHALLAN_STATEMENT", "TDS"],
   ["SOMETHING_NEW", "Other"], ["", "Other"],
 ] as const) {
   test(`${JSON.stringify(type)} is named ${category}`, () => {
