@@ -46,8 +46,9 @@ def events(monkeypatch):
 
 # (target, table, the row as it stands, what is sent, what each column written held before)
 CASES = [
-    ("invoice", "client_sales_invoices", {"is_disputed": False, "considered_doubtful": True},
-     {"is_disputed": True, "considered_doubtful": False}, {"is_disputed": False, "considered_doubtful": True}),
+    ("invoice", "client_sales_invoices", {"is_disputed": False, "considered_doubtful": True, "credit_risk": "impaired"},
+     {"is_disputed": True, "considered_doubtful": False, "credit_risk": None},      # considering it good takes the kind of doubt with it
+     {"is_disputed": False, "considered_doubtful": True, "credit_risk": "impaired"}),
     ("invoice", "client_sales_invoices", {"is_disputed": True, "considered_doubtful": True},
      {"is_disputed": False}, {"is_disputed": True}),
     ("bill", "purchase_bills", {"is_disputed": True}, {"is_disputed": False}, {"is_disputed": True}),

@@ -313,7 +313,7 @@ class CustomerStatementService:
         invs = fetch_all(lambda: db.table("client_sales_invoices")
                 .select("id, customer_id, invoice_no, invoice_date, due_date, total_paise, paid_paise, "
                         "credited_paise, debit_note_paise, outstanding_paise, status, txn_currency, "
-                        "exchange_rate, txn_total, paid_txn, is_disputed, considered_doubtful")
+                        "exchange_rate, txn_total, paid_txn, is_disputed, considered_doubtful, credit_risk")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .is_("deleted_at", "null")
                 .not_.in_("status", list(_DEAD_INVOICE))
@@ -349,6 +349,7 @@ class CustomerStatementService:
                 # the amount lands in, never the amount itself.
                 "is_disputed": bool(inv.get("is_disputed")),
                 "considered_doubtful": bool(inv.get("considered_doubtful")),
+                "credit_risk": inv.get("credit_risk"),
             }
             cur = (inv.get("txn_currency") or "INR").upper()
             foreign_out = 0

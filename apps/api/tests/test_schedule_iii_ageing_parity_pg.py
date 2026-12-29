@@ -73,7 +73,8 @@ class Inv:
     def __init__(self, ref: str, total: int, invoice_date: str,
                  due_date: str | None = None, paid: int = 0,
                  disputed: bool = False, doubtful: bool = False,
-                 status: str = "issued", deleted: bool = False):
+                 status: str = "issued", deleted: bool = False, risk: str | None = None):
+        self.risk = risk
         self.ref, self.total, self.invoice_date, self.due_date = ref, total, invoice_date, due_date
         self.paid, self.disputed, self.doubtful = paid, disputed, doubtful
         self.status, self.deleted = status, deleted
@@ -89,7 +90,7 @@ class Inv:
         return ageing.Receivable(
             outstanding_paise=self.total - self.paid,
             ref_date=date.fromisoformat(ref) if ref else None,
-            disputed=self.disputed, doubtful=self.doubtful,
+            disputed=self.disputed, doubtful=self.doubtful, credit_risk=self.risk,
         )
 
 
@@ -157,6 +158,17 @@ SCENARIOS: list[tuple[str, list, list]] = [
         Inv("R-ud", 222_00, "2025-12-01", "2025-12-31", doubtful=True),
         Inv("R-dg", 333_00, "2024-12-01", "2024-12-31", disputed=True),
         Inv("R-dd", 444_00, "2022-12-01", "2022-12-31", disputed=True, doubtful=True),
+    ], []),
+
+    ("receivables — a doubtful one of each kind Division II asks for, in several columns", [
+        Inv("K-ug", 111_00, "2025-12-01", "2025-12-31"),
+        Inv("K-ui", 222_00, "2025-12-01", "2025-12-31", doubtful=True, risk="increased"),
+        Inv("K-ui2", 50_00, "2023-06-01", "2023-06-30", doubtful=True, risk="increased"),
+        Inv("K-uc", 333_00, "2024-12-01", "2024-12-31", doubtful=True, risk="impaired"),
+        Inv("K-un", 444_00, "2026-03-01", "2026-04-30", doubtful=True),
+        Inv("K-di", 555_00, "2022-12-01", "2022-12-31", disputed=True, doubtful=True, risk="increased"),
+        Inv("K-dc", 666_00, "2025-06-01", "2025-06-30", disputed=True, doubtful=True, risk="impaired", paid=66_00),
+        Inv("K-dn", 777_00, "2025-09-01", "2025-09-30", disputed=True, doubtful=True),
     ], []),
 
     ("receivables — excluded documents", [
@@ -296,10 +308,10 @@ INSERT INTO customers (id, firm_id, client_id, name)
         out.append(
             "INSERT INTO client_sales_invoices (firm_id, client_id, customer_id, invoice_no, "
             " invoice_date, due_date, total_paise, paid_paise, status, is_disputed, "
-            " considered_doubtful, deleted_at) VALUES ("
+            " considered_doubtful, credit_risk, deleted_at) VALUES ("
             f"'{FIRM}', '{CLIENT}', '{CUSTOMER}', {_q(i.ref)}, {_q(i.invoice_date)}, "
             f"{_q(i.due_date)}, {i.total}, {i.paid}, {_q(i.status)}, "
-            f"{str(i.disputed).lower()}, {str(i.doubtful).lower()}, "
+            f"{str(i.disputed).lower()}, {str(i.doubtful).lower()}, {_q(i.risk)}, "
             f"{'now()' if i.deleted else 'NULL'});")
     for b in bills:
         out.append(
@@ -704,7 +716,7 @@ def test_the_comparison_can_actually_fail(db):
     """Vacuity guard. Both halves are compared as whole documents; if either
     could return something empty and equal, every assertion above would pass
     while proving nothing."""
-    _name, invoices, bills = SCENARIOS[5]
+    _name, invoices, bills = next(s for s in SCENARIOS if s[1] and s[2])
     assert _psql(db, _seed_sql(invoices, bills)).returncode == 0
     sql = _sql_schedule(db)
     assert sql["payables"]["total_paise"] > 0, "the fixture produced no payables at all"

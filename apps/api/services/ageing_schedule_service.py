@@ -82,7 +82,7 @@ def _parse_as_of(as_of: Optional[str]) -> date:
 def _fetch_receivables(db, firm_id: str, client_id: str, as_of: date) -> list:
     rows = fetch_all(lambda: db.table("client_sales_invoices")
             .select("id, invoice_date, due_date, outstanding_paise, status, "
-                    "is_disputed, considered_doubtful")
+                    "is_disputed, considered_doubtful, credit_risk")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .is_("deleted_at", "null")
             .not_.in_("status", list(_DEAD_INVOICE))
@@ -100,6 +100,7 @@ def _fetch_receivables(db, firm_id: str, client_id: str, as_of: date) -> list:
             ref_date=_as_date(r.get("due_date")) or invoiced,
             disputed=bool(r.get("is_disputed")),
             doubtful=bool(r.get("considered_doubtful")),
+            credit_risk=r.get("credit_risk"),
         ))
     return out
 
@@ -232,7 +233,7 @@ def schedule(db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> d
 # to interpolate into a query. See _write() for why every write below is spelled
 # out with literal table names and literal payload keys.
 _ALLOWED_FIELDS = {
-    "invoice": {"is_disputed", "considered_doubtful"},
+    "invoice": {"is_disputed", "considered_doubtful", "credit_risk"},
     "bill":    {"is_disputed"},
     "vendor":  {"msme_status", "msme_registration_no",
                 "msmed_agreement_days"},
@@ -263,6 +264,24 @@ def _write(db, target: str, target_id: str, firm_id: str, client_id: str, update
     branch — the service-role key bypasses RLS, so this filter is the isolation.
     """
     if target == "invoice":
+        if "credit_risk" in update and "considered_doubtful" in update and "is_disputed" in update:
+            return (db.table("client_sales_invoices")
+                    .update({"is_disputed": update["is_disputed"],
+                             "considered_doubtful": update["considered_doubtful"],
+                             "credit_risk": update["credit_risk"]})
+                    .eq("id", target_id).eq("firm_id", firm_id).eq("client_id", client_id)
+                    .execute())
+        if "credit_risk" in update and "considered_doubtful" in update:
+            return (db.table("client_sales_invoices")
+                    .update({"considered_doubtful": update["considered_doubtful"],
+                             "credit_risk": update["credit_risk"]})
+                    .eq("id", target_id).eq("firm_id", firm_id).eq("client_id", client_id)
+                    .execute())
+        if "credit_risk" in update:
+            return (db.table("client_sales_invoices")
+                    .update({"credit_risk": update["credit_risk"]})
+                    .eq("id", target_id).eq("firm_id", firm_id).eq("client_id", client_id)
+                    .execute())
         if "is_disputed" in update and "considered_doubtful" in update:
             return (db.table("client_sales_invoices")
                     .update({"is_disputed": update["is_disputed"],
@@ -349,7 +368,7 @@ def _was(db, target: str, target_id: str, firm_id: str, client_id: str):
     read is the client's own accounts or the firm's shared ones, never another client's). A read that FAILS is not swallowed: a classification that cannot be
     recorded with what it replaced is not made, because the record is what s.43B(h) and the ageing disclosure are answered from later."""
     if target == "invoice":
-        rows = (db.table("client_sales_invoices").select("is_disputed, considered_doubtful")
+        rows = (db.table("client_sales_invoices").select("is_disputed, considered_doubtful, credit_risk")
                 .eq("id", target_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
     elif target == "bill":
         rows = (db.table("purchase_bills").select("is_disputed")
@@ -366,6 +385,25 @@ def _was(db, target: str, target_id: str, firm_id: str, client_id: str):
         rows = (db.table("vendors").select("msme_status, msme_registration_no, msmed_agreement_days")
                 .eq("id", target_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
     return rows[0] if rows else None
+
+
+def _the_kind_apart(target: str, fields: dict) -> tuple[dict, dict]:
+    """(what is sent less the kind of doubt, the kind as it is written). Naming a kind marks an invoice doubtful, and one no longer doubtful has no kind
+    (migration 982's CHECK)."""
+    if target != "invoice":
+        return fields, {}
+    kind = fields.get("credit_risk")
+    if kind is not None and kind not in ageing.CREDIT_RISKS:
+        raise HTTPException(status_code=422, detail=f"credit_risk must be null or one of {list(ageing.CREDIT_RISKS)}; got {kind!r}.")
+    if kind:
+        if fields.get("considered_doubtful") is False:
+            raise HTTPException(status_code=422, detail="An invoice that is considered good has no kind of credit risk.")
+        fields = {**fields, "considered_doubtful": True}
+    elif fields.get("considered_doubtful") is False:
+        fields = {**fields, "credit_risk": None}
+    if "credit_risk" in fields and "is_disputed" in fields and "considered_doubtful" not in fields:
+        raise HTTPException(status_code=422, detail="Mark the dispute and the credit risk one at a time.")
+    return {k: v for k, v in fields.items() if k != "credit_risk"}, {k: v for k, v in fields.items() if k == "credit_risk"}
 
 
 def _what_each_column_held(db, target: str, target_id: str, firm_id: str, client_id: str, update: dict) -> dict:
@@ -405,7 +443,7 @@ def classify(db, firm_id: str, client_id: str, target: str, target_id: str,
             detail="msme_registration_no is the evidence for a classification and "
                    "cannot be recorded without msme_status")
 
-    update: dict = {}
+    fields, update = _the_kind_apart(target, fields)
     for k, v in fields.items():
         if k == "msme_status":
             # None is a legitimate value here: a CA who classified a vendor by

@@ -3121,6 +3121,8 @@ export type AgeingTable = {
     account_id: string; account_code: string; account_name: string;
     balance_paise: number;
   }[];
+  /** Division II only: doubtful receivables whose kind nobody has said. In no row. */
+  unsaid_paise?: number;
 };
 
 export type AgeingPayablesTable = AgeingTable & {
@@ -3276,6 +3278,8 @@ export type AgeingSchedule = {
    *  nobody has, which is what makes both `unbilled_dues_paise` null. IST. */
   unbilled_reviewed_on: string | null;
   gaps: { code: string; message: string }[];
+  /** The two kinds of doubtful receivable Division II asks for. Absent for a client on Division I. */
+  credit_risks?: { key: string; label: string }[];
 };
 
 export type AgeingDocument = {
@@ -3289,6 +3293,8 @@ export type AgeingDocument = {
    *  splits on MSME/Others, which is a property of the VENDOR. */
   is_disputed?: boolean;
   considered_doubtful?: boolean;
+  /** Which of Schedule III Division II's two kinds a doubtful invoice is; null where nobody has said. */
+  credit_risk?: string | null;
 };
 
 /** One payment or receipt with money no document has absorbed (PUR-24).
@@ -4566,6 +4572,8 @@ export type AgeingClassifyBody = {
   target_id: string;
   is_disputed?: boolean;
   considered_doubtful?: boolean;
+  /** Naming a kind marks the invoice doubtful too; null un-says the kind and leaves it doubtful. */
+  credit_risk?: string | null;
   msme_status?: "micro" | "small" | "medium" | "not_registered" | null;
   msme_registration_no?: string | null;
   /** Marks a GL account as holding unbilled dues. 'receivable' is an ASSET

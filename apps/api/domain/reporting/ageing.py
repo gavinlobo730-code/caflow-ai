@@ -7,11 +7,11 @@ WHAT THIS IS
     schedules in the notes to the balance sheet. This is the rule that produces
     them: which row a document belongs in, and which column.
 
-    These are DIVISION I (Accounting Standards) tables, matching the rest of the
-    engine — routers/accounting.py's get_schedule_iii builds Division I.
-    Division II (Ind AS) splits the doubtful receivables row into "which have
-    significant increase in credit risk" and "credit impaired", after Ind AS
-    109's expected-credit-loss language. The payables table is the same in both.
+    These are the DIVISION I (Accounting Standards) tables. Division II (Ind AS)
+    splits each doubtful receivables row into "which have significant increase in
+    credit risk" and "credit impaired": `division_ii` below makes that form of the
+    same answer, for a company the CA has recorded as following Ind AS
+    (services/ind_as_service). The payables table is the same in both.
 
 WHY THIS FILE EXISTS BESIDE THE SQL
     public.schedule_iii_ageing (migration 303) is what production runs: the
@@ -68,6 +68,15 @@ RECEIVABLE_ROWS: tuple[tuple[str, str], ...] = (
     ("disputed_good",       "(iii) Disputed Trade Receivables – considered good"),
     ("disputed_doubtful",   "(iv) Disputed Trade Receivables – considered doubtful"),
 )
+
+#: The two kinds Division II takes a doubtful receivable in, as `client_sales_invoices.credit_risk` stores them (migration 982).
+CREDIT_RISKS: dict[str, str] = {
+    "increased": "which have significant increase in credit risk",
+    "impaired":  "credit impaired",
+}
+#: Doubtful, and nobody has said which kind. Not a value the column takes.
+UNSAID = "unsaid"
+_DOUBTFUL_KINDS = tuple(f"{side}_{kind}" for side in ("undisputed", "disputed") for kind in (*CREDIT_RISKS, UNSAID))
 
 PAYABLE_ROWS: tuple[tuple[str, str], ...] = (
     ("msme",            "(i) MSME"),
@@ -247,6 +256,7 @@ class Receivable:
     ref_date: Optional[date]
     disputed: bool = False
     doubtful: bool = False
+    credit_risk: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -386,13 +396,17 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
     claims on a note somebody signs.
     """
     ar_tallies: dict[str, dict[str, int]] = {}
+    by_kind = {key: _empty(RECEIVABLE_BUCKETS) for key in _DOUBTFUL_KINDS}
     for r in receivables:
         amt = int(r.outstanding_paise or 0)
         if amt <= 0:
             continue
         key = receivable_row_key(bool(r.disputed), bool(r.doubtful))
         ar_tallies.setdefault(key, _empty(RECEIVABLE_BUCKETS))
-        ar_tallies[key][receivable_bucket(r.ref_date, as_of)] += amt
+        bucket = receivable_bucket(r.ref_date, as_of)
+        ar_tallies[key][bucket] += amt
+        if r.doubtful:
+            by_kind[f"{'disputed' if r.disputed else 'undisputed'}_{r.credit_risk or UNSAID}"][bucket] += amt
 
     ap_tallies: dict[str, dict[str, int]] = {}
     unclassified: dict[tuple[Optional[str], str], int] = {}
@@ -414,6 +428,7 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
     receivables_table = _table(RECEIVABLE_ROWS, RECEIVABLE_BUCKETS, ar_tallies,
                                composition["receivable"] if reviewed else None)
     receivables_table["title"] = "Trade Receivables ageing schedule"
+    receivables_table["doubtful_kinds"] = [{"key": key, "amounts": amounts, "total_paise": sum(amounts.values())} for key, amounts in by_kind.items()]
 
     payables_table = _table(PAYABLE_ROWS, PAYABLE_BUCKETS, ap_tallies,
                             composition["payable"] if reviewed else None)
@@ -449,3 +464,40 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
         "payables": payables_table,
         "gaps": [{"code": c, "message": m} for c, m in gaps],
     }
+
+
+# ── Division II ─────────────────────────────────────────────────────────────
+
+STATUTE_II = ("Schedule III to the Companies Act 2013, Division II (for a company that follows Ind AS), as amended by MCA Notification "
+              "G.S.R. 207(E) dated 24 March 2021")
+
+GAP_CREDIT_RISK = ("credit_risk_not_said", (
+    "Division II takes a doubtful receivable in one of two kinds, a significant increase in credit risk or credit impaired, and nobody has said which for the "
+    "amount below the table. It is in none of the six rows, so the table does not reach the balance sheet until each of those invoices is given its kind."))
+
+
+def division_ii(schedule: dict) -> dict:
+    """The same answer in the form Division II prints: six rows of receivables, not four. The money is Division I's own. A doubtful amount whose kind
+    nobody has said is in no row, and is shown beside the table with a gap, the way a supplier with no MSMED classification is."""
+    table = schedule["receivables"]
+    buckets = [b["key"] for b in table["buckets"]]
+    given = {r["key"]: r for r in table["rows"]}
+    kinds = {k["key"]: k for k in table["doubtful_kinds"]}
+    rows: list[dict] = []
+    for side, word in (("undisputed", "Undisputed"), ("disputed", "Disputed")):
+        for key, words, src in ((f"{side}_good", "considered good", given), *((f"{side}_{k}", w, kinds) for k, w in CREDIT_RISKS.items())):
+            rows.append({"key": key, "label": f"({_ROMAN[len(rows)]}) {word} Trade Receivables – {words}", "amounts": dict(src[key]["amounts"]),
+                         "total_paise": src[key]["total_paise"]})
+    unsaid = sum(int(kinds[f"{side}_{UNSAID}"]["total_paise"]) for side in ("undisputed", "disputed"))
+    six = {**table, "rows": rows, "column_totals": {b: sum(r["amounts"][b] for r in rows) for b in buckets}, "total_paise": sum(r["total_paise"] for r in rows),
+           "unsaid_paise": unsaid}
+    gaps = list(schedule.get("gaps") or [])
+    if unsaid:
+        gaps.append({"code": GAP_CREDIT_RISK[0], "message": GAP_CREDIT_RISK[1]})
+    return {**schedule, "division": "II", "statute": STATUTE_II, "receivables": six, "gaps": gaps,
+            "credit_risks": [{"key": k, "label": w[0].upper() + w[1:]} for k, w in _RISK_WORDS.items()]}
+
+
+_ROMAN = ("i", "ii", "iii", "iv", "v", "vi")
+#: The two kinds as a person picks one for an invoice.
+_RISK_WORDS = {"increased": "significant increase in credit risk", "impaired": "credit impaired"}

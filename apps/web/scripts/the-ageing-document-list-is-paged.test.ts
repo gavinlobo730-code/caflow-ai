@@ -92,6 +92,14 @@ test("marking a document still sends the same request shape the server expects",
   assert.match(body, /target:\s*"invoice",/, "the doubtful mark must stay invoice-only — it has no row on the payables table");
 });
 
+test("a company on Ind AS names the kind of doubt, from the server's own two, and nobody else is asked", () => {
+  const pick = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "components/reports/CreditRisk.tsx"), "utf8");
+  assert.match(body, /if \(isAr && risks\.length > 0\)/);
+  assert.match(pick, /risks\.map\(\(r\) => <option/);
+  assert.doesNotMatch(pick, /value="(?:increased|impaired)"/, "the two kinds are the server's list and not this file's");
+  assert.match(pick, /Doubtful, kind not said/);
+});
+
 test("pagination is DataTable's own client-side pager, not disabled", () => {
   // initialPageSize is only ever passed to switch OFF sub-pagination (0 means
   // "all rows, one page" — see components/ui/data-table.tsx). DocumentList

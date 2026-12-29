@@ -1781,6 +1781,7 @@ class AgeingClassifyIn(BaseModel):
     target_id: str
     is_disputed: Optional[bool] = None
     considered_doubtful: Optional[bool] = None
+    credit_risk: Optional[Literal["increased", "impaired"]] = None      # a doubtful invoice's kind under Schedule III Division II; null un-says it
     msme_status: Optional[str] = None             # micro | small | medium | not_registered
     msme_registration_no: Optional[str] = None
     #: The payment period agreed with this supplier IN WRITING, under the

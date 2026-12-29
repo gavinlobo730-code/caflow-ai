@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditRiskSelect, CreditRiskUnsaid, type CreditRisk } from "@/components/reports/CreditRisk";
 import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,7 +16,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 
-import { objectOrNull } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { Callout, GapList } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -462,6 +463,7 @@ export default function ClientAgeingSchedulePage() {
                   </p>
                 </div>
                 <ScheduleTable table={schedule.receivables} />
+                <CreditRiskUnsaid table={schedule.receivables} onOpen={() => setTab("receivables")} />
                 <UnbilledLine table={schedule.receivables}
                               reviewedOn={schedule.unbilled_reviewed_on}
                               onReview={() => setTab("unbilled")} />
@@ -570,6 +572,7 @@ export default function ClientAgeingSchedulePage() {
                   saving={saving}
                   onClassify={classify}
                   clientId={clientId}
+                  credit={schedule.credit_risks}
                 />
               )}
             </>
@@ -863,14 +866,17 @@ function PartyList({ kind, lines, loaded }: { kind: "receivables" | "payables"; 
   );
 }
 
-function DocumentList({ kind, rows, saving, onClassify, clientId }: {
+function DocumentList({ kind, rows, saving, onClassify, clientId, credit }: {
   kind: "receivables" | "payables";
   rows: AgeingDocument[] | null;
   saving: string | null;
   onClassify: (key: string, body: Parameters<typeof api.accounting.classifyForAgeing>[0]) => unknown;
   clientId: string;
+  /** The kinds of doubt Schedule III Division II asks for; none for a client on Division I. */
+  credit: CreditRisk[] | undefined;
 }) {
   const isAr = kind === "receivables";
+  const risks = useMemo(() => arrayOrEmpty<CreditRisk>(credit), [credit]);
 
   const columns = useMemo<Column<AgeingDocument>[]>(() => {
     const cols: Column<AgeingDocument>[] = [
@@ -951,7 +957,21 @@ function DocumentList({ kind, rows, saving, onClassify, clientId }: {
         },
       },
     ];
-    if (isAr) {
+    if (isAr && risks.length > 0) {
+      cols.push({
+        key: "credit_risk",
+        header: "Credit risk",
+        hideable: false,
+        accessor: (d) => (d.considered_doubtful ? d.credit_risk ?? "unsaid" : "good"),
+        render: (d) => {
+          const id = d.invoice_id ?? "";
+          return (
+            <CreditRiskSelect d={d} risks={risks} busy={saving === `invoice:${id}`}
+              onMark={(mark) => onClassify(`invoice:${id}`, { client_id: clientId, target: "invoice", target_id: id, ...mark })} />
+          );
+        },
+      });
+    } else if (isAr) {
       cols.push({
         key: "considered_doubtful",
         header: "Doubtful",
@@ -974,7 +994,7 @@ function DocumentList({ kind, rows, saving, onClassify, clientId }: {
       });
     }
     return cols;
-  }, [isAr, saving, onClassify, clientId]);
+  }, [isAr, saving, onClassify, clientId, risks]);
 
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">

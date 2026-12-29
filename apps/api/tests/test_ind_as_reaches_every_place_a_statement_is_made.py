@@ -281,10 +281,13 @@ def test_the_complete_pack_prints_the_same_statements(books):
 
 # ── the notes, the ageing schedule and XBRL ──────────────────────────────────
 
-def test_the_ageing_schedule_says_which_rows_division_ii_splits(books):
-    schedule = {"receivables": {}, "gaps": [{"code": "other", "message": "m"}]}
+def test_the_ageing_schedule_is_in_the_form_of_the_years_own_division(books):
+    from datetime import date
+
+    from domain.reporting import ageing
+    schedule = ageing.build([], [], date(2027, 3, 31), date(2027, 3, 31))
     books("ind_as", "2026-27")
-    assert svc.on_ageing(schedule, FIRM, CLIENT, YEAR[1])["gaps"][-1] == svc.AGEING_KINDS
+    assert len(svc.on_ageing(schedule, FIRM, CLIENT, YEAR[1])["receivables"]["rows"]) == 6
     assert svc.on_ageing(schedule, FIRM, CLIENT, BEFORE[1]) is schedule
     books("as")
     assert svc.on_ageing(schedule, FIRM, CLIENT, YEAR[1]) is schedule

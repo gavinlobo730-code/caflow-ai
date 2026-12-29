@@ -100,7 +100,7 @@ CLASSIFIED = {
             'deleted_at', 'recurring_template_id', 'recurring_occurrence', 'txn_currency', 'exchange_rate',
             'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_source', 'rate_type', 'rate_date', 'rate_selected_by',
             'rate_overridden', 'round_off_paise', 'round_off_enabled', 'supply_type', 'invoice_type',
-            'is_reverse_charge', 'is_disputed', 'considered_doubtful', 'discount_paise', 'discount_percent_bps',
+            'is_reverse_charge', 'is_disputed', 'considered_doubtful', 'credit_risk', 'discount_paise', 'discount_percent_bps',
             'cess_paise', 'is_opening',
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
             'attachments',   # migration 876 (POST-B-202): the documents kept with the invoice stay the ones it was issued with
