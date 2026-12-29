@@ -206,7 +206,7 @@ BUDGET: dict[str, int] = {
     # screen called it, and time is billed through the sales engine now (`POST /api/billing/time-invoices`, which has its screen).
     # /api/invoices 4 -> 0 on 3-12-2026 (POST-B-193), its line gone: the seeder bills the practice's fees on the sales engine now, so the four
     # earlier fee routes it alone called (raise from an engagement, move a status, read one, delete one) were DELETED with their services.
-    "/api/ai-copilot": 3, "/api/purchase-cycle": 4,
+    "/api/ai-copilot": 3, "/api/purchase-cycle": 1,
     # /api/accounting 2 -> 1 on 25-09-2026 (Phase 3a-3): the client
     # Reports tab renders `GET /statement-analysis`, whose method
     # `lib/api.accounting.statementAnalysis` had carried with no caller
@@ -378,7 +378,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
 # 159 -> 155 on 26-12-2026 (POST-C-170): `/api/xbrl` 4 -> 0.
-TOTAL_BUDGET = 155
+TOTAL_BUDGET = 152
 
 
 # ---------------------------------------------------------------------------

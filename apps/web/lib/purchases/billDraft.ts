@@ -41,6 +41,7 @@ export interface BillDraftLine {
   itc_eligible?: boolean;
   blocked_credit_reason?: string;
   untaxed_kind?: string;
+  purchaseOrderLineId?: string;
   cessPercent?: string;
   cessPerUnit?: string;
   unread?: UnreadField[];
@@ -89,6 +90,7 @@ export function draftLineOf(l: PurchaseBillLine): BillDraftLine {
     ...(l.itc_eligible === undefined ? {} : { itc_eligible: l.itc_eligible }),
     ...(l.blocked_credit_reason ? { blocked_credit_reason: l.blocked_credit_reason } : {}),
     ...(l.untaxed_kind ? { untaxed_kind: l.untaxed_kind } : {}),
+    ...(l.purchaseOrderLineId ? { purchaseOrderLineId: l.purchaseOrderLineId } : {}),
     ...(l.cessPercent ? { cessPercent: l.cessPercent } : {}),
     ...(l.cessPerUnit ? { cessPerUnit: l.cessPerUnit } : {}),
     ...(l.unread?.length ? { unread: [...l.unread] } : {}),
@@ -150,12 +152,13 @@ function lineOf(raw: unknown): BillDraftLine | null {
 
   const blocked = optionalString(r.blocked_credit_reason, 500);
   const untaxed = optionalString(r.untaxed_kind, 40);
+  const orderLine = optionalString(r.purchaseOrderLineId, 100);
   const cessPercent = optionalString(r.cessPercent, 40);
   const cessPerUnit = optionalString(r.cessPerUnit, 40);
   const unitAsPrinted = optionalString(r.unitAsPrinted, 40);
   const unread = unreadOf(r.unread);
   const itc = r.itc_eligible === undefined ? undefined : readField.boolean(r.itc_eligible);
-  if (blocked === null || untaxed === null || cessPercent === null || cessPerUnit === null ||
+  if (blocked === null || untaxed === null || orderLine === null || cessPercent === null || cessPerUnit === null ||
       unitAsPrinted === null || unread === null ||
       (r.itc_eligible !== undefined && itc === undefined)) return null;
 
@@ -164,6 +167,7 @@ function lineOf(raw: unknown): BillDraftLine | null {
     ...(itc === undefined ? {} : { itc_eligible: itc }),
     ...(blocked ? { blocked_credit_reason: blocked } : {}),
     ...(untaxed ? { untaxed_kind: untaxed } : {}),
+    ...(orderLine ? { purchaseOrderLineId: orderLine } : {}),
     ...(cessPercent ? { cessPercent } : {}),
     ...(cessPerUnit ? { cessPerUnit } : {}),
     ...(unread ? { unread } : {}),

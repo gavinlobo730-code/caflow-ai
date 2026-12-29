@@ -21,8 +21,9 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
-import { AlertTriangle, ClipboardList, Info, PackageCheck, Plus, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, Hourglass, Info, PackageCheck, Plus, X } from "lucide-react";
 import {
   api,
   type GoodsReceipt,
@@ -42,19 +43,32 @@ import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
+import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
+import { GoodsNotBilled } from "@/components/purchases/GoodsNotBilled";
+import { GoodsReceiptLines, type ReceiptLineDraft } from "@/components/purchases/GoodsReceiptLines";
+import { GoodsReceiptPanel, type BillChoice } from "@/components/purchases/GoodsReceiptPanel";
+import { PurchaseOrderPanel } from "@/components/purchases/PurchaseOrderPanel";
+import { usePermissions } from "@/lib/auth/AuthContext";
+import { purchaseServiceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
 
-type Tab = "orders" | "receipts";
+type Tab = "orders" | "receipts" | "unbilled";
 type Msg = { type: "ok" | "err"; text: string } | null;
 
+/** What the form takes from a line of the order itself. */
+interface OrderLineRow { id: string; hsn_sac: string | null; unit: string | null; service_catalogue_id: string | null }
 interface Vendor { id: string; name?: string; vendor_name?: string }
 
-/** One line of a purchase order or goods receipt as the form holds it. `_k` keeps a price including GST with its line when
+/** One line of a purchase order as the form holds it. `_k` keeps a price including GST with its line when
  *  lines are added (POST-A-587 (2)); it is never sent. */
 type CycleLineDraft = { description: string; hsn_sac: string; quantity: string; unit: string; rate: string;
-                        gst_rate_percent: string; _k: number };
+                        gst_rate_percent: string; service_catalogue_id: string | null; is_service: boolean; product: ServiceCatalogueItem | null; _k: number };
 let lineKeySeq = 1;
 function blankLine(): CycleLineDraft {
-  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "18", _k: lineKeySeq++ };
+  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "18", service_catalogue_id: null, is_service: false, product: null, _k: lineKeySeq++ };
+}
+/** One line of a delivery. It has no price: a price typed on one was never kept (POST-B-210). */
+function blankArrival(): ReceiptLineDraft {
+  return { description: "", hsn_sac: "", quantity: "1", unit: "", service_catalogue_id: null, product: null, order_line_id: null, rejected: "", rejection_reason: "", _k: lineKeySeq++ };
 }
 
 /** The line's GST rate as a number the server can be asked about, or null while the box cannot be read. */
@@ -70,13 +84,7 @@ function rupees(paise: number): string {
 }
 
 /** apex-sales-purchases-03: the picker for the three-way match's own bill. */
-interface BillMatchOption {
-  id: string;
-  bill_no: string | null;
-  our_reference: string | null;
-  bill_date: string;
-  vendor_name: string;
-}
+type BillMatchOption = BillChoice;
 
 type BillRow = { id: string; bill_no: string | null; our_reference: string | null;
                  bill_date: string; vendor_id: string; vendors: { name: string } | null };
@@ -165,7 +173,12 @@ async function searchPurchaseBills(clientId: string, q: string): Promise<BillMat
 }
 
 export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
-  const [tab, setTab] = useState<Tab>("orders");
+  const address = useSearchParams();
+  // An entry in the ledger for goods received and not billed names its run (`?doc=`), and the year-end checklist asks for that page (`?view=unbilled`).
+  const openRun = address.get("doc");
+  const asksForUnbilled = !!openRun || address.get("view") === "unbilled";
+  const [tab, setTab] = useState<Tab>(asksForUnbilled ? "unbilled" : "orders");
+  useEffect(() => { if (asksForUnbilled) setTab("unbilled"); }, [asksForUnbilled, openRun]);
   const [vocab, setVocab] = useState<PurchaseCycleVocabulary | null>(null);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [receipts, setReceipts] = useState<GoodsReceipt[]>([]);
@@ -175,7 +188,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [position, setPosition] = useState<PurchaseOrderPosition | null>(null);
+  const [openOrder, setOpenOrder] = useState<string | null>(null);
+  const [openReceipt, setOpenReceipt] = useState<string | null>(null);
+  const [arrivals, setArrivals] = useState<ReceiptLineDraft[]>(() => [blankArrival()]);
+  const { can } = usePermissions();
   const [matchBillId, setMatchBillId] = useState("");
   const [matched, setMatched] = useState<ThreeWayMatch | null>(null);
   const [matchSelected, setMatchSelected] = useState<BillMatchOption | null>(null);
@@ -233,6 +249,13 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
 
   useEffect(() => { void load(); }, [load]);
 
+  /** The lists again after a change to one of their rows, with the panel that made it left open. */
+  const refresh = useCallback(async () => {
+    const [o, g] = await Promise.all([api.purchaseCycle.orders(clientId), api.purchaseCycle.receipts(clientId)]);
+    if (o.success) setOrders(arrayOrEmpty(o.data));
+    if (g.success) setReceipts(arrayOrEmpty(g.data));
+  }, [clientId]);
+
   // apex-sales-purchases-03: "Match against order" on a bill's own drawer
   // hands off here as ?matchBill=<id> (PurchaseBillViewDrawer.matchAgainstOrder)
   // rather than a prop threaded through PurchaseBills/PurchasesPage — the page
@@ -274,6 +297,28 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     () => receipts.filter((g) => g.objection_raised_on && !g.objection_removed_on),
     [receipts]);
 
+  /** A delivery against an order starts with what that order is still waiting for, each line naming the order's own (POST-B-210). */
+  async function chooseOrder(orderId: string) {
+    setForm((f) => ({ ...f, order_id: orderId, vendor_id: orders.find((o) => o.id === orderId)?.vendor_id ?? f.vendor_id }));
+    setMsg(null);
+    if (!orderId) { setArrivals([blankArrival()]); return; }
+    try {
+      const [written, position] = await Promise.all([api.purchaseCycle.orderLines(orderId, clientId), api.purchaseCycle.orderPosition(orderId, clientId)]);
+      const open = position.success ? objectWithLists<PurchaseOrderPosition>(position.data, "lines") : null;
+      if (!written.success || !open) throw new Error(written.error ?? position.error ?? "");
+      const byId = new Map(arrayOrEmpty<OrderLineRow>(written.data).map((l) => [l.id, l]));
+      const waiting = open.lines.filter((l) => l.unreceived_qty !== "0.000").map((l): ReceiptLineDraft => ({
+        ...blankArrival(), description: l.description, hsn_sac: byId.get(l.order_line_id)?.hsn_sac ?? "", unit: byId.get(l.order_line_id)?.unit ?? "",
+        service_catalogue_id: byId.get(l.order_line_id)?.service_catalogue_id ?? null, order_line_id: l.order_line_id, quantity: l.unreceived_qty,
+      }));
+      setArrivals(waiting.length ? waiting : [blankArrival()]);
+      if (!waiting.length) setMsg({ type: "err", text: "Everything on this order has already arrived." });
+    } catch (e) {
+      setArrivals([blankArrival()]);
+      setMsg({ type: "err", text: failureSentence(e, "The order's lines could not be read, so nothing is filled in.", "read") });
+    }
+  }
+
   function buildLines() {
     return lines.filter((l) => l.description.trim()).map((l) => ({
       description: l.description.trim(),
@@ -282,6 +327,16 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
       unit: l.unit.trim() || null,
       rate_paise: paiseFromRupeeInput(l.rate) ?? 0,
       gst_rate_percent: Number(l.gst_rate_percent) || 0,
+      service_catalogue_id: l.service_catalogue_id,
+      is_service: l.is_service,
+    }));
+  }
+
+  function buildArrivals() {
+    return arrivals.filter((l) => l.description.trim()).map((l) => ({
+      description: l.description.trim(), hsn_sac: l.hsn_sac.trim() || null, quantity: parseQuantity(l.quantity) ?? 1, unit: l.unit.trim() || null,
+      rejected_qty: parseQuantity(l.rejected) ?? 0, rejection_reason: l.rejection_reason.trim() || null,
+      service_catalogue_id: l.service_catalogue_id, order_line_id: l.order_line_id,
     }));
   }
 
@@ -289,8 +344,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     if (dates.first) { dates.refuseWith(setMsg, (text) => ({ type: "err" as const, text })); return; }
     // A line whose quantity or rate is typed and cannot be read was saved as a quantity of 1 or a rate of nothing (POST-A-569): it is refused
     // and named instead. A blank quantity is still 1 and a blank rate nothing, which is this form's own rule.
-    const unreadable = unreadableBoxesSentence(lines.flatMap((l, i): TypedBox[] => (l.description.trim()
-      ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} rate`, l.rate]] : [])));
+    const unreadable = unreadableBoxesSentence(tab === "orders"
+      ? lines.flatMap((l, i): TypedBox[] => (l.description.trim() ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} rate`, l.rate]] : []))
+      : arrivals.flatMap((l, i): TypedBox[] => (l.description.trim()
+        ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} quantity turned back`, l.rejected, "quantity"]] : [])));
     if (unreadable) { setMsg({ type: "err", text: unreadable }); return; }
     // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
     const waiting = inclusive.unresolved();
@@ -299,7 +356,8 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
       return;
     }
     const body = buildLines();
-    if (!body.length) {
+    const arrived = buildArrivals();
+    if (!(tab === "orders" ? body : arrived).length) {
       setMsg({ type: "err", text: "Add at least one line." });
       return;
     }
@@ -321,7 +379,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             vendor_challan_no: form.vendor_challan_no || null,
             vehicle_no: form.vehicle_no || null,
             notes: form.notes || null,
-            lines: body.map((l) => ({ ...l, rejected_qty: 0 })),
+            lines: arrived,
           });
       if (!res.success) {
         setMsg({ type: "err", text: res.error || "That was refused." });
@@ -329,6 +387,8 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
       }
       setShowForm(false);
       setLines([blankLine()]);
+      setArrivals([blankArrival()]);
+      setForm((f) => ({ ...f, document_no: "", order_id: "", vendor_challan_no: "", vehicle_no: "", notes: "" }));
       setAmountsAre("excluding");
       setMsg({ type: "ok", text: "Saved." });
       await load();
@@ -394,10 +454,11 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         {([
           ["orders", "Purchase Orders", ClipboardList],
           ["receipts", "Goods Receipts", PackageCheck],
+          ["unbilled", "Received, not billed", Hourglass],
         ] as const).map(([id, label, Icon]) => (
           <button
             key={id}
-            onClick={() => { setTab(id); setShowForm(false); setPosition(null); }}
+            onClick={() => { setTab(id); setShowForm(false); setOpenOrder(null); setOpenReceipt(null); setMsg(null); setAmountsAre("excluding"); }}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ${
               tab === id ? "bg-brand text-white" : "bg-ps-muted text-ps-body"
             }`}
@@ -408,12 +469,14 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         <span className="ml-3 text-xs text-ps-hint">
           {open.length} order{open.length === 1 ? "" : "s"} still open
         </span>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="ml-auto flex items-center gap-1.5 rounded-md bg-gold px-3 py-1.5 text-sm text-brand-dark"
-        >
-          <Plus size={14} /> New
-        </button>
+        {tab !== "unbilled" && (
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="ml-auto flex items-center gap-1.5 rounded-md bg-gold px-3 py-1.5 text-sm text-brand-dark"
+          >
+            <Plus size={14} /> New
+          </button>
+        )}
       </div>
 
       {msg && (
@@ -422,7 +485,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         }`}>{msg.text}</div>
       )}
 
-      {showForm && (
+      {showForm && tab !== "unbilled" && (
         <div className="rounded border border-ps-border bg-white p-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-semibold">
@@ -500,7 +563,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                   <span className="mb-1 block text-ps-label">Against order</span>
                   <select
                     value={form.order_id}
-                    onChange={(e) => setForm({ ...form, order_id: e.target.value })}
+                    onChange={(e) => void chooseOrder(e.target.value)}
                     className="w-full rounded border border-ps-border px-2 py-1.5"
                   >
                     <option value="">No order</option>
@@ -544,13 +607,26 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
 
           <div className="mt-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ps-body">Lines</span>
-              <AmountsAreSwitch id="purchase-cycle-amounts-are" value={amountsAre} onChange={setAmountsAre} />
+              <span className="text-sm font-medium text-ps-body">{tab === "orders" ? "Lines" : "What arrived"}</span>
+              {tab === "orders" && <AmountsAreSwitch id="purchase-cycle-amounts-are" value={amountsAre} onChange={setAmountsAre} />}
             </div>
             {inclusiveOn && <AmountsAreNote />}
-            <div className="space-y-2">
+            {tab === "receipts" && (
+              <GoodsReceiptLines clientId={clientId} lines={arrivals}
+                onChange={(i, part) => setArrivals((prev) => prev.map((l, n) => (n === i ? { ...l, ...part } : l)))}
+                onRemove={(i) => setArrivals((prev) => (prev.length > 1 ? prev.filter((_, n) => n !== i) : [blankArrival()]))} />
+            )}
+            {tab === "orders" && <div className="space-y-2">
               {lines.map((l, i) => (
-                <div key={l._k} className="grid gap-2 sm:grid-cols-6">
+                <div key={l._k} className="grid gap-2 sm:grid-cols-7">
+                  <ServiceCataloguePicker clientId={clientId} value={l.product} ariaLabel={`Line ${i + 1} product or service`}
+                    onPick={(item) => {
+                      const filled = purchaseServiceToLine(item);
+                      setLines((prev) => prev.map((x) => (x._k === l._k ? {
+                        ...x, description: filled.description || item.name, hsn_sac: filled.hsn_sac, rate: filled.rate || x.rate, gst_rate_percent: String(filled.gst_rate),
+                        unit: filled.unit || x.unit, service_catalogue_id: item.id, is_service: item.kind === "service", product: item,
+                      } : x)));
+                    }} />
                   <input aria-label={`Line ${i + 1} description`}
                     value={l.description}
                     placeholder="Description"
@@ -608,9 +684,9 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                   />
                 </div>
               ))}
-            </div>
+            </div>}
             <button
-              onClick={() => setLines([...lines, blankLine()])}
+              onClick={() => (tab === "orders" ? setLines([...lines, blankLine()]) : setArrivals([...arrivals, blankArrival()]))}
               className="mt-2 text-sm text-link"
             >
               + Add line
@@ -644,32 +720,14 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
               o.status, rupees(o.total_paise),
             ])}
             empty="No purchase orders yet."
-            onRow={(i) => {
-              void api.purchaseCycle.orderPosition(orders[i].id, clientId)
-                .then((r) => { if (r.success && r.data) setPosition(objectWithLists<PurchaseOrderPosition>(r.data, "lines")); });
-            }}
+            onRow={(i) => setOpenOrder(orders[i].id)}
           />
-          {position && (
-            <div className="rounded border border-ps-border bg-white p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h4 className="text-sm font-semibold">What is still open</h4>
-                <button aria-label="Close what is still open" onClick={() => setPosition(null)}><X size={14} /></button>
-              </div>
-              <Table
-                head={["Line", "Ordered", "Received", "Outstanding", "Billed", "Unbilled"]}
-                rows={position.lines.map((l) => [
-                  l.description, l.ordered_qty, l.received_qty,
-                  l.unreceived_qty, l.billed_qty, l.unbilled_qty,
-                ])}
-                empty="This order has no lines."
-              />
-              <p className="mt-2 text-xs text-ps-label">{position.posts_nothing}</p>
-            </div>
-          )}
+          {openOrder && <PurchaseOrderPanel clientId={clientId} orderId={openOrder} canWrite={can("accounting", "write")} onClose={() => setOpenOrder(null)} onChanged={refresh} />}
         </div>
       )}
 
       {tab === "receipts" && (
+        <div className="space-y-3">
         <Table
           head={["Number", "Arrived", "Against order", "Objection", "Status"]}
           rows={receipts.map((g) => [
@@ -683,8 +741,16 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             g.status,
           ])}
           empty="No goods receipts yet."
+          onRow={(i) => setOpenReceipt(receipts[i].id)}
         />
+        {receipts.filter((g) => g.id === openReceipt).map((g) => (
+          <GoodsReceiptPanel key={g.id} clientId={clientId} receipt={g} canWrite={can("accounting", "write")} searchBills={(q) => searchPurchaseBills(clientId, q)}
+            onClose={() => setOpenReceipt(null)} onChanged={refresh} />
+        ))}
+        </div>
       )}
+
+      {tab === "unbilled" && <GoodsNotBilled clientId={clientId} canRecord={can("accounting", "write")} openRun={openRun} />}
 
       {/* The three-way match, against a bill the CA names. */}
       <div className="rounded border border-ps-border bg-white p-4">
@@ -774,7 +840,10 @@ function Table({ head, rows, empty, onRow }: {
               className={`border-t border-ps-border ${onRow ? "cursor-pointer hover:bg-ps-hover" : ""}`}
             >
               {r.map((cell, j) => (
-                <td key={j} className="px-3 py-2 tabular-nums">{cell}</td>
+                <td key={j} className="px-3 py-2 tabular-nums">
+                  {/* The row's own button, so it opens from the keyboard; its press reaches the row's handler. */}
+                  {onRow && j === 0 ? <button type="button" className="text-link underline-offset-2 hover:underline">{cell}</button> : cell}
+                </td>
               ))}
             </tr>
           ))}

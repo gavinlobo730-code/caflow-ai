@@ -44,6 +44,8 @@ from typing import Iterable, Optional
 ORDER_STATUSES = ("draft", "approved", "partially_received", "received",
                   "closed", "cancelled")
 ORDER_OPEN_STATUSES = ("approved", "partially_received")
+#: What the goods receipts alone decide between. "Received" is one of them: a receipt that is cancelled opens the order again.
+ORDER_STATUSES_DELIVERIES_DECIDE = (*ORDER_OPEN_STATUSES, "received")
 
 #: A goods receipt is either recorded or cancelled. There is no "posted": it
 #: posts nothing.
@@ -54,7 +56,8 @@ POSTS_NOTHING = (
     "A purchase order commits the client to buy and a goods receipt records "
     "that the goods arrived. Neither posts a journal: the expense, the input "
     "tax credit and the payable all arise when the supplier's bill is "
-    "received."
+    "received. At a period end, what has arrived and is not billed can be "
+    "recorded as owed and taken back the next day."
 )
 
 
@@ -150,11 +153,11 @@ def open_quantities(order_lines: Iterable[dict],
 def order_status_for(lines: Iterable, current: str) -> str:
     """What an open order's status becomes once these receipts are in.
 
-    Applied ONLY to an order that is currently live. `closed` and `cancelled`
+    Applied ONLY to an order whose status the deliveries decide. `draft`, `closed` and `cancelled`
     are decisions somebody took — the supplier short-shipped and will not send
     the rest — and recomputing would reopen them on every read.
     """
-    if current not in ORDER_OPEN_STATUSES:
+    if current not in ORDER_STATUSES_DELIVERIES_DECIDE:
         return current
     rows = list(lines)
     if not rows:
@@ -164,6 +167,20 @@ def order_status_for(lines: Iterable, current: str) -> str:
     if any(ln.received_qty > 0 for ln in rows):
         return "partially_received"
     return "approved"
+
+
+def order_moves(lines: Iterable, current: str) -> list[dict]:
+    """What a person may do with an order in this state, for the screen to offer: a status and the words on its button. A delivery moves an open order by itself."""
+    rows = list(lines)
+    untouched = not any(ln.received_qty > 0 or ln.billed_qty > 0 for ln in rows)
+    cancel = [{"status": "cancelled", "label": "Cancel the order", "says": "Nothing can be received or billed against it after this."}] if untouched else []
+    if current == "draft":
+        return [{"status": "approved", "label": "Approve", "says": "It can then be received against and billed."}, *cancel]
+    if current in ORDER_OPEN_STATUSES:
+        return [{"status": "closed", "label": "Nothing more will come", "says": "It stops being waited for. What has arrived stays, and can still be billed."}, *cancel]
+    if current == "closed":
+        return [{"status": order_status_for(rows, "approved"), "label": "Open it again", "says": "It is waited for again."}]
+    return []
 
 
 def over_receipt(line: OpenLine, quantity: Decimal) -> Optional[str]:

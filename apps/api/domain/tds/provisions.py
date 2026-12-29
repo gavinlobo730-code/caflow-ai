@@ -44,6 +44,8 @@ PROVISIONS: dict[str, tuple[str, str]] = {
     "deposit_date_march": ("Rule 30(2)(a)", "rule 218(2)(a)" + _RULES),
     "statement_date": ("Rule 31A", "rule 219(4)" + _RULES),
     "duty_to_deposit": ("section 200", "section 397(3)(a)" + _ACT),
+    # What a year-end provision runs into: a credit to any account of the payer's is a credit to the payee.
+    "credit_to_any_account": ("sections 194C(2), 194J and 194Q(2)", "section 393(11)" + _ACT),
     "credit_to_payee": ("section 199", "section 390(5)" + _ACT),
     "in_default": ("§201(1)", "s.398(1)" + _ACT),
     "not_in_default": ("the first proviso to §201(1)", "s.398(2)" + _ACT),

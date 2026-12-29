@@ -9,7 +9,10 @@ import { useEngagementId } from "../_engagementId";
 import { useRefreshEngagement } from "../_engagementRefresh";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
+import { GoodsNotBilledAtYearEnd } from "@/components/year-end/GoodsNotBilledAtYearEnd";
 import { GratuityProvision } from "@/components/year-end/GratuityProvision";
+import { useClientNav } from "@/lib/workspace/ClientNavContext";
+import { useEngagementFinancialYear } from "../_engagementYear";
 
 // ── Status cycle: pending → in_progress → complete ─────────────────────────
 const STATUS_CYCLE: Record<ChecklistItemStatus, ChecklistItemStatus> = {
@@ -48,6 +51,8 @@ export default function ChecklistPage() {
   // workspace header's status chip only picks that up if it is told to
   // re-fetch (sweep-client-inventory-docs-reports-05).
   const refreshEngagement = useRefreshEngagement();
+  const { clientId } = useClientNav();
+  const financialYear = useEngagementFinancialYear();
 
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -221,6 +226,7 @@ export default function ChecklistPage() {
       </div>
 
       <GratuityProvision engagementId={engagementId} />
+      <GoodsNotBilledAtYearEnd clientId={clientId ?? ""} financialYear={financialYear} />
 
       {/* Grouped items */}
       {Object.entries(grouped).map(([category, catItems]) => (

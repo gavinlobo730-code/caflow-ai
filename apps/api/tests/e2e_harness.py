@@ -25,6 +25,7 @@ import contextlib
 import re
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any, Optional
 
 from services.numbering import NUMBER_SERIES as _NUMBER_SERIES
@@ -635,6 +636,42 @@ class _Rpc:
         for r in p["p_instalments"]:
             self.db.seed("loan_instalments", {**where, **r, "bank_transaction_id": None})
         return len(p["p_instalments"])
+
+    def _fn_goods_received_not_billed(self):
+        """Migration 985: what had arrived by a day and was not billed by it. `tests/test_985_..._pg.py` proves the SQL itself."""
+        p, D = self.params, Decimal
+        mine = lambda t: [r for r in self.db.rows(t) if r["firm_id"] == p["p_firm_id"] and r["client_id"] == p["p_client_id"]]     # noqa: E731
+        notes = {r["id"]: r for r in mine("goods_receipt_notes") if r["status"] != "cancelled" and r["received_on"] <= p["p_as_at"]}
+        bills = {r["id"] for r in mine("purchase_bills") if r.get("status") not in ("draft", "cancelled") and not r.get("deleted_at") and r["bill_date"] <= p["p_as_at"]}
+        orders, vendors = {r["id"]: r for r in mine("purchase_orders")}, {r["id"]: r for r in self.db.rows("vendors")}
+        settled = {r["receipt_id"] for r in mine("goods_receipts_billed") if r["bill_id"] in bills}
+        kept: dict = {}
+        out = []
+        for ln in mine("goods_receipt_lines"):
+            g, qty = notes.get(ln["receipt_id"]), D(str(ln["quantity"])) - D(str(ln.get("rejected_qty") or 0))
+            if g is None:
+                continue
+            if ln.get("order_line_id"):
+                had = kept.get(ln["order_line_id"], (D(0), ""))
+                kept[ln["order_line_id"]] = (had[0] + qty, max(had[1], g["received_on"]))
+            elif qty > 0 and g["id"] not in settled:
+                v = vendors.get(g["vendor_id"], {})
+                out.append({"order_line_id": None, "receipt_line_id": ln["id"], "receipt_id": g["id"], "document_no": g["document_no"], "vendor_id": g["vendor_id"],
+                            "vendor_name": v.get("name"), "tds_applicable": bool(v.get("tds_applicable")), "description": ln["description"], "unit": ln.get("unit"),
+                            "is_service": False, "service_catalogue_id": ln.get("service_catalogue_id"), "expense_account_id": None, "itc_eligible": True, "currency": "INR",
+                            "is_inter_state": False, "rate_paise": None, "received": str(qty), "billed": "0", "unbilled": str(qty), "last_received_on": g["received_on"]})
+        for ol in mine("purchase_order_lines"):
+            qty, last = kept.get(ol["id"], (D(0), ""))
+            billed = sum((D(str(b["quantity"])) for b in self.db.rows("purchase_bill_lines") if b.get("purchase_order_line_id") == ol["id"] and b["bill_id"] in bills), D(0))
+            if qty > billed:
+                o = orders[ol["order_id"]]
+                v = vendors.get(o["vendor_id"], {})
+                out.append({**{k: ol.get(k) for k in ("description", "unit", "is_service", "service_catalogue_id", "expense_account_id", "itc_eligible", "rate_paise", "gst_rate_percent",
+                                                      "cess_rate_bps", "cess_specific_paise_per_unit")},
+                            "order_line_id": ol["id"], "receipt_line_id": None, "receipt_id": None, "document_no": o["document_no"], "vendor_id": o["vendor_id"],
+                            "vendor_name": v.get("name"), "tds_applicable": bool(v.get("tds_applicable") or ol.get("tds_applicable")), "currency": o.get("currency") or "INR",
+                            "is_inter_state": bool(o.get("is_inter_state")), "received": str(qty), "billed": str(billed), "unbilled": str(qty - billed), "last_received_on": last})
+        return sorted(out, key=lambda r: (str(r["vendor_name"]), r["document_no"], r["description"]))
 
     def _fn_replace_bank_transaction_splits(self):
         """Migration 256: a line's parts, together, and the row told whether it has any."""

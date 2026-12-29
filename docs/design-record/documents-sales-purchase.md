@@ -428,7 +428,20 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   clock moves. **`purchase_bill_lines` carries no `firm_id`** and is scoped
   through its parent bill — naming the column would be PGRST204 and no read at
   all, so the tenant check happens at the parent and a test pins both halves.
-
+  **WHAT IS NOT BILLED AT A PERIOD END IS OWED, AND THE THREE PAPERS ARE TIED TOGETHER** (POST-B-210, migration 985). An order and a
+  delivery still post nothing. For a day a CA names, `services/goods_accrual_service.py` sets what had arrived beside what bills dated by that day
+  billed of it, records the difference as owed and takes it back the next day, so the bill books in full by the path every bill takes. The basis is
+  Companies Act s.128(1) ("on accrual basis") and AS 1; the price is the order's, or the CA's where nobody ordered it. GST is left out (AS 2 para 7,
+  and s.16(2)(a): no credit without the invoice), except on a line whose credit the order blocks. Stock that is here goes to "Goods Received, Bill
+  Awaited" and never to Inventory, because the stock ledger moves on the bill; what was sold before its bill goes to cost of goods sold. Recording a
+  day again posts only the change, a run that stopped half way is finished first, and one that posted nothing is taken out. **No tax is deducted
+  here and the notes say why it may be due**: a sum credited to any account is credited to the payee (s.194C(2), 194J, 194Q(2); s.393(11) from 1
+  April 2026).
+  Until then no bill line had ever named the order line it billed (the column was written by nothing), no screen could approve an order, and a
+  delivery saved on the screen named no order line, so an order always said that nothing had arrived or been billed. A bill line names its order line now
+  (`services/purchase_order_billing.py` checks it is the client's, the supplier's, and approved; a trigger asks again), the header follows its
+  lines, the match reads every order they name, and an order a bill names keeps its lines. What may be done with an order as it stands is
+  `order_cycle.order_moves`, which the screen draws and does not decide.
 - **A VENDOR PAYMENT RECORDS WHICH BILLS IT SETTLED IN TWO SHAPES, AND EVERY
   READER MUST KNOW BOTH** (PUR-22). `purchase_payments.purchase_bill_id` is the
   legacy single-bill FK, written with NO allocation row;

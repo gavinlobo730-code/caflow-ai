@@ -729,6 +729,18 @@ class PurchaseBillLineIn(BaseModel):
     blocked_credit_reason: Optional[str] = None
     # Why a line at 0% bears no GST, for GSTR-3B Table 5 (POST-A-059): exempt, nil_rated, composition or non_gst. None is "not said".
     untaxed_kind: Optional[str] = None
+    # Which purchase-order line this line bills (POST-B-210). None is a line nobody ordered, which is ordinary.
+    purchase_order_line_id: Optional[str] = None
+
+    @field_validator("purchase_order_line_id")
+    @classmethod
+    def order_line_is_an_id(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not str(v).strip():
+            return None
+        try:
+            return str(uuid.UUID(str(v).strip()))
+        except ValueError:
+            raise ValueError("purchase_order_line_id must be the id of a purchase-order line.") from None
     # GST compensation cess — the inward half. Same two limbs and the same
     # derivation as SalesInvoiceLineIn; see the comment there. On a bill the
     # s.17(5) `itc_eligible` flag above governs the cess exactly as it governs

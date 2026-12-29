@@ -33,6 +33,7 @@ const ASKS_ONLY: Record<string, string> = {
   "/api/payroll/employees/{}/settlement": "routers/payroll.py preview_settlement: composes the settlement; the record door is /settlement/record",
   "/api/payroll/employees/{}/after-leaving": "routers/payroll.py preview_payment_after_leaving: works out the tax on it and stores nothing; the record door is /after-leaving/record",
   "/api/payroll/employees/{}/in-lieu-relief": "routers/payroll.py in_lieu_relief_on_a_payment: section 89 relief by averaging, computed from the body",
+  "/api/purchase-cycle/received-not-billed/working": "routers/purchase_cycle.py received_not_billed: goods_accrual_service.view reads what arrived and what stands; record() writes",
   "/api/billing/preview-run": "routers/billing.py preview_run: billing_service.preview_due lists what would be generated",
   "/api/signup/link/look": "routers/signup.py look: services/signup_link_service.look reads the link's row by the hash of its secret and returns what it was asked for; it signs nobody in, mails nothing and writes nothing",
 };

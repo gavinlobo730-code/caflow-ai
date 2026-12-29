@@ -11,14 +11,21 @@
  * CA types the new bill's number like any other manual entry.
  */
 import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
-import { objectWithLists } from "@/lib/api/shape";
+import { objectWithLists } from "../api/shape.ts";
 
 const KEY = "practicesync_purchase_bill_duplicate_seed_v1";
 
-export function writePurchaseBillDuplicateSeed(bill: PurchaseBillDetail): void {
+/** `keepOrderLinks` is for a bill raised FROM a purchase order (POST-B-210), whose lines name the order lines they bill. A copy of an existing
+ *  bill drops them: it is another purchase, and carrying the links would bill the same order lines again. */
+export function billSeedForStorage(bill: PurchaseBillDetail, keepOrderLinks: boolean): PurchaseBillDetail {
+  return keepOrderLinks ? bill : { ...bill, lines: (bill.lines ?? []).map((l) => ({ ...l, purchase_order_line_id: null })) };
+}
+
+export function writePurchaseBillDuplicateSeed(bill: PurchaseBillDetail, { keepOrderLinks = false }: { keepOrderLinks?: boolean } = {}): void {
   if (typeof window === "undefined") return;
+  const seed = billSeedForStorage(bill, keepOrderLinks);
   try {
-    window.sessionStorage.setItem(KEY, JSON.stringify(bill));
+    window.sessionStorage.setItem(KEY, JSON.stringify(seed));
   } catch {
     // Private-mode / quota errors: the New Bill page just opens blank.
   }

@@ -308,6 +308,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/purchases/BillOfEntryRecord.tsx": ["#boe-duty-paid-on", "#boe-refund-applied-on", "#boe-refund-basis-date", "#boe-refund-decided-on", "#boe-refund-received-on"],
   "components/fixed-assets/CwipTab.tsx": ["[Started on]", "[Approved completion date]", "[Now expected to complete on]", "[Incurred on]", "[Ready for use on]"],
   "components/purchases/PurchaseCycleTab.tsx": ["#po-date", "#po-expected", "#grn-received"],
+  "components/purchases/GoodsReceiptPanel.tsx": ["#grn-objection"],
+  "components/purchases/GoodsNotBilled.tsx": ["#gnb-as-at"],
   "components/sales/SalesCycleTab.tsx": ["#sc-date", "#sc-valid-until", "#sc-expected-delivery", "[Date the goods came back, challan ${c.document_no}]"],
   "components/sales/SalesReceipts.tsx": ["#receipt-date"],
   // The Statements and Recurring tabs left the page for files of their own (POST-A-133); their boxes are driven as before.

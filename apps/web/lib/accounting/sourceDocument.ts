@@ -70,6 +70,8 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
   purchase_credit_note:  { module: "purchases",    tab: "credit-notes" },
   purchase_payment:      { module: "purchases",    tab: "payments" },
   bill_of_entry:         { module: "purchases",    tab: "bills-of-entry" },
+  // Goods received and not billed at a period end (POST-B-210): the run opens its own day.
+  goods_accrual:         { module: "purchases",    tab: "purchase-cycle" },
   // Payroll. Both point at the RUN — the accrual and the disbursement are two
   // journals of one month's payroll.
   payroll_run:           { module: "payroll",      tab: "register" },
