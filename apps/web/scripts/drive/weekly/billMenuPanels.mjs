@@ -44,7 +44,7 @@ const LANDED_COSTS = {
   basis: "value", basis_label: "In proportion to taxable value", client_basis: null, bill_basis: null, basis_is_recorded: false,
   bases: [{ value: "value", label: "In proportion to taxable value" }, { value: "quantity", label: "In proportion to quantity" }],
   charges: [], lines: [], total_paise: 0, unapportioned_paise: 0, gaps: [], notes: [],
-  weight_and_volume_refused: "Weight and volume are not offered: the bill does not record either.",
+  measure: null,
   freight_outward_is_not_cost: "Freight outward is a selling cost and is not recorded here.",
 };
 

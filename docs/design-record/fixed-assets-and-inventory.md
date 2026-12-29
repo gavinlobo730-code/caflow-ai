@@ -211,9 +211,8 @@ may override it with `purchase_bills.landed_cost_basis` — the shape every
 product in this tier ships (TallyPrime appropriate-by-quantity / by-value per
 expense ledger, Zoho Books quantity/value on save, QuickBooks Enterprise
 quantity/amount/percentage; Xero has no allocation at all). Owner decision of
-14-09-2026. **Weight and volume are NAMED and not offered**: the most accurate
-basis for freight specifically, and `service_catalogue` holds no weight, so it
-needs a column and a figure typed per item first. Both columns are nullable
+14-09-2026. **Weight and volume are offered since migration 991** (POST-B-224;
+the entry at the end of this file). Both columns are nullable
 with **no default and no backfill**, so a client with nothing recorded is told
 the default is a policy they have not stated.
 **`applied_at` IS THE BOUNDARY AND IT IS STAMPED AFTER THE JOURNAL.** A charge
@@ -539,3 +538,12 @@ THE EDIT OF AN OPENING BALANCE THAT WAS NOT APPLIED (3-11-2026, no migration). `
   `NaN <= 0` is FALSE, so the row was built with `amount_paise: NaN`, which
   `JSON.stringify` sends as **null**.
   (Moved from `CLAUDE.md`, word for word, on 28-12-2026.)
+
+**FREIGHT IS SHARED BY WHAT EACH ITEM WEIGHS OR TAKES UP, AND A FIGURE NOBODY TYPED STOPS THE SPLIT** (POST-B-224, migration 991, 29-12-2026; the owner's decision of
+30-11-2026). The basis on a client or on one bill may be weight or volume as well as value or quantity. What one unit of an item weighs (kilograms) or takes up (cubic metres) is
+one row of `item_freight_measures`, a table of its own because most items never need it, typed on the bill whose freight is being shared (Purchases, the bill's menu, Landed costs)
+and there for the next bill. An item stocked in a unit of weight or of volume is its own figure (`KGS`, `GMS`, `QTL`, `MTS`, `TON`; `CBM`, `CCM`, `KLR`, `LTR`, `MLT`), and a typed
+one wins, because a kilogram of goods in its crate weighs more. **One goods line with no figure stops the whole split and names the items**: a share worked out from the others would
+be a guess about the one left out. **And the bill is not received while such a charge waits** (`why_the_receipt_waits`, asked before anything is written): the posted receipt cannot
+take the charge later, so it would stay out of the cost of the stock for good. The preview and the receipt read the figures by the one function, `freight_measures_of`. The table is
+written and read by the API alone. Not built: a weight in the catalogue's own form or its import, and one charge of a bill on a different basis from another.

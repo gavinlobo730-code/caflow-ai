@@ -34,9 +34,12 @@ Migration 396. Owner decision of 14-09-2026.
 
 WHAT THIS MODULE REFUSES
 
-  WEIGHT AND VOLUME. The most accurate basis for freight, and not offered:
-  `service_catalogue` holds no weight, so it needs a column and a figure typed
-  for every stock item first. Named rather than silently absent.
+  A WEIGHT OR A VOLUME NOBODY TYPED. Weight and volume are the most accurate
+  bases for freight and are offered since 29-12-2026 (POST-B-224): the figure of
+  one unit is kept on the item (`item_freight_measures`, migration 991), or is
+  the unit itself where the item is stocked in kilograms or litres. Where ONE
+  goods line of the bill has none, nothing is split and the items are named: a
+  share worked out from the others would be a guess about the one left out.
 
   A SERVICE LINE TAKES NO SHARE. Only goods reach the stock ledger, so a
   charge apportioned over a service line would vanish — the receipt would
@@ -60,17 +63,33 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Optional
 
-#: The two bases, and nothing else. Both of them, because the right answer
-#: genuinely differs by consignment and every product that ships this feature
-#: offers both.
+#: The bases, and nothing else. More than one, because the right answer
+#: genuinely differs by consignment. Weight and volume are the owner's decision
+#: of 30-11-2026.
 BY_VALUE = "value"
 BY_QUANTITY = "quantity"
-BASES = (BY_VALUE, BY_QUANTITY)
+BY_WEIGHT = "weight"
+BY_VOLUME = "volume"
+BASES = (BY_VALUE, BY_QUANTITY, BY_WEIGHT, BY_VOLUME)
 
 BASIS_LABELS = {
     BY_VALUE: "By value — pro-rata on each line's own cost",
     BY_QUANTITY: "By quantity — pro-rata on units",
+    BY_WEIGHT: "By weight — pro-rata on kilograms",
+    BY_VOLUME: "By volume — pro-rata on cubic metres",
 }
+
+#: What each measured basis reads of an item: the figure's name, its words, and what one of the units the law's own list calls by weight or by volume comes to.
+MEASURES = {
+    BY_WEIGHT: ("weight_kg", "Weight of one unit, in kilograms"),
+    BY_VOLUME: ("volume_cbm", "Volume of one unit, in cubic metres"),
+}
+_UNIT_IS_THE_MEASURE = {
+    "weight_kg": {"KGS": Decimal(1), "GMS": Decimal("0.001"), "QTL": Decimal(100), "MTS": Decimal(1000), "TON": Decimal(1000)},
+    "volume_cbm": {"CBM": Decimal(1), "CCM": Decimal("0.000001"), "KLR": Decimal(1), "LTR": Decimal("0.001"), "MLT": Decimal("0.000001")},
+}
+#: The most decimals a measure is kept to, and the largest one: `item_freight_measures` is NUMERIC(14,6).
+MEASURE_DECIMALS, LARGEST_MEASURE = 6, Decimal(10) ** 8
 
 #: What a client with nothing recorded gets. Not an arbitrary pick: it is the
 #: basis QuickBooks' own guidance recommends, and the one that cannot be badly
@@ -85,12 +104,10 @@ UNRECORDED_MEANS = (
     "Standard gives — record it to say it was considered."
 )
 
-WEIGHT_AND_VOLUME_REFUSED = (
-    "Weight and volume are not offered. They are the most accurate basis for "
-    "freight specifically, and nothing here holds a weight per item — it would "
-    "need a column on the product master and a figure typed for every stock "
-    "item before any of it worked. No mainstream product in this tier ships "
-    "them either."
+WEIGHT_AND_VOLUME_NEED_A_FIGURE = (
+    "By weight or by volume is the fairest way to share freight, and it needs "
+    "the figure of one unit of every item on the bill. It is kept on the item, "
+    "so it is typed once."
 )
 
 FREIGHT_OUTWARD_IS_NOT_COST = (
@@ -133,10 +150,30 @@ def basis_refusal(wanted: str) -> Optional[str]:
     """Why this basis cannot be recorded, or None."""
     if (wanted or "").strip().lower() in BASES:
         return None
-    if (wanted or "").strip().lower() in ("weight", "volume"):
-        return WEIGHT_AND_VOLUME_REFUSED
-    return ("A landed cost is split by value or by quantity. "
-            + " ".join(BASIS_LABELS[b] for b in BASES) + " " + WEIGHT_AND_VOLUME_REFUSED)
+    return "A landed cost is split by value, by quantity, by weight or by volume. " + " ".join(BASIS_LABELS[b] for b in BASES)
+
+
+def measure_in_force(name: str, recorded: object, unit: Optional[str]) -> Optional[Decimal]:
+    """One unit's weight or volume: the figure typed on the item, else the unit itself where it is one of weight or of volume, else None. The typed one wins, because a
+    kilogram of goods in its crate weighs more than a kilogram."""
+    typed = Decimal(str(recorded)) if recorded not in (None, "") else None
+    return typed if typed is not None and typed > 0 else _UNIT_IS_THE_MEASURE[name].get((unit or "").strip().upper())
+
+
+def measure_problem(value: object, what: str) -> Optional[str]:
+    """Why a typed weight or volume cannot be kept, or None. A blank is not a problem: it takes the figure away."""
+    if value in (None, ""):
+        return None
+    try:
+        figure = Decimal(str(value))
+    except ArithmeticError:
+        # not a number at all: the sentence is the answer
+        return f"{what} is a number."
+    if not figure.is_finite() or figure <= 0:
+        return f"{what} is more than nothing."
+    if figure >= LARGEST_MEASURE or -int(figure.as_tuple().exponent) > MEASURE_DECIMALS:
+        return f"{what} is kept to {MEASURE_DECIMALS} decimals, and below {int(LARGEST_MEASURE):,}."
+    return None
 
 
 @dataclass(frozen=True)
@@ -152,6 +189,11 @@ class Line:
     service_catalogue_id: str
     cost_paise: int
     quantity: Decimal
+    #: The item as a person knows it, for a sentence that has to name it.
+    item: str = ""
+    #: One unit's weight and volume as `measure_in_force` answers, None where nobody has said.
+    weight_kg: Optional[Decimal] = None
+    volume_cbm: Optional[Decimal] = None
 
 
 @dataclass
@@ -206,14 +248,20 @@ def apportion(lines, charge_paise: int, *, basis: str) -> Apportionment:
             "INVENTORIES; on a bill of services it is an expense of the period.")
         return out
 
+    nameless = without_a_measure(lines, out.basis)
+    if nameless:
+        out.unapportioned_paise = charge
+        out.gaps.append(missing_measure_sentence(nameless, out.basis))
+        return out
+
     weights = [_weight_of(line, out.basis) for line in lines]
     if sum(weights) <= 0:
         out.unapportioned_paise = charge
         out.gaps.append(
             f"Every goods line on this bill weighs nothing on the "
             f"{out.basis} basis, so the charge cannot be split. "
-            + ("Check the quantities." if out.basis == BY_QUANTITY
-               else "Check the line values."))
+            + ("Check the line values." if out.basis == BY_VALUE
+               else "Check the quantities."))
         return out
 
     shares = split_pro_rata(charge, weights)
@@ -253,9 +301,25 @@ def split_pro_rata(amount_paise: int, weights) -> list:
     return shares
 
 
+def without_a_measure(lines, basis: str) -> list:
+    """The goods lines whose item has no figure on this basis. Always none for value and quantity."""
+    if basis not in MEASURES:
+        return []
+    return [line for line in lines if not getattr(line, MEASURES[basis][0])]
+
+
+def missing_measure_sentence(lines, basis: str) -> str:
+    names = sorted({line.item or "an item with no name" for line in lines})
+    named = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+    return (f"No {basis} is recorded for {named}, so the charges cannot be split by {basis}. Record it under Landed costs on the bill, or choose another way to split them.")
+
+
 def _weight_of(line: "Line", basis: str) -> Decimal:
+    units = max(Decimal(0), Decimal(str(line.quantity or 0)))
     if basis == BY_QUANTITY:
-        return max(Decimal(0), Decimal(str(line.quantity or 0)))
+        return units
+    if basis in MEASURES:
+        return units * (getattr(line, MEASURES[basis][0]) or Decimal(0))
     return max(Decimal(0), Decimal(int(line.cost_paise or 0)))
 
 
