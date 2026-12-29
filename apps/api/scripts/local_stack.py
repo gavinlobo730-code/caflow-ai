@@ -29,7 +29,6 @@ import base64
 import http.client
 import json
 import os
-import re
 import signal
 import subprocess
 import sys
@@ -217,30 +216,14 @@ def _psql(dsn: str, sql: str) -> str:
     return r.stdout.strip()
 
 
-def _tables_only_production_has() -> str:
-    """The four tables the API calls that a database built from the migrations alone does not get: production has them, and the early migration that creates each
-    stops before it does on a database built from scratch (POST-B-307). Without them the API reports itself unhealthy, and rightly. Each is made by its own
-    migration's words, read by a signed-in member of the firm and written by the server alone, as in production."""
-    out = []
-    for table in ("assignment_rules", "ai_memory_triggers", "pattern_anomalies", "year_end_reports"):
-        found = [m[0] for f in sorted((API / "migrations").glob("*.sql")) if (m := re.search(
-            rf"CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?{table}\s*\(.*?^\);", f.read_text(encoding="utf-8"), re.S | re.M | re.I))]
-        if not found:
-            raise SystemExit(f"local stack: no migration creates {table} any more; take it off this list")
-        out.append(re.sub(r"^CREATE TABLE (IF NOT EXISTS )?", "CREATE TABLE IF NOT EXISTS ", found[0], flags=re.I)
-                   + f"\nALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY; REVOKE ALL ON public.{table} FROM anon, authenticated; "
-                     f"GRANT ALL ON public.{table} TO service_role; GRANT SELECT ON public.{table} TO authenticated; "
-                     f"CREATE POLICY local_stack_firm_reads ON public.{table} FOR SELECT TO authenticated USING (firm_id::text = public.get_my_firm_id()::text);")
-    return "\n".join(out)
-
-
 def build_database(admin: str, name: str) -> None:
     """The database, from every migration, the way the tests build theirs."""
     _psql(f"{admin} dbname=postgres", f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
     _psql(f"{admin} dbname=postgres", f'CREATE DATABASE "{name}";')
-    subprocess.run([sys.executable, str(API / "scripts" / "db" / "apply_migrations.py"), "--dsn", f"{admin} dbname={name}", "--with-compat",
-                    "--only-schema", "--continue-on-error", "--json"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=API, check=False)
-    _psql(f"{admin} dbname={name}", _tables_only_production_has())
+    built = subprocess.run([sys.executable, str(API / "scripts" / "db" / "apply_migrations.py"), "--dsn", f"{admin} dbname={name}", "--with-compat",
+                            "--only-schema"], capture_output=True, text=True, cwd=API)
+    if built.returncode:
+        raise SystemExit(f"local stack: the database was not built:\n{built.stdout.strip()[-800:]}\n{built.stderr.strip()[-800:]}")
     _psql(f"{admin} dbname={name}", f"INSERT INTO auth.users (id, email) VALUES ('{AUTH_USER}', '{EMAIL}');")
 
 

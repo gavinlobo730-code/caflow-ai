@@ -600,6 +600,8 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("task_templates").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("task_recurring_configs.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("task_recurring_configs").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("task_assignment_rules.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("assignment_rules").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("timesheet_weeks.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("timesheet_weeks").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("team_appraisals.csv", (

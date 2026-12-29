@@ -83,8 +83,7 @@ def _as(role: str, sql: str, dsn: str) -> subprocess.CompletedProcess:
 
 
 def _present(dsn: str) -> list[str]:
-    """The listed tables that exist in this database. A table that production has and the migrations do not build (`assignment_rules`
-    is one: migration 045 does not leave it in a database built from scratch) is skipped by the checks and passed over by the migration."""
+    """The listed tables that exist in this database. One that does not is skipped by the checks and passed over by the migration."""
     return [t for t in SEVENTEEN if _ok(dsn, f"SELECT to_regclass('public.{t}') IS NOT NULL;") == "t"]
 
 

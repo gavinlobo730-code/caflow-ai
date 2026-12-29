@@ -36,25 +36,9 @@ _spec = importlib.util.spec_from_file_location("privilege_snapshot", _ROOT / "sc
 ps = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ps)
 
-_NOT_BUILT = ("a table whose migration ({}) stops part-way on a database built from scratch (POST-B-307), so the build has no grant to compare; production's "
-              "own policies {}")
-_FIRM_AND_CLIENT = "keep a member to their firm and to the clients assigned to them"
-_NO_POLICY = "are none with row security on, so a signed-in read returns nothing"
-_TRIGGER = ("a trigger function migration 144 found in production and no migration creates; it takes no argument and answers only as a trigger, so calling it "
-            "by hand is refused by Postgres itself")
-#: What production grants beyond the migrations, reviewed on 24 December 2026. It may only shrink.
-BEYOND: dict[str, str] = {
-    "anon x prevent_itr_version_mutation()": _TRIGGER,
-    "anon x prevent_snapshot_mutation()": _TRIGGER,
-    "authenticated x prevent_itr_version_mutation()": _TRIGGER,
-    "authenticated x prevent_snapshot_mutation()": _TRIGGER,
-    "authenticated r ai_memory_triggers": _NOT_BUILT.format("070", _FIRM_AND_CLIENT),
-    "authenticated r assignment_rules": _NOT_BUILT.format("045", "keep a member to their firm"),
-    "authenticated r pattern_anomalies": _NOT_BUILT.format("070", _FIRM_AND_CLIENT),
-    "authenticated r workflow_conditions": _NOT_BUILT.format("068", _NO_POLICY),
-    "authenticated r workflow_triggers": _NOT_BUILT.format("068", _NO_POLICY),
-    "authenticated r year_end_reports": _NOT_BUILT.format("070", _FIRM_AND_CLIENT),
-}
+#: What production grants beyond the migrations, each with its reason. The ten of 24 December 2026 were on tables and functions no migration had made; migration
+#: 999 makes or drops every one of them, so there is none. It may only shrink.
+BEYOND: dict[str, str] = {}
 
 _IN_FLIGHT = re.compile(
     r"(?:create\s+table\s+(?:if\s+not\s+exists\s+)?|drop\s+table\s+(?:if\s+exists\s+)?|create\s+(?:or\s+replace\s+)?function\s+|drop\s+function\s+(?:if\s+exists\s+)?"

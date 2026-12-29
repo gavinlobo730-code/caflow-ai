@@ -18,8 +18,9 @@ WHAT THE READING FOUND (27-11-2026)
         non-Partner reaches neither table's internal rows through either door. They are listed below as covered BY THAT
         RULE, not by 074's policy, and the test fails if either loses it.
     076 and 078: the one foreign key each adds exists.
-    154: 43 names; 40 carry `<table>_firm_isolation`. Three (ai_memory_triggers, pattern_anomalies, year_end_reports) are
-        names no migration ever creates a table for, so the guard skipped nothing real.
+    154: 43 names; 40 carried `<table>_firm_isolation`. Three (ai_memory_triggers, pattern_anomalies, year_end_reports) had
+        no table in a database built from the migrations; production had all three, with the policy, and since migration 999
+        so has every database.
     062 is the one this replaced (317 and its test).
 
 THE LISTS BELOW ONLY SHRINK. Each name is on a list with its reason, and the test asserts the reason still holds (a table
@@ -51,10 +52,8 @@ NEVER_EXISTED_074 = {"compliance_tasks"}
 # `it_notices` went with migration 923 (POST-A-917), its rows moved into `government_notices`, which has 074's policy.
 DROPPED_SINCE_074 = {"document_extractions", "documents", "it_notices", "ledger_balances", "sales_invoices"}
 CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE = {"bank_accounts", "salary_structures"}
-# 154: names no migration builds a table for, or one a later migration dropped (818: notes_to_accounts, year_end_checklists and
-# year_end_reviews, POST-B-315).
-NEVER_EXISTED_154 = {"ai_memory_triggers", "pattern_anomalies", "year_end_reports", "year_end_checklists", "notes_to_accounts",
-                     "year_end_reviews"}
+# 154: dropped by a later migration (818, POST-B-315).
+DROPPED_SINCE_154 = {"year_end_checklists", "notes_to_accounts", "year_end_reviews"}
 
 
 def _list_in(migration: str, opener: str) -> list[str]:
@@ -82,7 +81,7 @@ def test_each_guards_list_is_read_whole():
 def test_the_exceptions_are_names_the_guards_were_given():
     t074, t154 = _lists()
     assert (NO_CLIENT_COLUMN | NEVER_EXISTED_074 | DROPPED_SINCE_074 | CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE) <= set(t074)
-    assert NEVER_EXISTED_154 <= set(t154)
+    assert DROPPED_SINCE_154 <= set(t154)
 
 
 pg = pytest.mark.skipif(
@@ -157,13 +156,13 @@ def test_074_every_table_it_named_is_protected_or_is_a_named_exception(db):
 
 
 @pg
-def test_154_every_table_it_named_is_isolated_by_firm_or_never_existed(db):
+def test_154_every_table_it_named_is_isolated_by_firm_or_was_dropped_since(db):
     _, t154 = _lists()
     facts = _facts(db, t154)
-    for name in NEVER_EXISTED_154:
+    for name in DROPPED_SINCE_154:
         assert not facts[name]["exists"], f"{name} exists now: take it off the list and give it a firm policy"
     for name in t154:
-        if name in NEVER_EXISTED_154:
+        if name in DROPPED_SINCE_154:
             continue
         f = facts[name]
         assert f["exists"] and f["rls"], f"{name}: {f}"

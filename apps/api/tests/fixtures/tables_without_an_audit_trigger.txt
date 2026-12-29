@@ -9,6 +9,7 @@ ai_evidence
 ai_feedback
 ai_firm_budgets
 ai_insights
+ai_memory_triggers
 ai_messages
 ai_recommendations
 ai_signals
@@ -28,7 +29,6 @@ bill_of_entry_lines
 bills_of_entry
 bonus_declarations
 bonus_disqualifications
-brought_forward_losses
 capital_gain_reinvestments
 capital_work_in_progress
 carried_over_voucher_parties
@@ -86,7 +86,6 @@ ecommerce_operator_supplies
 ecommerce_operator_supply_amendments
 ecommerce_operator_unregistered_supplies
 ecommerce_operator_unregistered_supply_amendments
-einvoice_records
 email_outbox
 email_suppressions
 email_templates
@@ -96,7 +95,6 @@ engagement_templates
 engagements
 entity_to_entity_relationships
 epfo_ecr_filings
-eway_bill_records
 firm_branding
 firm_hsn_library
 firm_hsn_rate_history
@@ -109,8 +107,6 @@ fixed_asset_movements
 fixed_asset_shift_days
 fixed_asset_verification_findings
 fixed_asset_verifications
-form_26as_reconciliations
-form_26as_records
 fx_adjustments
 fx_rates
 fx_revaluations
@@ -132,6 +128,7 @@ gstr1a_statements
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops
 gstr2b_reconciliations
+gstr2b_uploads
 gstr2b_variance_reviews
 gstr4_annual_b2b_rc_supplies
 gstr4_annual_b2b_supplies
@@ -156,8 +153,6 @@ invoice_settings
 invoice_templates
 itc_reversal_register
 item_freight_measures
-itr_filing_versions
-itr_filings
 journal_lines
 journal_narration_templates
 late_interest_charges
@@ -174,6 +169,7 @@ onboarding_checklist_steps
 onboarding_checklists
 party_credit_balances
 party_credit_ledger
+pattern_anomalies
 payroll_claim_kinds
 payroll_claims
 payroll_employee_pay_heads
@@ -201,7 +197,6 @@ payroll_settlement_components
 payroll_settlements
 payroll_slips
 payroll_voluntary_pf
-pending_invites
 personal_data_access_log
 personal_data_breaches
 platform_admins
@@ -270,9 +265,6 @@ tally_migration_jobs
 task_dependencies
 task_escalations
 task_timeline_events
-tax_computation_snapshots
-tax_deduction_claims
-tax_disallowances
 tds_challan_statement_payees
 tds_challan_statements
 tds_lower_deduction_certificates
@@ -281,14 +273,8 @@ user_notification_preferences
 user_permissions
 vendor_tds_carried_in
 workflow_action_logs
-workflow_approvals
 workflow_executions
 workflow_failures
-workflow_instances
-workflow_schedules
 workflow_steps
 xbrl_filing_classes
-xbrl_packages
-year_end_checklist_items
-year_end_notes
 year_end_review_events

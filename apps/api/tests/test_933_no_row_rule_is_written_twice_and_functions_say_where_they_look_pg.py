@@ -33,10 +33,6 @@ SELECT DISTINCT b.t || '.' || b.n FROM p a JOIN p b ON a.t = b.t AND a.n <> b.n
  WHERE (a.cmd = '*' OR a.cmd = b.cmd) AND (0 = ANY (a.roles) OR a.roles @> b.roles)
    AND (b.cmd = 'a' OR a.q = b.q) AND (b.cmd IN ('r', 'd') OR a.w = b.w) ORDER BY 1"""
 
-#: Written twice only on a database built from the migrations: production, read on 27-12-2026, holds one of each. It may only shrink.
-ONLY_IN_A_BUILD = {"client_timeline_events.firm_client_isolation", "client_timeline_events.firm_isolation", "fixed_assets.firm_staff_manage_assets",
-                   "form_26as_uploads.firm_isolation_26as_uploads", "team_members.firm_isolation", "workflows.firm_isolation"}
-
 _OURS = "p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')"
 
 
@@ -64,9 +60,7 @@ def dsn(pg_template):
 
 
 def test_no_table_says_the_same_permissive_rule_twice(dsn):
-    found = set(_lines(dsn, TWICE))
-    assert not found - ONLY_IN_A_BUILD, f"a second policy that says what another already says: drop one of them {sorted(found - ONLY_IN_A_BUILD)}"
-    assert not ONLY_IN_A_BUILD - found, f"no longer written twice, take off the list: {sorted(ONLY_IN_A_BUILD - found)}"
+    assert _lines(dsn, TWICE) == [], "a second policy that says what another already says: drop one of them"
 
 
 def test_the_finder_sees_a_copy_and_not_a_narrower_or_a_wider_rule(dsn):
@@ -112,9 +106,9 @@ def test_a_copy_that_does_not_say_the_same_stops_the_migration_and_nothing_is_dr
 def test_it_runs_twice_and_its_rollback_puts_the_copies_back(dsn):
     assert _psql(dsn, "-f", str(MIGRATION)).returncode == 0
     assert _psql(dsn, "-f", str(ROLLBACK)).returncode == 0
-    back = set(_lines(dsn, TWICE)) - ONLY_IN_A_BUILD
+    back = set(_lines(dsn, TWICE))
     assert {"einvoice_records.firm_isolation_einvoice", "client_documents.firm_staff_insert_documents", "year_end_exports.yex_firm"} <= back
     assert _lines(dsn, "SELECT count(*) FROM public.xbrl_tag_mappings") == ["0"]
     assert _psql(dsn, "-f", str(MIGRATION)).returncode == 0
     assert _lines(dsn, "SELECT to_regclass('public.xbrl_tag_mappings') IS NULL") == ["t"]
-    assert set(_lines(dsn, TWICE)) == ONLY_IN_A_BUILD
+    assert _lines(dsn, TWICE) == []

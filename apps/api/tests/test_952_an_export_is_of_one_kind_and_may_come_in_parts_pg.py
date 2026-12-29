@@ -60,9 +60,6 @@ NOT_COPIED: dict[str, str] = {
 }
 
 
-#: On the list for production, where they stand from before the migrations could build a database; one built from the migrations has none of them.
-_ONLY_IN_PRODUCTION = {"ai_memory_triggers", "pattern_anomalies", "year_end_reports"}
-
 
 def _psql(dsn: str, sql: str, tuples: bool = False) -> subprocess.CompletedProcess:
     return subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", *(["-tA"] if tuples else []), "-c", sql], capture_output=True, text=True)
@@ -188,7 +185,7 @@ def test_every_table_that_names_a_client_or_a_firm_is_copied_or_says_why(dsn):
     unsaid = named - copied - set(NOT_COPIED)
     assert not unsaid, f"copied by no export and not on NOT_COPIED with a reason: {sorted(unsaid)}"
     assert not copied & set(NOT_COPIED), f"copied, so not to be listed as left out: {sorted(copied & set(NOT_COPIED))}"
-    gone = set(NOT_COPIED) - named - _ONLY_IN_PRODUCTION
+    gone = set(NOT_COPIED) - named
     assert not gone, f"listed and not a table any more: {sorted(gone)}"
 
 

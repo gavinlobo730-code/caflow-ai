@@ -825,8 +825,9 @@ class Observation:
     seconds: float = 0.0
 
 
-def _classify(table: str, outcome: str) -> str:
-    """'row' | 'none' | 'nopriv' | 'other'."""
+def _classify(table: str, outcome: str, actor: str | None = None) -> str:
+    """'row' | 'none' | 'nopriv' | 'other'. A visitor may not run `get_my_firm_id()` (migration 999, as in production), so a row rule that asks it refuses them
+    with that error: a refusal, where from a signed-in actor the same words are a fault."""
     if outcome.startswith("rows:"):
         return "row" if int(outcome[5:]) >= 1 else "none"
     _, state, msg = outcome.split(":", 2)
@@ -835,6 +836,8 @@ def _classify(table: str, outcome: str) -> str:
             return "none"
         if msg.startswith(f"permission denied for table {table}") or msg.startswith("permission denied for column"):
             return "nopriv"
+        if actor == "anon" and msg == "permission denied for function get_my_firm_id":
+            return "none"
     return "other"
 
 
@@ -856,7 +859,7 @@ def observe(world: World, actors: list[str] | None = None, tables: list[str] | N
     for r in rows:
         if r["tbl"] in tables:
             per.setdefault((r["actor"], r["tbl"], r["op"]), []).append(
-                (r["label"], _classify(physical_name(r["tbl"]), r["outcome"]), r["outcome"]))
+                (r["label"], _classify(physical_name(r["tbl"]), r["outcome"], r["actor"]), r["outcome"]))
     cells: dict[tuple[str, str], dict[str, str]] = {}
     bad: list[tuple[str, str, str, str, str]] = []
     for (actor, tbl, op), probes in per.items():
@@ -1425,6 +1428,8 @@ def test_the_classifier_reads_every_outcome_the_instrument_can_meet():
     # a privilege failure on a DIFFERENT table is a trigger's, not this table's decision
     assert _classify("tasks", 'err:42501:permission denied for table audit_log') == "other"
     assert _classify("tasks", 'err:42501:permission denied for function get_my_role') == "other"
+    assert _classify("tasks", 'err:42501:permission denied for function get_my_firm_id', "partner") == "other"
+    assert _classify("tasks", 'err:42501:permission denied for function get_my_firm_id', "anon") == "none"
     for state in ("23502", "23503", "23505", "23514", "42P01", "P0001"):
         assert _classify("tasks", f"err:{state}:anything") == "other", state
     assert code_of("tasks", "x") == "#" and code_of("tasks", "-") == "." and code_of("tasks", "A,B") == "*"

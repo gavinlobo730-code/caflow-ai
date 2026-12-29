@@ -140,8 +140,8 @@ def test_role_rank_has_a_pinned_search_path(db):
 
 # A SECURITY DEFINER function that names a firm or a client in its parameters
 # and is reachable by `anon` is the SHAPE of this bug, not just the instance.
-# The ratchet below fails when a new one appears. Two are known and allowed,
-# each for a stated reason — this list may only SHRINK.
+# The ratchet below fails when a new one appears. One is known and allowed,
+# for a stated reason — this list may only SHRINK.
 KNOWN_TENANT_ARGUMENT_DEFINERS = {
     # DELIBERATE (migration 337's header, "what is deliberately left alone").
     # It takes the client id being ASKED ABOUT and returns a yes/no about the
@@ -150,19 +150,6 @@ KNOWN_TENANT_ARGUMENT_DEFINERS = {
     # evaluates it, and a role without EXECUTE gets `permission denied for
     # function` rather than the quiet denial the policy intends.
     "can_access_client(p_client_id text)",
-
-    # NOT IN SCOPE, AND ALREADY CLOSED ON PRODUCTION — a migrations-vs-
-    # production DRIFT rather than a live hole. Migration 020 created
-    # is_fy_locked with the default EXECUTE-to-PUBLIC and granted
-    # `authenticated`; 137 and 203 replaced and re-granted it without ever
-    # revoking PUBLIC. So a database built from migrations alone — this one,
-    # and CI's — lets anon execute it. The LIVE database does not: its acl is
-    # {postgres,authenticated,service_role} with no PUBLIC entry, so somebody
-    # revoked it out of band and the repo never learned. Reading it tells an
-    # anonymous caller whether a firm has locked a financial year, which is
-    # thin, but the fix is one REVOKE and it belongs in a migration that says
-    # so rather than inside a security fix scoped to a different list.
-    "is_fy_locked(p_firm_id uuid, p_date date)",
 }
 
 

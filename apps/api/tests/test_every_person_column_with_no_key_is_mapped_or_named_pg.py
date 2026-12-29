@@ -6,8 +6,6 @@ key would be on no list, and nothing would ask which id its first writer puts th
 column named for a person (`*_by`, `*_by_id`, `user_id`, `*_user_id`, `actor_id`, and the assignment names) that has no single-column
 foreign key must be on exactly one list, and every listed column must still be such a column, so a list cannot keep a column that was
 dropped or given a key.
-
-The one column production has and a migration-built database does not (`ai_memory_triggers`, migration 507 records why) is named.
 """
 from __future__ import annotations
 
@@ -20,9 +18,6 @@ _PG = os.environ.get("HARNESS_PG")
 
 PERSON_NAMES = (r"^(.*_by|.*_by_id|user_id|.*_user_id|actor_id|assigned_to|assignee_id|assigned_manager|assigned_executive|reviewer_id"
                 r"|approver_id|preparer_id|partner_id|responder_id|owner_id|member_id)$")
-
-#: Listed, and absent from a database built from the migrations: the table exists in production only.
-PRODUCTION_ONLY = {("ai_memory_triggers", "acknowledged_by")}
 
 QUERY = f"""
 select c.relname || '|' || a.attname
@@ -49,6 +44,4 @@ def test_every_person_column_with_no_key_is_on_one_list_and_every_listed_one_is_
     assert not (found - listed), (
         "a person column with no key is on no list: read the code that writes it and add it to DECIDED_FROM_CODE (or, if nothing writes "
         f"a person into it yet, NO_PERSON_WRITTEN_YET): {sorted(found - listed)}")
-    assert not (listed - found - PRODUCTION_ONLY), (
-        f"listed but no longer a person column with no key (dropped, renamed or given a key): {sorted(listed - found - PRODUCTION_ONLY)}")
-    assert not (PRODUCTION_ONLY & found), "a production-only table is now built by the migrations: take it off PRODUCTION_ONLY"
+    assert not (listed - found), f"listed but no longer a person column with no key (dropped, renamed or given a key): {sorted(listed - found)}"

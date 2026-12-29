@@ -16,6 +16,7 @@ account_period_balances	read
 advance_tax_payments	read
 ai_conversations	read
 ai_firm_budgets	read
+ai_memory_triggers	read
 ai_messages	read
 ai_recommendations	read
 ai_usage_events	read
@@ -24,6 +25,7 @@ ais_reconciliations	read
 ais_records	read
 ais_uploads	read
 approval_requests	read
+assignment_rules	read
 audit_log	read
 auto_journal_suggestions	read
 automation_executions	read
@@ -119,6 +121,7 @@ onboarding_checklists	read
 onboarding_tasks	read
 party_credit_balances	read
 party_credit_ledger	read
+pattern_anomalies	read
 portal_messages	read
 post_dated_cheques	read
 practice_email_log	read
@@ -183,3 +186,4 @@ workflow_steps	read
 workflow_templates	read
 workflows	read
 year_end_checklist_items	read
+year_end_reports	read

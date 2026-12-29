@@ -100,8 +100,8 @@ read 26-12-2026). None of them needs a code change:
 
 ## 4. A migration that is red, or wrong
 
-* **Red.** Each file runs in one transaction with its tracking row, so a failure leaves nothing behind (except the
-  ten baseline files and any file reported `not_atomic`). The failure is **remembered** and keeps the pipeline red
+* **Red.** Each file runs in one transaction with its tracking row, so a failure leaves nothing behind (except from
+  a file reported `not_atomic`). The failure is **remembered** and keeps the pipeline red
   until it is cleared: fix the file in a new commit, or `--retry-failed` if the cause was the environment, or
   record a hand-applied migration. `docs/deploy-migrations.md` has the three paths and the SQL.
 * **Applied and wrong.** **Never edit an applied migration**: production matches on its checksum, so an edit is a

@@ -79,7 +79,7 @@ READ_FROM_ROWS: dict[tuple[str, str], str] = {
 DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     # the sign-in id
     ("ai_feedback", "user_id"): ("auth", "the copilot's feedback route writes the caller's sign-in id"),
-    ("ai_memory_triggers", "acknowledged_by"): ("auth", "the memory route writes the caller's sign-in id (a table only production has, migration 507)"),
+    ("ai_memory_triggers", "acknowledged_by"): ("auth", "the memory route writes the caller's sign-in id"),
     ("audit_log", "actor_id"): ("auth", "the audit trigger writes auth.uid() (migration 111); test_the_audit_log_names_one_kind_of_actor"),
     ("bank_reconciliations", "completed_by"): ("auth", "beside created_by, which holds the sign-in id on every row read"),
     ("bank_reconciliations", "reopened_by"): ("auth", "beside created_by, which holds the sign-in id on every row read"),

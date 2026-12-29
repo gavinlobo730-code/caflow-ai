@@ -24,23 +24,11 @@ WHY THIS EXISTS
     filters, so it passed relationships.py clean while it filtered on
     section_186_flagged, a column that did not exist.
 
-THE --continue-on-error PROBLEM, AND WHY IT DOES NOT MAKE THIS CRY WOLF
-    The CI template is built with --continue-on-error, so the migrations on
-    test_migrations_apply.EXPECTED_MIGRATION_FAILURES never run and their
-    columns are absent LOCALLY while present in production. 070_ai_memory.sql
-    alone accounts for five. Reporting those would be a false alarm on the
-    first run, which is how a check like this gets deleted.
-
-    Two guards, both derived rather than hand-listed, so neither becomes a hole
-    someone has to remember to close:
-
-      * a relation absent from the template is skipped — that is
-        test_backend_tables_exist_pg.py's job, and reporting it here would
-        call one bug two. That file did not exist when this line was
-        written — the hand-off was to nobody for as long as it stood.
-      * a column DECLARED BY a baseline-failure migration is skipped. When that
-        migration is repaired and drops off the baseline, its columns become
-        checkable again automatically.
+WHAT IS SKIPPED
+    A relation absent from the database — that is
+    test_backend_tables_exist_pg.py's job, and reporting it here would call one
+    bug two. Nothing else is: until POST-B-307 the columns of ten migrations
+    that failed on a new database were skipped as well.
 
 WHAT IT STILL DOES NOT CHECK
     A column that is MISSING — this finds names that do not exist, not a
@@ -62,12 +50,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _backend_query_parser import scan, unverifiable_columns  # noqa: E402
-from test_migrations_apply import EXPECTED_MIGRATION_FAILURES  # noqa: E402
+from _backend_query_parser import scan  # noqa: E402
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
-MIGRATIONS = API_ROOT / "migrations"
 _ADMIN = os.environ.get("HARNESS_PG")
 
 _NEEDS_PG = pytest.mark.skipif(
@@ -500,14 +486,11 @@ def schema(pg_template):
 def _offenders(schema: set[str]) -> dict[str, set[str]]:
     found, _ = scan(API_ROOT)
     relations = {s.split(".", 1)[0] for s in schema}
-    unverifiable = unverifiable_columns(MIGRATIONS, EXPECTED_MIGRATION_FAILURES)
     bad: dict[str, set[str]] = {}
     for path, rel, col in found:
         ref = f"{rel}.{col}"
         if rel not in relations:
             continue          # unknown RELATION — a different check's job
-        if ref in unverifiable:
-            continue          # the migration that creates it fails locally
         if ref not in schema:
             bad.setdefault(ref, set()).add(str(Path(path).relative_to(API_ROOT)))
     return bad
@@ -523,24 +506,6 @@ def test_the_scan_finds_enough_to_be_meaningful(schema):
     found, _ = scan(API_ROOT)
     assert len(found) >= 4000, f"only {len(found)} column refs found — parser likely broke"
     assert len(schema) >= 3000, f"only {len(schema)} columns in schema — migrations likely failed"
-
-
-@_NEEDS_PG
-def test_the_unverifiable_set_is_derived_and_not_swallowing_everything(schema):
-    """The baseline-failure exclusion is the one place this check gives ground.
-    It must stay small, and it must actually be derived — an empty set would
-    mean the derivation broke and the first CI run would cry wolf."""
-    unverifiable = unverifiable_columns(MIGRATIONS, EXPECTED_MIGRATION_FAILURES)
-    assert unverifiable, "derived nothing — the migration parser likely broke"
-    assert len(unverifiable) < len(schema) * 0.15, (
-        f"{len(unverifiable)} columns excluded against {len(schema)} known — "
-        "the exclusion has grown into a blind spot"
-    )
-    # The five that made this necessary, all from 070_ai_memory.sql.
-    for ref in ("client_profiles.is_current", "client_profiles.profile_version",
-                "client_profiles.compliance_score", "firm_profiles.is_current",
-                "firm_profiles.last_computed_at"):
-        assert ref in unverifiable, f"{ref} should be excluded but is not"
 
 
 # ── The check itself ─────────────────────────────────────────────────────────

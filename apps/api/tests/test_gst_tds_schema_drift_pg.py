@@ -105,10 +105,8 @@ def migrated_db(pg_template):
 
 def test_gstr1_returns_has_total_columns(migrated_db):
     """Also proves financial_year/return_type exist — migration 053 also adds
-    them, but 053 fails to apply cleanly in a fresh run (a separate,
-    already-documented R2.6 drift-backlog bug — see
-    test_migrations_apply.py's EXPECTED_MIGRATION_FAILURES), so migration 234
-    re-asserts them idempotently to not depend on 053 succeeding."""
+    them, below the statement it stops before on a new database (the runner's
+    STOPS_FROM_ZERO), so migration 234 adds them again."""
     r = _psql(
         migrated_db,
         "SELECT column_name FROM information_schema.columns "

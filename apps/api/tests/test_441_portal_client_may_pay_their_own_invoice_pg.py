@@ -54,7 +54,6 @@ Runs only when HARNESS_PG is set + psql on PATH; skips in the mock-mode CI job.
 """
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import shutil
@@ -355,23 +354,6 @@ def test_the_portal_branch_reads_customer_id_never_client_id(seeded):
 
 # ─── negative control: the bug is real without this migration ─────────────
 
-def _known_pre_existing_failures() -> set[str]:
-    """The R2.6 migration-ordering drift backlog test_migrations_apply.py
-    tracks as a baseline — a fresh build of the WHOLE migration set (this
-    migration included) carries these same ten failures; `pg_template.failed`
-    is exactly this set, which the `seeded` fixture above checks this
-    migration is not a member of. The 'before this migration' build must
-    tolerate the identical, already-documented baseline rather than demand a
-    clean apply that even the ordinary template does not have — otherwise
-    this negative control would fail on drift this migration did not cause
-    and has no way to fix."""
-    spec = importlib.util.spec_from_file_location(
-        "_m441_baseline_probe", Path(__file__).resolve().parent / "test_migrations_apply.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return set(mod.EXPECTED_MIGRATION_FAILURES)
-
-
 def _apply_migrations_without_this_one() -> str:
     """A throwaway database built from every migration EXCEPT this one — the
     schema exactly as it stood the moment before this fix — to prove the
@@ -396,13 +378,8 @@ def _apply_migrations_without_this_one() -> str:
          "--with-compat", "--only-schema", "--continue-on-error",
          "--migrations-dir", tmp, "--json"],
         capture_output=True, text=True, cwd=str(API_ROOT))
-    report = json.loads(proc.stdout)
-    failed = {f["file"] for f in report["failed"]}
-    unexpected = failed - _known_pre_existing_failures()
-    assert not unexpected, (
-        f"the 'before this migration' build failed on migrations OUTSIDE the "
-        f"documented R2.6 baseline, which invalidates the negative control: "
-        f"{[f for f in report['failed'] if f['file'] in unexpected]}")
+    failed = json.loads(proc.stdout)["failed"]
+    assert not failed, f"the 'before this migration' build failed, which invalidates the negative control: {failed}"
     return name
 
 

@@ -26,8 +26,11 @@ WHY THIS EXISTS, AND WHY IT IS NOT AN ABSTRACT PROPERTY
 
 WHAT IS ASSERTED
     The symptom, not the bookkeeping. A second run must leave a posted entry
-    still reversible. test_the_second_run_does_not_retry_a_known_failure covers
-    the mechanism underneath it.
+    still reversible. test_a_known_failure_is_left_alone_until_it_is_asked_for_again
+    covers the mechanism underneath it.
+
+    055 no longer fails on an empty database (POST-B-307, 29-12-2026): it is applied up to
+    the line it stopped at, and recorded.
 """
 from __future__ import annotations
 
@@ -173,36 +176,29 @@ def test_the_journal_guards_specifically_survive_a_second_run(fresh_db):
 
 # ── The mechanism ─────────────────────────────────────────────────────────────
 
-def test_the_second_run_does_not_retry_a_known_failure(fresh_db):
+def test_a_first_run_fails_nowhere_and_a_second_does_nothing(fresh_db):
+    """Ten files stopped part-way here until migration 999 (POST-B-307): each is applied up to its named stop now, and recorded."""
     first = _apply(fresh_db)
-    failed = {f["file"] for f in first["failed"]}
-    assert failed, "expected the known baseline failures on a fresh database"
+    assert not first["failed"] and not first["skipped_failed_before"], first["failed"]
+    assert first["stopped_short"], "the ten that stop part-way on an empty database are no longer said"
 
     second = _apply(fresh_db)
-    assert not second["failed"], (
-        "the second run retried migrations that already failed at the same "
-        f"checksum: {[f['file'] for f in second['failed']]}")
-    assert failed <= set(second["skipped_failed_before"]), (
-        "every migration that failed on the first run should have been skipped "
-        "on the second")
+    assert not second["applied"] and not second["failed"] and not second["skipped_failed_before"]
 
 
-def test_the_first_run_is_unchanged(fresh_db):
-    """The baseline in test_migrations_apply.py is asserted against a FIRST run,
-    and remembering failures must not alter it."""
-    first = _apply(fresh_db)
-    assert not first["skipped_failed_before"], (
-        "a fresh database has no remembered failures, so nothing may be skipped "
-        "for that reason on the first run")
-    assert first["failed"], "the known baseline failures should still be reported"
-
-
-def test_retry_failed_attempts_them_again(fresh_db):
+def test_a_known_failure_is_left_alone_until_it_is_asked_for_again(fresh_db, tmp_path):
     """The escape hatch has to work, or a genuinely transient failure would be
     remembered forever."""
-    _apply(fresh_db)
-    retried = _apply(fresh_db, "--retry-failed")
-    assert retried["failed"], "--retry-failed should have attempted them again"
+    probe_dir = tmp_path / "migrations"
+    probe_dir.mkdir()
+    (probe_dir / "001_probe.sql").write_text("SELECT 1 FROM a_table_that_does_not_exist;\n")
+    assert {f["file"] for f in _apply_from(fresh_db, probe_dir)["failed"]} == {"001_probe.sql"}
+
+    second = _apply_from(fresh_db, probe_dir)
+    assert not second["failed"] and second["skipped_failed_before"] == ["001_probe.sql"]
+
+    retried = _apply_from(fresh_db, probe_dir, "--retry-failed")
+    assert {f["file"] for f in retried["failed"]} == {"001_probe.sql"}, "--retry-failed should have attempted it again"
     assert not retried["skipped_failed_before"]
 
 

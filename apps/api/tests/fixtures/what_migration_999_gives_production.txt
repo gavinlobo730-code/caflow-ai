@@ -1,0 +1,22 @@
+# What migration 999 changes in production (POST-B-307): kind | name | part, read by scripts/db/shape_snapshot.py.
+# After production_shape.json has been taken again with 999 run there, delete every line below.
+tables | ai_memory_triggers | row rules
+tables | assignment_rules | row rules
+tables | automation_executions | triggers
+tables | client_timeline_events | indexes
+tables | filings | indexes
+tables | filings | triggers
+tables | financial_statement_versions | indexes
+tables | government_notices | indexes
+tables | government_notices | triggers
+tables | notifications | indexes
+tables | pattern_anomalies | row rules
+tables | permission_grants | triggers
+tables | tasks | indexes
+tables | time_entries | indexes
+tables | workflow_conditions | only in one of them
+tables | workflow_triggers | only in one of them
+tables | year_end_adjustments | indexes
+tables | year_end_engagements | indexes
+tables | year_end_exports | indexes
+tables | year_end_reports | row rules

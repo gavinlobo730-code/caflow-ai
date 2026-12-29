@@ -814,3 +814,21 @@ The proof, by the queries and the search path of the refresh above:
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the
 three API roles, each side proved equal by production's own md5. `test_the_grants_match_production_pg.py` reads it; `docs/schema-drift.md` says how to
 refresh it.
+
+# production_shape.json (29 December 2026, 14:22 IST, through migration 975)
+
+Production's answer to the one query of `scripts/db/shape_snapshot.py`: 390 tables and 222 functions, each as a line of short fingerprints, with the
+enums, the sequences, the rights a new object starts with, the storage buckets, the rules on stored files and the tables that are broadcast.
+`test_a_database_built_from_nothing_is_the_same_database_pg.py` holds a database built from the migrations to it, and
+`python scripts/db/shape_snapshot.py --dsn "$NEW" --against-production` compares any other one.
+
+**To take it again:**
+
+1. print the query with `python scripts/db/shape_snapshot.py --sql` and run it through the SQL console, or whatever reaches production; it reads
+   the catalogue and nothing else, and it sets the search path itself;
+2. save the answer (the object, or the row that holds it under `shape`) to a file;
+3. `python scripts/db/shape_snapshot.py --keep that-file.json`, and change the date and the migration in the heading above.
+
+**Take it again after migration 999 has run in production**, and in the same commit delete the lines of `what_migration_999_gives_production.txt` and take `without_truncate` out of
+`scripts/db/shape_snapshot.py`: a test fails until that is done. After that it is taken when the other three are, or whenever somebody has changed
+production by hand. Nothing expires in it: a migration later than its `applied_through` explains only the tables and functions that it names.
