@@ -164,6 +164,8 @@ def facts_from_computation(computation: Optional[dict]) -> dict[str, bool]:
     total = (computation.get("income") or {}).get("taxable_income_paise")
     if isinstance(total, int):
         out[OVER_LIMIT] = total > INCOME_LIMIT_PAISE
+    if (computation.get("assessee") or {}).get("kind") == "cooperative_society":
+        out[EXEMPT_RETURN] = False                # its deduction is section 80P's, and it claims no exemption as a trust or institution
     inputs = computation.get("inputs")
     if not isinstance(inputs, dict) or not inputs:
         return out

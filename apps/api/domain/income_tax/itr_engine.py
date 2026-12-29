@@ -24,7 +24,7 @@ from domain.income_tax.statutory_rates import (
     cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
     surcharge_where_dividend_is_capped, surcharge_where_gains_are_capped,
 )
-from domain.income_tax import aop_boi
+from domain.income_tax import aop_boi, trust_basis
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.relief_reach import reaches, why_not
 from domain.income_tax.entity_rates import compute_entity_tax
@@ -410,6 +410,9 @@ class HRADetails:
         return min(self.hra_received_paise, min(half_basic, rent_minus_ten))
 
 
+#: The rate of §115BBC(1)(i) and §115BBI(1)(i), and of s.334(1)(a) of the 2025 Act, on a trust's anonymous donations and specified income.
+SPECIFIED_INCOME_RATE_PERCENT = 30
+
 #: Said when an employer NPS contribution is entered with no salary to cap it against (POST-A-719).
 SECTION_80CCD2_SALARY_GAP = (
     "§80CCD(2) was not allowed: its limit is a percentage of the employee's salary, which the Act defines as basic pay plus "
@@ -540,6 +543,22 @@ class ITRComputeRequest:
     aop_shares_determinate: Optional[bool] = None
     aop_any_member_over_exemption: Optional[bool] = None
 
+    # A TRUST only (POST-C-104). What the deed says, which no record holds: `trust_basis` asks it and refuses an unanswered question. The three
+    # amounts are `trust_income`'s: what is taxed at ordinary rates, and the two taxed at 30% (§115BBI and §115BBC; s.337 of the 2025 Act).
+    trust_nature: Optional[str] = None
+    trust_in_writing: Optional[bool] = None
+    trust_shares_known: Optional[bool] = None
+    trust_exception: Optional[str] = None
+    trust_income_paise: int = 0
+    specified_income_115bbi_paise: int = 0
+    anonymous_donations_115bbc_paise: int = 0
+
+    # A CO-OPERATIVE SOCIETY only (POST-C-104): its rates ("normal", "115BAD" or "115BAE"), what of its income §115BAE taxes at 22%, and the
+    # deduction `section_80p` worked out.
+    society_regime: str = "normal"
+    society_other_income_paise: Optional[int] = None
+    deduction_80p_paise: int = 0
+
     # Company only. §115BAA (22%) and §115BAB (15%) are ELECTIONS, and their
     # surcharge is a flat 10% whatever the income — reusing the normal
     # brackets for a company that has opted in understates its tax by a tenth.
@@ -649,6 +668,7 @@ class ITRComputeResult:
     deduction_80d_paise: int = 0
     deduction_80g_paise: int = 0
     deduction_80tta_paise: int = 0
+    deduction_80p_paise: int = 0
     #: One line per section claimed, with what limited it — the audit trail
     #: `other_deductions_paise` could never carry.
     chapter_vi_a_lines: list = field(default_factory=list)
@@ -700,6 +720,11 @@ class ITRComputeResult:
     #: §§111A + 112A + 112 together, before surcharge and cess — the figure
     #: that is added to the slab tax AFTER the §87A rebate, never inside it.
     capital_gains_tax_paise: int = 0
+    #: A trust's three figures, and the 30% on the last two (POST-C-104).
+    trust_income_paise: int = 0
+    specified_income_115bbi_paise: int = 0
+    anonymous_donations_115bbc_paise: int = 0
+    tax_at_30_paise: int = 0
 
     #: What the caller sent as §10 exempt income, echoed back.
     #:
@@ -889,7 +914,7 @@ class ITREngine:
         # basis from an individual and from each other. Running them through the
         # slabs below charged nil to ₹4 lakh with a ₹60,000 §87A rebate on a
         # company that owes 22%/25%/30% from the first rupee.
-        if req.assessee_kind in ("firm", "llp", "domestic_company"):
+        if req.assessee_kind in ("firm", "llp", "domestic_company", "cooperative_society"):
             return self._compute_entity(req)
 
         rates = rates_for(req.fy)
@@ -1014,11 +1039,14 @@ class ITREngine:
             req, result, salary_paise=salary_after_std_ded, business_paise=business_income,
             house_property_cap_paise=house_property_cap, stcg_paise=stcg, ltcg_paise=ltcg, ltcg_other_paise=ltcg_other,
             regime_section="115BAC" if req.use_new_regime else None)
-        result.income_heads_paise["current_year_set_off"] = result.current_year_set_off_paise
-        result.income_heads_paise["brought_forward_set_off"] = result.brought_forward_set_off_paise
+        result.income_heads_paise.update(current_year_set_off=result.current_year_set_off_paise,
+                                         brought_forward_set_off=result.brought_forward_set_off_paise)
         stcg, ltcg, ltcg_other = heads["stcg"], heads["ltcg"], heads["ltcg_other"]
-        ordinary_income = heads["salary"] + heads["house_property"] + heads["business"] + heads["other_sources"]
-        gti = ordinary_income + stcg + ltcg + ltcg_other
+        # A trust's own income is worked apart from the heads and no loss reaches it (ITR-7 Part B-TI item 12 sets a loss "against 10v", the heads).
+        at_30 = self._state_trust_income(req, result)
+        ordinary_income = (heads["salary"] + heads["house_property"] + heads["business"] + heads["other_sources"]
+                           + result.trust_income_paise)
+        gti = ordinary_income + stcg + ltcg + ltcg_other + at_30
 
         # 3. Chapter VI-A deductions (only for old regime for most)
         #
@@ -1200,8 +1228,8 @@ class ITREngine:
         ordinary_taxable = max(0, ordinary_income - head_reliefs - deductions)
         # The TOTAL is rounded (s.288A) and is the total income for every test below; the gains keep their own figures, so the
         # rounding falls on "the total income as reduced by such capital gains", which is what the slabs are applied to.
-        taxable_income = _state_total_income(result, ordinary_taxable + stcg + ltcg + ltcg_other)
-        ordinary_taxable = max(0, taxable_income - stcg - ltcg - ltcg_other)
+        taxable_income = _state_total_income(result, ordinary_taxable + stcg + ltcg + ltcg_other + at_30)
+        ordinary_taxable = max(0, taxable_income - stcg - ltcg - ltcg_other - at_30)
 
         # 5. Tax computation (ordinary/slab income only)
         slabs = self._slabs_for(rates, req.use_new_regime, req.is_senior_citizen, req.is_very_senior_citizen)
@@ -1214,7 +1242,7 @@ class ITREngine:
                   and aop_basis.basis == aop_boi.BASIS_MAXIMUM_MARGINAL_RATE)
         if aop_basis is not None:
             result.assessee_basis = aop_basis.basis
-            result.assessee_caveats = list(aop_boi.CAVEATS)
+            result.assessee_caveats = trust_basis.caveats(req.trust_nature, req.fy) if req.assessee_kind == "trust" else list(aop_boi.CAVEATS)
             result.entity_workings.append(f"{aop_basis.section}: {aop_basis.reason}")
         if at_mmr:
             mmr_percent = aop_boi.maximum_marginal_rate_percent(slabs)
@@ -1281,7 +1309,7 @@ class ITREngine:
         ordinary_tax_after_rebate = tax - (rebate - rebate_on_gains)
         capital_gains_tax = stcg_tax + ltcg_tax + ltcg_other_tax  # Sections 111A + 112A + 112
         result.capital_gains_tax_paise = capital_gains_tax
-        result.tax_before_cess_paise = ordinary_tax_after_rebate + capital_gains_tax - rebate_on_gains
+        result.tax_before_cess_paise = ordinary_tax_after_rebate + result.tax_at_30_paise + capital_gains_tax - rebate_on_gains
 
         # 7. Surcharge (the Finance Act's rate schedule: FA 2025 First Schedule Part I Paragraph A for the old regime and s.2(3)'s
         #    provisos for s.115BAC(1A); FA 2026 Part I-A Paragraph F and s.3(4)(b) Table Sl. No. 10).
@@ -1293,7 +1321,8 @@ class ITREngine:
         #      Dividend is limited the same way and is on the slabs, so its share of the slab tax is taken in proportion: the slab
         #      tax times the dividend over the income on the slabs, never more dividend than the head kept after losses.
         surcharge = self._surcharge(req, rates, result, slabs[-1].rate_percent, tax_on, taxable_income, stcg + ltcg + ltcg_other,
-                                    ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains, heads["other_sources"], ordinary_taxable)
+                                    ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains, heads["other_sources"], ordinary_taxable,
+                                    result.tax_at_30_paise)
         result.surcharge_paise = surcharge
 
         # 8. Health and Education Cess @ 4% on (tax + surcharge)
@@ -1378,7 +1407,8 @@ class ITREngine:
 
     @staticmethod
     def _surcharge(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult", top_rate_percent: int, tax_on,
-                   taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int, other_sources: int, on_the_slabs: int) -> int:
+                   taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int, other_sources: int, on_the_slabs: int,
+                   tax_at_30: int = 0) -> int:
         """The surcharge on the slab path, naming on the result what it could not settle (POST-A-732)."""
         dividend = min(max(0, req.dividend_income_paise or 0), other_sources, on_the_slabs)
         dividend_tax = ordinary_tax * dividend // on_the_slabs if dividend > 0 else 0
@@ -1395,19 +1425,19 @@ class ITREngine:
                 f"{rupee_whole_text(dividend_tax)} of the slab tax is on the dividend of {rupee_whole_text(dividend)}, in proportion to "
                 f"the income taxed on the slabs. The surcharge on it stops at {capped}%, and the dividend is left out when the "
                 "income is measured against the ₹2 crore and ₹5 crore steps.")
-        if not gains and not dividend:
+        if not gains and not dividend and not tax_at_30:
             return apply_surcharge_with_marginal_relief(taxable_income, ordinary_tax, rates.surcharge_brackets, new_cap, tax_on)
-        if not gains:
+        if not gains and not tax_at_30:
             surcharge, may_be_less_by = surcharge_where_dividend_is_capped(
                 taxable_income, dividend, ordinary_tax, dividend_tax, rates.surcharge_brackets, new_cap, capped, tax_on)
         else:
             surcharge, may_be_less_by = surcharge_where_gains_are_capped(
-                taxable_income, gains + dividend, ordinary_tax - dividend_tax, gains_tax + dividend_tax, rates.surcharge_brackets,
-                new_cap, capped, top_rate_percent)
+                taxable_income, gains + dividend, ordinary_tax - dividend_tax + tax_at_30, gains_tax + dividend_tax, rates.surcharge_brackets,
+                new_cap, capped, max(top_rate_percent, SPECIFIED_INCOME_RATE_PERCENT), part_at_a_fixed_rate=bool(tax_at_30))
         if may_be_less_by:
             result.warnings.append(
                 f"Total income is just above {rupee_whole_text(step)}, where the Finance Act limits the surcharge, and it includes "
-                f"{'capital gains' if gains else 'dividend'}. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
+                f"{'capital gains' if gains else 'income taxed at 30%' if tax_at_30 else 'dividend'}. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
                 f"shown may be too high by up to {rupee_whole_text(may_be_less_by)}. Check it before filing.")
         return surcharge
 
@@ -1490,7 +1520,12 @@ class ITREngine:
                     if present and not reaches(relief, kind)]
 
         basis = None
-        if is_aop_or_boi(kind):
+        if kind == "trust":
+            basis, refusal = trust_basis.resolve(
+                nature=req.trust_nature, in_writing=req.trust_in_writing, shares_known=req.trust_shares_known, exception=req.trust_exception,
+                has_business=bool(req.business_income_paise or req.presumptive_income_paise), fy=req.fy)
+            refusals += self._screen_trust(req, basis, refusal)
+        elif is_aop_or_boi(kind):
             basis, refusal = aop_boi.resolve_basis(
                 shares_determinate=req.aop_shares_determinate,
                 any_member_over_exemption=req.aop_any_member_over_exemption,
@@ -1514,6 +1549,35 @@ class ITREngine:
                     "the two readings.")
         return refusals, basis
 
+    @staticmethod
+    def _screen_trust(req: ITRComputeRequest, basis: Optional[aop_boi.Basis], refusal: Optional[str]) -> list[str]:
+        """What a trust's computation cannot answer: a question about the deed, a charitable trust's figures on a private one, and gains at the top rate."""
+        if refusal or basis is None:
+            return [refusal or trust_basis.UNSTATED_NATURE]
+        out = []
+        if req.trust_nature != "charitable" and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
+            out.append("The figures of the trust worksheet are a charitable or religious trust's. Clear them, or say this trust is one.")
+        if req.trust_nature == "charitable" and (req.donations_80g or req.other_deductions_paise > 0):
+            out.append("The return of a charitable trust, ITR-7, has no place for a deduction under Chapter VI-A. A donation to another registered trust counts in the trust "
+                       "worksheet, as income applied. Remove the deduction.")
+        if basis.basis == aop_boi.BASIS_MAXIMUM_MARGINAL_RATE and any((
+                req.capital_gains_stcg_paise, req.capital_gains_ltcg_paise, req.capital_gains_ltcg_other_paise)):
+            out.append("Capital gains are charged at their own rates under §111A, §112A and §112, and whether the maximum marginal rate displaces those rates for a "
+                       "private trust is not settled by any text read. Nothing is computed rather than choosing between the two readings.")
+        return out
+
+    @staticmethod
+    def _state_trust_income(req: ITRComputeRequest, result: ITRComputeResult) -> int:
+        """A trust's figures on the result; what is taxed at 30% is returned. Nil for anybody else."""
+        if req.assessee_kind != "trust":
+            return 0
+        result.trust_income_paise = max(0, req.trust_income_paise)
+        result.specified_income_115bbi_paise = max(0, req.specified_income_115bbi_paise)
+        result.anonymous_donations_115bbc_paise = max(0, req.anonymous_donations_115bbc_paise)
+        at_30 = result.specified_income_115bbi_paise + result.anonymous_donations_115bbc_paise
+        result.tax_at_30_paise = at_30 * SPECIFIED_INCOME_RATE_PERCENT // 100
+        return at_30
+
     # ── The entity charge (firm, LLP, domestic company) ───────────────────────
 
     #: Inputs that exist only for an individual. Supplied non-zero on an entity
@@ -1530,10 +1594,12 @@ class ITREngine:
     )
 
     #: What this product cannot see and the Act makes the loss depend on. Neither reaches depreciation: both speak of a loss.
+    _PARTNER_LEFT = (
+        "Section 78 does not let a firm set off the share of a loss that belonged to a partner who has "
+        "retired or died, beyond that partner's share of the year's profit. Nothing here records a change of partners, so "
+        "check it for each loss set off.")
     _LOSS_AFTER_A_CHANGE = {
-        "firm": "Section 78 does not let a firm set off the share of a loss that belonged to a partner who has "
-                "retired or died, beyond that partner's share of the year's profit. Nothing here records a change of partners, so "
-                "check it for each loss set off.",
+        "firm": _PARTNER_LEFT, "llp": _PARTNER_LEFT,
         "domestic_company": "Section 79 limits a loss brought forward by a company in which the public are not substantially interested, where "
                             "its shareholding has changed. Nothing here records the shareholding, so check it for each loss set off.",
     }
@@ -1627,7 +1693,10 @@ class ITREngine:
         # firm or LLP has none — there is one rate and no election — so this is
         # blank rather than "new" or "old", which are §115BAC's values and mean
         # nothing here.
-        result.regime = req.company_regime if req.assessee_kind == "domestic_company" else ""
+        # A society on its ordinary rates has chosen nothing, as a firm has not.
+        society_choice = "" if req.society_regime == "normal" else req.society_regime
+        chosen = {"domestic_company": req.company_regime, "cooperative_society": society_choice}.get(req.assessee_kind, "")
+        result.regime = chosen
 
         word = self._entity_word(req.assessee_kind)
         for field_name, template in self._INDIVIDUAL_ONLY:
@@ -1677,14 +1746,15 @@ class ITREngine:
         heads = self._set_off_losses(
             req, result, salary_paise=0, business_paise=business_income, house_property_cap_paise=LIMIT_SET_OFF_71_3A_PAISE,
             stcg_paise=0, ltcg_paise=0, ltcg_other_paise=0,
-            regime_section=req.company_regime if req.assessee_kind == "domestic_company" else None)
-        if any(ln["set_off_paise"] and ln["loss_type"] != "unabsorbed_depreciation" for ln in result.brought_forward_set_off):
-            result.warnings.append(self._LOSS_AFTER_A_CHANGE.get(req.assessee_kind, self._LOSS_AFTER_A_CHANGE["firm"]))
+            regime_section=chosen or None)
+        after_a_change = self._LOSS_AFTER_A_CHANGE.get(req.assessee_kind)
+        if after_a_change and any(ln["set_off_paise"] and ln["loss_type"] != "unabsorbed_depreciation" for ln in result.brought_forward_set_off):
+            result.warnings.append(after_a_change)
         gti = heads["house_property"] + heads["business"] + heads["other_sources"]
         result.gross_total_income_paise = gti
 
         # ── Deductions: §80G and whatever Chapter VI-A Part C the CA entered ──
-        deductions = max(0, req.other_deductions_paise)
+        deductions = max(0, req.other_deductions_paise) + self._society_80p(req, result, max(0, gti - max(0, req.other_deductions_paise)))
         if req.donations_80g:
             adjusted_gti = max(0, gti - deductions)
             d80g, warnings_80g = compute_80g_deduction(req.donations_80g, adjusted_gti)
@@ -1703,6 +1773,8 @@ class ITREngine:
             company_regime=req.company_regime,  # type: ignore[arg-type]
             turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
             special_purpose_vehicle=req.special_purpose_vehicle,
+            society_regime=req.society_regime,  # type: ignore[arg-type]
+            society_other_income_paise=req.society_other_income_paise,
         )
         result.entity_rate_percent = entity.rate_percent
         result.turnover_reference_fy = entity.turnover_reference_fy
@@ -1745,6 +1817,7 @@ class ITREngine:
                 # or HUF does reach it, the answer is right rather than
                 # silently charging a tax the section waives.
                 regime="new" if req.use_new_regime else "old",
+                society_regime=req.society_regime,
             )
 
         if minimum is not None:
@@ -1784,7 +1857,26 @@ class ITREngine:
     @staticmethod
     def _entity_word(kind: str) -> str:
         return {"firm": "partnership firm", "llp": "limited liability partnership",
-                "domestic_company": "company"}.get(kind, kind)
+                "domestic_company": "company", "cooperative_society": "co-operative society"}.get(kind, kind)
+
+    @staticmethod
+    def _society_80p(req: ITRComputeRequest, result: ITRComputeResult, room_paise: int) -> int:
+        """The §80P deduction the society's worksheet worked out, never more than the income it comes off (§80A(2)). One that chose 22% or 15% gave it
+        up, but for the dividend from another society that s.203(7) and s.204(5) of the 2025 Act let it keep from tax year 2026-27."""
+        asked = max(0, req.deduction_80p_paise)
+        if req.assessee_kind != "cooperative_society" or not asked:
+            return 0
+        if req.society_regime != "normal":
+            if not under_section_58(req.fy):
+                result.warnings.append(f"A society taxed under §{req.society_regime} gets no §80P deduction, so the {rupee_whole_text(asked)} entered was not taken off.")
+                return 0
+            result.warnings.append("A society taxed at 22% or 15% keeps only the dividend from another society that it passed on to its own members in time (s.203(7) and "
+                                   "s.204(5) of the Income-tax Act 2025). The deduction entered is taken as that.")
+        result.deduction_80p_paise = min(asked, room_paise)
+        if result.deduction_80p_paise < asked:
+            result.warnings.append(f"The §80P deduction entered ({rupee_whole_text(asked)}) is more than the income it comes off, so it stops at "
+                                   f"{rupee_whole_text(result.deduction_80p_paise)}.")
+        return result.deduction_80p_paise
 
     # ── Slab selection ────────────────────────────────────────────────────────
 

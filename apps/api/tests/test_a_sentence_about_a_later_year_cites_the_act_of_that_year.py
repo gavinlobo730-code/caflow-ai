@@ -42,24 +42,24 @@ WORDS = {
     "156": "₹ 12500", "157": "arrears", "159": "agreement", "160": "no agreement", "172": "report from an", "194": "virtual digital asset", "195": "section 102",
     "196": "at the rate of 20%", "197": "12.5%", "198": "₹ 125000", "199": "25%", "200": "at the rate of 22%", "201": "manufacturing",
     "202": "New tax regime", "203": "co-operative society", "204": "co-operative society", "206": "minimum alternate tax", "263": "furnish a return of his income",
-    "266": "before furnishing the return", "270": "intimation", "307": "maximum marginal rate", "310": "association of persons or body of individuals",
+    "266": "before furnishing the return", "270": "intimation", "307": "maximum marginal rate", "336": "taxable regular income", "337": "Any anonymous donation", "310": "association of persons or body of individuals",
     "311": "indeterminate or unknown", "390": "treated as payment of tax on behalf of the person", "392": "eligible start-up", "393": "at the time of credit", "394": "collect", "403": "is of the age of sixty years or more", "404": "₹10000 or more",
     "405": "amount of advance tax payable", "408": "15th June", "412": "in default", "423": "return of income", "424": "less than 90% of the assessed tax",
     "425": "Shortfall", "428": "a sum of ₹5000", "510": "information statement in such form",
 }
 #: A citation that stays in the 1961 Act's words in an answer about a later year, with why.
 STAYS = {
-    "8": "a company's or a trust's own label, not a section of the income-tax law", "11": "a trust's exemption: the entity is refused, and no year is asked",
-    "13(1)(c)": "a trust, refused", "161": "a trust, refused", "164(2)": "a trust, refused",
+    "8": "a company's or a trust's own label, not a section of the income-tax law",
     "15": "MSMED Act s.15", "16": "MSMED Act s.16", "23": "MSMED Act s.23", "2(b)": "MSMED Act s.2(b)",
     "143": "Companies Act 2013 s.143", "3(4)(b)": "Finance Act 2026", "38(2)": "the printed return of AY 2026-27", "40(a)(ii)": "the 1961 half of a pair chosen by year",
     "112(1)(c)(iii)": "said of a transfer before 23 July 2024 only", "115JAA": "the credit of the 1961 Act, by its own name", "115JD": "the credit of the 1961 Act, by its own name",
     "115JEE(2)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(4)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
+    "115JC(4)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(5)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
     "115JC(5)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "271B": "the penalty that ended with the 1961 Act",
 }
 #: Modules that print or read a RETURN of the 1961 Act, or speak by year already.
 NOT_ASKED = {"itr_json.py", "form_3cd.py", "form_26.py", "form_3cd_clause_40.py", "form_3cd_clause_35.py", "return_type.py", "form_eligibility.py",
-             "act_2025.py", "act_2025_places.py"}
+             "act_2025.py", "act_2025_places.py", "trust_income.py", "trust_basis.py", "section_80p.py"}
 
 
 @lru_cache(maxsize=1)

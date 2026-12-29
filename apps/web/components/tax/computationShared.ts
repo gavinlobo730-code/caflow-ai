@@ -37,6 +37,9 @@ export function regimeLabel(regime: string | null | undefined): string {
     case "115BAB": return "Company — §115BAB";
     case "firm": return "Firm — flat 30%";
     case "llp": return "LLP — flat 30%";
+    case "cooperative_society": return "Co-operative society — ordinary rates";
+    case "115BAD": return "Co-operative society — §115BAD";
+    case "115BAE": return "Co-operative society — §115BAE";
     default: return regime ? regime : "—";
   }
 }
@@ -147,7 +150,9 @@ export interface ComputeResult {
     basic_exemption_absorbed_paise: number;
     basic_exemption_absorption: string[];
   };
-  deductions?: ChapterViaDeductions;
+  deductions?: ChapterViaDeductions & { s80p_paise?: number };
+  /** The 30% on a trust's specified income and anonymous donations (POST-C-104). */
+  trust?: { tax_at_30_paise: number };
   /** §10 income, echoed. The field on this form was live, sent, accepted and
    *  then read by nothing — the tax is right without it (§10 income is not
    *  part of total income) but a CA typed a figure that changed nothing and

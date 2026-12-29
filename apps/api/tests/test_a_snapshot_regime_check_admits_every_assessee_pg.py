@@ -63,7 +63,7 @@ def _snapshot(regime: str, version: int) -> str:
 
 
 @pytest.mark.parametrize("version, regime", list(enumerate(
-    ["new", "old", "normal", "115BAA", "115BAB", "firm", "llp"], start=1)))
+    ["new", "old", "normal", "115BAA", "115BAB", "firm", "llp", "cooperative_society", "115BAD", "115BAE"], start=1)))
 def test_every_regime_the_engine_answers_is_admitted(db, version, regime):
     got = _psql(db, _snapshot(regime, version))
     assert got.returncode == 0, got.stderr

@@ -94,9 +94,14 @@ def test_the_minimum_tax_reaches_a_firm_only_where_it_claimed_a_deduction(act_61
 def test_a_charitable_trusts_taxed_income_is_an_associations_and_not_always_at_the_maximum_rate(act_61):
     assert "as if the relevant income not so exempt were the income of an association of persons" in act_61
     assert "by virtue of the provisions contained in clause (c) or clause (d) of sub-section (1) of section 13" in act_61
-    from domain.income_tax.assessee import assessee_kind_for_entity_type
-    _, said = assessee_kind_for_entity_type("Trust")
-    assert "as an association of persons, or at the maximum marginal rate where §13(1)(c) or (d)" in said
+    from domain.income_tax import trust_basis
+    basis, _ = trust_basis.resolve(nature="charitable", in_writing=None, shares_known=None, exception=None, has_business=False, fy="2025-26")
+    assert basis.basis == "slab" and basis.section == "§164(2)" and "at the rates of an association of persons" in basis.reason
+    # What clause (c) or (d) of s.13(1) catches is s.115BBI's thirty per cent., "notwithstanding anything contained in any other provision of this Act".
+    specified = act_61[act_61.index("115BBI. (1)"):][:3000]
+    assert "notwithstanding anything contained in any other provision of this Act" in specified
+    assert "calculated at the rate of thirty per cent on the aggregate of such specified income" in specified
+    assert "under clause (c) of sub-section (1) of section 13" in specified and "under the provisions of clause (d) of sub-section (1) of section 13" in specified
 
 
 @pytest.mark.parametrize("fy,words", [("2025-26", "§139(4)"), ("2026-27", "s.263(1)")])

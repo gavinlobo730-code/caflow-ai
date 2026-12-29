@@ -482,8 +482,10 @@ def test_the_assessee_kind_endpoint_serves_the_form_the_reliefs_and_the_question
     assert "salary_head" in huf["unavailable_reliefs"] and "s80c" not in huf["unavailable_reliefs"]
     assert "s80c" in aop["unavailable_reliefs"]
     assert huf["basis_note"] == BASIS_NOTE["huf"] and ind["basis_note"] is None
-    trust = ask("Trust")
-    assert trust["kind"] is None and trust["default_itr_form"] is None and trust["refusal"]
+    trust, society = ask("Trust"), ask("Society")
+    assert (trust["kind"], trust["default_itr_form"], trust["asks_about_members"]) == ("trust", "ITR-7", False)
+    assert "s80c" in trust["unavailable_reliefs"] and trust["asks_about_trust"]["natures"] and not trust["society_kinds"]
+    assert society["kind"] is None and society["default_itr_form"] is None and society["refusal"] and society["society_kinds"]
 
 
 def test_the_default_form_table_covers_every_kind_with_a_form_the_picker_knows():

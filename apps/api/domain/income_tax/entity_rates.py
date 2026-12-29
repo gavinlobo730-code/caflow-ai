@@ -38,6 +38,14 @@ crore pays no surcharge at all; a §115BAA company at the same income pays 10%.
 Reusing the normal brackets for a company that has opted in understates its tax
 by a tenth.
 
+  CO-OPERATIVE SOCIETY (POST-C-104)
+                  10% to Rs 10,000, 20% to Rs 20,000 and 30% above it: Paragraph B
+                  of the First Schedule. Surcharge 7% above 1 crore and 12% above
+                  10 crore, with marginal relief. Cess 4%. At the society's option
+                  22% (section 115BAD), or 15% for a new manufacturing one with
+                  22% on what is not from manufacture (section 115BAE), each with
+                  surcharge at a flat 10%.
+
 All monetary values are integer paise. Never float.
 """
 from __future__ import annotations
@@ -46,14 +54,15 @@ from dataclasses import dataclass
 from typing import Callable, Literal, Optional
 
 from domain.income_tax.statutory_rates import (
-    SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for,
+    SlabBracket, SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for, slab_tax_paise,
 )
 from domain.money_sentence import rupee_text
 
 CRORE_PAISE = 1_00_00_000_00
 
-EntityKind = Literal["firm", "llp", "domestic_company", "foreign_company"]
+EntityKind = Literal["firm", "llp", "domestic_company", "foreign_company", "cooperative_society"]
 CompanyRegime = Literal["normal", "115BAA", "115BAB"]
+SocietyRegime = Literal["normal", "115BAD", "115BAE"]
 
 
 @dataclass(frozen=True)
@@ -92,6 +101,18 @@ class EntityTaxRates:
     foreign_company_rate_percent: Optional[int] = None
     foreign_company_legacy_agreement_rate_percent: Optional[int] = None
     foreign_company_surcharge: tuple[SurchargeBracket, ...] = ()
+    # A CO-OPERATIVE SOCIETY (POST-C-104). Paragraph B of the First Schedule, read on 28-12-2026 in the Act that charges each year and the same in all four:
+    # the Finance (No. 2) Act 2024 Part I (FY 2023-24), the Finance Act 2025 Part I (FY 2024-25) and the Finance Act 2026 Parts I-A and I-B (FY 2025-26 and
+    # 2026-27; Paragraph F Table 1 Sl. No. 3 for the surcharge). Sections 115BAD and 115BAE (203 and 204 of the 2025 Act) are twenty-two and fifteen per cent.,
+    # with twenty-two on what is not from manufacture, and their surcharge is ten per cent. in each of those Acts.
+    society_slabs: tuple[SlabBracket, ...] = (
+        SlabBracket(upto_paise=10_000_00, rate_percent=10), SlabBracket(upto_paise=20_000_00, rate_percent=20),
+        SlabBracket(upto_paise=None, rate_percent=30))
+    society_surcharge: tuple[SurchargeBracket, ...] = (
+        SurchargeBracket(above_paise=1 * CRORE_PAISE, rate_percent=7), SurchargeBracket(above_paise=10 * CRORE_PAISE, rate_percent=12))
+    s115bad_rate_percent: int = 22
+    s115bae_rate_percent: int = 15
+    s115bae_other_income_rate_percent: int = 22
 
 
 _FY_2025_26 = EntityTaxRates(
@@ -198,6 +219,41 @@ def _concessional_surcharge(rates: EntityTaxRates, spv: Optional[bool], workings
     return rates.concessional_surcharge_percent
 
 
+def _society_tax(total_income_paise: int, fy: Optional[str], regime: SocietyRegime, other_income_paise: Optional[int]) -> "EntityTaxResult":
+    """Paragraph B of the First Schedule, or the rate a co-operative society resident in India chose under §115BAD or §115BAE."""
+    if fy is not None and fy not in RATES_BY_FY:
+        raise ValueError(f"The rates for a co-operative society are not held for FY {fy}: only {', '.join(sorted(RATES_BY_FY))} have been read "
+                         "against their Finance Act.")
+    rates = entity_rates_for(fy)
+    income = max(0, total_income_paise)
+    flat = rates.concessional_surcharge_percent
+    if regime == "normal":
+        slabs = rates.society_slabs
+        tax = slab_tax_paise(income, slabs)
+        surcharge = apply_surcharge_with_marginal_relief(income, tax, rates.society_surcharge, None, lambda inc: slab_tax_paise(inc, slabs))
+        rate = 0
+        workings = ["A co-operative society is taxed at 10% up to ₹10,000, 20% up to ₹20,000 and 30% above it (First Schedule, Paragraph B), with surcharge of 7% "
+                    "above ₹1 crore and 12% above ₹10 crore and marginal relief at both."]
+    elif regime == "115BAD":
+        rate = rates.s115bad_rate_percent
+        tax = income * rate // 100
+        surcharge = tax * flat // 100
+        workings = [f"§115BAD: {rate}%, with surcharge at a flat {flat}% whatever the income. The option, once used, applies to every later year."]
+    else:
+        rate, other_rate = rates.s115bae_rate_percent, rates.s115bae_other_income_rate_percent
+        other = min(max(0, other_income_paise or 0), income)
+        tax = other * other_rate // 100 + (income - other) * rate // 100
+        surcharge = tax * flat // 100
+        workings = [f"§115BAE: {rate}% for a new manufacturing society, with {other_rate}% on {rupee_text(other)} that is not from manufacture or is a short-term gain on an "
+                    f"asset with no depreciation, and surcharge at a flat {flat}%."]
+        if other_income_paise is None:
+            workings.append("No income was stated that is not from manufacture. Such income is taxed at 22% with no expense deducted from it, so state it if there is any.")
+    cess = cess_paise(tax + surcharge, rates_for(rates.fy))
+    return EntityTaxResult(
+        entity="cooperative_society", regime=regime, fy=rates.fy, rate_percent=rate, tax_before_surcharge_paise=tax, surcharge_paise=surcharge, cess_paise=cess,
+        total_tax_paise=tax + surcharge + cess, turnover_reference_fy=None, workings=tuple(workings))
+
+
 @dataclass(frozen=True)
 class EntityTaxResult:
     entity: str
@@ -221,8 +277,10 @@ def compute_entity_tax(
     turnover_in_reference_year_paise: Optional[int] = None,
     special_purpose_vehicle: Optional[bool] = None,
     pre_1976_agreement_income_paise: Optional[int] = None,
+    society_regime: SocietyRegime = "normal",
+    society_other_income_paise: Optional[int] = None,
 ) -> EntityTaxResult:
-    """Tax for a firm, an LLP or a domestic company.
+    """Tax for a firm, an LLP, a company or a co-operative society.
 
     `turnover_in_reference_year_paise` is the turnover of the year
     turnover_reference_fy names — NOT of the year being taxed. When it is not
@@ -235,6 +293,8 @@ def compute_entity_tax(
     (Schedule V Note 2): from FY 2026-27 one is surcharged at 25% and every other at 10% (POST-A-654). None means nobody said;
     the 10% row is applied and the working says so in words, with what it would be otherwise.
     """
+    if entity == "cooperative_society":
+        return _society_tax(total_income_paise, fy, society_regime, society_other_income_paise)
     if entity == "foreign_company" and fy is not None and fy not in RATES_BY_FY:
         # Never the latest year's rates for a year nobody read: the fallback below would apply them silently.
         raise ValueError(f"The rates for a company other than a domestic company are not held for FY {fy}: only "

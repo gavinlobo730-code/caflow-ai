@@ -44,6 +44,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Allowed under the new regime too — §202(2) (2025 Act) leaves this, §125(2) and §146, and withdraws the rest of Chapter VIII.",
   "Annual Information Statement — IT Act §285BB":
     "Annual Information Statement — §510 (was §285BB)",
+  "Anonymous donations, taxed at 30% — §115BBC (₹)":
+    "Anonymous donations, taxed at 30% — §337 (Table: Sl. No. 1; was §115BBC) (₹)",
   "Another §10 exemption (stated by the CA)":
     "Another exemption of §11 (was §10) (stated by the CA)",
   "Assets not assigned to a §32 block":
@@ -64,6 +66,12 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Chapter VIII Deductions Planner",
   "Children's education and hostel allowance — §10(14)(ii)":
     "Children's education and hostel allowance — Schedule III (Table: Sl. No. 13; was §10(14)(ii))",
+  "Co-operative society — §80P":
+    "Co-operative society — §149 (was §80P)",
+  "Co-operative society, §115BAD":
+    "Co-operative society, §203 (was §115BAD)",
+  "Co-operative society, §115BAE":
+    "Co-operative society, §204 (was §115BAE)",
   "Commuted pension — §10(10A)":
     "Commuted pension — section 19(1) (Table: Sl. Nos. 7 to 9; was §10(10A))",
   "Company, §115BAA":
@@ -80,6 +88,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Debt mutual fund (s. 76, 2025 Act, if bought from 1 Apr 2023)",
   "Decides which of ss. 54, 54B, 54EC and 54F can reach this transfer. \"Immovable property\" above cannot say — s. 54 reaches a residential house and s. 54F reaches an asset that is not one.":
     "Decides which of ss. 82, 83, 85 and 86 (2025 Act) can reach this transfer. \"Immovable property\" above cannot say — s. 82 reaches a residential house and s. 86 reaches an asset that is not one.",
+  "Deduction of a co-operative society — §80P (₹)":
+    "Deduction of a co-operative society — §149 (was §80P) (₹)",
   "Deemed cost — s.55(2)(ac)":
     "Deemed cost — s.90(7) (was §55(2)(ac))",
   "Depreciation under §32":
@@ -264,6 +274,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Self-assessment tax — §266 (was §140A), Challan 280",
   "Short-term capital gain under §50":
     "Short-term capital gain under §74 (was §50)",
+  "Specified income, taxed at 30% — §115BBI (₹)":
+    "Specified income, taxed at 30% — §337 (was §115BBI) (₹)",
   "Subject to the §80G(4) qualifying limit":
     "Subject to the §133(2) (was §80G(4)) qualifying limit",
   "Tax paid abroad: credit, no treaty (§91) (₹)":
@@ -300,10 +312,16 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "What was sold, for the s.82 (was §54) family",
   "s. 54F needs this and no ledger holds it. Blank is not zero — the working says the claim cannot be tested until it is recorded.":
     "s. 86 (2025 Act) needs this and no ledger holds it. Blank is not zero — the working says the claim cannot be tested until it is recorded.",
+  "was deducted under §80P.":
+    "was deducted under §149 (was §80P).",
   "§115BAA — 22%":
     "§200 (was §115BAA) — 22%",
   "§115BAB — 15%, new manufacturing":
     "§201 (was §115BAB) — 15%, new manufacturing",
+  "§115BAD — 22%":
+    "§203 (was §115BAD) — 22%",
+  "§115BAE — 15%, new manufacturing":
+    "§204 (was §115BAE) — 15%, new manufacturing",
   "§139(1) due date ":
     "§263(1) (was §139(1)) due date ",
   "§140A tax due":

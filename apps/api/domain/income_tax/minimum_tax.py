@@ -102,7 +102,7 @@ _THRESHOLD_ELIGIBLE = frozenset({"individual", "huf", "aop", "boi",
 
 MinimumTaxAssessee = Literal[
     "individual", "huf", "aop", "boi", "artificial_juridical_person",
-    "firm", "llp", "domestic_company",
+    "firm", "llp", "domestic_company", "cooperative_society",
 ]
 
 
@@ -133,6 +133,11 @@ class MinimumTaxRates:
     amt_ifsc_cite: str = "§115JC(4)(i)"
     amt_new_regime_cite: str = "§115JC(5)(ii)"
     new_regime_cite: str = "§115BAC(1A)"
+    # A co-operative society's rate (POST-C-104): §115JC(4)(ii) and §115JF(b)(ia); s. 206(2)(b)(ii)(II) of the 2025 Act. Its own two
+    # rates of ordinary tax take it out of the charge: §115JC(5)(i); s. 206(2)(d)(i).
+    amt_society_rate_percent_x10: int = 150
+    amt_society_cite: str = "§115JC(4)(ii)"
+    amt_society_option_cite: str = "§115JC(5)(i)"
 
 
 _FY_2025_26 = MinimumTaxRates(
@@ -180,6 +185,8 @@ _FY_2026_27 = MinimumTaxRates(
     amt_ifsc_cite="s. 206(2)(b)(ii)(I) of the Income-tax Act 2025",
     amt_new_regime_cite="s. 206(2)(d)(ii) of the Income-tax Act 2025",
     new_regime_cite="s. 202(1)",
+    amt_society_cite="s. 206(2)(b)(ii)(II) of the Income-tax Act 2025",
+    amt_society_option_cite="s. 206(2)(d)(i) of the Income-tax Act 2025",
 )
 
 # FY 2023-24 AND FY 2024-25 (read 25-12-2026, POST-A-721) are the 1961 Act's figures FY 2025-26 holds: s.115JB(1)'s proviso,
@@ -320,6 +327,7 @@ def compute_amt(
     claimed_specified_deduction: bool,
     fy: Optional[str] = None,
     regime: Regime = "old",
+    society_regime: str = "normal",
 ) -> MinimumTaxResult:
     """§115JC — 18.5% of ADJUSTED TOTAL INCOME, for a non-corporate assessee.
 
@@ -362,6 +370,13 @@ def compute_amt(
             base,
         )
 
+    if assessee == "cooperative_society" and society_regime != "normal":
+        return _not_applicable(
+            "115JC",
+            f"{rates.amt_society_option_cite} disapplies the alternate minimum tax for a co-operative society that has chosen to be taxed at 22% or 15%.",
+            base,
+        )
+
     if not claimed_specified_deduction:
         return _not_applicable(
             "115JC",
@@ -380,7 +395,9 @@ def compute_amt(
             base,
         )
 
-    tax = base * rates.amt_rate_percent_x10 // 1000
+    is_society = assessee == "cooperative_society"
+    rate_x10 = rates.amt_society_rate_percent_x10 if is_society else rates.amt_rate_percent_x10
+    tax = base * rate_x10 // 1000
     # THE LADDER IS THE ASSESSEE'S OWN (IT-07). This passed
     # `entity.firm_surcharge` — the single 12%-above-₹1-crore bracket — for
     # every non-corporate assessee, so an individual, HUF, AOP, BOI or
@@ -394,14 +411,17 @@ def compute_amt(
     # is on the OLD regime by construction and the full ladder is theirs.
     surcharge_brackets = (
         entity.firm_surcharge if assessee in ("firm", "llp")
+        else entity.society_surcharge if is_society
         else rates_for(rates.fy).surcharge_brackets)
     surcharge = apply_surcharge_with_marginal_relief(
         base, tax, surcharge_brackets, None,
-        lambda inc: inc * rates.amt_rate_percent_x10 // 1000)
+        lambda inc: inc * rate_x10 // 1000)
     cess = cess_paise(tax + surcharge, rates_for(rates.fy))
-    pct = rates.amt_rate_percent_x10 / 10
+    pct = f"{rate_x10 / 10:g}"
     reasons = [f"{rates.amt_cite} charges {pct}% of adjusted total income — total income "
                f"with the deductions under {rates.amt_added_back} added back."]
+    if is_society:
+        reasons.append(f"{pct}% is a co-operative society's own rate ({rates.amt_society_cite}), and the limit under {rates.amt_threshold_cite} is not for one.")
     if assessee in ("firm", "llp"):
         reasons.append(
             f"A firm or LLP has no threshold under {rates.amt_threshold_cite}: once a triggering "

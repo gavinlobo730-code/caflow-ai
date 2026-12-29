@@ -51,7 +51,9 @@ def check(entity_type: Optional[str], financial_year: str, computation: Optional
           rest_checked: bool = False) -> Optional[FE.Check]:
     """The rule's answer, or None where the entity type is not one it can be asked of."""
     person, refusal = assessee_kind_for_entity_type(entity_type)
-    if refusal and not is_trust_or_society(entity_type):
+    if is_trust_or_society(entity_type):
+        person = None                                      # which form it uses turns on the return, not on how it is taxed
+    elif refusal:
         return None
     return FE.check(assessment_year_for(financial_year) or "", person, _known(entity_type, computation, true_of_the_client, rest_checked))
 

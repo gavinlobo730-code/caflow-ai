@@ -143,6 +143,8 @@ def why_not(relief: str, kind: str, word: Optional[str] = None) -> str:
     label, _, words = RELIEF_REACH[relief]
     who = word or {"huf": "a Hindu undivided family",
                    "aop": "an association of persons",
-                   "boi": "a body of individuals"}.get(kind, f"a {kind}")
+                   "boi": "a body of individuals",
+                   "trust": "a trust or institution",
+                   "cooperative_society": "a co-operative society"}.get(kind, f"a {kind}")
     sentence = f"{label} is not available to {who} — {words}."
     return sentence[0].upper() + sentence[1:]

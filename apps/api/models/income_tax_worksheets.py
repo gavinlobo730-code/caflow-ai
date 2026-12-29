@@ -13,7 +13,7 @@ fractional paise is a 422 rather than a rounding.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -23,6 +23,8 @@ from domain.income_tax import foreign_tax_credit as ftc
 from domain.income_tax import house_property as hp
 from domain.income_tax import return_countries
 from domain.income_tax import schedule_s as ss
+from domain.income_tax import section_80p
+from domain.income_tax import trust_income
 from models.fy import AYLabel
 
 #: A worksheet is a few properties or employers. The cap is a bound on the
@@ -283,6 +285,73 @@ class ForeignAssetsPayload(_Strict):
         return fa.compute([fa.Row(r.key, r.table, r.values) for r in self.rows], fy=fy)
 
 
+# ── A trust's income, and a society's section 80P ────────────────
+
+class TrustIncomePayload(_Strict):
+    """Every box of the trust worksheet. A yes or no that is null was not answered, and the worksheet asks it where the figure turns on it."""
+    registered: Optional[bool] = None
+    purpose: Literal["charitable", "religious", "both"] = "charitable"
+    activities_paise: int = _paise()
+    property_paise: int = _paise()
+    investments_paise: int = _paise()
+    other_income_paise: int = _paise()
+    asset_sale_net_paise: int = _paise()
+    asset_cost_paise: int = _paise()
+    asset_reinvested_paise: int = _paise()
+    contributions_paise: int = _paise()
+    corpus_paise: int = _paise()
+    anonymous_paise: int = _paise()
+    anonymous_for_institution_paise: int = _paise()
+    applied_paise: int = _paise()
+    applied_without_tds_paise: int = _paise()
+    applied_in_cash_paise: int = _paise()
+    donated_to_trusts_paise: int = _paise()
+    loans_repaid_paise: int = _paise()
+    corpus_put_back_paise: int = _paise()
+    outside_directed_paise: int = _paise()
+    outside_not_directed_paise: int = _paise()
+    deemed_not_received_paise: int = _paise()
+    deemed_other_paise: int = _paise()
+    option_in_time: Optional[bool] = None
+    accumulated_paise: int = _paise()
+    accumulation_in_time: Optional[bool] = None
+    shortfall_kept_paise: Optional[int] = Field(default=None, ge=0)
+    lapsed_option_paise: int = _paise()
+    lapsed_accumulation_paise: int = _paise()
+    benefit_paise: int = _paise()
+    other_modes_paise: int = _paise()
+    services_paise: int = _paise()
+    undertaking_excess_paise: int = _paise()
+    repair_corpus_breach_paise: int = _paise()
+    other_purposes_paise: int = _paise()
+    books_kept: Optional[bool] = None
+    audited_in_time: Optional[bool] = None
+    return_in_time: Optional[bool] = None
+    commercial_over_limit: Optional[bool] = None
+    expenditure_paise: int = _paise()
+    corpus_is_income: Optional[bool] = None
+    contributions_are_income: Optional[bool] = None
+
+    def result(self, fy: str) -> dict:
+        return trust_income.compute(trust_income.TrustYear(**self.model_dump()), fy=fy)
+
+
+class Section80PPayload(_Strict):
+    #: The section's own rows by key, each with the income of the year. `section_80p.compute` refuses a key it does not know.
+    income: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict, max_length=len(section_80p.ROWS))
+    is_cooperative_bank: Optional[bool] = None
+    is_consumers_society: Optional[bool] = None
+    voting_restricted: Optional[bool] = None
+    outside_clause_f: Optional[bool] = None
+    gross_total_income_paise: Optional[int] = Field(default=None, ge=0)
+    return_in_time: Optional[bool] = None
+    dividend_paise: int = _paise()
+    dividend_passed_on_paise: int = _paise()
+
+    def result(self, fy: str) -> dict:
+        return section_80p.compute(section_80p.SocietyYear(**self.model_dump()), fy=fy)
+
+
 #: kind -> payload model. The router dispatches on this and nothing else, so a
 #: third kind is one entry here, one in the service and one in the migration's
 #: CHECK — and a guard asserts the three agree.
@@ -291,4 +360,6 @@ PAYLOADS: dict[str, type[BaseModel]] = {
     "salary": SalaryPayload,
     "foreign_tax_credit": ForeignTaxCreditPayload,
     "foreign_assets": ForeignAssetsPayload,
+    "trust_income": TrustIncomePayload,
+    "section_80p": Section80PPayload,
 }

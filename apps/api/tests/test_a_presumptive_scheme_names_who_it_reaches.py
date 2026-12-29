@@ -145,7 +145,13 @@ def test_the_two_endpoints_that_decide_on_it_require_it():
 
 def test_an_unknown_assessee_kind_is_refused_at_the_door():
     with pytest.raises(ValidationError):
-        it.Compute44ADRequest(fy=FY, assessee_kind="trust", turnover_paise=CRORE)
+        it.Compute44ADRequest(fy=FY, assessee_kind="club", turnover_paise=CRORE)
+
+
+@pytest.mark.parametrize("kind", ["trust", "cooperative_society"])
+def test_a_trust_and_a_co_operative_society_are_assessees_the_scheme_does_not_reach(kind):
+    res = it.compute_presumptive_44ad(it.Compute44ADRequest(fy=FY, assessee_kind=kind, turnover_paise=CRORE), CALLER)
+    assert res["data"]["eligible"] is False and any("§44AD reaches" in x for x in res["data"]["reasons"])
 
 
 def test_the_endpoint_carries_the_refusal_through():

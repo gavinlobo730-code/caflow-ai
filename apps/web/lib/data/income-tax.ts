@@ -935,10 +935,10 @@ export async function deleteSelfAssessmentChallan(challanId: string): Promise<vo
 
 // ── The working papers that feed the computation ───────────────────────────
 // House property and salary (TDS-INCOME-TAX-14, -15), tax paid abroad and
-// foreign assets (POST-C-103) and the AIS lines (TDS-INCOME-TAX-10). The rules are the server's: these functions carry the
+// foreign assets (POST-C-103), a trust's income and a society's section 80P (POST-C-104) and the AIS lines (TDS-INCOME-TAX-10). The rules are the server's: these functions carry the
 // CA's inputs out and the worked answer back, and decide nothing.
 
-export type WorksheetKind = "house_property" | "salary" | "foreign_tax_credit" | "foreign_assets";
+export type WorksheetKind = "house_property" | "salary" | "foreign_tax_credit" | "foreign_assets" | "trust_income" | "section_80p";
 
 /** One property's working, as `domain/income_tax/house_property` serves it. */
 export interface HousePropertyLine {
@@ -1011,11 +1011,24 @@ export interface ForeignAssetsResult {
   tables: { key: string; item: string; title: string; rows: { key: string; name: string; boxes: { key: string; label: string; kind: string; value: string | number | null }[] }[] }[];
 }
 
+/** One box of a worksheet the server draws (POST-C-104). `asked_only`: shown when the answer asks for it, or once it is filled. */
+export interface AskedBox { key: string; label: string; kind: "amount" | "yes_no" | "purpose"; note: string; asked_only: boolean }
+export interface AskedBoxGroup { title: string; folded: boolean; boxes: AskedBox[] }
+/** `domain/income_tax/trust_income` and `section_80p`: `figures` is null while a question is open. */
+export interface AskedResult {
+  titles: Record<string, string>; notes: string[]; figures: Record<string, number> | null;
+  lines: { group: string; label: string; where: string; note: string; amount_paise: number; income_paise?: number }[];
+  questions: { key: string; text: string }[];
+  answers: { key: string; label: string; amount_paise: number }[];
+}
+
 /** The return's own lists for the worksheets that need them. */
 export interface WorksheetChoices {
   countries?: { code: string; name: string }[];
   tables?: ForeignAssetTable[];
   heads?: { key: string; label: string; rate_day: string }[];
+  groups?: AskedBoxGroup[];
+  purposes?: { key: string; label: string }[];
 }
 
 export interface WorksheetResponse<R> {

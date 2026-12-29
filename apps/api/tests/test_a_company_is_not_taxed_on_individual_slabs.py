@@ -64,16 +64,14 @@ def test_a_proprietorship_is_an_individual():
 
 
 @pytest.mark.parametrize("entity_type,must_say", [
-    ("Trust", "164"),
-    ("Society", "80P"),
+    ("Society", "Say which this one is"),
     ("", "no entity type recorded"),
     (None, "no entity type recorded"),
     ("Hovercraft", "no tax basis recorded"),
 ])
-def test_an_unmodelled_entity_is_refused_and_the_refusal_names_the_gap(entity_type, must_say):
-    """A trust is taxed under §§11-13 or §164; a co-operative society has its
-    own schedule and §80P. Neither is modelled, so neither is guessed — the
-    refusal names the sections so a CA knows WHAT is missing."""
+def test_an_entity_nobody_can_place_is_refused_and_the_refusal_says_what_is_missing(entity_type, must_say):
+    """A society is one of two that are charged apart, and its record does not
+    say which; a blank or an unknown type is nobody. None is guessed."""
     kind, refusal = assessee_kind_for_entity_type(entity_type)
     assert kind is None
     assert refusal and must_say in refusal
@@ -317,16 +315,16 @@ def test_a_proprietorship_still_gets_the_slabs_through_the_endpoint():
     assert r["data"]["tax"]["total_tax_paise"] == 11_23_200 * 100
 
 
-def test_an_unmodelled_entity_type_is_a_422_with_the_reason():
+def test_an_entity_type_that_cannot_be_placed_is_a_422_with_the_reason():
     """Not a silent fall-back to the individual slabs. That default is what
     produced the defect, and it produced it silently."""
     import pytest as _pytest
     from fastapi import HTTPException
 
     with _pytest.raises(HTTPException) as e:
-        _post(entity_type="Trust", business_income_paise=FIFTY_LAKH)
+        _post(entity_type="Society", business_income_paise=FIFTY_LAKH)
     assert e.value.status_code == 422
-    assert "164" in e.value.detail
+    assert "80P" in e.value.detail
 
 
 def test_an_unknown_assessee_kind_is_refused_by_name():

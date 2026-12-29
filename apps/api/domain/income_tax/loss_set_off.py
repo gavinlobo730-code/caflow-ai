@@ -112,6 +112,9 @@ _KEPT_WHATEVER_THE_RETURN_DATE = frozenset({"unabsorbed_depreciation", "house_pr
 CONCESSIONAL = {
     "115BAC": ("Section 115BAC(2)(ii)(a)", frozenset({"business", "unabsorbed_depreciation", "house_property"})),
     "115BAA": ("Section 115BAA(2)(ii)", frozenset({"business", "unabsorbed_depreciation"})),
+    # A co-operative society's two (POST-C-104): the same words, s.115BAD(2)(ii) and s.115BAE(2)(c)(ii).
+    "115BAD": ("Section 115BAD(2)(ii)", frozenset({"business", "unabsorbed_depreciation"})),
+    "115BAE": ("Section 115BAE(2)(c)(ii)", frozenset({"business", "unabsorbed_depreciation"})),
 }
 
 

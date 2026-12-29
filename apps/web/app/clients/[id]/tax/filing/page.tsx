@@ -105,6 +105,8 @@ const FORM_BY_ASSESSEE_KIND: Record<string, string> = {
   firm: "ITR-5",
   llp: "ITR-5",
   domestic_company: "ITR-6",
+  trust: "ITR-7",
+  cooperative_society: "ITR-5",
 };
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on

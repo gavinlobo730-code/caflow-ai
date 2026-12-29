@@ -36,6 +36,7 @@ SAL_SRC = (WEB / "components" / "tax" / "SalaryWorksheet.tsx").read_text(encodin
 FTC_SRC = (WEB / "components" / "tax" / "ForeignTaxCreditWorksheet.tsx").read_text(encoding="utf-8")
 FTC_ANSWER_SRC = (WEB / "components" / "tax" / "ForeignTaxCreditAnswer.tsx").read_text(encoding="utf-8")
 FA_SRC = (WEB / "components" / "tax" / "ForeignAssetsWorksheet.tsx").read_text(encoding="utf-8")
+ASKED_SRC = (WEB / "components" / "tax" / "AskedWorksheet.tsx").read_text(encoding="utf-8")
 AIS_SRC = (WEB / "components" / "tax" / "AisComputationLines.tsx").read_text(encoding="utf-8")
 PAGE_SRC = (WEB / "app" / "clients" / "[id]" / "tax" / "computation" / "page.tsx").read_text(encoding="utf-8")
 DATA_SRC = (WEB / "lib" / "data" / "income-tax.ts").read_text(encoding="utf-8")
@@ -104,13 +105,14 @@ def test_the_screens_read_every_figure_from_the_server():
 
 def test_the_worksheets_are_asked_for_the_regime_the_computation_is_on():
     """Nothing derived is stored, so the answer follows the regime picker."""
-    assert PAGE_SRC.count('useNewRegime={regime === "new"}') == 4
+    assert PAGE_SRC.count('useNewRegime={regime === "new"}') == 6
 
 
 # ══ they put nothing in a box the CA did not choose ══════════════════════════
 
 @pytest.mark.parametrize("name,src,callback", [
-    ("house property", HP_SRC, "onUse"), ("salary", SAL_SRC, "onUse"), ("tax paid abroad", FTC_ANSWER_SRC, "onUse")], ids=["house-property", "salary", "foreign-tax"])
+    ("house property", HP_SRC, "onUse"), ("salary", SAL_SRC, "onUse"), ("tax paid abroad", FTC_ANSWER_SRC, "onUse"), ("a trust or a society", ASKED_SRC, "onUse")],
+    ids=["house-property", "salary", "foreign-tax", "asked"])
 def test_a_worksheet_calls_back_only_from_a_click(name, src, callback):
     code = _strip_comments(src)
     calls = [m.start() for m in re.finditer(rf"\b{callback}\(", code)]
@@ -171,6 +173,6 @@ def test_the_foreign_worksheets_hold_no_list_of_their_own():
 
 
 def test_the_page_mounts_every_panel_under_one_working_papers_section():
-    for tag in ("<AisComputationLinesPanel", "<HousePropertyWorksheet", "<SalaryWorksheet", "<ForeignTaxCreditWorksheet", "<ForeignAssetsWorksheet"):
+    for tag in ("<AisComputationLinesPanel", "<HousePropertyWorksheet", "<SalaryWorksheet", "<ForeignTaxCreditWorksheet", "<ForeignAssetsWorksheet", '<AskedWorksheet kind="trust_income"', '<AskedWorksheet kind="section_80p"'):
         assert tag in PAGE_SRC, tag
     assert 'toggle("worksheets")' in PAGE_SRC and 'activeSection === "worksheets"' in PAGE_SRC

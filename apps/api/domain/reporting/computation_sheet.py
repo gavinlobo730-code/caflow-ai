@@ -24,11 +24,15 @@ COMPUTATION_SHEET = "computation-sheet"
 HEADS = (("salary", "Income from salary (after the standard deduction)"), ("house_property", "Income from house property"),
          ("business_income", "Profits and gains of business or profession"), ("capital_gains_total", "Capital gains"),
          ("other_sources", "Income from other sources"))
+#: What a trust's computation adds to the heads (POST-C-104): (key, words).
+TRUST = (("trust_income_paise", "Income of the trust that is not exempt"), ("specified_income_115bbi_paise", "Specified income of the trust, taxed at 30%"),
+         ("anonymous_donations_115bbc_paise", "Anonymous donations, taxed at 30%"))
 #: The deductions the engine reports one figure each for: (key, the 1961 Act's section, words).
 DEDUCTIONS = (("hra_paise", "10(13A)", "House rent allowance"), ("s24b_paise", "24(b)", "Interest on the home loan"),
               ("s80c_paise", "80C", "Savings and payments"), ("s80ccd_paise", "80CCD(1B)", "National Pension System, the person's own"),
               ("s80ccd2_paise", "80CCD(2)", "National Pension System, the employer's"), ("s80d_paise", "80D", "Health insurance"),
-              ("s80g_paise", "80G", "Donations"), ("s80tta_paise", "80TTA", "Interest on savings"))
+              ("s80g_paise", "80G", "Donations"), ("s80tta_paise", "80TTA", "Interest on savings"),
+              ("s80p_paise", "80P", "A co-operative society's own activities"))
 REGIMES = {"new": "New regime", "old": "Old regime"}
 
 _COLUMNS = (Column("item", "Particulars", TEXT, 4.2), Column("amount", "Amount", MONEY, 1.3))
@@ -67,9 +71,11 @@ def _income(c: dict, fy: str) -> Table:
     rows: list[Row] = []
     if heads:
         rows += [Row((words, _n(heads.get(key)))) for key, words in HEADS if _n(heads.get(key))]
+        of_the_trust = [(words, _n((c.get("trust") or {}).get(key))) for key, words in TRUST]
+        rows += [Row((words, amount)) for words, amount in of_the_trust if amount]
         lost = [("Less: this year's losses set off", _n(heads.get("current_year_set_off"))), ("Less: brought-forward losses set off", _n(heads.get("brought_forward_set_off")))]
         rows += [Row((words, -amount)) for words, amount in lost if amount]
-        _must_foot("income", sum(_n(heads.get(k)) for k, _w in HEADS) - sum(a for _w, a in lost), gross)
+        _must_foot("income", sum(_n(heads.get(k)) for k, _w in HEADS) + sum(a for _w, a in of_the_trust) - sum(a for _w, a in lost), gross)
     rows.append(Row(("Gross total income", gross), EMPHASIS))
     taken = [(f"{words} ({act_2025.section_label(section, fy)})", _n(given.get(key))) for key, section, words in DEDUCTIONS]
     taken += [(f"{ln.get('label') or 'Deduction'} ({act_2025.section_label(str(ln.get('section') or '').lstrip('§'), fy)})", _n(ln.get("allowed_paise")))

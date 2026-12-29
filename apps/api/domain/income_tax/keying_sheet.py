@@ -95,6 +95,7 @@ _VIA_FROM_RESULT: dict[str, str] = {
     "deduction_80d": "s80d_paise",
     "deduction_80g": "s80g_paise",
     "deduction_80tta": "s80tta_paise",
+    "deduction_80p": "s80p_paise",
 }
 
 #: `chapter_vi_a_lines[].section` -> payload key. The section labels are the
@@ -214,6 +215,8 @@ def tax_figures_from_computation(
         "total_tax_paise": int(tax.get("total_tax_paise") or 0),
         "relief_90_90a_paise": int(payable.get("relief_90_90a_paise") or 0),
         "relief_91_paise": int(payable.get("relief_91_paise") or 0),
+        "donations_115bbc_paise": int((c.get("trust") or {}).get("anonymous_donations_115bbc_paise") or 0),
+        "income_115bbi_paise": int((c.get("trust") or {}).get("specified_income_115bbi_paise") or 0),
         "tds_tcs_paise": int(snap.get("tds_deducted_paise") or 0),
         "advance_tax_paid_paise": int(snap.get("advance_tax_paid_paise") or 0),
         # Both nil, and both SAID rather than left to look computed — see the
