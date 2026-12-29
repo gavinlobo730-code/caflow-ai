@@ -5075,6 +5075,23 @@ export interface XbrlPackageRow {
   created_at: string;
 }
 
+/** Whether a company files Form AOC-4 XBRL for a year. `must_file` null: not settled, and `needed` says what would settle it. */
+export interface XbrlClass {
+  must_file: boolean | null;
+  words: string;
+  needed: string[];
+  limbs: { key: string; limb: string; words: string; holds: boolean | null; paise: number | null; from_books: boolean }[];
+  taxonomy: { annexure: string; words: string; made_here: boolean } | null;
+  rule: string | null;
+  not_checked: string | null;
+  follows_ind_as: boolean | null;
+  answers: { listed_or_subsidiary: boolean | null; business: string | null; ind_as_by_choice: boolean | null };
+  answered_for: string | null;
+  businesses: { value: string; label: string }[];
+  capital_from: "books" | "record" | null;
+  capital_differs: string | null;
+}
+
 /** A package opened: the server's lines for both years, what it asks the CA to state, and what its last check found. */
 export interface XbrlPackage extends XbrlPackageRow {
   taxonomy_title: string;
@@ -9134,6 +9151,11 @@ export const api = {
   },
   /* POST-C-170. A company's XBRL file: made from its year-end statements, checked by this product, downloaded. Nothing goes to MCA. */
   xbrl: {
+    /** Whether the company files Form AOC-4 XBRL for the year, and what is still not known (POST-B-256). */
+    filingClass: (clientId: string, financialYear: string) =>
+      request<ApiResp<XbrlClass>>(`/api/xbrl/filing-class?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
+    recordFilingClass: (body: { client_id: string; financial_year: string } & XbrlClass["answers"]) =>
+      request<ApiResp<XbrlClass>>("/api/xbrl/filing-class", { method: "PUT", body: JSON.stringify(body) }),
     list: (clientId: string) => request<ApiResp<XbrlPackageRow[]>>(`/api/xbrl/packages?client_id=${encodeURIComponent(clientId)}`),
     create: (body: { client_id: string; financial_year: string }) =>
       request<ApiResp<XbrlPackage>>("/api/xbrl/packages", { method: "POST", body: JSON.stringify(body) }),

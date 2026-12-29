@@ -17,6 +17,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { failureSentence } from "@/lib/api/failureSentence";
 import { api, type XbrlPackage, type XbrlPackageRow } from "@/lib/api";
 import { XbrlPackageWork } from "@/components/year-end/XbrlPackage";
+import { XbrlFilingClass } from "@/components/year-end/XbrlFilingClass";
 import { PRODUCT_NAME } from "@/lib/brand";
 
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
@@ -78,6 +79,8 @@ export default function XBRLPage() {
   const [selected, setSelected] = useState<XbrlPackage | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [fy, setFy] = useState(FY_OPTIONS[0]);
+  // The accounts a company files next are the last closed year's.
+  const [classYear, setClassYear] = useState(FY_OPTIONS[1] ?? FY_OPTIONS[0]);
   const [creating, setCreating] = useState(false);
   const [working, setWorking] = useState(false);
   // One action at a time: every button that starts work waits for whichever
@@ -195,6 +198,8 @@ export default function XBRLPage() {
           CA REVIEW REQUIRED — DO NOT AUTO-FILE XBRL to MCA portal. Partner review mandatory.
         </p>
       </div>
+
+      {clientId && clientId !== "_placeholder" && <XbrlFilingClass clientId={clientId} year={classYear} onYear={setClassYear} />}
 
       {showCreate && (
         <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">

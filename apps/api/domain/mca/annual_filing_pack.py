@@ -25,8 +25,8 @@ EVERY SENTENCE IS FROM A TEXT READ, OR SAYS IT IS NOT (docs/compliance/sources/c
       or other key managerial personnel (rule 8(5)). AOC-4 of a company other than a One Person Company or a small company is
       certified by a chartered accountant, company secretary or cost accountant in whole-time practice (rule 8(12)(b)(iv), as
       substituted on 7-11-2016; read 22-12-2026, POST-A-759).
-    * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification. Read 25-12-2026: rule 3 of the
-      XBRL Rules 2015 as substituted by G.S.R. 1372(E) of 06-11-2017 (stored 19-12-2026); its proviso is cut off in the copy held.
+    * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification: rule 3 of the XBRL Rules 2015 as
+      substituted by G.S.R. 1372(E) of 06-11-2017, read whole with both provisos on 29-12-2026 (`domain/mca/xbrl_class`, POST-B-256).
     * Paying: rule 13 of the Fees Rules, by credit card, internet banking or at an authorised bank's counter, or another mode the
       Central Government approves. The windows for uploading and paying against the reference (POST-A-734 (3)) are portal behaviour: MCA's
       kits for AOC-4 and MGT-7 (August 2025, stored under mca-instruction-kits/, read 26-12-2026) give them; no kit for MGT-7A is held.
@@ -85,6 +85,12 @@ _PORTAL = ("The portal's own screens, where its reference number appears, and an
            "not given as steps: follow the form's own instructions.")
 
 
+#: Which of the two forms it is. The panel beside this pack works out the class (`domain/mca/xbrl_class`, rule 3 of the XBRL Rules 2015, read in full 29-12-2026).
+XBRL_FORM = ("A company in one of four classes files Form AOC-4 XBRL instead: listed in India or an Indian subsidiary of one that is, paid-up capital of five crore "
+             "rupees or more, turnover of one hundred crore rupees or more, or required to follow Ind AS. Banking, insurance, housing finance and non-banking financial "
+             "companies are exempt from it. A company in the power sector was exempt until 7 November 2017 and is not now.")
+
+
 def _what(form: str) -> str:
     if form == "AOC-4":
         return ("Form AOC-4 files the financial statements with the Registrar; consolidated financial statements, if any, go with "
@@ -128,13 +134,7 @@ def annual_filing_pack(*, form: str, financial_year: str, agm_date: Optional[dat
         notes.append("A One Person Company holds no annual general meeting. Its financial statements, adopted by its member, are due "
                      "within one hundred and eighty days of the close of the financial year (the third proviso to section 137(1)): by "
                      f"{by_close.day} {by_close:%B %Y} for FY {financial_year}.")
-        notes.append("Form AOC-4 XBRL is filed by a company listed in India and its Indian subsidiaries, a company with paid-up "
-                     "capital of five crore rupees or more, one with turnover of one hundred crore rupees or more, and one that must "
-                     "prepare its statements under the Companies (Indian Accounting Standards) Rules 2015 (rule 3 of the Companies "
-                     "(Filing of Documents and Forms in Extensible Business Reporting Language) Rules 2015, as substituted in 2017, "
-                     "under rule 12(2) of the Accounts Rules). The 2015 rule's proviso exempted companies in banking, insurance, the "
-                     "power sector and non-banking financial companies; the words after the list in the 2017 substitution are cut off "
-                     "in the copy held, and a change after 2017 was not checked: confirm the class before filing.")
+        notes.append(XBRL_FORM)
     return {
         "form": form, "financial_year": financial_year,
         "what": _what(form),

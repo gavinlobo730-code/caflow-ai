@@ -367,6 +367,8 @@ _BESIDE_THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("gratuity_provisions").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("financial_statement_versions.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("financial_statement_versions").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("xbrl_filing_classes.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("xbrl_filing_classes").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("xbrl_packages.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("xbrl_packages").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("client_tds_signatories.csv", (

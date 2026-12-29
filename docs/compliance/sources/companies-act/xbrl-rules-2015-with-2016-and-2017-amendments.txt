@@ -711,7 +711,7 @@ Note.- The principal rules were notified vide notification number GSR 692(E) dat
                                 and Published by the Controller of Publications, Delhi-110054.
 
 
-=== G.S.R. 1372(E), Gazette 07-11-2017: substitutes rule 3 (classes of companies) and Annexure I (only the first 400 lines are kept; the rest is the taxonomy) ===
+=== G.S.R. 1372(E), Gazette 07-11-2017: substitutes rule 3 (classes of companies) and Annexure I (rule 3 is whole, its two provisos added on 29-12-2026 from the same India Code copy; Annexure I and the taxonomy are not kept) ===
 jftLVªh laö Mhö ,yö&33004@99                                                             REGD. NO. D. L.-33004/99
 
 
@@ -1112,3 +1112,10 @@ Extensible Business Reporting Language), Amendment, Rules, 2017.
           (iii) companies having turnover of one hundred crore rupees or above;
           (iv) all companies which are required to prepare their financial statements in accordance with Companies
                (Indian Accounting Standards) Rules, 2015:
+Provided that the companies preparing their financial statements under the Companies (Accounting Standards) Rules,
+2006 shall file the statements using the Taxonomy provided in Annexure-II and companies preparing their financial
+statements under Companies (Indian Accounting Standards) Rules, 2015, shall file the statements using the Taxonomy
+provided in Annexure-II A:
+Provided further that non-banking financial companies, housing finance companies and companies engaged in the
+business of banking and insurance sector are exempted from filing of financial statements under these rules.”.
+    4.    In the principal rules, for Annexure-I, the following Annexure shall be substituted, namely:—

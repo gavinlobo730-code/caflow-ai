@@ -94,9 +94,11 @@ stable cell layout across versions. Needs hands-on inspection of a real download
 **Who must file AOC-4 XBRL** — Rule 3(1), Companies (Filing of Documents and
 Forms in XBRL) Rules 2015: listed companies **and their Indian subsidiaries**;
 paid-up capital **≥ ₹5 crore**; turnover **≥ ₹100 crore**; or any company
-preparing financials under **Ind AS**. Exempt: NBFCs, housing finance, banking
-and insurance. **Once you file in XBRL, including voluntarily, all subsequent
-filings must be XBRL.** `[P]`
+required to prepare them under **Ind AS**. Exempt: NBFCs, housing finance, banking
+and insurance; not the power sector, whose exemption ended on 7-11-2017. Read
+whole 29-12-2026 (G.S.R. 1372(E)); `domain/mca/xbrl_class` works it out. The rule
+does not say a company that once filed in XBRL must go on doing so: the 2015
+text's limb for companies "hitherto covered" was dropped in 2017.
 
 **Two taxonomies for AOC-4** — **C&I** (the AS/Indian-GAAP one) and **Ind AS** —
 chosen by reporting framework. **CRA-4** uses the separate **Costing** taxonomy.

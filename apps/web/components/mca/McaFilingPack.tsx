@@ -9,9 +9,12 @@
 import { useEffect, useState } from "react";
 
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { XbrlFilingClass } from "@/components/year-end/XbrlFilingClass";
 import { api, type McaFilingPack as Pack } from "@/lib/api";
+import { usePermissions } from "@/lib/auth/AuthContext";
 
-export function McaFilingPack({ form, financialYear }: { form: string; financialYear: string }) {
+export function McaFilingPack({ clientId, form, financialYear }: { clientId: string; form: string; financialYear: string }) {
+  const mayReadYearEnd = usePermissions().can("year_end", "read");
   const [pack, setPack] = useState<Pack | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +46,8 @@ export function McaFilingPack({ form, financialYear }: { form: string; financial
       <h4 className="font-semibold text-ps-ink">How to file {pack.form} for FY {pack.financial_year}</h4>
       <p className="text-ps-body">{pack.what}</p>
       <p className="text-ps-body">{pack.period}</p>
+      {/* The XBRL form is another form with the same date, so which of the two it is comes before how to file it. */}
+      {form === "AOC-4" && mayReadYearEnd && <XbrlFilingClass clientId={clientId} year={financialYear} />}
       <p className="text-xs text-ps-body">{pack.late_fee} {pack.penalty}</p>
       <p className="text-xs text-ps-body">{pack.who}</p>
       <ol className="list-decimal pl-5 space-y-1 text-ps-body">
