@@ -16,7 +16,7 @@ WHAT WAS MISSING
     a sub-ledger disagree, the link is how you find WHICH document drifted".
     This applies the same idea to the aggregate.
 
-NO COLUMN ON `journal_lines`, AND THAT IS THE DECISION
+NO COLUMN ON `journal_lines` WHERE A DOCUMENT HOLDS THE PARTY, AND THAT IS THE DECISION
 
     The party is ALREADY on the document. `journal_entries.source_type` /
     `source_id` have named that document on all twenty-six posting paths since
@@ -29,15 +29,20 @@ NO COLUMN ON `journal_lines`, AND THAT IS THE DECISION
     `line_order` lesson decides it — "a field every caller must set is a field
     some caller will not" — so a derivable fact is derived.
 
+    A MANUAL JOURNAL IS THE ONE THAT HAS NO DOCUMENT, so for it the party is the
+    cost centre's kind of fact: only the person typing the entry holds it. Its
+    line may name a customer or a supplier (migration 983, POST-B-180), and a
+    named line is that party's row here.
+
 THE UNATTRIBUTED SET IS THE ANSWER, NOT A GAP IN IT
 
     Five source kinds name no party, each for its own reason, and together
     they are exactly the difference between this control account and the sum
     of the party sub-ledgers:
 
-      manual              a CA typed a journal against the control account.
-                          There is no party anywhere in the entry. This is the
-                          real one, and the one a reconciliation is looking for.
+      manual              a CA typed a journal against the control account
+                          and the line names nobody. This is the real one, and
+                          the one a reconciliation is looking for.
       Opening             `opening_balance_service._plan_opening` computes
                           three AGGREGATE targets, so the AR leg is the sum of
                           every customer's opening balance and names none of
@@ -92,9 +97,10 @@ PARTY_SOURCES: dict[str, tuple[str, str, str]] = {
 #: five reasons are not interchangeable and what the CA does next differs.
 NO_PARTY_REASON: dict[str, str] = {
     "manual": (
-        "A manual journal posted against this account. Nothing in the entry "
-        "names a party, so this is the figure a control-account reconciliation "
-        "is usually looking for."
+        "A manual journal posted against this account whose line names no "
+        "customer or supplier, so this is the figure a control-account "
+        "reconciliation is usually looking for. Open the entry and choose "
+        "whom the line is for."
     ),
     "Opening": (
         "The opening balance, which is posted as one aggregate figure for the "

@@ -25,7 +25,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service
+from services import foreign_advance_service, journal_party_service
 from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
 from domain.day_text import day_text
@@ -264,6 +264,8 @@ class VendorStatementService:
         old_books = statement_events(db, firm_id, client_id, "vendor", vendor_id, *window)
         # And the exchange difference of each foreign advance applied to a bill in these days (POST-A-957).
         old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["payment"], vendor_id, *window)
+        # And what a manual journal moved for them (POST-B-180): a debt written off, the same person set off as a customer.
+        old_books += journal_party_service.statement_events(db, firm_id, client_id, "vendor", vendor_id, *window)
 
         return build_statement(vendor, start_date, end_date, bills, payments, debit_notes,
                                credit_notes, opening_position=opening_position,
@@ -338,6 +340,9 @@ class VendorStatementService:
         # Schedule III payables note this report feeds.
         advances = self._unapplied_advances(db, firm_id, client_id, vnames, today)
 
+        # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
+        by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "vendor", vnames, today.isoformat())
+
         from domain.reporting.party_ageing import by_party
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "bills": rows,
@@ -350,7 +355,8 @@ class VendorStatementService:
                # advances sitting against no bill. Reported rather than left
                # for the screen to subtract, so one figure means one thing
                # (CLAUDE.md: zero business logic in the frontend).
-               "net_payable_paise": total - advances.total_paise,
+               **by_journal,
+               "net_payable_paise": total - advances.total_paise - by_journal["total_journals_on_account_paise"],
                "advance_gaps": advances.gaps}
         if advances.by_currency:
             with_minor_units(db, out["advances"], "txn_currency")

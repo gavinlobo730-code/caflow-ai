@@ -857,7 +857,7 @@ def get_vendor_dependencies(
         opening = vend.get("opening_balance_paise") or 0
         if _USE_MOCK:
             deps = {"counts": {"bills": 0, "payments": 0, "debit_notes": 0, "credit_notes": 0, "recurring_templates": 0,
-                               "cheques": 0, "certificates": 0, "tds_register": 0, "earlier_in_the_year": 0, "old_books": 0,
+                               "cheques": 0, "certificates": 0, "tds_register": 0, "earlier_in_the_year": 0, "old_books": 0, "journals": 0,
                                "opening_balance": 1 if opening else 0},
                     "total": 1 if opening else 0, "has_any": bool(opening)}
         else:

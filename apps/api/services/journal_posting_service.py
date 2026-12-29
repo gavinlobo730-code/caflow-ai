@@ -16,7 +16,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import period_lock_service
+from services import journal_party_service, period_lock_service
 from services.period_validation_service import period_validation_service
 from services.timeline_service import timeline_service
 from core.observability import capture_soft_failure
@@ -122,10 +122,16 @@ class JournalPostingService:
         period_lock_service.assert_open(db, firm_id, je.get("client_id"), entry_date)
 
         now = _now()
-        db.table("journal_entries").update({
-            "is_posted": True, "status": "posted", "posted_at": now,
-            "posted_by": actor_id, "updated_at": now,
-        }).eq("id", journal_id).eq("firm_id", firm_id).execute()
+        try:
+            db.table("journal_entries").update({
+                "is_posted": True, "status": "posted", "posted_at": now,
+                "posted_by": actor_id, "updated_at": now,
+            }).eq("id", journal_id).eq("firm_id", firm_id).execute()
+        except Exception as e:
+            # Posting is when what a line names is settled (migration 983), so a document paid since the draft was saved is said here.
+            if (said := journal_party_service.refused(e)) is not None:
+                raise said from e
+            raise
 
         self._audit(firm_id, journal_id, "approve", actor_auth_id, {
             "is_posted": True, "source_type": je.get("source_type"),

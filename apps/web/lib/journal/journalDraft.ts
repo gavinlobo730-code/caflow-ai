@@ -20,6 +20,10 @@ export interface JournalDraftLine {
   debit: string;
   credit: string;
   narration: string;
+  /** Whom the line is for and what it settles, by id, and the department it was saved with. Empty where there is none. */
+  party_id: string;
+  settles_id: string;
+  cost_centre_id: string;
 }
 
 export interface JournalDraftFields {
@@ -42,10 +46,15 @@ function lineOf(raw: unknown): JournalDraftLine | null {
   const debit = readField.string(r.debit, 40);
   const credit = readField.string(r.credit, 40);
   const narration = readField.string(r.narration, 500);
-  if (account_id === undefined || debit === undefined || credit === undefined || narration === undefined) {
+  // A draft kept before a line could name anybody has none of the three.
+  const party_id = readField.string(r.party_id ?? "", 100);
+  const settles_id = readField.string(r.settles_id ?? "", 100);
+  const cost_centre_id = readField.string(r.cost_centre_id ?? "", 100);
+  if (account_id === undefined || debit === undefined || credit === undefined || narration === undefined
+      || party_id === undefined || settles_id === undefined || cost_centre_id === undefined) {
     return null;
   }
-  return { account_id, debit, credit, narration };
+  return { account_id, debit, credit, narration, party_id, settles_id, cost_centre_id };
 }
 
 /** Rebuild a draft from whatever JSON came back, or `null`. A single bad line
@@ -94,7 +103,7 @@ export function applyJournalDraft(
   const lines = draft.lines.map((l) => {
     if (l.account_id && !accountIds.has(l.account_id)) {
       accountsDropped++;
-      return { ...l, account_id: "" };
+      return { ...l, account_id: "", party_id: "", settles_id: "" };
     }
     return l;
   });

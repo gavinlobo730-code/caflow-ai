@@ -794,7 +794,14 @@ def test_no_trigger_function_writes_the_six_tables_and_the_functions_that_do_are
     # ...and migration 955's `apply_foreign_advance_atomic` (POST-A-957), what is left of an advance in a foreign currency put against a bill or an invoice:
     # paid_paise and status in the entry's own transaction (SECURITY DEFINER, executable by the privileged client alone, and it asks who is calling first)
     assert writers == {"settle_receipt_atomic__unguarded", "settle_payment_atomic__unguarded", "issue_sales_invoice_atomic",
-                       "apply_foreign_advance_atomic"}, sorted(writers)
+                       "apply_foreign_advance_atomic", "move_documents_a_journal_settles"}, sorted(writers)
+    # ...and migration 983's `move_documents_a_journal_settles` (POST-B-180): paid_paise and status of what a manual journal settles. It IS called by triggers (on the
+    # journal's own two tables), so it writes at depth two and is not judged here. What keeps it out of a signed-in session's hands is that no such session writes
+    # those two tables or runs the function, which is asked of the database:
+    reach = _rows(world.dsn, "SELECT bool_or(has_table_privilege(r, 'public.' || t, p)) OR bool_or(has_function_privilege(r, 'public.move_documents_a_journal_settles(jsonb)', "
+                             "'EXECUTE')) FROM unnest(ARRAY['authenticated', 'anon']) r, unnest(ARRAY['journal_entries', 'journal_lines']) t, "
+                             "unnest(ARRAY['INSERT', 'UPDATE', 'DELETE']) p")
+    assert reach == [("f",)] or reach == [["f"]], reach
     assert {"numbered_document_atomic__unguarded", "platform_purge_firm"} <= {f["n"] for f in functions}
     triggers = _rows(world.dsn, "SELECT tgrelid::regclass::text, tgname FROM pg_trigger WHERE NOT tgisinternal AND tgrelid::regclass::text = ANY(ARRAY["
                                 + ", ".join(f"'{t}'" for t in TABLES) + "]) ORDER BY 1, 2")

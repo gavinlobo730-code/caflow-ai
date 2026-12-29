@@ -136,6 +136,7 @@ def test_every_dated_dependency_table_names_a_real_date_column():
 
     expected = {
         "carried_over_voucher_parties": "voucher_date",
+        "journal_lines": None,                  # the day is on the entry the line hangs from (migration 983)
         "client_sales_invoices": "invoice_date",
         "receipts": "receipt_date",
         "credit_notes": "credit_note_date",

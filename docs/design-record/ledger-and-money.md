@@ -182,3 +182,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **What keeps the wider lock:** every outward document and receipt; an asset SOLD and a bank line RECEIVED, because section 37 puts those supplies in the GSTR-1 though this product's
   build has no document for them; a manual journal, which can move any account; a self-invoice or voucher, whose serial number GSTR-1's Table 13 declares; and a month's depreciation.
   Both questions share a caller's memo and never an answer. Still open: a bill that comes after the GSTR-3B itself is filed (POST-A-964).
+
+- **A MANUAL JOURNAL'S LINE NAMES WHOM IT IS FOR AND WHAT IT SETTLES, AND THE DATABASE MOVES THE DOCUMENT WITH THE ENTRY** (POST-B-180, POST-B-186, migration 983, 29-12-2026).
+  `party_ledger` derives a party from the entry's document and stores none on `journal_lines`, and that stands for every entry that has a document. A journal somebody typed has none, so
+  who a write-off is for is a fact only that person holds, which is migration 418's own reason for the cost centre. Four columns, on a manual journal and its reversal only:
+  `customer_id`, `vendor_id`, `settles_invoice_id`, `settles_bill_id`. The check that asks whose the ACCOUNT is asks whose these are.
+  **The settlement is a trigger's, asked of the whole statement.** A live line (its entry posted and not deleted) that names a document moves `paid_paise` and the status that follows; it
+  fires where a line appears or goes and where an entry starts or stops counting, so posting a draft, correcting, reversing and deleting need no code of their own and a new path cannot
+  forget one. Summed over the statement, an entry and its reversal deleted together come to nothing, which is why it is not a per-row trigger. The document is locked, never settled past
+  `outstanding_paise`, and never in rupees where it is billed abroad (that is `foreign_advance_service`'s, with its exchange difference). It goes into `paid_paise` because every reader of
+  what is open reads that column; the ageing lists only what names a party and NO document (`journals_on_account`), or it would be counted twice.
+  **What turns on PAYMENT says so and guesses nothing.** A journal does not say whether a supplier was paid or a sum was given up. Rule 37 reads `paid_paise`, so it counts the settlement
+  as paid; section 43B(h) reads allocations, so it does not; each names such bills to the CA (`bills_settled_by_journal`).
+  Only Trade Receivables takes a customer and only Trade Payables a supplier: named anywhere else, the party's statement would hold what its control account does not. The API refuses that; the
+  database does not, because which account is the control account is `_find_account`'s answer.
+  **Found with it:** `reverse_entry` copied a line without its cost centre, so the department kept a cost whose reversal went to none; and the editor was never given the cost centre, so a
+  correction erased it.

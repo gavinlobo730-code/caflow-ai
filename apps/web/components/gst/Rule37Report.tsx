@@ -51,6 +51,7 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
         {asOf && <span className="text-ps-hint">as at {formatDate(asOf)}</span>}
       </label>
       {!loading && <OldBooksNote note={report?.old_books_note} />}
+      {!loading && <OldBooksNote note={report?.settled_by_journal_note} />}
       {loading ? (
         <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>
       ) : error ? (

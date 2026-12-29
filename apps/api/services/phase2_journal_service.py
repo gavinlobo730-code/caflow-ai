@@ -25,6 +25,7 @@ from core.observability import capture_posting_failure
 from domain.currency.lines_in_rupees import in_rupees
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
 from domain.accounting import control_accounts, journal_figures, journal_source as JS
+from domain.accounting.journal_parties import NAMES as LINE_NAMES
 from domain.accounting.ledger_choice import LedgerError
 from domain.accounting.voucher_numbers import cited_as
 from domain.gst import note_blocked_credit, tax_control_accounts
@@ -2814,6 +2815,9 @@ class Phase2JournalService:
                 # manual journal, which is correct: a bank leg and a tax leg
                 # belong to no department.
                 "cost_centre_id": l.get("cost_centre_id"),
+                # Migration 983: whom a manual journal's line is for and what it settles. Sent only where a line names somebody, because
+                # every other posting's own document does.
+                **{name: l[name] for name in LINE_NAMES if l.get(name)},
             }
             for l in lines
         ]
@@ -2986,6 +2990,10 @@ class Phase2JournalService:
             "debit_paise":  int(l.get("credit_paise") or 0),
             "credit_paise": int(l.get("debit_paise") or 0),
             "narration":    narration,
+            # The same department, party and document as the line it undoes. Without the first the cost stayed with the department and its reversal went
+            # to none; without the others the party's account and the invoice kept what the entry had settled (migration 983).
+            "cost_centre_id": l.get("cost_centre_id"),
+            **{name: l.get(name) for name in LINE_NAMES},
         } for l in lines]
         # IN THE CURRENCY IT WAS WRITTEN IN (POST-A-617). An entry with a foreign line is undone in that currency, at the same rate. Reversed
         # in rupees alone it left the foreign amount standing: the account's balance in dollars, which counts only dollar lines, still held

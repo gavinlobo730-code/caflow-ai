@@ -111,25 +111,35 @@ class _Query:
         self._select = cols
         return self
 
+    @property
+    def _belongs(self) -> str:
+        """The key by which this table names the voucher a row belongs to."""
+        return "journal_entry_id" if self._table == "journal_lines" else "voucher_id"
+
+    def _col(self, col: str) -> str:
+        """A column of the row, or, written `parent.column` as PostgREST takes it, of the voucher the row belongs to."""
+        parent, dot, own = col.partition(".")
+        return f"(SELECT p.{own} FROM {parent} p WHERE p.id = t.{self._belongs})" if dot else f"t.{col}"
+
     @staticmethod
     def _q(v) -> str:
         return "'" + str(v).replace("'", "''") + "'"
 
     def eq(self, col, val):
-        self._where.append(f"t.{col} IS NULL" if val is None else f"t.{col} = {self._q(val)}")
+        self._where.append(f"{self._col(col)} IS NULL" if val is None else f"{self._col(col)} = {self._q(val)}")
         return self
 
     def neq(self, col, val):
-        self._where.append(f"t.{col} <> {self._q(val)}")
+        self._where.append(f"{self._col(col)} <> {self._q(val)}")
         return self
 
     def in_(self, col, vals):
         vals = list(vals)
-        self._where.append("1=0" if not vals else f"t.{col} IN ({','.join(self._q(v) for v in vals)})")
+        self._where.append("1=0" if not vals else f"{self._col(col)} IN ({','.join(self._q(v) for v in vals)})")
         return self
 
     def is_(self, col, val):
-        self._where.append(f"t.{col} IS NULL")
+        self._where.append(f"{self._col(col)} IS NULL")
         return self
 
     def order(self, col, desc=False):
@@ -159,7 +169,7 @@ class _Query:
             parents = re.findall(r"(\w+)!inner\(([^)]*)\)", select)
             select = re.sub(r",?\s*\w+!inner\([^)]*\)", "", select)
             select = "t.*" if select == "*" else ",".join(f"t.{x.strip()}" for x in select.split(","))
-            select += "".join(f", (SELECT row_to_json(e) FROM (SELECT {cols} FROM {parent} p WHERE p.id = t.voucher_id) e) AS {parent}" for parent, cols in parents)
+            select += "".join(f", (SELECT row_to_json(e) FROM (SELECT {cols} FROM {parent} p WHERE p.id = t.{self._belongs}) e) AS {parent}" for parent, cols in parents)
         sql = f"SELECT {select} FROM {self._table} t{joins}"
         if self._where:
             sql += " WHERE " + " AND ".join(self._where)

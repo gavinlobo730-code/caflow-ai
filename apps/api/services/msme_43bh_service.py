@@ -48,7 +48,7 @@ from domain.accounting import opening_documents as _opening
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
 from domain.money_sentence import rupee_text
-from services import carried_over_voucher_service
+from services import carried_over_voucher_service, journal_party_service
 from services.bill_payments import iso_day, paid_by_bill
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
@@ -288,5 +288,11 @@ def for_financial_year(db, firm_id: str, client_id: str,
         out["gaps"] = [*out["gaps"], f"{old} purchase voucher{'' if old == 1 else 's'} of FY {financial_year} came from the client's old books as "
                                      f"{'an entry' if old == 1 else 'entries'}, and which payment settled which bill is not kept for "
                                      f"{'it' if old == 1 else 'them'}. A small supplier paid late there is not in this working: take it from the old books."]
+    by_journal = len(journal_party_service.bills_settled_by_journal(db, firm_id, client_id, ist_today().isoformat())
+                     & {b.bill_id for b in result.bills}) if out["applicable"] else 0
+    if by_journal:
+        out["gaps"] = [*out["gaps"], f"{by_journal} bill{' was' if by_journal == 1 else 's were'} settled wholly or partly by a manual journal. A journal does not say "
+                                     f"whether the supplier was paid or the sum was given up, so what it settled is counted here as not paid. Where it was a payment or a "
+                                     f"set-off, take it out of the disallowance."]
     out["ca_review_required"] = True
     return out

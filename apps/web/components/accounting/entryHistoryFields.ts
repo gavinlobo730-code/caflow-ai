@@ -48,7 +48,14 @@ const FIELD_LABELS: Record<string, string> = {
   debit_paise: "Debit",
   credit_paise: "Credit",
   attachments: "Attachments",
+  customer_id: "Customer",
+  vendor_id: "Supplier",
+  settles_invoice_id: "Invoice it settles",
+  settles_bill_id: "Bill it settles",
 };
+
+/** A log row holds a record's id and not its name. Eight characters tell one from another and are plainly not a name. */
+const NAMES_A_RECORD = new Set(["customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id"]);
 
 /** Bookkeeping columns that name no fact a CA reading the edit log needs:
  *  row/tenant identifiers (id, client_id, account_id, ...) and the
@@ -85,6 +92,7 @@ function humanizeKey(key: string): string {
 function describeValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (NAMES_A_RECORD.has(key)) return `record ${String(value).slice(0, 8)}`;
   if (key === "debit_paise" || key === "credit_paise") {
     return formatPaise(value as number | string | null | undefined);
   }

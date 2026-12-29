@@ -164,8 +164,8 @@ INSERT INTO journal_entries (id, firm_id, client_id, entry_date, reference_no,
 VALUES ('{eid}','{FIRM}','{CLIENT}','{ln.date}','REF/{i:04d}','n','Journal',
         true,'posted','{ln.source_type}',
         {f"'{ln.source_id}'" if ln.source_type in _DOC_TABLE else 'NULL'});
-INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise, line_order)
-VALUES ('{eid}','{ln.account}',{ln.debit},{ln.credit},0);
+INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise, line_order, customer_id)
+VALUES ('{eid}','{ln.account}',{ln.debit},{ln.credit},0,{f"'{ln.customer}'" if ln.source_type == "manual" and ln.customer else "NULL"});
 INSERT INTO journal_lines (journal_entry_id, account_id, debit_paise, credit_paise, line_order)
 VALUES ('{eid}','{REV}',{ln.credit},{ln.debit},1);""")
         if ln.source_type == OLD_BOOKS and (ln.customer or ln.vendor):
@@ -241,6 +241,7 @@ EVERY_LIMB = [
     Ln("credit_note", 0, 1180000, customer=CUST1),
     Ln("sales_debit_note", 236000, 0, customer=CUST2),
     Ln("manual", 0, 700000),
+    Ln("manual", 0, 250000, customer=CUST1),                    # one that names its customer on the line (migration 983)
     Ln("Opening", 2500000, 0),
     Ln("TrialBalance", 300000, 0),
     Ln("year_end_adjustment", 0, 150000),

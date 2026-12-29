@@ -28,7 +28,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service
+from services import foreign_advance_service, journal_party_service
 from services.carried_over_voucher_service import statement_events
 from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
 from domain.reporting.party_advances import (
@@ -292,6 +292,8 @@ class CustomerStatementService:
         old_books = statement_events(db, firm_id, client_id, "customer", customer_id, *window)
         # And the exchange difference of each foreign advance applied to an invoice in these days (POST-A-957).
         old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["receipt"], customer_id, *window)
+        # And what a manual journal moved for them (POST-B-180): a debt written off, the same person set off as a supplier.
+        old_books += journal_party_service.statement_events(db, firm_id, client_id, "customer", customer_id, *window)
 
         return build_statement(customer, start_date, end_date, invoices, receipts,
                                credit_notes, debit_notes, opening_position=opening_position,
@@ -373,6 +375,9 @@ class CustomerStatementService:
         # the Schedule III receivables note this report feeds.
         advances = self._unapplied_advances(db, firm_id, client_id, cnames, today)
 
+        # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
+        by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "customer", cnames, today.isoformat())
+
         from domain.reporting.party_ageing import by_party
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "invoices": rows,
@@ -382,7 +387,8 @@ class CustomerStatementService:
                "advance_buckets": advances.buckets,
                "total_advances_paise": advances.total_paise,
                # What ties to the Trade Receivables control account.
-               "net_receivable_paise": total - advances.total_paise,
+               **by_journal,
+               "net_receivable_paise": total - advances.total_paise - by_journal["total_journals_on_account_paise"],
                "advance_gaps": advances.gaps}
         if advances.by_currency:
             with_minor_units(db, out["advances"], "txn_currency")

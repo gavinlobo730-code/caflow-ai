@@ -616,9 +616,13 @@ class _Query:
                     where.append(f"{col} = {'TRUE' if val else 'FALSE'}")
                 else:
                     where.append(f"{col} = '{str(val).replace(chr(39), chr(39) * 2)}'")
-        # A row read with the voucher it belongs to, PostgREST's `parent!inner(columns)`: the parent's row, as one JSON object.
-        picked = re.sub(r"(\w+)!inner\(([^)]*)\)", lambda m: f"(SELECT row_to_json(e) FROM (SELECT {m[2]} FROM {m[1]} p WHERE p.id = {self._table}.voucher_id) e) AS {m[1]}",
+        # A row read with the entry or the voucher it belongs to, PostgREST's `parent!inner(columns)`: the parent's row, as one JSON object.
+        key = "journal_entry_id" if self._table == "journal_lines" else "voucher_id"
+        picked = re.sub(r"(\w+)!inner\(([^)]*)\)", lambda m: f"(SELECT row_to_json(e) FROM (SELECT {m[2]} FROM {m[1]} p WHERE p.id = {self._table}.{key}) e) AS {m[1]}",
                         self._select)
+        # A filter on the parent (`journal_entries.firm_id`) is asked of the parent's row, the way an `!inner` embed leaves out a line whose entry does not match.
+        where = [re.sub(r"^(\w+)\.(.+)$", lambda m: f"EXISTS (SELECT 1 FROM {m[1]} WHERE {m[1]}.id = {self._table}.{key} AND {m[1]}.{m[2]})", w, flags=re.S)
+                 if re.match(r"^\w+\.\w", w) else w for w in where]
         sql = f"SELECT {picked} FROM {self._table}"
         if where:
             sql += " WHERE " + " AND ".join(where)

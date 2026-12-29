@@ -18,7 +18,7 @@ from domain.reporting.cash_book import (
     explain_negative, first_negative_day, is_cash_account,
 )
 from services.journal_posting_service import journal_posting_service
-from services import journal_approval_rule
+from services import journal_approval_rule, journal_party_service
 from core.exceptions import (NotFoundError, ValidationError, log_door_failure, postgres_message,
                              document_failure_detail)
 from core.observability import capture_posting_failure, capture_soft_failure
@@ -1171,6 +1171,35 @@ def _assert_draft_scope(db, current_user: dict, journal_id: str) -> None:
 
 class JournalApprovalIn(BaseModel):
     approval_required: bool
+
+
+@router.get("/journal-parties")
+def journal_parties(
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("accounting", "read")),
+    kind: Annotated[Optional[Literal["customer", "vendor"]], Query(description="Leave out for the two accounts alone")] = None,
+):
+    """Which of the client's accounts take a customer or a supplier on a manual journal's line, and the client's customers or suppliers (POST-B-180)."""
+    assert_client_access(current_user, client_id)
+    db = _prod_db()
+    if db is None:
+        return api_response(True, {"accounts": {"customer": None, "vendor": None}, "parties": None})
+    return api_response(True, journal_party_service.journal_party_choices(db, current_user["firm_id"], client_id, kind))
+
+
+@router.get("/journal-parties/{party_id}/open-documents")
+def journal_party_open_documents(
+    party_id: str,
+    client_id: str = Query(...),
+    kind: Literal["customer", "vendor"] = Query(...),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """The open invoices of a customer, or bills of a supplier, that a manual journal's line can settle (POST-B-186)."""
+    assert_client_access(current_user, client_id)
+    db = _prod_db()
+    if db is None:
+        return api_response(True, {"documents": [], "in_foreign_currency": 0, "stopped_at": None})
+    return api_response(True, journal_party_service.documents_a_journal_can_settle(db, current_user["firm_id"], client_id, kind, party_id))
 
 
 @router.get("/journal-approval")

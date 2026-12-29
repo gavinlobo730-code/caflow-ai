@@ -907,6 +907,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       ["recurring_templates", "Recurring templates"],
                       ["cheques", "Post-dated cheques"],
                       ["old_books", "Vouchers of the client's old books"],
+                      ["journals", "Lines of manual journals"],
                       ["certificates", "Lower-deduction certificates"],
                       ["tds_register", "TDS deductions typed on the TDS screen"],
                       ["earlier_in_the_year", "Amounts credited earlier in the year, recorded for TDS"],
