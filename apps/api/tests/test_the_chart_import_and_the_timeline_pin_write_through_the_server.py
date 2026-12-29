@@ -14,6 +14,8 @@ grid never ran on either. The rules the screens carried now live in two server d
 from __future__ import annotations
 
 import inspect
+import re
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -27,7 +29,7 @@ FIRM = "firm-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
 
 
-def _row(code, name="Cash", kind="asset", **over):
+def _row(code, name="Cash", kind="Asset", **over):
     return acct.AccountImportRow(account_code=code, account_name=name, account_type=kind, **over)
 
 
@@ -35,9 +37,9 @@ def _row(code, name="Cash", kind="asset", **over):
 def chart(monkeypatch):
     db = FakeDB()
     db.seed("chart_of_accounts", {"id": str(uuid4()), "firm_id": FIRM, "client_id": None, "account_code": "1000",
-                                  "account_name": "Cash", "account_type": "asset", "is_active": True})
+                                  "account_name": "Cash", "account_type": "Asset", "is_active": True})
     db.seed("chart_of_accounts", {"id": str(uuid4()), "firm_id": "other-firm", "client_id": None, "account_code": "2000",
-                                  "account_name": "Theirs", "account_type": "liability", "is_active": True})
+                                  "account_name": "Theirs", "account_type": "Liability", "is_active": True})
     monkeypatch.setattr(acct, "_prod_db", lambda: db)
     monkeypatch.setattr(acct, "log_event", lambda *a, **k: None)
     return db
@@ -45,13 +47,28 @@ def chart(monkeypatch):
 
 def test_a_code_the_firm_already_holds_is_skipped_and_the_rest_go_in(chart):
     res = acct.import_accounts(acct.AccountImportIn(accounts=[
-        _row("1000"), _row(" 2000 ", "Creditors", "liability", tax_category=" GST "), _row("3000", "Capital", "equity"),
+        _row("1000"), _row(" 2000 ", "Creditors", "Liability", tax_category=" GST "), _row("3000", "Capital", "Equity"),
     ]), current_user=USER)
     assert res["data"] == {"inserted": 2, "attempted": 2, "skipped": 1}
     mine = sorted(r["account_code"] for r in chart.rows("chart_of_accounts") if r["firm_id"] == FIRM)
     assert mine == ["1000", "2000", "3000"], "another firm's 2000 does not make this firm's 2000 a duplicate"
     added = next(r for r in chart.rows("chart_of_accounts") if r["firm_id"] == FIRM and r["account_code"] == "2000")
     assert added["client_id"] is None and added["tax_category"] == "GST" and added["is_active"] is True
+
+
+def test_the_screens_own_words_are_taken_and_stored_as_the_database_spells_them(chart):
+    """From 12-12-2026 to 30-12-2026 the door took "asset" and "income" only. The screen sends "Asset" and "Revenue" (`normaliseType`), so every import was
+    refused, and the words the door did take are ones the column's CHECK refuses; mock mode has no CHECK, so the tests that sent them passed."""
+    from tests.test_the_api_speaks_the_database_s_account_types import _types_the_database_allows
+    page = (Path(__file__).resolve().parents[2] / "web/app/accounting/coa-import/page.tsx").read_text(encoding="utf-8")
+    sent = set(re.findall(r'return "(\w+)";', page[page.index("function normaliseType"):page.index("export default function")]))
+    assert sent == _types_the_database_allows()
+    # through the model, as the request arrives: a JSON body and not a Python object
+    body = acct.AccountImportIn.model_validate({"accounts": [
+        {"account_code": f"9{i}", "account_name": f"{word} account", "account_type": word} for i, word in enumerate(sorted(sent))]})
+    assert acct.import_accounts(body, current_user=USER)["data"]["inserted"] == 5
+    stored = {r["account_type"] for r in chart.rows("chart_of_accounts") if r["firm_id"] == FIRM and str(r["account_code"]).startswith("9")}
+    assert stored == _types_the_database_allows()
 
 
 def test_a_code_given_twice_is_refused_and_nothing_is_written(chart):
