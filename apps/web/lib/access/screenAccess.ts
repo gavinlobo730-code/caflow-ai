@@ -110,6 +110,7 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/accounting/trial-balance-import", { all: [["accounting", "write"]] }],
   ["/accounting/lock-year", { all: [["accounting", "approve"]] }],
   ["/accounting/suppliers", { all: [read("client")] }],
+  ["/accounting/suppliers-compared", { all: [read("accounting")] }],
   ["/accounting/msme-tracker", { all: [["income_tax", "compute"]] }],
   // "/accounting/retainer" has no rule of its own since 11-12-2026 (POST-A-678): the retainers are in My practice, whose
   // Partner-only rule decides, as for Billing Schedules beside them; the server still asks billing on every read.

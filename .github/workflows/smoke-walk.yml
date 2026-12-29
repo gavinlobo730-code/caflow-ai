@@ -49,7 +49,8 @@
 #     On 22 November 2026 a night was STOPPED AT ITS DEADLINE with 490 of 499 runs driven and none failed (run 44967231176), while the estimate still passed: it priced a run of the other
 #     groups at 1.7 s and by then one took 2.59 s (390 of them in 1,011 s, by the runner's own lines; a date run took 4.30 s). At the real figures the other groups alone are 17 minutes of a
 #     night, which no finer cut of the date group answers, so THE OTHER GROUPS ARE CUT IN TWO HALVES, on alternate nights (the allowance is still not raised): each of their scenarios is
-#     driven every second night, a night is about 16 minutes of drive, and the estimate now uses that night's seconds. The whole matrix on request still drives everything. The rotation is keyed on the Indian day because GitHub runs this job hours after its 02:00
+#     driven every second night, a night is about 16 minutes of drive, and the estimate now uses that night's seconds. FOUR QUARTERS since 29-12-2026 (POST-B-183), when the
+#     drive had grown to 21.0 minutes of the 21 again: each of their scenarios is driven every fourth night. The whole matrix on request still drives everything. The rotation is keyed on the Indian day because GitHub runs this job hours after its 02:00
 #     IST schedule (its drive step began between 05:10 and 08:08 IST in the eight nights before this was written),
 #     which straddles UTC midnight (05:30 IST): keyed on the UTC day those eight nights drove one zone twice
 #     running and left another undriven for five.

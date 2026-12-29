@@ -24,6 +24,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["accounting","schedule-iii"],
   ["accounting","schedule-iii-mapping"],
   ["accounting","suppliers"],
+  ["accounting","suppliers-compared"],
   ["accounting","trial-balance-import"],
   ["accounting","year-end"],
   ["approvals"],

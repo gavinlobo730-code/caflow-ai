@@ -159,8 +159,8 @@ export const TZ_MATRIX = [
 // The date scenarios run under all three zones of the matrix, which is two thirds of the drive's length and more than a night's allowance
 // on a GitHub runner (the run of 6 November 2026 was cancelled at its limit, 28 minutes into the drive). The NIGHTLY run therefore drives
 // ONE zone and ONE part of the date group (SHARDS below), taken in turn, so that over any 3 x SHARDS consecutive nights every zone sees every date scenario
-// once and none is ever left out; the other groups (they run in no zone) run ONE HALF a night, the two halves on alternate nights, so each
-// of their scenarios is driven every second night (they ran in full every night until 22-11-2026: see HALVES). An on-demand run names one zone.
+// once and none is ever left out; the other groups (they run in no zone) run ONE QUARTER a night, taken in turn, so each
+// of their scenarios is driven every fourth night (they ran in full every night until 22-11-2026: see HALVES). An on-demand run names one zone.
 // The rule is here, pure, so a test holds it: a rotation written in the workflow's shell could not be tried. THE ALLOWANCE IS NOT RAISED:
 // it is the owner's money, so the drive was cut to fit it.
 
@@ -181,8 +181,10 @@ export const SHARDS = 8;
  *  night of 22 November (smoke-walk run 44967231176) was stopped at its 24-minute deadline with 490 of 499 runs driven and none failed: the 390 of them it reached took 1,011 seconds, 2.59 s a run
  *  where the budget's arithmetic still said 1.71, which is 17 minutes of a night before a single date scenario. Cutting the date group finer could not answer that (eight parts would have left a
  *  night at its budget to the decimal, and the next scenario added over it), so the other groups are cut too: TWO halves, on alternate nights, each scenario every second night. A regression in one
- *  of them is found within two nights and not one. The weekly run and a run that names a zone still drive all of them. */
-export const HALVES = 2;
+ *  of them is found within two nights and not one. The weekly run and a run that names a zone still drive all of them.
+ *  FOUR quarters since POST-B-183 (29-12-2026): the scenarios of the last ten days, nearly all of them of the other groups, put the worst night at 21.0 minutes of the 21 with eight parts of the
+ *  date group. Each scenario of the other groups is then driven every fourth night, and the weekly run still drives all of them. */
+export const HALVES = 4;
 
 const DAY_MS = 86_400_000;
 /** Five hours thirty minutes: the Indian day starts at 18:30 UTC. */
@@ -198,7 +200,7 @@ export function indianDayNumber(epochMs) {
 
 /** What the run of the given instant drives when it drives a part: a zone, a shard of the date group and a half of the other groups. The zone
  *  changes every day and the shard every three, so twelve consecutive days (three zones, four shards) cover each (zone, shard) pair exactly once;
- *  the half changes every day, so no scenario of the other groups goes two nights undriven. */
+ *  the quarter changes every day, so no scenario of the other groups goes four nights undriven. */
 export function partOfTheNight(epochMs) {
   const day = indianDayNumber(epochMs);
   return { zone: TZ_MATRIX[day % TZ_MATRIX.length].timezoneId, shard: Math.floor(day / TZ_MATRIX.length) % SHARDS, half: day % HALVES, day };
