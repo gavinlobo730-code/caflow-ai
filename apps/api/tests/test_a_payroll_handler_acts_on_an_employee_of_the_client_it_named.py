@@ -246,6 +246,7 @@ EXEMPT = {
     "leave_ledger": "takes no employee id from the request: it reads the firm's employees and narrows them, and the rows that "
                     "hang from them, to the caller's clients (`filter_by_client` over `_firm_employees`)",
     "arrears_relief": "computes from the figures in the body and reads no row",
+    "in_lieu_relief_on_a_payment": "computes from the figures in the body and reads no row (POST-B-166)",
     "value_perquisites": "computes from the figures in the body and reads no row",
 }
 

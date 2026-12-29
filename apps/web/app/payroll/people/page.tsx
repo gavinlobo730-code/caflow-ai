@@ -278,7 +278,8 @@ export default function PayrollPeoplePage() {
 
   const employeeFilters: FilterDef<Employee>[] = useMemo(() => [
     { key: "status", label: "Status", type: "select", accessor: (e) => e.status ?? "active",
-      options: [{ value: "active", label: "Active" }, { value: "resigned", label: "Resigned" }, { value: "terminated", label: "Terminated" }] },
+      options: [{ value: "active", label: "Active" }, { value: "resigned", label: "Resigned" }, { value: "retired", label: "Retired" },
+        { value: "terminated", label: "Terminated" }, { value: "deceased", label: "Deceased" }] },
     { key: "pf_applicable", label: "PF", type: "boolean", accessor: (e) => e.pf_applicable, trueLabel: "Applicable", falseLabel: "Not applicable" },
     { key: "esi_applicable", label: "ESI", type: "boolean", accessor: (e) => e.esi_applicable, trueLabel: "Applicable", falseLabel: "Not applicable" },
   ], []);

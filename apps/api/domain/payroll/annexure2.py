@@ -27,8 +27,9 @@ FY-versioned rates, and the tax actually deducted.
 
 The rest belongs to the employee, not the employer's books:
 
-  * §17(2) perquisites and §17(3) profits in lieu — not modelled anywhere in
-    this payroll module.
+  * §17(2) perquisites: valued and recorded for the year where the CA records
+    them. §17(3) profits in lieu: counted where they were recorded as such, in a
+    month's one-time earnings, a final settlement or a payment after leaving.
   * exemptions under §10 — HRA under §10(13A) needs rent actually paid, LTA
     under §10(5) needs journeys actually taken. The payslip carries an HRA
     ALLOWANCE, which is not the same thing as an HRA exemption, and treating
@@ -70,7 +71,7 @@ class AnnexureIIRow:
 
     salary_17_1_paise: int              # §17(1) — salary as defined
     perquisites_17_2_paise: int = 0     # §17(2) — NOT modelled; see gaps
-    profits_in_lieu_17_3_paise: int = 0  # §17(3) — NOT modelled; see gaps
+    profits_in_lieu_17_3_paise: int = 0  # §17(3): the settlement's, a payment after leaving and a month's own (POST-B-166)
 
     exempt_under_10_paise: int = 0      # §10 — employee's, see gaps
     standard_deduction_16_ia_paise: int = 0
@@ -326,8 +327,9 @@ def build_annexure_ii(
     for s in slips:
         by_emp.setdefault(s.get("employee_id"), []).append(s)
     openings = {str(k): o for k, o in (opening_by_employee or {}).items() if int(o.get("months_paid") or 0) > 0}
+    # Somebody whose settlement, or whose payment after leaving, is the only thing the year paid them has a row too: tax was deducted from it.
     held = {str(k) for k in by_emp}
-    by_emp.update({emp_id: [] for emp_id in openings if emp_id not in held})
+    by_emp.update({emp_id: [] for emp_id in [*openings, *map(str, settlements_by_employee or {})] if emp_id not in held})
 
     declarations_by_employee = declarations_by_employee or {}
     perquisites_by_employee = perquisites_by_employee or {}
@@ -375,7 +377,10 @@ def build_annexure_ii(
         # what the annexure's own format asks for.
         settled = settlements_by_employee.get(emp_id) or {}
         salary += int(settled.get("gross_17_1_paise") or 0)
-        profits_in_lieu = int(settled.get("gross_17_3_paise") or 0)
+        # What a month's pay carried of the same kind (POST-B-166): in the salary total above through `one_time_taxable_paise`, and moved to its own line.
+        in_the_months = sum(int(s.get("one_time_in_lieu_paise") or 0) for s in emp_slips)
+        salary -= in_the_months
+        profits_in_lieu = int(settled.get("gross_17_3_paise") or 0) + in_the_months
         exempt_10 = int(settled.get("exempt_paise") or 0)
         tds += int(settled.get("tds_paise") or 0)
 
@@ -434,9 +439,9 @@ def build_annexure_ii(
             perquisites_17_2_paise=perquisite_value,
             exempt_under_10_paise=exempt_10,
             chapter_vi_a_paise=chapter_vi_a,
-            # s.16(ia): the figure "or the amount of the salary, whichever is less", and the salary is the year's, from
-            # every employer the detail carries.
-            standard_deduction_16_ia_paise=min(standard_deduction, salary + other_salary),
+            # s.16(ia): the figure "or the amount of the salary, whichever is less". Salary includes perquisites and profits in lieu of salary
+            # (s.17(1)(iv)), what is exempt under s.10 is no part of it, and it is the year's, from every employer the detail carries.
+            standard_deduction_16_ia_paise=min(standard_deduction, max(0, salary + perquisite_value + profits_in_lieu - exempt_10) + other_salary),
             professional_tax_16_iii_paise=pt,
             tds_deducted_paise=tds,
             other_employer_salary_paise=other_salary,
@@ -452,7 +457,9 @@ def build_annexure_ii(
                 f"position recorded for them: {rupee_text(before_salary)} of salary and {rupee_text(before_tds)} of tax. The tax must be the "
                 "tax the quarterly statements filed for those months show, because the year's figure here is the total of all four."
             )
-        if len(emp_slips) + before_months < months_expected:
+        if settled and not emp_slips and not before_months:
+            out.gaps.append(f"{label}: no month's pay in the year. What is here is their settlement, or what was paid to them after they left.")
+        elif len(emp_slips) + before_months < months_expected:
             out.gaps.append(
                 f"{label}: {len(emp_slips) + before_months} months of payroll, not {months_expected}. "
                 + ("The salary and tax reported from another employer are carried in their own columns."
@@ -469,8 +476,9 @@ def build_annexure_ii(
             f"Some employees have no perquisite ({in_the_years_act('perquisites')}) valued for the year, so "
             "nil is reported for them. That is correct for anyone with no "
             "company car, accommodation, concessional loan or other benefit — "
-            "and wrong for anyone who has one and was never valued. Profits in lieu of salary "
-            f"({in_the_years_act('profits_in_lieu', True)}) are not modelled at all."
+            "and wrong for anyone who has one and was never valued. A profit in lieu of salary "
+            f"({in_the_years_act('profits_in_lieu', True)}) is counted where it was recorded as one: in a month's one-time earnings, in a final settlement or "
+            "as a payment after leaving."
         )
     if any_undeclared:
         out.gaps.append(

@@ -45,7 +45,7 @@ export default function RecordedSettlementDialog({ clientId, settlementId, onClo
   }, [clientId, settlementId]);
 
   return (
-    <Modal title="Recorded settlement" maxWidthClass="max-w-2xl" onClose={onClose}
+    <Modal title={load.kind === "ok" && load.s.later_payment_on ? "Recorded payment after leaving" : "Recorded settlement"} maxWidthClass="max-w-2xl" onClose={onClose}
       note="As it was recorded. Nothing on this page is recomputed.">
       {load.kind === "loading" && (
         <LoadingRegion label="Reading the settlement"><SkeletonText lines={3} /></LoadingRegion>
@@ -69,6 +69,7 @@ function SettlementBody({ clientId, s }: { clientId: string; s: RecordedSettleme
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
         <dt className="text-ps-label">Employee</dt><dd data-testid="settlement-employee">{who}</dd>
         <dt className="text-ps-label">Last working day</dt><dd>{formatDate(s.leaving_date)}</dd>
+        {s.later_payment_on ? <><dt className="text-ps-label">Paid on</dt><dd>{formatDate(s.later_payment_on)}</dd></> : null}
         <dt className="text-ps-label">Financial year</dt><dd>{s.financial_year || "—"}</dd>
         <dt className="text-ps-label">Recorded</dt>
         <dd>{formatDate(s.recorded_at)}{s.recorded_by ? ` by ${s.recorded_by}` : ", by a member not named on the record"}</dd>

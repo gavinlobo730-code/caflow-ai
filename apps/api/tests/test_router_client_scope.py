@@ -1123,6 +1123,10 @@ EXEMPT: dict[str, str] = {
         "Social Security s.2(88) from 21-11-2025, EPF Act s.2(b) and ESI Act "
         "s.2(22) before it, IT Act s.17(1). Reads no table and takes no client. The "
         "GET and PUT of the earnings themselves are client-guarded.",
+    "/api/payroll/profits-in-lieu/kinds":
+        "the kinds of payment in lieu of salary, what each is and the section it rests on "
+        "(domain/payroll/in_lieu.py). Reads no table and takes no client: the same list for "
+        "every firm. The doors that record one name their client and are guarded.",
     # A static header row and nothing else — domain/payroll/employee_import
     # .template_csv(). It reads no table, takes no client, and returns the same
     # bytes for every firm. The IMPORT it is a template for

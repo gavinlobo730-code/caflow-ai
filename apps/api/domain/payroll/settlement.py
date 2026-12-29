@@ -78,6 +78,8 @@ class Settlement:
     deductions: list[SettlementComponent] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    #: How each exemption outside gratuity and leave was worked, for the person approving it.
+    workings: list[str] = field(default_factory=list)
 
     @property
     def gross_paise(self) -> int:
@@ -118,7 +120,13 @@ class Settlement:
 
 
 #: The stored exemption keys, and the name each has in `provisions`.
-_EXEMPTION_NAMES = {"10(10)": "gratuity_relief", "10(10AA)": "leave_encashment"}
+_EXEMPTION_NAMES = {"10(10)": "gratuity_relief", "10(10AA)": "leave_encashment", "10(10B)": "retrenchment_relief",
+                    "10(10C)": "voluntary_retirement_relief"}
+
+
+def paid_on(row: dict) -> str:
+    """The day a recorded settlement row's money is taken as paid: the later payment's own day, or the leaving date a settlement is worked on."""
+    return str(row.get("later_payment_on") or row.get("leaving_date") or "")[:10]
 
 
 def exempt_words(exempt_section: str, left_on) -> str:
@@ -149,6 +157,7 @@ def build(
     loans_outstanding_paise: int = 0,
     other_recoveries_paise: int = 0,
     left_on: Optional[date] = None,
+    in_lieu: Optional[list[SettlementComponent]] = None,
 ) -> Settlement:
     """Compose a settlement from figures the statute-owning modules produced.
 
@@ -159,6 +168,8 @@ def build(
 
     `left_on` decides only which Act's section numbers the lines name. `tax_head` and `exempt_section` are stored keys in the 1961 Act's
     words and never change (domain/tds/provisions.py, "what it does not change"); `exempt_words` is what a person reads.
+
+    `in_lieu` is the other payments for leaving, built by `in_lieu.components` (which imports this module, so it is handed the lines).
     """
     def words(name: str) -> str:
         return both(name) if left_on is None else provision(name, event_date=left_on)
@@ -206,6 +217,8 @@ def build(
             label="Statutory bonus", gross_paise=bonus.payable_paise,
             statute="Code on Wages s.26(1)/(3)", tax_head=HEAD_17_1))
         s.gaps.extend(bonus.gaps)
+
+    s.components.extend(in_lieu or [])
 
     if notice_pay_recovered_paise:
         s.deductions.append(SettlementComponent(

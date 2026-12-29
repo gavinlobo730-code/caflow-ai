@@ -53,6 +53,10 @@ import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { OwnPayHeadsSection } from "@/components/payroll/OwnPayHeads";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
+import { InLieuLines } from "@/components/payroll/InLieuLines";
+import { InLieuRelief } from "@/components/payroll/InLieuRelief";
+import { PaidAfterLeaving } from "@/components/payroll/PaidAfterLeaving";
+import { inLieuBoxes, inLieuPayload, type InLieuLine } from "@/lib/payroll/inLieu";
 import { EmployeePapersSection } from "@/components/payroll/EmployeePapers";
 
 export type DrawerEmployee = {
@@ -90,7 +94,7 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "profile", label: "Profile",
     hint: "PAN, UAN, ESI number, bank account and IFSC, joining date and the basic/HRA/DA the payslip computes from." },
   { key: "settlement", label: "Full & final",
-    hint: "Gratuity, leave encashment, bonus and recoveries — computed, then recorded." },
+    hint: "Gratuity, leave encashment, compensation, bonus and recoveries — computed, then recorded. Somebody who has already left is paid here too." },
   { key: "revisions", label: "Salary revisions",
     hint: "The whole component set as at a date. A backdated one gives arrears something to be computed from." },
   { key: "pay-heads", label: "Own pay heads",
@@ -101,8 +105,8 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
     hint: "Provident fund the employee pays above what the employer matches." },
   { key: "perquisites", label: "Perquisites",
     hint: "Benefits valued by the year's own rule, then recorded for the year." },
-  { key: "relief", label: "§89 arrears relief",
-    hint: "Rule 21A(2). Needs a Form 10E acknowledgement before relief is available." },
+  { key: "relief", label: "§89 relief",
+    hint: "On arrears of salary, and on gratuity, compensation or a commuted pension. Needs a Form 10E acknowledgement before relief is available." },
   { key: "papers", label: "Papers", hint: "The appointment letter and the proofs of identity and address, for payroll's eyes only." },
 ];
 
@@ -443,6 +447,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const [noticePay, setNoticePay] = useState("");
   const [loansOutstanding, setLoansOutstanding] = useState("");
   const [otherRecoveries, setOtherRecoveries] = useState("");
+  const [inLieu, setInLieu] = useState<InLieuLine[]>([]);
   const [averageTenMonths, setAverageTenMonths] = useState("");
   const [gratuityUsed, setGratuityUsed] = useState("");
   const [leaveUsed, setLeaveUsed] = useState("");
@@ -461,9 +466,11 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const { dirty, markSaved } = useDirtyFields({
     leavingDate, onRetirement, onDeath, fixedTermExpired, paidThoughLeftEarly, isGovernment, salaryToLastDay, leaveDays, leaveAmount,
     noticePay, loansOutstanding, otherRecoveries, averageTenMonths, gratuityUsed, leaveUsed,
-    newStatus, paymentDate,
+    newStatus, paymentDate, inLieu,
   });
-  useReportDirty(onDirtyChange, dirty);
+  // The payment to somebody who has already left is a form of its own in this section, so either of the two holding typing keeps the question.
+  const [laterDirty, setLaterDirty] = useState(false);
+  useReportDirty(onDirtyChange, dirty || laterDirty);
 
   function body(): SettlementInput {
     return {
@@ -487,6 +494,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       average_last_ten_months_paise: paiseFromRupeeInput(averageTenMonths),
       gratuity_exemption_already_used_paise: paiseFromRupeeInput(gratuityUsed),
       leave_exemption_already_used_paise: paiseFromRupeeInput(leaveUsed),
+      in_lieu: inLieuPayload(inLieu),
     };
   }
 
@@ -496,7 +504,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
     const boxes: Array<[string, string]> = [
       ["Salary to last day", salaryToLastDay], ["Leave encashment", leaveAmount], ["Notice pay recovered", noticePay],
       ["Loans outstanding", loansOutstanding], ["Other recoveries", otherRecoveries], ["Average of the last ten months", averageTenMonths],
-      ["Gratuity exemption already used", gratuityUsed], ["Leave exemption already used", leaveUsed],
+      ["Gratuity exemption already used", gratuityUsed], ["Leave exemption already used", leaveUsed], ...inLieuBoxes(inLieu),
     ];
     const bad = boxes.filter(([, text]) => text.trim() !== "" && paiseFromRupeeInput(text) === null).map(([name]) => name);
     return bad.length === 0 ? null : `${bad.join(", ")} ${bad.length === 1 ? "is not an amount" : "are not amounts"}. ${AMOUNT_MAY_LOOK_LIKE} Nothing was sent.`;
@@ -543,6 +551,9 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
 
   return (
     <div className="space-y-4">
+      {employee.status && employee.status !== "active" && (
+        <PaidAfterLeaving employeeId={employee.id} name={employee.name} clientId={clientId} canFinalize={canFinalize} onDirtyChange={setLaterDirty} />
+      )}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Last working day
           <DateInput id="drawer-last-working-day" value={leavingDate} onChange={setLeavingDate} onStateChange={dates.watch("leaving", "Last working day")}
@@ -635,6 +646,12 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
           hint="A LIFETIME limit across employers." />
       </div>
 
+      <section aria-label="Other payments for leaving">
+        <h3 className="text-2xs font-semibold text-ps-ink">Other payments for leaving</h3>
+        <p className="text-3xs text-ps-hint mb-2">Severance, retrenchment or voluntary-retirement money. It goes on its own line of the year&apos;s salary statement.</p>
+        <InLieuLines lines={inLieu} door="at_leaving" onChange={(next) => { setInLieu(next); setResult(null); setConfirming(false); }} />
+      </section>
+
       <div className="flex items-center gap-2">
         <button onClick={preview} disabled={!canPreview || busy !== null}
           className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body disabled:opacity-40">
@@ -701,6 +718,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
             above legitimately differ.
           </p>
 
+          {result.workings?.map((w, i) => <p key={i} className="text-2xs text-ps-label">{w}</p>)}
           <Notes gaps={result.gaps} problems={result.problems} />
 
           {canFinalize && !done && (
@@ -1370,7 +1388,8 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
   // per year, each with two amounts) is still what a section switch or a close
   // would throw away, so the drawer asks about it like the others.
   const { dirty } = useDirtyFields({ receiptFy, totalIncome, useNewRegime, form10e, slices });
-  useReportDirty(onDirtyChange, dirty);
+  const [otherDirty, setOtherDirty] = useState(false);
+  useReportDirty(onDirtyChange, dirty || otherDirty);
 
   async function compute() {
     const unreadable = unreadableBoxesSentence([
@@ -1522,6 +1541,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
           {result.notes?.map((n, i) => <p key={i} className="text-2xs text-ps-label">{n}</p>)}
         </div>
       )}
+      <InLieuRelief employeeId={employee.id} clientId={clientId} onDirtyChange={setOtherDirty} />
     </div>
   );
 }
