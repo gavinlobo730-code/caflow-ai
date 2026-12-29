@@ -41,13 +41,16 @@ def wired(monkeypatch):
                         lambda db, firm, client, fy, gstin: seen.setdefault("figures_gstin", gstin) and seen.get("saved_figures"))
     return seen
 
+#: Table 15's seven rows, which the form asks for in every year (POST-B-098).
+TABLE_15 = ["15A", "15B", "15C", "15D", "15E", "15F", "15G"]
+
 
 def _working(monkeypatch, *, complete: bool, gaps=None):
     import services.gstr9_service as svc
     def build(db, firm, client, *, financial_year, gstin, inputs=None):
         _working.inputs = inputs
         return {"financial_year": financial_year, "gstin": gstin, "tables": {"4": [ROW_4N]}, "hsn": [], "months": [],
-                "gaps": gaps or [], "is_complete": complete, "not_built": {}, "source": "consolidated"}
+                "gaps": gaps or [], "is_complete": complete, "source": "consolidated"}
     monkeypatch.setattr(svc, "build", build)
 
 
@@ -79,7 +82,8 @@ def test_the_route_takes_no_computed_figure_only_the_cas_annual_ones_and_asks_wh
     """POST-A-630: the draft's figures are still the server's own working; what a request may add is the CA's annual figures for
     the rows the monthly returns do not carry (6A1, Table 6B's split, 8C, 8H1), which the builder takes as inputs and checks."""
     assert set(W.GSTR9FromWorkingIn.model_fields) == {"client_id", "financial_year", "gstin", "figures"}
-    assert set(W.GSTR9FiguresIn.model_fields) == {"itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy",
+    assert set(W.GSTR9FiguresIn.model_fields) == {"refund_claimed", "refund_sanctioned", "refund_rejected", "refund_pending", "demand_confirmed", "demand_paid",
+                                                     "demand_pending", "itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy",
                                                   "itc_of_preceding_fy", "igst_imports_availed_next_fy", "late_fee_paid",
                                                   "itc_reversed_next_fy", "itc_of_year_availed_next_fy", "differential_tax_paid",
                                                   *(f"rcm_{who}_{use}" for who in ("unregistered", "registered")
@@ -118,7 +122,7 @@ def test_the_working_tab_reads_the_drafts_figures_with_no_body_to_send(monkeypat
     got = W.compute_gstr9(client_id="c-1", financial_year="2025-26", gstin=None, current_user=USER)["data"]
     assert got["figures_from"] == "saved draft" and got["figures"] == {"itc_inputs": HEADS}
     assert _working.inputs.itc_inputs == HEADS and wired["figures_gstin"] == _Reg.gstin
-    assert [r["code"] for r in got["figure_rows"]] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "12", "13", "14", "19"]
+    assert [r["code"] for r in got["figure_rows"]] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "12", "13", "14", *TABLE_15, "19"]
 
 
 def test_the_working_says_where_its_figures_came_from(monkeypatch, wired):
@@ -162,11 +166,11 @@ def test_the_draft_figures_are_read_from_the_years_gstr9_row():
 
 def test_the_rows_asked_for_follow_the_years_form():
     from services import gstr9_service as svc
-    assert [r["code"] for r in svc.figure_rows("2023-24")] == ["6B(1)", "6B(2)", "6B(3)", "8C", "12", "13", "14", "19"]
-    assert [r["code"] for r in svc.figure_rows("2024-25")] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "12", "13", "14", "19"]
+    assert [r["code"] for r in svc.figure_rows("2023-24")] == ["6B(1)", "6B(2)", "6B(3)", "8C", "12", "13", "14", *TABLE_15, "19"]
+    assert [r["code"] for r in svc.figure_rows("2024-25")] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "12", "13", "14", *TABLE_15, "19"]
     credit = {"tables": {"6": [{"code": "6C+6D", "igst_paise": 0, "cgst_paise": 90_00, "sgst_paise": 90_00, "cess_paise": 0}]}}
     asked = svc.figure_rows("2025-26", credit)
-    assert {r["key"] for r in asked} == set(svc.FIGURE_KEYS)
+    assert {r["key"] for r in asked} == {*svc.FIGURE_KEYS, *svc.TABLE_15_KEYS}
     assert [r["code"] for r in asked][4:10] == ["6C(1)", "6C(2)", "6C(3)", "6D(1)", "6D(2)", "6D(3)"]
     assert next(r for r in asked if r["code"] == "19")["heads"] == ["cgst_paise", "sgst_paise"], "section 47(2) is charged under two Acts"
     # A part stated before is still offered after the credit it split has gone, so it can be taken away.

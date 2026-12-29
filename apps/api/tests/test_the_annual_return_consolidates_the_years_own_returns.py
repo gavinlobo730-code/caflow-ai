@@ -14,6 +14,7 @@ beside its own figure.
 from __future__ import annotations
 
 import pathlib
+import types
 
 import pytest
 
@@ -460,13 +461,6 @@ def test_a_FILED_month_whose_payload_this_product_never_held_is_NAMED():
     assert any("does not hold their GSTR-3B payload" in g for g in out.gaps)
 
 
-# ── What is deliberately not built ──────────────────────────────────────────
-
-@pytest.mark.parametrize("table", ["15", "16", "18"])
-def test_each_unbuilt_table_says_WHY(table):
-    assert g9.NOT_BUILT[table].strip()
-
-
 def test_table_19s_paid_box_is_never_filled_from_the_fee_payable():
     """Table 19 has TWO boxes and the engine answers one of them. What is PAYABLE is section 47(2)'s, worked out for a day. What was PAID
     is a fact about a payment, so it is the CA's figure or it is not stated: a return declaring the fee paid when it has not been is a
@@ -587,6 +581,7 @@ class _Q:
 class _FakeDB:
     def __init__(self, **tables): self.store = tables
     def table(self, name): return _Q(self.store, name)
+    def rpc(self, _name, _params): return types.SimpleNamespace(execute=lambda: types.SimpleNamespace(data=self.store.get("rpc") or []))
 
 
 def _service_db(**over):
@@ -779,7 +774,7 @@ def test_the_service_names_the_months_table_8A_waits_for():
     out = gstr9_service.build(_service_db(), "F1", "C1",
                               financial_year="2025-26",
                               gstin="27AAPFU0939F1ZV")
-    assert "8A" not in out["not_built"], "it is built, from the year's reconciled GSTR-2Bs"
+    assert "not_built" not in out, "every table is worked out or asked for: 8A is built, from the year's reconciled GSTR-2Bs"
     row = next(r for r in out["tables"]["8"] if r["code"] == "8A")
     assert row["igst_paise"] == 0 and "04/2025" in row["note"] and "03/2026" in row["note"]
     assert any("8A" in g and "GSTR-2B" in g for g in out["gaps"])
@@ -884,4 +879,5 @@ def test_table_18_says_what_the_stored_notifications_say():
     assert ("For FY 2021-22, the registered person shall have an option to not fill Table 18."
             in _stored("gst-notifications", "14-2022-central-tax.txt"))
     assert "“2023-24, 2024-25 and 2025-26 onwards,”" in _stored("gst-notifications", "05-2026-central-tax.txt")
-    assert "has not been read" not in g9.NOT_BUILT["18"] and "2025-26 onwards" in g9.NOT_BUILT["18"]
+    from domain.gst import gstr9_inward
+    assert gstr9_inward.TABLE_18_OPTIONAL_FROM == "2021-22"

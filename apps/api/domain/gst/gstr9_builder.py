@@ -173,6 +173,8 @@ class AnnualInputs:
     differential_tax_paid: Optional[dict[str, int]] = None
     #: Table 19 (POST-B-110) — the section 47(2) fee paid with this return, central and State tax, as the CA's payment says.
     late_fee_paid: Optional[dict[str, int]] = None
+    #: Table 15 (POST-B-098) — the year's refund claims and confirmed demands, by `gstr9_inward.FIGURES_15`'s keys. Built by that module.
+    demands_and_refunds: Optional[dict[str, dict[str, int]]] = None
 
 
 #: The first year Notification 13/2025-Central Tax's form applies to (its instructions say "for FY 2024-25 onwards").
@@ -1013,15 +1015,17 @@ def _table_17(months: list[MonthlyReturn]) -> list[dict]:
     Quantity is a float in the GSTN payload (it is a measured quantity, not
     money) and is summed as one; every VALUE goes through `paise_of`.
     """
-    by_code: dict[str, dict] = {}
+    by_code: dict[tuple, dict] = {}
     for m in months:
         # Either shape of Table 12: one list until April 2025, the B2B and B2C tabs after (POST-A-602).
         for r in table_12_rows((m.gstr1_payload or {}).get("hsn")):
             code = str(r.get("hsn_sc") or "")
             if not code:
                 continue
-            cell = by_code.setdefault(code, {
-                "hsn_sc": code, "desc": r.get("desc"), "uqc": r.get("uqc"),
+            # A row for each unit and rate of a code, as the form asks: added together, tonnes and pieces were one quantity (POST-B-098). A Table 12 of before
+            # April 2025 names no rate on its row, and none is made up for it.
+            cell = by_code.setdefault((code, r.get("uqc"), r.get("rt")), {
+                "hsn_sc": code, "desc": r.get("desc"), "uqc": r.get("uqc"), "rate": r.get("rt"),
                 "qty": 0.0, "txval_paise": 0, "igst_paise": 0,
                 "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0})
             # Validated rather than caught, for `paise_of`'s reason: the
@@ -1038,7 +1042,7 @@ def _table_17(months: list[MonthlyReturn]) -> list[dict]:
             cell["cgst_paise"] += paise_of(r.get("camt"))
             cell["sgst_paise"] += paise_of(r.get("samt"))
             cell["cess_paise"] += paise_of(r.get("csamt"))
-    out = sorted(by_code.values(), key=lambda c: c["hsn_sc"])
+    out = [by_code[k] for k in sorted(by_code, key=lambda k: (k[0], str(k[1] or ""), float(k[2]) if k[2] is not None else -1.0))]
     for c in out:
         c["qty"] = round(c["qty"], 3)
     return out
@@ -1146,7 +1150,7 @@ def build_gstr9(*, financial_year: str, gstin: str,
                 later: Optional[list[LaterReturn]] = None,
                 note_links: Optional[outward.NoteLinks] = None,
                 quarterly: bool = False) -> GSTR9:
-    """The annual return's Tables 4 to 14, 17 and 19.
+    """The annual return's Tables 4 to 14, 17 and 19. Tables 15, 16 and 18 are `gstr9_inward`'s.
 
     `later` is the next year's GSTR-1s that Tables 10 and 11 read (None means nobody looked), and `note_links` what the books know of the invoice each
     credit or debit note corrects (`gstr9_outward.NoteLinks`).
@@ -1217,18 +1221,3 @@ def build_gstr9(*, financial_year: str, gstin: str,
         gaps=gaps,
         is_complete=not unfiled_1 and not unfiled_3b,
     )
-
-
-#: The parts of the form this module deliberately does not build, each with the
-#: reason. Served beside the return so a screen shows what is left to do on the
-#: portal rather than implying the working is the whole return.
-NOT_BUILT = {
-    "15": "Demands and refunds. Neither is recorded in this product.",
-    "16": ("Supplies received from composition taxpayers, deemed supply under "
-           "section 143 and goods sent on approval. None is modelled."),
-    "18": ("HSN summary of INWARD supplies. Not filled here. Notification "
-           "14/2022-Central Tax gave the option not to fill Table 18 for FY "
-           "2021-22, and Notifications 12/2024, 13/2025 and 05/2026-Central "
-           "Tax carry the years named against Tables 17 and 18 forward, the "
-           "last to \"2025-26 onwards\"."),
-}

@@ -18,10 +18,10 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.ist_clock import ist_date_of, ist_today
 from domain.gst import gstr9_builder as g9
-from domain.gst import gstr9_outward, return_period
+from domain.gst import gstr9_inward, gstr9_outward, return_period
 from domain.gst.registrations import QUARTERLY, Registration
 from services import (client_gst_registration_service, gst_2b_reconciliation_service, gst_exception_service, gst_registration_scope,
-                      gstr9c_service)
+                      gstr9_inward_service, gstr9c_service)
 from services.gst_return_service import gstr9_fy_periods
 
 _logger = logging.getLogger("caflow.gstr9")
@@ -255,10 +255,15 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
         later=_later_returns(db, firm_id, client_id, financial_year, all_g1, registration),
         note_links=_note_links(db, firm_id, client_id, financial_year),
         quarterly=registration is not None and registration.filing_frequency == QUARTERLY).as_dict()
-    out["not_built"] = dict(g9.NOT_BUILT)
+    part_vi = gstr9_inward_service.part_vi(db, firm_id, client_id, financial_year=financial_year, gstin=gstin,
+                                           stated=(inputs.demands_and_refunds if inputs else None) or {})
+    out["tables"].update(part_vi.tables)
+    out["hsn_inward"], out["part_vi_notes"] = part_vi.hsn, part_vi.notes
+    out["gaps"] = [*out["gaps"], *part_vi.gaps]
     out["source"] = ("consolidated from this client's own filed GSTR-1 and "
                      "GSTR-3B for the year, the next year's GSTR-1s up to "
-                     "October for Tables 10 and 11, and the ITC reversal register")
+                     "October for Tables 10 and 11, the ITC reversal register, "
+                     "and the year's bills and challans for Tables 16 and 18")
     return out
 
 
@@ -275,13 +280,20 @@ FIGURE_KEYS = ("itc_inputs", "itc_capital_goods", "itc_input_services", "itc_ava
                "rcm_registered_inputs", "rcm_registered_capital_goods", "rcm_registered_input_services", "late_fee_paid",
                "itc_reversed_next_fy", "itc_of_year_availed_next_fy", "differential_tax_paid")
 HEAD_KEYS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
+#: Table 15's figures (POST-B-098), which the working reads together. A demand is stated under three more heads than a tax is.
+TABLE_15_KEYS = tuple(k for k, _code, _label in gstr9_inward.FIGURES_15)
+
+
+def heads_of(key: str) -> tuple[str, ...]:
+    return (*HEAD_KEYS, *gstr9_inward.DEMAND_ONLY) if key in gstr9_inward.DEMAND_KEYS else HEAD_KEYS
 
 
 def inputs_from(figures: Optional[dict]) -> g9.AnnualInputs:
     """AnnualInputs from the figures as stored: a figure absent stays None (not stated), never nil."""
     figures = figures or {}
     kept = {k: {h: int((figures.get(k) or {}).get(h) or 0) for h in HEAD_KEYS} for k in FIGURE_KEYS if figures.get(k) is not None}
-    return g9.AnnualInputs(**kept)
+    return g9.AnnualInputs(**kept, demands_and_refunds={
+        k: {h: int((figures.get(k) or {}).get(h) or 0) for h in heads_of(k)} for k in TABLE_15_KEYS if figures.get(k) is not None})
 
 
 def saved_figures(db, firm_id: str, client_id: str, financial_year: str, gstin: str) -> Optional[dict]:
@@ -299,9 +311,9 @@ def saved_figures(db, firm_id: str, client_id: str, financial_year: str, gstin: 
     # Checked on the way back in, as on the way in: a figure is one of the form's keys with four whole, non-negative heads. A draft
     # saved through the plain save route carries whatever was sent, and a malformed entry is not a figure: it is left out, so its row
     # reads as not stated and stays a named gap rather than failing the working.
-    kept = {k: {h: v[h] for h in HEAD_KEYS} for k, v in figures.items()
-            if k in FIGURE_KEYS and isinstance(v, dict)
-            and all(isinstance(v.get(h), int) and not isinstance(v.get(h), bool) and v.get(h) >= 0 for h in HEAD_KEYS)}
+    kept = {k: {h: v[h] for h in heads_of(k)} for k, v in figures.items()
+            if k in (*FIGURE_KEYS, *TABLE_15_KEYS) and isinstance(v, dict)
+            and all(isinstance(v.get(h), int) and not isinstance(v.get(h), bool) and v.get(h) >= 0 for h in heads_of(k))}
     return kept or None
 
 
@@ -334,6 +346,9 @@ def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Op
              {"key": "itc_of_year_availed_next_fy", "code": "13",
               "label": "This year's credit availed in the next year's returns filed by 30 November"},
              {"key": "differential_tax_paid", "code": "14", "label": "Tax paid on Tables 10 and 11"}]
+    # Part VI (POST-B-098): neither how a refund claim ended nor an order confirming a demand is recorded here.
+    rows += [{"key": key, "code": code, "label": label, **({"heads": list(heads_of(key))} if key in gstr9_inward.DEMAND_KEYS else {})}
+             for key, code, label in gstr9_inward.FIGURES_15]
     # Section 47(2) charges the fee under the CGST Act and under the State's, so there is no integrated-tax or cess box to fill.
     rows.append({"key": "late_fee_paid", "code": "19", "label": "Late fee paid with this return", "heads": ["cgst_paise", "sgst_paise"]})
     return rows

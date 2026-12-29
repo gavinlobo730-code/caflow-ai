@@ -65,10 +65,11 @@ test("every gap the server named is rendered verbatim", () => {
   assert.match(src, /\bgaps=\{working\.gaps\}|working\.gaps\.map/,
     "the working's gaps reach no renderer");
   // RENDERED, not merely mentioned: a mention survives a panel gated off.
-  assert.match(src, /Object\.entries\(working\.not_built\)\.map/,
-    "and what is left to do on the portal, so the working never reads as the whole return");
-  assert.match(src, /\{working\.not_built && Object\.keys\(working\.not_built\)\.length > 0 && \(/,
-    "gated on there being something to say, not on a constant");
+  // Every table of the form is worked out or asked for since POST-B-098, so there is no list of tables left for the portal; what the server says of Tables 15 to 18
+  // (which may be left out, what a row with no rate is) is drawn in its place.
+  assert.match(src, /\(working\.part_vi_notes \?\? \[\]\)\.map/, "what the server says of Tables 15 to 18 reaches no renderer");
+  for (const table of ["15", "16"]) assert.match(src, new RegExp(`"${table}": "Table ${table}`));
+  assert.match(src, /rows=\{working\.hsn_inward \?\? \[\]\}/, "Table 18 reaches no renderer");
 });
 
 test("the panel holds no statute of its own", () => {

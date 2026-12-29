@@ -540,7 +540,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   outside the registration's own life is not missing. **A month FILED
   but whose payload this product never held** is named too: its tax is in the
   3B row and its Table 4 breakdown is not.
-  **Tables 15, 16 and 18 are NOT built and each says why** (10 to 14 and 19 were not either when this was written) —
+  **Tables 15, 16 and 18 are built since 28-12-2026** (POST-B-098, the entry at the end of this file; none was when this was written) —
   §47(2)'s ANNUAL-return fee is not held in `domain/gst/late_filing.py` — a
   different figure from the monthly ladder that module now carries — so Table
   19 must not invent one. Its guard used to assert `LATE_FEE_RATES == {}`,
@@ -1800,3 +1800,19 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   **`rcm_documents.registration_of(supplier, on)` TAKES THE DAY, and every caller states it.** `vendors.gst_registration_ended_on` is read off the portal by the CA: up to the day before, the supplier was registered; from it, not. GSTR-9's 6C and 6D split follows the bill's day and a note follows its own bill's. **Form 3CD clause 44 asks the same function now**: it read the recorded status alone, so a supplier with a GSTIN and no status counted as "unrecorded".
   **THE MONTHLY RETURN NAMES THE CREDIT WITH NO PAPER BEHIND IT** (`papers_behind_the_credit`): a reverse-charge bill with no self-invoice, and a bill that charges GST dated on or after its supplier's registration ended (s.32(1), s.16(2)(a)). No figure moves. **A "since when" day on a supplier can be taken back**: the one for an inoperative PAN was sent as null when unticked and dropped by the route, so the screen said saved and the tax went on being deducted as for no PAN.
   **NOT BUILT, AND NOT ASKED FOR ANY MORE:** the consolidated month-end self-invoice. The proviso to Rule 46 that allowed it was omitted from 1 November 2024.
+- **THE ANNUAL RETURN'S LAST THREE TABLES ARE STATED BY THE CA, READ OFF THE CHALLANS, AND ADDED UP BY CODE IN THE DATABASE** (POST-B-098, 28-12-2026,
+  migration 970; `domain/gst/gstr9_inward.py`, `services/gstr9_inward_service.py`). FORM GSTR-9's instruction 8 (Notification 74/2018-Central Tax) is the text.
+  **Table 15** is the CA's own seven figures: neither how a refund claim ended nor an order confirming a demand is recorded in this product, and one nobody stated is
+  said to be left out, never nil. A demand takes interest, penalty and late fee beside the tax; a refund does not (GSTN's offline utility).
+  **Table 16A** is the bill lines that say their supplier is under the composition scheme, less what went back; **16B** the goods sent for job work and not back in
+  time (section 143, the ITC-04 working's own answer, in the year they were sent, which is the day the section deems them supplied); **16C** the goods sent on approval that
+  were neither back nor invoiced by the 180th day. Those sent in one year whose last day falls in the next are put in the year of that last day, and the row says so, because
+  the form does not.
+  **Table 18** lists a code only where its own value is a tenth or more of the year's inward supplies: `gstr9_inward_by_code` adds a year's bill lines, price rises and
+  returns by code, unit and rate, and takes an import off its Bill of Entry's items IN PLACE OF the foreign supplier's bill it names, so it is counted once. An import's
+  rate is not kept on the item: the row carries none and says so, and its value is Customs' assessable value before duty, which the form does not settle.
+  Codes too short for the client's turnover, goods with no unit from GST's list and a tenth of the year's purchases with no code are gaps.
+  All three may be left out (15 and 16 from FY 2017-18, 79/2020; 18 from FY 2021-22, 14/2022; 05/2026 carries both to "2025-26 onwards").
+  **TABLE 17 ADDED DIFFERENT UNITS AND RATES OF ONE CODE TOGETHER**, found with it: tonnes and pieces were one quantity and two rates one row, which the portal
+  does not take. It has a row for each now, with the rate shown. A Table 12 of before April 2025 names no rate on its row, and none is made up for it.
+  ⚠️ Delivery challans and Bills of Entry name no registration, so for a client with several, 16B, 16C and imports are with the main one, and the working says so.
