@@ -10,7 +10,7 @@ import subprocess
 import pytest
 
 from services.party_dependencies import (
-    ALSO_NAMES_A_CUSTOMER, ALSO_NAMES_A_SUPPLIER, CUSTOMER_SOFT_DELETED, CUSTOMER_TABLES, SUPPLIER_SOFT_DELETED, SUPPLIER_TABLES,
+    ALSO_NAMES_A_CUSTOMER, ALSO_NAMES_A_SUPPLIER, CUSTOMER_SOFT_DELETED, CUSTOMER_TABLES, NAMES_NO_FIRM, SUPPLIER_SOFT_DELETED, SUPPLIER_TABLES,
 )
 from tests.test_the_party_delete_guard_names_every_table_that_cascades_from_a_party_pg import CUSTOMER_NOT_YET_GUARDED
 
@@ -38,7 +38,7 @@ def _naming(pg_template, party: str) -> set[str]:
 def test_every_column_the_question_names_is_in_the_schema(pg_template, column, asked, soft_deleted):
     """The query is built from the list, so no reader of the source can check it: the schema is asked for each table's columns here."""
     held = _ask(pg_template, "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema='public'")
-    wanted = {f"{t}.{c}" for _label, t, _date in asked for c in ("id", "firm_id", column)} | {f"{t}.deleted_at" for t in soft_deleted}
+    wanted = {f"{t}.{c}" for _label, t, _date in asked for c in ("id", *(() if t in NAMES_NO_FIRM else ("firm_id",)), column)} | {f"{t}.deleted_at" for t in soft_deleted}
     assert not wanted - held
 
 

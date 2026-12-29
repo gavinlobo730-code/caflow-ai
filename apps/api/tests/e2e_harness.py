@@ -452,7 +452,9 @@ class _Query:
         """
         cols = self._cols
         if cols == "*" or "(" in cols or ":" in cols:
-            return dict(row)
+            # An entry embedded in its line (`journal_entries!inner(…)`) comes with it, as PostgREST sends it, where the row was not seeded with one.
+            return {**{parent: next((dict(p) for p in self.db._tables.get(parent, []) if p.get("id") == row.get(link)), None)
+                       for (table, parent), link in self._PARENTS.items() if table == self.table and f"{parent}!inner(" in cols}, **row}
         wanted = {c.strip() for c in cols.split(",") if c.strip()}
         if not wanted or "*" in wanted:
             return dict(row)

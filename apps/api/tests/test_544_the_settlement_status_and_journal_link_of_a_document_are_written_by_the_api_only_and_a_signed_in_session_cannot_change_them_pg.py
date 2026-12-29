@@ -790,6 +790,9 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
                                                           # executable by the privileged client alone, and asks who is calling first
         "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): what is left of an advance in a foreign currency is put against a bill or
                                                           # an invoice, paid_paise and status, in the entry's own transaction; the same three facts as the one above
+        "move_documents_a_journal_settles",               # migration 983 (POST-B-180): what a manual journal settles is put against the invoice or bill its line
+                                                          # names, and given back when the entry is undone. SECURITY DEFINER, executable by nobody: only the two
+                                                          # triggers on the journal's own tables call it
     }
     writes = re.compile(r"\b(insert|update)\b", re.I)
     assert {f["n"] for f in functions if dynamic.search(f["s"] or "") and writes.search(f["s"] or "")} == {

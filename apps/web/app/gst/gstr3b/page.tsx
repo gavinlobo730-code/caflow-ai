@@ -1059,6 +1059,7 @@ export default function GSTR3BPage() {
 
           {/* Rule 37 — reported beside the return, never folded into it */}
           <OldBooksNote note={rule37?.old_books_note} />
+          <OldBooksNote note={rule37?.settled_by_journal_note} />
           {(rule37 || rule37Error) && (() => {
             if (rule37Error) {
               return (

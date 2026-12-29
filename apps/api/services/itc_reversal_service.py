@@ -35,7 +35,7 @@ from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
 from domain.day_text import day_text
-from services import carried_over_voucher_service, itc_register_service
+from services import carried_over_voucher_service, itc_register_service, journal_party_service
 from domain.purchases import supplier_date
 from domain.gst.itc_reversal import (
     RULE37_DAYS, days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
@@ -214,6 +214,15 @@ def _say_what_is_reversed_already(db, firm_id: str, items: list[dict]) -> None:
 GST_BEGAN = "2017-07-01"
 
 
+def _settled_by_journal_note(db, firm_id: str, client_id: Optional[str], as_at: date) -> Optional[str]:
+    """Rule 37 asks whether the supplier was PAID, and a bill a manual journal settled reads as paid here (POST-B-186). Asked of one client."""
+    count = len(journal_party_service.bills_settled_by_journal(db, firm_id, client_id, as_at.isoformat())) if client_id else 0
+    if not count:
+        return None
+    return (f"{count} bill{' was' if count == 1 else 's were'} settled wholly or partly by a manual journal, and this report counts what it settled as paid. Where the sum was "
+            "written off or given up and not paid, its credit is still to be reversed: check those entries.")
+
+
 def _old_books_note(db, firm_id: str, client_id: Optional[str], as_at: date) -> Optional[str]:
     """The purchases of the client's old books that are past the 180 days (POST-A-945). Asked of one client; the firm's own list reads every client's bills."""
     last_day = as_at - timedelta(days=RULE37_DAYS + 1)
@@ -356,4 +365,5 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         # nothing and files nothing.
         "ca_review_required": True,
         "old_books_note": _old_books_note(db, firm_id, client_id, today),
+        "settled_by_journal_note": _settled_by_journal_note(db, firm_id, client_id, today),
     }

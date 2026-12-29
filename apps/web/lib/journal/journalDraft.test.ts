@@ -12,8 +12,8 @@ const GOOD: JournalDraftFields = {
   referenceNo: "JNL-014",
   narration: "Being rent for September",
   lines: [
-    { account_id: "acc-rent", debit: "25,000.00", credit: "", narration: "" },
-    { account_id: "acc-bank", debit: "", credit: "25000", narration: "NEFT" },
+    { account_id: "acc-rent", debit: "25,000.00", credit: "", narration: "", party_id: "", settles_id: "", cost_centre_id: "" },
+    { account_id: "acc-bank", debit: "", credit: "25000", narration: "NEFT", party_id: "cu-1", settles_id: "inv-1", cost_centre_id: "cc-1" },
   ],
   attachments: [{ name: "Rent receipt", url: "https://example.com/r.pdf" }],
 };
@@ -34,7 +34,7 @@ test("nothing derived is kept: extra keys â€” totals, a balance verdict, names â
   };
   const back = validateJournalDraft(dirty) as JournalDraftFields;
   assert.deepEqual(Object.keys(back).sort(), ["attachments", "entryDate", "entryType", "lines", "narration", "referenceNo"]);
-  assert.deepEqual(Object.keys(back.lines[0]).sort(), ["account_id", "credit", "debit", "narration"],
+  assert.deepEqual(Object.keys(back.lines[0]).sort(), ["account_id", "cost_centre_id", "credit", "debit", "narration", "party_id", "settles_id"],
     "the server recomputes everything from what is sent; a draft that carried a figure would be a figure to trust");
 });
 
@@ -83,7 +83,7 @@ test("a restore keeps every account the chart still holds", () => {
 });
 
 test("a blank account on a line is not 'dropped'", () => {
-  const draft = { ...GOOD, lines: [{ account_id: "", debit: "1", credit: "", narration: "" }, GOOD.lines[1]] };
+  const draft = { ...GOOD, lines: [{ ...GOOD.lines[0], account_id: "", debit: "1", credit: "", narration: "" }, GOOD.lines[1]] };
   assert.equal(applyJournalDraft(draft, new Set(["acc-bank"]), ["Journal"]).accountsDropped, 0);
 });
 

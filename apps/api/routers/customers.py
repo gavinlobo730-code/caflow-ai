@@ -791,7 +791,7 @@ def get_customer_dependencies(
         opening = cust.get("opening_balance_paise") or 0
         if _USE_MOCK:
             deps = {"counts": {"invoices": 0, "receipts": 0, "credit_notes": 0, "debit_notes": 0,
-                               "recurring_templates": 0, "cheques": 0,
+                               "recurring_templates": 0, "cheques": 0, "journals": 0,
                                "opening_balance": 1 if opening else 0},
                     "total": 1 if opening else 0, "has_any": bool(opening)}
         else:

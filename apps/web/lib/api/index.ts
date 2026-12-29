@@ -2316,6 +2316,27 @@ export type JournalLineIO = {
   debit_paise: number;
   credit_paise: number;
   narration?: string | null;
+  /** Kept as it was saved: a correction replaces every line, so what is not sent back is lost. */
+  cost_centre_id?: string | null;
+  /** Whom a line on Trade Receivables or Trade Payables is for, and what it settles (migration 983). */
+  customer_id?: string | null;
+  vendor_id?: string | null;
+  settles_invoice_id?: string | null;
+  settles_bill_id?: string | null;
+  /** Read only: the names of the two, on a line that has them. */
+  party_name?: string | null;
+  settles_no?: string | null;
+};
+
+/** What the journal editor offers a line on Trade Receivables or Trade Payables. `parties` is null until one of the two kinds is asked for. */
+export type JournalParties = {
+  accounts: { customer: string | null; vendor: string | null };
+  parties: { id: string; name: string; gstin?: string | null }[] | null;
+};
+export type JournalPartyDocuments = {
+  documents: { id: string; number: string | null; date: string; outstanding_paise: number }[];
+  in_foreign_currency: number;
+  stopped_at: number | null;
 };
 
 /** INV-08 — the physical stock count. */
@@ -3331,6 +3352,9 @@ export type AgeingDetail<K extends "invoices" | "bills"> = {
   advances: AgeingAdvance[];
   advance_buckets: Record<string, number>;
   total_advances_paise: number;
+  /** What manual journals put on a party's account against no document (POST-B-180). Positive lowers what is owed. Absent from an older server. */
+  journals_on_account?: { party_id: string | null; party_name: string | null; entry_id: string; entry_no: string | null; entry_date: string; lowers_paise: number }[];
+  total_journals_on_account_paise?: number;
   /** Documents outstanding LESS the advances against no document — the figure
    *  that ties to Trade Receivables / Trade Payables. Computed server-side so
    *  one number means one thing. Exactly one of the two is present, named for
@@ -6952,6 +6976,13 @@ export const api = {
      *  only, for the top of the account picker (POST-A-155). */
     recentJournalAccounts: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/accounting/accounts/recent?${new URLSearchParams({ client_id: clientId, used_on: "journal" })}`),
+    /** The two accounts whose lines can name somebody and, with a kind, the client's customers or suppliers (POST-B-180). */
+    journalParties: (clientId: string, kind?: "customer" | "vendor") =>
+      request<ApiResp<JournalParties>>(`/api/accounting/journal-parties?${new URLSearchParams({ client_id: clientId, ...(kind ? { kind } : {}) })}`),
+    /** The open invoices or bills a line for this party can settle (POST-B-186). */
+    journalPartyDocuments: (clientId: string, kind: "customer" | "vendor", partyId: string) =>
+      request<ApiResp<JournalPartyDocuments>>(
+        `/api/accounting/journal-parties/${encodeURIComponent(partyId)}/open-documents?${new URLSearchParams({ client_id: clientId, kind })}`),
     recentBillAccounts: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/accounting/accounts/recent?${new URLSearchParams({ client_id: clientId, used_on: "bill" })}`),
     updateAccount: (id: string, data: unknown) => request(`/api/accounting/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),

@@ -76,10 +76,12 @@ _EMPLOYER_NPS = "migration 978 (POST-B-155): the employer's NPS contribution on 
 _OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
 _CUSTOMS_LATER = "migration 969 (POST-B-197, POST-B-198): a Bill of Entry's items and a duty paid after the goods were cleared"
 _DOUBT = "migration 982 (POST-B-185): which of Schedule III Division II's two kinds a doubtful receivable is"
+_WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line is for and what it settles"
 _LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
 _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("client_sales_invoices", "credit_risk"): _DOUBT,
+    **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
     ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,
     **{("payroll_one_time_earnings", column): _BY_THE_HOUR for column in ("quantity", "rate_paise")}, ("payroll_slips", "one_time_lines"): _BY_THE_HOUR,
     **{("bills_of_entry", column): _CUSTOMS_LATER for column in (

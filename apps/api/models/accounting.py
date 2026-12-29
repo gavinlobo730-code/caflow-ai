@@ -262,6 +262,12 @@ class JournalLineIn(BaseModel):
     #: because the column carries only a global FK — migration 418 extended
     #: 360's statement-level trigger).
     cost_centre_id: Optional[str] = None
+    #: Migration 983 (POST-B-180, POST-B-186): whom a line on Trade Receivables or Trade Payables is for, and the invoice or bill it settles. All optional:
+    #: a line with a party and no document is an amount on their account.
+    customer_id: Optional[str] = None
+    vendor_id: Optional[str] = None
+    settles_invoice_id: Optional[str] = None
+    settles_bill_id: Optional[str] = None
 
     @model_validator(mode="after")
     def exactly_one_side(self) -> "JournalLineIn":

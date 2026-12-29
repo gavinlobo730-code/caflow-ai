@@ -42,7 +42,7 @@ def _fetch_lines(db, firm_id: str, client_id: str, account_id: str, at: str) -> 
     short and still claims to foot."""
     def one_page():
         return (db.table("journal_lines")
-                .select("id, account_id, debit_paise, credit_paise, line_order, "
+                .select("id, account_id, debit_paise, credit_paise, line_order, customer_id, vendor_id, "
                         "journal_entries!inner(id, firm_id, client_id, entry_date, "
                         "is_posted, deleted_at, source_type, source_id)")
                 .eq("account_id", account_id)
@@ -181,6 +181,14 @@ def _old_books_parties(db, firm_id: str, client_id: str, lines: list[dict]) -> d
     return {at: (party, kind, names.get(party, "(unnamed)")) for at, (party, kind) in found.items()}
 
 
+def _named_on_the_line(db, firm_id: str, lines: list[dict]) -> dict:
+    """line id -> (party_id, kind, name), for a manual journal's line that names its own party (migration 983)."""
+    found = {str(ln["id"]): ((str(ln["customer_id"]), rule.CUSTOMER) if ln.get("customer_id") else (str(ln["vendor_id"]), rule.VENDOR))
+             for ln in lines if (ln.get("journal_entries") or {}).get("source_type") == JS.MANUAL and (ln.get("customer_id") or ln.get("vendor_id"))}
+    names = _names(db, firm_id, {p for p, kind in found.values() if kind == rule.CUSTOMER}, {p for p, kind in found.values() if kind == rule.VENDOR})
+    return {at: (party, kind, names.get(party, "(unnamed)")) for at, (party, kind) in found.items()}
+
+
 def breakdown(db, firm_id: str, client_id: str, account_id: str,
               as_of: Optional[str] = None) -> dict:
     """One row per party, plus one per unattributable source kind."""
@@ -212,11 +220,12 @@ def breakdown(db, firm_id: str, client_id: str, account_id: str,
     lines = _fetch_lines(db, firm_id, client_id, account_id, at)
     parties = _resolve_parties(db, firm_id, client_id, lines)
     of_old_books = _old_books_parties(db, firm_id, client_id, lines)
+    of_the_line = _named_on_the_line(db, firm_id, lines)
     resolved = []
     for ln in lines:
         je = ln.get("journal_entries") or {}
         pid, kind, name = (of_old_books.get((str(je.get("id")), int(ln.get("line_order") or 0))) or parties.get(str(je.get("source_id") or ""))
-                           or (None, None, None))
+                           or of_the_line.get(str(ln.get("id"))) or (None, None, None))
         resolved.append({
             "source_type": je.get("source_type"),
             "party_id": pid, "party_kind": kind, "party_name": name,

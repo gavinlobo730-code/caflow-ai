@@ -37,6 +37,7 @@ class _CapQuery:
     def is_(self, k, _v): self.f.append((k, "__null__")); return self
     def in_(self, k, vals): self.f.append((k, ("__in__", set(vals)))); return self
     def gt(self, k, v): self.f.append((k, ("__gt__", v))); return self
+    def lte(self, k, v): self.f.append((k, ("__lte__", v))); return self
 
     @property
     def not_(self):
@@ -54,6 +55,8 @@ class _CapQuery:
                 if r.get(k) is not None: return False
             elif isinstance(v, tuple) and v[0] == "__in__":
                 if r.get(k) not in v[1]: return False
+            elif isinstance(v, tuple) and v[0] == "__lte__":
+                if r.get(k) is None or str(r.get(k)) > str(v[1]): return False
             elif isinstance(v, tuple) and v[0] == "__gt__":
                 rv = r.get(k)
                 # Numeric columns compare numerically — outstanding_paise > 0
@@ -85,6 +88,10 @@ class _CapNot:
     def __init__(self, q): self.q = q
     def in_(self, k, vals):
         self.q.f.append((k, ("__not_in__", set(vals))))
+        return self.q
+
+    def is_(self, k, _v):
+        self.q.f.append((k, ("__not_in__", {None})))
         return self.q
 
 

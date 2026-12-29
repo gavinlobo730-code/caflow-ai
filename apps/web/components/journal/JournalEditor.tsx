@@ -50,6 +50,9 @@ import {
   applyJournalDraft, validateJournalDraft, type JournalDraftFields,
 } from "@/lib/journal/journalDraft";
 import { afterEnter, afterTab, balancingLeg, isAmountless } from "@/lib/journal/lineFlow";
+import { namesToSend, partyKindOf, settlingSide, type PartyAccounts, type PartyKind } from "@/lib/journal/lineParty";
+import { LineParty, useJournalParties } from "@/components/journal/LineParty";
+import { objectOrNull } from "@/lib/api/shape";
 import { isDuplicateLineKey, isMacPlatform, withCopyAfter } from "@/lib/ui/duplicateLineKey";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 // The totals are a RENDERING, not an input: Indian grouping (D6) from the one
@@ -84,11 +87,16 @@ interface FormLine {
   debit: string;
   credit: string;
   narration: string;
+  /** The customer or supplier the line is for, and the invoice or bill it settles (lib/journal/lineParty). */
+  party_id: string;
+  settles_id: string;
+  /** Carried unseen: a correction replaces every line, so a department not sent back is lost. */
+  cost_centre_id: string;
 }
 
 let lineSeq = 0;
 const newLine = (): FormLine => ({
-  key: `l${lineSeq++}`, account_id: "", debit: "", credit: "", narration: "",
+  key: `l${lineSeq++}`, account_id: "", debit: "", credit: "", narration: "", party_id: "", settles_id: "", cost_centre_id: "",
 });
 
 function toFormLines(lines: JournalLineIO[] | undefined): FormLine[] {
@@ -98,9 +106,25 @@ function toFormLines(lines: JournalLineIO[] | undefined): FormLine[] {
     debit: l.debit_paise ? rupeeInputFromPaise(l.debit_paise) : "",
     credit: l.credit_paise ? rupeeInputFromPaise(l.credit_paise) : "",
     narration: l.narration ?? "",
+    party_id: l.customer_id ?? l.vendor_id ?? "",
+    settles_id: l.settles_invoice_id ?? l.settles_bill_id ?? "",
+    cost_centre_id: l.cost_centre_id ?? "",
   }));
   while (rows.length < 2) rows.push(newLine());
   return rows;
+}
+
+/** The line of the entry as the server gave it that named this party (and document), for the words to show them in. */
+function readLine(entry: JournalEntryDetail | null, line: { party_id: string; settles_id: string }): JournalLineIO | undefined {
+  if (!line.party_id) return undefined;
+  const same = (entry?.lines ?? []).filter((l) => (l.customer_id ?? l.vendor_id) === line.party_id);
+  return same.find((l) => (l.settles_invoice_id ?? l.settles_bill_id ?? "") === line.settles_id) ?? same[0];
+}
+
+/** Whether somebody the entry already named was a customer or a supplier, for a save made before the two accounts could be read. */
+function kindAsRead(entry: JournalEntryDetail | null, partyId: string): PartyKind | null {
+  const read = readLine(entry, { party_id: partyId, settles_id: "" });
+  return read ? (read.customer_id ? "customer" : "vendor") : null;
 }
 
 export type JournalSaveMode = "draft" | "post" | "correct";
@@ -204,6 +228,7 @@ export function JournalEditor({
     entryDate, entryType, referenceNo, narration,
     lines: lines.map((l) => ({
       account_id: l.account_id, debit: l.debit, credit: l.credit, narration: l.narration,
+      party_id: l.party_id, settles_id: l.settles_id, cost_centre_id: l.cost_centre_id,
     })),
     attachments,
   };
@@ -214,6 +239,7 @@ export function JournalEditor({
     narration: existing?.narration ?? "",
     lines: (existing ? toFormLines(existing.lines) : [newLine(), newLine()]).map((l) => ({
       account_id: l.account_id, debit: l.debit, credit: l.credit, narration: l.narration,
+      party_id: l.party_id, settles_id: l.settles_id, cost_centre_id: l.cost_centre_id,
     })),
     attachments: documentsToSend(existing?.attachments ?? []),
   }));
@@ -275,6 +301,21 @@ export function JournalEditor({
   // pre-selected. Not read for an entry that cannot be changed: it has no picker to order.
   const recentAccountIds = useRecentPartyIds(api.accounting.recentJournalAccounts, clientId, !readOnly);
   const recentAccounts = useMemo(() => recentFirst(recentAccountIds, allAccounts), [recentAccountIds, allAccounts]);
+  // Which accounts take a customer or a supplier, as the server resolves them, and the client's lists once a line stands on one of the two
+  // (POST-B-180). While the accounts are unknown no line offers it, and one that already names somebody still sends them back.
+  const [partyAccounts, setPartyAccounts] = useState<PartyAccounts | null>(null);
+  useEffect(() => {
+    if (!clientId) return;
+    let current = true;
+    api.accounting.journalParties(clientId)
+      .then((res) => { if (current) setPartyAccounts(objectOrNull<{ accounts: PartyAccounts }>(res.data)?.accounts ?? null); })
+      .catch(() => { /* the lines are entered without naming anybody, as they were before; the server refuses nothing for it */ });
+    return () => { current = false; };
+  }, [clientId]);
+  const kindOf = (accountId: string) => partyKindOf(accountId, partyAccounts);
+  const customers = useJournalParties(clientId, "customer", !readOnly && lines.some((l) => kindOf(l.account_id) === "customer"));
+  const vendors = useJournalParties(clientId, "vendor", !readOnly && lines.some((l) => kindOf(l.account_id) === "vendor"));
+
   // Which line asked for it, by KEY and not by position, so removing a line
   // while the dialog is open cannot send the new ledger to the wrong one.
   const [quickAdd, setQuickAdd] = useState<{ name: string; lineKey: string } | null>(null);
@@ -300,8 +341,18 @@ export function JournalEditor({
     setLines((prev) => prev.map((l, i) => {
       if (i !== idx) return l;
       const leg = accountId && isAmountless(l) ? balancingLeg(prev, idx) : null;
-      return { ...l, account_id: accountId, ...(leg ? { [leg.side]: leg.amount } : {}) };
+      // Somebody named on Trade Receivables is nobody on another account.
+      const moved = kindOf(accountId) !== kindOf(l.account_id) ? { party_id: "", settles_id: "" } : {};
+      return { ...l, ...moved, account_id: accountId, ...(leg ? { [leg.side]: leg.amount } : {}) };
     }));
+  }
+
+  /** Choosing a document on a line with no amount yet offers what is open on it, on the side that settles it. */
+  function pickDocument(idx: number, kind: PartyKind, settlesId: string, outstandingPaise: number | null) {
+    setLines((prev) => prev.map((l, i) => (i !== idx ? l : {
+      ...l, settles_id: settlesId,
+      ...(settlesId && outstandingPaise && isAmountless(l) ? { [settlingSide(kind)]: rupeeInputFromPaise(outstandingPaise) } : {}),
+    })));
   }
 
   /** Append a line. It arrives carrying the balancing leg when the entry is out
@@ -321,7 +372,7 @@ export function JournalEditor({
     if (readOnly || !isDuplicateLineKey(e, isMacPlatform())) return;
     e.preventDefault();
     const copy = newLine();
-    setLines((prev) => withCopyAfter(prev, idx, (l) => ({ ...l, key: copy.key })));
+    setLines((prev) => withCopyAfter(prev, idx, (l) => ({ ...l, key: copy.key, settles_id: "" })));
     setPendingFocus(copy.key);
   }
 
@@ -366,6 +417,8 @@ export function JournalEditor({
         debit_paise: debit,
         credit_paise: credit,
         narration: l.narration.trim() || undefined,
+        ...(l.cost_centre_id ? { cost_centre_id: l.cost_centre_id } : {}),
+        ...namesToSend(kindOf(l.account_id) ?? kindAsRead(existing, l.party_id), l.party_id, l.settles_id),
       });
     });
     return {
@@ -554,6 +607,21 @@ export function JournalEditor({
                           : undefined}
                         createLabel={(q) => `Create ledger “${q}”…`}
                       />
+                      {clientId && kindOf(line.account_id) && (
+                        <LineParty
+                          clientId={clientId}
+                          kind={kindOf(line.account_id) as PartyKind}
+                          parties={kindOf(line.account_id) === "customer" ? customers.parties : vendors.parties}
+                          recent={kindOf(line.account_id) === "customer" ? customers.recent : vendors.recent}
+                          problem={kindOf(line.account_id) === "customer" ? customers.problem : vendors.problem}
+                          line={line}
+                          partyName={readLine(existing, line)?.party_name}
+                          settlesNo={readLine(existing, line)?.settles_no}
+                          disabled={readOnly}
+                          onParty={(id) => setLine(idx, { party_id: id, settles_id: "" })}
+                          onSettles={(id, open) => pickDocument(idx, kindOf(line.account_id) as PartyKind, id, open)}
+                        />
+                      )}
                     </td>
                     <td className="py-1.5 px-2" data-label="Debit (₹)">
                       <input inputMode="decimal" value={line.debit} disabled={readOnly}

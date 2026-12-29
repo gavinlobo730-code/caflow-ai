@@ -32,7 +32,7 @@ from domain.accounting import journal_source as JS
 from domain.accounting import line_order
 
 from services.phase2_journal_service import phase2_journal_service
-from services import period_lock_service
+from services import journal_party_service, period_lock_service
 from services.period_validation_service import period_validation_service
 from domain.money_sentence import rupee_text
 
@@ -174,22 +174,32 @@ class ManualJournalService:
             # kernel needs no branch to be safe.
             "cost_centre_id": _cost_centre(db, firm_id, client_id,
                                            l.get("cost_centre_id")),
-        } for l in lines]
+            "customer_id": who["customer_id"],
+            "vendor_id": who["vendor_id"],
+            "settles_invoice_id": who["settles_invoice_id"],
+            "settles_bill_id": who["settles_bill_id"],
+        } for l, who in zip(lines, journal_party_service.names_for(db, firm_id, client_id, lines), strict=True)]
 
-        entry_id = phase2_journal_service._create_journal(
-            db=db,
-            firm_id=firm_id,
-            client_id=client_id,
-            entry_date=entry_date,
-            reference_no=reference_no,
-            narration=data.get("narration") or "",
-            entry_type=entry_type,
-            lines=kernel_lines,
-            is_posted=is_posted,
-            source_type=MANUAL_SOURCE,
-            created_by=actor_id,
-            attachments=data.get("attachments") or [],
-        )
+        try:
+            entry_id = phase2_journal_service._create_journal(
+                db=db,
+                firm_id=firm_id,
+                client_id=client_id,
+                entry_date=entry_date,
+                reference_no=reference_no,
+                narration=data.get("narration") or "",
+                entry_type=entry_type,
+                lines=kernel_lines,
+                is_posted=is_posted,
+                source_type=MANUAL_SOURCE,
+                created_by=actor_id,
+                attachments=data.get("attachments") or [],
+            )
+        except Exception as e:
+            # What a named document has left is asked inside the posting's own transaction (migration 983), so its refusal arrives from there.
+            if (said := journal_party_service.refused(e)) is not None:
+                raise said from e
+            raise
 
         return {
             "id": entry_id,
@@ -223,7 +233,7 @@ class ManualJournalService:
                 .select("id, client_id, entry_date, reference_no, voucher_no, narration, entry_type, "
                         "is_posted, is_reversed, source_type, created_at, "
                         "lines:journal_lines(id, account_id, debit_paise, credit_paise, "
-                        "narration, line_order, created_at, "
+                        "narration, line_order, created_at, cost_centre_id, customer_id, vendor_id, settles_invoice_id, settles_bill_id, "
                         "account:chart_of_accounts(account_name, account_code))")
                 .eq("id", entry_id).eq("firm_id", firm_id)
                 .is_("deleted_at", None).limit(1).execute().data) or []
@@ -251,6 +261,7 @@ class ManualJournalService:
             acc = ln.pop("account", None) or {}
             ln["account_name"] = acc.get("account_name")
             ln["account_code"] = acc.get("account_code")
+        journal_party_service.with_what_they_name(db, firm_id, str(entry.get("client_id") or ""), lines)
         entry["lines"] = lines
         entry["total_debit_paise"] = sum(int(l.get("debit_paise") or 0) for l in lines)
         entry["total_credit_paise"] = sum(int(l.get("credit_paise") or 0) for l in lines)
@@ -382,6 +393,7 @@ class ManualJournalService:
                 raise HTTPException(
                     status_code=422,
                     detail="Editing a posted entry must send its full set of lines.")
+            named = journal_party_service.names_for(db, firm_id, entry["client_id"], lines)
             period_validation_service.validate_posting_date(firm_id, new_date)
             try:
                 db.rpc("edit_posted_journal", {
@@ -394,7 +406,10 @@ class ManualJournalService:
                     # silently. Migration 384 recorded four and said an
                     # override branch would be dead code; migration 418's
                     # cost_centre_id is the fifth, and the departmental P&L
-                    # would simply have shown less.
+                    # would simply have shown less. Migration 983's four names
+                    # are the sixth to the ninth: what the old lines settled is
+                    # given back when they go, so a name lost here reopens the
+                    # invoice.
                     "p_lines": [{
                         "account_id": l["account_id"],
                         "debit_paise": int(l.get("debit_paise") or 0),
@@ -402,7 +417,11 @@ class ManualJournalService:
                         "narration": l.get("narration") or "",
                         "cost_centre_id": _cost_centre(
                             db, firm_id, entry["client_id"], l.get("cost_centre_id")),
-                    } for l in lines],
+                        "customer_id": who["customer_id"],
+                        "vendor_id": who["vendor_id"],
+                        "settles_invoice_id": who["settles_invoice_id"],
+                        "settles_bill_id": who["settles_bill_id"],
+                    } for l, who in zip(lines, named, strict=True)],
                     "p_narration": data.get("narration"),
                     "p_reference_no": data.get("reference_no"),
                     "p_entry_date": new_date,
@@ -416,7 +435,7 @@ class ManualJournalService:
                 # is surfaced rather than replaced with something vaguer.
                 _logger.exception("edit_posted_journal failed for %s", entry_id)
                 from core.exceptions import postgres_message
-                raise HTTPException(status_code=422, detail=postgres_message(e)) from e
+                raise (journal_party_service.refused(e) or HTTPException(status_code=422, detail=postgres_message(e))) from e
         else:
             header = {k: v for k, v in {
                 "entry_date": data.get("entry_date"),
@@ -433,6 +452,7 @@ class ManualJournalService:
             if header:
                 db.table("journal_entries").update(header).eq("id", entry_id).eq("firm_id", firm_id).execute()
             if lines is not None:
+                named = journal_party_service.names_for(db, firm_id, entry["client_id"], lines)
                 db.table("journal_lines").delete().eq("journal_entry_id", entry_id).execute()
                 # `line_order` is the position in the array the CA saved, the
                 # same thing post_journal_atomic's WITH ORDINALITY records on
@@ -453,7 +473,11 @@ class ManualJournalService:
                     # kept the one the CA chose (ACC-13, migration 418).
                     "cost_centre_id": _cost_centre(
                         db, firm_id, entry["client_id"], l.get("cost_centre_id")),
-                } for i, l in enumerate(lines)]).execute()
+                    "customer_id": who["customer_id"],
+                    "vendor_id": who["vendor_id"],
+                    "settles_invoice_id": who["settles_invoice_id"],
+                    "settles_bill_id": who["settles_bill_id"],
+                } for i, (l, who) in enumerate(zip(lines, named, strict=True))]).execute()
 
         return self.get(db, firm_id, entry_id)
 

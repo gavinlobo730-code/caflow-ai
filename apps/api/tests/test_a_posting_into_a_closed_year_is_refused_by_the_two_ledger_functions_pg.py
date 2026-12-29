@@ -259,14 +259,22 @@ def _body(sql_file: Path, name: str, *, exclude: str = "") -> str:
 
 def test_the_unguarded_post_function_is_the_body_the_last_defining_migration_wrote(dsn):
     """Derived by scanning the migration directory, so it cannot be pointed at a stale ancestor: the highest-numbered
-    migration that defines the original name (not a rollback, not this one)."""
-    definers = sorted(p for p in MIGRATIONS.glob("*.sql")
-                      if not p.name.endswith("_rollback.sql") and p.name < MIGRATION.name       # (migrations after 533 redefine the wrapper, not this body)
-                      and re.search(r"FUNCTION\s+public\.post_journal_atomic\s*\(", p.read_text()))
-    last = definers[-1]
-    assert last.name.startswith("418_"), f"the last definer of post_journal_atomic is now {last.name}: derive from it"
+    migration that defines the body (not a rollback). Before 533 that is the original name; since 533, which renamed the
+    body and put a wrapper under the original name, it is the renamed one."""
+    def definers(name: str) -> list[Path]:
+        return sorted(p for p in MIGRATIONS.glob("*.sql") if not p.name.endswith("_rollback.sql")
+                      and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\(", p.read_text()))
+    last = definers("post_journal_atomic__unguarded")[-1]
+    assert last.name.startswith("983_"), f"the last definer of post_journal_atomic__unguarded is now {last.name}: derive from it"
     live = _normalise(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{POST_RAW}'::regprocedure"))
-    assert live == _body(last, "post_journal_atomic")
+    assert live == _body(last, "post_journal_atomic__unguarded")
+    # 983 is 418's body with four more columns on a line, and nothing else of it moved.
+    before = [p for p in definers("post_journal_atomic") if p.name < MIGRATION.name][-1]
+    assert before.name.startswith("418_")
+    added = (", customer_id, vendor_id, settles_invoice_id, settles_bill_id )", " )"), (
+        ", ".join(f"NULLIF(l->>'{c}', '')::uuid" for c in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")), "")
+    was = live.replace(*added[0]).replace(", " + added[1][0], "")
+    assert was == _body(before, "post_journal_atomic")
 
 
 def test_the_receipt_wrapper_is_migration_486s_with_the_closure_block_added_and_nothing_else_changed(dsn):

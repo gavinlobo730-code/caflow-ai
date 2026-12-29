@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import {
   api, type ApiResp, type AgeingSchedule, type AgeingTable, type AgeingDocument,
-  type AdvanceCurrencyLine, type AgeingAdvance, type AgeingClassifyBody, type AgeingParty,
+  type AdvanceCurrencyLine, type AgeingAdvance, type AgeingDetail, type AgeingClassifyBody, type AgeingParty,
 } from "@/lib/api";
 import { formatMoney, formatPaise } from "@/lib/services/formatting";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -261,6 +261,8 @@ export default function ClientAgeingSchedulePage() {
         advances: ar.data.advances ?? [],
         total_advances_paise: ar.data.total_advances_paise ?? 0,
         total_outstanding_paise: ar.data.total_outstanding_paise ?? 0,
+        journals: arrayOrEmpty(ar.data.journals_on_account),
+        total_journals_paise: ar.data.total_journals_on_account_paise ?? 0,
         net_paise: ar.data.net_receivable_paise ?? ar.data.total_outstanding_paise ?? 0,
         gaps: ar.data.advance_gaps ?? [],
         byCurrency: ar.data.advances_by_currency ?? [],
@@ -269,6 +271,8 @@ export default function ClientAgeingSchedulePage() {
         advances: ap.data.advances ?? [],
         total_advances_paise: ap.data.total_advances_paise ?? 0,
         total_outstanding_paise: ap.data.total_outstanding_paise ?? 0,
+        journals: arrayOrEmpty(ap.data.journals_on_account),
+        total_journals_paise: ap.data.total_journals_on_account_paise ?? 0,
         net_paise: ap.data.net_payable_paise ?? ap.data.total_outstanding_paise ?? 0,
         gaps: ap.data.advance_gaps ?? [],
         byCurrency: ap.data.advances_by_currency ?? [],
@@ -673,6 +677,9 @@ type AdvanceSection = {
   advances: AgeingAdvance[];
   total_advances_paise: number;
   total_outstanding_paise: number;
+  /** Manual journals that name a party and no document (POST-B-180): on their statement and in the ledger, in no bucket. */
+  journals: NonNullable<AgeingDetail<"invoices">["journals_on_account"]>;
+  total_journals_paise: number;
   /** Documents outstanding less the advances — the tie-up figure, computed
    *  server-side (CLAUDE.md: zero business logic in the frontend). */
   net_paise: number;
@@ -792,6 +799,18 @@ function AdvancesPanel({ kind, section }: {
         </div>
       )}
 
+      {section.journals.length > 0 && (
+        <div className="px-4 py-3 border-t border-ps-border space-y-1">
+          <p className="text-3xs font-semibold text-ps-label">Manual journals that name a {isAr ? "customer" : "supplier"} and no {isAr ? "invoice" : "bill"}</p>
+          {section.journals.map((j) => (
+            <div key={`${j.entry_id}-${j.party_id}-${j.lowers_paise}`} className="flex justify-between gap-3 text-2xs text-ps-label">
+              <span>{j.party_name || "—"}, {formatDate(j.entry_date)}, {j.entry_no || "no number"}</span>
+              <span className="tabular-nums">{formatPaise(j.lowers_paise)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* THE TIE-UP. Three lines, in the order a CA checks them. */}
       <div className="px-4 py-3 border-t border-ps-border bg-ps-bg space-y-1">
         <div className="flex justify-between text-2xs text-ps-label">
@@ -802,6 +821,12 @@ function AdvancesPanel({ kind, section }: {
           <span>Less advances on account</span>
           <span className="tabular-nums">({formatPaise(section.total_advances_paise)})</span>
         </div>
+        {section.journals.length > 0 && (
+          <div className="flex justify-between text-2xs text-ps-label">
+            <span>Less manual journals against no {isAr ? "invoice" : "bill"} ({section.journals.length})</span>
+            <span className="tabular-nums">({formatPaise(section.total_journals_paise)})</span>
+          </div>
+        )}
         <div className="flex justify-between text-2xs font-semibold text-ps-ink pt-1 border-t border-ps-border">
           <span>{control}</span>
           <span className="tabular-nums">{formatPaise(section.net_paise)}</span>

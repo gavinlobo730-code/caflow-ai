@@ -45,9 +45,11 @@ CUSTOMER_TABLES: list[tuple[str, str, str | None]] = [
     ("cheques", "post_dated_cheques", None),
     # A voucher of the books the client came from that moved this customer (POST-C-154). DATED: it is an entry of the books.
     ("old_books", "carried_over_voucher_parties", "voucher_date"),
+    # A line of a manual journal that names this customer (migration 983). UNDATED: the day is on the entry; the key refuses the delete whatever became of it.
+    ("journals", "journal_lines", None),
 ]
 #: A table no signed-in session may read: counted with the API's own client, for a customer the route has already vouched for.
-CUSTOMER_PRIVILEGED = {"carried_over_voucher_parties"}
+CUSTOMER_PRIVILEGED = {"carried_over_voucher_parties", "journal_lines"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a customer's permanent delete.
 CUSTOMER_SOFT_DELETED = {"client_sales_invoices", "credit_notes", "sales_debit_notes"}
@@ -86,9 +88,11 @@ SUPPLIER_TABLES: list[tuple[str, str, str | None]] = [
     ("earlier_in_the_year", "vendor_tds_carried_in", None),
     # A voucher of the books the client came from that moved this supplier (POST-C-154). DATED: it is an entry of the books.
     ("old_books", "carried_over_voucher_parties", "voucher_date"),
+    # A line of a manual journal that names this supplier (migration 983). UNDATED: the day is on the entry; the key refuses the delete whatever became of it.
+    ("journals", "journal_lines", None),
 ]
 #: A table no signed-in session may read (migration 874): counted with the API's own client, for a supplier the route has already vouched for.
-SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in", "carried_over_voucher_parties"}
+SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in", "carried_over_voucher_parties", "journal_lines"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a vendor's permanent delete.
 SUPPLIER_SOFT_DELETED = {"purchase_bills", "debit_notes", "purchase_credit_notes"}
@@ -109,6 +113,10 @@ ALSO_NAMES_A_SUPPLIER: list[tuple[str, str, Optional[str]]] = [
 ALSO_PRIVILEGED = {"advance_vouchers", "no_deduction_declarations"}
 
 
+#: Lines that hang from a row that names the firm. The parties asked about are the firm's own, which the opening-balance read below asks again.
+NAMES_NO_FIRM = {"journal_lines"}
+
+
 def recorded_against(db: Any, *, party_table: str, party_column: str, firm_id: str, ids: Iterable[str],
                      tables: list[tuple[str, str, Optional[str]]], soft_deleted: set[str], privileged: Iterable[str] = ()) -> dict[str, list[str]]:
     """{party id: what is recorded against it, in words} for the parties that have anything. A table that cannot be read raises: an unknown
@@ -119,6 +127,8 @@ def recorded_against(db: Any, *, party_table: str, party_column: str, firm_id: s
         reader = privileged_for(db) if table in private else db
 
         def rows(table=table, reader=reader):
+            if table in NAMES_NO_FIRM:
+                return reader.table("journal_lines").select("id, customer_id, vendor_id")
             q = reader.table(table).select(f"id, {party_column}").eq("firm_id", firm_id)
             return q.is_("deleted_at", "null") if table in soft_deleted else q
 

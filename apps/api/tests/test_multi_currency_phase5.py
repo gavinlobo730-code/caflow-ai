@@ -208,6 +208,10 @@ class _AgingNot:
         self.q.notin.append((k, set(vals)))
         return self.q
 
+    def is_(self, k, _v):
+        self.q.notin.append((k, {None}))
+        return self.q
+
 
 class _AgingQ:
     def __init__(self, rows):

@@ -863,6 +863,8 @@ export interface Rule37Report {
   interest_caveats: string[];
   /** POST-A-945: purchases of the client's old books past the 180 days, which are not worked out here. */
   old_books_note?: string | null;
+  /** Bills a manual journal settled, which this report counts as paid (POST-B-186). */
+  settled_by_journal_note?: string | null;
   ca_review_required: true;
 }
 

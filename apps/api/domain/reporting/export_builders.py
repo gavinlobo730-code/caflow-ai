@@ -610,6 +610,8 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
     tables = [summary, detail]
 
     adv = list(ageing.get("advances") or [])
+    by_journal = list(ageing.get("journals_on_account") or [])
+    journal_total = int(ageing.get("total_journals_on_account_paise") or 0)
     notes = [
         "Buckets are the operational ones, aged from the due date (the "
         f"{doc_label.lower()} date where there is none) — not the Schedule III "
@@ -622,7 +624,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
         # `total - adv_total` is only the fallback for a payload that predates
         # the field, and is the same subtraction the report makes.
         stated = ageing.get("net_payable_paise" if payable else "net_receivable_paise")
-        net = int(stated) if stated is not None else total - adv_total
+        net = int(stated) if stated is not None else total - adv_total - journal_total
         adv_rows = [Row((
             a.get("party_name") or "", a.get("document_no") or "",
             str(a.get("document_date") or "")[:10], int(a.get("days_old") or 0),
@@ -630,6 +632,8 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
             int(a.get("unapplied_paise") or 0),
         )) for a in adv]
         adv_rows.append(Row(("Less advances on account", "", "", None, "", adv_total), EMPHASIS))
+        if by_journal:
+            adv_rows.append(Row(("Less manual journals on account", "", "", None, "", journal_total), EMPHASIS))
         adv_rows.append(Row((("Net payable" if payable else "Net receivable"),
                              "", "", None, "", net), EMPHASIS))
         tables.append(Table(
@@ -651,6 +655,19 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
             "Advances are money that no document has absorbed. They are shown "
             "apart and never enter the buckets, because an advance is not an "
             "open document and adding it would misstate the note.")
+    if by_journal:
+        tables.append(Table(
+            heading=f"Manual journals against no {doc_label.lower()}",
+            columns=(
+                Column("party", party_label, TEXT, 2.6),
+                Column("entry", "Entry", TEXT, 1.5),
+                Column("date", "Date", DATE, 1.1),
+                Column("amount", "Lowers the balance by", MONEY, 1.6),
+            ),
+            rows=(*(Row((j.get("party_name") or "", j.get("entry_no") or "", str(j.get("entry_date") or "")[:10], int(j.get("lowers_paise") or 0)))
+                    for j in by_journal), Row(("Total", "", "", journal_total), EMPHASIS)),
+        ))
+        notes.append(f"A manual journal that names a {party_label.lower()} and no {doc_label.lower()} is on their account: it is in the ledger balance and in no bucket.")
     for gap in ageing.get("advance_gaps") or []:
         notes.append(str(gap))
     if ageing.get("by_currency"):
