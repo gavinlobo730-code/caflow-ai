@@ -273,8 +273,9 @@ def test_a_societys_alternate_minimum_tax_is_fifteen_per_cent_and_not_for_one_on
     assert not _tax(**inputs, society_regime="115BAD").minimum_tax_applies
 
 
-def test_a_societys_gains_are_refused_as_a_firms_are():
-    assert _refused(assessee_kind="cooperative_society", capital_gains_stcg_paise=L)
+def test_a_societys_gains_are_charged_at_their_own_rate_as_a_firms_are():
+    """No exemption limit is set against one: the proviso to §111A(1) is an individual's and a HUF's (POST-A-962)."""
+    assert _tax(assessee_kind="cooperative_society", capital_gains_stcg_paise=L).tax_before_cess_paise == L * 20 // 100
 
 
 # ── section 80P ─────────────────────────────────────────────────────────

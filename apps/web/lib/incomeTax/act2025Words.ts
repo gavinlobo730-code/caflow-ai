@@ -182,6 +182,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Nothing is placed on a row of the return yet. Record the row of each block on the Depreciation under §33 (2025 Act) screen.",
   "Official-duty allowance — §10(14)(i), kind not stated":
     "Official-duty allowance — Schedule III (Table: Sl. No. 12; was §10(14)(i)), kind not stated",
+  "On listed shares and equity funds only (§111A). Any other short-term gain is taxed with Other Income: enter it there.":
+    "On listed shares and equity funds only (§196, 2025 Act). Any other short-term gain is taxed with Other Income: enter it there.",
   "Over and above the §24(b) interest above.":
     "Over and above the §22(1)(b) (was §24(b)) interest above.",
   "Perquisites — §17(2), as valued in Form 16":
@@ -302,6 +304,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "The order is the engine's choice — §196(2), §197(2) and §198(3) (was §111A(1), §112(1)(a)(ii) and §112A(2)) fix none, so the exemption is set against the highest-rate gain first.",
   "The §50 figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.":
     "The §74 (2025 Act) figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.",
+  "This company is registered as a charity (§12AB)":
+    "This company is registered as a charity (§332, was §12AB)",
   "This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §234A, §234B and §234C interest and no §234F fee: the interest and the §140A self-assessment challan are worked on the":
     "This is the tax less TDS, advance tax paid and any credit for tax paid abroad. It carries no §423, §424 and §425 (2025 Act) interest and no §428 fee: the interest and the §266 self-assessment challan are worked on the",
   "Total income with the §10AA, §35AD and Chapter VI-A Part C deductions":

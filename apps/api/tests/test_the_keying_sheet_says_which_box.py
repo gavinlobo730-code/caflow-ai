@@ -250,12 +250,13 @@ def test_the_long_term_head_is_both_buckets():
     assert r.income_heads_paise["capital_gains_long_term"] == 4_00_000_00
 
 
-def test_an_entity_has_no_heads_at_all():
+def test_an_entity_has_its_heads_too():
+    """Until POST-A-962 the entity branch kept none, so ITR-5 and ITR-6, whose boxes for them are mapped, showed no head."""
     from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
     r = itr_engine.compute(ITRComputeRequest(
         fy="2025-26", assessee_kind="domestic_company",
         business_income_paise=50_00_000_00))
-    assert r.income_heads_paise == {}
+    assert r.income_heads_paise["business_income"] == 50_00_000_00 and "salary" not in r.income_heads_paise
 
 
 # ── the sheet ────────────────────────────────────────────────────────────────

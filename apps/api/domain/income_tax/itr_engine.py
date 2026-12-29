@@ -27,7 +27,7 @@ from domain.income_tax.statutory_rates import (
 from domain.income_tax import aop_boi, trust_basis
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.relief_reach import reaches, why_not
-from domain.income_tax.entity_rates import compute_entity_tax
+from domain.income_tax.entity_rates import TaxedApart, compute_entity_tax
 from domain.income_tax import gains_by_rate, startup_esop
 from domain.income_tax.presumptive import under_section_58
 from domain.income_tax.current_year_set_off import HEAD_WORDS, set_off_current_year
@@ -557,6 +557,10 @@ class ITRComputeRequest:
     # deduction `section_80p` worked out.
     society_regime: str = "normal"
     society_other_income_paise: Optional[int] = None
+    # What a §115BAB company did not make: 22% and no expense against it (POST-A-962). None is "not stated".
+    company_other_income_paise: Optional[int] = None
+    # A company registered as a charity, §12AB (§332 of the 2025 Act): the three trust figures above are then its own (POST-A-961).
+    company_is_registered_charity: bool = False
     deduction_80p_paise: int = 0
 
     # Company only. §115BAA (22%) and §115BAB (15%) are ELECTIONS, and their
@@ -662,6 +666,9 @@ class ITRComputeResult:
     current_year_set_off: list = field(default_factory=list)
     gross_total_income_paise: int = 0
     total_deductions_paise: int = 0
+    # What of them there was no income to take them from: a deduction comes off the income without the gains (§§111A(2), 112(2), 112A(5)) and never below
+    # nil (§80A(2)). Stated since 28-12-2026 (POST-A-962): without it a year of gains and little else did not add up, and its sheet was not printed.
+    deductions_not_used_paise: int = 0
     #: The TOTAL INCOME, to the nearest ten rupees (s.288A; s.516 of the 2025 Act; `domain/income_tax/rounding`), and what the rounding added or took away.
     taxable_income_paise: int = 0
     total_income_rounding_paise: int = 0
@@ -811,6 +818,7 @@ def _state_deductions(req: "ITRComputeRequest", result: "ITRComputeResult", dedu
 
 def _state_total_income(result: "ITRComputeResult", computed_paise: int) -> int:
     """The total income to the nearest ten rupees (s.288A of the 1961 Act; s.516 of the 2025 Act), stated on the result and returned."""
+    result.deductions_not_used_paise = max(0, computed_paise - (result.gross_total_income_paise - result.total_deductions_paise))
     result.taxable_income_paise = nearest_ten_rupees(computed_paise)
     result.total_income_rounding_paise = result.taxable_income_paise - computed_paise
     return result.taxable_income_paise
@@ -1375,6 +1383,12 @@ class ITREngine:
                 f"been added back to business income."
             )
 
+        self._say_what_became_of_a_capital_loss(req, result, bool(stcg or ltcg or ltcg_other))
+        return result
+
+    @staticmethod
+    def _say_what_became_of_a_capital_loss(req: ITRComputeRequest, result: "ITRComputeResult", any_gain: bool) -> None:
+        """Names each capital loss that was entered, for an individual and for an entity alike: §§70, 71(3) and 74 say "the assessee"."""
         # A capital loss dropped silently is its own trap — the figure the
         # CA entered simply vanishes from the computation. Name each one,
         # the section that refuses it, and the amount that goes forward.
@@ -1394,7 +1408,7 @@ class ITREngine:
                     f"other head (Section 71(3)). It is carried forward for eight assessment "
                     f"years (Section 74) — this computation does not maintain that carry-forward."
                 )
-        if any_loss and (stcg or ltcg or ltcg_other):
+        if any_loss and any_gain:
             # Section 70(2) lets a short-term loss be set off against ANY
             # capital gain and Section 70(3) lets a long-term loss be set
             # off against a long-term gain, both WITHIN the head. This
@@ -1410,8 +1424,6 @@ class ITREngine:
                 "set-off — each head was taken at its own figure, floored at zero. Enter the "
                 "already-net figure per head where an intra-head set-off applies."
             )
-
-        return result
 
     @staticmethod
     def _surcharge(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult", top_rate_percent: int, tax_on,
@@ -1443,11 +1455,15 @@ class ITREngine:
                 taxable_income, gains + dividend, ordinary_tax - dividend_tax + tax_at_30, gains_tax + dividend_tax, rates.surcharge_brackets,
                 new_cap, capped, max(top_rate_percent, SPECIFIED_INCOME_RATE_PERCENT), part_at_a_fixed_rate=bool(tax_at_30))
         if may_be_less_by:
-            result.warnings.append(
-                f"Total income is just above {rupee_whole_text(step)}, where the Finance Act limits the surcharge, and it includes "
-                f"{'capital gains' if gains else 'income taxed at 30%' if tax_at_30 else 'dividend'}. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
-                f"shown may be too high by up to {rupee_whole_text(may_be_less_by)}. Check it before filing.")
+            result.warnings.append(ITREngine._what_the_step_leaves_open(
+                step, "capital gains" if gains else "income taxed at 30%" if tax_at_30 else "dividend", may_be_less_by))
         return surcharge
+
+    @staticmethod
+    def _what_the_step_leaves_open(step: int, what: str, may_be_less_by: int) -> str:
+        return (f"Total income is just above {rupee_whole_text(step)}, where the Finance Act limits the surcharge, and it includes {what}. The Act does "
+                f"not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge shown may be too high by up to "
+                f"{rupee_whole_text(may_be_less_by)}. Check it before filing.")
 
     # ── A HUF, an AOP or a BOI on the slab path (TDS-INCOME-TAX-16) ────────────
 
@@ -1577,7 +1593,7 @@ class ITREngine:
     @staticmethod
     def _state_trust_income(req: ITRComputeRequest, result: ITRComputeResult) -> int:
         """A trust's figures on the result; what is taxed at 30% is returned. Nil for anybody else."""
-        if req.assessee_kind != "trust":
+        if req.assessee_kind != "trust" and not (req.assessee_kind == "domestic_company" and req.company_is_registered_charity):
             return 0
         result.trust_income_paise = max(0, req.trust_income_paise)
         result.specified_income_115bbi_paise = max(0, req.specified_income_115bbi_paise)
@@ -1684,14 +1700,14 @@ class ITREngine:
         which binds every assessee (the NEW-REGIME denial does not — §115BAC
         reaches only an individual or HUF).
 
-        CAPITAL GAINS ARE REFUSED, NOT CHARGED AT THE FLAT RATE. §111A (20%),
-        §112A (12.5% over ₹1,25,000) and §112 (12.5%) charge "the assessee",
-        any assessee, and they OVERRIDE the flat rate for those components. A
-        company's listed-equity LTCG is 12.5%, not 25% or 30% — so folding it
-        into total income here would over-tax by more than double, on the one
-        figure a CA is least likely to re-derive. The split is not modelled for
-        a non-individual and the refusal says so, in the house shape: refuse
-        rather than produce a confident wrong number.
+        CAPITAL GAINS ARE CHARGED BESIDE THE ENTITY'S RATE (POST-A-962). §111A (20%),
+        §112A (12.5% over ₹1,25,000) and §112 (12.5%) charge "an assessee", any
+        assessee, and the entity's rate is on "the balance" of its income. They
+        were refused here until 28-12-2026, because folding a company's 12.5%
+        gain into its 25% or 30% would have over-taxed it by more than double.
+        `entity_rates` holds the text and the surcharge. What an entity does NOT
+        get is the unused exemption limit against a gain: the three provisos are
+        "an individual or a Hindu undivided family, being a resident".
         """
         rates = rates_for(req.fy)
         result = ITRComputeResult()
@@ -1706,74 +1722,37 @@ class ITREngine:
         chosen = {"domestic_company": req.company_regime, "cooperative_society": society_choice}.get(req.assessee_kind, "")
         result.regime = chosen
 
-        word = self._entity_word(req.assessee_kind)
-        for field_name, template in self._INDIVIDUAL_ONLY:
-            if int(getattr(req, field_name, 0) or 0) != 0:
-                result.validation_errors.append(
-                    template.format(what=word)
-                    + ". Remove it, or compute this client as an individual.")
-        if req.s80c.total_paise() > 0:
-            result.validation_errors.append(
-                f"§80C is a deduction for an individual or HUF (§80C(1)) and is "
-                f"not available to a {word}.")
-        if req.s80d.self_family_premium_paise or req.s80d.parents_premium_paise:
-            result.validation_errors.append(
-                f"§80D is a deduction for an individual or HUF and is not "
-                f"available to a {word}.")
-        if req.hra.hra_received_paise or req.hra.rent_paid_paise:
-            result.validation_errors.append(
-                "§10(13A) house rent allowance is a salary exemption and does "
-                "not arise here.")
-        cg = (max(0, req.capital_gains_stcg_paise)
-              + max(0, req.capital_gains_ltcg_paise)
-              + max(0, req.capital_gains_ltcg_other_paise))
-        if cg:
-            result.validation_errors.append(
-                "Capital gains are charged at their own rates under §111A, "
-                "§112A and §112 — which override the flat rate a "
-                f"{word} otherwise pays — and that split is not modelled for a "
-                "non-individual assessee. "
-                "Nothing is computed rather than charging them at the entity "
-                "rate, which would overcharge a listed-equity "
-                "long-term gain.")
+        self._screen_entity(req, result)
+        self._refuse_gains_that_cannot_be_charged(req, rates, result)
         if result.validation_errors:
             return result
 
         # ── Gross total income. No salary, no standard deduction. ──────────
-        if req.presumptive_income_paise is not None:
-            business_income = max(0, req.presumptive_income_paise)
-        else:
-            business_income = req.business_income_paise + max(0, req.disallowances_paise)
-        # §71(3A) caps the set-off of a house-property loss against other heads
-        # at ₹2,00,000 for EVERY assessee. §115BAC's outright denial is an
-        # individual/HUF rule and deliberately does not run here.
-        #
-        # A BROUGHT-FORWARD LOSS WAS DROPPED HERE WITHOUT A WORD until
-        # 23-12-2026: the screen offered it, this branch never read it, and a
-        # company's tax was computed as if it had none (found by POST-A-074).
-        heads = self._set_off_losses(
-            req, result, salary_paise=0, business_paise=business_income, house_property_cap_paise=LIMIT_SET_OFF_71_3A_PAISE,
-            stcg_paise=0, ltcg_paise=0, ltcg_other_paise=0,
-            regime_section=chosen or None)
-        after_a_change = self._LOSS_AFTER_A_CHANGE.get(req.assessee_kind)
-        if after_a_change and any(ln["set_off_paise"] and ln["loss_type"] != "unabsorbed_depreciation" for ln in result.brought_forward_set_off):
-            result.warnings.append(after_a_change)
-        gti = heads["house_property"] + heads["business"] + heads["other_sources"]
-        result.gross_total_income_paise = gti
+        heads, entered = self._entity_heads(req, result, chosen)
+        kept = {key: heads[key] for key in entered}
+        gains = sum(kept.values())
+        self._say_what_became_of_a_capital_loss(req, result, bool(gains))
+        # A company registered as a charity brings what its exemption leaves, and some of it is at 30% (POST-A-961).
+        at_30 = self._state_trust_income(req, result)
+        apart = gains + at_30
+        # A deduction comes off the income without these gains: §§111A(2), 112(2) and 112A(5) (§§196(4), 197(5) and 198(6) of the 2025 Act).
+        ordinary = heads["house_property"] + heads["business"] + heads["other_sources"] + result.trust_income_paise
+        result.gross_total_income_paise = ordinary + apart
 
         # ── Deductions: §80G and whatever Chapter VI-A Part C the CA entered ──
-        deductions = max(0, req.other_deductions_paise) + self._society_80p(req, result, max(0, gti - max(0, req.other_deductions_paise)))
+        deductions = max(0, req.other_deductions_paise) + self._society_80p(req, result, max(0, ordinary - max(0, req.other_deductions_paise)))
         if req.donations_80g:
-            adjusted_gti = max(0, gti - deductions)
+            adjusted_gti = max(0, ordinary - deductions)
             d80g, warnings_80g = compute_80g_deduction(req.donations_80g, adjusted_gti)
             result.deduction_80g_paise = d80g
             deductions += d80g
             result.warnings.extend(warnings_80g)
         _state_deductions(req, result, deductions)
 
-        total_income = _state_total_income(result, max(0, gti - deductions))
+        total_income = _state_total_income(result, max(0, ordinary - deductions) + apart)
 
         # ── The charge ─────────────────────────────────────────────────────
+        result.capital_gains_tax_paise = sum(self._tax_the_gains(req, rates, result, max(0, total_income - apart), entered, kept))
         entity = compute_entity_tax(
             total_income_paise=total_income,
             entity=req.assessee_kind,          # type: ignore[arg-type]
@@ -1783,7 +1762,13 @@ class ITREngine:
             special_purpose_vehicle=req.special_purpose_vehicle,
             society_regime=req.society_regime,  # type: ignore[arg-type]
             society_other_income_paise=req.society_other_income_paise,
+            company_other_income_paise=req.company_other_income_paise,
+            apart=TaxedApart(income_paise=apart, tax_paise=result.capital_gains_tax_paise + result.tax_at_30_paise),
         )
+        if entity.surcharge_may_be_less_by_paise:
+            result.warnings.append(self._what_the_step_leaves_open(
+                entity.surcharge_step_paise, "capital gains" if gains else "income taxed at 30%", entity.surcharge_may_be_less_by_paise))
+        self._say_which_rates_a_charity_pays(req, result, entity.total_tax_paise)
         result.entity_rate_percent = entity.rate_percent
         result.turnover_reference_fy = entity.turnover_reference_fy
         result.entity_workings = list(entity.workings)
@@ -1862,10 +1847,79 @@ class ITREngine:
         _state_net_payable(result, left - _state_foreign_tax_relief(req, result, left) - result.tds_and_advance_paise)
         return result
 
+    def _entity_heads(self, req: ITRComputeRequest, result: ITRComputeResult, chosen: str) -> tuple[dict[str, int], dict[str, int]]:
+        """(every head after its losses, each gain as entered), with the heads kept on the result as the return prints them."""
+        if req.presumptive_income_paise is not None:
+            business_income = max(0, req.presumptive_income_paise)
+        else:
+            business_income = req.business_income_paise + max(0, req.disallowances_paise)
+        # §71(3A) caps the set-off of a house-property loss against other heads
+        # at ₹2,00,000 for EVERY assessee. §115BAC's outright denial is an
+        # individual/HUF rule and deliberately does not run here.
+        #
+        # A BROUGHT-FORWARD LOSS WAS DROPPED HERE WITHOUT A WORD until
+        # 23-12-2026: the screen offered it, this branch never read it, and a
+        # company's tax was computed as if it had none (found by POST-A-074).
+        entered = {"stcg": max(0, req.capital_gains_stcg_paise), "ltcg": max(0, req.capital_gains_ltcg_paise),
+                   "ltcg_other": max(0, req.capital_gains_ltcg_other_paise)}
+        # The heads as ITR-5, ITR-6 and ITR-7 print them, before any loss, as the slab path keeps them (IT-17).
+        result.income_heads_paise = {
+            "house_property": max(0, req.house_property_income_paise), "business_income": max(0, business_income),
+            "capital_gains_short_term": entered["stcg"], "capital_gains_long_term": entered["ltcg"] + entered["ltcg_other"],
+            "capital_gains_total": sum(entered.values()), "other_sources": max(0, req.other_income_paise)}
+        heads = self._set_off_losses(
+            req, result, salary_paise=0, business_paise=business_income, house_property_cap_paise=LIMIT_SET_OFF_71_3A_PAISE,
+            stcg_paise=entered["stcg"], ltcg_paise=entered["ltcg"], ltcg_other_paise=entered["ltcg_other"],
+            regime_section=chosen or None)
+        result.income_heads_paise.update(current_year_set_off=result.current_year_set_off_paise,
+                                         brought_forward_set_off=result.brought_forward_set_off_paise)
+        after_a_change = self._LOSS_AFTER_A_CHANGE.get(req.assessee_kind)
+        if after_a_change and any(ln["set_off_paise"] and ln["loss_type"] != "unabsorbed_depreciation" for ln in result.brought_forward_set_off):
+            result.warnings.append(after_a_change)
+        return heads, entered
+
+    def _screen_entity(self, req: ITRComputeRequest, result: ITRComputeResult) -> None:
+        """What only an individual or a HUF has, refused in words into `validation_errors`."""
+        word = self._entity_word(req.assessee_kind)
+        for field_name, template in self._INDIVIDUAL_ONLY:
+            if int(getattr(req, field_name, 0) or 0) != 0:
+                result.validation_errors.append(
+                    template.format(what=word)
+                    + ". Remove it, or compute this client as an individual.")
+        if req.s80c.total_paise() > 0:
+            result.validation_errors.append(
+                f"§80C is a deduction for an individual or HUF (§80C(1)) and is "
+                f"not available to a {word}.")
+        if req.s80d.self_family_premium_paise or req.s80d.parents_premium_paise:
+            result.validation_errors.append(
+                f"§80D is a deduction for an individual or HUF and is not "
+                f"available to a {word}.")
+        if req.hra.hra_received_paise or req.hra.rent_paid_paise:
+            result.validation_errors.append(
+                "§10(13A) house rent allowance is a salary exemption and does "
+                "not arise here.")
+
     @staticmethod
     def _entity_word(kind: str) -> str:
         return {"firm": "partnership firm", "llp": "limited liability partnership",
                 "domestic_company": "company", "cooperative_society": "co-operative society"}.get(kind, kind)
+
+    def _say_which_rates_a_charity_pays(self, req: ITRComputeRequest, result: ITRComputeResult, tax_paise: int) -> None:
+        """§334(1)(b) of the 2025 Act charges a registered organisation "at the rate applicable ... under other provisions of this Act", which for a company
+        is a company's. The 1961 Act has no such words for one: §164(2) speaks of income "derived from property held under trust" and charges it as an
+        association of persons', and a company holds its property itself. So the company's rate is used, and the other reading's figure is said."""
+        if req.assessee_kind != "domestic_company" or not req.company_is_registered_charity or not result.trust_income_paise or under_section_58(req.fy):
+            return
+        other = self.compute(dataclasses.replace(
+            req, assessee_kind="trust", trust_nature="charitable", company_is_registered_charity=False, use_new_regime=True, book_profit_paise=None,
+            mat_credit_brought_forward=[]))
+        if other.validation_errors or other.total_tax_paise == tax_paise:
+            return
+        result.warnings.append(
+            "A company registered as a charity is charged here at a company's own rates on what the exemption leaves. Section 164(2) charges income \"derived "
+            "from property held under trust\" as that of an association of persons, and does not say whether a company that holds its property itself is "
+            f"within it. On that reading the tax for the year, in the new regime, would be {rupee_whole_text(other.total_tax_paise)} and not "
+            f"{rupee_whole_text(tax_paise)}. Decide which one the return takes before filing.")
 
     @staticmethod
     def _society_80p(req: ITRComputeRequest, result: ITRComputeResult, room_paise: int) -> int:

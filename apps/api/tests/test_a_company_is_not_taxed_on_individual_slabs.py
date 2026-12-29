@@ -228,16 +228,16 @@ def test_an_individual_only_input_is_refused_rather_than_ignored(field, names):
     assert r.total_tax_paise == 0, "nothing is computed on a refused request"
 
 
-def test_capital_gains_are_refused_rather_than_charged_at_the_flat_rate():
+def test_a_capital_gain_is_charged_at_its_own_rate_and_not_at_the_flat_rate():
     """§111A (20%), §112A (12.5% over ₹1,25,000) and §112 (12.5%) charge ANY
     assessee and OVERRIDE the flat rate for those components. Folding a
     company's listed-equity LTCG into total income at 30% would more than
-    double the tax on the one figure a CA is least likely to re-derive."""
+    double the tax on the one figure a CA is least likely to re-derive. It was
+    refused until POST-A-962."""
     r = _tax(assessee_kind="domestic_company", business_income_paise=FIFTY_LAKH,
              capital_gains_ltcg_paise=10_00_000 * 100)
-    assert r.validation_errors
-    assert "112A" in r.validation_errors[0]
-    assert "not modelled" in r.validation_errors[0]
+    assert not r.validation_errors
+    assert r.tax_before_cess_paise == FIFTY_LAKH * 30 // 100 + 8_75_000 * 100 * 125 // 1000
 
 
 # ── what an entity request may contain ───────────────────────────────────────
