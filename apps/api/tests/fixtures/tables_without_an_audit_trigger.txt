@@ -55,6 +55,9 @@ client_timeline_events
 client_year_locks
 closed_account_markers
 compliance_effort_estimates
+cost_centre_budgets
+cost_centre_parents
+cost_centre_split_rules
 cost_centres
 credit_note_allocations
 credit_note_lines

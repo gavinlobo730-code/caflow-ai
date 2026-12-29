@@ -52,6 +52,7 @@ import {
 import { afterEnter, afterTab, balancingLeg, isAmountless } from "@/lib/journal/lineFlow";
 import { namesToSend, partyKindOf, settlingSide, type PartyAccounts, type PartyKind } from "@/lib/journal/lineParty";
 import { LineParty, useJournalParties } from "@/components/journal/LineParty";
+import { LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
 import { objectOrNull } from "@/lib/api/shape";
 import { isDuplicateLineKey, isMacPlatform, withCopyAfter } from "@/lib/ui/duplicateLineKey";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
@@ -90,7 +91,7 @@ interface FormLine {
   /** The customer or supplier the line is for, and the invoice or bill it settles (lib/journal/lineParty). */
   party_id: string;
   settles_id: string;
-  /** Carried unseen: a correction replaces every line, so a department not sent back is lost. */
+  /** A correction replaces every line, so a department not sent back is lost. */
   cost_centre_id: string;
 }
 
@@ -313,6 +314,7 @@ export function JournalEditor({
     return () => { current = false; };
   }, [clientId]);
   const kindOf = (accountId: string) => partyKindOf(accountId, partyAccounts);
+  const costCentres = useCostCentres(clientId);
   const customers = useJournalParties(clientId, "customer", !readOnly && lines.some((l) => kindOf(l.account_id) === "customer"));
   const vendors = useJournalParties(clientId, "vendor", !readOnly && lines.some((l) => kindOf(l.account_id) === "vendor"));
 
@@ -622,6 +624,7 @@ export function JournalEditor({
                           onSettles={(id, open) => pickDocument(idx, kindOf(line.account_id) as PartyKind, id, open)}
                         />
                       )}
+                      <LineCostCentre centres={costCentres} value={line.cost_centre_id} disabled={readOnly} onChange={(id) => setLine(idx, { cost_centre_id: id })} />
                     </td>
                     <td className="py-1.5 px-2" data-label="Debit (₹)">
                       <input inputMode="decimal" value={line.debit} disabled={readOnly}

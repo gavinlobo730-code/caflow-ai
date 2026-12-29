@@ -350,10 +350,9 @@ def test_income_and_expense_are_each_read_the_way_their_own_side_is():
     assert (c.income_paise, c.expense_paise, c.result_paise) == (500_000, 120_000, 380_000)
 
 
-def test_the_report_refuses_a_balance_sheet_by_cost_centre_and_says_why():
-    assert rule.NO_BALANCE_SHEET_BY_COST_CENTRE
+def test_the_table_says_it_is_income_and_expenditure_and_where_the_balance_sheet_is():
     out = rule.allocate([])
-    assert rule.NO_BALANCE_SHEET_BY_COST_CENTRE in out.notes
+    assert rule.INCOME_AND_EXPENDITURE_ONLY in out.notes
     assert rule.A_DIMENSION_NOT_A_LEDGER in out.notes
 
 
@@ -386,7 +385,7 @@ def test_the_endpoints_are_mounted_and_client_scoped():
     src = (API / "routers" / "cost_centres.py").read_text(encoding="utf-8")
     # CALL SITES, not mentions: the import line would otherwise make the
     # count pass with one endpoint unguarded.
-    assert src.count("assert_client_access(current_user") == 4, \
+    assert src.count("assert_client_access(current_user") == 10, \
         "an endpoint does not check the caller may read this client"
 
 

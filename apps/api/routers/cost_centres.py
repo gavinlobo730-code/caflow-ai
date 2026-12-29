@@ -2,8 +2,9 @@
 
 Thin surface over `services/cost_centre_service.py`, which fetches and writes
 over `domain/accounting/cost_centre.py`. Nothing here decides that an asset
-line is dropped, that the unallocated balance is its own row, or that there is
-no balance sheet by cost centre.
+line is dropped or that the unallocated balance is its own row. Sub-centres,
+shared costs, budgets and balance sheets (POST-B-182) are
+`services/cost_centre_report_service.py` over `cost_centre_split.py`.
 
 WHY IT IS ITS OWN ROUTER RATHER THAN PART OF /api/accounting
     `routers/accounting.py` is the LEDGER — the trial balance, the statements,
@@ -15,7 +16,8 @@ WHY IT IS ITS OWN ROUTER RATHER THAN PART OF /api/accounting
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
-from typing import Annotated, Optional
+from datetime import date
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -23,9 +25,11 @@ from pydantic import BaseModel, Field, field_validator
 from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.accounting import cost_centre as rule
+from models.calendar_month import MonthLabel
 from models.common import api_response
 from services.audit_service import log_event
 from models.fy import FYLabel
+from services import cost_centre_report_service as reports
 from services import cost_centre_service as svc
 from core import db_provider
 
@@ -159,12 +163,13 @@ def cost_centre_allocation(
 ):
     """Income and expenditure by cost centre for one financial year.
 
-    ⚠️ INCOME AND EXPENDITURE ONLY. A cost centre divides what a business
-    SPENDS and EARNS; splitting a bank balance or a receivable across
-    departments needs an allocation basis nothing here records, and a
-    departmental balance sheet built on an invented one would balance and mean
-    nothing. Asset and liability lines are dropped even where a CA has tagged
-    them — the bank leg of a departmental payment legitimately carries one.
+    `tree` is the answer a screen draws (POST-B-182): every centre from the top
+    down with its own lines, its share of the costs a rule divides, its budget
+    and the total with the centres under it. `centres` and `unallocated` are
+    the ledger's own lines alone, with nothing shared out.
+
+    ⚠️ INCOME AND EXPENDITURE ONLY. Asset and liability lines are dropped even
+    where a CA has tagged them: they are the centre's balance sheet, below.
 
     ⚠️ THE UNALLOCATED ROW IS PART OF THE ANSWER, not a gap. Most lines carry
     no cost centre by design — a bank leg, a GST leg and a TDS leg belong to no
@@ -173,7 +178,12 @@ def cost_centre_allocation(
     """
     firm_id = current_user.get("firm_id")
     assert_client_access(current_user, client_id)
-    out = svc.allocation(_db(), firm_id, client_id, financial_year)
+    db = _db()
+    if db is None:
+        out, tree = svc.allocation(None, firm_id, client_id, financial_year), {"rows": [], "no_centre": None, "said": []}
+    else:
+        tree = reports.year_by_centre(db, firm_id, client_id, financial_year)
+        out = tree.pop("own")
 
     def centre(c) -> dict:
         return {
@@ -195,4 +205,120 @@ def cost_centre_allocation(
         "unallocated": centre(out.unallocated) if out.unallocated else None,
         "centres_with_no_activity": list(out.centres_with_no_activity),
         "notes": list(out.notes),
+        "tree": tree,
     })
+
+
+# ── Sub-centres, shared costs, budgets and balance sheets (POST-B-182) ───────
+
+class CentreParentIn(BaseModel):
+    client_id: str
+    #: None puts the centre back at the top.
+    parent_id: Optional[str] = None
+
+
+class CentreShareIn(BaseModel):
+    cost_centre_id: str
+    #: Basis points. Read for a rule by percentages alone.
+    share_bps: int = Field(0, ge=0, le=10_000)
+
+
+class SharedCostIn(BaseModel):
+    client_id: str
+    account_id: str
+    from_month: MonthLabel
+    basis: Literal["percent", "equal", "income"]
+    shares: list[CentreShareIn] = Field(min_length=1, max_length=100)
+
+
+class CentreBudgetIn(BaseModel):
+    client_id: str
+    account_id: str
+    financial_year: FYLabel
+    #: None takes the budget away, which is not a budget of nil.
+    budget_paise: Optional[int] = Field(None, ge=-(10**15), le=10**15)
+
+
+def _done(change):
+    """What a change answers, or its refusal in the service's own words."""
+    try:
+        return change()
+    except reports.NotFound as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except reports.NotPossible as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _logged(current_user: dict, entity_type: str, entity_id: str, action: str, client_id: str, data: dict) -> None:
+    log_event(current_user.get("firm_id"), entity_type, entity_id, action, actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              new_data={"client_id": client_id, **data})
+
+
+@router.put("/{centre_id}/parent")
+def put_a_centre_under_another(centre_id: str, body: CentreParentIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    assert_client_access(current_user, body.client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"cost_centre_id": centre_id, "parent_id": body.parent_id})
+    done = _done(lambda: reports.put_under(db, firm_id=current_user["firm_id"], client_id=body.client_id, centre_id=centre_id, parent_id=body.parent_id, user_id=current_user.get("id")))
+    _logged(current_user, "cost_centre", centre_id, "put_under", body.client_id, done)
+    return api_response(True, done)
+
+
+@router.get("/shared-costs")
+def list_shared_costs(client_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
+    """The rules that share a cost, and the accounts and centres a new one can name."""
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"rules": [], "accounts": [], "bases": reports.split.BASES})
+    accounts = reports.income_and_expense_accounts(db, current_user["firm_id"], client_id)
+    rules = [{**r, "account_name": (accounts.get(str(r["account_id"])) or {}).get("account_name")} for r in reports.split_rules(db, current_user["firm_id"], client_id)]
+    return api_response(True, {"rules": rules, "accounts": sorted(accounts.values(), key=lambda a: str(a.get("account_name") or "").lower()), "bases": reports.split.BASES})
+
+
+@router.post("/shared-costs")
+def share_a_cost(body: SharedCostIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Say how the part of an account that carries no centre is shared, from a month. Nothing is posted."""
+    assert_client_access(current_user, body.client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"saved": 1})
+    kept = _done(lambda: reports.share_a_cost(
+        db, firm_id=current_user["firm_id"], client_id=body.client_id, account_id=body.account_id, from_month=body.from_month, basis=body.basis,
+        shares={s.cost_centre_id: s.share_bps for s in body.shares}, user_id=current_user.get("id")))
+    _logged(current_user, "cost_centre_rule", str(kept.get("id") or ""), "create", body.client_id, {k: v for k, v in body.model_dump().items() if k != "client_id"})
+    return api_response(True, kept)
+
+
+@router.delete("/shared-costs/{rule_id}")
+def stop_sharing_a_cost(rule_id: str, client_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"removed": 0})
+    was = _done(lambda: reports.stop_sharing(db, firm_id=current_user["firm_id"], client_id=client_id, rule_id=rule_id))
+    _logged(current_user, "cost_centre_rule", rule_id, "delete", client_id, was)
+    return api_response(True, {"removed": 1})
+
+
+@router.put("/{centre_id}/budget")
+def set_a_centres_budget(centre_id: str, body: CentreBudgetIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    assert_client_access(current_user, body.client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"saved": 1})
+    done = _done(lambda: reports.set_centre_budget(db, firm_id=current_user["firm_id"], client_id=body.client_id, centre_id=centre_id, account_id=body.account_id,
+                                                   fy=body.financial_year, budget_paise=body.budget_paise, user_id=current_user.get("id")))
+    _logged(current_user, "cost_centre_budget", centre_id, "update", body.client_id, done)
+    return api_response(True, done)
+
+
+@router.get("/balance-sheet")
+def balance_sheet_by_centre(client_id: str, as_at: Annotated[date, Query()], under: Optional[str] = None, current_user: dict = Depends(rbac("accounting", "read"))):
+    """What the lines tagged with each centre say it owns, owes and has earned, up to a day."""
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if db is None:
+        return api_response(True, {"as_at": as_at.isoformat(), "under": under, "note": reports.split.BALANCE_NOTE, "lines": [], "columns": []})
+    return api_response(True, _done(lambda: reports.balance_sheet_of_the_centres(db, current_user["firm_id"], client_id, as_at, under)))

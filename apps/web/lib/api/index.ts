@@ -12078,6 +12078,8 @@ export type CostCentreAllocationPayload = {
   unallocated: CostCentreResult | null;
   centres_with_no_activity: string[];
   notes: string[];
+  /** The centres from the top down with shares, budgets and totals (lib/api/costCentres, POST-B-182). */
+  tree?: import("./costCentres").CentreTree;
 };
 
 export type CapacityWeek = {

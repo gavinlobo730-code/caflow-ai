@@ -198,3 +198,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   database does not, because which account is the control account is `_find_account`'s answer.
   **Found with it:** `reverse_entry` copied a line without its cost centre, so the department kept a cost whose reversal went to none; and the editor was never given the cost centre, so a
   correction erased it.
+- **A COST CENTRE HAS SUB-CENTRES, A SHARE OF COMMON COSTS, A BUDGET AND A BALANCE SHEET, AND NONE OF THEM POSTS ANYTHING** (POST-B-182, migration 995, 29-12-2026, the owner's decision of 30-11-2026).
+  All four are readings over the one column a journal line has carried since migration 418. The rule is `domain/accounting/cost_centre_split.py`, the reads and writes are
+  `services/cost_centre_report_service.py`, and three server-only tables hold what a person says: which centre is under which, how a cost is shared, and a year's budget.
+  **The year's rows now say their month.** A sharing rule begins in a month, so a sum over the year could not be divided by it; `cost_centre_allocation` groups by month as well.
+  **Only the part of an account with NO centre is shared**, because a line somebody has tagged has been answered. Percentages must come to 100, nothing is lost to rounding (the odd paise
+  go to the heaviest share), and a cost shared by what each earned stays with no centre where none of them earned anything, with that said. Shared and own amounts are two columns.
+  **A centre's own lines do not balance and the sheet says so.** The bank leg of a shop's sale usually names no centre, so what makes the two sides meet is a last line: what the rest of the
+  business has put into the centre. Two reports in one: a centre at the top is shown with everything under it, or the centres under one are shown beside its own lines.
+  **No budget is not a budget of nil.** A row with no budget prints "No budget" and is in no total.
+  **Found with it:** no screen let anybody choose a cost centre on a journal line, so the report could only ever show what an import or a hand-made request had tagged. The journal editor now
+  offers the client's centres under each account; a retired one is offered only where the line already has it.
+  **What it does not do** (POST-A-965): a bill's, an invoice's or a bank line's entry carries no centre, so a department's sales and purchases reach it only through a journal or a sharing rule.
