@@ -156,16 +156,17 @@ def _record_rows(firm_id: str, client_id: str, period: str,
     be a row of. `missing_in_2b` lives on the bill instead, and the screen and
     the defaulter list read it off the reconciliation.
     """
-    by_number: dict[tuple[str, str, str], object] = {}
+    # The document type is in the key: `cdnr` carries credit notes and debit notes, and a supplier numbers the two series on their own.
+    by_number: dict[tuple[str, str, str, str], object] = {}
     for m in rec.matches:
         if m.document is not None:
-            by_number[(m.document.section, m.document.supplier_gstin,
+            by_number[(m.document.section, m.document.document_type, m.document.supplier_gstin,
                        m.document.document_number)] = m
 
     now = datetime.now(timezone.utc).isoformat()
     rows = []
     for d in parsed.documents:
-        m = by_number.get((d.section, d.supplier_gstin, d.document_number))
+        m = by_number.get((d.section, d.document_type, d.supplier_gstin, d.document_number))
         rows.append({
             "firm_id": firm_id,
             "client_id": client_id,

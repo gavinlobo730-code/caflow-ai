@@ -1828,3 +1828,15 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   exempt supplies alone, because Explanation 1's words do not reach the total turnover. No invoice here says any of them, so the CA states an amount for each tax period on
   the GSTR-3B screen, checked against the turnover it is inside of; nothing stated is said, never assumed nil.
   Whether a quarterly filer attributes a sixtieth a quarter stays open and shown both ways (POST-A-726 point 9).
+- **WHAT WAS DECIDED ABOUT A GSTR-2B DIFFERENCE IS A LOG, AND IT MOVES NO CREDIT** (POST-B-096, 28-12-2026, migration 972; `domain/gst/variance_review.py`,
+  `services/gst_2b_variance_service.py`, `Gstr2bDifferences.tsx`). A reconciliation said what differs and nothing recorded that anybody had looked. Now each difference takes a decision
+  (accepted, with the supplier, books to be corrected, or a note) with the figures it was made on, who made it and when. **The owner's question was whether an accepted difference
+  should change what rule 36(4) holds back: it does not.** Section 16(2)(aa) turns on what the supplier furnished, not on what the CA is content with, and nothing that works out a credit
+  or a return reads the table. The server may add a row and read it and holds no UPDATE or DELETE (the default grant is taken from `service_role` first): a wrong decision is followed by
+  another. Accepting asks `gst.approve`, the rest `gst.compute`.
+  **A decision answers its row only while the row reads the same.** Where the supplier amends or the bill is corrected the row opens again and the old decision stays under it with its
+  figures; a note adds and never undoes. A row is addressed by the document's own particulars, because an upload replaces the stored documents and their ids, and an unfiled bill by the
+  bill, so what was said of the bill is still shown once the supplier's document arrives.
+  **THE LIST NEEDS NO FILE.** `gstr2a_records` is the portal's side and holds no unfiled bill, so the list is matched again from the stored documents and the books as they are, by the
+  upload's own matcher. Where that reads differently from the stored verdicts the page says so, since the credit held back follows the stored ones until the file is uploaded again.
+  Found with it: a supplier's credit note and debit note of one number took each other's verdict when the documents were stored, because the lookup left the kind of document out.

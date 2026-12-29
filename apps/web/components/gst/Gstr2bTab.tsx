@@ -12,6 +12,7 @@ import { readGstr2bText } from "@/lib/gst/gstr2bFile";
 import { RECON_2B_BUCKETS, savedReconciliationBreakdown, supplierLines } from "@/lib/gst/recon2bBuckets";
 import { Probable2BMatches } from "@/components/gst/Probable2BMatches";
 import { CreateDraftBillFrom2B } from "@/components/gst/CreateDraftBillFrom2B";
+import { Gstr2bDifferences } from "@/components/gst/Gstr2bDifferences";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GstReadOnly, apiFetch, rupees } from "@/components/gst/gstWorkspaceShared";
@@ -112,6 +113,8 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
   const [reading, setReading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [result, setResult] = useState<Recon2BResult | null>(null);
+  // The month the last upload was for: the list of differences below opens on it and is read again (POST-B-096).
+  const [uploaded, setUploaded] = useState<{ period: string; gstin: string | null } | null>(null);
   const [saved, setSaved] = useState<{ record_count: number; by_status: Record<string, number> } | null>(null);
   const [bucket, setBucket] = useState<string>("missing_in_2b");
   const [loading, setLoading] = useState(false);
@@ -198,7 +201,11 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, raw_data: raw }),
       });
-      if (resp.success) setResult(objectWithLists<Recon2BResult>(resp.data, "defaulters", "problems", "probable_matches"));
+      if (resp.success) {
+        const read = objectWithLists<Recon2BResult>(resp.data, "defaulters", "problems", "probable_matches");
+        setResult(read);
+        if (read?.persisted) setUploaded({ period: read.period, gstin: read.gstin || null });
+      }
       else setError(resp.error ?? "Upload failed");
     } catch (e) {
       setError(failureSentence(e, "Upload failed", "write"));
@@ -479,6 +486,8 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
           )}
         </div>
       )}
+
+      <Gstr2bDifferences clientId={clientId} mayRecord={mayCompute} maySignOff={canDo("gst", "approve")} focus={uploaded} />
     </div>
   );
 }
