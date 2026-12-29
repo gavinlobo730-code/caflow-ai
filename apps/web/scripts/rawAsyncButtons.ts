@@ -135,6 +135,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   claimsApi: "lib/api/claims.ts",
   tradeDocumentsApi: "lib/api/tradeDocuments.ts",
   invoiceLookApi: "lib/api/invoiceLook.ts",
+  monthSummaryApi: "lib/api/monthSummary.ts",
 };
 
 /** Client methods that send a POST and WRITE NOTHING — each with why. Keyed `<client>.<path>`.

@@ -89,6 +89,7 @@ from routers import gstr4_annual  # GST-25 — GSTR-4 Annual, a composition deal
 from routers import gstr9c  # GST-25 — GSTR-9C, the audited-books reconciliation
 from routers import opening_documents  # ACC-14 — the bill-wise breakup of an opening balance
 from routers import client_invoice_look  # POST-B-207 — a client's own look for its own invoices
+from routers import month_summary  # POST-B-181 — a client's month on one page
 from routers import sales_cycle  # SALES-21 — quotation, proforma, order, Rule 55 challan
 from routers import purchase_cycle  # PUR-25 — purchase order, goods receipt, three-way match
 from routers import recurring_journals
@@ -513,6 +514,7 @@ app.include_router(gstr9c.router, dependencies=_STAFF)
 app.include_router(opening_documents.router, dependencies=_STAFF)
 app.include_router(sales_cycle.router, dependencies=_STAFF)
 app.include_router(client_invoice_look.router, dependencies=_STAFF)
+app.include_router(month_summary.router, dependencies=_STAFF)
 app.include_router(purchase_cycle.router, dependencies=_STAFF)
 app.include_router(recurring_journals.router, dependencies=_STAFF)
 app.include_router(narration_templates.router, dependencies=_STAFF)

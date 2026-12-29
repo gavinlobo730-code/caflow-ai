@@ -253,6 +253,9 @@ export const REPORT_GROUPS: ReportGroup[] = [
       { id: "export-share", title: "Export and share the statements",
         desc: "Profit & Loss, Balance Sheet and Trial Balance to Excel or to the client's portal, and what has been shared",
         href: "reports?report=export-share", keywords: "xlsx excel download portal share" },
+      { id: "month-on-one-page", title: "The month on one page",
+        desc: "For the client: what was filed and deposited, the largest expenses, what customers owe and what needs doing. You check it and send it",
+        href: "reports?report=month-on-one-page", keywords: "monthly summary mis client letter email send", requires: ["accounting", "read"] },
     ],
   },
 ];

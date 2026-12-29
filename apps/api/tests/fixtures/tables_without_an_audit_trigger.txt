@@ -40,6 +40,8 @@ client_health_overrides
 client_invoice_looks
 client_lifecycle_events
 client_lwf_registrations
+client_month_summaries
+client_month_summary_sends
 client_payroll_settings
 client_period_metrics
 client_portal_sessions
