@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from typing import Annotated, Literal, Optional
 from datetime import datetime, timezone
 from models.common import api_response
-from models.accounting import AccountIn, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn, LedgerUseIn
+from models.accounting import AccountIn, AccountType, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn, LedgerUseIn
 from domain.accounting import journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
 from domain.accounting_service import accounting_service
@@ -219,7 +219,8 @@ class AccountImportRow(BaseModel):
     """One account of an imported chart: the columns the import screen reads from the file (POST-A-619)."""
     account_code: str
     account_name: str
-    account_type: Literal["asset", "liability", "equity", "income", "expense"]
+    # The database's own five words. This said "asset" and "income": the screen sends "Asset" and "Revenue", so every import was refused.
+    account_type: AccountType
     account_subtype: Optional[str] = None
     parent_group: Optional[str] = None
     sub_group: Optional[str] = None
@@ -252,7 +253,7 @@ def _insert_into_firm_chart(db, firm_id: str, rows: list[AccountImportRow]) -> N
         "client_id": None,
         "account_code": r.account_code.strip(),
         "account_name": r.account_name.strip(),
-        "account_type": r.account_type,
+        "account_type": r.account_type.value,
         "account_subtype": _clean(r.account_subtype),
         "parent_group": _clean(r.parent_group),
         "sub_group": _clean(r.sub_group),
@@ -267,7 +268,7 @@ def _mock_firm_chart(firm_id: str, rows: list[AccountImportRow] | None = None) -
     for r in rows or []:
         accounting_service.create_account({
             "account_code": r.account_code.strip(), "account_name": r.account_name.strip(),
-            "account_type": r.account_type, "account_subtype": _clean(r.account_subtype),
+            "account_type": r.account_type.value, "account_subtype": _clean(r.account_subtype),
             "parent_group": _clean(r.parent_group), "sub_group": _clean(r.sub_group),
             "schedule_iii_mapping": _clean(r.schedule_iii_mapping), "is_active": True,
             "client_id": None, "firm_id": firm_id})

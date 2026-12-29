@@ -32,6 +32,7 @@ real-Postgres test would not.
 """
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -78,6 +79,29 @@ def test_every_type_the_api_accepts_is_one_the_database_allows():
         f"CHECK refuses. routers/accounting.py writes account_type.value "
         f"verbatim, so every one of these is a create that fails in the "
         f"database. The database is the authority — change the enum.")
+
+
+#: A request field called `account_type` that is not `AccountType`, and why. The first two are a BANK account's kind (Current, Savings, …).
+ANOTHER_KIND = {
+    ("models/banking.py", "BankAccountIn"): "a bank account's own kind",
+    ("models/banking.py", "BankAccountUpdateIn"): "a bank account's own kind",
+    ("routers/accounting.py", "TrialBalanceRowIn"): "an old trial balance's own word, read by domain/accounting/trial_balance, which names a row it cannot read",
+    ("routers/year_end_mappings.py", "MappingIn"): "handed back beside a mapping, and never written to an account",
+}
+
+
+def test_a_request_that_names_an_account_type_takes_the_databases_words():
+    """The chart import had its own list of five words, in small letters and with "income", so it refused every file the screen sent (30-12-2026)."""
+    api = MIGRATIONS.parent
+    odd = {}
+    for path in [*sorted((api / "routers").rglob("*.py")), *sorted((api / "models").rglob("*.py"))]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            for field in node.body:
+                if isinstance(field, ast.AnnAssign) and getattr(field.target, "id", None) == "account_type" and "AccountType" not in ast.unparse(field.annotation):
+                    odd[(str(path.relative_to(api)), node.name)] = ast.unparse(field.annotation)
+    assert set(odd) == set(ANOTHER_KIND), f"not AccountType and not explained: {({k: v for k, v in odd.items() if k not in ANOTHER_KIND})}; gone: {set(ANOTHER_KIND) - set(odd)}"
 
 
 def test_every_type_the_database_allows_can_be_asked_for():
