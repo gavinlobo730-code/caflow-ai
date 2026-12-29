@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Optional
+from domain.gst import bill_of_entry_lines, customs_deferral
 from domain.money_sentence import rupee_text
 
 #: The GSTR-2B section a Bill of Entry belongs to. The portal file keeps the two
@@ -153,8 +154,8 @@ class Readiness:
     caveats: list[str] = field(default_factory=list)
 
 
-def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> Readiness:
-    """Can this Bill of Entry be posted?"""
+def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None, lines: "list[dict[str, Any]] | None" = None) -> Readiness:
+    """Can this Bill of Entry be posted? `lines` are its items, where any are recorded (POST-B-197)."""
     a = assessment if assessment is not None else assessment_of(row)
     refusals: list[str] = []
     caveats: list[str] = []
@@ -163,8 +164,11 @@ def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> R
         refusals.append(
             "This Bill of Entry carries no duty or tax at all, so there is "
             "nothing to post. Record what customs assessed.")
+    deferred = customs_deferral.is_deferred(row)
     if not row.get("payment_account_id"):
         refusals.append(
+            "Say which liability account the duty is owed in until it is paid."
+            if deferred else
             "Say which account the duty was paid from. The whole assessment is "
             "paid to customs before the goods are cleared (Customs Act s.47), "
             "so a Bill of Entry with no payment account is not yet a document "
@@ -175,6 +179,11 @@ def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> R
             f"They are not input tax — {COST_AUTHORITY} puts a duty recoverable "
             "from nobody in the cost of purchase — so they cannot be guessed "
             "into an expense head by name.")
+    creditable = a.creditable_igst_paise + a.creditable_cess_paise
+    refusals.extend(customs_deferral.refusals(row, creditable_paise=creditable))
+    refusals.extend(d.sentence() for d in bill_of_entry_lines.differences(row, lines or []))
+    if deferred and creditable and not row.get("duty_paid_on"):
+        caveats.append(customs_deferral.waiting_sentence(creditable))
 
     if not (row.get("port_code") or "").strip():
         caveats.append(
@@ -184,11 +193,10 @@ def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> R
     if a.non_creditable_duty_paise:
         caveats.append(
             f"{rupee_text(a.non_creditable_duty_paise)} of duty is not input "
-            f"tax and is posted to the expense account named above. {COST_AUTHORITY} "
-            "would put it in the cost of the goods themselves; it is NOT "
-            "apportioned across the stock lines, because the basis for that "
-            "(by value, by quantity, by weight) is a judgement nothing here "
-            "holds.")
+            f"tax and is posted to the expense account you named. {COST_AUTHORITY} puts it in the cost of the goods. "
+            + ("It joins the goods on the supplier's bill when that bill is received." if row.get("purchase_bill_id") else
+               "Name the supplier's bill these goods are on, and it joins their cost when that bill is received."))
+    caveats.extend(bill_of_entry_lines.caveats(lines or []))
     if a.ineligible_igst_paise or a.ineligible_cess_paise:
         caveats.append(
             "Part of the tax is marked blocked under CGST Act s.17(5), so it "
@@ -203,12 +211,6 @@ def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> R
 
 #: What this document cannot say, reported rather than silently assumed.
 NOT_MODELLED = (
-    "Deferred payment of duty (Customs Act s.47(2) proviso with Notification "
-    "134/2016-Customs) is not modelled: the duty is recorded as paid from an "
-    "account, not as owed to customs. An accredited importer paying on the "
-    "prescribed date records the payment when it is made.",
-    "A refund of duty under Customs Act s.27 is its own event, not a negative "
-    "Bill of Entry, and is not modelled here.",
-    "No line detail is held, so the duty is not apportioned into the cost of "
-    "individual stock items (INV-05).",
+    "No rate of duty is held, so nothing here works a duty out: every figure is typed off the assessed Bill of Entry.",
+    "A refund of integrated tax is not claimed here. The tax taken as credit is used against output tax, or claimed under the GST Act.",
 )

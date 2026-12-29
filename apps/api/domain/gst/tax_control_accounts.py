@@ -62,6 +62,12 @@ def output_and_input_ids(coa: Iterable[dict]) -> tuple[set[str], set[str]]:
     return out_ids, in_ids
 
 
+def is_input_ledger(row: Mapping) -> bool:
+    """One of the ledgers input credit is counted in: by its key, or by its name on a chart nobody has keyed. The cess's own ledger counts here."""
+    key = row.get("system_account_key")
+    return key in INPUT_KEYS or key == CESS_INPUT_KEY or (not key and "gst input" in (row.get("account_name") or "").lower())
+
+
 def input_head_of(row: Mapping) -> Optional[str]:
     """The head an input ledger is for, by its key and then by its name ("GST Input Credit - CGST"), or None for one that takes all."""
     key = row.get("system_account_key")

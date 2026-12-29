@@ -73,7 +73,12 @@ _BOOKS_SWITCH = "migration 959 (POST-B-082): when a firm turned off its AI's rea
 _DEADLINES_CHOSEN = "migration 962 (POST-B-322): which deadlines a client is reminded of, how many days before, and in what words"
 _IN_LIEU = "migration 968 (POST-B-166): a profit in lieu of salary on the payslip, and a payment made after somebody has left"
 _OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
+_CUSTOMS_LATER = "migration 969 (POST-B-197, POST-B-198): a Bill of Entry's items and a duty paid after the goods were cleared"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    **{("bills_of_entry", column): _CUSTOMS_LATER for column in (
+        "is_deferred", "deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id", "duty_paid_on", "duty_paid_from_account_id",
+        "duty_interest_paise", "duty_interest_account_id", "duty_payment_reference", "duty_payment_journal_id")},
+    ("purchase_bill_landed_costs", "bill_of_entry_line_id"): _CUSTOMS_LATER,
     ("payroll_slips", "one_time_in_lieu_paise"): _IN_LIEU, ("payroll_settlements", "later_payment_on"): _IN_LIEU,
     **{("payroll_slips", column): _OWN_HEADS for column in ("own_heads", "own_earnings_paise", "own_taxable_paise", "own_deductions_paise", "esi_wages_paise")},
     ("payroll_runs", "total_own_deductions_paise"): _OWN_HEADS,

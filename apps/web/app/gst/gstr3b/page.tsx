@@ -1424,6 +1424,7 @@ export default function GSTR3BPage() {
               gstr1TieOut={result.gstr1_tie_out}
               reverseChargeTiming={result.reverse_charge_timing}
               papersBehindTheCredit={result.papers_behind_the_credit}
+              importsWaiting={result.imports_waiting}
             />
           </div>
 

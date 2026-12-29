@@ -2759,6 +2759,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # The papers this return's credit rests on that are not there (POST-B-109): a self-invoice not issued, and a bill that charges GST from a
         # supplier whose registration had ended. Named; no figure moves.
         "papers_behind_the_credit": self_invoice_clock_service.behind_the_credit(db, firm_id, client_id, bills),
+        # Tax on goods cleared in this period whose customs duty was still unpaid when it ended (POST-B-198): not in Table 4(A)(1), and said so.
+        "imports_waiting": bill_of_entry_service.waiting_sentence(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else None,
         # WHAT AN ASSET DISPOSAL PUTS ON THIS RETURN, AND WHAT IT CANNOT SAY
         # (FA-08b). A sale of a capital asset is a supply and the disposal
         # journal now credits GST Output for it, so Table 3.1(a) declares it —

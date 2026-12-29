@@ -16,7 +16,10 @@ import pytest
 from services import tally_ledgers_service as tls
 
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None, reason="real-Postgres harness requires HARNESS_PG + psql")
-FUNCTION = (Path(__file__).resolve().parents[1] / "migrations" / "943_what_names_an_account_is_asked_of_many_at_once.sql").read_text(encoding="utf-8")
+#: The function as the last migration that states it states it, so a column added later is judged against the body that asks about it.
+FUNCTION = max((p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("[0-9]*.sql")
+                if not p.stem.endswith("_rollback") and "FUNCTION public.accounts_named_elsewhere" in p.read_text(encoding="utf-8")),
+               key=lambda p: int(p.name.split("_")[0])).read_text(encoding="utf-8")
 
 #: Names an account and is not asked, and why that is right.
 NOT_A_USE = {

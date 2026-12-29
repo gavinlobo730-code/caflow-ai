@@ -1544,6 +1544,17 @@ def _blocked_tax_on_line(line: dict) -> int:
             + int(line.get("cess_paise") or 0))
 
 
+def own_lines_of_charges(db, charges: list, *, firm_id: str, client_id: str) -> dict:
+    """charge id -> the one bill line it belongs to, for a duty Customs assessed on an item that names its line (POST-B-197). Read off the item each time and
+    never copied: a bill whose lines were rewritten since has lost the link, and that duty is then spread like any other charge."""
+    items = {str(c["bill_of_entry_line_id"]): str(c["id"]) for c in charges if c.get("bill_of_entry_line_id")}
+    if not items:
+        return {}
+    rows = (db.table("bill_of_entry_lines").select("id, purchase_bill_line_id")
+            .eq("firm_id", firm_id).eq("client_id", client_id).in_("id", list(items)).execute().data) or []
+    return {items[str(r["id"])]: str(r["purchase_bill_line_id"]) for r in rows if r.get("purchase_bill_line_id")}
+
+
 def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id: str, client_id: str):
     """This bill's unapplied landed costs, and each goods line's share.
 
@@ -1564,11 +1575,12 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
     try:
         charges = (
             db.table("purchase_bill_landed_costs")
-            .select("id, description, amount_paise, expense_account_id, source, applied_at")
+            .select("id, description, amount_paise, expense_account_id, source, applied_at, bill_of_entry_line_id")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("bill_id", bill["id"]).is_("applied_at", "null")
             .execute().data
         ) or []
+        own_line = own_lines_of_charges(db, charges, firm_id=firm_id, client_id=client_id)
     except Exception as e:
         capture_posting_failure(e, operation="_landed_costs_for", bill_id=bill.get("id"))
         return [], {}
@@ -1603,7 +1615,7 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
     split = landed.apportion_many(
         goods_lines,
         [(str(c["id"]), int(c.get("amount_paise") or 0)) for c in charges],
-        basis=basis,
+        basis=basis, own_line=own_line,
     )
     account_by_charge = {str(c["id"]): c.get("expense_account_id") for c in charges}
     plan: dict = {}

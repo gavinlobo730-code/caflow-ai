@@ -1368,6 +1368,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   gstr1TieOut={computeResult.gstr1_tie_out as Gstr1TieOutBlock | null | undefined}
                   reverseChargeTiming={computeResult.reverse_charge_timing as ReverseChargeTiming | null | undefined}
                   papersBehindTheCredit={computeResult.papers_behind_the_credit as PapersBehindTheCredit | null | undefined}
+                  importsWaiting={computeResult.imports_waiting as string | null | undefined}
                 />
                 {/* THE TABLES, not just the totals.
                     The GSTN offline utility is table by table, and a CA

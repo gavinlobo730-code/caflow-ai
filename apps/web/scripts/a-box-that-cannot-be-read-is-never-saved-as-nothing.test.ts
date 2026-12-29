@@ -26,6 +26,8 @@ const DEFAULTED = /(paiseFromRupeeInput|bpsFromPercentInput|parseQuantity)\([^()
 const DEFAULT_IS_UNREACHABLE: Record<string, string> = {
   "app/clients/[id]/tax/computation/page.tsx":
     "the compute refuses every box by name at its top (the list of [label, text] pairs) before these lines run",
+  "lib/purchases/billOfEntry.ts":
+    "the form names every amount box it cannot read (`entryBoxes`) and every quantity (`itemProblem`) before this builds what is sent",
   "components/tax/ClaimableCreditPanel.tsx":
     "it only words the TDS box against Form 26AS and saves nothing; the compute refuses the box by name",
   "components/tax/AdvanceTaxTracker.tsx":

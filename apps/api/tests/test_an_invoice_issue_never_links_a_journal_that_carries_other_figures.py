@@ -789,8 +789,12 @@ def test_no_other_caller_of_the_kernel_anywhere_asks():
                         asking.add((path.relative_to(root).as_posix(), fn.name))
     # The four stock journals pass the option THROUGH as a parameter that is None unless the call is a retry of a document's stock effect
     # (`resume=True`, POST-A-092): a first run keeps the kernel's default and a retry reuses an existing entry only if it carries the very
-    # figures the rows hold.
+    # figures the rows hold. The three postings of a Bill of Entry (POST-B-197 and 198) ask because a port may give the number another port gave on the same day, so
+    # an entry under the same reference is taken for this document's own only if it carries this document's figures.
     assert asking == {
+        ("services/bill_of_entry_service.py", "post"),
+        ("services/customs_duty_service.py", "pay"),
+        ("services/customs_duty_service.py", "decide"),
         ("services/phase2_journal_service.py", "journal_for_sales_invoice"),
         ("domain/inventory_service.py", "post_cogs_journal_entry"),
         ("domain/inventory_service.py", "post_inventory_receipt_journal_entry"),

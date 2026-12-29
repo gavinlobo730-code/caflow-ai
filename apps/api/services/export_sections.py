@@ -181,6 +181,10 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("goods_receipt_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("bills_of_entry.csv", (
         lambda db, f, c, **kw: db.table("bills_of_entry").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("bill_of_entry_lines.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("bill_of_entry_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("customs_duty_refunds.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("customs_duty_refunds").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("post_dated_cheques.csv", (
         lambda db, f, c, **kw: db.table("post_dated_cheques").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     # ── GST (slice 3, 18-11-2026): the registrations, the returns as the product built them (payload_json is the return's JSON), the GST challans, the

@@ -16,6 +16,10 @@ const WEB = path.resolve(import.meta.dirname, "..");
 const TAB = "components/purchases/BillsOfEntryTab.tsx";
 const PAGE = "app/clients/[id]/purchases/page.tsx";
 const API = "lib/api/index.ts";
+// The form, its items and the posted record left the tab for files of their own when a document came to hold its items, a deferred duty and a refund (POST-B-197,
+// POST-B-198). What the form sends is built in one module.
+const FORM = "lib/purchases/billOfEntry.ts";
+const SCREENS = [TAB, "components/purchases/BillOfEntryForm.tsx", "components/purchases/BillOfEntryItems.tsx", "components/purchases/BillOfEntryRecord.tsx", FORM];
 
 function code(rel: string): string {
   return fs.readFileSync(path.join(WEB, rel), "utf8")
@@ -30,11 +34,11 @@ test("the tab computes neither the credit nor the cost", () => {
      `r.igst_paise - r.ineligible_igst_paise` — the `r.` the regex did not
      allow. So: no arithmetic on ANY raw tax or duty column in this file. The
      derived figures are the server's and are read, never rebuilt. */
-  const src = code(TAB);
+  const src = SCREENS.map(code).join("\n");
   const RAW = [
     "igst_paise", "cess_paise", "basic_customs_duty_paise",
     "social_welfare_surcharge_paise", "other_duty_paise",
-    "ineligible_igst_paise", "ineligible_cess_paise",
+    "ineligible_igst_paise", "ineligible_cess_paise", "assessable_value_paise",
   ];
   for (const col of RAW) {
     // `x.col +`, `x.col -`, `+ x.col`, `- x.col` — any of them is the split
@@ -79,10 +83,19 @@ test("what the document cannot say is rendered", () => {
 });
 
 test("every typed amount goes through the one money parser", () => {
-  const src = code(TAB);
-  assert.match(src, /paiseFromRupeeInput/);
+  const src = SCREENS.map(code).join("\n");
+  assert.match(code(FORM), /paiseFromRupeeInput/);
   assert.doesNotMatch(src, /parseFloat/);
   assert.doesNotMatch(src, /Number\([^)]*\)\s*\*\s*100/);
+});
+
+test("the deferral, the refund and what they rest on come from the server", () => {
+  const src = SCREENS.map(code).join("\n");
+  assert.match(src, /authorities\?*\.credit_waits/);
+  assert.match(src, /authorities\?*\.due_dates_from/, "from which day a due date is worked out is the server's to say");
+  assert.match(src, /state\.sentence/);
+  assert.match(src, /position\.left_to_claim_paise/);
+  assert.doesNotMatch(src, /2026-03-01|s\.27|s\.47|13\/2026/, "a provision or its day is spelled in the browser");
 });
 
 test("posting is confirmed and cannot be double-fired", () => {

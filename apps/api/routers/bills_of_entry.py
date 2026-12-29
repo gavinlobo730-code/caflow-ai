@@ -15,7 +15,8 @@ rbac() + assert_client_access() above, so this is the privileged path —
 same fix as routers/fixed_assets.py (PR #626).
 """
 import os
-from typing import Optional
+from datetime import date
+from typing import ClassVar, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -26,12 +27,51 @@ from services.audit_service import audited
 from core.query_day import query_day
 from models.common import api_response
 from domain.gst import bill_of_entry as boe
+from domain.gst import bill_of_entry_lines as boe_lines
+from domain.gst import customs_deferral, customs_refund
+from domain.quantity import quantity_violation
+from models.clearable import patch_dict
 from services import bill_of_entry_service as svc
+from services import customs_duty_service as duty
 from services import landed_cost_service
 from services import named_row_ownership
-from models.iso_date import IsoDate, PatchIsoDate
+from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
 
 router = APIRouter(prefix="/api/bills-of-entry", tags=["bills_of_entry"])
+
+
+class BillOfEntryLineIn(BaseModel):
+    """One item of the assessed document (POST-B-197). Nothing on it is worked out: every figure is typed off the Bill of Entry."""
+    invoice_serial_no: Optional[int] = Field(None, ge=1, le=99999)
+    item_serial_no: Optional[int] = Field(None, ge=1, le=99999)
+    description: Optional[str] = Field(None, max_length=500)
+    hsn_code: Optional[str] = None
+    quantity: Optional[float] = None
+    uqc: Optional[str] = Field(None, max_length=10)
+    assessable_value_paise: int = Field(0, ge=0)
+    basic_customs_duty_paise: int = Field(0, ge=0)
+    social_welfare_surcharge_paise: int = Field(0, ge=0)
+    other_duty_paise: int = Field(0, ge=0)
+    igst_paise: int = Field(0, ge=0)
+    cess_paise: int = Field(0, ge=0)
+    ineligible_igst_paise: int = Field(0, ge=0)
+    ineligible_cess_paise: int = Field(0, ge=0)
+    purchase_bill_line_id: Optional[str] = None
+
+    @field_validator("quantity")
+    @classmethod
+    def three_decimals(cls, v: Optional[float]) -> Optional[float]:
+        said = quantity_violation(v)
+        if said:
+            raise ValueError(said)
+        return v
+
+
+def _items_can_be_kept(lines: Optional[list[BillOfEntryLineIn]]) -> Optional[list[BillOfEntryLineIn]]:
+    said = boe_lines.problems([line.model_dump() for line in lines or []])
+    if said:
+        raise ValueError(" ".join(said))
+    return lines
 
 
 class BillOfEntryIn(BaseModel):
@@ -60,6 +100,15 @@ class BillOfEntryIn(BaseModel):
     payment_account_id: Optional[str] = None
     duty_expense_account_id: Optional[str] = None
     notes: Optional[str] = None
+    # POST-B-198: the duty is paid after the goods are cleared (proviso to Customs Act s.47(1)).
+    is_deferred: bool = False
+    deferral_class: Optional[Literal["aeo_tier_two", "aeo_tier_three", "manufacturer_importer"]] = None
+    returned_for_payment_on: OptionalIsoDate = None
+    duty_due_on: OptionalIsoDate = None
+    tax_waiting_account_id: Optional[str] = None
+    lines: list[BillOfEntryLineIn] = Field(default_factory=list)
+
+    _items = field_validator("lines")(_items_can_be_kept)
 
     @field_validator("be_number")
     @classmethod
@@ -78,7 +127,11 @@ class BillOfEntryIn(BaseModel):
 
 
 class BillOfEntryUpdateIn(BaseModel):
-    """Every field optional — a PATCH leaves what it omits alone."""
+    """Every field optional: a PATCH leaves what it omits alone, and clears one of `CLEARABLE` that is sent empty. `lines` replaces the items whole."""
+    CLEARABLE: ClassVar[frozenset[str]] = frozenset({
+        "port_code", "vendor_id", "purchase_bill_id", "payment_account_id", "duty_expense_account_id", "notes", "deferral_class", "returned_for_payment_on",
+        "duty_due_on", "tax_waiting_account_id"})
+
     be_number: Optional[str] = None
     be_date: PatchIsoDate = None
     port_code: Optional[str] = None
@@ -96,6 +149,46 @@ class BillOfEntryUpdateIn(BaseModel):
     payment_account_id: Optional[str] = None
     duty_expense_account_id: Optional[str] = None
     notes: Optional[str] = None
+    is_deferred: Optional[bool] = None
+    deferral_class: Optional[Literal["aeo_tier_two", "aeo_tier_three", "manufacturer_importer"]] = None
+    returned_for_payment_on: PatchIsoDate = None
+    duty_due_on: PatchIsoDate = None
+    tax_waiting_account_id: Optional[str] = None
+    lines: Optional[list[BillOfEntryLineIn]] = None
+
+    _items = field_validator("lines")(_items_can_be_kept)
+
+
+class DutyPaymentIn(BaseModel):
+    """The day a deferred duty was paid, and any interest Customs charged for paying late (Customs Act s.47(2))."""
+    paid_on: IsoDate
+    paid_from_account_id: str
+    interest_paise: int = Field(0, ge=0)
+    interest_account_id: Optional[str] = None
+    reference: Optional[str] = Field(None, max_length=100)
+
+
+class DutyRefundIn(BaseModel):
+    """A claim made to Customs under s.27."""
+    applied_on: IsoDate
+    amount_paise: int = Field(..., gt=0)
+    basis: Literal["payment", "under_protest", "exemption_order", "appeal", "provisional"]
+    basis_date: OptionalIsoDate = None
+    reason: str = Field(..., min_length=1, max_length=500)
+    passed_on: Optional[bool] = None
+    reference: Optional[str] = Field(None, max_length=100)
+
+
+class DutyRefundOutcomeIn(BaseModel):
+    """How a claim ended. All three sums nil is a claim Customs refused."""
+    decided_on: IsoDate
+    received_on: OptionalIsoDate = None
+    received_paise: int = Field(0, ge=0)
+    to_the_fund_paise: int = Field(0, ge=0)
+    interest_paise: int = Field(0, ge=0)
+    received_in_account_id: Optional[str] = None
+    credit_account_id: Optional[str] = None
+    interest_account_id: Optional[str] = None
 
 
 def _mock_enabled() -> bool:
@@ -115,6 +208,12 @@ def authorities(current_user: dict = Depends(rbac("accounting", "read"))):
         "table_4a_row": boe.TABLE_4A_ROW,
         "gstr2b_sections": [boe.SECTION_IMPG, boe.SECTION_IMPGSEZ],
         "not_modelled": list(boe.NOT_MODELLED),
+        "deferral_classes": [{"value": k, "label": v} for k, v in customs_deferral.CLASSES.items()],
+        "credit_waits": customs_deferral.CREDIT_WAITS,
+        "interest_is_typed": customs_deferral.INTEREST_IS_TYPED,
+        "due_dates_from": customs_deferral.DUE_DATES_FROM.isoformat(),
+        "refund_bases": [{"value": b.key, "label": b.label, "day_label": b.day_label} for b in customs_refund.BASES.values()],
+        "passed_on": customs_refund.PASSED_ON,
     })
 
 
@@ -131,9 +230,27 @@ def list_bills_of_entry(
     if _mock_enabled():
         return api_response(True, [])
     from core.supabase_client import get_service_supabase
-    return api_response(True, svc.listing(
-        get_service_supabase(), firm_id=current_user.get("firm_id"),
-        client_id=client_id, start=date_from, end=date_to))
+    db, firm_id = get_service_supabase(), current_user.get("firm_id") or ""
+    rows = svc.listing(db, firm_id, client_id, start=date_from, end=date_to)
+    claims = duty.refunds_of(db, firm_id, client_id, [str(r["id"]) for r in rows])
+    late = customs_deferral.repeated_failures(rows)
+    return api_response(True, [
+        {**r, "caveats": [*r["caveats"], late] if late and r["is_deferred"] and r["status"] != "posted" else r["caveats"],
+         "refund": duty.refund_position(r, claims.get(str(r["id"]), []))} for r in rows])
+
+
+@router.get("/supplier-bills")
+def supplier_bills(
+    client_id: str = Query(...),
+    q: Optional[str] = Query(None, max_length=80),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """The supplier's bills a Bill of Entry may be tied to, newest first, each with its lines. A window: `q` narrows it by the bill's number."""
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"bills": [], "more": False})
+    from core.supabase_client import get_service_supabase
+    return api_response(True, svc.supplier_bills(get_service_supabase(), current_user.get("firm_id") or "", client_id, q=q))
 
 
 @router.post("")
@@ -161,6 +278,8 @@ def create_bill_of_entry(
     # bill of a sibling client would have taken this client's duty into its own stock cost.
     named_row_ownership.vendor_is_the_clients(db, current_user.get("firm_id"), data.client_id, data.vendor_id)
     named_row_ownership.purchase_bill_is_the_clients(db, current_user.get("firm_id"), data.client_id, data.purchase_bill_id)
+    lines = [line.model_dump() for line in data.lines]
+    svc.lines_name_the_bills_own_lines(db, data.purchase_bill_id, lines)
     # EVERY COLUMN NAMED, rather than `**data.model_dump()`. The spread reads
     # better and is invisible to
     # `tests/test_backend_inserts_supply_every_required_column_pg.py` and to the
@@ -192,9 +311,15 @@ def create_bill_of_entry(
         "payment_account_id": data.payment_account_id,
         "duty_expense_account_id": data.duty_expense_account_id,
         "notes": data.notes,
+        "is_deferred": data.is_deferred,
+        "deferral_class": data.deferral_class,
+        "returned_for_payment_on": data.returned_for_payment_on,
+        "duty_due_on": data.duty_due_on,
+        "tax_waiting_account_id": data.tax_waiting_account_id,
         "created_by": current_user.get("id"),
     }).execute().data or []
     row = rows[0] if rows else {}
+    items = svc.replace_lines(db, current_user.get("firm_id") or "", data.client_id, row["id"], lines) if lines and row else []
     # AS-2 paragraph 6 — basic customs duty and the social welfare surcharge
     # are recoverable from nobody, so they belong in the cost of the goods.
     # This module has said so since it was written and could not act on it:
@@ -204,14 +329,14 @@ def create_bill_of_entry(
     # this document is the urgent one.
     _landed = landed_cost_service.carry_over_from_bill_of_entry(
         db, firm_id=current_user.get("firm_id") or "", row=row,
-        actor_id=current_user.get("id"))
+        actor_id=current_user.get("id"), lines=items)
     # The ROW as written, not the payload as sent — the two differ by every
     # defaulted column, and the audit log wants what is on the record.
     log_event(current_user.get("firm_id") or "", "bill_of_entry",
               row.get("id") or "", "create",
               actor_id=current_user.get("auth_user_id"),
-              actor_email=current_user.get("email"), new_data=row)
-    return api_response(True, {**row, "landed_cost": _landed})
+              actor_email=current_user.get("email"), new_data={**row, "lines": items})
+    return api_response(True, {**row, "lines": items, "landed_cost": _landed})
 
 
 @router.patch("/{be_id}")
@@ -229,7 +354,7 @@ def update_bill_of_entry(
     """
     assert_client_access(current_user, client_id)
     if _mock_enabled():
-        return api_response(True, {"id": be_id, **data.model_dump(exclude_none=True)})
+        return api_response(True, {"id": be_id, **patch_dict(data)})
     from core.supabase_client import get_service_supabase
     db = get_service_supabase()
     row = svc.get(db, current_user.get("firm_id"), be_id, client_id=client_id)
@@ -241,29 +366,14 @@ def update_bill_of_entry(
     # Only the ids this request SENDS are asked: a field left out is what the row already holds (POST-A-338).
     named_row_ownership.vendor_is_the_clients(db, current_user.get("firm_id"), client_id, data.vendor_id)
     named_row_ownership.purchase_bill_is_the_clients(db, current_user.get("firm_id"), client_id, data.purchase_bill_id)
-    # Named, for the same reason the insert above is. A None means "leave it
-    # alone", which is what every field on the update model means.
-    patch = {k: v for k, v in {
-        "be_number": data.be_number,
-        "be_date": data.be_date,
-        "port_code": data.port_code,
-        "vendor_id": data.vendor_id,
-        "purchase_bill_id": data.purchase_bill_id,
-        "assessable_value_paise": data.assessable_value_paise,
-        "basic_customs_duty_paise": data.basic_customs_duty_paise,
-        "social_welfare_surcharge_paise": data.social_welfare_surcharge_paise,
-        "other_duty_paise": data.other_duty_paise,
-        "igst_paise": data.igst_paise,
-        "cess_paise": data.cess_paise,
-        "ineligible_igst_paise": data.ineligible_igst_paise,
-        "ineligible_cess_paise": data.ineligible_cess_paise,
-        "is_sez": data.is_sez,
-        "payment_account_id": data.payment_account_id,
-        "duty_expense_account_id": data.duty_expense_account_id,
-        "notes": data.notes,
-    }.items() if v is not None}
-    if not patch:
+    # What was sent: a value, or an empty box where the field may be cleared (`CLEARABLE`). What was left out is what the row already holds.
+    patch = patch_dict(data)
+    patch.pop("lines", None)
+    lines = [line.model_dump() for line in data.lines] if data.lines is not None else None
+    if not patch and lines is None:
         return api_response(True, row)
+    if lines is not None:
+        svc.lines_name_the_bills_own_lines(db, patch.get("purchase_bill_id", row.get("purchase_bill_id")), lines)
 
     # WRITTEN AS A MERGE, not as the patch alone. A `.update(patch)` hides the
     # column names from the scan above; a literal dict of `patch.get(k)` would
@@ -292,21 +402,28 @@ def update_bill_of_entry(
                    "payment_account_id": _merged("payment_account_id"),
                    "duty_expense_account_id": _merged("duty_expense_account_id"),
                    "notes": _merged("notes"),
+                   "is_deferred": _merged("is_deferred"),
+                   "deferral_class": _merged("deferral_class"),
+                   "returned_for_payment_on": _merged("returned_for_payment_on"),
+                   "duty_due_on": _merged("duty_due_on"),
+                   "tax_waiting_account_id": _merged("tax_waiting_account_id"),
                })
                .eq("id", be_id).eq("firm_id", current_user.get("firm_id"))
                .eq("client_id", client_id)
                .execute().data) or []
+    kept = updated[0] if updated else {**row, **patch}
+    firm_id = current_user.get("firm_id") or ""
+    items = (svc.replace_lines(db, firm_id, client_id, be_id, lines) if lines is not None
+             else svc.lines_of(db, firm_id, client_id, [be_id]).get(be_id, []))
     # THE SAME CARRY-OVER THE CREATE PATH RUNS. A correction that raises the
     # basic customs duty raises what the goods cost, and a carry-over on the
     # create door only is one PATCH away from being none — the shape this
     # repository keeps having to undo, most recently on the attachment
-    # validator (ACC-25). Restating is safe by construction: the service
-    # updates `.is_("applied_at", "null")`, so a charge already inside a
-    # posted receipt journal is left exactly as it was.
+    # validator (ACC-25). Restating is safe by construction: a charge already inside a
+    # posted receipt journal is left exactly as it was, and so is every other of this document.
     landed_cost_service.carry_over_from_bill_of_entry(
-        db, firm_id=current_user.get("firm_id") or "",
-        row=(updated[0] if updated else row), actor_id=current_user.get("id"))
-    return api_response(True, updated[0] if updated else row)
+        db, firm_id=firm_id, row=kept, actor_id=current_user.get("id"), lines=items)
+    return api_response(True, {**kept, "lines": items})
 
 
 @router.post("/{be_id}/post")
@@ -358,7 +475,106 @@ def delete_bill_of_entry(
     db.table("bills_of_entry").update(
         {"deleted_at": datetime.now(timezone.utc).isoformat()}
     ).eq("id", be_id).eq("firm_id", current_user.get("firm_id")).eq("client_id", client_id).execute()
+    # The duty it put on the supplier's bill goes with it, unless those goods were already received with it in their cost.
+    landed_cost_service.withdraw_duty_charges(db, firm_id=current_user.get("firm_id") or "", client_id=client_id, be_id=be_id)
     log_event(current_user.get("firm_id") or "", "bill_of_entry", be_id, "delete",
               actor_id=current_user.get("auth_user_id"),
               actor_email=current_user.get("email"), old_data=row)
     return api_response(True, {"id": be_id, "deleted": True})
+
+
+def _day(value: Optional[str]) -> Optional[date]:
+    return date.fromisoformat(value) if value else None
+
+
+@router.post("/{be_id}/duty-payment")
+def record_deferred_duty_paid(
+    be_id: str,
+    data: DutyPaymentIn,
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """The day a deferred duty was paid (POST-B-198). It posts the payment, and the document's tax becomes credit on that day.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"id": be_id, "duty_paid_on": data.paid_on})
+    from core.supabase_client import get_service_supabase
+    from services.audit_service import log_event
+    row = duty.pay(get_service_supabase(), current_user.get("firm_id") or "", be_id, client_id=client_id, paid_on=date.fromisoformat(data.paid_on),
+                   paid_from_account_id=data.paid_from_account_id, interest_paise=data.interest_paise, interest_account_id=data.interest_account_id,
+                   reference=(data.reference or "").strip() or None, actor_id=current_user.get("id"))
+    log_event(current_user.get("firm_id") or "", "bill_of_entry", be_id, "duty_paid", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), new_data=data.model_dump())
+    return api_response(True, row)
+
+
+@router.post("/{be_id}/refunds")
+def record_duty_refund_claim(
+    be_id: str,
+    data: DutyRefundIn,
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """A refund of duty claimed from Customs under s.27. The claim is made on ICEGATE or at the customs house; it is recorded here.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"id": "mock-refund", **data.model_dump()})
+    from core.supabase_client import get_service_supabase
+    from services.audit_service import log_event
+    kept = duty.claim_refund(get_service_supabase(), current_user.get("firm_id") or "", be_id, client_id=client_id, applied_on=date.fromisoformat(data.applied_on),
+                      amount_paise=data.amount_paise, basis=data.basis, basis_date=_day(data.basis_date), reason=data.reason.strip(), passed_on=data.passed_on,
+                      reference=(data.reference or "").strip() or None, actor_id=current_user.get("id"))
+    log_event(current_user.get("firm_id") or "", "customs_duty_refund", str(kept.get("id") or ""), "create", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), new_data=kept)
+    return api_response(True, kept)
+
+
+@router.post("/{be_id}/refunds/{refund_id}/outcome")
+def record_duty_refund_outcome(
+    be_id: str,
+    refund_id: str,
+    data: DutyRefundOutcomeIn,
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """How a claim ended: money received (posted on that day), money credited to the Fund, or neither.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"id": refund_id, **data.model_dump()})
+    from core.supabase_client import get_service_supabase
+    from services.audit_service import log_event
+    kept = duty.decide(get_service_supabase(), current_user.get("firm_id") or "", be_id, refund_id, client_id=client_id,
+                       decided_on=date.fromisoformat(data.decided_on), received_on=_day(data.received_on), received_paise=data.received_paise,
+                       to_the_fund_paise=data.to_the_fund_paise, interest_paise=data.interest_paise, received_in_account_id=data.received_in_account_id,
+                       credit_account_id=data.credit_account_id, interest_account_id=data.interest_account_id, actor_id=current_user.get("id"))
+    log_event(current_user.get("firm_id") or "", "customs_duty_refund", refund_id, "outcome", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), new_data=kept)
+    return api_response(True, kept)
+
+
+@router.delete("/{be_id}/refunds/{refund_id}")
+def withdraw_duty_refund_claim(
+    be_id: str,
+    refund_id: str,
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """Take off a claim recorded in error, while Customs has not decided it."""
+    assert_client_access(current_user, client_id)
+    if _mock_enabled():
+        return api_response(True, {"id": refund_id, "deleted": True})
+    from core.supabase_client import get_service_supabase
+    from services.audit_service import log_event
+    gone = duty.withdraw_claim(get_service_supabase(), current_user.get("firm_id") or "", be_id, refund_id, client_id=client_id)
+    log_event(current_user.get("firm_id") or "", "customs_duty_refund", refund_id, "delete", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), old_data=gone)
+    return api_response(True, {"id": refund_id, "deleted": True})
