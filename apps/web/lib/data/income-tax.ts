@@ -934,11 +934,11 @@ export async function deleteSelfAssessmentChallan(challanId: string): Promise<vo
 }
 
 // ── The working papers that feed the computation ───────────────────────────
-// House property and salary (TDS-INCOME-TAX-14, -15) and the AIS lines
-// (TDS-INCOME-TAX-10). The rules are the server's: these functions carry the
+// House property and salary (TDS-INCOME-TAX-14, -15), tax paid abroad and
+// foreign assets (POST-C-103) and the AIS lines (TDS-INCOME-TAX-10). The rules are the server's: these functions carry the
 // CA's inputs out and the worked answer back, and decide nothing.
 
-export type WorksheetKind = "house_property" | "salary";
+export type WorksheetKind = "house_property" | "salary" | "foreign_tax_credit" | "foreign_assets";
 
 /** One property's working, as `domain/income_tax/house_property` serves it. */
 export interface HousePropertyLine {
@@ -984,9 +984,43 @@ export interface SalaryResult {
   gaps: string[]; caveats: string[]; not_modelled: string[]; verified: boolean;
 }
 
+/** The credit for tax paid abroad, as `domain/income_tax/foreign_tax_credit` works it. */
+export interface ForeignTaxCreditResult {
+  credit_paise: number; tax_paid_paise: number; relief_with_treaty_paise: number; relief_without_treaty_paise: number;
+  incomes: { key: string; name: string; country: string; rate_day: string; tax_paid_paise: number; tax_counted_paise: number;
+    indian_tax_paise: number; credit_paise: number; workings: string[] }[];
+  /** Schedule FSI, in the return's whole rupees. */
+  schedule_fsi: { country_code: string; country: string; tax_id: string;
+    lines: { head: string; label: string; income: number; tax_outside: number; tax_in_india: number; relief: number; article: string }[];
+    total: { income: number; tax_outside: number; tax_in_india: number; relief: number } }[];
+  /** Schedule TR, in the return's whole rupees. */
+  schedule_tr: { country_code: string; country: string; tax_id: string; tax_outside: number; relief: number; relief_under: string }[];
+  refund: { amount_paise: number; assessment_year: string; said: string } | null;
+  statement: { form: string; last_day: string; accountant: boolean | null; says: string[] } | null;
+  gaps: string[]; caveats: string[];
+}
+
+/** A box of Schedule FA, as `domain/income_tax/foreign_assets` serves it off the Department's schema. */
+export interface ForeignAssetField {
+  key: string; label: string; kind: "text" | "date" | "money" | "choice" | "country"; required: boolean; max_length: number | null;
+  choices: { value: string; label: string }[];
+}
+export interface ForeignAssetTable { key: string; item: string; title: string; named_by: string; fields: ForeignAssetField[] }
+export interface ForeignAssetsResult {
+  rows: number; gaps: string[]; caveats: string[];
+  tables: { key: string; item: string; title: string; rows: { key: string; name: string; boxes: { key: string; label: string; kind: string; value: string | number | null }[] }[] }[];
+}
+
+/** The return's own lists for the worksheets that need them. */
+export interface WorksheetChoices {
+  countries?: { code: string; name: string }[];
+  tables?: ForeignAssetTable[];
+  heads?: { key: string; label: string; rate_day: string }[];
+}
+
 export interface WorksheetResponse<R> {
   kind: WorksheetKind; financial_year: string; saved: boolean;
-  updated_at: string | null; payload: Record<string, unknown>; result: R;
+  updated_at: string | null; payload: Record<string, unknown>; result: R; choices?: WorksheetChoices;
 }
 
 async function _worksheetCall<R>(

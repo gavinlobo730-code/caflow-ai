@@ -731,6 +731,39 @@ export async function openHousePropertyWorksheet(env) {
   await page.getByLabel("Loan taken on").waitFor();
 }
 
+/** The same screen with one income taxed abroad, disputed there, so the day it was paid and the day the dispute was settled are both on it (POST-C-103). */
+async function openForeignTaxCredit(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "compute", "write"] } }) });
+  stub.route({ method: "GET", re: /income-tax\/financial-years$/,
+               reply: () => ok({ financial_years: [{ fy: "2026-27", verified: true }, { fy: "2025-26", verified: true }], current_fy: "2026-27" }) });
+  stub.route({ method: "GET", re: /income-tax\/worksheets\/foreign_tax_credit\?/, reply: () => ok({ saved: true, result: null,
+    choices: { countries: [{ code: "65", name: "Singapore" }], heads: [{ key: "other_sources", label: "Other sources", rate_day: "the last day of the year" }] },
+    payload: { countries: [{ code: "65", relief: "treaty", tax_id: "S1" }], year: {}, refund: null, incomes: [{ key: "i1", country: "65", head: "other_sources", description: "Interest",
+      income_paise: 10000000, currency: "SGD", foreign_tax: "200", paid_on: "2026-05-04", rate: "66.5", disputed: true, settled_on: "2026-06-05", basis: "average", article: "" }] } }) });
+  stub.route({ method: "PUT", re: /income-tax\/worksheets\/foreign_tax_credit$/, reply: () => ok({ payload: {}, saved: true, result: null }) });
+  await page.goto(`${env.base}/clients/${CLIENT_ID}/tax/computation/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Working papers/ }).click();
+  await page.getByLabel("Dispute settled on").waitFor();
+}
+
+/** The same screen with one bank account on the register of foreign assets (POST-C-103). The table and its boxes are the server's. */
+async function openForeignAssets(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "compute", "write"] } }) });
+  stub.route({ method: "GET", re: /income-tax\/financial-years$/,
+               reply: () => ok({ financial_years: [{ fy: "2026-27", verified: true }, { fy: "2025-26", verified: true }], current_fy: "2026-27" }) });
+  const box = (key, label, kind) => ({ key, label, kind, required: true, max_length: null, choices: [] });
+  stub.route({ method: "GET", re: /income-tax\/worksheets\/foreign_assets\?/, reply: () => ok({ saved: true, result: null,
+    choices: { countries: [], tables: [{ key: "DetailsForiegnBank", item: "A1", title: "Bank and other deposit accounts", named_by: "Bankname",
+      fields: [box("Bankname", "Name of the institution", "text"), box("AccOpenDate", "Opened on", "date")] }] },
+    payload: { rows: [{ key: "r1", table: "DetailsForiegnBank", values: { Bankname: "DBS Bank", AccOpenDate: "2021-06-01" } }] } }) });
+  stub.route({ method: "PUT", re: /income-tax\/worksheets\/foreign_assets$/, reply: () => ok({ payload: {}, saved: true, result: null }) });
+  await page.goto(`${env.base}/clients/${CLIENT_ID}/tax/computation/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Working papers/ }).click();
+  await page.getByLabel("Opened on").waitFor();
+}
+
 /** Sales > Quotes, Orders & Challans, FORM GST ITC-04 panel: one challan line still with a job worker, and "Record a lot" open on it with a quantity typed, so only the dates are left. */
 async function openItc04Lot(env) {
   const { page, stub } = env;
@@ -2895,6 +2928,20 @@ const EDITORS = [
     ],
     // the salary worksheet below it has a button of the same name; the house-property one is the first on the screen
     save: (p) => p.getByRole("button", { name: "Save and work out", exact: true }).first(), write: /income-tax\/worksheets\/house_property$/,
+  },
+  {
+    id: "foreign-tax-credit", title: "Income tax > Computation > tax paid abroad: the day it was paid and the day a dispute was settled", open: openForeignTaxCredit, eachField: true,
+    fields: [
+      { box: (p) => p.getByLabel("Paid or deducted on"), label: "Paid or deducted on", key: "paid_on", full: "12/05/2026", iso: "2026-05-12", read: (b) => b.payload.incomes[0].paid_on },
+      { box: (p) => p.getByLabel("Dispute settled on"), label: "Dispute settled on", key: "settled_on", full: "30/06/2026", iso: "2026-06-30", read: (b) => b.payload.incomes[0].settled_on },
+    ],
+    // The house-property worksheet above it has a button of the same name, and the salary one between them is not offered for a client with no year read.
+    save: (p) => p.locator("div").filter({ has: p.getByLabel("Paid or deducted on") }).getByRole("button", { name: "Save and work out", exact: true }).last(), write: /income-tax\/worksheets\/foreign_tax_credit$/,
+  },
+  {
+    id: "foreign-assets", shortForm: "15/01/2022", title: "Income tax > Computation > foreign assets: the day an account was opened", open: openForeignAssets,
+    fields: [{ box: (p) => p.getByLabel("Opened on"), label: "Opened on", key: "AccOpenDate", full: "12/05/2019", iso: "2019-05-12", read: (b) => b.payload.rows[0].values.AccOpenDate }],
+    save: (p) => p.getByRole("button", { name: "Save the register", exact: true }), write: /income-tax\/worksheets\/foreign_assets$/,
   },
   {
     id: "itc04-lot", shortForm: "15/01/2026", title: "Sales > Challans > FORM GST ITC-04: the date a lot came back and the job worker's challan date", open: openItc04Lot, eachField: true, cleared: "Give the date the goods came back.",

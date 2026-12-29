@@ -368,7 +368,7 @@ def test_the_kinds_the_service_the_router_and_the_migration_agree_on():
     import re
     from pathlib import Path
     sql = (Path(__file__).resolve().parents[1] / "migrations"
-           / "455_income_tax_worksheets_and_ais_decisions.sql").read_text(encoding="utf-8")
+           / "965_a_worksheet_for_tax_paid_abroad_and_one_for_foreign_assets.sql").read_text(encoding="utf-8")
     m = re.search(r"worksheet_kind IN \((.*?)\)\)", sql, re.S)
     assert m
     assert set(re.findall(r"'([^']+)'", m.group(1))) == set(svc.KINDS) == set(wsr.KINDS)

@@ -1,5 +1,6 @@
-"""The house-property and salary worksheets — IT Act §§22-27 and §§15-17
-(TDS-INCOME-TAX-14, -15).
+"""The income-tax worksheets — house property and salary, IT Act §§22-27 and
+§§15-17 (TDS-INCOME-TAX-14, -15), and the credit for tax paid abroad with the
+register of foreign assets, §§90 to 91 and §139(1) (POST-C-103).
 
 A SEPARATE ROUTER FROM `routers/income_tax`, deliberately. That file is the
 computation's door; these are the WORKING PAPERS that feed it, kept per client
@@ -57,6 +58,17 @@ def _unprocessable(exc: Exception) -> HTTPException:
     return HTTPException(status_code=422, detail=str(exc))
 
 
+#: Boxes that hold a number identifying a person's account or their tax file abroad. The edit log says who saved the worksheet and what the figures were; it is not
+#: another place to keep these.
+_IDENTIFIERS = frozenset({"tax_id", "ForeignAccountNumber", "AccountNumber", "InstitutionAccountNumber"})
+
+
+def _for_the_log(value):
+    if isinstance(value, dict):
+        return {k: ("[redacted]" if k in _IDENTIFIERS and v else _for_the_log(v)) for k, v in value.items()}
+    return [_for_the_log(v) for v in value] if isinstance(value, list) else value
+
+
 @router.get("/{kind}")
 def read_worksheet(
     kind: str,
@@ -94,11 +106,11 @@ def save_worksheet(
             fy=req.financial_year, kind=kind, payload=req.payload,
             use_new_regime=req.use_new_regime, user_id=current_user["id"])
         # Who kept which inputs for which year (POST-A-167): `income_tax_worksheets` carries no row-level audit trigger. The inputs are the
-        # CA's own working that feeds a box on the return, so they are recorded as saved (the payload is small and holds no identifier).
+        # CA's own working that feeds a box on the return, so they are recorded as saved, less a foreign account or taxpayer number.
         log_event(current_user["firm_id"], "income_tax_worksheet", f"{req.client_id}:{req.financial_year}:{kind}", "save",
                   actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
                   new_data={"client_id": req.client_id, "financial_year": req.financial_year, "kind": kind,
-                            "use_new_regime": req.use_new_regime, "payload": req.payload})
+                            "use_new_regime": req.use_new_regime, "payload": _for_the_log(req.payload)})
         return api_response(True, act_2025_places.say(saved, req.financial_year))
     except svc.UnknownKind as e:
         raise HTTPException(status_code=404, detail=str(e)) from e

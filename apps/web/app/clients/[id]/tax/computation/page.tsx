@@ -11,6 +11,8 @@ import { MatCreditRows, matCreditPayload, matCreditProblem, type MatCreditRow } 
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
 import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
+import ForeignTaxCreditWorksheet from "@/components/tax/ForeignTaxCreditWorksheet";
+import ForeignAssetsWorksheet from "@/components/tax/ForeignAssetsWorksheet";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
@@ -152,6 +154,9 @@ export default function TaxComputationPage() {
   const [dividend, setDividend] = useState(""); // the dividend inside other income; blank is "not said"
   const [tds, setTds] = useState("");
   const [advanceTax, setAdvanceTax] = useState("");
+  // The credit for tax paid abroad, in the return's own two boxes (POST-C-103).
+  const [reliefTreaty, setReliefTreaty] = useState("");
+  const [reliefNoTreaty, setReliefNoTreaty] = useState("");
   // IT-31 — what Form 26AS actually supports, so the CA stops retyping a
   // figure they have just reconciled. `tdsTouched` is why the prefill is safe:
   // it fills an EMPTY box once and never overwrites a number somebody typed.
@@ -597,6 +602,7 @@ export default function TaxComputationPage() {
       ["Gross salary", salary], ["Business income", businessIncome],
       ["Other income", otherIncome], ["Dividend", dividend], ["TDS deducted", tds],
       ["Advance tax paid", advanceTax],
+      ["Credit for tax paid abroad, treaty country", reliefTreaty], ["Credit for tax paid abroad, no treaty", reliefNoTreaty],
       ["House property income", housePropertyIncome],
       ["Short-term capital gains", stcg],
       ["Long-term capital gains (equity)", ltcgEquity],
@@ -662,6 +668,7 @@ export default function TaxComputationPage() {
           ...(!isEntity && dividend.trim() ? { dividend_income_paise: toP(dividend) } : {}),
           tds_deducted_paise: toP(tds),
           advance_tax_paid_paise: toP(advanceTax),
+          relief_90_90a_paise: toP(reliefTreaty), relief_91_paise: toP(reliefNoTreaty),
           use_new_regime: regime === "new",
 
           // IT-05 — the heads and deductions the endpoint has always accepted.
@@ -1091,6 +1098,8 @@ export default function TaxComputationPage() {
                 { label: "TDS Deducted (₹)", value: tds,
                   set: (v: string) => { setTdsTouched(true); setTds(v); } },
                 { label: "Advance Tax Paid (₹)", value: advanceTax, set: setAdvanceTax },
+                { label: say("Tax paid abroad: credit, treaty country (§90) (₹)"), value: reliefTreaty, set: setReliefTreaty, hint: "Worked in Working papers, below" },
+                { label: say("Tax paid abroad: credit, no treaty (§91) (₹)"), value: reliefNoTreaty, set: setReliefNoTreaty },
                 // IT-05 — the heads the endpoint has always accepted and this
                 // screen never sent. A house-property LOSS is entered with a
                 // leading minus; §71(3A) caps the set-off at ₹2,00,000 under
@@ -1689,7 +1698,7 @@ export default function TaxComputationPage() {
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg text-left"
         >
           <p className="text-xs font-semibold text-ps-body">
-            Working papers — AIS, house property{offers("salary_head") && !isEntity ? ", salary" : ""}
+            Working papers — AIS, house property{offers("salary_head") && !isEntity ? ", salary" : ""}, tax paid abroad, foreign assets
           </p>
           {activeSection === "worksheets" ? <ChevronUp size={14} className="text-ps-hint" /> : <ChevronDown size={14} className="text-ps-hint" />}
         </button>
@@ -1717,6 +1726,18 @@ export default function TaxComputationPage() {
                   onUse={useSalaryWorksheet} />
               </div>
             )}
+            <div className="space-y-2 border-t border-ps-border pt-4">
+              <p className="text-2xs font-semibold text-ps-body">Tax paid abroad — Schedules FSI and TR</p>
+              <ForeignTaxCreditWorksheet clientId={clientId} fy={fy} useNewRegime={regime === "new"} isCompany={isCompany}
+                computed={computeResult && !computeResult.validation_errors?.length ? {
+                  totalIncomePaise: computeResult.income?.taxable_income_paise ?? 0, taxPaise: computeResult.tax?.total_tax_paise ?? 0,
+                  minimumTax: Boolean(computeResult.minimum_tax?.applied) } : null}
+                onUse={(treaty, none) => { setReliefTreaty(rupeeInputFromPaise(treaty)); setReliefNoTreaty(rupeeInputFromPaise(none)); }} />
+            </div>
+            <div className="space-y-2 border-t border-ps-border pt-4">
+              <p className="text-2xs font-semibold text-ps-body">Foreign assets — Schedule FA</p>
+              <ForeignAssetsWorksheet clientId={clientId} fy={fy} useNewRegime={regime === "new"} />
+            </div>
           </div>
         )}
       </div>

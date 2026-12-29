@@ -386,6 +386,9 @@ class ComputeITRRequest(BaseModel):
     # Already paid
     tds_deducted_paise: int = 0
     advance_tax_paid_paise: int = 0
+    #: Credit for tax paid abroad: with a country that has a treaty (s.90, s.90A) and with one that has none (s.91). POST-C-103.
+    relief_90_90a_paise: int = Field(default=0, ge=0)
+    relief_91_paise: int = Field(default=0, ge=0)
 
     # IT-10. Losses carried forward from earlier years, as brought_forward_losses
     # holds them. Passed straight through to the engine, which sets each off only
@@ -526,6 +529,8 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         other_deductions_paise=req.other_deductions_paise,
         tds_deducted_paise=req.tds_deducted_paise,
         advance_tax_paid_paise=req.advance_tax_paid_paise,
+        relief_90_90a_paise=req.relief_90_90a_paise,
+        relief_91_paise=req.relief_91_paise,
     )
 
     result = itr_engine.compute(engine_req)
@@ -655,6 +660,8 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
                     "part of total income, so it does not change the tax.",
         },
         "payable": {
+            "relief_90_90a_paise": result.relief_90_90a_paise,
+            "relief_91_paise": result.relief_91_paise,
             "tds_and_advance_paise": result.tds_and_advance_paise,
             "net_payable_paise": result.net_payable_paise,
             "is_refund": result.net_payable_paise < 0,
@@ -2169,6 +2176,8 @@ class ITRFieldPlacementsRequest(BaseModel):
     surcharge_paise: int = Field(default=0, ge=0)
     cess_paise: int = Field(default=0, ge=0)
     total_tax_paise: int = Field(default=0, ge=0)
+    relief_90_90a_paise: int = Field(default=0, ge=0)
+    relief_91_paise: int = Field(default=0, ge=0)
     tds_tcs_paise: int = Field(default=0, ge=0)
     advance_tax_paid_paise: int = Field(default=0, ge=0)
     self_assessment_tax_paise: int = Field(default=0, ge=0)
@@ -2212,6 +2221,8 @@ def itr_field_placements_endpoint(
         surcharge_paise=req.surcharge_paise,
         cess_paise=req.cess_paise,
         total_tax_paise=req.total_tax_paise,
+        relief_90_90a_paise=req.relief_90_90a_paise,
+        relief_91_paise=req.relief_91_paise,
         tds_tcs_paise=req.tds_tcs_paise,
         advance_tax_paid_paise=req.advance_tax_paid_paise,
         self_assessment_tax_paise=req.self_assessment_tax_paise,

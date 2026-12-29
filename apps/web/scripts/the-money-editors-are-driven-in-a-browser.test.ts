@@ -347,6 +347,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/StatutoryHandoff.tsx": ["[Date of the payment or filing]"],
   "components/tax/UnforeseenIncomePanel.tsx": ["[Date the income arose]"],
   "components/tax/HousePropertyWorksheet.tsx": ["[Loan taken on]", "[House completed on]"],
+  "components/tax/ForeignTaxCreditWorksheet.tsx": ["[Paid or deducted on]", "[Dispute settled on]"],
+  "components/tax/ForeignAssetsWorksheet.tsx": ["[${f.label}]"],
   "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date", "#itc04-invoice-date"],
   "components/team/Appraisals.tsx": ["#appraisal-increment-from"],
   "components/gst/Rule42Panel.tsx": ["#rule42-paid-on"],

@@ -33,6 +33,9 @@ from domain.income_tax import schedule_s as ss
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
 HP_SRC = (WEB / "components" / "tax" / "HousePropertyWorksheet.tsx").read_text(encoding="utf-8")
 SAL_SRC = (WEB / "components" / "tax" / "SalaryWorksheet.tsx").read_text(encoding="utf-8")
+FTC_SRC = (WEB / "components" / "tax" / "ForeignTaxCreditWorksheet.tsx").read_text(encoding="utf-8")
+FTC_ANSWER_SRC = (WEB / "components" / "tax" / "ForeignTaxCreditAnswer.tsx").read_text(encoding="utf-8")
+FA_SRC = (WEB / "components" / "tax" / "ForeignAssetsWorksheet.tsx").read_text(encoding="utf-8")
 AIS_SRC = (WEB / "components" / "tax" / "AisComputationLines.tsx").read_text(encoding="utf-8")
 PAGE_SRC = (WEB / "app" / "clients" / "[id]" / "tax" / "computation" / "page.tsx").read_text(encoding="utf-8")
 DATA_SRC = (WEB / "lib" / "data" / "income-tax.ts").read_text(encoding="utf-8")
@@ -79,8 +82,9 @@ def test_no_screen_says_which_exemptions_survive_the_new_regime():
 
 # ══ they hold no statute ═════════════════════════════════════════════════════
 
-@pytest.mark.parametrize("name,src", [("house property", HP_SRC), ("salary", SAL_SRC), ("ais", AIS_SRC)],
-                         ids=["house-property", "salary", "ais"])
+@pytest.mark.parametrize("name,src", [("house property", HP_SRC), ("salary", SAL_SRC), ("ais", AIS_SRC), ("tax paid abroad", FTC_SRC),
+                                      ("tax paid abroad, the answer", FTC_ANSWER_SRC), ("foreign assets", FA_SRC)],
+                         ids=["house-property", "salary", "ais", "foreign-tax", "foreign-tax-answer", "foreign-assets"])
 def test_a_screen_contains_no_rate_and_no_arithmetic_on_money(name, src):
     code = _strip_comments(src)
     # The one money parser, and nothing that multiplies, divides or rounds.
@@ -100,13 +104,13 @@ def test_the_screens_read_every_figure_from_the_server():
 
 def test_the_worksheets_are_asked_for_the_regime_the_computation_is_on():
     """Nothing derived is stored, so the answer follows the regime picker."""
-    assert PAGE_SRC.count('useNewRegime={regime === "new"}') == 2
+    assert PAGE_SRC.count('useNewRegime={regime === "new"}') == 4
 
 
 # ══ they put nothing in a box the CA did not choose ══════════════════════════
 
 @pytest.mark.parametrize("name,src,callback", [
-    ("house property", HP_SRC, "onUse"), ("salary", SAL_SRC, "onUse")], ids=["house-property", "salary"])
+    ("house property", HP_SRC, "onUse"), ("salary", SAL_SRC, "onUse"), ("tax paid abroad", FTC_ANSWER_SRC, "onUse")], ids=["house-property", "salary", "foreign-tax"])
 def test_a_worksheet_calls_back_only_from_a_click(name, src, callback):
     code = _strip_comments(src)
     calls = [m.start() for m in re.finditer(rf"\b{callback}\(", code)]
@@ -157,7 +161,16 @@ def test_every_new_endpoint_has_a_url_literal_a_screen_reaches(fragment):
         assert name in components, f"{name} is named by no screen"
 
 
-def test_the_page_mounts_all_three_panels_under_one_working_papers_section():
-    for tag in ("<AisComputationLinesPanel", "<HousePropertyWorksheet", "<SalaryWorksheet"):
+def test_the_foreign_worksheets_hold_no_list_of_their_own():
+    """The countries, the ten tables of Schedule FA and their boxes are the return's, served off the Department's schema."""
+    from domain.income_tax import foreign_assets as fa
+    for t in fa.TABLES:
+        for key in (t.key, *(f.key for f in fa.fields(t.key))):
+            assert f'"{key}"' not in FA_SRC and f'"{key}"' not in FTC_SRC, key
+    assert "choices.countries" in FA_SRC and "choices.countries" in FTC_SRC and "choices.tables" in FA_SRC
+
+
+def test_the_page_mounts_every_panel_under_one_working_papers_section():
+    for tag in ("<AisComputationLinesPanel", "<HousePropertyWorksheet", "<SalaryWorksheet", "<ForeignTaxCreditWorksheet", "<ForeignAssetsWorksheet"):
         assert tag in PAGE_SRC, tag
     assert 'toggle("worksheets")' in PAGE_SRC and 'activeSection === "worksheets"' in PAGE_SRC

@@ -202,6 +202,7 @@ def tax_figures_from_computation(
     snap = snapshot or {}
     income = c.get("income") or {}
     tax = c.get("tax") or {}
+    payable = c.get("payable") or {}
     return {
         "gross_total_income_paise": int(income.get("gross_total_paise") or 0),
         "total_deductions_paise": int(income.get("total_deductions_paise") or 0),
@@ -211,6 +212,8 @@ def tax_figures_from_computation(
         "surcharge_paise": int(tax.get("surcharge_paise") or 0),
         "cess_paise": int(tax.get("cess_paise") or 0),
         "total_tax_paise": int(tax.get("total_tax_paise") or 0),
+        "relief_90_90a_paise": int(payable.get("relief_90_90a_paise") or 0),
+        "relief_91_paise": int(payable.get("relief_91_paise") or 0),
         "tds_tcs_paise": int(snap.get("tds_deducted_paise") or 0),
         "advance_tax_paid_paise": int(snap.get("advance_tax_paid_paise") or 0),
         # Both nil, and both SAID rather than left to look computed — see the
