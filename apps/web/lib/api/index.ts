@@ -3211,6 +3211,8 @@ export type LateFilings = {
   financial_year: string; filings: LateFiling[];
   by_member: Record<string, { late: number; with_a_figure: number; fee_paise: number; interest_paise: number; total_paise: number }>;
 };
+/** A client a member had until a day that has gone (POST-B-043). */
+export type EndedAssignment = { client_id: string; ends_on: string; access: "full" | "read_only" };
 export type TeamAppraisal = {
   id: string; member_id: string; financial_year: string; rating: number; notes: string | null;
   increment_monthly_paise: number | null; increment_effective_from: string | null; decided_by: string | null;
@@ -9986,12 +9988,17 @@ export const api = {
   assignments: {
     listForUser: (userId: string) =>
       request(`/api/assignments/users/${userId}`) as Promise<
-        ApiResp<{ user_id: string; client_ids: string[]; read_only_client_ids?: string[] }>>,
+        ApiResp<{ user_id: string; client_ids: string[]; read_only_client_ids?: string[]; last_days?: Record<string, string>; ended?: EndedAssignment[] }>>,
     /** Make a member's access to one assigned client read-only, or full again (POST-B-345, a Partner's). A read-only member reads
      *  the client and changes nothing in it; the server refuses every change in words. */
     setAccess: (user_id: string, client_id: string, access: "full" | "read_only") =>
       request<ApiResp<{ user_id: string; client_id: string; access: string }>>("/api/assignments/access",
         { method: "PATCH", body: JSON.stringify({ user_id, client_id, access }) }),
+    /** Write, move or clear (null) the last day a member has a client (POST-B-043): the day is included, and the client goes back by itself the day
+     *  after. On an assignment that has ended it gives the client again. */
+    setLastDay: (user_id: string, client_id: string, ends_on: string | null) =>
+      request<ApiResp<{ user_id: string; client_id: string; ends_on: string | null }>>("/api/assignments/last-day",
+        { method: "PATCH", body: JSON.stringify({ user_id, client_id, ends_on }) }),
     listForClient: (clientId: string) =>
       request(`/api/assignments/clients/${clientId}`) as Promise<ApiResp<{ client_id: string; user_ids: string[] }>>,
     create: (user_id: string, client_id: string) =>
@@ -10011,7 +10018,9 @@ export const api = {
       >,
     create: (request_type: string, payload: Record<string, unknown>) =>
       request<ApiResp<ApprovalRequest>>("/api/approvals", { method: "POST", body: JSON.stringify({ request_type, payload }) }),
-    approve: (id: string) => request(`/api/approvals/${id}/approve`, { method: "POST" }),
+    /** `choice` is for a request that asks the approver to choose: which client is given, its last day (null: no end) and how (POST-B-043). */
+    approve: (id: string, choice?: { client_id: string; ends_on: string | null; access: "full" | "read_only" }) =>
+      request<ApiResp<ApprovalRequest>>(`/api/approvals/${id}/approve`, { method: "POST", ...(choice ? { body: JSON.stringify(choice) } : {}) }),
     reject: (id: string, reason?: string) =>
       request(`/api/approvals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
     cancel: (id: string) => request(`/api/approvals/${id}/cancel`, { method: "POST" }),
@@ -10022,6 +10031,12 @@ export const api = {
         "/api/approvals/access-requests", { method: "POST", body: JSON.stringify(body) }),
     /** The caller's OWN requests for access and what became of each, newest first. Read through `readMine`. */
     myAccessRequests: () => request<ApiResp<unknown>>("/api/approvals/access-requests/mine"),
+    /** Ask the firm's Partners for a client, by the name the person writes (POST-B-043). The answer never says whether the firm has such a client. */
+    requestClient: (body: { client_name: string; access: "full" | "read_only"; until: string | null; note?: string }) =>
+      request<ApiResp<{ id: string; status: string; asked_at: string | null }>>(
+        "/api/approvals/client-requests", { method: "POST", body: JSON.stringify(body) }),
+    /** The caller's OWN requests for a client and what became of each, newest first. Read through `readMyClientRequests`. */
+    myClientRequests: () => request<ApiResp<unknown>>("/api/approvals/client-requests/mine"),
   },
   // Module 9.0/M1: authoritative, append-only audit trail (Partner-only read).
   // Backed by the audit_log table, written server-side by audit_service.log_event

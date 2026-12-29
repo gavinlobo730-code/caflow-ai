@@ -45,6 +45,8 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
     "routers/year_end.py": (2, "the year-end's final approval and its reopen are a Partner's by role in the code (`allowed_roles`), not a permission"),
     "routers/year_end_reviews.py": (5, "the year-end sign-off ladder is asked by role in the code (`_role_gte`: Executive submits, Manager approves or asks for a revision, Partner gives final approval and reopens)"),
     "services/access_request_service.py": (6, "a request for access is decided by a Partner who is not the asker, by role in the code (`_is_partner`): the owner's rule of 21-11-2026"),
+    "services/client_access_request_service.py": (2, "a request for a client is decided by a Partner, by role in the code (`_is_partner`): a Partner has every client, so nobody decides "
+                                                     "their own; and a request is refused where the firm has no active Partner to decide it"),
     "services/approval_service.py": (1, "the code lets only the requester or a Partner cancel a request, by role"),
     "services/mfa_reset_service.py": (9, "a lost authenticator is reset through the approval engine by a Partner who is not the asker, by role in the code (`_is_partner`)"),
     "routers/task_recurring.py": (1, "tells the reader whom to ask: a Partner assigns a member to a client"),

@@ -550,9 +550,10 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # governance object, not a client's. A request names no client at all, and
     # the ROW ITSELF has no client column to check assignment against — there
     # is no narrower scope to apply than the RBAC already in place (read:
-    # Manager+, approve: Partner-only, core/permissions.py). Every route is
-    # EXEMPT below.
-    "/api/approvals": (),
+    # Manager+, approve: Partner-only, core/permissions.py). The one answer that
+    # names a client is the approval that GIVES one (POST-B-043), and it asks for
+    # it; every other route is EXEMPT below.
+    "/api/approvals": ("assert_client_access",),
     # xbrl_engine.py — MCA XBRL package generation. xbrl_packages.client_id
     # is NOT NULL (migration 156). create_package/list_packages took
     # client_id from the body/query and never checked it; update_package_data/
@@ -1575,8 +1576,11 @@ EXEMPT: dict[str, str] = {
         "and nobody else's.",
     "/api/approvals/types":
         "the static REQUEST_TYPES tuple. No stored data read at all.",
-    "/api/approvals/{request_id}/approve":
-        "same table, the approve transition (Partner-only, MFA-guarded).",
+    "/api/approvals/client-requests":
+        "same table. A member of staff asks for a client by the NAME they write (POST-B-043) and is never told whether the firm has it: no client is read, "
+        "and who may ask is services/client_access_request_service.prepare.",
+    "/api/approvals/client-requests/mine":
+        "same table, filtered to the rows the CALLER raised (approval_repo.by_requester), with what became of each.",
     "/api/approvals/{request_id}/reject":
         "same table, the reject transition (Partner-only, MFA-guarded).",
     "/api/approvals/{request_id}/cancel":

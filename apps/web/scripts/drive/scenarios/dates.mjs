@@ -40,6 +40,8 @@ import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
 import { openNotBilled, openTheDelivery } from "./goodsNotBilled.mjs";
 import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
 import { atTheDesk, deskRow } from "./returnsDesk.mjs";
+import { openLastDay } from "./assignmentTerm.mjs";
+import { openAsk, openGive } from "./clientRequest.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -2844,6 +2846,24 @@ const EDITORS = [
     id: "returns-desk-record-filed", shortForm: "15/01/2026", title: "Prepare returns > Record as filed: the day one client's return was filed", open: openReturnsDeskRecord, heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#desk-filed-on"), label: "Filed on", key: "filed_date", full: "07/10/2026", iso: "2026-10-07" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Record as filed", exact: true }), write: /api\/gst-workspace\/gstr1\/r1\/status$/,
+  },
+  {
+    id: "assignment-last-day", title: "Team > Client Assignments: the last day a member has a client", open: openLastDay,
+    fields: [{ box: (p) => p.locator("#assignment-last-day"), label: "Last day", key: "ends_on", full: "31/12/2026", iso: "2026-12-31" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Save", exact: true }), write: /api\/assignments\/last-day$/,
+  },
+  {
+    id: "ask-for-a-client-until", title: "Clients > Ask for a client: the day it is needed until", open: async (env) => {
+      const page = await openAsk(env);
+      await page.getByRole("dialog").getByLabel("Client's name").fill("Beta Traders");
+    },
+    fields: [{ box: (p) => p.locator("#ask-client-until"), label: "Until", key: "until", full: "31/12/2026", iso: "2026-12-31" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Send the request" }), write: /api\/approvals\/client-requests$/,
+  },
+  {
+    id: "give-a-client-until", title: "Approvals > Give a client: the last day of it", open: openGive,
+    fields: [{ box: (p) => p.locator("#give-client-until"), label: "Last day", key: "ends_on", full: "30/11/2026", iso: "2026-11-30" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Give the client" }), write: /api\/approvals\/apr-1\/approve$/,
   },
   // THE TWO FEE FORMS ARE NOT DRIVEN SINCE 21-11-2026. The fee engagement and fee receipt forms were on the earlier Fee Billing
   // screen, which became a record that day (POST-B-193: the firm bills from My practice, and every control that writes on the

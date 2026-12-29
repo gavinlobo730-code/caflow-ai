@@ -135,14 +135,14 @@ def test_freezing_again_does_not_quietly_accept_the_edit(copy):
 
 def test_a_new_migration_is_named_until_it_is_recorded_and_recording_adds_one_line(copy):
     d, manifest, names = copy
-    (d / "999_a_new_one.sql").write_text("SELECT 1;\n", encoding="utf-8")
+    (d / "9999_a_new_one.sql").write_text("SELECT 1;\n", encoding="utf-8")
     (found,) = _problems(d, manifest)
-    assert "999_a_new_one.sql" in found and "freeze_migration_checksums.py" in found
+    assert "9999_a_new_one.sql" in found and "freeze_migration_checksums.py" in found
     lines_before = manifest.read_text(encoding="utf-8").splitlines()
     added, wrong = fz.freeze(d, manifest)
-    assert added == ["999_a_new_one.sql"] and wrong == [] and _problems(d, manifest) == []
+    assert added == ["9999_a_new_one.sql"] and wrong == [] and _problems(d, manifest) == []
     lines_after = manifest.read_text(encoding="utf-8").splitlines()
-    assert lines_after[:-1] == lines_before and lines_after[-1].endswith("  999_a_new_one.sql")
+    assert lines_after[:-1] == lines_before and lines_after[-1].endswith("  9999_a_new_one.sql")
 
 
 def test_a_listed_migration_that_is_gone_is_named(copy):

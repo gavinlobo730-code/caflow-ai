@@ -14,6 +14,8 @@ import { AUTHENTICATOR_RESET, askedWithText } from "@/lib/auth/authenticatorRese
 import { formatRelativeTime } from "@/lib/services/formatting";
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { ACCESS_REQUEST } from "@/lib/access/accessRequest";
+import { CLIENT_REQUEST } from "@/lib/access/clientRequest";
+import GiveClient from "@/components/approvals/GiveClient";
 import { pairWords } from "@/lib/access/permissionGroups";
 import { statusWords } from "@/lib/text/statusWords";
 
@@ -51,6 +53,8 @@ export default function ApprovalsPage() {
   // A refused decision is shown BESIDE the list, which is reloaded: a load failure replaces the list, a refused action
   // does not.
   const [actionError, setActionError] = useState<string | null>(null);
+  // The request for a client being approved: the Partner chooses which client is given, until when and how (POST-B-043).
+  const [giving, setGiving] = useState<ApprovalRequest | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -70,6 +74,7 @@ export default function ApprovalsPage() {
 
   async function act(id: string, action: "approve" | "reject" | "cancel") {
     const request = items.find((x) => x.id === id);
+    if (action === "approve" && request?.request_type === CLIENT_REQUEST) { setActionError(null); setGiving(request); return; }
     if (action === "approve" && request?.request_type === AUTHENTICATOR_RESET) {
       // Removing somebody's second factor cannot be taken back, and the person is only as safe as the check made here: the
       // request says WHO asked and WHY, and only a Partner can establish that it really was them. Asked before the click
@@ -98,7 +103,7 @@ export default function ApprovalsPage() {
     // A declined request for access tells the asker the reason given, so the Partner is asked for one (it may be left
     // empty) and whatever they typed is what is sent: a stock phrase would be shown to the asker as a Partner's own words.
     let declineReason: string | undefined = "Rejected by Partner";
-    if (action === "reject" && request?.request_type === ACCESS_REQUEST) {
+    if (action === "reject" && (request?.request_type === ACCESS_REQUEST || request?.request_type === CLIENT_REQUEST)) {
       const who = typeof request.payload?.user_name === "string" ? request.payload.user_name : "The person who asked";
       const typed = await promptDialog({
         title: "Decline this request?",
@@ -207,6 +212,9 @@ export default function ApprovalsPage() {
                     {typeof r.payload?.note === "string" && r.payload.note ? `Their note: ${r.payload.note}` : "No note given."}
                   </p>
                 )}
+                {r.request_type === CLIENT_REQUEST && typeof r.payload?.note === "string" && r.payload.note && (
+                  <p className="text-2xs text-ps-hint mt-0.5 break-words">Their note: {r.payload.note}</p>
+                )}
                 {r.request_type === AUTHENTICATOR_RESET && typeof r.payload?.reason === "string" && (
                   <p className="text-2xs text-ps-hint mt-0.5">Reason given: {r.payload.reason}</p>
                 )}
@@ -243,6 +251,7 @@ export default function ApprovalsPage() {
           ))}
         </div>
       ) : null}
+      {giving && <GiveClient request={giving} onClose={() => setGiving(null)} onGiven={() => { setGiving(null); void load(); }} />}
     </div>
   );
 }

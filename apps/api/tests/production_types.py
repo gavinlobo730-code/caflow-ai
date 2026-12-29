@@ -74,7 +74,9 @@ _DOUBT = "migration 982 (POST-B-185): which of Schedule III Division II's two ki
 _WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line is for and what it settles"
 _LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
 _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
+_A_LAST_DAY = "migration 1000 (POST-B-043): the last day an assignment gives a member the client"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("user_client_assignments", "ends_on"): _A_LAST_DAY,
     ("client_sales_invoices", "credit_risk"): _DOUBT,
     **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
     ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,

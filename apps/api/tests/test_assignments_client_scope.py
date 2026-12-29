@@ -58,9 +58,13 @@ def scoped(monkeypatch):
 # list_user_assignments — the cross-book read
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _has(monkeypatch, *client_ids):
+    """The person asked about has these clients, for good (`terms_for_user` gives the last day and the access of each, POST-B-043)."""
+    monkeypatch.setattr(asg.assignment_repo, "terms_for_user", lambda firm_id, user_id: [{"client_id": c, "ends_on": None, "access": "full"} for c in client_ids])
+
+
 def test_a_manager_cannot_read_a_colleagues_whole_client_book(scoped, monkeypatch):
-    monkeypatch.setattr(asg.assignment_repo, "list_for_user",
-                        lambda firm_id, user_id: [MINE, THEIRS])
+    _has(monkeypatch, MINE, THEIRS)
     out = asg.list_user_assignments("some-other-staff-member", current_user=USER)
     assert out["data"]["client_ids"] == [MINE]
 
@@ -68,15 +72,13 @@ def test_a_manager_cannot_read_a_colleagues_whole_client_book(scoped, monkeypatc
 def test_a_manager_still_sees_the_shared_clients(scoped, monkeypatch):
     """The legitimate question — 'who else works on MY clients' — must keep
     answering; this is a narrowing, not a refusal."""
-    monkeypatch.setattr(asg.assignment_repo, "list_for_user",
-                        lambda firm_id, user_id: [MINE])
+    _has(monkeypatch, MINE)
     out = asg.list_user_assignments("colleague", current_user=USER)
-    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE], "read_only_client_ids": []}   # POST-B-345
+    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE], "read_only_client_ids": [], "last_days": {}, "ended": []}
 
 
 def test_a_partner_still_sees_the_whole_book(scoped, monkeypatch):
-    monkeypatch.setattr(asg.assignment_repo, "list_for_user",
-                        lambda firm_id, user_id: [MINE, THEIRS])
+    _has(monkeypatch, MINE, THEIRS)
     out = asg.list_user_assignments("colleague", current_user=PARTNER)
     assert out["data"]["client_ids"] == [MINE, THEIRS]
 
@@ -87,8 +89,7 @@ def test_narrowing_compares_as_strings(scoped, monkeypatch):
     class _Uuidish(str):
         pass
 
-    monkeypatch.setattr(asg.assignment_repo, "list_for_user",
-                        lambda firm_id, user_id: [_Uuidish(MINE)])
+    _has(monkeypatch, _Uuidish(MINE))
     out = asg.list_user_assignments("colleague", current_user=USER)
     assert out["data"]["client_ids"] == [MINE]
 
@@ -124,7 +125,7 @@ def test_creating_an_assignment_to_an_out_of_scope_client_is_refused(deny, monke
     monkeypatch.setattr(asg, "_validate_client_in_firm", lambda *a: None)
     created = []
     monkeypatch.setattr(asg.assignment_repo, "create",
-                        lambda *a: created.append(a) or {})
+                        lambda *a, **kw: created.append(a) or {})
     with pytest.raises(HTTPException) as e:
         asg.create_assignment(asg.AssignmentBody(user_id="u2", client_id=THEIRS),
                               current_user=USER)
@@ -135,7 +136,7 @@ def test_creating_an_assignment_to_an_out_of_scope_client_is_refused(deny, monke
 def test_creating_an_assignment_in_scope_still_works(deny, monkeypatch):
     monkeypatch.setattr(asg, "_validate_user_in_firm", lambda *a: None)
     monkeypatch.setattr(asg, "_validate_client_in_firm", lambda *a: None)
-    monkeypatch.setattr(asg.assignment_repo, "create", lambda *a: {"id": "asg-1"})
+    monkeypatch.setattr(asg.assignment_repo, "create", lambda *a, **kw: {"id": "asg-1"})
     monkeypatch.setattr(asg, "log_event", lambda *a, **kw: None)
     out = asg.create_assignment(asg.AssignmentBody(user_id="u2", client_id=MINE),
                                 current_user=USER)
@@ -148,7 +149,7 @@ def test_a_bulk_grant_stops_at_the_first_out_of_scope_client(deny, monkeypatch):
     monkeypatch.setattr(asg, "_validate_client_in_firm", lambda *a: None)
     created = []
     monkeypatch.setattr(asg.assignment_repo, "create",
-                        lambda firm, uid, cid: created.append(cid) or {"id": cid})
+                        lambda firm, uid, cid, *a, **kw: created.append(cid) or {"id": cid})
     with pytest.raises(HTTPException):
         asg.create_bulk(asg.BulkAssignmentBody(user_id="u2", client_ids=[MINE, THEIRS]),
                         current_user=USER)

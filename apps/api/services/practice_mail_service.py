@@ -47,6 +47,7 @@ from typing import Callable, Iterable, Optional
 from core.ist_clock import ist_today
 from core.urls import frontend_base
 from domain import practice_notices as rules
+from domain.identity.assignment_term import live_rows
 from services import email_outbox_service, email_service
 from core import db_provider
 
@@ -444,12 +445,11 @@ def staff_for_client(firm_id: str, client_id: str) -> list[dict]:
     """
     if _USE_MOCK:
         from repositories.assignment_repository import _MOCK_ASSIGNMENTS
-        ids = [a["user_id"] for a in _MOCK_ASSIGNMENTS
-               if a.get("firm_id") == firm_id and a.get("client_id") == client_id]
+        rows = [a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") == firm_id and a.get("client_id") == client_id]
     else:
-        rows = (_db().table("user_client_assignments").select("user_id")
+        rows = (_db().table("user_client_assignments").select("user_id, ends_on")
                 .eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
-        ids = [r["user_id"] for r in rows]
+    ids = [r["user_id"] for r in live_rows(rows, ist_today())]
     people = [p for p in (_staff_member(firm_id, i) for i in dict.fromkeys(ids))
               if p and p.get("is_active") is not False]
     if people:
