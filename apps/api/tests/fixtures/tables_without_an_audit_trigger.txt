@@ -184,6 +184,7 @@ payroll_loans
 payroll_one_time_earnings
 payroll_opening_positions
 payroll_other_employer_salary
+payroll_pay_head_formulas
 payroll_pay_heads
 payroll_perquisites
 payroll_pf_terms

@@ -16,6 +16,8 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
+import { AmountOrFormula, PayHeadFormulaForm, PayHeadFormulas } from "@/components/payroll/PayHeadFormula";
+import { payHeadFormulaApi } from "@/lib/api/payHeadFormula";
 
 const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white";
 const LABEL = "text-2xs text-ps-label block";
@@ -47,6 +49,7 @@ export function PayHeadsCard({ clientId }: { clientId: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
   const [giving, setGiving] = useState<PayHead | null>(null);
+  const [writing, setWriting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { flight } = useSingleFlight();
 
@@ -106,10 +109,15 @@ export function PayHeadsCard({ clientId }: { clientId: string }) {
           <p className="text-2xs text-ps-label mt-0.5">
             {countsFor(h)}. {h.people === 1 ? "1 person has it this month." : `${h.people ?? 0} people have it this month.`}
           </p>
+          {arrayOrEmpty<NonNullable<PayHead["formulas"]>[number]>(h.formulas).length > 0 && (
+            <PayHeadFormulas formulas={h.formulas ?? []} mayWrite={mayWrite} busy={busy}
+              onRemove={(f) => write(() => payHeadFormulaApi.remove(clientId, f.id), `The formula of ${h.name} is removed.`)} />
+          )}
           {mayWrite && (
             <div className="mt-1.5 flex flex-wrap gap-3">
-              {h.is_active && <button type="button" disabled={busy} className={LINK} onClick={() => { setGiving(h); setEditing(null); }}>Give it to people…</button>}
-              <button type="button" disabled={busy} className={LINK} onClick={() => { setEditing({ id: h.id, draft: draftOf(h) }); setGiving(null); }}>Change…</button>
+              {h.is_active && <button type="button" disabled={busy} className={LINK} onClick={() => { setGiving(h); setEditing(null); setWriting(null); }}>Give it to people…</button>}
+              {h.is_active && <button type="button" disabled={busy} className={LINK} onClick={() => { setWriting(h.id); setGiving(null); setEditing(null); }}>Write its formula…</button>}
+              <button type="button" disabled={busy} className={LINK} onClick={() => { setEditing({ id: h.id, draft: draftOf(h) }); setGiving(null); setWriting(null); }}>Change…</button>
               <Button variant="plain" size="none" flight={flight} disabled={busy} className={LINK}
                 onClick={() => change(h, { is_active: !h.is_active }, h.is_active ? `${h.name} is switched off. Whoever has it keeps it until it is ended for them.` : `${h.name} is switched on.`)}>
                 {h.is_active ? "Switch it off" : "Switch it on"}
@@ -117,12 +125,14 @@ export function PayHeadsCard({ clientId }: { clientId: string }) {
               {!h.ever_given && <Button variant="plain" size="none" flight={flight} disabled={busy} className="text-2xs text-state-problem hover:underline" onClick={() => remove(h)}>Remove</Button>}
             </div>
           )}
+          {writing === h.id && <PayHeadFormulaForm key={h.id} clientId={clientId} head={h} help={data?.formula} onCancel={() => setWriting(null)}
+            onSaved={async (said) => { setWriting(null); setNote(said); await load(); }} />}
           {giving?.id === h.id && <GiveToPeople key={h.id} clientId={clientId} head={h} busy={busy} onCancel={() => setGiving(null)}
             onGive={(body, count) => write(() => api.payroll.givePayHead(h.id, { client_id: clientId, ...body }),
               `${h.name} is given to ${count === 1 ? "1 person" : `${count} people`}.`, () => setGiving(null))} />}
         </section>
       ))}
-      {data && mayWrite && !editing && <Button size="sm" variant="secondary" onClick={() => { setEditing({ id: null, draft: EMPTY }); setGiving(null); }}>Add a pay head</Button>}
+      {data && mayWrite && !editing && <Button size="sm" variant="secondary" onClick={() => { setEditing({ id: null, draft: EMPTY }); setGiving(null); setWriting(null); }}>Add a pay head</Button>}
       {data && editing && (
         <HeadForm key={editing.id ?? "new"} list={data} start={editing.draft} isNew={!editing.id} busy={busy} onCancel={() => setEditing(null)}
           onSave={(draft) => write(
@@ -201,11 +211,13 @@ type Person = { id: string; name: string; department?: string | null };
 
 function GiveToPeople({ clientId, head, busy, onGive, onCancel }: {
   clientId: string; head: PayHead; busy: boolean;
-  onGive: (body: { employee_ids: string[]; amount_paise: number; from_month: string }, count: number) => Promise<void>; onCancel: () => void;
+  onGive: (body: { employee_ids: string[]; amount_paise: number | null; from_month: string }, count: number) => Promise<void>; onCancel: () => void;
 }) {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
+  const hasFormula = (head.formulas ?? []).length > 0;
+  const [byFormula, setByFormula] = useState(hasFormula);
   const [from, setFrom] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { flight } = useSingleFlight();
@@ -220,8 +232,8 @@ function GiveToPeople({ clientId, head, busy, onGive, onCancel }: {
   useEffect(() => { void load(); }, [load]);
 
   async function give() {
-    const paise = paiseFromRupeeInput(amount);
-    if (paise === null || paise <= 0) { setError("The amount is not an amount."); return; }
+    const paise = byFormula ? null : paiseFromRupeeInput(amount);
+    if (!byFormula && (paise === null || paise <= 0)) { setError("The amount is not an amount."); return; }
     setError(null);
     await onGive({ employee_ids: picked, amount_paise: paise, from_month: from }, picked.length);
   }
@@ -232,9 +244,12 @@ function GiveToPeople({ clientId, head, busy, onGive, onCancel }: {
       <legend className="px-1 text-2xs font-semibold text-ps-ink">Give {head.name} to people</legend>
       {error && <Callout tone="problem">{error}</Callout>}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        <label className={LABEL}>Amount a month (₹)
-          <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
-        </label>
+        {hasFormula && <label className={`${LABEL} sm:col-span-2`}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} className={FIELD} /></label>}
+        {!byFormula && (
+          <label className={LABEL}>Amount a month (₹)
+            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
+          </label>
+        )}
         <label className={LABEL}>First salary month
           <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
         </label>
@@ -256,7 +271,7 @@ function GiveToPeople({ clientId, head, busy, onGive, onCancel }: {
         </div>
       )}
       <div className="flex items-center gap-3">
-        <Button size="sm" flight={flight} disabled={busy || picked.length === 0 || !amount.trim() || !from} onClick={() => give()}>
+        <Button size="sm" flight={flight} disabled={busy || picked.length === 0 || (!byFormula && !amount.trim()) || !from} onClick={() => give()}>
           {busy ? "Saving…" : picked.length === 1 ? "Give it to 1 person" : `Give it to ${picked.length} people`}
         </Button>
         <button type="button" onClick={onCancel} className="text-2xs text-ps-body hover:underline">Cancel</button>

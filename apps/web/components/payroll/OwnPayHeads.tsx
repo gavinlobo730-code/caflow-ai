@@ -19,6 +19,7 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
+import { AmountOrFormula } from "@/components/payroll/PayHeadFormula";
 
 const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
@@ -30,11 +31,12 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
   const [err, setErr] = useState<string | null>(null);
   const [head, setHead] = useState("");
   const [amount, setAmount] = useState("");
+  const [byFormula, setByFormula] = useState(false);
   const [from, setFrom] = useState("");
   const [ending, setEnding] = useState<{ id: string; on: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const { flight } = useSingleFlight();
-  const { dirty, markSaved } = useDirtyFields({ head, amount, from });
+  const { dirty, markSaved } = useDirtyFields({ head, amount, from, byFormula });
   useReportDirty(onDirtyChange, dirty);
   const asked = useRef(0);
 
@@ -67,10 +69,10 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
   }
 
   async function give() {
-    const paise = paiseFromRupeeInput(amount);
-    if (paise === null || paise <= 0) { setErr("The amount is not an amount."); return; }
+    const paise = byFormula ? null : paiseFromRupeeInput(amount);
+    if (!byFormula && (paise === null || paise <= 0)) { setErr("The amount is not an amount."); return; }
     await write(() => api.payroll.givePayHead(head, { client_id: clientId, employee_ids: [employeeId], amount_paise: paise, from_month: from }),
-      () => { setHead(""); setAmount(""); setFrom(""); markSaved(); });
+      () => { setHead(""); setAmount(""); setFrom(""); setByFormula(false); markSaved(); });
   }
 
   async function remove(r: EmployeePayHeadAmount) {
@@ -93,21 +95,24 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
           <legend className="px-1 text-2xs font-semibold text-ps-ink">Give a pay head</legend>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <label className={LABEL}>Pay head
-              <select value={head} onChange={(e) => setHead(e.target.value)} className={FIELD}>
+              <select value={head} onChange={(e) => { setHead(e.target.value); setByFormula(false); }} className={FIELD}>
                 <option value="">Choose</option>
                 {offered.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.side === "earning" ? "allowance" : "deduction"})</option>)}
               </select>
             </label>
-            <label className={LABEL}>Amount a month (₹)
-              <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
-            </label>
+            {(named(head)?.formulas ?? []).length > 0 && <label className={LABEL}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} className={FIELD} /></label>}
+            {!byFormula && (
+              <label className={LABEL}>Amount a month (₹)
+                <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
+              </label>
+            )}
             <label className={LABEL}>First salary month
               <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
             </label>
           </div>
           <p className="mt-2 text-2xs text-ps-label">To change an amount, give the same pay head again from the month it changes.</p>
           <div className="mt-3 flex justify-end">
-            <Button size="sm" flight={flight} onClick={() => give()} disabled={busy || !head || !amount.trim() || !from}>{busy ? "Saving…" : "Give it"}</Button>
+            <Button size="sm" flight={flight} onClick={() => give()} disabled={busy || !head || (!byFormula && !amount.trim()) || !from}>{busy ? "Saving…" : "Give it"}</Button>
           </div>
         </fieldset>
       ) : null}
@@ -116,7 +121,7 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
       {amounts.map((r) => (
         <div key={r.id} className="rounded-xl border border-ps-border p-3 text-xs text-ps-body">
           <p className="font-medium text-ps-ink">
-            {named(r.head_id)?.name ?? "A pay head"}: {formatPaise(r.amount_paise)} a month{named(r.head_id)?.side === "deduction" ? ", deducted" : ""}
+            {named(r.head_id)?.name ?? "A pay head"}: {r.amount_paise === null ? "worked out each month by its formula" : `${formatPaise(r.amount_paise)} a month`}{named(r.head_id)?.side === "deduction" ? ", deducted" : ""}
           </p>
           <p className="text-2xs text-ps-label mt-0.5">From {monthLabel(r.from_month)}{r.last_month ? `, last in ${monthLabel(r.last_month)}` : ", until it is changed or ended"}</p>
           {mayWrite && ending?.id !== r.id ? (

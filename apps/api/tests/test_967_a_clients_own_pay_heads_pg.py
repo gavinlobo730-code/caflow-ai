@@ -144,6 +144,9 @@ def test_the_rollback_refuses_while_a_payslip_holds_an_amount(db):
     assert "cannot be rolled back" in _run(db, rollback=True).stderr
     assert _psql(db, "UPDATE public.payroll_slips SET own_taxable_paise = 1").returncode != 0, "more taxable than was earned"
     assert _psql(db, "DELETE FROM public.payroll_slips").returncode == 0
+    # A head's formula hangs from the head (POST-B-153), so its own migration comes off first.
+    formula = _psql(db, (MIGRATIONS / "994_a_clients_own_pay_head_may_be_worked_out_by_a_formula_rollback.sql").read_text(encoding="utf-8"))
+    assert formula.returncode == 0, formula.stderr
     for _ in range(2):
         r = _run(db, rollback=True)
         assert r.returncode == 0 or "does not exist" in r.stderr, r.stderr

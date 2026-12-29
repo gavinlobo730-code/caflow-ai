@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for, service_db_or_503
 from core.ist_clock import ist_today
-from domain.payroll import pay_heads
+from domain.payroll import pay_formula, pay_heads
 from domain.payroll.contribution_rate import month_words
 
 _RELEASED = ("finalized", "paid")
@@ -39,6 +39,22 @@ def amounts(db: Any, firm_id: str, client_id: str, employee_id: Optional[str] = 
     return sorted(fetch_all(query, "id", label="payroll_employee_pay_heads", strict=True), key=lambda r: str(r["from_month"]))
 
 
+def formulas(db: Any, firm_id: str, client_id: str) -> list[dict]:
+    """The formulas recorded for the client's heads (migration 994), the earliest first."""
+    return sorted(fetch_all(lambda: privileged_for(db).table("payroll_pay_head_formulas").select("id, head_id, from_month, formula").eq("firm_id", firm_id)
+                            .eq("client_id", client_id), "id", label="payroll_pay_head_formulas", strict=True), key=lambda r: str(r["from_month"]))
+
+
+def heads_with_their_formulas(db: Any, firm_id: str, client_id: str) -> list[dict]:
+    texts = formulas(db, firm_id, client_id)
+    return [{**h, "formulas": [f for f in texts if str(f["head_id"]) == str(h["id"])]} for h in heads(db, firm_id, client_id)]
+
+
+def _by_formula(rows: list[dict]) -> bool:
+    """Whether anybody's amount is worked out and not typed. The formulas are read only then."""
+    return any(r.get("amount_paise") is None for r in rows)
+
+
 def _left_over(db: Any, firm_id: str, client_id: str, month: str) -> dict[str, dict[str, int]]:
     """What the released months of the year before `month` could not take of a deduction. A draft has taken nothing, so it leaves nothing over."""
     since = f"{int(month[:4]) - 1}{month[4:]}"
@@ -57,11 +73,13 @@ def held_for(db: Any, firm_id: str, client_id: str, month: str) -> dict[str, lis
     known = {str(h["id"]): h for h in heads(db, firm_id, client_id)}
     if not known:
         return {}
+    given = amounts(db, firm_id, client_id)
+    texts = pay_heads.formula_in_force(formulas(db, firm_id, client_id), month) if _by_formula(given) else {}
     rows: dict[str, list[dict]] = {}
-    for r in amounts(db, firm_id, client_id):
+    for r in given:
         rows.setdefault(str(r["employee_id"]), []).append(r)
     owed = _left_over(db, firm_id, client_id, month) if any(h["side"] == pay_heads.DEDUCTION for h in known.values()) else {}
-    out = {e: pay_heads.held_from(rows.get(e, ()), known, month, owed.get(e)) for e in {*rows, *owed}}
+    out = {e: pay_heads.held_from(rows.get(e, ()), known, month, owed.get(e), texts) for e in {*rows, *owed}}
     return {e: held for e, held in out.items() if held}
 
 
@@ -84,12 +102,14 @@ def put_on_a_roster(db: Any, firm_id: str, month: str, employees: list[dict]) ->
             known[str(h["id"])] = h
     if not known:
         return employees
+    given = [r for r in fetch_all(lambda: privileged_for(db).table("payroll_employee_pay_heads").select("id, employee_id, head_id, amount_paise, from_month, last_month")
+                                  .eq("firm_id", firm_id), "id", label="pay_heads.roster_amounts", strict=True) if str(r["head_id"]) in known]
+    texts = pay_heads.formula_in_force(fetch_all(lambda: privileged_for(db).table("payroll_pay_head_formulas").select("id, head_id, from_month, formula").eq("firm_id", firm_id),
+                                                 "id", label="pay_heads.roster_formulas", strict=True), month) if _by_formula(given) else {}
     rows: dict[str, list[dict]] = {}
-    for r in fetch_all(lambda: privileged_for(db).table("payroll_employee_pay_heads").select("id, employee_id, head_id, amount_paise, from_month, last_month")
-                       .eq("firm_id", firm_id), "id", label="pay_heads.roster_amounts", strict=True):
-        if str(r["head_id"]) in known:
-            rows.setdefault(str(r["employee_id"]), []).append(r)
-    return [pay_heads.put_on(e, pay_heads.held_from(rows.get(str(e.get("id")), ()), known, month)) for e in employees]
+    for r in given:
+        rows.setdefault(str(r["employee_id"]), []).append(r)
+    return [pay_heads.put_on(e, pay_heads.held_from(rows.get(str(e.get("id")), ()), known, month, None, texts)) for e in employees]
 
 
 def for_the_screen(db: Any, firm_id: str, client_id: str) -> list[dict]:
@@ -100,12 +120,12 @@ def for_the_screen(db: Any, firm_id: str, client_id: str) -> list[dict]:
         by_person.setdefault(str(r["employee_id"]), []).append(r)
     now = [head for rows in by_person.values() for head in pay_heads.in_force(rows, month)]
     given = {str(r["head_id"]) for rows in by_person.values() for r in rows}
-    return [{**h, "people": now.count(str(h["id"])), "ever_given": str(h["id"]) in given} for h in heads(db, firm_id, client_id)]
+    return [{**h, "people": now.count(str(h["id"])), "ever_given": str(h["id"]) in given} for h in heads_with_their_formulas(db, firm_id, client_id)]
 
 
 # ── a head ───────────────────────────────────────────────────────────────────
 
-def _head(db: Any, firm_id: str, client_id: str, head_id: str) -> dict:
+def one_head(db: Any, firm_id: str, client_id: str, head_id: str) -> dict:
     found = next((h for h in heads(db, firm_id, client_id) if str(h["id"]) == str(head_id)), None)
     if found is None:
         raise HTTPException(status_code=404, detail="That pay head was not found.")
@@ -135,9 +155,11 @@ def add_head(db: Any, *, firm_id: str, client_id: str, values: dict, user_id: Op
 
 def change_head(db: Any, *, firm_id: str, client_id: str, head_id: str, values: dict, user_id: Optional[str]) -> dict:
     """Change what a head is called or counts for. It holds for every month worked out from now on; a released payslip keeps its own line."""
-    was = _head(db, firm_id, client_id, head_id)
+    was = one_head(db, firm_id, client_id, head_id)
     row = _clean({**was, **values, "side": was["side"]}, [str(h["name"]) for h in heads(db, firm_id, client_id) if str(h["id"]) != str(head_id)])
     is_active = bool(values.get("is_active", was["is_active"]))
+    if row["follows_attendance"] and any(str(f["head_id"]) == str(head_id) and pay_formula.counts_days(str(f["formula"])) for f in formulas(db, firm_id, client_id)):
+        raise HTTPException(status_code=422, detail=pay_formula.CUT_TWICE)
     (service_db_or_503("Changing a pay head").table("payroll_pay_heads").update({
         "name": row["name"], "nature": row["nature"], "pf_wages": row["pf_wages"], "esi_wages": row["esi_wages"], "taxable": row["taxable"],
         "follows_attendance": row["follows_attendance"], "carries_forward": row["carries_forward"], "is_active": is_active, "updated_by": user_id, "updated_at": _now(),
@@ -147,7 +169,7 @@ def change_head(db: Any, *, firm_id: str, client_id: str, head_id: str, values: 
 
 def remove_head(db: Any, *, firm_id: str, client_id: str, head_id: str) -> dict:
     """Take away a head nobody ever had. One somebody had is switched off instead, so what a released month paid can still be traced to it."""
-    head = _head(db, firm_id, client_id, head_id)
+    head = one_head(db, firm_id, client_id, head_id)
     if any(str(r["head_id"]) == str(head_id) for r in amounts(db, firm_id, client_id)):
         raise HTTPException(status_code=409, detail=f"{head['name']} has been given to somebody, so it is switched off and not removed. End it for the people who have "
                                                     "it, then switch it off.")
@@ -183,30 +205,33 @@ def _released_with_a_payslip(db: Any, firm_id: str, client_id: str, employee_ids
     return out
 
 
-def _refuse_a_released_month(db: Any, firm_id: str, client_id: str, employee_ids: list[str], since: str, what: str) -> None:
+def refuse_a_released_month(db: Any, firm_id: str, client_id: str, employee_ids: list[str], since: str, what: str) -> None:
     held = _released_with_a_payslip(db, firm_id, client_id, employee_ids, since)
     if held:
         raise HTTPException(status_code=409, detail=f"{what} The payroll of {month_words(max(held.values()))} is released and keeps what it paid, so choose a later "
                                                     "month or take that release back first.")
 
 
-def give(db: Any, *, firm_id: str, client_id: str, head_id: str, employee_ids: list[str], amount_paise: int, from_month: str, last_month: Optional[str],
+def give(db: Any, *, firm_id: str, client_id: str, head_id: str, employee_ids: list[str], amount_paise: Optional[int], from_month: str, last_month: Optional[str],
          user_id: Optional[str]) -> dict:
-    """Give a head to one or more employees from a month. It takes over from an amount of the same head that began earlier (`pay_heads.in_force`)."""
-    head = _head(db, firm_id, client_id, head_id)
+    """Give a head to one or more employees from a month, at an amount or, with none, by the head's own formula. It takes over from one of the same head that began earlier
+    (`pay_heads.in_force`)."""
+    head = one_head(db, firm_id, client_id, head_id)
     wrong = pay_heads.amount_problems(amount_paise=amount_paise, from_month=from_month, last_month=last_month)
     if wrong:
         raise HTTPException(status_code=422, detail=" ".join(wrong))
     if not head["is_active"]:
         raise HTTPException(status_code=422, detail=f"{head['name']} is switched off. Switch it on before giving it to anybody.")
-    _refuse_a_released_month(db, firm_id, client_id, employee_ids, from_month, "This cannot start in that month.")
+    if amount_paise is None and str(head_id) not in pay_heads.formula_in_force(formulas(db, firm_id, client_id), from_month):
+        raise HTTPException(status_code=422, detail=f"{head['name']} has no formula for {month_words(from_month)}. Give an amount, or write its formula first.")
+    refuse_a_released_month(db, firm_id, client_id, employee_ids, from_month, "This cannot start in that month.")
     store = service_db_or_503("Giving a pay head")
     wanted = set(employee_ids)
     if any(str(r["head_id"]) == str(head_id) and str(r["employee_id"]) in wanted and str(r["from_month"]) == from_month for r in amounts(store, firm_id, client_id)):
         raise HTTPException(status_code=409, detail=f"An amount of {head['name']} from {month_words(from_month)} is already recorded for "
                                                     f"{'this employee' if len(wanted) == 1 else 'one of them'}. Remove it first.")
     store.table("payroll_employee_pay_heads").insert([{
-        "firm_id": firm_id, "client_id": client_id, "employee_id": e, "head_id": head_id, "amount_paise": int(amount_paise), "from_month": from_month,
+        "firm_id": firm_id, "client_id": client_id, "employee_id": e, "head_id": head_id, "amount_paise": amount_paise, "from_month": from_month,
         "last_month": last_month, "updated_by": user_id} for e in employee_ids]).execute()
     return {"given": len(employee_ids)}
 
@@ -230,7 +255,7 @@ def end(db: Any, *, firm_id: str, client_id: str, amount_id: str, last_month: st
     row = _amount(db, firm_id, client_id, amount_id)
     if not pay_heads.is_month(last_month) or last_month < str(row["from_month"]):
         raise HTTPException(status_code=422, detail="Say the last salary month, not before the month it started.")
-    _refuse_a_released_month(db, firm_id, client_id, [str(row["employee_id"])], _month_after(last_month), "It cannot end then.")
+    refuse_a_released_month(db, firm_id, client_id, [str(row["employee_id"])], _month_after(last_month), "It cannot end then.")
     (service_db_or_503("Ending a pay head").table("payroll_employee_pay_heads").update({"last_month": last_month, "updated_by": user_id, "updated_at": _now()})
      .eq("id", amount_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
     return {**row, "last_month": last_month}
@@ -239,7 +264,7 @@ def end(db: Any, *, firm_id: str, client_id: str, amount_id: str, last_month: st
 def take_away(db: Any, *, firm_id: str, client_id: str, amount_id: str) -> dict:
     """Take away an amount recorded by mistake. Refused once a released month could hold it: that one is ended."""
     row = _amount(db, firm_id, client_id, amount_id)
-    _refuse_a_released_month(db, firm_id, client_id, [str(row["employee_id"])], str(row["from_month"]), "It cannot be removed.")
+    refuse_a_released_month(db, firm_id, client_id, [str(row["employee_id"])], str(row["from_month"]), "It cannot be removed.")
     (service_db_or_503("Removing a pay head's amount").table("payroll_employee_pay_heads").delete().eq("id", amount_id).eq("firm_id", firm_id)
      .eq("client_id", client_id).execute())
     return row

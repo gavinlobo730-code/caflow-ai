@@ -8308,7 +8308,7 @@ export const api = {
     removePayHead: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/pay-heads/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
-    givePayHead: (id: string, body: { client_id: string; employee_ids: string[]; amount_paise: number; from_month: string; last_month?: string | null }) =>
+    givePayHead: (id: string, body: { client_id: string; employee_ids: string[]; amount_paise: number | null; from_month: string; last_month?: string | null }) =>
       request<ApiResp<{ given: number }>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}/give`, { method: "POST", body: JSON.stringify(body) }),
     employeePayHeads: (clientId: string, employeeId: string) =>
       request<ApiResp<EmployeePayHeads>>(
@@ -12618,6 +12618,8 @@ export interface PayHead extends Omit<PayHeadInput, "client_id"> {
   /** How many people have it this month, and whether anybody ever had it: one that was given is switched off and not removed. */
   people?: number;
   ever_given?: boolean;
+  /** What works the head out, each from its month (POST-B-153). */
+  formulas?: { id: string; head_id: string; from_month: string; formula: string }[];
 }
 /** What a head can be: the server's own words for the law's clause, and the answers it proposes. */
 export interface PayHeadNature { key: string; label: string; rule: string; pf_wages: boolean; esi_wages: boolean; taxable: boolean }
@@ -12628,9 +12630,10 @@ export interface PayHeadList {
   deduction_note: string;
   carry_note: string;
   not_a_head: string;
+  formula?: { how: string; examples: string[]; names: { name: string; what: string }[] };
 }
-/** One employee's monthly amount of one head. Months are YYYY-MM. */
-export interface EmployeePayHeadAmount { id: string; head_id: string; amount_paise: number; from_month: string; last_month: string | null }
+/** One employee's monthly amount of one head, null where the head's formula works it out. Months are YYYY-MM. */
+export interface EmployeePayHeadAmount { id: string; head_id: string; amount_paise: number | null; from_month: string; last_month: string | null }
 export interface EmployeePayHeads { amounts: EmployeePayHeadAmount[]; heads: PayHead[] }
 
 /** A contribution recorded from a salary month: the voluntary provident fund, or the employer's NPS. */

@@ -453,6 +453,7 @@ EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
     ("health", "resolve_alert"): ("own_log", "The alert row names who resolved it and when (resolved_by, resolved_at)."),
     ("inventory", "open_count_session"): ("own_log", "The session row names who opened it (created_by) and its lines are the stock the book held that day, copied by the product."),
     ("notifications", "set_email_preference"): ("personal", "The signed-in person's own choice about which mails they get."),
+    ("payroll", "try_a_pay_head_formula"): ("own_log", "The only table it writes is the log of who read an employee's record (personal_data_access_log: the person, when and by which route). A formula tried on everybody is stored nowhere (POST-B-153)."),
     ("payroll", "create_run"): ("lines", "The slips are the lines of a payroll run, whose own row carries the trigger; the run is the audited act."),
     ("payroll", "update_run_status"): ("own_log", "payroll_run_transitions IS the run's log: every move is a row with the person (actor_id)."),
     ("payroll", "disburse_run"): ("own_log", "payroll_run_transitions IS the run's log: every move is a row with the person (actor_id)."),
