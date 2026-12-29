@@ -35,7 +35,8 @@ from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
 from domain.day_text import day_text
-from services import carried_over_voucher_service, itc_register_service, journal_party_service
+from domain.gst import isd
+from services import carried_over_voucher_service, client_gst_registration_service, itc_register_service, journal_party_service
 from domain.purchases import supplier_date
 from domain.gst.itc_reversal import (
     RULE37_DAYS, days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
@@ -66,7 +67,7 @@ def _all_bills(db, firm_id: str, client_id: Optional[str]) -> list[dict]:
     # row — a select that omitted it would match nothing, silently.
     def query():
         q = (db.table("purchase_bills")
-             .select("id, client_id, bill_no, bill_date, supplier_invoice_date, vendor_id, status, total_paise, "
+             .select("id, client_id, bill_no, bill_date, supplier_invoice_date, vendor_id, status, total_paise, registration_gstin, "
                      "paid_paise, tds_paise, cgst_paise, sgst_paise, igst_paise, "
                      "debited_paise, credit_note_paise, is_opening, "
                      "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
@@ -223,6 +224,15 @@ def _settled_by_journal_note(db, firm_id: str, client_id: Optional[str], as_at: 
             "written off or given up and not paid, its credit is still to be reversed: check those entries.")
 
 
+def _shared_out_note(db, firm_id: str, client_id: Optional[str], registrations_named: list[str]) -> Optional[str]:
+    """Bills an Input Service Distributor received, asked of one client (POST-B-102). `registrations_named` is the registration each bill of the report names, where it names one."""
+    if not client_id or not registrations_named:
+        return None
+    theirs = set(client_gst_registration_service.distributors_of(db, firm_id, client_id))
+    count = sum(1 for gstin in registrations_named if gstin in theirs)
+    return isd.each_gives_back_its_own(count) if count else None
+
+
 def _old_books_note(db, firm_id: str, client_id: Optional[str], as_at: date) -> Optional[str]:
     """The purchases of the client's old books that are past the 180 days (POST-A-945). Asked of one client; the firm's own list reads every client's bills."""
     last_day = as_at - timedelta(days=RULE37_DAYS + 1)
@@ -245,6 +255,7 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
     frequencies = _filing_frequencies(db, firm_id, {r.get("client_id") for r in rows if r.get("client_id")})
 
     items: list[dict] = []
+    received_under: list[str] = []
     totals = {"cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0, "total_paise": 0}
 
     for r in rows:
@@ -281,6 +292,8 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         if reversal["total_paise"] <= 0:
             continue
 
+        if r.get("registration_gstin"):
+            received_under.append(str(r["registration_gstin"]).strip().upper())
         items.append({
             "bill_id": r.get("id"),
             "bill_no": r.get("bill_no"),
@@ -366,4 +379,5 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         "ca_review_required": True,
         "old_books_note": _old_books_note(db, firm_id, client_id, today),
         "settled_by_journal_note": _settled_by_journal_note(db, firm_id, client_id, today),
+        "shared_out_note": _shared_out_note(db, firm_id, client_id, received_under),
     }

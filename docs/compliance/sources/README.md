@@ -1081,3 +1081,14 @@ records the text files, and the PDFs' SHA-256 are `a0cd7387...` (December 2025) 
 
 They describe the two notifications and are not them: the entries they touch carry an open point on the GST rate list (migration 976) until the texts are read. The Council's
 own list of Central Tax (Rate) notifications (`gstcouncil.gov.in/cgst-rate-notification`) stops at 8/2025.
+
+### The Input Service Distributor and Form GSTR-7, read by Claude on 29-12-2026 (IST)
+
+| File | What it says that is used |
+|---|---|
+| `gst-notifications/circular-260-06-2026-gst.txt` | CBIC Circular 260/06/2026-GST (26-10-2026), from a third party's copy compared with a second one: credit is available for distribution in the month the distributor finds it prima facie eligible, not when the invoice appears (Sr. 3); the recipients make every reversal under section 17(1), (2) and (4), not the distributor (Sr. 4) nor the registration that passed the credit on (Sr. 7); an invoice under Rule 54(1A) goes in GSTR-1 and is not turnover, nor "Net ITC" in a refund (Sr. 5, 6) |
+| `gst-notifications/form-gstr-6-as-on-2019-10-09.txt` | FORM GSTR-6 as printed, with its instructions; Notification 05/2026-Central Tax, stored beside it, takes out Tables 7 and 11 |
+| `gstn-faqs/gstr-6-faqs.txt`, `gstr-6-manual.txt`, `gstr-6a-faqs.txt` | the portal's own pages: cess never crosses to another head and a head may go negative while the total stays right (Q18); no electronic credit ledger (Q9), no reverse charge (Q10); a nil return is mandatory (Q2); a unit in an SEZ gets integrated tax only; every ISD credit note names its ISD invoice |
+| `gstn-faqs/gstr-7-faqs.txt`, `gstr-7-manual.txt` | Form GSTR-7: due the 10th, Table 3 invoice by invoice from September 2025, central and State tax equal, tables of amendments |
+
+`SHA256SUMS-2026-12-29.txt` in each folder records the text files.

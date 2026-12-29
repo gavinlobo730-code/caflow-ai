@@ -143,10 +143,12 @@ def _plain(value):
 #: `operator_*`, `through_operator_value` (POST-B-094): tests/test_a_supply_through_an_ecommerce_operator_is_on_its_own_rows.py. That change also
 #: writes Table 3.1.1(ii) as GSTN's utility does, its value and no tax key, where four nil heads stood; the pins were taken again on 27-12-2026,
 #: after checking that all 300 cases, with that block put back, gave their earlier pin.
+#: `isd_*` (POST-B-102): tests/test_credit_a_distributor_sends_is_in_the_return_of_the_registration_that_receives_it.py. No case here has a distributor, so each is nil and every pin stands.
 ADDED_SINCE = ("credit_applied", "rcm_taxable_value", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
                "impg_ineligible_igst", "impg_ineligible_cess",
                "operator_value", "operator_igst", "operator_cgst", "operator_sgst", "operator_cess", "through_operator_value",
-               "operator_cash_igst", "operator_cash_cgst", "operator_cash_sgst", "operator_cash_cess", "operator_cash_paise")
+               "operator_cash_igst", "operator_cash_cgst", "operator_cash_sgst", "operator_cash_cess", "operator_cash_paise",
+               "isd_igst", "isd_cgst", "isd_sgst", "isd_cess", "isd_owed_igst", "isd_owed_cgst", "isd_owed_sgst", "isd_owed_cess")
 
 
 def answer(case: dict) -> dict:

@@ -4056,6 +4056,8 @@ export type ClientGstRegistration = {
   /** Same shape again — whether THIS registration owes FORM GSTR-8, a s.52
    *  e-commerce operator's TCS statement (GST-25). */
   files_gstr8: boolean;
+  /** An Input Service Distributor files GSTR-6 (POST-B-102). Absent from a server older than this screen. */
+  files_gstr6?: boolean;
   /** Same shape again — whether THIS registration owes FORM GSTR-4 Annual,
    *  the same COMPOSITION registrations that file CMP-08 quarterly also
    *  file this annually (CGST s.39(2)/Rule 62(1)(ii), GST-25). */
@@ -4106,6 +4108,8 @@ export type GstRegistrationKinds = {
     files_gstr1_and_3b: boolean;
     files_cmp08: boolean;
     files_gstr8: boolean;
+    /** An Input Service Distributor files GSTR-6 (POST-B-102). Absent from a server older than this screen. */
+    files_gstr6?: boolean;
     files_gstr4_annual: boolean;
     other_return_form: string | null;
   }[];

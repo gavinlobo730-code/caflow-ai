@@ -22,7 +22,7 @@ FIRM, CLIENT, OTHER, VENDOR = "firm-1", "client-1", "client-2", "vendor-1"
 TDS_LEDGER, BANK = "tds-1", "bank-1"
 
 SAYS = {
-    "services/gst_return_service.py", "services/gst_2b_reconciliation_service.py", "services/itc_reversal_service.py", "services/itc_time_bar_service.py",
+    "services/gst_return_service.py", "services/gst_2b_reconciliation_service.py", "services/itc_reversal_service.py", "services/itc_time_bar_service.py", "services/isd_books_service.py",
     "services/msme_43bh_service.py", "services/form_3cd_service.py", "services/customer_statement_service.py", "services/vendor_statement_service.py",
 }
 NEED_NOT = {

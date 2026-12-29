@@ -45,7 +45,6 @@ WHAT IS REFUSED, AND NAMED
       * Table 6C against 6D where a month's kept GSTR-3B does not say whose
         reverse charge it was: one kept before the working carried it, or a
         supplier whose registration nobody recorded. The CA can state both.
-      * Rule 39 (7B) — ISD credit is not modelled anywhere in this product.
       * TRAN-I and TRAN-II (6K, 6L, 7F, 7G) — transitional credit carried in
         from the pre-GST regime in 2017. Not modelled, and no client of this
         product has one it did not already declare years ago.
@@ -610,11 +609,10 @@ def _new_form_6h_to_6m(rows: list[Row], reclaim: dict[str, int], own_year: Optio
         note=("From FY 2024-25 a reclaim is declared here only, and 6B holds the credit availed for the first time "
               "(Notification 13/2025-Central Tax).")))
     sub_total = _blank()
-    for code in ("6B", "6C+6D", "6E", "6F", "6H"):
+    for code in ("6B", "6C+6D", "6E", "6F", "6G", "6H"):
         r = next(x for x in rows if x.code == code)
         _add(sub_total, {"txval": 0, "iamt": r.iamt, "camt": r.camt, "samt": r.samt, "csamt": r.csamt})
-    rows.append(_row("6I", "Sub-total (B to H above)", sub_total,
-                    note="6G (ISD) is not modelled, so it adds nothing here."))
+    rows.append(_row("6I", "Sub-total (B to H above)", sub_total))
     # The form's 6J is "Difference (I-A2 above)" (13/2025; the utility prints "Difference (I – A2 above)"). This was 6A2 less I
     # until 24-12-2026 (POST-A-732), the same size with the opposite sign.
     if own_year is None:
@@ -794,19 +792,17 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
 
     rows.append(_row("6E", "Import of goods (including supplies from SEZ)", impg))
     rows.append(_row("6F", "Import of services (excluding inward supplies from SEZ)", imps))
-    rows.append(Row(
-        "6G", "Input Tax Credit received from ISD", note=(
-            "Not modelled: this product has no Input Service Distributor "
-            "invoice, so a figure here would be invented.")))
+    # Table 4(A)(4) of the year's GSTR-3Bs, which the form's instruction to 6G names (POST-B-102).
+    rows.append(_row("6G", "Input Tax Credit received from ISD", isd))
     for code, label in (("6K", "Transition Credit through TRAN-I"),
                         ("6L", "Transition Credit through TRAN-II")):
         rows.append(Row(code, label, note=(
             "Transitional credit carried in from the pre-GST regime in 2017. "
             "Not modelled.")))
     gaps.append(
-        "Tables 6G (ISD), 6K and 6L (TRAN-I and TRAN-II) are not derived: "
-        "neither an ISD invoice nor a transitional credit is modelled in this "
-        "product, so each row is left blank rather than declared nil.")
+        "Tables 6K and 6L (TRAN-I and TRAN-II) are not derived: a transitional "
+        "credit is not modelled in this product, so each row is left blank "
+        "rather than declared nil.")
 
     # 6H — credit reversed in an EARLIER period under Table 4(B)(2) and reclaimed during this year (GSTR-3B Table 4(D)(1)).
     if new_form:
@@ -867,8 +863,8 @@ def _table_7(reversals: list[Reversal], gaps: list[str],
             _add(cell, by_ground.get(g, _blank()))
         note = None
         if not grounds:
-            note = ("Rule 39 is an ISD reversal, and no Input Service "
-                    "Distributor invoice is modelled in this product.")
+            note = ("What an Input Service Distributor took back is inside 6G: Table 4(A)(4) of a GSTR-3B is its "
+                    "invoices less its credit notes.")
         rows.append(_row(code, label, cell, note=note))
         _add(total, cell)
     for code, label in (("7F", "As per TRAN-I"), ("7G", "As per TRAN-II")):

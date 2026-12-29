@@ -1362,7 +1362,7 @@ export function PurchaseBillEditor({
               {isEdit && <p className="mt-1 text-3xs text-ps-hint">Vendor can&apos;t be changed once a bill exists — it&apos;s locked to the TDS section resolved at creation.</p>}
               {fieldErr(validation.errors.vendor)}
             </div>
-            <DocumentRegistrationField id="pb-registration" registrations={registrations} stored={storedRegistration}
+            <DocumentRegistrationField id="pb-registration" receiving registrations={registrations} stored={storedRegistration}
               value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
               note={isLocked ? "Frozen once received." : "The GSTIN the supplier's invoice names as the recipient: its credit is that registration's."} />
             <div>

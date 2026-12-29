@@ -43,7 +43,7 @@ export function useDocumentRegistrations(clientId: string | null | undefined): D
 }
 
 export function DocumentRegistrationField({
-  id, registrations, stored, value, onChange, disabled, note, follows,
+  id, registrations, stored, value, onChange, disabled, note, follows, receiving = false,
 }: {
   id: string;
   registrations: DocumentRegistrations;
@@ -58,6 +58,8 @@ export function DocumentRegistrationField({
   /** Set for a note linked to the invoice or bill it corrects: the server records it under that document's registration, so no
    *  box is offered and this sentence says so. */
   follows?: string | null;
+  /** A supplier's bill or note, which an Input Service Distributor may receive too. */
+  receiving?: boolean;
 }) {
   if (registrations.failed) {
     return (
@@ -67,7 +69,7 @@ export function DocumentRegistrationField({
       </p>
     );
   }
-  if (!offersAChoice(registrations.list, stored)) return null;
+  if (!offersAChoice(registrations.list, stored, receiving)) return null;
   if (follows) {
     return (
       <div>
@@ -76,7 +78,7 @@ export function DocumentRegistrationField({
       </div>
     );
   }
-  const options = documentOptions(registrations.list, stored);
+  const options = documentOptions(registrations.list, stored, receiving);
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-ps-label mb-1">GST registration</label>

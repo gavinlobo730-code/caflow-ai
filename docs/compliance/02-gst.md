@@ -144,6 +144,7 @@ confirmation is structurally required. `[P/S]`
 | GSTR-2A / 2B — download | Yes | `[P/S]` — needs the **file-based bulk path**; the row API breaks past ~1,000 invoices |
 | GSTR-9 | GET confirmed, FILE probable | `[S]` — **ask the GSP** |
 | GSTR-9C | Unknown | `[U]` — assume portal-only |
+| GSTR-6 | Unknown | `[U]` — the product lays its tables out to be keyed (POST-B-102). GSTN's own FAQ 7 says the portal has an offline tool for it; that tool's file has not been read, so none is written |
 | IMS (accept/reject/pending) | Yes | `[S]` |
 | Ledgers, return status, taxpayer search | Yes | `[P/S]` |
 | Registration, refunds, payments | Unknown | `[U]` |

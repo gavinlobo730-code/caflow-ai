@@ -98,6 +98,13 @@ def several() -> bool:
     return scope is not None and len([r for r in scope[1] if r.files_gstr1_and_3b]) > 1
 
 
+def ledger_is_shared() -> bool:
+    """Whether another registration's documents are in the same ledger: one that files the ordinary pair, or an Input Service Distributor, whose bills carry input GST and which files
+    neither (POST-B-102). The books-against-ledger check is then the client's. Table 13 asks `several`, which a distributor is no part of."""
+    scope = _ACTIVE.get()
+    return scope is not None and any(r.gstin != scope[0].gstin and (r.files_gstr1_and_3b or r.registration_type == reg.ISD) for r in scope[1])
+
+
 @contextmanager
 def unscoped() -> Iterator[None]:
     """Read every registration's documents inside, whatever scope is open outside: for what is the CLIENT's, not one registration's."""

@@ -97,6 +97,19 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("fixed_asset_valuations").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_valuation_lines.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("fixed_asset_valuation_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    # An Input Service Distributor's months (POST-B-102): what each office turned over, who used each service, the documents issued and received, and what was filed.
+    Section("isd_recipient_years.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_recipient_years").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("isd_transfers.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_transfers").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("isd_service_users.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_service_users").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("isd_documents.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_documents").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("isd_document_lines.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_document_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("isd_returns.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("isd_returns").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("gstr1a_statements.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gstr1a_statements").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr2b_variance_reviews.csv", (

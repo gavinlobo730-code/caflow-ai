@@ -153,6 +153,12 @@ inventory_stock_ledger
 invoice_deliveries
 invoice_settings
 invoice_templates
+isd_document_lines
+isd_documents
+isd_recipient_years
+isd_returns
+isd_service_users
+isd_transfers
 itc_reversal_register
 item_freight_measures
 journal_lines

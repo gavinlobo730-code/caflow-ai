@@ -868,6 +868,77 @@ class _Rpc:
             asset["register_version"] = int(asset.get("register_version") or 0) + 1
         header.update(taken_back_at="2026-10-02T06:00:00+00:00" if back else None, taken_back_by=p["p_by"] if back else None)
 
+    # ── Migration 1003 (POST-B-102): an Input Service Distributor's documents. `tests/test_1003_..._pg.py` holds the functions themselves. ──
+
+    def _an_isd(self) -> dict:
+        p = self.params
+        if not any(c["id"] == p["p_client_id"] and c["firm_id"] == p["p_firm_id"] for c in self.db.rows("clients")):
+            raise _DatabaseRefusal("P0002", "Client not found")
+        return {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "isd_gstin": p["p_isd_gstin"]}
+
+    def _isd_rows(self, table: str, **more) -> list[dict]:
+        want = {**self._an_isd(), **more}
+        return [r for r in self.db.rows(table) if all(r.get(k) == v for k, v in want.items())]
+
+    def _fn_issue_isd_documents(self):
+        p, mine = self.params, self._an_isd()
+        if self._isd_rows("isd_returns", period=p["p_period"]):
+            raise _DatabaseRefusal("55000", "The GSTR-6 for this month is recorded as filed, so nothing more is issued in it.")
+        if not p["p_documents"]:
+            raise _DatabaseRefusal("23514", "There is nothing to issue.")
+        live = {r["id"] for r in self._isd_rows("isd_documents", origin="issued") if not r.get("cancelled_at")}
+        for s in p["p_seen"]:
+            now = sorted(r["id"] for r in self.db.rows("isd_document_lines")
+                         if r["document_id"] in live and (r["source_kind"], r["source_id"]) == (s["source_kind"], s["source_id"]))
+            if now != sorted(s.get("lines") or []):
+                raise _DatabaseRefusal("55000", "Somebody distributed one of these while this was open. Nothing was issued: open the month again.")
+        run, made = f"run-{len(self.db.rows('isd_documents')) + 1}", []
+        for d in p["p_documents"]:
+            sums: dict[str, int] = {}
+            for ln in p["p_lines"]:
+                if ln["document_id"] == d["id"]:
+                    for k, v in ln.items():
+                        if k.startswith(("eligible_", "ineligible_")):
+                            sums[k] = sums.get(k, 0) + int(v or 0)
+            if any(int(d.get(k) or 0) != v for k, v in sums.items()) or not sums:
+                raise _DatabaseRefusal("23514", "A document does not add up to what it is made of. Nothing was issued.")
+        for d in p["p_documents"]:
+            first = int(d["document_date"][:4]) - (1 if d["document_date"][5:7] < "04" else 0)
+            lead = f"{'ISD' if d['kind'] == 'invoice' else 'ISC'}/{first % 100:02d}-{(first + 1) % 100:02d}/"
+            used = [int(r["document_no"][len(lead):]) for r in self._isd_rows("isd_documents", origin="issued") if r["document_no"].startswith(lead)]
+            number = f"{lead}{max(used, default=0) + 1:04d}"
+            self.db.seed("isd_documents", {**mine, "origin": "issued", "period": p["p_period"], **d, "document_no": number, "run_id": run, "journal_entry_id": None,
+                                           "created_by": p["p_by"], "cancelled_at": None, "cancelled_by": None})
+            made.append({"id": d["id"], "document_no": number})
+        for ln in p["p_lines"]:
+            self.db.seed("isd_document_lines", {"firm_id": mine["firm_id"], "client_id": mine["client_id"], **ln})
+        return {"run_id": run, "documents": made}
+
+    def _fn_take_back_isd_documents(self):
+        p, run = self.params, self.params["p_run_id"]
+        if self._isd_rows("isd_returns", period=p["p_period"]):
+            raise _DatabaseRefusal("55000", "The GSTR-6 for this month is recorded as filed, so what it declared is corrected in a later month and not taken back.")
+        issued = [r for r in self._isd_rows("isd_documents", origin="issued") if not r.get("cancelled_at")]
+        going = [r for r in issued if r["period"] == p["p_period"] and run in (None, r["run_id"])]
+        ids = {r["id"] for r in going}
+        later = sorted(r["document_no"] for r in issued if r.get("against_id") in ids and r["id"] not in ids)
+        if later:
+            raise _DatabaseRefusal("55000", f"Later credit notes ({', '.join(later)}) answer invoices of this month. Take those back first.")
+        if not going:
+            raise _DatabaseRefusal("55000", "Nothing is issued in this month.")
+        for r in going:
+            r.update({"cancelled_at": "2026-10-08T06:00:00+00:00", "cancelled_by": p["p_by"]})
+        return {"documents": sorted(r["document_no"] for r in going), "journals": sorted({r["journal_entry_id"] for r in going if r.get("journal_entry_id")})}
+
+    def _fn_record_isd_return(self):
+        p, mine = self.params, self._an_isd()
+        said = {"filed_on": p["p_filed_on"], "arn": p["p_arn"], "recorded_by": p["p_by"]}
+        held = self._isd_rows("isd_returns", period=p["p_period"])
+        if held:
+            held[0].update(said)
+            return held[0]["id"]
+        return self.db.seed("isd_returns", {**mine, "period": p["p_period"], **said})["id"]
+
     def _fn_record_fixed_asset_finding(self):
         """Mirror migration 592 (POST-A-112): the same refusals in the same words, SQLSTATEs and order, then the finding stored (or the
         asset's earlier finding in the count replaced) beside the register's place and keeper on the day counted, tidied. The real function is held by

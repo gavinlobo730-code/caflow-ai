@@ -62,7 +62,7 @@ test("every screen a source routes to reads the deep link", () => {
   // Derived from the map, not listed: a module added to ROUTES without a
   // screen that honours ?tab=&doc= would land the CA on the wrong tab with
   // nothing ringed, silently.
-  const modules = [...map.matchAll(/module:\s*"([a-z-]+)"/g)].map((m) => m[1]);
+  const modules = [...map.matchAll(/module:\s*"([a-z/-]+)"/g)].map((m) => m[1]);
   assert.ok(modules.length >= 15, `only ${modules.length} routes parsed — the regex has drifted`);
   for (const mod of new Set(modules)) {
     let page = fs.readFileSync(
@@ -76,9 +76,9 @@ test("every screen a source routes to reads the deep link", () => {
     // same-route drill-through that arrives while the screen is already
     // open, which is exactly the shape a ledger row's own link takes when
     // it points at a tab of the page the CA is already standing on.
-    assert.match(page, /openedAt\((?:window\.location\.search|\w+\.toString\(\))\)/,
+    assert.match(page, /openedAt\((?:window\.location\.search|\w+(?:\(\))?\.toString\(\))\)/,
       `/clients/[id]/${mod} does not read the ?tab=&doc= deep link`);
-    assert.match(page, /TABS\.some\(\(x\) => x\.id === t\)/,
+    assert.match(page, /TABS\.(?:some\(\(x\) => x\.id === t\)|find\(\(t\) => t\.id === tabParam\))/,
       `/clients/[id]/${mod} trusts the tab in the URL instead of validating it ` +
       "against its own TABS");
   }

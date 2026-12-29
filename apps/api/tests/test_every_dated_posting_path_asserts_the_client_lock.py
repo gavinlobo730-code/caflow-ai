@@ -75,6 +75,10 @@ NOT_YET: dict[str, str] = {
     "services/customs_duty_service.py:decide":
         "Money received back from Customs: Bank against the duty's own account. It moves no output or input tax (the tax taken as credit is no part of the "
         "refund, POST-B-198), so it feeds no return, and the kernel asks the client's own closures. Paying a deferred duty DOES feed one and asks `assert_open`.",
+    "services/isd_service.py:_write_the_run":
+        "An Input Service Distributor's documents (POST-B-102). The entry moves credit between the client's own input ledgers and feeds neither GSTR-1 nor GSTR-3B, which read "
+        "the documents; the return it belongs to is the GSTR-6, whose filing `_refuse_once_filed` asks. One issued late, after the client's other registrations filed for the "
+        "month, must still go out. It asks the client's own closures (`assert_not_closed`) and the firm's year.",
     "services/fixed_asset_valuation_service.py:_ask_the_locks":
         "A revaluation or an impairment of fixed assets (POST-B-222). It moves no cash and no input or output tax, so it feeds no GST return, as the depreciation it "
         "revises does not, and a year end is prepared after the year's returns are filed. It asks the client's own closures (`assert_not_closed`) and the firm's year.",

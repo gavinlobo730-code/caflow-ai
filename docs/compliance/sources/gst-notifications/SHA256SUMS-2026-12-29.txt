@@ -1,0 +1,2 @@
+894642dc4a9e513ba55e3a37ca36be87645fb43fd26fe3531bedb5b6803412cc      26033  circular-260-06-2026-gst.txt  (from circular PDF, a third party's copy)
+29718a1cf5341e84e042f60c2eca698391780a7494d3d0c60bc8a52402bccf0e       9243  form-gstr-6-as-on-2019-10-09.txt  (from an extract of the CGST Rules, Part B)

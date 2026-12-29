@@ -108,6 +108,7 @@ def listing(db, firm_id: str, client_id: str) -> list[dict]:
             # Same shape again — whether this registration owes GSTR-8, never
             # a "tcs_collector" string comparison in the browser (GST-25).
             "files_gstr8": r.files_gstr8,
+            "files_gstr6": r.files_gstr6,
             # Same shape again — GSTR-4 Annual, filed by the same COMPOSITION
             # registrations that file CMP-08 (GST-25, migration 422).
             "files_gstr4_annual": r.files_gstr4_annual,
@@ -140,6 +141,12 @@ def held(db, firm_id: str, client_id: str) -> list[reg.Registration]:
     """
     client = _client(db, firm_id, client_id)
     return reg.all_registrations(client, _rows(db, firm_id, client_id))
+
+
+def distributors_of(db, firm_id: str, client_id: str) -> list[str]:
+    """The GSTINs of the Input Service Distributors recorded beside this client's main registration, which most clients have none of (POST-B-102): what a bill received by
+    one names. A distributor is registered in addition to the ordinary registration (CGST Act section 24(viii))."""
+    return sorted(str(r.get("gstin") or "").strip().upper() for r in _rows(db, firm_id, client_id) if r.get("registration_type") == reg.ISD)
 
 
 def resolve(db, firm_id: str, client_id: str,
@@ -304,11 +311,22 @@ def _refuse_withdraw_if_documents_name_it(db, firm_id: str, client_id: str, gsti
     if (db.table("debit_notes").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("registration_gstin", gstin).limit(1).execute().data):
         named.append("debit notes to suppliers")
+    if _an_isd_document_names(db, firm_id, client_id, gstin):
+        named.append("documents of an Input Service Distributor")
     if named:
         raise HTTPException(
             status_code=409,
             detail=(f"Documents have been recorded under {gstin} ({', '.join(named)}), so this registration cannot be removed. If "
                     f"the registration has been cancelled or surrendered, record the date it ended instead."))
+
+
+def _an_isd_document_names(db, firm_id: str, client_id: str, gstin) -> bool:
+    """Whether credit was distributed by this registration or to it, or handed over by it to the distributor or to it as the distributor (POST-B-102)."""
+    return bool(
+        db.table("isd_documents").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("isd_gstin", gstin).limit(1).execute().data
+        or db.table("isd_documents").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("recipient", gstin).limit(1).execute().data
+        or db.table("isd_transfers").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("isd_gstin", gstin).limit(1).execute().data
+        or db.table("isd_transfers").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("from_gstin", gstin).limit(1).execute().data)
 
 
 def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
@@ -347,6 +365,8 @@ def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
             .eq("client_id", client_id).eq("gstin", gstin)
             .limit(1).execute().data):
         _refuse_withdraw("GSTR-3B", gstin)
+    if db.table("isd_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("isd_gstin", gstin).limit(1).execute().data:
+        _refuse_withdraw("GSTR-6", gstin)
     _refuse_withdraw_if_documents_name_it(db, firm_id, client_id, gstin)
 
     rows = (db.table("client_gst_registrations")

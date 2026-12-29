@@ -24,7 +24,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
 import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import type {
-  BankLineTotals, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
+  BankLineTotals, DistributorBlock, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
   Gstr1TieOutDocuments, Gstr1TieOutRow, LateFilingBlock, ReturnPeriodWindow,
   LateBillRow, PaperMissingRow, PapersBehindTheCredit, ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
 } from "@/lib/data/gst";
@@ -525,7 +525,7 @@ export function Gstr3bPapersBehindTheCredit({ papers }: { papers?: PapersBehindT
  *  a figure for that window. */
 export function Gstr3bFindings({
   lateFiling, reconciliation, bankLineCaveats, undeclarableRows,
-  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, lateBills, papersBehindTheCredit, importsWaiting,
+  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming, lateBills, papersBehindTheCredit, importsWaiting, distributor,
 }: {
   lateFiling?: LateFilingBlock;
   reconciliation?: GLReconciliation;
@@ -540,6 +540,8 @@ export function Gstr3bFindings({
   papersBehindTheCredit?: PapersBehindTheCredit | null;
   /** Tax on imports whose customs duty was deferred and not yet paid: the server's sentence, or null (POST-B-198). */
   importsWaiting?: string | null;
+  /** Credit a distributor sent or took back, and credit handed to one (POST-B-102). */
+  distributor?: DistributorBlock | null;
 }) {
   return (
     <>
@@ -550,6 +552,7 @@ export function Gstr3bFindings({
       <Gstr3bReverseChargeTiming timing={reverseChargeTiming} />
       <Gstr3bLateBills bills={lateBills} />
       <Gstr3bPapersBehindTheCredit papers={papersBehindTheCredit} />
+      <GapList gaps={arrayOrEmpty<string>(distributor?.said)} tone="note" title="Credit through a distributor" />
       {importsWaiting && <Callout tone="attention" title="Tax on imports left out of this return">{importsWaiting}</Callout>}
       <Gstr3bLateFiling lateFiling={lateFiling} />
       <Gstr3bBankLines reconciliation={reconciliation} caveats={bankLineCaveats} />

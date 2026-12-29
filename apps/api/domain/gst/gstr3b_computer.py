@@ -102,6 +102,20 @@ class PurchaseTransaction:
 
 
 @dataclass(frozen=True)
+class CreditFromDistributors:
+    """Table 4(A)(4): the invoices Input Service Distributors sent one registration less their credit notes, so any figure may be negative (POST-B-102). The first four are the whole and the
+    ineligible part is inside them."""
+    igst_paise: int = 0
+    cgst_paise: int = 0
+    sgst_paise: int = 0
+    cess_paise: int = 0
+    ineligible_igst_paise: int = 0
+    ineligible_cgst_paise: int = 0
+    ineligible_sgst_paise: int = 0
+    ineligible_cess_paise: int = 0
+
+
+@dataclass(frozen=True)
 class ImportOfGoods:
     """IGST and cess assessed on a BILL OF ENTRY — Table 4(A)(1) (PUR-18).
 
@@ -476,6 +490,17 @@ class GSTR3BResult:
     itc_rev_temp_sgst: int = 0
     itc_rev_temp_cess: int = 0
 
+    #: Table 4(A)(4): what Input Service Distributors sent, invoices less credit notes, so it may be negative (POST-B-102). Inside `itc_avail_*`.
+    isd_igst: int = 0
+    isd_cgst: int = 0
+    isd_sgst: int = 0
+    isd_cess: int = 0
+    #: The part of a negative 4(A)(4) this return's other credit cannot bear: Rule 39(1)(n)(ii) adds it to the output tax. Inside `liability_*`.
+    isd_owed_igst: int = 0
+    isd_owed_cgst: int = 0
+    isd_owed_sgst: int = 0
+    isd_owed_cess: int = 0
+
     # ITC working — raw figures before Rule 36(4) cap
     itc_book_igst: int = 0
     itc_book_cgst: int = 0
@@ -539,6 +564,11 @@ class GSTR3BResult:
     def itc_rev_total_cess(self) -> int:
         return self.itc_ineligible_cess + self.itc_rev_perm_cess + self.itc_rev_temp_cess
 
+    def net_on_the_form(self, head: str) -> int:
+        """4(C) by the form's own arithmetic. Below nil only where a distributor took back more than the return's other credit can bear, which `liability_*`
+        then adds to the tax payable (Rule 39(1)(n)(ii)); the portal shows it so ("If net ITC is negative then it will become non-nil filing", its GSTR-3B manual)."""
+        return int(getattr(self, f"itc_net_{head}")) - int(getattr(self, f"isd_owed_{head}"))
+
     @property
     def itc_net_igst(self) -> int:
         """4(C) = 4(A) - 4(B). Never negative: a reversal cannot exceed the
@@ -576,8 +606,7 @@ class GSTR3BResult:
         of a filed return. "ISRC" is Inward Supplies Reverse Charge; the
         general bucket is "OTH".
 
-        IMPG AND IMPS ARE BOTH FILLED FROM THE BOOKS; ISD IS STILL NIL, and
-        the difference is which fact the books hold.
+        IMPG, IMPS AND ISD ARE FILLED FROM THEIR OWN DOCUMENTS.
 
         An IMPORT OF SERVICES is a reverse-charge purchase like any other — the
         recipient self-assesses under Notification 10/2017-IT(R) entry 1 — so
@@ -589,15 +618,17 @@ class GSTR3BResult:
         IMPORT OF GOODS comes off its own document (PUR-18). IGST on goods is
         paid at customs against a BILL OF ENTRY, so it is never a
         reverse-charge purchase bill — `ImportOfGoods` carries it and
-        `migrations/389` holds the document. ISD is NOT the same shape and is
-        still nil: an Input Service Distributor invoice is a document type
-        nothing here models.
+        `migrations/389` holds the document.
 
-        All five rows are still emitted. The GSTN utility writes all five
+        CREDIT FROM A DISTRIBUTOR (POST-B-102) is its invoices less its credit
+        notes, and the portal fills the row "on net basis (i.e., values can be
+        positive or negative)". It is outside Rule 36(4), which reaches what a
+        supplier furnishes under s.37 and not a GSTR-6, so it is taken out
+        before the rows below are held to the ceiling and stands whole.
+
+        All five rows are always emitted. The GSTN utility writes all five
         unconditionally, and a row that is absent is not the same as a row that
-        is nil. The one that stays nil is NAMED by
-        `gst_return_service.gstr3b_from_books` rather than left to read as
-        "this client had none".
+        is nil.
 
         IMPG IS CAPPED TOO, AND IT IS CAPPED LAST. The five rows must sum to
         exactly 4(A), and `itc_avail_*` is the ceiling the Rule 36(4) cap may
@@ -620,14 +651,16 @@ class GSTR3BResult:
             imps = min(imps_head, avail)
             return imps, min(rcm_head - imps_head, avail - imps)
 
-        imps_i, isrc_i = _split(self.imps_igst, self.rcm_igst, self.itc_avail_igst)
-        imps_c, isrc_c = _split(self.imps_cgst, self.rcm_cgst, self.itc_avail_cgst)
-        imps_s, isrc_s = _split(self.imps_sgst, self.rcm_sgst, self.itc_avail_sgst)
-        imps_x, isrc_x = _split(self.imps_cess, self.rcm_cess, self.itc_avail_cess)
+        avail_i, avail_c = self.itc_avail_igst - self.isd_igst, self.itc_avail_cgst - self.isd_cgst
+        avail_s, avail_x = self.itc_avail_sgst - self.isd_sgst, self.itc_avail_cess - self.isd_cess
+        imps_i, isrc_i = _split(self.imps_igst, self.rcm_igst, avail_i)
+        imps_c, isrc_c = _split(self.imps_cgst, self.rcm_cgst, avail_c)
+        imps_s, isrc_s = _split(self.imps_sgst, self.rcm_sgst, avail_s)
+        imps_x, isrc_x = _split(self.imps_cess, self.rcm_cess, avail_x)
         # Gross of the s.17(5) part, like the two reverse-charge rows (whose heads are the whole tax): each field of Table 4(A)
         # carries eligible and ineligible credit together, and Table 4(B)(1) takes the blocked part out (Circular 170, 4.3(A), (B)).
-        impg_i = min(self.impg_igst + self.impg_ineligible_igst, max(self.itc_avail_igst - imps_i - isrc_i, 0))
-        impg_x = min(self.impg_cess + self.impg_ineligible_cess, max(self.itc_avail_cess - imps_x - isrc_x, 0))
+        impg_i = min(self.impg_igst + self.impg_ineligible_igst, max(avail_i - imps_i - isrc_i, 0))
+        impg_x = min(self.impg_cess + self.impg_ineligible_cess, max(avail_x - imps_x - isrc_x, 0))
         return [
             # IGST Act s.5(1) proviso with Customs Tariff Act s.3(7): assessed
             # and collected by customs on a Bill of Entry. Integrated tax and
@@ -638,12 +671,12 @@ class GSTR3BResult:
             # Reverse-charge tax is self-assessed by the recipient and taken as
             # credit in the same return (CGST Act §9(3)/(4) with §16).
             ("ISRC", isrc_i, isrc_c, isrc_s, isrc_x),
-            ("ISD", 0, 0, 0, 0),
+            ("ISD", self.isd_igst, self.isd_cgst, self.isd_sgst, self.isd_cess),
             ("OTH",
-             self.itc_avail_igst - imps_i - isrc_i - impg_i,
-             self.itc_avail_cgst - imps_c - isrc_c,
-             self.itc_avail_sgst - imps_s - isrc_s,
-             self.itc_avail_cess - imps_x - isrc_x - impg_x),
+             avail_i - imps_i - isrc_i - impg_i,
+             avail_c - imps_c - isrc_c,
+             avail_s - imps_s - isrc_s,
+             avail_x - imps_x - isrc_x - impg_x),
         ]
 
     # Table 6: tax on OUTWARD supplies still payable after the §49 set-off.
@@ -701,19 +734,19 @@ class GSTR3BResult:
         payment of tax is a real IGST liability, discharged here and refunded
         under CGST Act §54; an LUT/bond export contributes nothing because it
         carries no tax."""
-        return max(self.outward_taxable_igst + self.outward_zero_rated_igst, 0)
+        return max(self.outward_taxable_igst + self.outward_zero_rated_igst, 0) + self.isd_owed_igst
 
     @property
     def liability_cgst(self) -> int:
-        return max(self.outward_taxable_cgst, 0)
+        return max(self.outward_taxable_cgst, 0) + self.isd_owed_cgst
 
     @property
     def liability_sgst(self) -> int:
-        return max(self.outward_taxable_sgst, 0)
+        return max(self.outward_taxable_sgst, 0) + self.isd_owed_sgst
 
     @property
     def liability_cess(self) -> int:
-        return max(self.outward_taxable_cess, 0)
+        return max(self.outward_taxable_cess, 0) + self.isd_owed_cess
 
     # ── Reverse charge is paid in CASH and never out of credit ───────────────
     #
@@ -1021,10 +1054,10 @@ class GSTR3BResult:
                     },
                 ],
                 "itc_net": {
-                    "iamt": r(self.itc_net_igst),
-                    "camt": r(self.itc_net_cgst),
-                    "samt": r(self.itc_net_sgst),
-                    "csamt": r(self.itc_net_cess),
+                    "iamt": r(self.net_on_the_form("igst")),
+                    "camt": r(self.net_on_the_form("cgst")),
+                    "samt": r(self.net_on_the_form("sgst")),
+                    "csamt": r(self.net_on_the_form("cess")),
                 },
                 # Table 4(D)(2) — ineligible under §16(4) and the PoS rules.
                 # Zero because neither is tracked yet, and named for the CA in
@@ -1458,6 +1491,25 @@ def _credit_available(result: GSTR3BResult, purchases: Sequence[PurchaseTransact
         or bool(result.rule_36_4.withheld_total_paise))
 
 
+def _credit_from_distributors(result: GSTR3BResult, credit: "Optional[CreditFromDistributors]") -> None:
+    """Table 4(A)(4), whole, with the part a distributor sent as ineligible taken out again in 4(B)(1), as a bill's blocked tax is (Circular 170/02/2022-GST, 4.3(A) and (B))."""
+    if credit is None:
+        return
+    for head in ("igst", "cgst", "sgst", "cess"):
+        whole, blocked = getattr(credit, f"{head}_paise"), getattr(credit, f"ineligible_{head}_paise")
+        setattr(result, f"isd_{head}", whole)
+        setattr(result, f"itc_{head}", getattr(result, f"itc_{head}") + whole - blocked)
+        setattr(result, f"itc_ineligible_{head}", getattr(result, f"itc_ineligible_{head}") + blocked)
+
+
+def _credit_taken_back_past_nil(result: GSTR3BResult) -> None:
+    """Rule 39(1)(n)(ii): what a distributor takes back is "added to the output tax liability of the recipient where the amount so apportioned is in the negative". A negative 4(A)(4) comes off
+    this return's other credit first, as the form nets it, and what that cannot bear is owed."""
+    for head in ("igst", "cgst", "sgst", "cess"):
+        short = getattr(result, f"itc_rev_total_{head}") - getattr(result, f"itc_avail_{head}")
+        setattr(result, f"isd_owed_{head}", min(max(short, 0), max(-getattr(result, f"isd_{head}"), 0)))
+
+
 def _credit_reversed(result: GSTR3BResult, reversals: Sequence[ITCReversal]) -> None:
     """Table 4(B): credit given back this period, permanent or reclaimable."""
     # ── Table 4(B): credit given back this period ────────────────────────────
@@ -1650,6 +1702,7 @@ def compute_gstr3b(
     opening_credit: "Optional[CreditBalance]" = None,
     inward_untaxed: Optional[Table5] = None,
     itc_barred: Optional[dict[str, int]] = None,
+    from_distributors: "Optional[CreditFromDistributors]" = None,
 ) -> GSTR3BResult:
     """Compute GSTR-3B figures from transaction data.
 
@@ -1671,6 +1724,7 @@ def compute_gstr3b(
             which is what every caller predating the ledger meant. The caller
             owns saying whether nil was KNOWN (domain/gst/credit_ledger).
         inward_untaxed: Table 5's purchases that bear no GST (POST-A-059).
+        from_distributors: Table 4(A)(4), the credit Input Service Distributors sent this registration less what they took back (POST-B-102).
         itc_barred: the credit GSTR-2B marks as not available, per head (`igst`, `cgst`, `sgst`, `cess`), for Table 4(D)(2). Neither of the
             two touches a tax, a credit or the set-off.
 
@@ -1682,8 +1736,10 @@ def compute_gstr3b(
     _advances_on_receipts(result, advances)
     _reverse_charge_inward(result, purchases)
     _credit_available(result, purchases, gstr2a_records, have_2b, imports_of_goods, two_b_by_document)
+    _credit_from_distributors(result, from_distributors)
     _credit_reversed(result, reversals)
     _credit_reclaimed(result, reclaims)
+    _credit_taken_back_past_nil(result)
     _set_off(result, opening_credit)
     result.inward_untaxed = inward_untaxed or Table5()
     for head, paise in (itc_barred or {}).items():

@@ -135,6 +135,8 @@ HELPERS = {
     # fixture and one read back out of Postgres, and a second double would be
     # two fixtures agreeing with each other rather than with the database.
     "_hub_worklist_double.py",
+    # POST-B-102: a client with a distributor, its branches and its bills in the double, for the five tests of the Input Service Distributor.
+    "_isd_books.py",
     # POST-A-008, the tranches of the tables a signed-in session can write that the access matrix does not observe. The three rules each
     # "these tables are written with the privileged client" guard asks (every write privileged, every update and delete naming the firm
     # and the client, the census of write sites), with the group as an argument, so each tranche names its tables and counts and none

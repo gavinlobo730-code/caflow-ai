@@ -37,6 +37,7 @@ from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services import idempotency
+from services import isd_service
 from services import landed_cost_service
 from services import draft_document_lines
 from services import document_registration
@@ -1121,7 +1122,7 @@ def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_reg
     if _USE_MOCK or not data.get("registration_gstin"):
         return document_registration.MAIN
     from core.supabase_client import get_supabase
-    return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=str(supplier_date.document_day(data)))
+    return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=str(supplier_date.document_day(data)), receiving=True)
 
 
 def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
@@ -1872,7 +1873,7 @@ def _registration_on_a_draft_bill_edit(db, firm_id: str, row: dict, data: dict) 
     if not sent and not ((data.get("bill_date") or "supplier_invoice_date" in data) and row.get("registration_gstin")):
         return
     chosen = data.get("registration_gstin") if sent else row.get("registration_gstin")
-    reg = document_registration.choose(db, firm_id, row["client_id"], chosen, on=str(supplier_date.document_day({**row, **data})))
+    reg = document_registration.choose(db, firm_id, row["client_id"], chosen, on=str(supplier_date.document_day({**row, **data})), receiving=True)
     if not sent:
         return
     if reg.stored == (row.get("registration_gstin") or None):
@@ -2422,6 +2423,7 @@ def cancel_purchase_bill(
                .eq("firm_id", firm_id).eq("purchase_bill_id", bill_id).execute().data or [])
         if any(not p.get("is_reversed") for p in pay):
             raise HTTPException(status_code=409, detail="This bill has payments allocated and cannot be cancelled. Reverse the payment(s) first.")
+        isd_service.refuse_if_isd_credit_went_out(db, firm_id or "", bill.get("client_id"), "bill", bill_id)
 
         # A cancellation reversal is a NEW posting dated today — open FY required.
         reversal_date = ist_today().isoformat()

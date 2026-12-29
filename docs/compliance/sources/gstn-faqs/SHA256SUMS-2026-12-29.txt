@@ -1,0 +1,5 @@
+952900d13e743ef9dca502405f2221eb1edc31be0aa86d42abf4f33abdc3bca6      13967  gstr-6-faqs.txt  (from GSTR-6_faq.htm)
+7cddbef63deffdeffcd5f78753bde3e293469c5a7c53e5014997a4be8a973fa3      24731  gstr-6-manual.txt  (from GSTR-6.htm)
+fbcb4d19b4a12268f98e6a6dab4860e41a9bb8dcc789bd6f9cae2602e778c9ea       4572  gstr-6a-faqs.txt  (from GSTR-6A_faq.htm)
+913e674bb857ef040e2749d65dad2842895495b4eb9b44017629c84dec51f29c      12999  gstr-7-faqs.txt  (from GSTR7_FAQ.htm)
+9cf0e71e0d8859f068fda440847026181bebc43313cba2a762917e366b8a223e      27952  gstr-7-manual.txt  (from GSTR7_Manual.htm)

@@ -29,6 +29,7 @@ import services.gst_advance_service as gst_advance_service
 import services.table_13_coverage_service as table_13_coverage_service
 import services.gst_read_memo as gst_read_memo
 import services.inward_untaxed_service as inward_untaxed_service
+import services.isd_credit_service as isd_credit_service
 import services.itc_register_service as itc_register_service
 import services.bill_of_entry_service as bill_of_entry_service
 import services.client_gst_turnover_service as client_gst_turnover_service
@@ -2108,8 +2109,8 @@ def gstr8_statement(db, firm_id: str, client_id: str, period: str,
     }
 
 
-def _table_4a_gaps() -> list[dict]:
-    """The 4(A) rows this product cannot derive, each with the reason.
+def _table_4a_gaps(from_distributors: "Optional[isd_credit_service.DistributedToUs]" = None) -> list[dict]:
+    """The 4(A) rows this return is short in, each with the reason.
 
     Not a caveat about a figure that might be wrong — it is correctly zero for
     every client with no such document. It is a statement that if the client
@@ -2118,19 +2119,13 @@ def _table_4a_gaps() -> list[dict]:
 
     4(A)(1) IMPG LEFT THIS LIST ON 2026-09-14 (PUR-18). A Bill of Entry is a
     document now — migration 389 — so import IGST is derived like any other
-    credit. ISD is still here because an Input Service Distributor invoice is
-    still a document type nothing models, and a nil meaning "we cannot see it"
-    is not a nil meaning "there was none".
+    credit. 4(A)(4) ISD left it with POST-B-102 (migration 1003): the
+    distributor's own month issues those documents, or the CA records one from
+    a distributor kept elsewhere. It is here only when credit is on its way
+    and its GSTR-6 is not recorded as filed.
     """
-    return [
-        {
-            "row": "4(A)(4)",
-            "label": "Inward supplies from ISD",
-            "reason": ("An Input Service Distributor invoice is a document type this "
-                       "product does not model, so a distribution from a head office "
-                       "reaches no register here. Enter it on the portal."),
-        },
-    ]
+    said = isd_credit_service.not_here_yet(from_distributors.waiting) if from_distributors else None
+    return [{"row": "4(A)(4)", "label": "Inward supplies from ISD", "reason": said}] if said else []
 
 
 def _old_books_sentence(vouchers: int) -> str:
@@ -2142,7 +2137,8 @@ def _old_books_sentence(vouchers: int) -> str:
 
 
 def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequence[str] = (), amended_and_barred: int = 0,
-                       old_books: int = 0) -> list[dict]:
+                       old_books: int = 0, from_distributors: "Optional[isd_credit_service.DistributedToUs]" = None,
+                       passed_on: "Optional[isd_credit_service.PassedOn]" = None) -> list[dict]:
     """EVERY row of this GSTR-3B that is nil, or short, because something it needs is not here.
 
     `_table_4a_gaps` above answers the same question for the ITC table and is
@@ -2168,7 +2164,9 @@ def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequ
     ROWS 5 AND 4(D)(2) ARE DERIVED NOW (POST-A-059, POST-A-064), so each is named only when something is missing from it: a purchase
     line at 0% that does not say why, and a month whose GSTR-2B has not been reconciled.
     """
-    rows = _table_4a_gaps()
+    rows = _table_4a_gaps(from_distributors)
+    rows += [{"row": "3.1(a)", "label": "Credit passed to the distributor as integrated tax", "reason": isd_credit_service.integrated_tax_sentence(r)}
+             for r in (passed_on.integrated if passed_on else ())]
     table_5 = table_5 or Table5()
     if table_5.unsaid_documents or table_5.unsaid_paise:
         shown = table_5.unsaid_documents[:5]
@@ -2215,10 +2213,11 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     """`_gstr3b_from_books` for the registration `gstin` names, from that registration's documents alone (POST-B-091)."""
     with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
         result = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code, cash_in_ledger)
-        several = gst_registration_scope.several()
-    if several:
+        shared = gst_registration_scope.ledger_is_shared()
+    if shared:
         # The books-against-ledger check is the CLIENT's (the ledger is not split by registration): one registration's share of the
-        # documents could never agree with it. Worked out once more over every registration's documents, for clients that hold several.
+        # documents could never agree with it. Worked out once more over every registration's documents, for clients that hold several,
+        # a distributor's among them (POST-B-102).
         with gst_registration_scope.unscoped():
             whole = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code, cash_in_ledger)
         result["reconciliation"] = {**whole["reconciliation"], "scope": "client",
@@ -2271,6 +2270,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
 
     sales = _outward_transactions(db, firm_id, client_id, start, end,
                                   bank_gst=bank_gst, disposals=disposals)
+    # Credit handed to an Input Service Distributor (Rule 54(1A), POST-B-102) is in 3.1(a) because the portal fills it from the GSTR-1. Added
+    # HERE and not in `_outward_transactions`, whose other reader is the turnover, and the circular says this is none.
+    passed_on = isd_credit_service.credit_passed_on(db, firm_id, client_id, start, end)
+    sales += isd_credit_service.as_3b_sales(passed_on)
 
     # Table 4(A)(2). Resolved once for the whole return — see
     # _import_of_services_vendors — and applied to bills AND to the notes that
@@ -2572,12 +2575,16 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     opening_credit = gst_credit_ledger_service.opening_for(
         db, firm_id, client_id, gstin, start)
 
+    # Table 4(A)(4): what a distributor sent this registration, in the month its GSTR-2B shows it (POST-B-102).
+    from_distributors = isd_credit_service.credit_from_distributors(db, firm_id, client_id, window.months, end)
+
     result = compute_gstr3b(sales, purchases, gstr2a, reversals, reclaims,
                             have_2b=have_2b, advances=advances,
                             imports_of_goods=imports_of_goods,
                             two_b_by_document=two_b_by_document,
                             opening_credit=opening_credit.balance,
                             itc_barred=_credit_2b_bars(two_a_here),
+                            from_distributors=from_distributors.credit,
                             inward_untaxed=inward_untaxed_service.table_5(
                                 db, bills=bills, purchase_returns=purchase_returns, price_increases=price_increases, abroad=imps_vendors))
 
@@ -2639,7 +2646,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # how much of it this comparison left out and why.
     advance_output = (result.advance_igst + result.advance_cgst
                       + result.advance_sgst)
-    ledger_comparable_output = books_output - advance_output
+    # Nor for the tax on a Rule 54(1A) invoice: the credit moves between two registrations of one client, and the client's ledger does not (POST-B-102).
+    ledger_comparable_output = books_output - advance_output - passed_on.tax_paise
     output_matched = ledger_comparable_output == gl["output_paise"]
     itc_matched = books_itc == gl["itc_paise"]
 
@@ -2683,6 +2691,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # The portal's reclaim and reverse-charge statements, which this return is refused or warned against (GSTN advisory 643, POST-C-031).
     portal_statements, statement_findings = gst_portal_statement_service.block(db, firm_id, client_id, gstin, window, payload)
     gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in statement_findings]
+    owed_to_a_distributor = result.isd_owed_igst + result.isd_owed_cgst + result.isd_owed_sgst + result.isd_owed_cess
     return {
         "period": period,
         # WHAT THIS RETURN ACTUALLY COVERS (GST-11). A monthly registration
@@ -2758,7 +2767,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # means "this client had none". 4(A)(2) is filled from the books now
         # (GST-24); these two cannot be, and say so rather than reading as an
         # answer. Same shape as `cess_gaps` and `payload_gaps`.
-        "table_4a_gaps": _table_4a_gaps(),
+        "table_4a_gaps": _table_4a_gaps(from_distributors),
         # AND EVERY OTHER ROW THIS RETURN DECLARES NIL WITHOUT BEING ABLE TO
         # DERIVE IT. `table_4a_gaps` above has been served since GST-24 and NO
         # SCREEN EVER RENDERED IT, so the ISD sentence reached nobody; and
@@ -2769,7 +2778,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # renders one list.
         "undeclarable_rows": _undeclarable_rows(
             result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_here) if r.get("is_amendment")),
-            carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, OLD_BOOKS_SUPPLIES)),
+            carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, OLD_BOOKS_SUPPLIES), from_distributors, passed_on),
+        # What an Input Service Distributor sent (Table 4(A)(4)) and what was handed to one (in 3.1(a)), document by document (POST-B-102).
+        "distributor": {"received": from_distributors.documents, "waiting": from_distributors.waiting, "owed_paise": owed_to_a_distributor,
+                        "said": isd_credit_service.said_of_a_distributor(from_distributors, passed_on, owed_to_a_distributor)},
         # Two rows that move no tax, in paise (POST-A-059, POST-A-064): the screen's figures behind Table 5 and Table 4(D)(2).
         "inward_untaxed": result.inward_untaxed.as_dict(),
         "itc_barred": {f"{h}_paise": getattr(result, f"itc_barred_{h}") for h in ("igst", "cgst", "sgst", "cess")},
@@ -2887,9 +2899,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 "avail_cgst_paise": result.itc_avail_cgst,
                 "avail_sgst_paise": result.itc_avail_sgst,
                 "avail_igst_paise": result.itc_avail_igst,
-                "net_cgst_paise": result.itc_net_cgst,
-                "net_sgst_paise": result.itc_net_sgst,
-                "net_igst_paise": result.itc_net_igst,
+                "net_cgst_paise": result.net_on_the_form("cgst"),
+                "net_sgst_paise": result.net_on_the_form("sgst"),
+                "net_igst_paise": result.net_on_the_form("igst"),
             },
             # Table 4 as the portal lays it out since Notification 14/2022 read
             # with Circular 170/02/2022-GST. The payload above carries the same
@@ -3056,6 +3068,8 @@ class ClassifiedSales:
     cns_raw: list[dict]
     sdns_raw: list[dict]
     note_parents: dict
+    #: Rule 54(1A) documents handed to an Input Service Distributor (POST-B-102). Those carried are in `invoices` and in none of the raw rows.
+    passed_on: isd_credit_service.PassedOn
 
 
 def _classified_sales_documents(db, firm_id: str, client_id: str,
@@ -3206,7 +3220,11 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
     invoices = ([_to_gstr1(r, "sales_invoice") for r in invoices_raw]
                 + [_to_gstr1(r, "credit_note") for r in cns_raw]
                 + [_to_gstr1(r, "debit_note") for r in sdns_raw])
-    return ClassifiedSales(invoices=invoices, invoices_raw=invoices_raw,
+    # A Rule 54(1A) invoice is declared here "to transmit the same to the ISD" and is in no sales register (POST-B-102): added to what the return declares, never to
+    # the raw rows the ledger check adds up.
+    passed_on = isd_credit_service.credit_passed_on(db, firm_id, client_id, start, end)
+    invoices += isd_credit_service.as_gstr1_documents(passed_on)
+    return ClassifiedSales(invoices=invoices, passed_on=passed_on, invoices_raw=invoices_raw,
                            cns_raw=cns_raw, sdns_raw=sdns_raw,
                            note_parents=note_parents)
 
@@ -3509,6 +3527,13 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
             "reason": registration_caveat,
         })
 
+    # What was handed to an Input Service Distributor (POST-B-102): said where the return carries it, and named as left out where it passes integrated tax.
+    passed_on = classified.passed_on
+    said_of_it = isd_credit_service.passed_on_sentence(passed_on)
+    if said_of_it:
+        payload.gaps.append({"kind": gstr1_builder.GAP_RETURN_CAVEAT, "reference_no": window.key, "reason": said_of_it})
+    payload.gaps += [{"kind": "isd_integrated_tax", "reference_no": str(r["document_no"]), "reason": isd_credit_service.integrated_tax_sentence(r)} for r in passed_on.integrated]
+
     # What the GST department's own offline tool would refuse in this file (POST-A-803). A row the validator above already reports for the
     # same reason is not reported twice.
     said = {(e.field, e.invoice_ref or "") for e in validation}
@@ -3529,10 +3554,8 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
         # build_gstr1()'s own "totals_rupees" (payload.summary), computed in paise
         # here so the caller never rounds a rupee figure back into paise
         # (CLAUDE.md: integer paise arithmetic only, never floats).
-        "total_igst_paise": sum(int(r.get("igst_paise") or 0) for r in invoices_raw),
-        "total_cgst_paise": sum(int(r.get("cgst_paise") or 0) for r in invoices_raw),
-        "total_sgst_paise": sum(int(r.get("sgst_paise") or 0) for r in invoices_raw),
-        "total_cess_paise": sum(int(r.get("cess_paise") or 0) for r in invoices_raw),
+        # The sales invoices and what was handed to a distributor, as the payload carries them.
+        **{f"total_{h}_paise": sum(int(r.get(f"{h}_paise") or 0) for r in [*invoices_raw, *(p for p in passed_on.carried if p["kind"] == "invoice")]) for h in ("igst", "cgst", "sgst", "cess")},
         "payload": payload.payload,
         "summary": payload.summary,
         "invoice_count": payload.invoice_count,
@@ -3574,7 +3597,7 @@ def _ledger_reconciliation(db, firm_id: str, client_id: str, start: str, end: st
     For one of several registrations the check is the CLIENT's (POST-B-091): the ledger is not split by registration, so every
     registration's documents are compared with it, and the answer says so."""
     several = gst_registration_scope.several()
-    if several:
+    if several:   # not `ledger_is_shared`: an Input Service Distributor issues no sale, so its documents are in no output ledger
         with gst_registration_scope.unscoped():
             invoices_raw = _posted_sales(db, firm_id, client_id, start, end)
             cns_raw = _issued_credit_notes(db, firm_id, client_id, start, end)

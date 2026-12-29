@@ -62,6 +62,7 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
       </label>
       {!loading && <OldBooksNote note={report?.old_books_note} />}
       {!loading && <OldBooksNote note={report?.settled_by_journal_note} />}
+      {!loading && <OldBooksNote note={report?.shared_out_note} />}
       {loading ? (
         <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>
       ) : error ? (

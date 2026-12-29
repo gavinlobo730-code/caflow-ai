@@ -624,7 +624,7 @@ def test_each_route_names_a_screen_that_exists():
     # The GST screen's tabs live in components/gst/GstWorkspace since 11-12-2026 (IST), so Reports can draw its returns.
     gst = (app.parent / "components/gst/GstWorkspace.tsx").read_text(encoding="utf-8")
     assert '{ id: "itc", label: "ITC Register" }' in gst, "the 2B link opens a tab that exists"
-    assert 'useSearchParams().get("tab")' in gst, "and the GST screen opens the tab a link names"
+    assert "openedAt(useSearchParams().toString())" in gst and "tab: tabParam" in gst, "and the GST screen opens the tab a link names"
 
 
 def test_the_2b_link_opens_the_radar_its_section_counts_under_the_permission_it_is_gated_on():

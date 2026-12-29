@@ -41,7 +41,7 @@ test("the GSTR-2B section opens the radar it counts, behind the permission its s
   assert.equal(digestClientHref("itc_not_furnished", "c1"), "/clients/c1/compliance/gst?tab=itc");
   const gst = code(read("components/gst/GstWorkspace.tsx"));
   assert.match(gst, /\{ id: "itc", label: "ITC Register" \}/, "the tab exists and asks no further permission");
-  assert.match(gst, /useSearchParams\(\)\.get\("tab"\)/, "the screen opens the tab a link names");
+  assert.match(gst, /openedAt\(useSearchParams\(\)\.toString\(\)\)/, "the screen opens the tab a link names");
   const itc = gst.slice(gst.indexOf('{tab === "itc" && ('));
   assert.ok(itc.indexOf("<ItcTimeBarRadar clientId={clientId} />") > 0, "the radar is on that tab");
 });

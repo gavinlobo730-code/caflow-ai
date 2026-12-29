@@ -8,7 +8,8 @@
  * a request carries, kept in one place so the three editors cannot differ.
  *
  *   1. A CHOICE IS OFFERED ONLY WHERE THERE IS ONE: two or more registrations that issue tax invoices (`files_gstr1_and_3b`, the
- *      server's boolean). A client with one registration sees nothing new and sends nothing.
+ *      server's boolean). A client with one registration sees nothing new and sends nothing. A supplier's bill or note is
+ *      RECEIVED, so there an Input Service Distributor is a choice too (`receiving`).
  *   2. NOTHING IS SENT UNLESS THE CHOICE CHANGES WHAT IS STORED. A new document under the main registration sends no
  *      registration (the server's default); an edit that goes back to the main registration sends the main GSTIN, because a
  *      null on an edit reads "not sent".
@@ -24,25 +25,28 @@ export interface DocumentRegistrationOption {
   is_primary: boolean;
   effective_to?: string | null;
   files_gstr1_and_3b: boolean;
+  /** An Input Service Distributor: it receives bills for services and shares their credit, and issues no tax invoice (POST-B-102). */
+  files_gstr6?: boolean;
 }
 
 function norm(gstin: string | null | undefined): string {
   return (gstin ?? "").trim().toUpperCase();
 }
 
-/** The registrations a document may be issued under: those that issue tax invoices, in the server's order, and the one the
- *  document already carries if it is not among them (it is shown, never silently replaced). */
-export function documentOptions(list: readonly DocumentRegistrationOption[],
-                                stored: string | null | undefined): DocumentRegistrationOption[] {
-  const out = list.filter((r) => r.files_gstr1_and_3b);
+/** The registrations a document may be issued under, or `receiving` a supplier's document: those that issue tax invoices, and a
+ *  distributor for a supplier's, in the server's order; and the one the document already carries if it is not among them (it is
+ *  shown, never silently replaced). */
+export function documentOptions(list: readonly DocumentRegistrationOption[], stored: string | null | undefined,
+                                receiving = false): DocumentRegistrationOption[] {
+  const out = list.filter((r) => r.files_gstr1_and_3b || (receiving && r.files_gstr6 === true));
   const kept = list.find((r) => norm(r.gstin) === norm(stored));
   if (kept && !out.includes(kept)) out.push(kept);
   return out;
 }
 
 /** Whether the person has a choice to make. */
-export function offersAChoice(list: readonly DocumentRegistrationOption[], stored: string | null | undefined): boolean {
-  return documentOptions(list, stored).length > 1;
+export function offersAChoice(list: readonly DocumentRegistrationOption[], stored: string | null | undefined, receiving = false): boolean {
+  return documentOptions(list, stored, receiving).length > 1;
 }
 
 /** The GSTIN the box shows: what the document stores, or the main registration's (none stored is the main one). */

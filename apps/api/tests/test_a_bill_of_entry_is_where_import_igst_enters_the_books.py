@@ -273,7 +273,7 @@ def test_an_empty_import_list_leaves_every_figure_where_it_was():
 
 def test_4a_1_is_no_longer_a_named_gap():
     from services.gst_return_service import _table_4a_gaps
-    assert [g["row"] for g in _table_4a_gaps()] == ["4(A)(4)"]
+    assert _table_4a_gaps() == [], "and 4(A)(4) is one only while a distributor's credit is on its way (POST-B-102)"
 
 
 # ── The service ──────────────────────────────────────────────────────────────

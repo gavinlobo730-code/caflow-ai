@@ -163,6 +163,11 @@ class Registration:
         return self.registration_type == COMPOSITION
 
     @property
+    def files_gstr6(self) -> bool:
+        """Whether this registration distributes credit and files FORM GSTR-6 for it (POST-B-102). Same shape as `files_gstr8`."""
+        return self.registration_type == ISD
+
+    @property
     def files_gstr8(self) -> bool:
         """Whether this registration owes FORM GSTR-8 (GST-25) — a s.52
         e-commerce operator's TCS statement. Same shape as `files_cmp08`: the
@@ -188,6 +193,8 @@ class Registration:
         bits = [self.gstin]
         if self.trade_name:
             bits.append(self.trade_name.strip())
+        if self.files_gstr6:
+            bits.append("Input Service Distributor")
         if self.is_primary:
             bits.append("primary")
         return " · ".join(bits)

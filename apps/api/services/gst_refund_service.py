@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Mapping, Optional, Sequence
 
 from core.db_paging import fetch_all, fetch_all_in
+from core.db_provider import privileged_for
 from domain.currency.lines_in_rupees import in_rupees
 from domain.day_text import day_text
 from domain.gst import goods_or_services, refund_rule_89 as rule, return_period
@@ -206,7 +207,25 @@ def _returns(db, firm_id: str, client_id: str, months: list[str], frequency: str
         for head, key in _HEAD_KEYS:
             credit[head] += _paise(net.get(key))
         zero_rated += _paise(((payload.get("sup_details") or {}).get("osup_zero") or {}).get("txval"))
+    passed = _handed_to_a_distributor(db, firm_id, client_id, months, registration)
+    for head in credit:
+        credit[head] -= passed[head]
     return {"credit": credit, "zero_rated_declared_paise": zero_rated, "not_filed": [p for p in wanted if by_period[p].get("status") != "submitted"]}
+
+
+def _handed_to_a_distributor(db, firm_id: str, client_id: str, months: Sequence[str], registration) -> dict[str, int]:
+    """Credit of reverse-charge services this registration passed to an Input Service Distributor (Rule 54(1A)), by the month its GSTR-3B took it. It "does not qualify as "NET ITC" for
+    the computation of refund amount under rule 89(4) and rule 89(5)" (CBIC Circular 260/06/2026-GST, Sr. 6)."""
+    out = dict.fromkeys(rule.HEADS, 0)
+    if registration is None:
+        return out
+    bounds = [return_period.month_bounds(m) for m in months]
+    for r in fetch_all(lambda: privileged_for(db).table("isd_transfers").select("id, kind, igst_paise, cgst_paise, sgst_paise, cess_paise").eq("firm_id", firm_id).eq(
+            "client_id", client_id).eq("from_gstin", registration.gstin).is_("cancelled_at", "null").gte("source_date", min(b[0] for b in bounds)).lte(
+            "source_date", max(b[1] for b in bounds)), label="gst_refund.passed_to_a_distributor"):
+        for head in out:
+            out[head] += (-1 if r["kind"] == "credit_note" else 1) * int(r[f"{head}_paise"] or 0)
+    return out
 
 
 def _paise(rupees) -> int:

@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from domain.compliance_engine import PT_MONTHLY, professional_tax_date_for_month, tds_deposit_due_date
-from domain.gst.gstr3b_computer import ITCReversal, ImportOfGoods, PurchaseTransaction, SalesTransaction, compute_gstr3b
+from domain.gst.gstr3b_computer import CreditFromDistributors, ITCReversal, ImportOfGoods, PurchaseTransaction, SalesTransaction, compute_gstr3b
 from domain.gst.section_18_6 import _remaining_life_months
 from domain.income_tax.itr_engine import Deductions80C, HRADetails, ITRComputeRequest, ITREngine
 from domain.payroll import perquisites
@@ -78,7 +78,7 @@ def test_table_4_is_filled_as_circular_170_fills_it():
     doc = "gst-notifications/circular-170-02-2022-gst.txt"
     published(doc, "ITC on Import of goods 1,00,000", "ITC on other inward supplies 2,00,000 1,50,000 1,50,000 5,00,000",
               "Reversal of ITC as per 125,500 52,000 52,000", "2. Others 10,000 500 500", "(C) Net ITC Available (A)-(B) 2,64,500 122500 122500",
-              "Reversals under section 17(5) are not required to be shown")
+              "ITC on Inward Supplies from ISD 50,000", "Reversals under section 17(5) are not required to be shown")
     bills = [
         PurchaseTransaction(0, 0, 0, 50_000 * RS, 0, True, is_import_of_services=True),
         PurchaseTransaction(0, 25_000 * RS, 25_000 * RS, 0, 0, True),
@@ -90,7 +90,8 @@ def test_table_4_is_filled_as_circular_170_fills_it():
                    ITCReversal(10_000 * RS, 0, 0, reclaimable=True),                                                          # Note 3
                    ITCReversal(0, 500 * RS, 500 * RS, reclaimable=True)],                                                     # Note 4
         imports_of_goods=[ImportOfGoods(igst_paise=1_00_000 * RS, cess_paise=0)],
-        itc_barred={"cgst": 10_000 * RS, "sgst": 10_000 * RS})                                                                # Note 5
+        itc_barred={"cgst": 10_000 * RS, "sgst": 10_000 * RS},                                                                # Note 5
+        from_distributors=CreditFromDistributors(igst_paise=50_000 * RS))
     form = r.as_gstn_payload("27AABCU9603R1ZN", "2022-09")["itc_elg"]
     rows = {k: {x["ty"]: (x["iamt"], x["camt"], x["samt"]) for x in form[k]} for k in ("itc_avl", "itc_rev", "itc_inelg")}
     assert rows["itc_avl"]["IMPG"][0] == 1_00_000
@@ -99,11 +100,9 @@ def test_table_4_is_filled_as_circular_170_fills_it():
     assert rows["itc_avl"]["OTH"] == (2_00_000, 1_50_000, 1_50_000)
     assert rows["itc_rev"]["RUL"] == (1_25_500, 52_000, 52_000)
     assert rows["itc_rev"]["OTH"] == (10_000, 500, 500)
-    # The circular's own month also has 50,000 of integrated tax from an input service distributor (Table 4(A)(4)), which this product does
-    # not take in: the register says so. Everything else of (C) is the circular's.
-    assert rows["itc_avl"]["ISD"] == (0, 0, 0)
+    assert rows["itc_avl"]["ISD"] == (50_000, 0, 0)       # Table 4(A)(4), taken in since POST-B-102
     net = form["itc_net"]
-    assert (net["iamt"] + 50_000, net["camt"], net["samt"]) == (2_64_500, 1_22_500, 1_22_500)
+    assert (net["iamt"], net["camt"], net["samt"]) == (2_64_500, 1_22_500, 1_22_500)
     assert rows["itc_inelg"]["RUL"] == (0, 0, 0)          # 4(D)(1): section 17(5) is in 4(B)(1) and not here
     assert rows["itc_inelg"]["OTH"] == (0, 10_000, 10_000)
 
