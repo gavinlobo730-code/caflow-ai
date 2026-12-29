@@ -145,6 +145,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
       // Two the product already worked out for the firm as a whole and no list named for one client (11-12-2026, IST).
       { id: "rule37", title: "ITC to reverse after 180 days", desc: "Purchase bills unpaid 180 days after their date, and the credit taken back",
         href: "reports?report=rule37", statute: "CGST Rule 37", keywords: "180 days unpaid supplier reversal interest" },
+      { id: "paid-without-credit", title: "Paid, and no GST credit yet", desc: "Suppliers paid in the year whose bills are not in GSTR-2B, or whose credit the portal does not give",
+        href: "reports?report=paid-without-credit", statute: "CGST Act §16(2)(aa)", keywords: "supplier payment itc missing 2b vendor not filed hold payment", requires: ["accounting", "read"] },
       { id: "missing-irn", title: "Invoices that owe an IRN", desc: "Issued invoices that need an e-invoice number and have none",
         href: "reports?report=missing-irn", statute: "CGST Rule 48(4)", keywords: "e-invoice irn einvoice" },
       { id: "eway-bills", title: "E-way bill register", desc: "Each e-way bill prepared or recorded: its invoice, vehicle, distance and validity",

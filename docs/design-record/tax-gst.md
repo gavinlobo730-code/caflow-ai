@@ -1886,3 +1886,10 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   third only from what others report. The thirty-one entries they are said to touch carry an open point, and the database refuses a tick beside one.
   The list belongs to no firm and is reached by the server alone. The rate a document was saved with is never changed, and the old rate is still right for a supply made before the change
   (sections 12 and 14), which is why it asks and does not refuse.
+
+- **WHO WAS PAID WITHOUT THE CREDIT COMING BACK IS THE RETURN'S OWN JUDGEMENT LAID AGAINST THE PAYMENTS** (POST-B-231, 29-12-2026, the owner's decision of 30-11-2026: a
+  read-only report; no migration). Reports, GST, "Paid, and no GST credit yet". `itc_time_bar_service.judge_the_months` is the per-document section 16(2)(aa) pass over any window
+  of reconciled months, moved out of the section 16(4) list so that both ask it and neither matches a second time; `domain/gst/paid_without_credit.py` keeps the bills it withholds
+  that were paid inside the year asked for, by the day the money left (`bill_payments.paid_by_bill`, both shapes of a payment), and puts them under their supplier. The year
+  before is read too, because a March bill is paid in April. A month nobody compared is named and its bills are not judged; an unpaid bill without credit is counted, not listed.
+  It asks `gst:read` and `accounting:read`, because what a supplier was paid is a fact of the books. It changes no credit and no payment.

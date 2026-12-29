@@ -196,11 +196,17 @@ def _vendors(db, firm_id: str, bills: list[dict]) -> list[dict]:
     return out
 
 
-def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
-    """The credit not yet claimed, laid against the date it lapses."""
-    window = bar.scan_window(as_of)
-    filed = gst_amendment_service.annual_returns_filed_safely(db, firm_id, client_id)
+@dataclass
+class JudgedMonths:
+    """The §16(2)(aa) pass over a window's reconciled months, and the months nobody reconciled."""
+    judged: _Judged
+    verdicts: list
+    reconciled: list
+    unreconciled: list
 
+
+def judge_the_months(db, firm_id: str, client_id: str, window: bar.ScanWindow) -> JudgedMonths:
+    """Every bill of the window the pass could withhold, block or leave unassessed, judged month by month (the module docstring says why)."""
     headers = recon.reconciled_at_by_period(db, firm_id=firm_id, client_id=client_id)
     reconciled = [p for p in window.months if p in headers]
     unreconciled = [p for p in window.months if p not in headers]
@@ -223,6 +229,15 @@ def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
                 is_reverse_charge=b["is_reverse_charge"],
                 was_examined=b["id"] not in judged.unexamined))
         verdicts.extend(rule_36_4.assess(docs, judged.two_b, True).verdicts)
+    return JudgedMonths(judged, verdicts, reconciled, unreconciled)
+
+
+def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
+    """The credit not yet claimed, laid against the date it lapses."""
+    window = bar.scan_window(as_of)
+    filed = gst_amendment_service.annual_returns_filed_safely(db, firm_id, client_id)
+    months = judge_the_months(db, firm_id, client_id, window)
+    judged, verdicts, reconciled, unreconciled = months.judged, months.verdicts, months.reconciled, months.unreconciled
 
     bill_dates = {b["id"]: b["bill_date"] for b in judged.bills}
     rows, blocked, not_assessed = bar.withheld_rows(

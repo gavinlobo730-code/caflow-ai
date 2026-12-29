@@ -23,6 +23,7 @@ from models.common import api_response
 from services.audit_service import audited
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
 from core.authz import assert_client_access, can_access_client, can_reach_client, change_refusal, effective_client_ids
+from core.permission_words import refused_sentence
 from core.permissions import can_user, rbac
 from core import db_provider
 from core.ist_clock import ist_today
@@ -2474,6 +2475,25 @@ class ITCReclaimIn(BaseModel):
     sgst_paise: int = Field(default=0, ge=0)
     cess_paise: int = Field(default=0, ge=0)
     notes: Optional[str] = None
+
+
+@router.get("/itc/paid-without-credit")
+def itc_paid_without_credit(
+    client_id: str = Query(...), *, financial_year: Annotated[FYLabel, Query(description="The year the money was paid in, e.g. 2026-27")],
+    current_user: dict = Depends(rbac("gst", "read")),
+):
+    """Suppliers paid in the year whose GST the client's GSTR-2B does not give back as credit (POST-B-231). Read-only: it changes no credit and no payment.
+
+    WHO WAS PAID AND WHEN IS THE BOOKS' OWN FACT, so the books' pair is asked too: a member whose access to them is switched off is told so."""
+    assert_client_access(current_user, client_id)
+    if not can_user(current_user, "accounting", "read"):
+        raise HTTPException(status_code=403, detail=f"This report shows what suppliers were paid. {refused_sentence('accounting', 'read')}")
+    if _USE_MOCK:
+        from domain.gst import paid_without_credit as rule
+        return api_response(True, rule.report([], financial_year=financial_year, unpaid={"count": 0, "credit_paise": 0}, not_compared=[], unexamined=0))
+    from core.supabase_client import get_supabase
+    from services import paid_without_credit_service
+    return api_response(True, paid_without_credit_service.for_year(get_supabase(), current_user["firm_id"], client_id, financial_year, as_of=ist_today()))
 
 
 @router.get("/itc/time-bar")
