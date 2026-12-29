@@ -11,6 +11,7 @@ import domain.tally.migration_service as svc
 import routers.tally_migration as tm
 import services.opening_document_service as ods
 import services.party_dependencies as pd
+import services.chart_group_service as groups
 import services.tally_ledgers_service as tls
 import services.tally_openings_service as tos
 import services.trial_balance_import_service as tbi
@@ -63,7 +64,7 @@ def world(monkeypatch):
     wire_e2e(monkeypatch, db, [obs, tos, tbi, tls])
     monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: db)
-    for mod in (db_provider, ods, pd, tos, obs, tls):
+    for mod in (db_provider, ods, pd, tos, obs, tls, groups):
         monkeypatch.setattr(mod, "privileged_for", lambda _db: db)
     monkeypatch.setattr(tos.period_lock_service, "assert_not_closed", lambda *a, **k: None)
     monkeypatch.setattr(tm, "_assert_job_scope", lambda _u, job_id: next(j for j in db.rows("tally_migration_jobs") if j["id"] == job_id))
@@ -322,3 +323,41 @@ def test_an_opening_position_is_read_whole_whatever_its_length(world, monkeypatc
     assert obs._current_opening_net(world, FIRM, CLIENT) == {"a1": 230_000}
     assert ods._opening_family_net(world, FIRM, CLIENT, "TrialBalance") == {"a1": 230_000}
     assert tbi.opening_position(world, FIRM, CLIENT) == {"a1": 460_000}, "both families"
+
+
+# ── the groups they were under (POST-B-189) ──
+
+def _grouped(db):
+    """{account: its groups from the top} as the client's own groups hold them."""
+    held = groups.chart_groups_of(db, FIRM, CLIENT)
+    names = {a["id"]: a["account_name"] for a in db.rows("chart_of_accounts")}
+    path = lambda g: [held[p].name for p in reversed(groups.rule.above(g, held))] + [held[g].name]  # noqa: E731
+    return {names[a]: (held[g].kind, path(g)) for a, g in groups.group_of_each_account(db, FIRM, CLIENT).items()}
+
+
+def test_every_ledger_is_under_the_groups_it_had_in_tally(world):
+    _job(world)
+    job = _run(world)
+    got = _grouped(world)
+    assert got["Lathe"] == ("Asset", ["Fixed Assets", "Works"]) and got["Overdraft 77"] == ("Liability", ["Current Assets", "Our banks"])
+    assert got["CGST"] == ("Liability", ["Current Liabilities", "Duties & Taxes"]) and got["Input SGST"][1] == ["Current Liabilities", "Duties & Taxes"]
+    assert set(got) == set(_own(world)) - {"Profit & Loss A/c"} | {"Input SGST", "Office Rent"}, "the two the practice's own chart had already, and not the one Tally keeps under no group"
+    assert "under the groups they had in Tally" in svc.run_message(job)
+
+
+def test_undoing_the_import_takes_its_empty_groups_and_leaves_one_a_person_uses(world):
+    _job(world)
+    _run(world)
+    fixed = next(g for g in groups.chart_groups_of(world, FIRM, CLIENT).values() if g.name == "Fixed Assets")
+    rent = next(a for a in world.rows("chart_of_accounts") if a["account_type"] == "Asset" and a["client_id"] is None)
+    groups.put_accounts_in(world, firm_id=FIRM, client_id=CLIENT, account_ids=[rent["id"]], group_id=fixed.id, user_id="u1")
+    tm.rollback_import("job-1", current_user=PARTNER)
+    left = {g.name for g in groups.chart_groups_of(world, FIRM, CLIENT).values()}
+    assert left == {"Fixed Assets", "Current Liabilities", "Duties & Taxes", "Indirect Expenses"}, "a person's own, and those of the two ledgers the chart had before the import"
+
+
+def test_a_group_that_cannot_be_made_does_not_stop_the_import(world, monkeypatch):
+    monkeypatch.setattr(tls.chart_group_service, "bring_from_tally", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no")))
+    _job(world)
+    job = _run(world)
+    assert job["status"] == "completed" and "their Tally groups did not" in svc.run_message(job)

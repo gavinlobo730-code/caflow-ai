@@ -34,6 +34,9 @@ import { ACCOUNTING_TAB_REPORTS } from "@/lib/reports/clientReportDirectory";
 const OpeningBalancesTab = dynamic(() => import("@/components/accounting/OpeningBalancesTab"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the opening balances"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const AccountGroups = dynamic(() => import("@/components/accounting/AccountGroups").then((m) => m.AccountGroups), {
+  loading: () => <TableSkeleton cols={4} rows={6} />,
+});
 const CostCentresTab = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -171,8 +174,8 @@ export default function AccountingPage() {
           <AccountingDashboard clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} accounts={accounts} onNavigate={setTab} />
         )}
         {tab === "coa" && (
-          <ChartOfAccounts clientId={clientId} accounts={accounts} loading={accsLoading} error={accountsError} onRefresh={loadAccounts} onDrillDown={openDrillDown}
-            paintedFrom={paintedFrom} refreshFailed={refreshFailed} />
+          <ChartOrGroups clientId={clientId} startWithGroups={tabParams.get("view") === "groups"}><ChartOfAccounts clientId={clientId} accounts={accounts} loading={accsLoading} error={accountsError} onRefresh={loadAccounts} onDrillDown={openDrillDown}
+            paintedFrom={paintedFrom} refreshFailed={refreshFailed} /></ChartOrGroups>
         )}
         {tab === "journal" && (
           <JournalList clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} />
@@ -499,6 +502,21 @@ function DashCard({ label, value, accent, action, href, note }: { label: string;
 }
 
 // ── Chart of Accounts ──────────────────────────────────────────────────────
+
+/** The chart as a list of accounts, or the client's own groups of them (POST-B-189). */
+function ChartOrGroups({ clientId, startWithGroups, children }: { clientId: string; startWithGroups: boolean; children: React.ReactNode }) {
+  const [groups, setGroups] = useState(startWithGroups);
+  const chip = (on: boolean) => `px-3 py-1.5 text-xs ${on ? "bg-ps-muted font-medium text-ps-ink" : "bg-white text-ps-label hover:text-ps-body"}`;
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label="What to show of the chart" className="mx-auto flex max-w-ps-data">
+        <button type="button" aria-pressed={!groups} onClick={() => setGroups(false)} className={`rounded-l-lg border border-ps-border ${chip(!groups)}`}>Accounts</button>
+        <button type="button" aria-pressed={groups} onClick={() => setGroups(true)} className={`rounded-r-lg border border-l-0 border-ps-border ${chip(groups)}`}>Groups</button>
+      </div>
+      {groups ? <AccountGroups clientId={clientId} /> : children}
+    </div>
+  );
+}
 
 function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDrillDown, paintedFrom, refreshFailed }: { clientId: string; accounts: Account[]; loading: boolean; error?: string | null; onRefresh: () => void; onDrillDown: (accountId: string) => void; paintedFrom: number | null; refreshFailed: boolean }) {
   const TYPE_ORDER = ["Asset", "Liability", "Equity", "Revenue", "Expense"];

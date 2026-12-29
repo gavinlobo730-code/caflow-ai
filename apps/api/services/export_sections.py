@@ -130,6 +130,10 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("stock_effect_settlements").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     # ── beside the books (slice 3, 18-11-2026): cost centres, advances and credits, loans and deposits, FX revaluations, rate cards, recurring templates,
     #    quotations, orders, delivery and job-work challans with the lots that came back, goods receipts, bills of entry and post-dated cheques ──
+    Section("chart_groups.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("chart_groups").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("chart_group_accounts.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("chart_group_accounts").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("cost_centre_parents.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("cost_centre_parents").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("cost_centre_split_rules.csv", (

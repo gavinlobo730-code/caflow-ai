@@ -72,6 +72,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
     title: "Books and ledgers",
     desc: "The account-level detail behind the statements",
     reports: [
+      { id: "group-summary", title: "Group summary", desc: "Each of the client's own groups of accounts with what it opened at, what moved and what it closes at, opening down to the accounts and their ledgers",
+        href: "reports?report=tb&grouped=1", keywords: "account groups sub-groups tally hierarchy trial balance by group" },
       { id: "day-book", title: "Day Book", desc: "Every posted entry, day by day", href: "reports?report=day-book",
         keywords: "daybook vouchers" },
       { id: "sales-register", title: "Sales register", desc: "The year's invoices by month and by customer, with the tax on each",

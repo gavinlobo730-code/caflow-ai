@@ -22,12 +22,13 @@ from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.exceptions import document_failure_detail
 from core.ist_clock import fy_bounds
-from core.observability import capture_posting_failure
+from core.observability import capture_posting_failure, capture_soft_failure
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.spreadsheet_cells import fold_name
 from domain.tally import ledger_groups
 from fastapi import HTTPException
+from services import chart_group_service
 from services import trial_balance_import_service as trial_balance
 from services.opening_balance_service import existing_opening_date
 from services.phase2_journal_service import phase2_journal_service
@@ -161,6 +162,29 @@ class _Ledgers:
             self.accounts[fold_name(row["account_name"])]["id"] = ids[row["account_name"]]
             self.outcomes[item["id"]] = Outcome(ids[row["account_name"]], RECORD)
 
+    # ── the groups they were under ──
+
+    def group_as_tally_did(self, items: list[dict], user_id: Optional[str]) -> list[str]:
+        """Put each ledger under the groups it had in Tally, however deep (POST-B-189). A heading and no figure, so one that cannot be made is said and stops nothing."""
+        paths: dict[str, list[str]] = {}
+        for item in items:
+            data, account = item["tally_data"], self.accounts.get(fold_name(item["tally_data"]["name"]))
+            outcome = self.outcomes.get(item["id"])
+            if account and account.get("id") and outcome and outcome.problem is None:
+                names = data.get("group_path") or [data.get("parent_group"), data.get("sub_group")]        # a job read before the path was kept
+                paths[str(account["id"])] = [n for n in names if n]
+        if not paths:
+            return []
+        try:
+            made = chart_group_service.bring_from_tally(self.db, firm_id=self.firm_id, client_id=self.client_id, paths=paths, user_id=user_id)
+        except Exception as e:                                                   # noqa: BLE001 - the ledgers are in; only their headings are not
+            capture_soft_failure(e, operation="tally_ledgers.groups", firm_id=self.firm_id, client_id=self.client_id)
+            return ["The ledgers came in and their Tally groups did not. Open Accounting, Chart of Accounts, Groups, and press Start from the chart's own headings."]
+        if not made["accounts"]:
+            return []
+        return [f"{made['accounts']} ledger{'' if made['accounts'] == 1 else 's'} {'is' if made['accounts'] == 1 else 'are'} under the groups they had in Tally. The trial balance, profit and loss and "
+                f"balance sheet can be read by those groups."]
+
     # ── what each held when the books began ──
 
     def open_with(self, items: list[dict], user_id: Optional[str]) -> None:
@@ -240,7 +264,7 @@ def import_ledgers(db: Any, *, firm_id: str, client_id: str, financial_year: str
     run = _Ledgers(db, firm_id, client_id, on, closed)
     run.add(ledgers)
     run.open_with(openings, user_id)
-    return run.outcomes, run.next_steps(ledgers)
+    return run.outcomes, run.next_steps(ledgers) + run.group_as_tally_did(ledgers, user_id)
 
 
 # ── undoing it ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -302,8 +326,11 @@ def undo_ledgers(db: Any, *, firm_id: str, client_id: str, items: list[dict], us
         for at in range(0, len(switched_off), _CHUNK):
             (own.table("chart_of_accounts").update({"is_active": False}).eq("firm_id", firm_id).eq("client_id", client_id)
              .in_("id", switched_off[at:at + _CHUNK]).execute())
+        if switched_off:
+            chart_group_service.put_accounts_in(db, firm_id=firm_id, client_id=client_id, account_ids=switched_off, group_id=None, user_id=user_id)
         for at in range(0, len(going), _CHUNK):
             own.table("chart_of_accounts").delete().eq("firm_id", firm_id).eq("client_id", client_id).in_("id", going[at:at + _CHUNK]).execute()
+        chart_group_service.take_back_empty_tally_groups(db, firm_id=firm_id, client_id=client_id)
     except Exception as refused:
         # The balances are off the ledger and the accounts are still on the chart: running the rollback again finishes it.
         capture_posting_failure(refused, operation="tally_ledgers.undo", firm_id=firm_id, client_id=client_id)
