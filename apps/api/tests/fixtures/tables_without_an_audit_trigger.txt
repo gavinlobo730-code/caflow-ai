@@ -253,6 +253,7 @@ stock_count_lines
 stock_count_sessions
 stock_effect_settlements
 stock_transfer_supplies
+stock_write_off_credits
 supplier_return_checks
 tally_migration_items
 tally_migration_jobs

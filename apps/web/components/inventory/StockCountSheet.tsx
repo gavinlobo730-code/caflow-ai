@@ -23,7 +23,8 @@ import { api, type StockCountSheet as Sheet, type StockCountLine,
          type StockCountPostResult } from "@/lib/api";
 import { parseQuantity } from "@/lib/money/rupeeInput";
 import { Callout } from "@/components/ui/callout";
-import { objectOrNull, objectWithLists } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
+import { formatPaise } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
@@ -231,6 +232,9 @@ export function StockCountSheetPanel({
                             ? (l.reverse_itc === null ? "—" : l.reverse_itc ? "Reversed" : "No reversal")
                             : "—"}
                         </span>
+                      )}
+                      {l.credit_to_give_back && (
+                        <p className="mt-1 max-w-xs text-2xs text-ps-hint">{formatPaise(l.credit_to_give_back.total_paise)} goes back. {arrayOrEmpty<string>(l.credit_to_give_back.said).join(" ")}</p>
                       )}
                     </td>
                     <td className="px-3 py-2">

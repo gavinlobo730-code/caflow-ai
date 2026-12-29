@@ -25,9 +25,10 @@ import { api, type NrvWritedownPreview } from "@/lib/api";
 import { DataTable } from "@/components/ui/data-table";
 import type { Column } from "@/lib/table/types";
 import { formatServicePrice } from "@/lib/catalogue/service";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, parseQuantity } from "@/lib/money/rupeeInput";
 import { TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { StockCountSheetPanel } from "@/components/inventory/StockCountSheet";
+import { NOTHING_CHOSEN, WriteOffCredit, type WriteOffChoice } from "@/components/inventory/WriteOffCredit";
 import { CostFormulaPanel } from "@/components/inventory/CostFormulaPanel";
 import { UnrecordedStockPanel } from "@/components/inventory/UnrecordedStockPanel";
 import { NrvReviewPanel } from "@/components/inventory/NrvReviewPanel";
@@ -892,6 +893,10 @@ function AdjustStockModal({
   const [error, setError] = useState<string | null>(null);
   // Text that is not a date reads as blank to the form (frontend_ux-19).
   const dates = useDateProblems();
+  // Which bills the lost goods came on (POST-B-223): the server proposes, a person may change it.
+  const [choice, setChoice] = useState<WriteOffChoice>(NOTHING_CHOSEN);
+  const givesBack = direction === "decrease" && reverseItc;
+  const lost = parseQuantity(quantity);
 
   const reasonOptions = ADJUSTMENT_REASONS.filter((r) => r.direction === "both" || r.direction === direction);
 
@@ -916,6 +921,7 @@ function AdjustStockModal({
     if (dates.first) { dates.refuseWith(setError); return; }
     const qty = parseFloat(quantity);
     if (!(qty > 0)) { setError("Enter a quantity greater than 0."); return; }
+    if (givesBack && choice.unreadable) { setError(choice.unreadable); return; }
     setSaving(true);
     setError(null);
     try {
@@ -925,7 +931,8 @@ function AdjustStockModal({
         quantity: qty,
         direction,
         reason,
-        reverse_itc: direction === "decrease" ? reverseItc : false,
+        reverse_itc: givesBack,
+        ...(givesBack ? { bills: choice.bills ?? undefined, itc_reversal_is_interstate: choice.interstate } : {}),
         reference_no: referenceNo.trim() || undefined,
         notes: notes.trim() || undefined,
       })) as { success: boolean; error: string | null };
@@ -975,11 +982,11 @@ function AdjustStockModal({
             <label className="flex items-start gap-2 text-xs text-ps-label bg-state-attention-surface border border-state-attention-border rounded-lg p-2.5 cursor-pointer">
               <input type="checkbox" checked={reverseItc} onChange={(e) => setReverseItc(e.target.checked)} className="mt-0.5 rounded" />
               <span>
-                Reverse input tax credit (CGST Act §17(5)(h)). Approximated using this item&apos;s own GST rate — verify against the
-                original purchase invoice for a high-value write-off.
+                Reverse input tax credit (CGST Act §17(5)(h)): goods lost, stolen, destroyed, written off, or given away as gifts or samples.
               </span>
             </label>
           )}
+          {givesBack && lost !== null && lost > 0 && <WriteOffCredit clientId={clientId} itemId={item.id} quantity={lost} choice={choice} onChoice={setChoice} />}
 
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>

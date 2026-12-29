@@ -12,10 +12,11 @@ free-sample giveaway, the only movement with no other document to attach to.
 """
 import os
 import logging
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 from models.common import api_response
-from models.inventory import (StockAdjustmentIn, NrvWritedownIn, NrvWritedownPreviewIn,
+from models.inventory import (StockAdjustmentIn, WriteOffCreditIn, units_by_bill, NrvWritedownIn, NrvWritedownPreviewIn,
                               NrvReviewSheetIn, NrvReviewPostIn,
                               StockCountOpenIn, StockCountSaveIn,
                               CostingPolicyIn, StockEffectRetryIn, StockEffectSettleIn)
@@ -26,6 +27,7 @@ from core.db_paging import fetch_all_ordered
 from services.audit_service import log_event
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
+from services import write_off_credit_service
 from domain.inventory import adjustment_effect
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -326,6 +328,29 @@ def get_item_stock_ledger(
         return api_response(False, None, "Unable to load the stock ledger. Please try again.")
 
 
+def _credit_to_give_back(db, service_catalogue_id: str, data, *, firm_id: str) -> dict:
+    """The credit of the goods being written off, from the bills they came on; what cannot be is refused in words (POST-B-223)."""
+    try:
+        return write_off_credit_service.credit_to_give_back(
+            db, firm_id=firm_id, client_id=data.client_id, service_catalogue_id=service_catalogue_id, quantity=Decimal(str(data.quantity)), named=units_by_bill(data.bills), is_interstate=data.itc_reversal_is_interstate)
+    except write_off_credit_service.CreditRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+
+
+@router.post("/items/{service_catalogue_id}/write-off-credit")
+def write_off_credit(service_catalogue_id: str, data: WriteOffCreditIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """What writing these units off would give back (CGST Act s.17(5)(h)), bill by bill, before anything is posted. Writes nothing."""
+    assert_client_access(current_user, data.client_id)
+    if _USE_MOCK:
+        return api_response(True, None)
+    from core.supabase_client import get_supabase
+    db, firm_id = get_supabase(), current_user.get("firm_id") or ""
+    rows = (db.table("service_catalogue").select("id, kind, gst_rate_bps").eq("id", service_catalogue_id).eq("firm_id", firm_id).eq("client_id", data.client_id).limit(1).execute()).data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Stock item not found.")
+    return api_response(True, write_off_credit_service.for_the_screen(_credit_to_give_back(db, service_catalogue_id, data, firm_id=firm_id)))
+
+
 @router.post("/items/{service_catalogue_id}/adjust")
 def adjust_stock(
     service_catalogue_id: str,
@@ -366,12 +391,11 @@ def adjust_stock(
         # declares for the month, so it is a document that feeds a return and the client's filed-return lock applies to
         # it (POST-A-089). A plain adjustment moves stock and the P&L and declares nothing, so it is NOT asked: refusing
         # every correction dated inside a filed month would stop routine stock-keeping, which is the argument migration
-        # 361 records for leaving the posting kernel open. The question is the EFFECT (a decrease, marked, on an item with
-        # a rate), the one the count sheet asks too (`domain/inventory/adjustment_effect`), so the two doors cannot
-        # disagree about one shortage.
-        if adjustment_effect.reaches_a_return(
-                direction=data.direction, reverse_itc=data.reverse_itc,
-                gst_rate_bps=item_resp.data[0].get("gst_rate_bps")):
+        # 361 records for leaving the posting kernel open. The question is the EFFECT (a decrease, marked, of goods that
+        # carried credit), the one the count sheet asks too (`domain/inventory/adjustment_effect`), so the two doors
+        # cannot disagree about one shortage.
+        gives_back = _credit_to_give_back(db, service_catalogue_id, data, firm_id=firm_id or "") if data.reverse_itc else None
+        if gives_back and adjustment_effect.reaches_a_return(direction=data.direction, reverse_itc=data.reverse_itc, credit_paise=gives_back["credit"].total_paise):
             period_lock_service.assert_open(db, firm_id or "", data.client_id, data.adjustment_date, only_in_gstr3b=True)
 
         reference_no = data.reference_no or f"ADJ-{data.adjustment_date}"
@@ -380,6 +404,7 @@ def adjust_stock(
             movement_date=data.adjustment_date, quantity=data.quantity, direction=data.direction,
             reverse_itc=data.reverse_itc, reference_no=reference_no,
             itc_reversal_is_interstate=data.itc_reversal_is_interstate,
+            credit=gives_back["credit"] if gives_back else None, said=gives_back["said"] if gives_back else None,
             # journal_entries.created_by FK references users(id), not auth_user_id.
             created_by=current_user.get("id"),
         )
@@ -390,6 +415,7 @@ def adjust_stock(
                 "direction": data.direction, "quantity": data.quantity, "reason": data.reason,
                 "reverse_itc": data.reverse_itc,
                 "itc_reversal_is_interstate": data.itc_reversal_is_interstate,
+                "credit_given_back": {**gives_back["credit"].heads, "how": gives_back["said"]} if gives_back else None,
                 "notes": data.notes,
             },
         )
@@ -748,7 +774,8 @@ def post_nrv_review(
 # line — the same function the single-item path above calls. One write path.
 # CA REVIEW REQUIRED — the variance list is confirmed before it posts.
 
-def _count_plan_response(session: dict, plan) -> dict:
+def _count_plan_response(session: dict, plan, credits: Optional[dict] = None) -> dict:
+    given = credits or {}
     return {
         "session": {
             "id": session["id"],
@@ -776,6 +803,9 @@ def _count_plan_response(session: dict, plan) -> dict:
             "reason": p.reason,
             "reverse_itc": p.line.reverse_itc,
             "itc_reversal_is_interstate": p.line.itc_reversal_is_interstate,
+            # What posting this line gives back, and how it was reached (POST-B-223). None on a line that gives nothing back.
+            "credit_to_give_back": ({"total_paise": given[p.line.service_catalogue_id]["credit"].total_paise, "said": given[p.line.service_catalogue_id]["said"]}
+                                    if p.line.service_catalogue_id in given else None),
             "will_post": p.will_post,
             "gaps": p.gaps,
             "caveats": p.caveats,
@@ -843,7 +873,7 @@ def get_count_session(
     session, plan = stock_count_service.read_plan(
         db, firm_id=current_user.get("firm_id"), session_id=session_id)
     assert_client_access(current_user, session["client_id"])
-    return api_response(True, _count_plan_response(session, plan))
+    return api_response(True, _count_plan_response(session, plan, stock_count_service.credits_of(db, firm_id=current_user.get("firm_id") or "", session=session, plan=plan)))
 
 
 @router.patch("/count-sessions/{session_id}")
@@ -873,7 +903,8 @@ def save_count_session(
         entries=[e.model_dump(exclude_unset=True) for e in data.entries])
     session, plan = stock_count_service.read_plan(
         db, firm_id=current_user.get("firm_id"), session_id=session_id)
-    return api_response(True, {"saved": saved, **_count_plan_response(session, plan)})
+    credits = stock_count_service.credits_of(db, firm_id=current_user.get("firm_id") or "", session=session, plan=plan)
+    return api_response(True, {"saved": saved, **_count_plan_response(session, plan, credits)})
 
 
 @router.post("/count-sessions/{session_id}/post")

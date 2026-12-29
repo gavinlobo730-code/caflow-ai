@@ -222,6 +222,20 @@ def save_counts(db, *, firm_id: str, session_id: str, entries: list[dict]) -> in
     return written
 
 
+def credits_of(db, *, firm_id: str, session: dict, plan: cs.CountPlan) -> dict[str, dict]:
+    """{item id: what its shortage gives back} for the lines marked to give credit back, each from the bills its oldest units came on (POST-B-223). Read before the first line posts:
+    the sheet has one line an item, so no line changes another's bills."""
+    marked = [p for p in plan.postable if p.direction == cs.DECREASE and p.line.reverse_itc]
+    if not marked or session["status"] != cs.STATUS_OPEN:
+        return {}
+    from domain.inventory_service import resolve_costing_policy
+    from services import write_off_credit_service
+    policy = resolve_costing_policy(db, session["client_id"])
+    return {p.line.service_catalogue_id: write_off_credit_service.credit_to_give_back(
+        db, firm_id=firm_id, client_id=session["client_id"], service_catalogue_id=p.line.service_catalogue_id, quantity=p.quantity, policy=policy,
+        is_interstate=p.line.itc_reversal_is_interstate) for p in marked}
+
+
 def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) -> dict:
     """Post every line that varies, under the session's own reference.
 
@@ -269,13 +283,10 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
     from domain.inventory import adjustment_effect
     period_validation_service.validate_posting_date(firm_id or "", session["count_date"])
     reversing = [p for p in plan.postable if p.direction == cs.DECREASE and p.line.reverse_itc]
-    if reversing:
-        rates = _item_names(db, firm_id, session["client_id"])
-        if any(adjustment_effect.reaches_a_return(
-                direction=p.direction, reverse_itc=p.line.reverse_itc,
-                gst_rate_bps=(rates.get(p.line.service_catalogue_id) or {}).get("gst_rate_bps"))
-               for p in reversing):
-            period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)
+    credits = credits_of(db, firm_id=firm_id, session=session, plan=plan)
+    if any(adjustment_effect.reaches_a_return(direction=p.direction, reverse_itc=p.line.reverse_itc, credit_paise=credits[p.line.service_catalogue_id]["credit"].total_paise)
+           for p in reversing):
+        period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)
 
     from domain.inventory_service import apply_stock_adjustment, resolve_costing_policy
     # ONE read of the client's cost formula for the whole sheet — a
@@ -283,6 +294,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
     policy = resolve_costing_policy(db, session["client_id"])
     posted, failed = [], []
     for p in plan.postable:
+        gives_back = credits.get(p.line.service_catalogue_id) or {}
         try:
             movement = apply_stock_adjustment(
                 db, firm_id=firm_id, client_id=session["client_id"],
@@ -294,6 +306,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
                 # makes the hundred journals one count.
                 reference_no=session["reference_no"],
                 itc_reversal_is_interstate=p.line.itc_reversal_is_interstate,
+                credit=gives_back.get("credit"), said=gives_back.get("said"),
                 created_by=actor_id,
                 policy=policy,
             )

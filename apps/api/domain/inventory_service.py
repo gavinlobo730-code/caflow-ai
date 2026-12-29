@@ -58,6 +58,7 @@ from domain.inventory import landed_cost as landed
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
 from domain.inventory import stock_resume
+from domain.inventory import write_off_credit
 
 _logger = logging.getLogger("caflow.inventory")
 
@@ -330,24 +331,9 @@ def _policy(db, client_id: str, policy) -> "costing.CostingPolicy":
     return policy
 
 
-def _open_layers(db, service_catalogue_id: str, prev: Optional[dict]) -> tuple:
-    """The receipts still on hand for this item, oldest first — FIFO's input.
-
-    DERIVED FROM THE LEDGER, NEVER STORED (see `costing.layers_from_movements`
-    for why). The replay starts at the most recent row whose running quantity
-    was at or below ZERO, because the force-close invariant pairs that with a
-    running value of exactly zero: every layer is consumed there, so nothing
-    before it can matter. That is what bounds the read for a fast-moving item
-    — an item that sells out is replayed from its last sell-out, not from the
-    day it was created.
-
-    THE WATERMARK QUERY CAN ONLY NARROW, NEVER CORRUPT. Its answer is
-    re-checked in Python before it is used, and ignored if it does not
-    actually hold a quantity at or below zero, so a filter that behaves
-    differently on some driver costs a longer read and never a wrong price.
-    """
-    if prev is None:
-        return ()
+def movements_still_in_play(db, service_catalogue_id: str) -> tuple[list[dict], Decimal]:
+    """The item's movements since it last ran out, in the order they were recorded, and how many units it was short by then. What
+    `_open_layers` replays for the cost, and `write_off_credit_service` for the bills the units on hand came on (POST-B-223)."""
     from core.db_paging import fetch_all
 
     watermark = None
@@ -386,7 +372,7 @@ def _open_layers(db, service_catalogue_id: str, prev: Optional[dict]) -> tuple:
             # layer to the new carrying amount, and taking that from the row
             # itself is what keeps the layers tied to the books exactly.
             .select("id, created_at, quantity_delta, value_delta_paise, "
-                    "running_value_paise")
+                    "running_value_paise, movement_type, source_type, source_id")
             .eq("service_catalogue_id", service_catalogue_id)
         )
         # >= rather than >, because `gte` is the comparison every driver and
@@ -405,7 +391,28 @@ def _open_layers(db, service_catalogue_id: str, prev: Optional[dict]) -> tuple:
     # only narrow the read and never change the answer.
     if watermark_id:
         rows = [r for r in rows if str(r.get("id")) != str(watermark_id)]
+    return rows, opening_deficit
 
+
+def _open_layers(db, service_catalogue_id: str, prev: Optional[dict]) -> tuple:
+    """The receipts still on hand for this item, oldest first — FIFO's input.
+
+    DERIVED FROM THE LEDGER, NEVER STORED (see `costing.layers_from_movements`
+    for why). The replay starts at the most recent row whose running quantity
+    was at or below ZERO, because the force-close invariant pairs that with a
+    running value of exactly zero: every layer is consumed there, so nothing
+    before it can matter. That is what bounds the read for a fast-moving item
+    — an item that sells out is replayed from its last sell-out, not from the
+    day it was created.
+
+    THE WATERMARK QUERY CAN ONLY NARROW, NEVER CORRUPT. Its answer is
+    re-checked in Python before it is used, and ignored if it does not
+    actually hold a quantity at or below zero, so a filter that behaves
+    differently on some driver costs a longer read and never a wrong price.
+    """
+    if prev is None:
+        return ()
+    rows, opening_deficit = movements_still_in_play(db, service_catalogue_id)
     position = costing.layers_from_movements(rows, opening_deficit=opening_deficit)
     prev_qty = Decimal(str(prev.get("running_qty_units") or 0))
     if position.quantity != prev_qty:
@@ -2389,7 +2396,7 @@ def record_stock_adjustment(
 
 def _register_itc_reversal(
     db, *, firm_id: str, client_id: str, journal_entry_id: str, movement_date: str,
-    item_name: str, itc_reversed: int, gst_rate_bps: int, is_interstate: bool,
+    item_name: str, credit: write_off_credit.WriteOffCredit, said: list[str],
     created_by: Optional[str] = None,
 ) -> None:
     """Declare the §17(5)(h) reversal on GSTR-3B Table 4(B)(1) (INV-06).
@@ -2400,13 +2407,12 @@ def _register_itc_reversal(
     prepared return still claimed it. Migration 362 widened the register;
     this is what puts the row in it.
 
-    THE HEAD SPLIT IS THE CA's, AND THE DEFAULT IS STATED RATHER THAN HIDDEN.
-    A write-off is not a supply, so nothing on it says whether the credit
-    originally taken was IGST or CGST+SGST — that was a fact about the
-    PURCHASE, and stock of one item can have come from both. The default is
-    intra-state because that is the ordinary case for stock a client holds, the
-    total is right either way, and the row's own note records which way it was
-    split so a CA can see it rather than discover it against the portal.
+    THE HEADS ARE THE PURCHASES' (POST-B-223). A write-off is not a supply, so
+    nothing on it says whether the credit taken was IGST or CGST+SGST: that is a
+    fact about the bills the goods came on, and `domain/inventory/write_off_credit`
+    reads it there. Goods that came on no bill recorded here are worked at the
+    item's own rate, split intra-State unless the CA says otherwise, and the
+    row's own note says which units those are.
 
     FAIL-SOFT, like everything else on this path. A register row that cannot be
     written must not take the stock movement down with it — the movement is the
@@ -2416,36 +2422,21 @@ def _register_itc_reversal(
     try:
         from services import itc_register_service
 
-        half = itc_reversed // 2
-        amounts = (
-            {"igst_paise": itc_reversed}
-            if is_interstate
-            # The odd paise goes to CGST. Splitting 3 as 2/1 rather than 1/1 is
-            # what keeps the two heads adding back to the journal, which is the
-            # figure the register checks itself against.
-            else {"cgst_paise": itc_reversed - half, "sgst_paise": half}
-        )
         itc_register_service.record_reversal(
             db, firm_id, client_id,
             journal_entry_id=journal_entry_id,
             period=f"{str(movement_date)[5:7]}{str(movement_date)[:4]}",
             reason_code="section_17_5_h",
-            amounts=amounts,
-            notes=(
-                f"Stock write-off — {item_name}. Amount APPROXIMATED at the "
-                f"item's own rate of {gst_rate_bps / 100:g}%, not from the "
-                f"purchase invoices; split as "
-                f"{'IGST' if is_interstate else 'CGST + SGST'}. "
-                f"Verify both against the original purchases for a high-value "
-                f"write-off."
-            ),
+            amounts=credit.heads,
+            purchase_bill_id=credit.portions[0][0].bill_id if len(credit.portions) == 1 and credit.rate_quantity <= 0 else None,
+            notes=" ".join([f"Stock write-off — {item_name}.", *said]),
             actor_id=created_by,
         )
     except Exception as e:                                        # noqa: BLE001
         capture_posting_failure(
             e, operation="register_stock_writeoff_itc_reversal",
             firm_id=firm_id, client_id=client_id,
-            journal_entry_id=journal_entry_id, itc_reversed=itc_reversed,
+            journal_entry_id=journal_entry_id, itc_reversed=credit.total_paise,
         )
 
 
@@ -2454,15 +2445,14 @@ def post_stock_writeoff_journal_entry(
     value_paise: int, gst_rate_bps: int, reverse_itc: bool, reference_no: str,
     source_type: Optional[str] = None, source_id: Optional[str] = None, created_by: Optional[str] = None,
     itc_reversal_is_interstate: bool = False,
+    credit: Optional[write_off_credit.WriteOffCredit] = None, said: Optional[list[str]] = None,
 ) -> Optional[str]:
     """Dr Stock Write-off Expense / Cr Inventory for the item's carrying
     value, plus — when reverse_itc is True — an additional Dr [same
-    write-off account] / Cr GST Input Tax Credit line reversing the ITC
-    originally claimed on that value (CGST Act §17(5)(h)). The ITC amount
-    is APPROXIMATED using this item's own gst_rate_bps (the rate it's
-    classified/sold at) — a CA should verify against the actual purchase
-    invoice(s) for a high-value write-off; this is a starting figure, not
-    an authoritative GSTR-3B reversal computation."""
+    write-off account] / Cr input credit reversing the ITC originally claimed
+    on the goods (CGST Act §17(5)(h)), each head to its own ledger. `credit` is
+    what the bills they came on say (POST-B-223); without one the whole value
+    is APPROXIMATED at this item's own gst_rate_bps, and the note says so."""
     if value_paise <= 0:
         return None
     try:
@@ -2475,13 +2465,18 @@ def post_stock_writeoff_journal_entry(
             {"account_id": writeoff_id, "debit_paise": value_paise, "credit_paise": 0, "narration": f"Stock write-off — {item_name}"},
             {"account_id": inventory_id, "debit_paise": 0, "credit_paise": value_paise, "narration": f"Inventory reduced — {item_name}"},
         ]
-        itc_reversed = 0
-        if reverse_itc and gst_rate_bps:
-            itc_reversed = _round_paise(Decimal(value_paise) * gst_rate_bps / Decimal(10000))
-            if itc_reversed > 0:
-                gst_input_id = phase2_journal_service.gst_input_ledger(db, firm_id, client_id, None)  # no head is recorded for the goods lost
-                lines.append({"account_id": writeoff_id, "debit_paise": itc_reversed, "credit_paise": 0, "narration": f"ITC reversed (CGST Act §17(5)(h)) — {item_name}"})
-                lines.append({"account_id": gst_input_id, "debit_paise": 0, "credit_paise": itc_reversed, "narration": f"GST input credit reversed — {item_name}"})
+        if credit is None:
+            credit = write_off_credit.worked({}, {}, quantity=Decimal(1), value_paise=value_paise, rate_bps=gst_rate_bps, is_interstate=itc_reversal_is_interstate)
+            said = write_off_credit.said(credit, is_interstate=itc_reversal_is_interstate)
+        itc_reversed = credit.total_paise if reverse_itc else 0
+        if itc_reversed > 0:
+            lines.append({"account_id": writeoff_id, "debit_paise": itc_reversed, "credit_paise": 0, "narration": f"ITC reversed (CGST Act §17(5)(h)) — {item_name}"})
+            lines.extend(phase2_journal_service.input_tax_lines(
+                db, firm_id, client_id, {"CGST": credit.heads["cgst_paise"], "SGST": credit.heads["sgst_paise"], "IGST": credit.heads["igst_paise"]},
+                side="credit_paise", narration=f"GST input credit reversed — {item_name}"))
+            if credit.heads["cess_paise"] > 0:
+                lines.append({"account_id": phase2_journal_service._find_account(db, firm_id, client_id, "%Compensation Cess Input%", system_key="gst_cess_input"),
+                              "debit_paise": 0, "credit_paise": credit.heads["cess_paise"], "narration": f"Compensation cess credit reversed — {item_name}"})
 
         journal_id = phase2_journal_service._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=movement_date,
@@ -2493,8 +2488,7 @@ def post_stock_writeoff_journal_entry(
             _register_itc_reversal(
                 db, firm_id=firm_id, client_id=client_id, journal_entry_id=journal_id,
                 movement_date=movement_date, item_name=item_name,
-                itc_reversed=itc_reversed, gst_rate_bps=gst_rate_bps,
-                is_interstate=itc_reversal_is_interstate, created_by=created_by,
+                credit=credit, said=said or [], created_by=created_by,
             )
         return journal_id
     except Exception as e:
@@ -2544,7 +2538,7 @@ def apply_stock_adjustment(
     db, *, firm_id: str, client_id: str, service_catalogue_id: str, movement_date: str,
     quantity, direction: str, reverse_itc: bool = False, reference_no: Optional[str] = None,
     created_by: Optional[str] = None, itc_reversal_is_interstate: bool = False,
-    policy=None,
+    policy=None, credit: Optional[write_off_credit.WriteOffCredit] = None, said: Optional[list[str]] = None,
 ) -> Optional[dict]:
     """One call per manual stock adjustment (routers/inventory.py). Fail-soft
     — never raises; a missing chart-of-accounts entry degrades the journal,
@@ -2576,7 +2570,7 @@ def apply_stock_adjustment(
                 item_name=item_name, value_paise=value_paise, gst_rate_bps=int(item.get("gst_rate_bps") or 0),
                 reverse_itc=reverse_itc, reference_no=journal_ref,
                 source_type="adjustment", source_id=movement.get("id"), created_by=created_by,
-                itc_reversal_is_interstate=itc_reversal_is_interstate,
+                itc_reversal_is_interstate=itc_reversal_is_interstate, credit=credit, said=said,
             )
         else:
             journal_id = post_stock_surplus_journal_entry(
@@ -2585,6 +2579,10 @@ def apply_stock_adjustment(
                 source_type="adjustment", source_id=movement.get("id"), created_by=created_by,
             )
         _set_ledger_journal_entry_id(db, movement.get("id"), journal_id)
+        if direction == "decrease" and reverse_itc and credit is not None:
+            from services import write_off_credit_service
+            write_off_credit_service.keep_the_bills(db, firm_id=firm_id, client_id=client_id, item_id=service_catalogue_id, movement_id=str(movement.get("id")), credit=credit,
+                                                    actor_id=created_by)
         return movement
     except Exception as e:
         capture_posting_failure(

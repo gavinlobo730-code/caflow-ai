@@ -547,3 +547,16 @@ one wins, because a kilogram of goods in its crate weighs more. **One goods line
 be a guess about the one left out. **And the bill is not received while such a charge waits** (`why_the_receipt_waits`, asked before anything is written): the posted receipt cannot
 take the charge later, so it would stay out of the cost of the stock for good. The preview and the receipt read the figures by the one function, `freight_measures_of`. The table is
 written and read by the API alone. Not built: a weight in the catalogue's own form or its import, and one charge of a bill on a different basis from another.
+
+**GOODS LOST GIVE BACK THE CREDIT OF THE BILLS THEY CAME ON** (POST-B-223, migration 992, 29-12-2026; the owner's decision of 30-11-2026). CGST Act s.17(5)(h) allows no credit on
+"goods lost, stolen, destroyed, written off or disposed of by way of gift or free samples", so what goes back is what was TAKEN on those goods: a fact about their bills. It was
+worked at the rate the item is sold at today and put under central and State tax unless somebody said otherwise, so goods bought at 28% and now at 18% gave back too little, and goods
+from another State were declared under the wrong heads. **The units on hand are followed through the stock ledger to the bill each came on**
+(`domain/inventory/write_off_credit.units_by_bill`): a cancellation or a return to the supplier takes its own bill's units first, a sale takes the oldest, and a sale that comes back
+puts back the units that left last. The Act does not say how to tell which unit was lost, so the oldest are PROPOSED and a person who knows better changes the units beside each bill;
+more than a bill brought, less what is already written off against it, is refused in words. Units on no bill recorded here (opening stock, goods found at a count, goods made) are
+worked at the item's rate as before and the register's note says how many. Tax the Act blocked was never credit and is not given back; an import's tax is read from its posted Bill of
+Entry by item, and where the entry does not say it by item, or its duty is deferred and unpaid, the answer says that. Each head now credits its own input ledger. Both doors, the
+single adjustment and the count sheet, ask `services/write_off_credit_service.credit_to_give_back`, and the filed-return lock is asked when there IS credit to give back, not when the
+item has a rate. `stock_write_off_credits` keeps the bills of each write-off, so the next one does not count the same units again. Nothing posted before is reworked. Not built: naming
+the bills on a count sheet's own line (the oldest are taken; a line that needs another answer is posted as a single adjustment), and a batch that carries its bill.
