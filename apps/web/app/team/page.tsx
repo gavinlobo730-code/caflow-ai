@@ -26,6 +26,8 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // Module 9.0 / M1 — canonical staff roles (single source of truth = backend Role enum).
 // Client is external (uses the portal) and is not a team member here.
@@ -1059,6 +1061,12 @@ export default function TeamPage() {
     },
   ];
 
+  const list = useList(members, {
+    name: (m) => m.full_name,
+    email: (m) => m.email,
+    role: (m) => m.role,
+    joined: (m) => (hasJoined(m) ? m.created_at : null),
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {/* Header */}
@@ -1166,88 +1174,93 @@ export default function TeamPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-ps-border bg-ps-bg">
-                    <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Name</th>
-                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Email</th>
-                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Role</th>
-                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Status</th>
-                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Joined</th>
-                    <th className="px-5 py-3 w-10"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {members.map(member => {
-                    const isCurrentUser = member.auth_user_id === currentUserId;
-                    const isActive = member.is_active !== false;
-                    const initials = member.full_name
-                      .split(" ")
-                      .filter(Boolean)
-                      .slice(0, 2)
-                      .map(n => n[0])
-                      .join("")
-                      .toUpperCase();
-                    const joinedDate = hasJoined(member) ? formatDate(member.created_at) : "—";
-                    const badge = memberBadge(member, formatDate);
+            <>
+              <ListSearch list={list} label="Search the team" />
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-ps-border bg-ps-bg">
+                      <SortTh list={list} by="name" className="text-left text-xs font-medium text-ps-label px-5 py-3">Name</SortTh>
+                      <SortTh list={list} by="email" className="text-left text-xs font-medium text-ps-label px-3 py-3">Email</SortTh>
+                      <SortTh list={list} by="role" className="text-left text-xs font-medium text-ps-label px-3 py-3">Role</SortTh>
+                      <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Status</th>
+                      <SortTh list={list} by="joined" className="text-left text-xs font-medium text-ps-label px-3 py-3">Joined</SortTh>
+                      <th className="px-5 py-3 w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {list.rows.map(member => {
+                      const isCurrentUser = member.auth_user_id === currentUserId;
+                      const isActive = member.is_active !== false;
+                      const initials = member.full_name
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map(n => n[0])
+                        .join("")
+                        .toUpperCase();
+                      const joinedDate = hasJoined(member) ? formatDate(member.created_at) : "—";
+                      const badge = memberBadge(member, formatDate);
 
-                    return (
-                      <tr key={member.id} className={`hover:bg-ps-bg/50 ${!isActive ? "bg-ps-bg" : ""}`}>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-xs font-semibold shrink-0">
-                              {initials}
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium text-ps-ink">
-                                {member.full_name}
-                                {isCurrentUser && (
-                                  <span className="ml-1.5 text-xs text-ps-hint font-normal">(You)</span>
+                      return (
+                        <tr key={member.id} className={`hover:bg-ps-bg/50 ${!isActive ? "bg-ps-bg" : ""}`}>
+                          <td className="px-5 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                                {initials}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-ps-ink">
+                                  {member.full_name}
+                                  {isCurrentUser && (
+                                    <span className="ml-1.5 text-xs text-ps-hint font-normal">(You)</span>
+                                  )}
+                                </p>
+                                {employeeOfMember(staffRoster, member.id) && (
+                                  <p data-on-payroll className="text-2xs text-ps-hint">In the firm&apos;s own payroll</p>
                                 )}
-                              </p>
-                              {employeeOfMember(staffRoster, member.id) && (
-                                <p data-on-payroll className="text-2xs text-ps-hint">In the firm&apos;s own payroll</p>
-                              )}
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex items-center gap-1.5 text-xs text-ps-label">
-                            <Mail className="w-3 h-3 shrink-0 text-ps-disabled" />
-                            {member.email}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ROLE_COLORS[member.role] ?? "bg-ps-muted text-ps-label"}`}>
-                            {member.role}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${BADGE_TONE[badge.tone]}`}>
-                            {badge.label}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-xs text-ps-label">{joinedDate}</td>
-                        <td className="px-5 py-3">
-                          {!isCurrentUser && (
-                            <ActionsMenu
-                              member={member}
-                              onEdit={() => setEditMember(member)}
-                              onDeactivate={() => handleDeactivate(member)}
-                              onResend={offersResend(member) && resending !== member.id ? () => handleResend(member) : undefined}
-                              onResetAuthenticator={canResetAuthenticators && member.auth_user_id
-                                ? () => setResetMember(member) : undefined}
-                              onRemove={offersRemove(member) && removing === null ? () => handleRemove(member) : undefined}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="flex items-center gap-1.5 text-xs text-ps-label">
+                              <Mail className="w-3 h-3 shrink-0 text-ps-disabled" />
+                              {member.email}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3">
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ROLE_COLORS[member.role] ?? "bg-ps-muted text-ps-label"}`}>
+                              {member.role}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3">
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${BADGE_TONE[badge.tone]}`}>
+                              {badge.label}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-xs text-ps-label">{joinedDate}</td>
+                          <td className="px-5 py-3">
+                            {!isCurrentUser && (
+                              <ActionsMenu
+                                member={member}
+                                onEdit={() => setEditMember(member)}
+                                onDeactivate={() => handleDeactivate(member)}
+                                onResend={offersResend(member) && resending !== member.id ? () => handleResend(member) : undefined}
+                                onResetAuthenticator={canResetAuthenticators && member.auth_user_id
+                                  ? () => setResetMember(member) : undefined}
+                                onRemove={offersRemove(member) && removing === null ? () => handleRemove(member) : undefined}
+                              />
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    <NoMatchRow list={list} span={6} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}

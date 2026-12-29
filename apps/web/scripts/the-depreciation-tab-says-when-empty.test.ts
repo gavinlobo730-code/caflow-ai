@@ -58,6 +58,6 @@ test("the Depreciation tab has an empty-register branch before the table", () =>
 test("a client with rows still sees the real table, unaffected by the new branch", () => {
   const s = depreciationTabSource();
   assert.match(s, /rows\.map\(\(r\) => \(/, "the populated table must still map over rows");
-  assert.match(s, /<th className="px-4 py-3 text-left font-semibold">Asset<\/th>/,
+  assert.match(s, /<SortTh list=\{list\} by="asset" className="px-4 py-3 text-left font-semibold">Asset<\/SortTh>/,
     "the table header must be untouched");
 });

@@ -11,7 +11,7 @@
  * version where the figures differ, moves no return and files nothing, and answers each client it could not run in words.
  * The button is offered to someone who holds `income_tax` compute, the route's own pair. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import type { ItrSeasonComputePayload, ItrSeasonPayload, ItrSeasonRow } from "@/lib/api";
@@ -42,6 +42,14 @@ export default function FilingSeasonPage() {
   const [waiting, setWaiting] = useState(false);
   const [papersFor, setPapersFor] = useState<ItrSeasonRow | null>(null);
   const [offset, setOffset] = useState(0);
+  // What is typed, and what was asked of the server a moment after the typing stopped.
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    if (typed.trim() === search) return;
+    const wait = setTimeout(() => { setSearch(typed.trim()); setOffset(0); }, 300);
+    return () => clearTimeout(wait);
+  }, [typed, search]);
   const [data, setData] = useState<ItrSeasonPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -49,18 +57,22 @@ export default function FilingSeasonPage() {
   const [run, setRun] = useState<ItrSeasonComputePayload | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++asked.current;  // an answer that comes after a later question is not the answer to it
     try {
-      const res = await api.itrSeason.list({ financial_year: fy, stage: stage ?? undefined, papers: waiting ? "waiting" : undefined, limit: PAGE, offset });
+      const res = await api.itrSeason.list({ financial_year: fy, stage: stage ?? undefined, papers: waiting ? "waiting" : undefined, search: search || undefined, limit: PAGE, offset });
+      if (mine !== asked.current) return;
       if (!res?.success) throw new Error(res?.error ?? "The season could not be read.");
       setData(objectOrNull<ItrSeasonPayload>(res.data));
       setError(null);
     } catch (e) {
+      if (mine !== asked.current) return;
       setError(failureSentence(e, "The filing season could not be read.", "read"));
     }
-  }, [fy, stage, waiting, offset]);
+  }, [fy, stage, waiting, search, offset]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setSelected(new Set()); setRun(null); }, [fy, stage, waiting, offset]);
+  useEffect(() => { setSelected(new Set()); setRun(null); }, [fy, stage, waiting, search, offset]);
 
   const max = data?.max_bulk_clients ?? 100;
 
@@ -98,6 +110,11 @@ export default function FilingSeasonPage() {
         <div>
           <label className="block text-xs text-ps-label">Financial Year</label>
           <YearPicker value={fy} onChange={(v) => { setFy(v); setStage(null); setOffset(0); }} className="mt-1 w-auto" />
+        </div>
+        <div>
+          <label htmlFor="season-client" className="block text-xs text-ps-label">Client</label>
+          <input id="season-client" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name"
+            className="mt-1 w-56 rounded-lg border border-ps-border bg-white px-3 py-1.5 text-sm" />
         </div>
       </div>
 
@@ -159,7 +176,7 @@ export default function FilingSeasonPage() {
           )}
 
           {data.rows.length === 0 ? (
-            <EmptyState title={stage ? "No client is at this stage" : "No clients to show"}
+            <EmptyState title={search ? `No client's name holds “${search}”` : stage ? "No client is at this stage" : "No clients to show"}
               description="Clients assigned to you appear here with the stage of their return for the year." />
           ) : (
             <div className="overflow-x-auto">

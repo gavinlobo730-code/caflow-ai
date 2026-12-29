@@ -50,6 +50,8 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -494,6 +496,27 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
     </div>
   ) : null;
 
+  const loanList = useList(loans, {
+    lender: (l) => `${l.lender_name} ${l.account_number ?? ""}`,
+    client: (l) => l.clients?.name,
+    type: (l) => LOAN_TYPE_LABELS[l.loan_type],
+    principal: (l) => l.principal_paise,
+    outstanding: (l) => l.outstanding_paise,
+    rate: (l) => Number(l.interest_rate_percent),
+    emi: (l) => l.emi_paise,
+    maturity: (l) => l.maturity_date,
+    status: (l) => l.status,
+  });
+  const fdList = useList(fds, {
+    bank: (f) => f.bank_name,
+    client: (f) => f.clients?.name,
+    number: (f) => f.fd_number,
+    principal: (f) => f.principal_paise,
+    rate: (f) => Number(f.interest_rate_percent),
+    start: (f) => f.start_date,
+    maturity: (f) => f.maturity_date,
+    amount: (f) => f.maturity_amount_paise,
+  });
   return (
     <div className={clientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
       {/* Header: the firm's page, or a heading inside the client's Accounting. */}
@@ -586,70 +609,75 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 action={<EmptyStateActions><EmptyStateAction label="Add Loan" icon={<Plus size={14} />} requires={["accounting", "write"]} onClick={() => setShowAddLoan(true)} /></EmptyStateActions>}
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
-                      <th className="text-left px-5 py-2.5">Lender</th>
-                      {!clientId && <th className="text-left px-4 py-2.5">Client</th>}
-                      <th className="text-left px-4 py-2.5">Type</th>
-                      <th className="text-right px-4 py-2.5">Principal</th>
-                      <th className="text-right px-4 py-2.5">Outstanding</th>
-                      <th className="text-right px-4 py-2.5">Rate%</th>
-                      <th className="text-right px-4 py-2.5">EMI</th>
-                      <th className="text-left px-4 py-2.5">Maturity</th>
-                      <th className="text-left px-4 py-2.5">Status</th>
-                      <th className="text-left px-4 py-2.5">Repayments</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ps-border">
-                    {loans.map((loan) => (
-                      <tr key={loan.id} className="hover:bg-ps-bg/50">
-                        <td className="px-5 py-3">
-                          <p className="font-medium text-ps-ink">{loan.lender_name}</p>
-                          {loan.account_number && (
-                            <p className="text-3xs font-mono text-ps-hint">{loan.account_number}</p>
-                          )}
-                        </td>
-                        {!clientId && (
-                          <td className="px-4 py-3 text-xs text-ps-label">
-                            {loan.clients?.name ?? "—"}
-                          </td>
-                        )}
-                        <td className="px-4 py-3">
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-ps-muted text-ps-label">
-                            {LOAN_TYPE_LABELS[loan.loan_type]}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
-                          {formatPaise(loan.principal_paise)}
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
-                          {formatPaise(loan.outstanding_paise)}
-                          {typeof loan.owed_by_schedule_paise === "number" && loan.owed_by_schedule_paise !== loan.outstanding_paise && (
-                            <span className="block text-3xs font-normal text-ps-label">{formatPaise(loan.owed_by_schedule_paise)} by its schedule</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs text-ps-label">
-                          {loan.interest_rate_percent}%
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
-                          {loan.emi_paise ? formatPaise(loan.emi_paise) : "—"}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ps-label">
-                          {loan.maturity_date ? formatDate(loan.maturity_date) : "—"}
-                        </td>
-                        <td className="px-4 py-3">
-                          <LoanStatusBadge status={loan.status} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <Button size="sm" variant="outline" aria-label={`Repayment schedule of ${loan.lender_name}`} onClick={() => setScheduleOf(loan)}>Schedule</Button>
-                        </td>
+              <>
+                <ListSearch list={loanList} label="Search the loans" />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
+                        <SortTh list={loanList} by="lender" className="text-left px-5 py-2.5">Lender</SortTh>
+                        {!clientId && <SortTh list={loanList} by="client" className="text-left px-4 py-2.5">Client</SortTh>}
+                        <SortTh list={loanList} by="type" className="text-left px-4 py-2.5">Type</SortTh>
+                        <SortTh list={loanList} by="principal" className="text-right px-4 py-2.5">Principal</SortTh>
+                        <SortTh list={loanList} by="outstanding" className="text-right px-4 py-2.5">Outstanding</SortTh>
+                        <SortTh list={loanList} by="rate" className="text-right px-4 py-2.5">Rate%</SortTh>
+                        <SortTh list={loanList} by="emi" className="text-right px-4 py-2.5">EMI</SortTh>
+                        <SortTh list={loanList} by="maturity" className="text-left px-4 py-2.5">Maturity</SortTh>
+                        <SortTh list={loanList} by="status" className="text-left px-4 py-2.5">Status</SortTh>
+                        <th className="text-left px-4 py-2.5">Repayments</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-ps-border">
+                      {loanList.rows.map((loan) => (
+                        <tr key={loan.id} className="hover:bg-ps-bg/50">
+                          <td className="px-5 py-3">
+                            <p className="font-medium text-ps-ink">{loan.lender_name}</p>
+                            {loan.account_number && (
+                              <p className="text-3xs font-mono text-ps-hint">{loan.account_number}</p>
+                            )}
+                          </td>
+                          {!clientId && (
+                            <td className="px-4 py-3 text-xs text-ps-label">
+                              {loan.clients?.name ?? "—"}
+                            </td>
+                          )}
+                          <td className="px-4 py-3">
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-ps-muted text-ps-label">
+                              {LOAN_TYPE_LABELS[loan.loan_type]}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
+                            {formatPaise(loan.principal_paise)}
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
+                            {formatPaise(loan.outstanding_paise)}
+                            {typeof loan.owed_by_schedule_paise === "number" && loan.owed_by_schedule_paise !== loan.outstanding_paise && (
+                              <span className="block text-3xs font-normal text-ps-label">{formatPaise(loan.owed_by_schedule_paise)} by its schedule</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs text-ps-label">
+                            {loan.interest_rate_percent}%
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
+                            {loan.emi_paise ? formatPaise(loan.emi_paise) : "—"}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-ps-label">
+                            {loan.maturity_date ? formatDate(loan.maturity_date) : "—"}
+                          </td>
+                          <td className="px-4 py-3">
+                            <LoanStatusBadge status={loan.status} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <Button size="sm" variant="outline" aria-label={`Repayment schedule of ${loan.lender_name}`} onClick={() => setScheduleOf(loan)}>Schedule</Button>
+                          </td>
+                        </tr>
+                      ))}
+
+                      <NoMatchRow list={loanList} span={10} />
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
@@ -807,75 +835,80 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 action={<EmptyStateActions><EmptyStateAction label="Add FD" icon={<Plus size={14} />} requires={["accounting", "write"]} onClick={() => setShowAddFD(true)} /></EmptyStateActions>}
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
-                      <th className="text-left px-5 py-2.5">Bank</th>
-                      {!clientId && <th className="text-left px-4 py-2.5">Client</th>}
-                      <th className="text-left px-4 py-2.5">FD No.</th>
-                      <th className="text-right px-4 py-2.5">Principal</th>
-                      <th className="text-right px-4 py-2.5">Rate%</th>
-                      <th className="text-left px-4 py-2.5">Start</th>
-                      <th className="text-left px-4 py-2.5">Maturity</th>
-                      <th className="text-right px-4 py-2.5">Maturity Amt</th>
-                      <th className="text-right px-4 py-2.5">Days Left</th>
-                      <th className="text-left px-4 py-2.5">TDS</th>
-                      <th className="text-left px-4 py-2.5">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ps-border">
-                    {fds.map((fd) => {
-                      const days = daysToDate(fd.maturity_date);
-                      const isMaturingSoon = fd.status === "active" && days >= 0 && days <= 30;
-                      return (
-                        <tr key={fd.id} className={`hover:bg-ps-bg/50 ${isMaturingSoon ? "bg-state-attention-surface/30" : ""}`}>
-                          <td className="px-5 py-3 font-medium text-ps-ink">{fd.bank_name}</td>
-                          {!clientId && <td className="px-4 py-3 text-xs text-ps-label">{fd.clients?.name ?? "—"}</td>}
-                          <td className="px-4 py-3 text-xs font-mono text-ps-label">{fd.fd_number ?? "—"}</td>
-                          <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
-                            {formatPaise(fd.principal_paise)}
-                          </td>
-                          <td className="px-4 py-3 text-right text-xs text-ps-label">
-                            {fd.interest_rate_percent}%
-                          </td>
-                          <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.start_date)}</td>
-                          <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.maturity_date)}</td>
-                          <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
-                            {fd.maturity_amount_paise === null ? <span className="text-ps-hint font-normal">Not recorded</span> : formatPaise(fd.maturity_amount_paise)}
-                            {maturityBasis(fd) === "terms" && (
-                              <span className="block text-ps-hint font-normal" title="Worked out from the terms recorded for this deposit. The amount on the receipt governs.">
-                                from its terms
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right text-xs tabular-nums">
-                            {fd.status !== "active" ? (
-                              <span className="text-ps-hint">—</span>
-                            ) : days < 0 ? (
-                              <span className="text-state-problem">Matured</span>
-                            ) : (
-                              <span className={isMaturingSoon ? "text-state-attention font-medium" : "text-ps-label"}>
-                                {days}d
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-xs">
-                            {fd.tds_applicable ? (
-                              <span className="px-2 py-0.5 rounded-full bg-ps-muted text-ps-body font-medium">s.194A</span>
-                            ) : (
-                              <span className="text-ps-hint">No</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <FDStatusBadge status={fd.status} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <ListSearch list={fdList} label="Search the deposits" />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
+                        <SortTh list={fdList} by="bank" className="text-left px-5 py-2.5">Bank</SortTh>
+                        {!clientId && <SortTh list={fdList} by="client" className="text-left px-4 py-2.5">Client</SortTh>}
+                        <SortTh list={fdList} by="number" className="text-left px-4 py-2.5">FD No.</SortTh>
+                        <SortTh list={fdList} by="principal" className="text-right px-4 py-2.5">Principal</SortTh>
+                        <SortTh list={fdList} by="rate" className="text-right px-4 py-2.5">Rate%</SortTh>
+                        <SortTh list={fdList} by="start" className="text-left px-4 py-2.5">Start</SortTh>
+                        <SortTh list={fdList} by="maturity" className="text-left px-4 py-2.5">Maturity</SortTh>
+                        <SortTh list={fdList} by="amount" className="text-right px-4 py-2.5">Maturity Amt</SortTh>
+                        <th className="text-right px-4 py-2.5">Days Left</th>
+                        <th className="text-left px-4 py-2.5">TDS</th>
+                        <th className="text-left px-4 py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ps-border">
+                      {fdList.rows.map((fd) => {
+                        const days = daysToDate(fd.maturity_date);
+                        const isMaturingSoon = fd.status === "active" && days >= 0 && days <= 30;
+                        return (
+                          <tr key={fd.id} className={`hover:bg-ps-bg/50 ${isMaturingSoon ? "bg-state-attention-surface/30" : ""}`}>
+                            <td className="px-5 py-3 font-medium text-ps-ink">{fd.bank_name}</td>
+                            {!clientId && <td className="px-4 py-3 text-xs text-ps-label">{fd.clients?.name ?? "—"}</td>}
+                            <td className="px-4 py-3 text-xs font-mono text-ps-label">{fd.fd_number ?? "—"}</td>
+                            <td className="px-4 py-3 text-right text-xs tabular-nums text-ps-body">
+                              {formatPaise(fd.principal_paise)}
+                            </td>
+                            <td className="px-4 py-3 text-right text-xs text-ps-label">
+                              {fd.interest_rate_percent}%
+                            </td>
+                            <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.start_date)}</td>
+                            <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.maturity_date)}</td>
+                            <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
+                              {fd.maturity_amount_paise === null ? <span className="text-ps-hint font-normal">Not recorded</span> : formatPaise(fd.maturity_amount_paise)}
+                              {maturityBasis(fd) === "terms" && (
+                                <span className="block text-ps-hint font-normal" title="Worked out from the terms recorded for this deposit. The amount on the receipt governs.">
+                                  from its terms
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-right text-xs tabular-nums">
+                              {fd.status !== "active" ? (
+                                <span className="text-ps-hint">—</span>
+                              ) : days < 0 ? (
+                                <span className="text-state-problem">Matured</span>
+                              ) : (
+                                <span className={isMaturingSoon ? "text-state-attention font-medium" : "text-ps-label"}>
+                                  {days}d
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-xs">
+                              {fd.tds_applicable ? (
+                                <span className="px-2 py-0.5 rounded-full bg-ps-muted text-ps-body font-medium">s.194A</span>
+                              ) : (
+                                <span className="text-ps-hint">No</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <FDStatusBadge status={fd.status} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                      <NoMatchRow list={fdList} span={12} />
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </>

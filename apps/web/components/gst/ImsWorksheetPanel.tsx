@@ -12,6 +12,8 @@ import { formatPaise } from "@/lib/services/formatting";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: string; period: string; gstin: string | null }) {
   const [sheet, setSheet] = useState<ImsWorksheet | null>(null);
@@ -45,6 +47,13 @@ export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: strin
     finally { setBusy(false); }
   }
 
+  const list = useList(sheet?.rows ?? [], {
+    supplier: (r) => `${r.supplier_name ?? ""} ${r.supplier_gstin ?? ""}`.trim(),
+    document: (r) => r.document_number,
+    tax: (r) => r.tax_paise,
+    suggestion: (r) => r.suggestion,
+    why: (r) => r.reason,
+  });
   return (
     <div className="border border-ps-border rounded-lg p-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -70,19 +79,20 @@ export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: strin
           <p className="mt-2 text-xs text-ps-body">
             {sheet.counts?.accept ?? 0} to accept · {sheet.counts?.pending ?? 0} to keep pending until the reason is settled
           </p>
+          <ListSearch list={list} label="Search the documents to act on in the IMS" className="px-0 pt-0" />
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
-                  <th className="py-1.5 pr-3 font-medium">Supplier</th>
-                  <th className="py-1.5 pr-3 font-medium">Document</th>
-                  <th className="py-1.5 pr-3 font-medium text-right">Tax</th>
-                  <th className="py-1.5 pr-3 font-medium">Suggestion</th>
+                  <SortTh list={list} by="supplier" className="py-1.5 pr-3 font-medium">Supplier</SortTh>
+                  <SortTh list={list} by="document" className="py-1.5 pr-3 font-medium">Document</SortTh>
+                  <SortTh list={list} by="tax" className="py-1.5 pr-3 font-medium text-right">Tax</SortTh>
+                  <SortTh list={list} by="suggestion" className="py-1.5 pr-3 font-medium">Suggestion</SortTh>
                   <th className="py-1.5 font-medium">Why</th>
                 </tr>
               </thead>
               <tbody>
-                {(sheet.rows ?? []).map((r) => (
+                {list.rows.map((r) => (
                   <tr key={r.record_id} className="border-b border-ps-border/60 align-top">
                     <td className="py-1.5 pr-3 text-ps-body">{r.supplier_name || r.supplier_gstin}</td>
                     <td className="py-1.5 pr-3 text-ps-body">{r.document_number}{r.document_date ? ` · ${formatDate(r.document_date)}` : ""}</td>
@@ -93,6 +103,8 @@ export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: strin
                     <td className="py-1.5 text-ps-label">{r.reason}</td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={list} span={5} />
               </tbody>
             </table>
           </div>

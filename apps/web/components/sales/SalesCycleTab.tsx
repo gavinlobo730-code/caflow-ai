@@ -16,7 +16,7 @@
  * `domain/gst/delivery_challan.py`'s answers, served through
  * `GET /api/sales-cycle/vocabulary` so no label lives here.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { AlertTriangle, Clock, FileText, Info, Plus, Truck, X } from "lucide-react";
 import {
@@ -56,6 +56,8 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { mainAction } from "@/lib/keys/onScreen";
+import { CycleTable } from "@/components/documents/CycleTable";
+import { useList } from "@/lib/table/useList";
 
 type Tab = "quotations" | "orders" | "challans";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -473,6 +475,15 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
     await load();
   }
 
+  const quotationList = useList(quotations, {
+    kind: (q) => q.title || q.kind, number: (q) => q.document_no, dated: (q) => q.document_date, until: (q) => q.valid_until, status: (q) => q.status, total: (q) => q.total_paise,
+  });
+  const orderList = useList(orders, {
+    number: (o) => o.document_no, dated: (o) => o.document_date, po: (o) => o.customer_po_no, expected: (o) => o.expected_delivery_date, status: (o) => o.status, total: (o) => o.total_paise,
+  });
+  const challanList = useList(challans, {
+    number: (c) => c.document_no, dated: (c) => c.document_date, why: (c) => c.reason_label || c.reason, due: (c) => c.clock?.due_back_by, status: (c) => (c.received_back_on ? "back" : c.status), value: (c) => c.total_paise,
+  });
   if (loading) {
     return <LoadingRegion label="Loading the sales cycle" className="p-4 sm:p-6"><SkeletonText lines={4} /></LoadingRegion>;
   }
@@ -940,21 +951,23 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
       )}
 
       {tab === "quotations" && (
-        <Table
-          head={["Kind", "Number", "Date", "Valid until", "Status", "Total", "Papers"]}
-          rows={quotations.map((q) => [
+        <CycleTable
+          list={quotationList}
+          label="Search the quotations"
+          head={[["Kind", "kind"], ["Number", "number"], ["Date", "dated"], ["Valid until", "until"], ["Status", "status"], ["Total", "total"], "Papers"]}
+          rows={quotationList.rows.map((q) => [
             q.title || q.kind,
             q.document_no,
-            q.document_date,
+            formatDate(q.document_date),
             q.is_expired === true
-              ? `${q.valid_until} (expired)`
-              : q.valid_until || "—",
+              ? `${formatDate(q.valid_until)} (expired)`
+              : formatDate(q.valid_until),
             q.status,
             rupees(q.total_paise),
             <PapersButton key="papers" kind="quotation" recordId={q.id} label={q.document_no} />,
           ])}
           empty="No quotations or proforma invoices yet."
-          onRow={(i) => setOpenQuote(quotations[i].id)}
+          onRow={(i) => setOpenQuote(quotationList.rows[i].id)}
         />
       )}
       {tab === "quotations" && quoteOpen && (
@@ -963,18 +976,20 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
 
       {tab === "orders" && (
         <div className="space-y-3">
-          <Table
-            head={["Number", "Date", "Customer PO", "Expected", "Status", "Total", "Papers"]}
-            rows={orders.map((o) => [
-              o.document_no, o.document_date, o.customer_po_no || "—",
-              o.expected_delivery_date || "—", o.status, rupees(o.total_paise),
+          <CycleTable
+            list={orderList}
+            label="Search the sales orders"
+            head={[["Number", "number"], ["Date", "dated"], ["Customer PO", "po"], ["Expected", "expected"], ["Status", "status"], ["Total", "total"], "Papers"]}
+            rows={orderList.rows.map((o) => [
+              o.document_no, formatDate(o.document_date), o.customer_po_no || "—",
+              formatDate(o.expected_delivery_date), o.status, rupees(o.total_paise),
               <PapersButton key="papers" kind="sales-order" recordId={o.id} label={o.document_no} />,
             ])}
             empty="No sales orders yet."
             onRow={(i) => {
               forgetTheSeed();
               const mine = ++positionRun.current;
-              void api.salesCycle.orderPosition(orders[i].id, clientId)
+              void api.salesCycle.orderPosition(orderList.rows[i].id, clientId)
                 .then((r) => {
                   if (mine !== positionRun.current) return;
                   if (r.success && r.data) setPosition(objectWithLists<OrderPosition>(r.data, "gaps", "lines"));
@@ -987,7 +1002,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                 <h4 className="text-sm font-semibold">What is still open</h4>
                 <button aria-label="Close" onClick={() => { positionRun.current += 1; setPosition(null); forgetTheSeed(); }}><X size={14} /></button>
               </div>
-              <Table
+              <CycleTable
                 head={["Line", "Ordered", "Delivered", "Undelivered", "Invoiced", "Unbilled"]}
                 rows={position.lines.map((l) => [
                   l.description, l.ordered_qty, l.delivered_qty,
@@ -1069,16 +1084,18 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
 
       {tab === "challans" && (
         <div className="space-y-3">
-          <Table
-            head={["Number", "Date", "Why", "Due back", "Status", "Value"]}
-            rows={challans.map((c) => [
+          <CycleTable
+            list={challanList}
+            label="Search the delivery challans"
+            head={[["Number", "number"], ["Date", "dated"], ["Why", "why"], ["Due back", "due"], ["Status", "status"], ["Value", "value"]]}
+            rows={challanList.rows.map((c) => [
               c.document_no,
-              c.document_date,
+              formatDate(c.document_date),
               c.reason_label || c.reason,
               c.clock?.due_back_by
-                ? `${c.clock.due_back_by}${c.clock.overdue ? " — OVERDUE" : ""}`
+                ? `${formatDate(c.clock.due_back_by)}${c.clock.overdue ? " — OVERDUE" : ""}`
                 : "—",
-              c.received_back_on ? `back ${c.received_back_on}` : c.status,
+              c.received_back_on ? `back ${formatDate(c.received_back_on)}` : c.status,
               rupees(c.total_paise),
             ])}
             empty="No delivery challans yet."
@@ -1086,7 +1103,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               setIssueAnswer(null);       // an answer to an earlier press is not the answer to a challan opened now
               setCancelAnswer(null);
               setCorrecting(false);
-              void api.salesCycle.challan(challans[i].id, clientId)
+              void api.salesCycle.challan(challanList.rows[i].id, clientId)
                 .then((r) => { if (r.success && r.data) setDetail(objectWithLists<ChallanParticulars>(r.data, "copies", "missing", "particulars", "lines")); });
             }}
           />
@@ -1196,7 +1213,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               {detail.challan && jobWorkerHasNoGstin(detail.challan) && (
                 <JobWorkerStateBox key={detail.challan.id} challan={detail.challan} clientId={clientId} onSaved={stateRecorded} />
               )}
-              <Table
+              <CycleTable
                 head={["Clause", "Particular", "On the document"]}
                 rows={detail.particulars.map((p) => [
                   p.clause,
@@ -1243,44 +1260,6 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
           <Itc04Panel clientId={clientId} onChanged={() => void load()} refreshToken={itc04Refresh} />
         </div>
       )}
-    </div>
-  );
-}
-
-function Table({ head, rows, empty, onRow }: {
-  head: string[];
-  rows: ReactNode[][];
-  empty: string;
-  onRow?: (index: number) => void;
-}) {
-  if (!rows.length) {
-    return <p className="p-4 text-sm text-ps-hint">{empty}</p>;
-  }
-  return (
-    <div className="overflow-x-auto rounded border border-ps-border">
-      <table className="w-full text-sm">
-        <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr
-              key={i}
-              onClick={onRow ? () => onRow(i) : undefined}
-              className={`border-t border-ps-border ${onRow ? "cursor-pointer hover:bg-ps-hover" : ""}`}
-            >
-              {r.map((cell, j) => (
-                <td key={j} className="px-3 py-2 tabular-nums">
-                  {onRow && j === 0 ? (
-                    // A click anywhere in the row opens it; its first cell is also a button, so the keyboard reaches what is inside the row (the draft's Issue challan is only there).
-                    <button type="button" className="text-left underline-offset-2 hover:underline focus-visible:underline" onClick={(e) => { e.stopPropagation(); onRow(i); }}>{cell}</button>
-                  ) : cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

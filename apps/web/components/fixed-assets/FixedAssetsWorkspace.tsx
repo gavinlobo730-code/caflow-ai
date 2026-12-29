@@ -45,6 +45,8 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
 import { INPUT, assetLifecycle, fmt, refusalMessage } from "@/components/fixed-assets/fixedAssetsShared";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** Three tabs load when they are opened (POST-A-133): their code is no part of the screen's first load, and one on its way says so. */
 const DepreciationTab = dynamic(() => import("@/components/fixed-assets/DepreciationTab").then((m) => m.DepreciationTab), {
@@ -275,6 +277,18 @@ export function RegisterTab({ clientId, openDoc }:
   const totalAccum = assets.reduce((s, a) => s + a.accumulated_depreciation_paise, 0);
   const totalWDV   = totalCost - totalAccum;
 
+  const list = useList(assets, {
+    code: (a) => a.asset_code,
+    name: (a) => a.asset_name,
+    category: (a) => a.asset_category,
+    bought: (a) => a.purchase_date,
+    cost: (a) => a.purchase_cost_paise,
+    accumulated: (a) => a.accumulated_depreciation_paise,
+    wdv: (a) => a.purchase_cost_paise - a.accumulated_depreciation_paise,
+    method: (a) => a.depreciation_method,
+    status: (a) => a.lifecycle.replace("_", " "),
+    where: (a) => `${a.location ?? ""} ${a.custodian ?? ""}`,
+  });
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {/* Summary cards */}
@@ -345,24 +359,25 @@ export function RegisterTab({ clientId, openDoc }:
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the asset register" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="px-4 py-3 text-left font-semibold w-5"></th>
-                <th className="px-2 py-3 text-left font-semibold">Code</th>
-                <th className="px-3 py-3 text-left font-semibold">Asset Name</th>
-                <th className="px-3 py-3 text-left font-semibold">Category</th>
-                <th className="px-3 py-3 text-left font-semibold">Date</th>
-                <th className="px-3 py-3 text-right font-semibold">Cost</th>
-                <th className="px-3 py-3 text-right font-semibold">Accum Depn</th>
-                <th className="px-3 py-3 text-right font-semibold">WDV</th>
-                <th className="px-3 py-3 text-left font-semibold">Method</th>
-                <th className="px-3 py-3 text-left font-semibold">Status</th>
+                <SortTh list={list} by="code" className="px-2 py-3 text-left font-semibold">Code</SortTh>
+                <SortTh list={list} by="name" className="px-3 py-3 text-left font-semibold">Asset Name</SortTh>
+                <SortTh list={list} by="category" className="px-3 py-3 text-left font-semibold">Category</SortTh>
+                <SortTh list={list} by="bought" className="px-3 py-3 text-left font-semibold">Date</SortTh>
+                <SortTh list={list} by="cost" className="px-3 py-3 text-right font-semibold">Cost</SortTh>
+                <SortTh list={list} by="accumulated" className="px-3 py-3 text-right font-semibold">Accum Depn</SortTh>
+                <SortTh list={list} by="wdv" className="px-3 py-3 text-right font-semibold">WDV</SortTh>
+                <SortTh list={list} by="method" className="px-3 py-3 text-left font-semibold">Method</SortTh>
+                <SortTh list={list} by="status" className="px-3 py-3 text-left font-semibold">Status</SortTh>
                 <th className="px-3 py-3 text-right font-semibold">Correct</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {assets.map((a) => (
+              {list.rows.map((a) => (
                 <>
                   <tr
                     key={a.id}
@@ -430,6 +445,8 @@ export function RegisterTab({ clientId, openDoc }:
                   )}
                 </>
               ))}
+
+              <NoMatchRow list={list} span={11} />
             </tbody>
           </table>
         </div>

@@ -11,6 +11,8 @@ import { PartnerGuard } from "@/components/practice/PartnerGuard";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/dates/format";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Bucket = { paise: number; count: number };
 /** One invoice in a bucket, as the server listed it (POST-A-099): the same reading the bucket's total is made of. */
@@ -172,21 +174,29 @@ function ARDashboard() {
 function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, books }: {
   bucketKey: string; invoices: ListedInvoice[]; truncated: boolean; count: number; namesRead: boolean; books: PracticeBooks;
 }) {
+  const list = useList(invoices, {
+    invoice: (i) => i.invoice_no,
+    customer: (i) => i.customer_name,
+    from: (i) => i.ageing_from,
+    days: (i) => i.days_overdue,
+    owed: (i) => i.outstanding_paise,
+  });
   return (
     <div className="space-y-2">
       <div className="ps-table-scroll">
+        <ListSearch list={list} label="Search the invoices of this bucket" />
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-ps-label bg-ps-bg">
-              <th className="py-1 font-medium">Invoice</th>
-              <th className="py-1 font-medium">Customer</th>
-              <th className="py-1 font-medium">Ageing from</th>
-              <th className="py-1 font-medium text-right">Days overdue</th>
-              <th className="py-1 font-medium text-right">Still owed</th>
+              <SortTh list={list} by="invoice" className="py-1 font-medium">Invoice</SortTh>
+              <SortTh list={list} by="customer" className="py-1 font-medium">Customer</SortTh>
+              <SortTh list={list} by="from" className="py-1 font-medium">Ageing from</SortTh>
+              <SortTh list={list} by="days" className="py-1 font-medium text-right">Days overdue</SortTh>
+              <SortTh list={list} by="owed" className="py-1 font-medium text-right">Still owed</SortTh>
             </tr>
           </thead>
           <tbody>
-            {invoices.map((inv) => {
+            {list.rows.map((inv) => {
               // Each invoice opens in the practice's own books, where a receipt against it is recorded. Without a known practice there is
               // nowhere to send it, so the number is shown and not linked.
               const invoiceHref = books.state === "known" ? practiceSalesHref(books.clientId, { invoiceId: inv.id }) : null;
@@ -201,6 +211,8 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
                 </tr>
               );
             })}
+
+            <NoMatchRow list={list} span={5} />
           </tbody>
         </table>
       </div>

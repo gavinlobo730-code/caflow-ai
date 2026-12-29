@@ -16,6 +16,8 @@ import { recommendationHref, recommendationLabel } from "@/lib/insights/recommen
 import { DigestPanel } from "@/components/insights/DigestPanel";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * Insights — Phase 3a-5, and the destination D1's `insights` tile has been
@@ -149,6 +151,19 @@ export default function InsightsPage() {
     .filter((c) => c.health_level !== "healthy")
     .sort((x, y) => x.health_score - y.health_score);
 
+  const atRisk = useList(riskRows, {
+    client: (c) => c.client_name,
+    overdue: (c) => c.overdue_count,
+    soon: (c) => c.due_soon_count,
+    risk: (c) => c.risk_score,
+  });
+  const attention = useList(healthRows, {
+    client: (c) => c.client_name,
+    tasks: (c) => c.overdue_tasks,
+    invoices: (c) => c.overdue_invoices,
+    outstanding: (c) => c.outstanding_paise,
+    health: (c) => c.health_score,
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
@@ -244,44 +259,49 @@ export default function InsightsPage() {
               due inside a week.
             </p>
           ) : (
-            <div className="ps-table-scroll">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-ps-border bg-ps-bg">
-                    <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Due in 7 days</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Risk</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {riskRows.map((c) => (
-                    <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
-                      <td className="px-4 py-2.5">
-                        <Link href={`/clients/${c.client_id}/compliance`} className="font-medium text-ps-ink hover:text-brand">
-                          {c.client_name}
-                        </Link>
-                        {c.late_filing_history > 0 && (
-                          <span className="ml-2 text-3xs text-ps-hint">
-                            filed late {c.late_filing_history}×
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_count}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.due_soon_count}</td>
-                      <td className="px-4 py-2.5 text-right">
-                        <span className={cn(
-                          "text-3xs font-semibold px-2 py-0.5 rounded-full",
-                          RISK_CHIP[c.risk_level] ?? RISK_CHIP.low,
-                        )}>
-                          {c.risk_score}
-                        </span>
-                      </td>
+            <>
+              <ListSearch list={atRisk} label="Search the clients carrying compliance risk" />
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-ps-border bg-ps-bg">
+                      <SortTh list={atRisk} by="client" className="text-left font-semibold text-ps-label px-4 py-2.5">Client</SortTh>
+                      <SortTh list={atRisk} by="overdue" className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue</SortTh>
+                      <SortTh list={atRisk} by="soon" className="text-right font-semibold text-ps-label px-4 py-2.5">Due in 7 days</SortTh>
+                      <SortTh list={atRisk} by="risk" className="text-right font-semibold text-ps-label px-4 py-2.5">Risk</SortTh>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {atRisk.rows.map((c) => (
+                      <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
+                        <td className="px-4 py-2.5">
+                          <Link href={`/clients/${c.client_id}/compliance`} className="font-medium text-ps-ink hover:text-brand">
+                            {c.client_name}
+                          </Link>
+                          {c.late_filing_history > 0 && (
+                            <span className="ml-2 text-3xs text-ps-hint">
+                              filed late {c.late_filing_history}×
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_count}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.due_soon_count}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <span className={cn(
+                            "text-3xs font-semibold px-2 py-0.5 rounded-full",
+                            RISK_CHIP[c.risk_level] ?? RISK_CHIP.low,
+                          )}>
+                            {c.risk_score}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+
+                    <NoMatchRow list={atRisk} span={4} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Section>
       )}
@@ -299,43 +319,48 @@ export default function InsightsPage() {
               Every client you can see is healthy on this measure.
             </p>
           ) : (
-            <div className="ps-table-scroll">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-ps-border bg-ps-bg">
-                    <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue tasks</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue invoices</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Outstanding</th>
-                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Health</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {healthRows.map((c) => (
-                    <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
-                      <td className="px-4 py-2.5">
-                        <Link href={`/clients/${c.client_id}/overview`} className="font-medium text-ps-ink hover:text-brand">
-                          {c.client_name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_tasks}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_invoices ?? "Not shown"}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">
-                        {c.outstanding_paise == null ? "Not shown" : formatPaise(c.outstanding_paise)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <span className={cn(
-                          "text-3xs font-semibold px-2 py-0.5 rounded-full",
-                          HEALTH_CHIP[c.health_level] ?? HEALTH_CHIP.at_risk,
-                        )}>
-                          {c.health_score}
-                        </span>
-                      </td>
+            <>
+              <ListSearch list={attention} label="Search the clients needing attention" />
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-ps-border bg-ps-bg">
+                      <SortTh list={attention} by="client" className="text-left font-semibold text-ps-label px-4 py-2.5">Client</SortTh>
+                      <SortTh list={attention} by="tasks" className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue tasks</SortTh>
+                      <SortTh list={attention} by="invoices" className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue invoices</SortTh>
+                      <SortTh list={attention} by="outstanding" className="text-right font-semibold text-ps-label px-4 py-2.5">Outstanding</SortTh>
+                      <SortTh list={attention} by="health" className="text-right font-semibold text-ps-label px-4 py-2.5">Health</SortTh>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {attention.rows.map((c) => (
+                      <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
+                        <td className="px-4 py-2.5">
+                          <Link href={`/clients/${c.client_id}/overview`} className="font-medium text-ps-ink hover:text-brand">
+                            {c.client_name}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_tasks}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_invoices ?? "Not shown"}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">
+                          {c.outstanding_paise == null ? "Not shown" : formatPaise(c.outstanding_paise)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <span className={cn(
+                            "text-3xs font-semibold px-2 py-0.5 rounded-full",
+                            HEALTH_CHIP[c.health_level] ?? HEALTH_CHIP.at_risk,
+                          )}>
+                            {c.health_score}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+
+                    <NoMatchRow list={attention} span={5} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Section>
       )}

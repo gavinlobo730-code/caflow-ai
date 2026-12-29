@@ -19,6 +19,8 @@ import { formatPaise } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList, useShownSelection } from "@/lib/table/useList";
 
 interface Envelope { success: boolean; data: unknown; error?: string | null }
 interface Month { period: string; gstin: string | null; reconciled_at: string | null }
@@ -118,7 +120,18 @@ export function Gstr2bDifferences({ clientId, mayRecord, maySignOff, focus }: {
   const rows = (data?.rows ?? []).filter((r) => !openOnly || !r.decision);
   const kinds = (data?.decisions ?? []).filter((k) => maySignOff || !k.signs_off);
   const kind = kinds.find((k) => k.key === decision) ?? null;
-  const everyShown = rows.length > 0 && rows.every((r) => picked.has(r.key));
+  const list = useList(rows, {
+    supplier: (r) => `${r.supplier_name ?? ""} ${r.supplier_gstin ?? ""}`.trim(),
+    document: (r) => r.document_number,
+    date: (r) => r.document_date,
+    kind: (r) => reconStatusLabel(r.status),
+    books: (r) => r.book_tax_paise,
+    portal: (r) => r.portal_tax_paise,
+    difference: (r) => r.difference_paise,
+    decided: (r) => r.decision_label,
+  });
+  useShownSelection(list.rows.map((r) => r.key), setPicked);
+  const everyShown = list.rows.length > 0 && list.rows.every((r) => picked.has(r.key));
 
   function toggle(keys: string[], on: boolean) {
     setPicked((was) => {
@@ -194,51 +207,56 @@ export function Gstr2bDifferences({ clientId, mayRecord, maySignOff, focus }: {
           {data.books_moved_note && <p className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded p-2">{data.books_moved_note}</p>}
           {data.counts.differences > 0 && rows.length === 0 && <p className="text-xs text-ps-label">Every difference of this month has been decided on.</p>}
           {rows.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="text-ps-label border-b border-ps-border">
-                  <tr className="bg-ps-bg">
-                    {mayRecord && (
-                      <th className="text-left py-1.5 px-2 w-6">
-                        <input type="checkbox" aria-label="Choose every row shown" checked={everyShown} disabled={saving} onChange={(e) => toggle(rows.map((r) => r.key), e.target.checked)} />
-                      </th>
-                    )}
-                    <th className="text-left py-1.5 pr-3 font-medium">Supplier</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">Document</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">Difference is</th>
-                    <th className="text-right py-1.5 pr-3 font-medium">Books tax</th>
-                    <th className="text-right py-1.5 pr-3 font-medium">2B tax</th>
-                    <th className="text-right py-1.5 pr-3 font-medium">Difference</th>
-                    <th className="text-left py-1.5 font-medium">Decided</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const who = supplierLines(r.supplier_name, r.supplier_gstin);
-                    return (
-                      <tr key={r.key} className="border-b border-ps-border/60 last:border-0 align-top">
-                        {mayRecord && (
-                          <td className="py-1.5 px-2">
-                            <input type="checkbox" aria-label={`Choose ${r.document_number || "the bill with no number"} of ${who.primary}`} checked={picked.has(r.key)} disabled={saving}
-                              onChange={(e) => toggle([r.key], e.target.checked)} />
+            <>
+              <ListSearch list={list} label="Search the differences" />
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-ps-label border-b border-ps-border">
+                    <tr className="bg-ps-bg">
+                      {mayRecord && (
+                        <th className="text-left py-1.5 px-2 w-6">
+                          <input type="checkbox" aria-label="Choose every row shown" checked={everyShown} disabled={saving} onChange={(e) => toggle(list.rows.map((r) => r.key), e.target.checked)} />
+                        </th>
+                      )}
+                      <SortTh list={list} by="supplier" className="text-left py-1.5 pr-3 font-medium">Supplier</SortTh>
+                      <SortTh list={list} by="document" className="text-left py-1.5 pr-3 font-medium">Document</SortTh>
+                      <SortTh list={list} by="kind" className="text-left py-1.5 pr-3 font-medium">Difference is</SortTh>
+                      <SortTh list={list} by="books" className="text-right py-1.5 pr-3 font-medium">Books tax</SortTh>
+                      <SortTh list={list} by="portal" className="text-right py-1.5 pr-3 font-medium">2B tax</SortTh>
+                      <SortTh list={list} by="difference" className="text-right py-1.5 pr-3 font-medium">Difference</SortTh>
+                      <SortTh list={list} by="decided" className="text-left py-1.5 font-medium">Decided</SortTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.rows.map((r) => {
+                      const who = supplierLines(r.supplier_name, r.supplier_gstin);
+                      return (
+                        <tr key={r.key} className="border-b border-ps-border/60 last:border-0 align-top">
+                          {mayRecord && (
+                            <td className="py-1.5 px-2">
+                              <input type="checkbox" aria-label={`Choose ${r.document_number || "the bill with no number"} of ${who.primary}`} checked={picked.has(r.key)} disabled={saving}
+                                onChange={(e) => toggle([r.key], e.target.checked)} />
+                            </td>
+                          )}
+                          <td className="py-1.5 pr-3 text-ps-body">{who.primary}{who.secondary && <span className="block text-3xs text-ps-hint">{who.secondary}</span>}</td>
+                          <td className="py-1.5 pr-3 text-ps-body">{r.document_number || "No number"}{r.document_date && <span className="block text-3xs text-ps-hint">{formatDate(r.document_date)}</span>}</td>
+                          <td className="py-1.5 pr-3 text-ps-body" title={r.reason}>{reconStatusLabel(r.status)}</td>
+                          <td className="py-1.5 pr-3 text-right font-mono">{r.book_tax_paise == null ? "—" : formatPaise(r.book_tax_paise)}</td>
+                          <td className="py-1.5 pr-3 text-right font-mono">{r.portal_tax_paise == null ? "—" : formatPaise(r.portal_tax_paise)}</td>
+                          <td className="py-1.5 pr-3 text-right font-mono">{formatPaise(r.difference_paise)}</td>
+                          <td className="py-1.5">
+                            <span className={r.signed_off ? "text-state-ready" : r.decision ? "text-ps-body" : "text-state-attention"}>{r.decision_label ?? "Not decided"}</span>
+                            {r.history.length > 0 && <ul className="mt-0.5 space-y-0.5">{r.history.map((h) => <SaidLine key={h.id} said={h} />)}</ul>}
                           </td>
-                        )}
-                        <td className="py-1.5 pr-3 text-ps-body">{who.primary}{who.secondary && <span className="block text-3xs text-ps-hint">{who.secondary}</span>}</td>
-                        <td className="py-1.5 pr-3 text-ps-body">{r.document_number || "No number"}{r.document_date && <span className="block text-3xs text-ps-hint">{formatDate(r.document_date)}</span>}</td>
-                        <td className="py-1.5 pr-3 text-ps-body" title={r.reason}>{reconStatusLabel(r.status)}</td>
-                        <td className="py-1.5 pr-3 text-right font-mono">{r.book_tax_paise == null ? "—" : formatPaise(r.book_tax_paise)}</td>
-                        <td className="py-1.5 pr-3 text-right font-mono">{r.portal_tax_paise == null ? "—" : formatPaise(r.portal_tax_paise)}</td>
-                        <td className="py-1.5 pr-3 text-right font-mono">{formatPaise(r.difference_paise)}</td>
-                        <td className="py-1.5">
-                          <span className={r.signed_off ? "text-state-ready" : r.decision ? "text-ps-body" : "text-state-attention"}>{r.decision_label ?? "Not decided"}</span>
-                          {r.history.length > 0 && <ul className="mt-0.5 space-y-0.5">{r.history.map((h) => <SaidLine key={h.id} said={h} />)}</ul>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </tr>
+                      );
+                    })}
+
+                    <NoMatchRow list={list} span={mayRecord ? 8 : 7} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {mayRecord && rows.length > 0 && (

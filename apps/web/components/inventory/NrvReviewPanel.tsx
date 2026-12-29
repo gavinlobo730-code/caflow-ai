@@ -29,6 +29,8 @@ import { Callout } from "@/components/ui/callout";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { DateInput } from "@/components/ui/date-input";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** How many lines one POSTING request carries. The server posts up to 100 in one (`nrv_review.MAX_LINES`); each line is several
  *  round trips when it posts, so a sheet is posted in parts that each finish well inside the browser's wait. "Work out the
@@ -173,6 +175,12 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
     </>
   );
 
+  const list = useList(rows, {
+    item: (r) => r.name,
+    held: (r) => Number(r.quantity_units),
+    carrying: (r) => r.carrying_value_paise,
+    cost: (r) => r.average_cost_paise,
+  });
   return (
     <Modal title="NRV review — write stock down to net realisable value" onClose={posting ? () => {} : onClose}
       maxWidthClass="max-w-5xl" footer={footer}
@@ -198,21 +206,22 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
         </p>
       )}
 
+      <ListSearch list={list} label="Search the items" />
       <div className="overflow-x-auto border border-ps-border rounded-lg">
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-ps-bg text-ps-label">
-              <th className="px-3 py-2 text-left font-semibold">Item</th>
-              <th className="px-3 py-2 text-right font-semibold">Held</th>
-              <th className="px-3 py-2 text-right font-semibold">Carrying value</th>
-              <th className="px-3 py-2 text-right font-semibold">Average cost / unit</th>
+              <SortTh list={list} by="item" className="px-3 py-2 text-left font-semibold">Item</SortTh>
+              <SortTh list={list} by="held" className="px-3 py-2 text-right font-semibold">Held</SortTh>
+              <SortTh list={list} by="carrying" className="px-3 py-2 text-right font-semibold">Carrying value</SortTh>
+              <SortTh list={list} by="cost" className="px-3 py-2 text-right font-semibold">Average cost / unit</SortTh>
               <th className="px-3 py-2 text-right font-semibold">Your NRV / unit (₹)</th>
               <th className="px-3 py-2 text-right font-semibold">Write-down</th>
               <th className="px-3 py-2 text-right font-semibold">Value after</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ps-border">
-            {rows.map((r) => {
+            {list.rows.map((r) => {
               const box = boxes[r.service_catalogue_id];
               const answered = fresh(r) && r.status !== "not_entered";
               return (
@@ -253,6 +262,8 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
             {loading && !sheet && (
               <tr><td colSpan={7} className="px-3 py-8 text-center text-ps-hint"><LoadingRegion label="Loading the register" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion></td></tr>
             )}
+
+            <NoMatchRow list={list} span={7} />
           </tbody>
         </table>
       </div>

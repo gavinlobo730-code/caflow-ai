@@ -28,6 +28,8 @@ import { DocumentTypesDialog } from "@/components/documents/DocumentTypesDialog"
 import { Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import type { ClientDocumentType } from "@/lib/api";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface ClientDocument {
   id: string;
@@ -277,6 +279,13 @@ export default function DocumentsPage() {
     setShowVersionHistory(label);
   }
 
+  const list = useList(shown, {
+    label: (d) => docLabel(d),
+    file: (d) => d.file_name,
+    size: (d) => d.file_size,
+    uploaded: (d) => d.created_at,
+    kept: (d) => `${d.folder ?? ""} ${d.doc_type ?? ""}`,
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
       {/* On a phone the count and the two buttons stack; from a tablet's width they share one row. */}
@@ -351,14 +360,15 @@ export default function DocumentsPage() {
         </div>
       ) : (
         <Card>
+          <ListSearch list={list} label="Search the documents" />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
-                  <th className="px-5 py-3 text-left font-semibold">Label</th>
-                  <th className="px-3 py-3 text-left font-semibold">File Name</th>
-                  <th className="px-3 py-3 text-left font-semibold">Size</th>
-                  <th className="px-3 py-3 text-left font-semibold">Uploaded</th>
+                  <SortTh list={list} by="label" className="px-5 py-3 text-left font-semibold">Label</SortTh>
+                  <SortTh list={list} by="file" className="px-3 py-3 text-left font-semibold">File Name</SortTh>
+                  <SortTh list={list} by="size" className="px-3 py-3 text-left font-semibold">Size</SortTh>
+                  <SortTh list={list} by="uploaded" className="px-3 py-3 text-left font-semibold">Uploaded</SortTh>
                   <th className="px-5 py-3 text-left font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -370,7 +380,7 @@ export default function DocumentsPage() {
                     </td>
                   </tr>
                 )}
-                {shown.map((doc) => {
+                {list.rows.map((doc) => {
                   const versionCount = documents.filter(
                     (d) => docLabel(d).toLowerCase() === docLabel(doc).toLowerCase()
                   ).length;
@@ -438,6 +448,8 @@ export default function DocumentsPage() {
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={5} />
               </tbody>
             </table>
           </div>

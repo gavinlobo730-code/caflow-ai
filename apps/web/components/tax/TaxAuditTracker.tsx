@@ -34,6 +34,8 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { actWords } from "@/lib/incomeTax/actWords";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -728,6 +730,16 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
     </>
   );
 
+  const list = useList(audits, {
+    client: (a) => clientName(a.client_id),
+    form: (a) => a.form_name ?? a.form_type,
+    turnover: (a) => a.turnover_paise,
+    status: (a) => statusBadge(a.status).label,
+    auditor: (a) => a.auditor_name,
+    audited: (a) => a.audit_date,
+    filed: (a) => a.filing_date,
+    udin: (a) => a.udin,
+  });
   return (
     <div className={fixedClientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
       {fixedClientId ? <div className="flex flex-wrap items-center justify-end gap-2">{headerActions}</div> : (
@@ -785,22 +797,23 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
           </div>
         ) : (
           <div className="overflow-x-auto">
+            <ListSearch list={list} label="Search the tax audits" />
             <table className="w-full text-sm min-w-[900px]">
               <thead>
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
-                  <th className="px-5 py-3 text-left">Client</th>
-                  <th className="px-3 py-3 text-left">Form</th>
-                  <th className="px-3 py-3 text-right">Turnover</th>
-                  <th className="px-3 py-3 text-left">Status</th>
-                  <th className="px-3 py-3 text-left">Auditor</th>
-                  <th className="px-3 py-3 text-left">Audit Date</th>
-                  <th className="px-3 py-3 text-left">Filing Date</th>
-                  <th className="px-3 py-3 text-left">UDIN</th>
+                  <SortTh list={list} by="client" className="px-5 py-3 text-left">Client</SortTh>
+                  <SortTh list={list} by="form" className="px-3 py-3 text-left">Form</SortTh>
+                  <SortTh list={list} by="turnover" className="px-3 py-3 text-right">Turnover</SortTh>
+                  <SortTh list={list} by="status" className="px-3 py-3 text-left">Status</SortTh>
+                  <SortTh list={list} by="auditor" className="px-3 py-3 text-left">Auditor</SortTh>
+                  <SortTh list={list} by="audited" className="px-3 py-3 text-left">Audit Date</SortTh>
+                  <SortTh list={list} by="filed" className="px-3 py-3 text-left">Filing Date</SortTh>
+                  <SortTh list={list} by="udin" className="px-3 py-3 text-left">UDIN</SortTh>
                   <th className="px-5 py-3 text-left">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {audits.map(a => {
+                {list.rows.map(a => {
                   const badge = statusBadge(a.status);
                   const Icon = badge.icon;
                   return (
@@ -830,6 +843,8 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={9} />
               </tbody>
             </table>
           </div>

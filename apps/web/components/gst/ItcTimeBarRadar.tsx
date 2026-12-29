@@ -38,6 +38,8 @@ import { formatDate } from "@/lib/dates/format";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatPaise } from "@/lib/money/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 const TONE: Record<ItcTimeBarStatus, string> = {
   open: "text-ps-body",
@@ -88,6 +90,13 @@ export function ItcTimeBarRadar({ clientId }: { clientId: string }) {
     return () => { cancelled = true; };
   }, [clientId]);
 
+  const list = useList(radar?.items ?? [], {
+    lapses: (it) => it.closes_on,
+    document: (it) => it.label,
+    supplier: (it) => `${it.supplier ?? ""} ${it.supplier_gstin ?? ""}`.trim(),
+    credit: (it) => it.credit_at_risk_paise,
+    dated: (it) => it.document_date,
+  });
   return (
     <div className="border rounded p-4 space-y-3 mb-6" data-testid="itc-time-bar">
       <div>
@@ -138,46 +147,51 @@ export function ItcTimeBarRadar({ clientId }: { clientId: string }) {
           )}
 
           {radar.items.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="text-ps-label border-b">
-                  <tr className="bg-ps-bg">
-                    <th className="text-left py-1.5 pr-3 font-medium">Lapses on</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">Document</th>
-                    <th className="text-left py-1.5 pr-3 font-medium">Supplier</th>
-                    <th className="text-right py-1.5 pr-3 font-medium">Credit at risk</th>
-                    <th className="text-left py-1.5 font-medium">Why</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {radar.items.map((it, i) => (
-                    <tr key={`${it.document_id ?? it.label}-${i}`}
-                      className="border-b last:border-0 align-top" data-status={it.status}>
-                      <td className={`py-1.5 pr-3 ${TONE[it.status]}`}>
-                        <span className="font-medium">{formatDate(it.closes_on)}</span>
-                        <span className="block text-3xs">{left(it.status, it.days_left)}</span>
-                      </td>
-                      <td className="py-1.5 pr-3">
-                        {it.label || "—"}
-                        <span className="block text-3xs text-ps-hint">
-                          {KIND_LABEL[it.kind]} · {formatDate(it.document_date)}
-                        </span>
-                      </td>
-                      <td className="py-1.5 pr-3">
-                        {it.supplier || "—"}
-                        {it.supplier_gstin && (
-                          <span className="block text-3xs text-ps-hint">{it.supplier_gstin}</span>
-                        )}
-                      </td>
-                      <td className="py-1.5 pr-3 text-right font-mono">
-                        {formatPaise(it.credit_at_risk_paise)}
-                      </td>
-                      <td className="py-1.5 text-ps-label">{it.reason}</td>
+            <>
+              <ListSearch list={list} label="Search the credits that lapse" />
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-ps-label border-b">
+                    <tr className="bg-ps-bg">
+                      <SortTh list={list} by="lapses" className="text-left py-1.5 pr-3 font-medium">Lapses on</SortTh>
+                      <SortTh list={list} by="document" className="text-left py-1.5 pr-3 font-medium">Document</SortTh>
+                      <SortTh list={list} by="supplier" className="text-left py-1.5 pr-3 font-medium">Supplier</SortTh>
+                      <SortTh list={list} by="credit" className="text-right py-1.5 pr-3 font-medium">Credit at risk</SortTh>
+                      <th className="text-left py-1.5 font-medium">Why</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {list.rows.map((it, i) => (
+                      <tr key={`${it.document_id ?? it.label}-${i}`}
+                        className="border-b last:border-0 align-top" data-status={it.status}>
+                        <td className={`py-1.5 pr-3 ${TONE[it.status]}`}>
+                          <span className="font-medium">{formatDate(it.closes_on)}</span>
+                          <span className="block text-3xs">{left(it.status, it.days_left)}</span>
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          {it.label || "—"}
+                          <span className="block text-3xs text-ps-hint">
+                            {KIND_LABEL[it.kind]} · {formatDate(it.document_date)}
+                          </span>
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          {it.supplier || "—"}
+                          {it.supplier_gstin && (
+                            <span className="block text-3xs text-ps-hint">{it.supplier_gstin}</span>
+                          )}
+                        </td>
+                        <td className="py-1.5 pr-3 text-right font-mono">
+                          {formatPaise(it.credit_at_risk_paise)}
+                        </td>
+                        <td className="py-1.5 text-ps-label">{it.reason}</td>
+                      </tr>
+                    ))}
+
+                    <NoMatchRow list={list} span={5} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <p className="text-xs text-ps-label">
               No credit in the reconciled months is withheld or left unbooked

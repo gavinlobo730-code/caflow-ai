@@ -10,7 +10,6 @@ import { templateBasePaise } from "@/lib/recurring/templateBase";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
-import { pruneSelection } from "@/lib/table/pruneSelection";
 import { Plus, RefreshCw, X, Clock, Pencil, Trash2 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -33,6 +32,8 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { Toast } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList, useShownSelection } from "@/lib/table/useList";
 
 // ── Recurring Invoices (Phase 4.3) — draft generation from templates ─────────
 // Templates generate DRAFT invoices via the existing invoice engine. Never
@@ -81,8 +82,6 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
   const [historyFor, setHistoryFor] = useState<RecurringTemplate | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  // A selection may only name rows still on screen (see lib/table/pruneSelection).
-  useEffect(() => { setSelected((s) => pruneSelection(s, templates.map((t) => t.id))); }, [templates]);
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const showToast = (msg: string, type: "success" | "error") => { setToast({ msg, type }); setTimeout(() => setToast(null), 4000); };
@@ -139,7 +138,8 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
     });
   }
   function toggleSelectAll() {
-    setSelected((prev) => (prev.size === templates.length ? new Set() : new Set(templates.map((t) => t.id))));
+    // The rows a search leaves out keep their own tick.
+    setSelected((prev) => { const next = new Set(prev); list.rows.forEach((t) => (everyShown ? next.delete(t.id) : next.add(t.id))); return next; });
   }
 
   // Bulk pause/resume/archive — eligibility mirrors the single-row buttons
@@ -183,6 +183,16 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
     }
   }
 
+  const list = useList(templates, {
+    template: (t) => `${t.title} ${t.description ?? ""}`,
+    customer: (t) => custName(t.customer_id),
+    frequency: (t) => FREQ_LABEL[t.frequency] ?? t.frequency,
+    next: (t) => (t.status === "active" ? t.next_run_date : null),
+    base: (t) => recBase(t.lines ?? []),
+    status: (t) => statusWords(t.status),
+  });
+  useShownSelection(list.rows.map((t) => t.id), setSelected);
+  const everyShown = list.rows.length > 0 && list.rows.every((t) => selected.has(t.id));
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {toast && <Toast msg={toast.msg} type={toast.type} />}
@@ -265,6 +275,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
             </div>
           )}
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+            <ListSearch list={list} label="Search the recurring invoices" />
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
@@ -272,24 +283,24 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                     <th className="px-4 py-3 text-left font-semibold w-8">
                       <input
                         type="checkbox"
-                        aria-label="Select all templates"
-                        checked={templates.length > 0 && selected.size === templates.length}
-                        ref={(el) => { if (el) el.indeterminate = selected.size > 0 && selected.size < templates.length; }}
+                        aria-label="Select every template shown"
+                        checked={everyShown}
+                        ref={(el) => { if (el) el.indeterminate = !everyShown && selected.size > 0; }}
                         onChange={toggleSelectAll}
                         className="h-3.5 w-3.5 rounded border-ps-border-strong"
                       />
                     </th>
-                    <th className="px-3 py-3 text-left font-semibold">Template</th>
-                    <th className="px-3 py-3 text-left font-semibold">Customer</th>
-                    <th className="px-3 py-3 text-left font-semibold">Frequency</th>
-                    <th className="px-3 py-3 text-left font-semibold">Next Run</th>
-                    <th className="px-3 py-3 text-right font-semibold">Base (excl. GST)</th>
-                    <th className="px-3 py-3 text-left font-semibold">Status</th>
+                    <SortTh list={list} by="template" className="px-3 py-3 text-left font-semibold">Template</SortTh>
+                    <SortTh list={list} by="customer" className="px-3 py-3 text-left font-semibold">Customer</SortTh>
+                    <SortTh list={list} by="frequency" className="px-3 py-3 text-left font-semibold">Frequency</SortTh>
+                    <SortTh list={list} by="next" className="px-3 py-3 text-left font-semibold">Next Run</SortTh>
+                    <SortTh list={list} by="base" className="px-3 py-3 text-right font-semibold">Base (excl. GST)</SortTh>
+                    <SortTh list={list} by="status" className="px-3 py-3 text-left font-semibold">Status</SortTh>
                     <th className="px-4 py-3 text-right font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ps-border">
-                  {templates.map((t) => (
+                  {list.rows.map((t) => (
                     <tr key={t.id} className="hover:bg-ps-bg">
                       <td className="px-4 py-2.5">
                         <input
@@ -339,6 +350,8 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                       </td>
                     </tr>
                   ))}
+
+                  <NoMatchRow list={list} span={8} />
                 </tbody>
               </table>
             </div>

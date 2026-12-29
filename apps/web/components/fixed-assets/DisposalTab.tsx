@@ -21,6 +21,8 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
 import { INPUT, fmt } from "@/components/fixed-assets/fixedAssetsShared";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ── Disposal Tab ────────────────────────────────────────────────────────────
 
@@ -192,6 +194,12 @@ export function DisposalTab({ clientId }: { clientId: string }) {
     setDisposing(false);
   }
 
+  const list = useList(assets, {
+    asset: (a) => a.asset_name,
+    cost: (a) => a.purchase_cost_paise,
+    accumulated: (a) => a.accumulated_depreciation_paise,
+    wdv: (a) => a.purchase_cost_paise - a.accumulated_depreciation_paise,
+  });
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {lastDisposal && (
@@ -230,18 +238,19 @@ export function DisposalTab({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the assets to dispose of" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                <th className="px-4 py-3 text-left font-semibold">Asset</th>
-                <th className="px-3 py-3 text-right font-semibold">Cost</th>
-                <th className="px-3 py-3 text-right font-semibold">Accum Depn</th>
-                <th className="px-3 py-3 text-right font-semibold">WDV</th>
+                <SortTh list={list} by="asset" className="px-4 py-3 text-left font-semibold">Asset</SortTh>
+                <SortTh list={list} by="cost" className="px-3 py-3 text-right font-semibold">Cost</SortTh>
+                <SortTh list={list} by="accumulated" className="px-3 py-3 text-right font-semibold">Accum Depn</SortTh>
+                <SortTh list={list} by="wdv" className="px-3 py-3 text-right font-semibold">WDV</SortTh>
                 <th className="px-3 py-3 text-left font-semibold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {assets.map((a) => (
+              {list.rows.map((a) => (
                 <tr key={a.id} className={`hover:bg-ps-bg ${selected?.id === a.id ? "bg-state-problem-surface" : ""}`}>
                   <td className="px-4 py-2.5 font-medium text-ps-ink">{a.asset_name}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(a.purchase_cost_paise)}</td>
@@ -261,6 +270,8 @@ export function DisposalTab({ clientId }: { clientId: string }) {
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={5} />
             </tbody>
           </table>
         </div>

@@ -22,6 +22,8 @@ import { financialYearChoices } from "@/lib/dates/periods";
 import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { pageFrameClass } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * Which clients make the practice money — Phase 3a-2.
@@ -236,6 +238,14 @@ export default function ProfitabilityPage() {
     (realization?.by_client ?? []).map((c) => [c.client_id, c]),
   );
 
+  const list = useList(clients, {
+    client: (c) => c.client_name,
+    revenue: (c) => c.revenue_paise,
+    cost: (c) => c.cost_paise,
+    profit: (c) => c.profit_paise,
+    margin: (c) => c.profit_margin_pct,
+    realization: (c) => rateFor.get(c.client_id)?.realization_rate,
+  });
   return (
     <div className={pageFrameClass("data", "space-y-5")}>
       <PageHeader
@@ -483,20 +493,21 @@ export default function ProfitabilityPage() {
 
       {!loading && !error && clients.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the clients" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-ps-border bg-ps-bg">
-                  <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Revenue</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Cost</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Profit</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Margin</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Realization</th>
+                  <SortTh list={list} by="client" className="text-left font-semibold text-ps-label px-4 py-2.5">Client</SortTh>
+                  <SortTh list={list} by="revenue" className="text-right font-semibold text-ps-label px-4 py-2.5">Revenue</SortTh>
+                  <SortTh list={list} by="cost" className="text-right font-semibold text-ps-label px-4 py-2.5">Cost</SortTh>
+                  <SortTh list={list} by="profit" className="text-right font-semibold text-ps-label px-4 py-2.5">Profit</SortTh>
+                  <SortTh list={list} by="margin" className="text-right font-semibold text-ps-label px-4 py-2.5">Margin</SortTh>
+                  <SortTh list={list} by="realization" className="text-right font-semibold text-ps-label px-4 py-2.5">Realization</SortTh>
                 </tr>
               </thead>
               <tbody>
-                {clients.map((c) => {
+                {list.rows.map((c) => {
                   const r = rateFor.get(c.client_id);
                   return (
                     <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
@@ -543,6 +554,8 @@ export default function ProfitabilityPage() {
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

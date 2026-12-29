@@ -9,6 +9,8 @@ import { formatPaise } from "@/lib/money/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { OldBooksNote } from "@/components/ui/old-books-note";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * A client's purchase bills unpaid 180 days after their date, and the input tax credit CGST Rule 37 takes back with each,
@@ -40,6 +42,14 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
   }, [clientId, asOf]);
 
   const bills = Array.isArray(report?.bills) ? report!.bills : [];
+  const list = useList(bills, {
+    bill: (b) => b.bill_no,
+    dated: (b) => b.bill_date,
+    unpaid: (b) => b.unpaid_paise,
+    days: (b) => b.days_outstanding,
+    reversed: (b) => b.reverse_in_period,
+    credit: (b) => b.reversal.total_paise,
+  });
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-xs text-ps-label">
@@ -62,22 +72,23 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
         </p>
       ) : report ? (
         <>
+          <ListSearch list={list} label="Search the bills" className="px-0 pt-0" />
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-ps-label">
                 <tr>
-                  <th className="px-3 py-2 text-left font-semibold">Bill</th>
-                  <th className="px-3 py-2 text-left font-semibold">Dated</th>
-                  <th className="px-3 py-2 text-right font-semibold">Unpaid</th>
-                  <th className="px-3 py-2 text-right font-semibold">Days</th>
-                  <th className="px-3 py-2 text-left font-semibold">Reversed in</th>
-                  <th className="px-3 py-2 text-right font-semibold">Credit reversed</th>
+                  <SortTh list={list} by="bill" className="px-3 py-2 text-left font-semibold">Bill</SortTh>
+                  <SortTh list={list} by="dated" className="px-3 py-2 text-left font-semibold">Dated</SortTh>
+                  <SortTh list={list} by="unpaid" className="px-3 py-2 text-right font-semibold">Unpaid</SortTh>
+                  <SortTh list={list} by="days" className="px-3 py-2 text-right font-semibold">Days</SortTh>
+                  <SortTh list={list} by="reversed" className="px-3 py-2 text-left font-semibold">Reversed in</SortTh>
+                  <SortTh list={list} by="credit" className="px-3 py-2 text-right font-semibold">Credit reversed</SortTh>
                   <th className="px-3 py-2 text-right font-semibold">Interest (from the invoice date)</th>
                   <th className="px-3 py-2 text-right font-semibold">Interest (from the reversal return&apos;s due date)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {bills.map((b) => (
+                {list.rows.map((b) => (
                   <tr key={b.bill_id}>
                     <td className="px-3 py-2 font-mono text-ps-ink">{b.bill_no ?? "—"}</td>
                     <td className="px-3 py-2">{formatDate(b.bill_date)}</td>
@@ -91,6 +102,8 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
                     </td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={list} span={8} />
               </tbody>
               <tfoot className="border-t border-ps-border font-semibold text-ps-ink">
                 <tr>

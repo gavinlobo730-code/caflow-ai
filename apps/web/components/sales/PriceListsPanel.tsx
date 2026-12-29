@@ -40,6 +40,8 @@ import { CustomerGroups } from "@/components/sales/CustomerGroups";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -217,6 +219,16 @@ export default function PriceListsPanel({
 
   const onArchivedList = customers.filter((c) => c.price_list_archived);
 
+  const itemList = useList(items, {
+    item: (r) => r.name,
+    code: (r) => r.hsn_sac,
+    catalogue: (r) => r.catalogue_rate_paise,
+  });
+  const customerList = useList(arrayOrEmpty<PriceListCustomerRow>(customers), {
+    customer: (c) => c.customer_name,
+    group: (c) => groups.find((g) => g.id === c.customer_group_id)?.name,
+    priceList: (c) => c.price_list_name,
+  });
   return (
     <div className="rounded-lg border border-ps-border">
       <button
@@ -339,53 +351,58 @@ export default function PriceListsPanel({
                   description="Choose an item above and press Set price. An item with no price here uses the catalogue rate."
                 />
               ) : (
-                <div className="overflow-x-auto rounded border border-ps-border">
-                  <table className="w-full text-sm">
-                    <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
-                      <tr>
-                        <th className="px-3 py-2">Item</th>
-                        <th className="px-3 py-2">HSN/SAC</th>
-                        <th className="px-3 py-2 text-right">Catalogue rate</th>
-                        <th className="px-3 py-2 text-right">This list (₹)</th>
-                        <th className="px-3 py-2" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((row) => (
-                        <tr key={row.id} className="border-t border-ps-border">
-                          <td className="px-3 py-2">{row.name ?? "—"}{row.is_active === false ? " (archived item)" : ""}</td>
-                          <td className="px-3 py-2 font-mono text-xs">{row.hsn_sac ?? "—"}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {row.catalogue_rate_paise === null ? "—" : formatPaise(row.catalogue_rate_paise)}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <input
-                              inputMode="decimal"
-                              value={rowRates[row.service_catalogue_id] ?? ""}
-                              onChange={(e) => setRowRates({ ...rowRates, [row.service_catalogue_id]: e.target.value })}
-                              aria-label={`Price of ${row.name ?? "item"} on this list`}
-                              className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
-                            />
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <span className="inline-flex gap-1">
-                              <button type="button" onClick={() => void saveRow(row)} disabled={busy !== null}
-                                className="rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50">
-                                Save
-                              </button>
-                              <button type="button" onClick={() => void removeRow(row)} disabled={busy !== null}
-                                aria-label={`Take ${row.name ?? "item"} off this list`}
-                                title="Take it off this list: the catalogue rate applies again"
-                                className="rounded-lg border border-ps-border px-2 py-1 text-state-problem hover:bg-ps-bg disabled:opacity-50">
-                                <Trash2 size={12} />
-                              </button>
-                            </span>
-                          </td>
+                <>
+                  <ListSearch list={itemList} label="Search the items of this list" className="px-0 pt-0" />
+                  <div className="overflow-x-auto rounded border border-ps-border">
+                    <table className="w-full text-sm">
+                      <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
+                        <tr>
+                          <SortTh list={itemList} by="item" className="px-3 py-2">Item</SortTh>
+                          <SortTh list={itemList} by="code" className="px-3 py-2">HSN/SAC</SortTh>
+                          <SortTh list={itemList} by="catalogue" className="px-3 py-2 text-right">Catalogue rate</SortTh>
+                          <th className="px-3 py-2 text-right">This list (₹)</th>
+                          <th className="px-3 py-2" />
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {itemList.rows.map((row) => (
+                          <tr key={row.id} className="border-t border-ps-border">
+                            <td className="px-3 py-2">{row.name ?? "—"}{row.is_active === false ? " (archived item)" : ""}</td>
+                            <td className="px-3 py-2 font-mono text-xs">{row.hsn_sac ?? "—"}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">
+                              {row.catalogue_rate_paise === null ? "—" : formatPaise(row.catalogue_rate_paise)}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <input
+                                inputMode="decimal"
+                                value={rowRates[row.service_catalogue_id] ?? ""}
+                                onChange={(e) => setRowRates({ ...rowRates, [row.service_catalogue_id]: e.target.value })}
+                                aria-label={`Price of ${row.name ?? "item"} on this list`}
+                                className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
+                              />
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <span className="inline-flex gap-1">
+                                <button type="button" onClick={() => void saveRow(row)} disabled={busy !== null}
+                                  className="rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50">
+                                  Save
+                                </button>
+                                <button type="button" onClick={() => void removeRow(row)} disabled={busy !== null}
+                                  aria-label={`Take ${row.name ?? "item"} off this list`}
+                                  title="Take it off this list: the catalogue rate applies again"
+                                  className="rounded-lg border border-ps-border px-2 py-1 text-state-problem hover:bg-ps-bg disabled:opacity-50">
+                                  <Trash2 size={12} />
+                                </button>
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+
+                        <NoMatchRow list={itemList} span={5} />
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -415,52 +432,57 @@ export default function PriceListsPanel({
                 }
               />
             ) : (
-              <div className="mt-2 overflow-x-auto rounded border border-ps-border">
-                <table className="w-full text-sm">
-                  <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
-                    <tr>
-                      <th className="px-3 py-2">Customer</th>
-                      {groups.length > 0 && <th className="px-3 py-2">Group</th>}
-                      <th className="px-3 py-2">Default price list</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {arrayOrEmpty<PriceListCustomerRow>(customers).map((c) => (
-                      <tr key={c.customer_id} className="border-t border-ps-border">
-                        <td className="px-3 py-2">
-                          {c.customer_name ?? "—"}{c.is_active ? "" : " (inactive)"}
-                        </td>
-                        {groups.length > 0 && (
+              <>
+                <ListSearch list={customerList} label="Search the customers" className="px-0 pt-0" />
+                <div className="mt-2 overflow-x-auto rounded border border-ps-border">
+                  <table className="w-full text-sm">
+                    <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
+                      <tr>
+                        <SortTh list={customerList} by="customer" className="px-3 py-2">Customer</SortTh>
+                        {groups.length > 0 && <SortTh list={customerList} by="group" className="px-3 py-2">Group</SortTh>}
+                        <SortTh list={customerList} by="priceList" className="px-3 py-2">Default price list</SortTh>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {customerList.rows.map((c) => (
+                        <tr key={c.customer_id} className="border-t border-ps-border">
                           <td className="px-3 py-2">
-                            <select value={c.customer_group_id ?? ""} onChange={(e) => void putInGroup(c.customer_id, e.target.value)} disabled={busy !== null}
-                              aria-label={`Group of ${c.customer_name ?? "customer"}`} className="rounded-lg border border-ps-border px-2 py-1 text-xs">
-                              <option value="">No group</option>
-                              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                            {c.customer_name ?? "—"}{c.is_active ? "" : " (inactive)"}
+                          </td>
+                          {groups.length > 0 && (
+                            <td className="px-3 py-2">
+                              <select value={c.customer_group_id ?? ""} onChange={(e) => void putInGroup(c.customer_id, e.target.value)} disabled={busy !== null}
+                                aria-label={`Group of ${c.customer_name ?? "customer"}`} className="rounded-lg border border-ps-border px-2 py-1 text-xs">
+                                <option value="">No group</option>
+                                {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                              </select>
+                            </td>
+                          )}
+                          <td className="px-3 py-2">
+                            <select
+                              value={c.price_list_id ?? ""}
+                              onChange={(e) => void assign(c.customer_id, e.target.value)}
+                              disabled={busy !== null}
+                              aria-label={`Default price list for ${c.customer_name ?? "customer"}`}
+                              className="rounded-lg border border-ps-border px-2 py-1 text-xs"
+                            >
+                              <option value="">{throughGroup(c) ? `From the group: ${throughGroup(c)}` : "None — catalogue rate"}</option>
+                              {c.price_list_archived && c.price_list_id && (
+                                <option value={c.price_list_id} disabled>
+                                  {c.price_list_name ?? "Archived list"} (archived)
+                                </option>
+                              )}
+                              {activeLists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                             </select>
                           </td>
-                        )}
-                        <td className="px-3 py-2">
-                          <select
-                            value={c.price_list_id ?? ""}
-                            onChange={(e) => void assign(c.customer_id, e.target.value)}
-                            disabled={busy !== null}
-                            aria-label={`Default price list for ${c.customer_name ?? "customer"}`}
-                            className="rounded-lg border border-ps-border px-2 py-1 text-xs"
-                          >
-                            <option value="">{throughGroup(c) ? `From the group: ${throughGroup(c)}` : "None — catalogue rate"}</option>
-                            {c.price_list_archived && c.price_list_id && (
-                              <option value={c.price_list_id} disabled>
-                                {c.price_list_name ?? "Archived list"} (archived)
-                              </option>
-                            )}
-                            {activeLists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </tr>
+                      ))}
+
+                      <NoMatchRow list={customerList} span={3} />
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>

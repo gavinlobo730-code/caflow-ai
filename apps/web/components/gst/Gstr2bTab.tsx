@@ -18,6 +18,8 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { GstReadOnly, apiFetch, rupees } from "@/components/gst/gstWorkspaceShared";
 import { formatDate } from "@/lib/dates/format";
 import { OldBooksNote } from "@/components/ui/old-books-note";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface Recon2BSummary {
   matched_count: number;
@@ -217,6 +219,13 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
   const summary = result?.summary;
   const shown = (result?.matches ?? []).filter((m) => m.status === bucket);
 
+  const list = useList(shown.map((m, at) => ({ m, at })), {
+    supplier: ({ m }) => `${m.supplier_name ?? ""} ${m.supplier_gstin ?? ""}`.trim(),
+    document: ({ m }) => m.document_number || m.bill_no,
+    books: ({ m }) => m.book_tax_paise,
+    portal: ({ m }) => m.portal_tax_paise,
+    difference: ({ m }) => m.difference_paise,
+  });
   return (
     <div className="space-y-4">
       <div>
@@ -390,15 +399,16 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
             {RECON_2B_BUCKETS.find((b) => b.status === bucket)?.hint}
           </p>
 
+          <ListSearch list={list} label="Search the documents of this bucket" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-ps-label border-b">
                 <tr className="bg-ps-bg">
-                  <th className="text-left py-1.5 pr-3 font-medium">Supplier</th>
-                  <th className="text-left py-1.5 pr-3 font-medium">Document</th>
-                  <th className="text-right py-1.5 pr-3 font-medium">Books tax</th>
-                  <th className="text-right py-1.5 pr-3 font-medium">2B tax</th>
-                  <th className="text-right py-1.5 font-medium">Difference</th>
+                  <SortTh list={list} by="supplier" className="text-left py-1.5 pr-3 font-medium">Supplier</SortTh>
+                  <SortTh list={list} by="document" className="text-left py-1.5 pr-3 font-medium">Document</SortTh>
+                  <SortTh list={list} by="books" className="text-right py-1.5 pr-3 font-medium">Books tax</SortTh>
+                  <SortTh list={list} by="portal" className="text-right py-1.5 pr-3 font-medium">2B tax</SortTh>
+                  <SortTh list={list} by="difference" className="text-right py-1.5 font-medium">Difference</SortTh>
                   {bucket === "missing_in_books" && (
                     <th className="text-left py-1.5 pl-3 font-medium">Book it</th>
                   )}
@@ -408,7 +418,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
                 {shown.length === 0 && (
                   <tr><td colSpan={bucket === "missing_in_books" ? 6 : 5} className="py-3 text-ps-hint"><div>Nothing in this bucket.</div></td></tr>
                 )}
-                {shown.map((m, i) => (
+                {list.rows.map(({ m, at: i }) => (
                   <tr key={i} className="border-b last:border-0">
                     <td className="py-1.5 pr-3">
                       {(() => {
@@ -453,6 +463,8 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
                     )}
                   </tr>
                 ))}
+
+                <NoMatchRow list={list} span={bucket === "missing_in_books" ? 6 : 5} />
               </tbody>
             </table>
           </div>

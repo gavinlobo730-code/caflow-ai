@@ -38,6 +38,8 @@ import { formatPaise } from "@/lib/services/formatting";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** The two oldest bands, which are what an obsolescence review is opened for.
  *  Presentational only — no figure is derived from this. */
@@ -80,6 +82,11 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
         .reduce((n, b) => n + (data.total_value_by_band[b] ?? 0), 0)
     : 0;
 
+  const list = useList(data?.items ?? [], {
+    item: (it) => it.name,
+    held: (it) => Number(it.qty_units),
+    value: (it) => it.value_paise,
+  });
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden">
       <button onClick={() => setOpen((v) => !v)}
@@ -118,23 +125,24 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
             </p>
           ) : (
             <>
+              <ListSearch list={list} label="Search the items" />
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-ps-label uppercase border-b border-ps-border bg-ps-bg">
-                      <th className="text-left py-2 pr-3 font-medium">Item</th>
-                      <th className="text-right py-2 px-2 font-medium">On hand</th>
+                      <SortTh list={list} by="item" className="text-left py-2 pr-3 font-medium">Item</SortTh>
+                      <SortTh list={list} by="held" className="text-right py-2 px-2 font-medium">On hand</SortTh>
                       {(data.bands ?? []).map((b) => (
                         <th key={b} className={`text-right py-2 px-2 font-medium whitespace-nowrap ${
                           OLD_BANDS.has(b) ? "text-state-attention" : ""}`}>
                           {data.band_labels[b] ?? b}
                         </th>
                       ))}
-                      <th className="text-right py-2 pl-2 font-medium">Value</th>
+                      <SortTh list={list} by="value" className="text-right py-2 pl-2 font-medium">Value</SortTh>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
-                    {data.items.map((it) => (
+                    {list.rows.map((it) => (
                       <tr key={it.service_catalogue_id} className="hover:bg-ps-bg">
                         <td className="py-2 pr-3 text-ps-ink">
                           {it.name}
@@ -171,6 +179,8 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
                         </td>
                       </tr>
                     ))}
+
+                    <NoMatchRow list={list} span={(data.bands ?? []).length + 3} />
                   </tbody>
                   <tfoot>
                     <tr className="border-t border-ps-border-strong font-medium">

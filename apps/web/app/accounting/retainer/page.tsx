@@ -25,6 +25,8 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
 import { readSacOptions, sacLabel, type SacOptions } from "@/lib/billing/practiceSac";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── What changed here, and why (ACC-06) ────────────────────────────────────
 //
@@ -362,6 +364,13 @@ function Retainers() {
     }
   }
 
+  const list = useList(clients, {
+    client: (c) => c.client_name,
+    gstin: (c) => c.gstin,
+    fee: (c) => byClient.get(c.id)?.amount_paise,
+    cycle: (c) => byClient.get(c.id)?.cadence,
+    next: (c) => byClient.get(c.id)?.next_run_date,
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
@@ -485,19 +494,20 @@ function Retainers() {
           />
         ) : (
           <div className="overflow-x-auto">
+            <ListSearch list={list} label="Search the clients" />
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ps-border bg-ps-bg">
-                  <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Client</th>
-                  <th className="text-right text-xs font-medium text-ps-label px-3 py-3">Fee</th>
-                  <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Cycle</th>
-                  <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Next due</th>
+                  <SortTh list={list} by="client" className="text-left text-xs font-medium text-ps-label px-5 py-3">Client</SortTh>
+                  <SortTh list={list} by="fee" className="text-right text-xs font-medium text-ps-label px-3 py-3">Fee</SortTh>
+                  <SortTh list={list} by="cycle" className="text-left text-xs font-medium text-ps-label px-3 py-3">Cycle</SortTh>
+                  <SortTh list={list} by="next" className="text-left text-xs font-medium text-ps-label px-3 py-3">Next due</SortTh>
                   <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Compliance</th>
                   <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {clients.map(client => {
+                {list.rows.map(client => {
                   const sched = byClient.get(client.id);
                   const busy = sched ? busyId === sched.id : false;
                   return (
@@ -568,6 +578,8 @@ function Retainers() {
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

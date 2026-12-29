@@ -17,6 +17,8 @@ import type { Rule37AReport, Rule37ASupplier } from "@/lib/data/gst";
 import { formatDate } from "@/lib/dates/format";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatPaise } from "@/lib/money/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 const ANSWERS = [["", "Not checked"], ["filed", "Filed"], ["not_filed", "Not filed"]] as const;
 const answerOf = (filed: boolean | null) => (filed === null ? "" : filed ? "filed" : "not_filed");
@@ -49,6 +51,9 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
 
   const interest = rule37a?.recipient_deadline_passed ?? false;
   const columns = 5 + (interest ? 1 : 0);
+  const list = useList(rule37a?.suppliers ?? [], {
+    supplier: (s) => `${s.vendor_name} ${s.vendor_gstin ?? ""}`,
+  });
   return (
     <section className="bg-white border border-ps-border rounded-xl shadow-sm">
       <header className="px-5 py-3 border-b border-ps-border">
@@ -65,11 +70,13 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
           </div>
           {problem && <Callout tone="problem">{problem}</Callout>}
           {rule37a.suppliers.length > 0 && (
+            <>
+              <ListSearch list={list} label="Search the suppliers" className="px-0 pt-0" />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead className="text-left text-xs text-ps-label">
                   <tr className="bg-ps-bg">
-                    <th className="py-1.5 px-2 font-medium">Supplier</th>
+                    <SortTh list={list} by="supplier" className="py-1.5 px-2 font-medium">Supplier</SortTh>
                     <th className="py-1.5 px-2 font-medium">Their GSTR-3B</th>
                     <th className="py-1.5 px-2 font-medium text-right">Credit at risk</th>
                     <th className="py-1.5 px-2 font-medium text-right">To reverse</th>
@@ -78,7 +85,7 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
                   </tr>
                 </thead>
                 <tbody>
-                  {rule37a.suppliers.map((s) => {
+                  {list.rows.map((s) => {
                     const key = s.vendor_gstin ?? s.vendor_id ?? s.vendor_name;
                     const shown = open === key;
                     const count = (filed: boolean | null) => s.months.filter((m) => m.gstr3b_filed === filed).length;
@@ -89,6 +96,8 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
                         onToggle={() => setOpen(shown ? null : key)} onRecord={(periods, filed) => record(s, periods, filed)} onPrepare={() => onPrepare(s)} />
                     );
                   })}
+
+                  <NoMatchRow list={list} span={6} />
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-ps-border font-medium">
@@ -101,6 +110,7 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
                 </tfoot>
               </table>
             </div>
+            </>
           )}
           {rule37a.gaps.map((g) => <p key={g} className="text-xs text-state-attention">{g}</p>)}
           {rule37a.caveats.map((c) => <p key={c} className="text-xs text-ps-label">{c}</p>)}

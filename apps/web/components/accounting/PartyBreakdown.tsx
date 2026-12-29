@@ -15,6 +15,8 @@ import { DrCr } from "@/components/ui/drcr";
 import { sourceLabel } from "@/lib/accounting/sourceDocument";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * WHO THIS CONTROL ACCOUNT IS OWED BY, OR OWED TO (ACC-13's other half).
@@ -84,6 +86,18 @@ export function PartyBreakdown({
 
   useEffect(() => { load(); }, [load]);
 
+  const rows = data?.rows ?? [];
+  const label = (r: PartyBreakdownRow) =>
+    r.party_id ? r.party_name
+      : r.unattributed_source ? sourceLabel(r.unattributed_source)
+      : "No source document recorded";
+  const list = useList(rows, {
+    party: (r) => label(r),
+    kind: (r) => r.party_kind,
+    debit: (r) => r.debit_paise,
+    credit: (r) => r.credit_paise,
+    balance: (r) => r.balance_paise,
+  });
   if (failed) {
     return (
       <ErrorState
@@ -96,7 +110,6 @@ export function PartyBreakdown({
   if (loading && !data) {
     return <LoadingRegion label="Loading the party breakdown" className="p-4"><SkeletonText lines={3} /></LoadingRegion>;
   }
-  const rows = data?.rows ?? [];
   if (!rows.length) {
     return (
       <EmptyState
@@ -106,11 +119,6 @@ export function PartyBreakdown({
       />
     );
   }
-
-  const label = (r: PartyBreakdownRow) =>
-    r.party_id ? r.party_name
-      : r.unattributed_source ? sourceLabel(r.unattributed_source)
-      : "No source document recorded";
 
   return (
     <div className="space-y-3">
@@ -127,19 +135,20 @@ export function PartyBreakdown({
         </button>
       </div>
 
+      <ListSearch list={list} label="Search the parties" />
       <div className="overflow-x-auto rounded-lg border border-ps-border">
         <table className="w-full text-sm">
           <thead className="bg-ps-muted text-left text-xs uppercase tracking-wide text-ps-label">
             <tr>
-              <th className="px-3 py-2 font-medium">Party</th>
-              <th className="px-3 py-2 font-medium">Kind</th>
-              <th className="px-3 py-2 text-right font-medium">Debit</th>
-              <th className="px-3 py-2 text-right font-medium">Credit</th>
-              <th className="px-3 py-2 text-right font-medium">Balance</th>
+              <SortTh list={list} by="party" className="px-3 py-2 font-medium">Party</SortTh>
+              <SortTh list={list} by="kind" className="px-3 py-2 font-medium">Kind</SortTh>
+              <SortTh list={list} by="debit" className="px-3 py-2 text-right font-medium">Debit</SortTh>
+              <SortTh list={list} by="credit" className="px-3 py-2 text-right font-medium">Credit</SortTh>
+              <SortTh list={list} by="balance" className="px-3 py-2 text-right font-medium">Balance</SortTh>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {list.rows.map((r, i) => (
               <tr
                 key={r.party_id ?? `un:${r.unattributed_source ?? i}`}
                 className={`border-t border-ps-border ${r.party_id ? "" : "bg-ps-muted/40"}`}
@@ -167,6 +176,8 @@ export function PartyBreakdown({
                 </td>
               </tr>
             ))}
+
+            <NoMatchRow list={list} span={5} />
           </tbody>
           <tfoot className="border-t-2 border-ps-border bg-ps-muted text-sm">
             <tr>

@@ -13,6 +13,8 @@ import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 
 /** One no-deduction declaration as the server serves it (POST-A-724): the row and what the register derives from it. */
@@ -198,6 +200,13 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
 
   const rows = answer?.declarations ?? [];
 
+  const list = useList(rows, {
+    declarant: (d) => `${d.declarant_name} ${d.declarant_pan ?? ""}`,
+    form: (d) => (d.form === "TRANSPORTER" ? "Transporter" : d.form),
+    received: (d) => d.received_on,
+    number: (d) => d.identification_number,
+    due: (d) => d.copy_due_on,
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between items-end gap-3">
@@ -322,56 +331,61 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
         <EmptyState title={`No declarations recorded for tax year ${fy}`}
                     description="Record each Form 15G, 15H or 121 and each transporter's declaration the client receives, so the payments go on the quarter's statement with their reason." />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-ps-label bg-ps-bg">
-                <th className="py-2 px-3">Declarant</th>
-                <th className="py-2 px-3">Form</th>
-                <th className="py-2 px-3">Received</th>
-                <th className="py-2 px-3">Number</th>
-                <th className="py-2 px-3">Copy due</th>
-                <th className="py-2 px-3">Exemption limit</th>
-                <th className="py-2 px-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.id} className={`border-b align-top ${d.withdrawn_at ? "bg-ps-bg" : ""}`}>
-                  <td className="py-2 px-3">
-                    <div className="font-medium">{d.declarant_name}</div>
-                    <div className="text-2xs text-ps-label">{d.declarant_pan}{d.withdrawn_at ? " · withdrawn" : ""}</div>
-                  </td>
-                  <td className="py-2 px-3">{d.form === "TRANSPORTER" ? "Transporter" : d.form}</td>
-                  <td className="py-2 px-3">
-                    <div>{formatDate(d.received_on)}</div>
-                    <div className="text-2xs text-ps-label">{d.quarter} statement</div>
-                    {d.year_note && <div className="text-2xs text-ps-label mt-1">{d.year_note}</div>}
-                  </td>
-                  <td className="py-2 px-3">{d.identification_number ?? <span className="text-ps-label">{d.form === "TRANSPORTER" ? "None" : "Not recorded"}</span>}</td>
-                  <td className="py-2 px-3">
-                    {d.copy_due_on === null
-                      ? <span className="text-ps-label">None</span>
-                      : d.copy_delivered_on
-                      ? <span>Delivered {formatDate(d.copy_delivered_on)}</span>
-                      : <span className={d.copy_overdue ? "text-state-problem" : ""}>{formatDate(d.copy_due_on)}{d.copy_overdue ? " (passed)" : ""}</span>}
-                  </td>
-                  <td className="py-2 px-3 text-xs max-w-md">{d.limit_sentence}</td>
-                  <td className="py-2 px-3">
-                    {!d.withdrawn_at && (
-                      <div className="flex flex-wrap gap-1">
-                        <Button size="sm" variant="outline" onClick={() => startCorrecting(d)} disabled={saving || withdrawing !== null}>Correct</Button>
-                        <Button size="sm" variant="outline" onClick={() => withdraw(d.id)} disabled={withdrawing !== null}>
-                          {withdrawing === d.id ? "Withdrawing…" : "Withdraw"}
-                        </Button>
-                      </div>
-                    )}
-                  </td>
+        <>
+          <ListSearch list={list} label="Search the declarations" />
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-ps-label bg-ps-bg">
+                  <SortTh list={list} by="declarant" className="py-2 px-3">Declarant</SortTh>
+                  <SortTh list={list} by="form" className="py-2 px-3">Form</SortTh>
+                  <SortTh list={list} by="received" className="py-2 px-3">Received</SortTh>
+                  <SortTh list={list} by="number" className="py-2 px-3">Number</SortTh>
+                  <SortTh list={list} by="due" className="py-2 px-3">Copy due</SortTh>
+                  <th className="py-2 px-3">Exemption limit</th>
+                  <th className="py-2 px-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {list.rows.map((d) => (
+                  <tr key={d.id} className={`border-b align-top ${d.withdrawn_at ? "bg-ps-bg" : ""}`}>
+                    <td className="py-2 px-3">
+                      <div className="font-medium">{d.declarant_name}</div>
+                      <div className="text-2xs text-ps-label">{d.declarant_pan}{d.withdrawn_at ? " · withdrawn" : ""}</div>
+                    </td>
+                    <td className="py-2 px-3">{d.form === "TRANSPORTER" ? "Transporter" : d.form}</td>
+                    <td className="py-2 px-3">
+                      <div>{formatDate(d.received_on)}</div>
+                      <div className="text-2xs text-ps-label">{d.quarter} statement</div>
+                      {d.year_note && <div className="text-2xs text-ps-label mt-1">{d.year_note}</div>}
+                    </td>
+                    <td className="py-2 px-3">{d.identification_number ?? <span className="text-ps-label">{d.form === "TRANSPORTER" ? "None" : "Not recorded"}</span>}</td>
+                    <td className="py-2 px-3">
+                      {d.copy_due_on === null
+                        ? <span className="text-ps-label">None</span>
+                        : d.copy_delivered_on
+                        ? <span>Delivered {formatDate(d.copy_delivered_on)}</span>
+                        : <span className={d.copy_overdue ? "text-state-problem" : ""}>{formatDate(d.copy_due_on)}{d.copy_overdue ? " (passed)" : ""}</span>}
+                    </td>
+                    <td className="py-2 px-3 text-xs max-w-md">{d.limit_sentence}</td>
+                    <td className="py-2 px-3">
+                      {!d.withdrawn_at && (
+                        <div className="flex flex-wrap gap-1">
+                          <Button size="sm" variant="outline" onClick={() => startCorrecting(d)} disabled={saving || withdrawing !== null}>Correct</Button>
+                          <Button size="sm" variant="outline" onClick={() => withdraw(d.id)} disabled={withdrawing !== null}>
+                            {withdrawing === d.id ? "Withdrawing…" : "Withdraw"}
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+
+                <NoMatchRow list={list} span={7} />
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

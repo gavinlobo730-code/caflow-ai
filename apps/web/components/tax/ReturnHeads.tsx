@@ -13,6 +13,8 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { formatPaiseBare } from "@/lib/money/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 export interface ReturnHeadAccount {
   account_id: string;
@@ -76,6 +78,12 @@ export function ReturnHeads({ filingId, answer, mayChange, onSaved }: {
     return out;
   };
 
+  const list = useList(answer.accounts, {
+    account: (a) => `${a.name} ${a.code ?? ""}`,
+    more: (a) => a.line_label,
+    year: (a) => a.amount_paise,
+    head: (a) => words.get(chosen[a.account_id] ?? a.head ?? NONE)?.label ?? "Not chosen yet",
+  });
   return (
     <div className="px-4 py-3 space-y-3 print:hidden">
       <p className="text-3xs text-ps-label">
@@ -84,17 +92,18 @@ export function ReturnHeads({ filingId, answer, mayChange, onSaved }: {
       </p>
       {problem && <Callout tone="problem">{problem}</Callout>}
       {!mayChange && <Callout tone="note">You can read these. Changing one needs permission to edit the books, which your access does not include.</Callout>}
+      <ListSearch list={list} label="Search the accounts" className="px-0 pt-0" />
       <div className="overflow-x-auto">
         <table className="w-full text-2xs">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
-              <th className="px-3 py-2 text-left text-3xs font-semibold text-ps-label uppercase">Account</th>
-              <th className="px-3 py-2 text-right text-3xs font-semibold text-ps-label uppercase">This year, ₹</th>
-              <th className="px-3 py-2 text-left text-3xs font-semibold text-ps-label uppercase">Head of the return</th>
+              <SortTh list={list} by="account" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label uppercase">Account</SortTh>
+              <SortTh list={list} by="year" className="px-3 py-2 text-right text-3xs font-semibold text-ps-label uppercase">This year, ₹</SortTh>
+              <SortTh list={list} by="head" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label uppercase">Head of the return</SortTh>
             </tr>
           </thead>
           <tbody>
-            {answer.accounts.map(a => {
+            {list.rows.map(a => {
               const value = chosen[a.account_id] ?? a.head ?? NONE;
               return (
                 <tr key={a.account_id} className="border-b border-ps-border align-top">
@@ -128,6 +137,8 @@ export function ReturnHeads({ filingId, answer, mayChange, onSaved }: {
                 </tr>
               );
             })}
+
+            <NoMatchRow list={list} span={3} />
           </tbody>
         </table>
       </div>

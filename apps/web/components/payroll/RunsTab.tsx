@@ -23,6 +23,8 @@ import {
   CREATE_FAILED, DELETE_FAILED, FINALIZE_FAILED, OVERRIDE_REASON_MIN, RECOMPUTE_FAILED, StatusBadge, apiFetch,
   fmt, refusalText,
 } from "@/components/payroll/payrollShared";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Payroll Runs Tab ─────────────────────────────────────────────────────────
 
@@ -237,6 +239,15 @@ export function RunsTab({ clientId, firmId, openDoc }:
     fetchSlips(runId);
   }
 
+  const list = useList(slips, {
+    employee: (s) => s.payroll_employees?.name,
+    gross: (s) => s.gross_paise,
+    pf: (s) => s.pf_employee_paise,
+    esi: (s) => s.esi_employee_paise,
+    pt: (s) => s.pt_paise,
+    tds: (s) => s.tds_paise,
+    net: (s) => s.net_paise,
+  });
   if (loading) return (
     <LoadingRegion label="Loading the payroll runs" className="p-5 space-y-4">
       <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
@@ -475,16 +486,17 @@ export function RunsTab({ clientId, firmId, openDoc }:
                     {slipPdfError && (
                       <p className="text-2xs text-state-problem font-medium mb-2" role="alert">{slipPdfError}</p>
                     )}
+                    <ListSearch list={list} label="Search the employees of this run" />
                     <div className="ps-table-scroll"><table className="w-full text-2xs">
                       <thead>
                         <tr className="border-b border-ps-border bg-ps-bg">
-                          {["Employee", "Gross", "PF (Emp)", "ESI (Emp)", "PT", "TDS", "Other", "Net", "Payslip"].map(h => (
-                            <th key={h} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
-                          ))}
+                          {([["Employee", "employee"], ["Gross", "gross"], ["PF (Emp)", "pf"], ["ESI (Emp)", "esi"], ["PT", "pt"], ["TDS", "tds"], ["Other", ""], ["Net", "net"], ["Payslip", ""]] as const).map(([h, by]) => by
+                            ? <SortTh key={h} list={list} by={by} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-label">{h}</SortTh>
+                            : <th key={h} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-label">{h}</th>)}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-ps-border">
-                        {slips.map(s => (
+                        {list.rows.map(s => (
                           <tr key={s.id} className="hover:bg-ps-bg">
                             <td className="py-1.5 px-2 text-ps-ink font-medium">
                               {s.payroll_employees?.name}
@@ -527,6 +539,8 @@ export function RunsTab({ clientId, firmId, openDoc }:
                             </td>
                           </tr>
                         ))}
+
+                        <NoMatchRow list={list} span={9} />
                       </tbody>
                       <tfoot>
                         <tr className="border-t-2 border-ps-border font-semibold">

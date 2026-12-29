@@ -19,6 +19,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 import { api, type StockCountSheet as Sheet, type StockCountLine,
          type StockCountPostResult } from "@/lib/api";
 import { parseQuantity } from "@/lib/money/rupeeInput";
@@ -123,6 +125,12 @@ export function StockCountSheetPanel({
 
   const open = sheet?.session.status === "open";
 
+  const list = useList(sheet?.lines ?? [], {
+    item: (l) => l.item_name,
+    books: (l) => Number(l.current_qty_units),
+    counted: (l) => (l.counted_qty_units == null ? null : Number(l.counted_qty_units)),
+    variance: (l) => (l.variance_qty_units == null ? null : Number(l.variance_qty_units)),
+  });
   return (
     // The shared dialog (POST-A-130): named for the count, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it,
     // its ×) is held over a save or a post, not over the first read: the sheet is null until it has been read.
@@ -168,20 +176,21 @@ export function StockCountSheetPanel({
             </p>
           ))}
 
+          <ListSearch list={list} label="Search the items of this count" className="px-0 pt-0" />
           <div className="overflow-x-auto border border-ps-border rounded-lg">
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-ps-bg text-ps-label">
-                  <th className="px-3 py-2 text-left font-semibold">Item</th>
-                  <th className="px-3 py-2 text-right font-semibold">Books</th>
-                  <th className="px-3 py-2 text-right font-semibold">Counted</th>
-                  <th className="px-3 py-2 text-right font-semibold">Variance</th>
+                  <SortTh list={list} by="item" className="px-3 py-2 text-left font-semibold">Item</SortTh>
+                  <SortTh list={list} by="books" className="px-3 py-2 text-right font-semibold">Books</SortTh>
+                  <SortTh list={list} by="counted" className="px-3 py-2 text-right font-semibold">Counted</SortTh>
+                  <SortTh list={list} by="variance" className="px-3 py-2 text-right font-semibold">Variance</SortTh>
                   <th className="px-3 py-2 text-left font-semibold">s.17(5)(h)</th>
                   <th className="px-3 py-2 text-left font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {(sheet?.lines ?? []).map((l: StockCountLine) => (
+                {list.rows.map((l: StockCountLine) => (
                   <tr key={l.service_catalogue_id} className="align-top">
                     <td className="px-3 py-2">
                       <p className="font-medium text-ps-ink">{l.item_name}</p>
@@ -259,6 +268,8 @@ export function StockCountSheetPanel({
                     No stock-tracked products on this sheet.
                   </div></td></tr>
                 )}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

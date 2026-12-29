@@ -4,7 +4,8 @@
  *   1. a client nobody has said it of reads "Not said"; the day and a note are recorded, a later day is refused before anything is sent, and the
  *      list can be asked for the clients still waited on;
  *   2. what was said is taken back, which sends no day and no note;
- *   3. a member who may only read is offered neither Record nor Change, and still gets the computation sheet.
+ *   3. a member who may only read is offered neither Record nor Change, and still gets the computation sheet;
+ *   4. a client is looked for by name, and it is the server that is asked (POST-A-157): the screen holds one page of the clients.
  */
 import assert from "node:assert/strict";
 import { until } from "../kit.mjs";
@@ -69,6 +70,23 @@ export const scenarios = [
       await page.getByLabel(/Only clients whose papers are not said to be in hand/).check();
       await page.getByText("No clients to show").waitFor();
       await until(() => asked.some((u) => u.includes("papers=waiting")), "the list was not asked for the clients waited on");
+    },
+  },
+  {
+    id: "a-client-is-looked-for-by-name",
+    title: "Income Tax > Filing season: a name typed is asked of the server once the typing stops, from the first page, and is asked for no more when it is cleared",
+    async run(env) {
+      const { page } = env;
+      const { asked } = await open(env);
+      const before = asked.length;
+      await page.getByLabel("Client", { exact: true }).pressSequentially("asha", { delay: 20 });
+      await until(() => asked.length > before, "the server to be asked for the name");
+      const params = new URL(asked.at(-1), env.base).searchParams;
+      assert.equal(params.get("search"), "asha");
+      assert.equal(params.get("offset") ?? "0", "0");
+      assert.equal(asked.length, before + 1, "a request was sent for each letter");
+      await page.getByLabel("Client", { exact: true }).fill("");
+      await until(() => !new URL(asked.at(-1), env.base).searchParams.has("search"), "the whole season again");
     },
   },
   {

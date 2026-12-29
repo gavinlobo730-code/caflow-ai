@@ -10,6 +10,8 @@ import { reconStatusLabel, savedReconciliationBreakdown, supplierLines } from "@
 import { formatDate, formatDateTime } from "@/lib/dates/format";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * A client's GST returns read inside Reports (the owner's rule of 11-12-2026, IST: every report opens inside Reports to be
@@ -106,6 +108,14 @@ function SavedGstr2bReconciliation({ clientId }: { clientId: string }) {
   const records = arrayOrEmpty<Saved2BRecord>(saved?.records);
   const tax = (r: Saved2BRecord) => (r.igst_paise ?? 0) + (r.cgst_paise ?? 0) + (r.sgst_paise ?? 0) + (r.cess_paise ?? 0);
 
+  const list = useList(records, {
+    supplier: (r) => `${r.supplier_trade_name ?? r.supplier_name ?? ""} ${r.supplier_gstin ?? ""}`.trim(),
+    document: (r) => r.invoice_number,
+    date: (r) => r.invoice_date,
+    taxable: (r) => r.taxable_value_paise,
+    tax: (r) => tax(r),
+    found: (r) => reconStatusLabel(r.match_status ?? ""),
+  });
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-xs text-ps-label">
@@ -130,20 +140,21 @@ function SavedGstr2bReconciliation({ clientId }: { clientId: string }) {
             Reconciled {formatDateTime(saved.reconciled_at ?? null)}: {saved.record_count ?? records.length} document(s)
             {savedReconciliationBreakdown(saved.by_status) ? ` — ${savedReconciliationBreakdown(saved.by_status)}` : ""}.
           </p>
+          <ListSearch list={list} label="Search the documents" className="px-0 pt-0" />
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-ps-label">
                 <tr>
-                  <th className="px-3 py-2 text-left font-semibold">Supplier</th>
-                  <th className="px-3 py-2 text-left font-semibold">Document</th>
-                  <th className="px-3 py-2 text-left font-semibold">Date</th>
-                  <th className="px-3 py-2 text-right font-semibold">Taxable</th>
-                  <th className="px-3 py-2 text-right font-semibold">Tax</th>
-                  <th className="px-3 py-2 text-left font-semibold">Found</th>
+                  <SortTh list={list} by="supplier" className="px-3 py-2 text-left font-semibold">Supplier</SortTh>
+                  <SortTh list={list} by="document" className="px-3 py-2 text-left font-semibold">Document</SortTh>
+                  <SortTh list={list} by="date" className="px-3 py-2 text-left font-semibold">Date</SortTh>
+                  <SortTh list={list} by="taxable" className="px-3 py-2 text-right font-semibold">Taxable</SortTh>
+                  <SortTh list={list} by="tax" className="px-3 py-2 text-right font-semibold">Tax</SortTh>
+                  <SortTh list={list} by="found" className="px-3 py-2 text-left font-semibold">Found</SortTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {records.map((r, i) => {
+                {list.rows.map((r, i) => {
                   const who = supplierLines(r.supplier_trade_name ?? r.supplier_name, r.supplier_gstin);
                   return (
                     <tr key={r.id ?? i}>
@@ -159,6 +170,8 @@ function SavedGstr2bReconciliation({ clientId }: { clientId: string }) {
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

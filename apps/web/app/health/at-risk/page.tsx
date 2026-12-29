@@ -12,6 +12,8 @@ import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { gradeBadgeClass, gradeOf, scoreTextClass } from "@/lib/health/vocabulary";
 import { selectAll } from "@/lib/supabase/selectAll";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface ClientScore { id: string; client_id: string; client_name?: string; overall_score: number; health_grade: string | null; is_at_risk: boolean; is_critical?: boolean; last_calculated_at?: string; }
 
@@ -47,6 +49,12 @@ export default function AtRiskClientsPage() {
     })();
   }, []);
 
+  const list = useList(clients, {
+    client: (c) => c.client_name ?? c.client_id,
+    score: (c) => c.overall_score,
+    grade: (c) => gradeOf(c.health_grade, c.overall_score),
+    calculated: (c) => c.last_calculated_at,
+  });
   return (
     <div className="p-4 sm:p-6 space-y-5 bg-ps-bg min-h-full">
       <PageHeader
@@ -62,17 +70,18 @@ export default function AtRiskClientsPage() {
       ) : (
         <Card className="bg-white border-ps-border shadow-sm">
           <CardContent className="p-0">
+            <ListSearch list={list} label="Search the clients" />
             <div className="ps-table-scroll">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-                  <th className="px-5 py-3 text-left font-medium">Client</th>
-                  <th className="px-3 py-3 text-left font-medium">Score</th>
-                  <th className="px-3 py-3 text-left font-medium">Grade</th>
-                  <th className="px-3 py-3 text-left font-medium">Last Calculated</th>
+                  <SortTh list={list} by="client" className="px-5 py-3 text-left font-medium">Client</SortTh>
+                  <SortTh list={list} by="score" className="px-3 py-3 text-left font-medium">Score</SortTh>
+                  <SortTh list={list} by="grade" className="px-3 py-3 text-left font-medium">Grade</SortTh>
+                  <SortTh list={list} by="calculated" className="px-3 py-3 text-left font-medium">Last Calculated</SortTh>
                   <th className="px-3 py-3 text-left font-medium"></th>
                 </tr></thead>
                 <tbody className="divide-y divide-ps-border">
-                  {clients.map((c) => (
+                  {list.rows.map((c) => (
                     <tr key={c.id} className="hover:bg-brand-light/10">
                       <td className="px-5 py-3 text-ps-ink text-xs font-medium">{c.client_name ?? c.client_id.slice(0,12)}</td>
                       <td className="px-3 py-3"><span className={`font-bold ${scoreTextClass(c.overall_score)}`}>{c.overall_score}</span><span className="text-xs text-ps-hint">/100</span></td>
@@ -81,6 +90,8 @@ export default function AtRiskClientsPage() {
                       <td className="px-3 py-3"><Link href={`/health/${c.client_id}`} className="text-xs text-brand hover:text-brand/70 hover:underline">View →</Link></td>
                     </tr>
                   ))}
+
+                  <NoMatchRow list={list} span={5} />
                 </tbody>
               </table>
             </div>

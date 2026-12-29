@@ -41,6 +41,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { RETURN_YEAR_LABEL, returnYearTitle } from "@/lib/income-tax/assessmentYear";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -405,6 +407,15 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
     </Button>
   );
 
+  const list = useList(filtered, {
+    client: (n) => clientName(n.client_id),
+    notice: (n) => `${n.label} ${n.reference_no ?? ""}`,
+    year: (n) => n.assessment_year,
+    received: (n) => n.received_on ?? n.issue_date,
+    due: (n) => n.response_due_date,
+    amount: (n) => n.amount_demanded_paise,
+    status: (n) => statusBadge(n.status).label,
+  });
   return (
     <div className={fixedClientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
       {fixedClientId ? <div className="flex justify-end">{addNotice}</div> : (
@@ -477,22 +488,23 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
           </div>
         ) : (
           <div className="overflow-x-auto">
+            <ListSearch list={list} label="Search the notices" />
             <table className="w-full text-sm min-w-[1000px]">
               <thead>
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
-                  <th className="px-5 py-3 text-left">Client</th>
-                  <th className="px-3 py-3 text-left">Notice Type</th>
-                  <th className="px-3 py-3 text-left">Year</th>
-                  <th className="px-3 py-3 text-left">Date Received</th>
-                  <th className="px-3 py-3 text-left">Due Date</th>
-                  <th className="px-3 py-3 text-right">Amount Demanded</th>
+                  <SortTh list={list} by="client" className="px-5 py-3 text-left">Client</SortTh>
+                  <SortTh list={list} by="notice" className="px-3 py-3 text-left">Notice Type</SortTh>
+                  <SortTh list={list} by="year" className="px-3 py-3 text-left">Year</SortTh>
+                  <SortTh list={list} by="received" className="px-3 py-3 text-left">Date Received</SortTh>
+                  <SortTh list={list} by="due" className="px-3 py-3 text-left">Due Date</SortTh>
+                  <SortTh list={list} by="amount" className="px-3 py-3 text-right">Amount Demanded</SortTh>
                   <th className="px-3 py-3 text-left">Documents</th>
-                  <th className="px-3 py-3 text-left">Status</th>
+                  <SortTh list={list} by="status" className="px-3 py-3 text-left">Status</SortTh>
                   <th className="px-5 py-3 text-left">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {filtered.map(n => {
+                {list.rows.map(n => {
                   const badge = statusBadge(n.status);
                   const Icon = badge.icon;
                   const overdue = isOverdue(n);
@@ -568,6 +580,8 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={9} />
               </tbody>
             </table>
           </div>

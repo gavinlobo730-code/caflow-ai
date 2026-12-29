@@ -7,6 +7,8 @@
 import type { DeadlineGroup, DeadlineStanding } from "@/lib/api";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 export interface DeadlineChoice { kinds: string[]; days: string; message: string }
 
@@ -69,24 +71,32 @@ function nextText(d: DeadlineStanding, ruleOn: boolean): string {
 }
 
 export function ComingDeadlines({ deadlines, ruleOn }: { deadlines: DeadlineStanding[]; ruleOn: boolean }) {
+  const list = useList(deadlines, {
+    what: (d) => `${d.client_name ?? "Client"} ${d.what}`,
+    due: (d) => d.due_date,
+    sent: (d) => d.reminders_sent,
+    next: (d) => nextText(d, ruleOn),
+  });
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-semibold text-ps-body">Coming deadlines</h2>
       {deadlines.length === 0 ? (
         <p className="text-xs text-ps-hint">The open deadlines of the kinds you ticked, due in the next 45 days, are listed here once the rule is saved.</p>
       ) : (
+        <>
+          <ListSearch list={list} label="Search the coming deadlines" className="px-0 pt-0" />
         <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg text-ps-label">
-                <th className="px-4 py-2 text-left font-semibold">Client and filing</th>
-                <th className="px-3 py-2 text-left font-semibold">Due</th>
-                <th className="px-3 py-2 text-left font-semibold">Reminded</th>
+                <SortTh list={list} by="what" className="px-4 py-2 text-left font-semibold">Client and filing</SortTh>
+                <SortTh list={list} by="due" className="px-3 py-2 text-left font-semibold">Due</SortTh>
+                <SortTh list={list} by="sent" className="px-3 py-2 text-left font-semibold">Reminded</SortTh>
                 <th className="px-4 py-2 text-left font-semibold">Next reminder</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {deadlines.map((d) => (
+              {list.rows.map((d) => (
                 <tr key={d.id}>
                   <td className="px-4 py-2"><span className="block text-ps-ink">{d.what}</span><span className="text-ps-label">{d.client_name ?? "Client"}</span></td>
                   <td className="whitespace-nowrap px-3 py-2 text-ps-label">{formatDate(d.due_date)}</td>
@@ -96,9 +106,12 @@ export function ComingDeadlines({ deadlines, ruleOn }: { deadlines: DeadlineStan
                   <td className="whitespace-nowrap px-4 py-2 text-ps-label">{nextText(d, ruleOn)}</td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={4} />
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

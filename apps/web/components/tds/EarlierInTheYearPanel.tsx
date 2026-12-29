@@ -26,6 +26,8 @@ import { financialYearChoicesAround, fyRangeFor } from "@/lib/dates/periods";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Envelope = { success: boolean; data?: unknown; error?: string | null };
 type Fetcher = (path: string, opts?: RequestInit) => Promise<Envelope>;
@@ -161,6 +163,13 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
   const oldBooks = reading?.oldBooks ?? [];
   const yearDays = fyRangeFor(fy);
 
+  const list = useList(rows, {
+    supplier: (r) => r.vendor_name,
+    section: (r) => r.section,
+    credited: (r) => r.credited_paise,
+    tds: (r) => r.tds_paise,
+    upTo: (r) => r.up_to,
+  });
   return (
     <section aria-labelledby="earlier-year-heading" className="rounded border p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -200,21 +209,23 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
         </Callout>
       )}
       {rows.length > 0 && (
+        <>
+          <ListSearch list={list} label="Search the suppliers" className="px-0 pt-0" />
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <caption className="sr-only">Credited to each supplier in {fy} before the books came here</caption>
             <thead>
               <tr className="text-left text-ps-label bg-ps-bg">
-                <th scope="col" className="py-1 pr-3 font-medium">Supplier</th>
-                <th scope="col" className="py-1 pr-3 font-medium">Section</th>
-                <th scope="col" className="py-1 pr-3 font-medium text-right">Credited</th>
-                <th scope="col" className="py-1 pr-3 font-medium text-right">TDS deducted</th>
-                <th scope="col" className="py-1 pr-3 font-medium">Up to</th>
+                <SortTh list={list} by="supplier" scope="col" className="py-1 pr-3 font-medium">Supplier</SortTh>
+                <SortTh list={list} by="section" scope="col" className="py-1 pr-3 font-medium">Section</SortTh>
+                <SortTh list={list} by="credited" scope="col" className="py-1 pr-3 font-medium text-right">Credited</SortTh>
+                <SortTh list={list} by="tds" scope="col" className="py-1 pr-3 font-medium text-right">TDS deducted</SortTh>
+                <SortTh list={list} by="upTo" scope="col" className="py-1 pr-3 font-medium">Up to</SortTh>
                 <th scope="col" className="py-1 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {list.rows.map((r) => (
                 <tr key={r.id} className="border-t align-top">
                   <td className="py-1 pr-3 min-w-[10rem]">
                     <span className="text-ps-ink">{r.vendor_name || "A supplier no longer on the list"}</span>
@@ -239,9 +250,12 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={6} />
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {reading && mayRecord && !form && <Button size="sm" variant="outline" onClick={() => open()}>Record a supplier</Button>}

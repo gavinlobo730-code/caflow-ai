@@ -43,6 +43,8 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import CarriedOver43bh from "@/components/tax/CarriedOver43bh";
 import { actWords } from "@/lib/incomeTax/actWords";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** One client's §43B(h) working: the MSME §43B(h) tab of the client's Purchases (POST-A-678, the owner's decision of
  *  7-12-2026, IST). It was a firm page with a client picker; the working is a figure in one client's tax computation, read
@@ -86,6 +88,16 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
 
   const rows = working?.bills ?? [];
 
+  const list = useList(rows, {
+    supplier: (b) => b.vendor_name,
+    bill: (b) => b.bill_no,
+    dated: (b) => b.bill_date,
+    limit: (b) => b.limit_days,
+    due: (b) => b.due_by,
+    deduction: (b) => b.deductible_paise,
+    unpaid: (b) => b.unpaid_paise,
+    disallowed: (b) => b.disallowed_paise,
+  });
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -193,49 +205,54 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
             {loading ? (
               <TableSkeleton cols={8} bare />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm min-w-[980px]">
-                  <thead>
-                    <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
-                      <th className="px-5 py-3 text-left">Supplier</th>
-                      <th className="px-3 py-3 text-left">Bill</th>
-                      <th className="px-3 py-3 text-left">Bill date</th>
-                      <th className="px-3 py-3 text-left">§15 limit</th>
-                      <th className="px-3 py-3 text-left">Due by</th>
-                      <th className="px-3 py-3 text-right">Deduction</th>
-                      <th className="px-3 py-3 text-right">Unpaid</th>
-                      <th className="px-5 py-3 text-right">Disallowed</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ps-border">
-                    {rows.length === 0 && (
-                      <tr><td colSpan={8} className="text-center text-ps-hint py-8 text-sm"><div>
-                        No purchase bills for this client.
-                      </div></td></tr>
-                    )}
-                    {rows.map(b => (
-                      <tr key={b.bill_id} className={b.disallowed_paise > 0 ? "bg-state-problem-surface/40" : ""}>
-                        <td className="px-5 py-3 text-sm font-medium text-ps-ink">{b.vendor_name}</td>
-                        <td className="px-3 py-3 text-xs font-mono text-ps-label">{b.bill_no ?? "—"}</td>
-                        <td className="px-3 py-3 text-xs text-ps-label">{formatDate(b.bill_date)}</td>
-                        <td className="px-3 py-3 text-xs text-ps-label" title={b.limit_source}>
-                          {b.limit_days == null ? "—" : `${b.limit_days} days`}
-                        </td>
-                        <td className="px-3 py-3 text-xs text-ps-label">{b.due_by ?? "—"}</td>
-                        <td className="px-3 py-3 text-sm tabular-nums text-right">{formatPaise(b.deductible_paise)}</td>
-                        <td className="px-3 py-3 text-sm tabular-nums text-right">{formatPaise(b.unpaid_paise)}</td>
-                        <td className="px-5 py-3 text-sm tabular-nums text-right font-medium">
-                          {b.disallowed_paise > 0
-                            ? <span className="text-state-problem">{formatPaise(b.disallowed_paise)}</span>
-                            : <span className="inline-flex items-center gap-1 text-ps-hint" title={b.reason}>
-                                <CheckCircle size={12} /> —
-                              </span>}
-                        </td>
+              <>
+                <ListSearch list={list} label="Search the bills" />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm min-w-[980px]">
+                    <thead>
+                      <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
+                        <SortTh list={list} by="supplier" className="px-5 py-3 text-left">Supplier</SortTh>
+                        <SortTh list={list} by="bill" className="px-3 py-3 text-left">Bill</SortTh>
+                        <SortTh list={list} by="dated" className="px-3 py-3 text-left">Bill date</SortTh>
+                        <SortTh list={list} by="limit" className="px-3 py-3 text-left">§15 limit</SortTh>
+                        <SortTh list={list} by="due" className="px-3 py-3 text-left">Due by</SortTh>
+                        <SortTh list={list} by="deduction" className="px-3 py-3 text-right">Deduction</SortTh>
+                        <SortTh list={list} by="unpaid" className="px-3 py-3 text-right">Unpaid</SortTh>
+                        <SortTh list={list} by="disallowed" className="px-5 py-3 text-right">Disallowed</SortTh>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-ps-border">
+                      {rows.length === 0 && (
+                        <tr><td colSpan={8} className="text-center text-ps-hint py-8 text-sm"><div>
+                          No purchase bills for this client.
+                        </div></td></tr>
+                      )}
+                      {list.rows.map(b => (
+                        <tr key={b.bill_id} className={b.disallowed_paise > 0 ? "bg-state-problem-surface/40" : ""}>
+                          <td className="px-5 py-3 text-sm font-medium text-ps-ink">{b.vendor_name}</td>
+                          <td className="px-3 py-3 text-xs font-mono text-ps-label">{b.bill_no ?? "—"}</td>
+                          <td className="px-3 py-3 text-xs text-ps-label">{formatDate(b.bill_date)}</td>
+                          <td className="px-3 py-3 text-xs text-ps-label" title={b.limit_source}>
+                            {b.limit_days == null ? "—" : `${b.limit_days} days`}
+                          </td>
+                          <td className="px-3 py-3 text-xs text-ps-label">{b.due_by ?? "—"}</td>
+                          <td className="px-3 py-3 text-sm tabular-nums text-right">{formatPaise(b.deductible_paise)}</td>
+                          <td className="px-3 py-3 text-sm tabular-nums text-right">{formatPaise(b.unpaid_paise)}</td>
+                          <td className="px-5 py-3 text-sm tabular-nums text-right font-medium">
+                            {b.disallowed_paise > 0
+                              ? <span className="text-state-problem">{formatPaise(b.disallowed_paise)}</span>
+                              : <span className="inline-flex items-center gap-1 text-ps-hint" title={b.reason}>
+                                  <CheckCircle size={12} /> —
+                                </span>}
+                          </td>
+                        </tr>
+                      ))}
+
+                      <NoMatchRow list={list} span={8} />
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </Card>
         </>

@@ -430,6 +430,7 @@ def filing_season(
     financial_year: Annotated[FYLabel, Query(...)],
     stage: Optional[str] = Query(None, description="Only the clients at this stage"),
     papers: Optional[Literal["waiting"]] = Query(None, description="Only the clients whose papers nobody has said are in hand"),
+    search: Optional[str] = Query(None, max_length=100, description="Only the clients whose name holds these words"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
     current_user: dict = Depends(rbac("income_tax", "read")),
@@ -441,7 +442,7 @@ def filing_season(
     from core.exceptions import ValidationError
     try:
         return api_response(True, filing_season_service.season(
-            db_provider.service_db(), current_user, financial_year, stage=stage, papers=papers, limit=limit, offset=offset))
+            db_provider.service_db(), current_user, financial_year, stage=stage, papers=papers, search=search, limit=limit, offset=offset))
     except ValidationError as refusal:
         raise HTTPException(422, detail=refusal.message) from None
 

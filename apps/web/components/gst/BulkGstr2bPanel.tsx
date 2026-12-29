@@ -55,6 +55,8 @@ import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { formatPaise } from "@/lib/money/format";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type RowState = "waiting" | "reading" | "reconciling" | "done" | "skipped";
 
@@ -287,22 +289,31 @@ export function BulkGstr2bPanel() {
 }
 
 function ResultTable({ rows }: { rows: Row[] }) {
+  const list = useList(rows, {
+    file: (r) => r.name,
+    client: (r) => r.result?.client_name,
+    month: (r) => r.result?.period,
+    result: (r) => (r.result ? STATUS[r.result.status]?.label : ""),
+  });
   return (
     <div className="overflow-x-auto">
+      <ListSearch list={list} label="Search the files of this drop" className="px-0 pt-0" />
       <table className="w-full text-xs">
         <thead className="text-ps-label border-b">
           <tr className="bg-ps-bg">
-            <th className="text-left py-1.5 pr-3 font-medium">File</th>
-            <th className="text-left py-1.5 pr-3 font-medium">Client</th>
-            <th className="text-left py-1.5 pr-3 font-medium">Month</th>
-            <th className="text-left py-1.5 pr-3 font-medium">Result</th>
+            <SortTh list={list} by="file" className="text-left py-1.5 pr-3 font-medium">File</SortTh>
+            <SortTh list={list} by="client" className="text-left py-1.5 pr-3 font-medium">Client</SortTh>
+            <SortTh list={list} by="month" className="text-left py-1.5 pr-3 font-medium">Month</SortTh>
+            <SortTh list={list} by="result" className="text-left py-1.5 pr-3 font-medium">Result</SortTh>
             <th className="text-left py-1.5 font-medium">What it found</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {list.rows.map((r) => (
             <ResultRow key={r.id} row={r} />
           ))}
+
+          <NoMatchRow list={list} span={5} />
         </tbody>
       </table>
     </div>

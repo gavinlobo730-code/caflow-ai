@@ -147,11 +147,18 @@ test("a selection never outlives the rows it named", () => {
   const hook = fs.readFileSync(path.join(__dirname, "..", "lib", "table", "useDataTable.ts"), "utf8");
   assert.match(hook, /setSelected\(\(s\) => pruneSelection\(s, data\.map\(getRowId\)\)\);\n  \}, \[data, getRowId\]\);/,
     "useDataTable no longer prunes the selection when data changes");
-  // The three screens that keep their own selection prune the same way, with
-  // the same helper — one implementation, four callers.
-  for (const rel of ["components/sales/RecurringInvoices.tsx", "app/clients/[id]/compliance/page.tsx", "app/clients/page.tsx"]) {
+  // The screens that keep their own selection prune the same way, with the same helper. A list with a search box asks it through
+  // `useShownSelection`, which also takes out what the search hides, so its tick at the top and its button act on rows a person can see.
+  const own = fs.readFileSync(path.join(__dirname, "..", "lib", "table", "useList.ts"), "utf8");
+  assert.match(own, /setSelected\(\(now\) => pruneSelection\(now, shown\.split\("\\n"\)\)\);/, "useShownSelection no longer prunes");
+  for (const [rel, how] of [
+    ["components/sales/RecurringInvoices.tsx", /useShownSelection\(list\.rows\.map\(\(t\) => t\.id\), setSelected\);/],
+    ["components/gst/Gstr2bDifferences.tsx", /useShownSelection\(list\.rows\.map\(\(r\) => r\.key\), setPicked\);/],
+    ["app/clients/[id]/compliance/page.tsx", /setSelected\(\(s\) => pruneSelection\(s, /],
+    ["app/clients/page.tsx", /setSelected\(\(s\) => pruneSelection\(s, /],
+  ] as const) {
     const src = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
-    assert.match(src, /setSelected\(\(s\) => pruneSelection\(s, /, `${rel} keeps a selection without pruning it`);
+    assert.match(src, how, `${rel} keeps a selection without pruning it`);
   }
 
   const bar = bulkBarSource();
