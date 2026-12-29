@@ -4302,6 +4302,7 @@ export type Vendor = {
    *  the answer, so the self-invoice path NAMES an unrecorded vendor as a gap
    *  rather than assuming either way. */
   gst_registration_status?: string | null;
+  gst_registration_ended_on?: string | null;
   /** Migration 454 (TDS-30). Which s.194A(3)(i) limit this supplier's interest
    *  is tested against — 'ordinary' | 'bank_deposit' | 'bank_deposit_senior'.
    *  NULL is "nobody said" and takes the lowest limit, as every supplier did
@@ -4327,6 +4328,7 @@ export type VendorWrite = {
   /** 'registered' | 'unregistered'. Omit to leave it as it is — a PATCH drops
    *  nulls, so this cannot be cleared back to unrecorded from here. */
   gst_registration_status?: string | null;
+  gst_registration_ended_on?: string | null;
   /** 'ordinary' | 'bank_deposit' | 'bank_deposit_senior'. Omitted leaves it as
    *  it is and null takes it back to nobody having said; 'ordinary' is an
    *  answer, and it gives the payment code from 01-04-2026 (POST-B-133). */
@@ -10827,6 +10829,9 @@ export const api = {
      *  knows only two turns a named gap into a silent guess. */
     registrationStates: () =>
       request<ApiResp<string[]>>("/api/rcm-documents/registration-states"),
+    /** The reverse-charge bills with no self-invoice yet, and the days left of CGST Rule 47A's thirty (POST-B-109). */
+    selfInvoicesToIssue: (clientId: string) =>
+      request<ApiResp<SelfInvoicesToIssue>>(`/api/rcm-documents/self-invoices-to-issue?client_id=${encodeURIComponent(clientId)}`),
     list: (params: { client_id: string; kind?: string }) =>
       request<ApiResp<RcmDocumentRow[]>>(
         `/api/rcm-documents?${new URLSearchParams(params as Record<string, string>)}`),
@@ -12062,6 +12067,25 @@ export type AdvanceVoucherPreview = {
   existing: AdvanceVoucherRow | null; receipt_voucher: AdvanceVoucherRow | null; left_paise: number; particulars: AdvanceVoucherParticulars | null;
 };
 
+/** Where a self-invoice stands against CGST Rule 47A's thirty days. Every word is the server's (`domain/gst/self_invoice_clock.py`). */
+export type SelfInvoiceClock = {
+  received_on: string;
+  basis: "receipt_note" | "bill_date";
+  state: "in_time" | "last_day" | "late" | "no_limit";
+  last_day: string | null;
+  days: number;
+  says: string;
+  /** Said where the day it came in is not recorded and the bill's date stands in. */
+  stands_in: string | null;
+};
+export type SelfInvoiceToIssue = SelfInvoiceClock & {
+  bill_id: string; bill_no: string; vendor_id: string | null; supplier: string; bill_date: string; tax_paise: number;
+};
+export type SelfInvoicesNotDecided = { vendor_id: string | null; supplier: string; bills: number; tax_paise: number; why: string };
+export type SelfInvoicesToIssue = {
+  to_issue: SelfInvoiceToIssue[]; not_decided: SelfInvoicesNotDecided[]; counts: Record<string, number>; as_of: string; rests_on_it: string;
+};
+
 export type RcmDocumentPreview = {
   kind: "self_invoice" | "payment_voucher";
   section: string;
@@ -12076,6 +12100,8 @@ export type RcmDocumentPreview = {
   gaps: string[];
   vendor_registration: "registered" | "unregistered" | "unrecorded";
   existing: RcmDocumentRow | null;
+  /** For a self-invoice that is due; absent on a payment voucher and from an older server. */
+  clock?: SelfInvoiceClock | null;
   particulars: RcmParticulars | null;
 };
 

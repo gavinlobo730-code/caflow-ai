@@ -7,6 +7,8 @@ rule, which is the natural thing to do and is wrong.
 """
 from __future__ import annotations
 
+from datetime import date
+
 import inspect
 import pathlib
 import re
@@ -24,6 +26,9 @@ ROLLBACK = API / "migrations" / "388_the_two_documents_a_reverse_charge_purchase
 # these are taken from it, because GST-29 corrected three invented ones that
 # were wrong in 77 files.
 GOOD_GSTIN = "27AAPFU0939F1ZV"
+
+
+RECEIVED = date(2026, 6, 10)
 
 
 def _vendor(**over):
@@ -62,7 +67,7 @@ def test_the_three_states_are_exactly_what_the_module_names():
 def test_a_well_formed_gstin_IS_the_registration():
     """s.25 issues a GSTIN on registration, which is exactly what s.31(3)(f)
     asks about — so a valid one settles the question with no second field."""
-    state, why = rd.registration_of(_vendor(gstin=GOOD_GSTIN))
+    state, why = rd.registration_of(_vendor(gstin=GOOD_GSTIN), RECEIVED)
     assert state == rd.REGISTERED
     assert why is None
 
@@ -71,27 +76,27 @@ def test_a_malformed_recorded_gstin_is_the_GAP_and_not_a_registration():
     """GST-29 refuses a malformed GSTIN at every door a human types one, so a
     malformed value in the table is legacy data — somebody's typo, and a typo is
     evidence of neither answer."""
-    state, why = rd.registration_of(_vendor(gstin="27AAPFU0939F1Z9"))
+    state, why = rd.registration_of(_vendor(gstin="27AAPFU0939F1Z9"), RECEIVED)
     assert state == rd.UNRECORDED
     assert why and "not a valid GSTIN" in why
     assert "Correct it" in why
 
 
 def test_no_gstin_and_no_recorded_status_is_the_gap_and_says_what_to_record():
-    state, why = rd.registration_of(_vendor())
+    state, why = rd.registration_of(_vendor(), RECEIVED)
     assert state == rd.UNRECORDED
     assert why and "has not been recorded" in why
     assert "s.31(3)(f)" in why
 
 
 def test_a_recorded_unregistered_status_settles_it():
-    state, why = rd.registration_of(_vendor(gst_registration_status="unregistered"))
+    state, why = rd.registration_of(_vendor(gst_registration_status="unregistered"), RECEIVED)
     assert state == rd.UNREGISTERED
     assert why is None
 
 
 def test_an_unrecognised_stored_status_is_the_gap_rather_than_trusted():
-    state, _why = rd.registration_of(_vendor(gst_registration_status="maybe"))
+    state, _why = rd.registration_of(_vendor(gst_registration_status="maybe"), RECEIVED)
     assert state == rd.UNRECORDED
 
 

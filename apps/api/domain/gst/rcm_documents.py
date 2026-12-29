@@ -43,10 +43,16 @@ THE REGISTRATION QUESTION HAS THREE ANSWERS
     of nothing. Naming it is also the actionable answer: the vendor screen
     validates now, so the fix is one edit.
 
-    NOT MODELLED, and said rather than hidden: a registration CANCELLED before
-    the date of receipt. s.31(3)(f) asks whether the supplier was registered ON
-    THAT DATE, and cancellation is a fact about the portal that no ledger here
-    holds.
+    A registration that ENDED is asked about ON A DAY (POST-B-109, migration
+    964): s.31(3)(f) reaches a supplier "not registered on the date of receipt".
+    `vendors.gst_registration_ended_on` is the day the CA read on the portal,
+    and a GSTIN recorded beside it is a registration up to the day before.
+    Nothing here asks the portal, so an end nobody recorded is not known.
+
+    A person registered ONLY to deduct tax under s.51 counts as not registered
+    for clause (f) (the Explanation to s.31(3)). Their GSTIN is not an ordinary
+    one and is refused at the supplier form, so such a supplier is recorded
+    with no GSTIN and "Unregistered", which the form says.
 
 WHAT IS NOT DECIDED HERE
     WHETHER s.9(3) or s.9(4) applies. `purchase_bills.is_reverse_charge` is the
@@ -63,7 +69,10 @@ WHAT IS NOT DECIDED HERE
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Optional
+
+from domain.day_text import day_text
 
 # ── The two kinds ────────────────────────────────────────────────────────────
 
@@ -102,8 +111,20 @@ UNRECORDED = "unrecorded"
 REGISTRATION_STATES = (REGISTERED, UNREGISTERED, UNRECORDED)
 
 
-def registration_of(vendor: dict[str, Any]) -> tuple[str, Optional[str]]:
-    """(state, why) — is this supplier registered, and if unknown, why not.
+def day_of(value: Any) -> Optional[date]:
+    """The day a stored date holds, or None where there is none that can be read."""
+    try:
+        return date.fromisoformat(str(value or "")[:10])
+    except ValueError:
+        # No day there: a DATE column reads back as ISO text, so this is an absent value, and every caller has its own answer for one.
+        return None
+
+
+def registration_of(vendor: dict[str, Any], on: Optional[date]) -> tuple[str, Optional[str]]:
+    """(state, why) — was this supplier registered on that day, and if unknown, why not.
+
+    `on` is stated by every caller because a registration can end: a supply, a
+    bill and a payment of one supplier can fall on both sides of it.
 
     `why` is None for a settled answer and a sentence for `UNRECORDED`, because
     the two unknown cases have different remedies: record the status, or
@@ -112,6 +133,13 @@ def registration_of(vendor: dict[str, Any]) -> tuple[str, Optional[str]]:
     from domain.gst.gstin import problem_with
 
     who = (vendor.get("name") or "this vendor").strip() or "this vendor"
+    ended = day_of(vendor.get("gst_registration_ended_on"))
+    if ended is not None:
+        if on is None:
+            return UNRECORDED, (
+                f"{who}'s GST registration ended on {day_text(ended)}, and the day of this supply is not recorded, so whether "
+                f"they were registered on it cannot be said.")
+        return (REGISTERED if on < ended else UNREGISTERED), None
     raw = (vendor.get("gstin") or "").strip()
     if raw:
         problem = problem_with(raw)
@@ -155,9 +183,10 @@ class Decision:
         return bool(self.gaps) and not self.due
 
 
-def self_invoice_due(bill: dict[str, Any], vendor: dict[str, Any]) -> Decision:
-    """CGST Act s.31(3)(f) — due only on an RCM bill from an UNREGISTERED
-    supplier."""
+def self_invoice_due(bill: dict[str, Any], vendor: dict[str, Any], received_on: Optional[date] = None) -> Decision:
+    """CGST Act s.31(3)(f) — due only on an RCM bill from a supplier NOT
+    REGISTERED on the day the supply was received. The bill's own date stands in
+    where no receipt says the day (`self_invoice_clock.STANDS_IN`)."""
     reasons: list[str] = []
     gaps: list[str] = []
 
@@ -169,7 +198,7 @@ def self_invoice_due(bill: dict[str, Any], vendor: dict[str, Any]) -> Decision:
         )
         return Decision(KIND_SELF_INVOICE, False, reasons, gaps)
 
-    state, why = registration_of(vendor)
+    state, why = registration_of(vendor, received_on or day_of(bill.get("bill_date")))
     if state == REGISTERED:
         reasons.append(
             "The supplier is registered, and s.31(3)(f) reaches only a supply "

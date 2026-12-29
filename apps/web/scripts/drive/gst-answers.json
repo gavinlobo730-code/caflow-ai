@@ -266,6 +266,12 @@
   ],
   "net_tax_paise": 90000,
   "operator_cash_paise": 0,
+  "papers_behind_the_credit": {
+   "not_decided": [],
+   "rests_on_it": "The credit of this tax rests on the client's own invoice (CGST Rule 36(1)(b)), and it is dated the day it is issued.",
+   "supplier_not_registered": [],
+   "to_issue": []
+  },
   "payload": {
    "eco_dtls": {
     "eco_reg_sup": {

@@ -627,8 +627,9 @@ def _partner_remuneration(api: Api, c, client_id: str, financial_year: str, writ
 def _self_invoices(api: Api, c, client_id: str, book, written: dict) -> None:
     """The section 31(3)(f) self-invoice for each received reverse-charge bill from a supplier recorded as unregistered (PRE-A-004).
 
-    Issued through the reverse-charge documents screen's own door, which works out whether the document is due, its number in
-    the client's series and its date, and refuses one that is not due or already issued; the seeder states none of them. Written
+    Issued through the reverse-charge documents screen's own door, which works out whether the document is due and its number in
+    the client's series, and refuses one that is not due or already issued. The seeder states the day only, the bill's own: the door dates one today
+    where nobody says (Rule 46(c) asks for the day of issue), and a year's worth all dated today would be a year's worth issued late. Written
     straight after the documents and before any GST return is filed, because the door asks whether the period is still open: the
     self-invoice is what the input credit on the bill rests on. A refusal is a finding, reported, and the next bill is tried."""
     for n in sorted(book.received_bills):
@@ -638,7 +639,7 @@ def _self_invoices(api: Api, c, client_id: str, book, written: dict) -> None:
             continue
         with _a_finding_is_reported(written, c, "self-invoice", book.received_bills[n]["bill_no"]):
             api.post("/api/rcm-documents", {"client_id": client_id, "kind": "self_invoice",
-                                            "purchase_bill_id": book.received_bills[n]["id"]})
+                                            "purchase_bill_id": book.received_bills[n]["id"], "document_date": d.doc_date})
             written["self_invoices"] += 1
 
 

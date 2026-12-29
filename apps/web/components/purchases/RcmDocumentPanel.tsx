@@ -27,7 +27,9 @@ import { Callout, GapList, StatutoryNotes } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { formatDate } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { SelfInvoiceIrn } from "@/components/purchases/SelfInvoiceIrn";
 
@@ -46,6 +48,10 @@ export function RcmDocumentPanel({
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState("");
   const [number, setNumber] = useState("");
+  // The day it is issued (Rule 46(c)). Today unless it was issued on paper on another day, which only the person can say.
+  const [issuedOn, setIssuedOn] = useState("");
+  const dates = useDateProblems();
+  const dateRefusal = useDateRefusal(dates.first);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -61,6 +67,7 @@ export function RcmDocumentPanel({
       // allows one or multiple series and a client arriving mid-year has one
       // running already — and what is written is what the box says.
       setNumber(res.data.particulars?.document_no ?? "");
+      setIssuedOn(String(res.data.particulars?.document_date ?? "").slice(0, 10));
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't read the document.");
@@ -73,12 +80,14 @@ export function RcmDocumentPanel({
 
   async function issue() {
     if (issuing || !preview?.due) return;
+    if (dates.first) { dateRefusal.refuse(); return; }
     setIssuing(true); setError("");
     try {
       const res = await api.rcmDocuments.issue({
         client_id: clientId, kind,
         purchase_bill_id: purchaseBillId, purchase_payment_id: purchasePaymentId,
         document_no: number.trim() || undefined,
+        document_date: issuedOn || undefined,
       });
       if (!res.success) throw new Error(res.error ?? "Couldn't issue the document.");
       await load();
@@ -105,7 +114,7 @@ export function RcmDocumentPanel({
           <p className="text-2xs text-ps-hint">
             {preview?.section} · {preview?.rule}
           </p>
-          {error && <Callout tone="problem">{error}</Callout>}
+          {(dateRefusal.shown ?? error) && <Callout tone="problem">{dateRefusal.shown ?? error}</Callout>}
 
           {busy && !preview && <LoadingRegion label="Loading the document"><SkeletonText lines={3} /></LoadingRegion>}
 
@@ -121,6 +130,13 @@ export function RcmDocumentPanel({
           )}
           {issued && kind === "self_invoice" && issued.id && (
             <SelfInvoiceIrn clientId={clientId} doc={{ id: issued.id, document_no: issued.document_no, document_date: String(issued.document_date) }} />
+          )}
+
+          {/* CGST Rule 47A's thirty days, in the server's words (POST-B-109). */}
+          {preview?.clock && (
+            <Callout tone={preview.clock.state === "late" ? (issued ? "attention" : "problem") : preview.clock.state === "last_day" ? "attention" : "note"}>
+              {preview.clock.says}{preview.clock.stands_in ? ` ${preview.clock.stands_in}` : ""}
+            </Callout>
           )}
 
           {/* WHY NOT — the Act does not ask for it. A settled answer. */}
@@ -143,10 +159,19 @@ export function RcmDocumentPanel({
                     disabled={!!issued}
                     className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono text-xs disabled:bg-ps-bg" />
                 </label>
-                <div className="text-xs">
-                  <span className="block text-ps-hint mb-1">Date</span>
-                  <p className="px-2.5 py-1.5">{formatDate(p.document_date)}</p>
-                </div>
+                {issued ? (
+                  <div className="text-xs">
+                    <span className="block text-ps-hint mb-1">Date</span>
+                    <p className="px-2.5 py-1.5">{formatDate(String(issued.document_date))}</p>
+                  </div>
+                ) : (
+                  <div className="text-xs">
+                    <label htmlFor="rcm-document-date" className="block text-ps-hint mb-1">Date of issue</label>
+                    <DateInput id="rcm-document-date" value={issuedOn} onChange={setIssuedOn} notAfter={todayIstISO()}
+                      onStateChange={dates.watch("issued", "Date of issue", { afterMax: true })}
+                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs" />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4 text-xs">

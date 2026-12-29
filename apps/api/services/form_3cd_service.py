@@ -27,6 +27,7 @@ from typing import Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.day_text import day_text
+from domain.gst.rcm_documents import day_of, registration_of
 from domain.income_tax import form_3cd as f3cd
 from services import carried_over_voucher_service, clause_40_service
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
@@ -411,7 +412,7 @@ def _clause_44(db, firm_id: str, client_id: str,
     start, end = _fy_window(financial_year)
     bills = without_carried_over(fetch_all(
         lambda: (db.table("purchase_bills")
-                 .select("id, vendor_id, total_paise, status, is_opening")
+                 .select("id, vendor_id, bill_date, total_paise, status, is_opening")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .gte("bill_date", start).lte("bill_date", end)
                  .neq("status", "cancelled")),
@@ -421,7 +422,7 @@ def _clause_44(db, firm_id: str, client_id: str,
     vendors: dict[str, dict] = {}
     if vendor_ids:
         for v in fetch_all(
-            lambda: (db.table("vendors").select("id, gst_registration_status")
+            lambda: (db.table("vendors").select("id, name, gstin, gst_registration_status, gst_registration_ended_on")
                      .eq("firm_id", firm_id).in_("id", list(vendor_ids))),
             label="form_3cd.vendors"):
             vendors[str(v["id"])] = v
@@ -432,9 +433,7 @@ def _clause_44(db, firm_id: str, client_id: str,
         amt = int(b.get("total_paise") or 0)
         total += amt
         v = vendors.get(str(b.get("vendor_id"))) or {}
-        status = v.get("gst_registration_status")
-        key = status if status in ("registered", "unregistered") else "unrecorded"
-        buckets[key] += amt
+        buckets[registration_of(v, day_of(b.get("bill_date")))[0]] += amt
 
     value = {"total_expenditure_paise": total,
              "registered_paise": buckets["registered"],
@@ -443,8 +442,8 @@ def _clause_44(db, firm_id: str, client_id: str,
     old = carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, ("Purchase",))
     left_out = f"{old} purchase voucher(s) of the year came from the client's old books and are NOT in these figures: add them from there. " if old else ""
     return value, left_out + (
-        "purchase_bills joined to vendors.gst_registration_status "
-        "(PUR-19), excluding opening/carried-over bills and cancelled ones. "
+        "The year's purchase bills by whether each supplier was registered on the bill's day: a valid GSTIN, or what is recorded on "
+        "the supplier. Opening bills and cancelled ones are left out. "
         "A THREE-WAY split only — registered / unregistered / unrecorded — "
         "not the form's finer columns (goods or services exempt from GST, a "
         "composition-scheme vendor, versus other registered entities), which "

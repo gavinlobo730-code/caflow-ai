@@ -35,6 +35,7 @@ import services.client_gst_turnover_service as client_gst_turnover_service
 import services.gst_registration_scope as gst_registration_scope
 import services.gstr3b_tie_out_service as gstr3b_tie_out_service
 import services.rcm_timing_service as rcm_timing_service
+import services.self_invoice_clock_service as self_invoice_clock_service
 import services.gst_credit_ledger_service as gst_credit_ledger_service
 import services.gst_portal_statement_service as gst_portal_statement_service
 import domain.gst.credit_ledger as credit_ledger
@@ -1087,18 +1088,38 @@ def _vendor_names(db, firm_id: str, rows: list[dict]) -> dict:
     return out
 
 
-def _suppliers_registration(db, firm_id: str, client_id: str, rows: list[dict]) -> dict:
-    """{vendor id: registered | unregistered | unrecorded} for the suppliers of these documents' reverse-charge supplies only.
+def _reverse_charge_registrations(db, firm_id: str, client_id: str, rows: list[dict]) -> dict:
+    """{document id: registered | unregistered | unrecorded}, for the reverse-charge ones: whether the supplier was registered when the supply was made.
 
-    `rcm_documents.registration_of` is the rule: a valid GSTIN answers it, and otherwise what the CA recorded on the supplier."""
-    from domain.gst.rcm_documents import registration_of
+    `rcm_documents.registration_of` is the rule: the day a registration ended, then a valid GSTIN, then what the CA recorded on the supplier. A note is about the
+    supply its bill was for, so one that names a bill is judged on that bill's day: a return of goods bought while the supplier was registered takes the credit back
+    out of the row it went into."""
+    from domain.gst.rcm_documents import day_of, registration_of
+    documents = [r for r in rows if r.get("is_reverse_charge") and r.get("id")]
+    suppliers = _reverse_charge_suppliers(db, firm_id, client_id, documents)
+    against = sorted({str(r["purchase_bill_id"]) for r in documents if r.get("purchase_bill_id")
+                      and (suppliers.get(r.get("vendor_id")) or {}).get("gst_registration_ended_on")})
+    bill_days = {str(b["id"]): b.get("bill_date") for b in fetch_all_in(
+        lambda: db.table("purchase_bills").select("id, bill_date").eq("firm_id", firm_id).eq("client_id", client_id), "id", against,
+        label="gst_return.notes_bills")} if against else {}
+    out: dict = {}
+    for r in documents:
+        vendor = suppliers.get(r.get("vendor_id"))
+        if vendor is not None:
+            day = bill_days.get(str(r.get("purchase_bill_id"))) or r.get("bill_date") or r.get("debit_note_date") or r.get("credit_note_date")
+            out[str(r["id"])] = registration_of(vendor, day_of(day))[0]
+    return out
+
+
+def _reverse_charge_suppliers(db, firm_id: str, client_id: str, rows: list[dict]) -> dict:
+    """{vendor id: the supplier's row}, for the suppliers of these documents' reverse-charge supplies only."""
     ids = _party_ids([r for r in rows if r.get("is_reverse_charge")], "vendor_id")
     out: dict = {}
     for i in range(0, len(ids), _PARTY_CHUNK):
-        got = (db.table("vendors").select("id, name, gstin, gst_registration_status")
+        got = (db.table("vendors").select("id, name, gstin, gst_registration_status, gst_registration_ended_on")
                .eq("firm_id", firm_id).eq("client_id", client_id).in_("id", ids[i:i + _PARTY_CHUNK])
                .execute().data) or []
-        out.update({r["id"]: registration_of(r)[0] for r in got})
+        out.update({r["id"]: r for r in got})
     return out
 
 
@@ -2225,7 +2246,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     bill_vendor_names = _vendor_names(db, firm_id, bills)
     purchase_returns = _issued_debit_notes(db, firm_id, client_id, start, end)
     price_increases = _issued_purchase_credit_notes(db, firm_id, client_id, start, end)
-    registered = _suppliers_registration(db, firm_id, client_id, [*bills, *purchase_returns, *price_increases])
+    registered = _reverse_charge_registrations(db, firm_id, client_id, [*bills, *purchase_returns, *price_increases])
     # WHICH BILLS THE STORED MATCH ACTUALLY LOOKED AT (GST-19). One read of the
     # reconciliation headers — one row per period, not per document — because
     # `purchase_bill_id` is a point-in-time artefact and a bill entered after it
@@ -2257,7 +2278,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=int(b.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=int(b.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=b.get("vendor_id") in imps_vendors,
-            supplier_registration=registered.get(b.get("vendor_id"), "unrecorded"),
+            supplier_registration=registered.get(str(b.get("id")), "unrecorded"),
         ))
     # Debit notes (purchase returns) REVERSE ITC — they credit gst_input in the GL, so
     # the return's ITC must net them or it over-claims (mirror of credit notes reducing
@@ -2277,7 +2298,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=-int(dn.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=-int(dn.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=dn.get("vendor_id") in imps_vendors,
-            supplier_registration=registered.get(dn.get("vendor_id"), "unrecorded"),
+            supplier_registration=registered.get(str(dn.get("id")), "unrecorded"),
         ))
     # Purchase credit notes (purchase_credit_notes table) — in this codebase's
     # convention (routers/purchase_credit_notes.py) these are an INCREASE to
@@ -2303,7 +2324,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=int(pcn.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=int(pcn.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=pcn.get("vendor_id") in imps_vendors,
-            supplier_registration=registered.get(pcn.get("vendor_id"), "unrecorded"),
+            supplier_registration=registered.get(str(pcn.get("id")), "unrecorded"),
         ))
     # A bank charge the CA marked as carrying GST (BANK-24). CGST Act §16 gives
     # the credit — a bank charge is an input service received in the course or
@@ -2735,6 +2756,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # A reverse-charge bill is declared in the month it is dated in, and CGST Act ss.12(3) and 13(3) may put its tax in an earlier one
         # (POST-A-887). Named here and moved by nothing.
         "reverse_charge_timing": rcm_timing_service.build(db, firm_id, client_id, bills=bills, start=start, end=end, vendor_names=bill_vendor_names),
+        # The papers this return's credit rests on that are not there (POST-B-109): a self-invoice not issued, and a bill that charges GST from a
+        # supplier whose registration had ended. Named; no figure moves.
+        "papers_behind_the_credit": self_invoice_clock_service.behind_the_credit(db, firm_id, client_id, bills),
         # WHAT AN ASSET DISPOSAL PUTS ON THIS RETURN, AND WHAT IT CANNOT SAY
         # (FA-08b). A sale of a capital asset is a supply and the disposal
         # journal now credits GST Output for it, so Table 3.1(a) declares it —

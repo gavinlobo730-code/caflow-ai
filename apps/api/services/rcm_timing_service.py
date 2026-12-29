@@ -16,7 +16,7 @@ from domain.money_sentence import rupee_text
 from services import gst_registration_scope
 from services.bill_payments import iso_day, paid_by_bill
 
-_LIVE_BILLS = ("received", "partially_paid", "paid")
+LIVE_BILLS = ("received", "partially_paid", "paid")
 
 
 def _kinds(db: Any, bill_ids: list[str]) -> dict[str, Optional[str]]:
@@ -28,7 +28,7 @@ def _kinds(db: Any, bill_ids: list[str]) -> dict[str, Optional[str]]:
     return {bill: words.get(next(iter(answers))) if len(answers) == 1 else None for bill, answers in said.items()}
 
 
-def _received(db: Any, firm_id: str, client_id: str, bills: list[dict]) -> dict[str, date]:
+def first_receipts(db: Any, firm_id: str, client_id: str, bills: list[dict]) -> dict[str, date]:
     """The first day goods came in on the bill's purchase order. Only where the order has this one bill: with two, a receipt note does not say whose
     goods it brought."""
     orders = {str(b["purchase_order_id"]) for b in bills if b.get("purchase_order_id")}
@@ -36,7 +36,7 @@ def _received(db: Any, firm_id: str, client_id: str, bills: list[dict]) -> dict[
         return {}
     billed: dict[str, list[str]] = {}
     for b in fetch_all_in(lambda: db.table("purchase_bills").select("id, purchase_order_id").eq("firm_id", firm_id).eq("client_id", client_id)
-                          .in_("status", list(_LIVE_BILLS)), "purchase_order_id", sorted(orders), label="rcm_timing.order_bills"):
+                          .in_("status", list(LIVE_BILLS)), "purchase_order_id", sorted(orders), label="rcm_timing.order_bills"):
         billed.setdefault(str(b.get("purchase_order_id")), []).append(str(b.get("id")))
     first: dict[str, date] = {}
     for note in fetch_all_in(lambda: db.table("goods_receipt_notes").select("id, order_id, received_on, status").eq("firm_id", firm_id)
@@ -64,7 +64,7 @@ def _bills_dated_after(db: Any, firm_id: str, client_id: str, end: str) -> list[
     """Reverse-charge bills dated after the period: the tax on one paid for inside it belongs to this return."""
     return [b for b in gst_registration_scope.keep(opening_documents.without_carried_over(fetch_all(
         lambda: db.table("purchase_bills").select("*").eq("firm_id", firm_id).eq("client_id", client_id).eq("is_reverse_charge", True)
-        .in_("status", list(_LIVE_BILLS)).gt("bill_date", end), label="rcm_timing.later_bills"))) if b.get("is_reverse_charge")]
+        .in_("status", list(LIVE_BILLS)).gt("bill_date", end), label="rcm_timing.later_bills"))) if b.get("is_reverse_charge")]
 
 
 _WHY = {
@@ -99,7 +99,7 @@ def build(db: Any, firm_id: str, client_id: str, *, bills: list[dict], start: st
         return {"due_earlier": [], "due_here": [], "not_seen": None}
     ids = [str(b["id"]) for b in asked]
     paid = paid_by_bill(db, firm_id, ids)
-    kinds, received, own = _kinds(db, ids), _received(db, firm_id, client_id, asked), _own_invoices(db, firm_id, client_id, ids)
+    kinds, received, own = _kinds(db, ids), first_receipts(db, firm_id, client_id, asked), _own_invoices(db, firm_id, client_id, ids)
     first_day, last_day = date.fromisoformat(start[:10]), date.fromisoformat(end[:10])
     here = {str(b["id"]) for b in declared if b.get("id")}
     due_earlier: list[dict] = []

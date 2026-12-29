@@ -421,6 +421,8 @@ SETTING_MODELS = [
     (TemplateUpdate, "task_templates"),
     (RecurringUpdate, "task_recurring_configs"),
 ]
+#: A day something has been so SINCE. NULL is "it is not so", so taking the day back is how a person says it: not the date of a document or of a declaration.
+MASTER_DAYS_WHOSE_NULL_IS_AN_ANSWER = {"pan_inoperative_from", "gst_registration_ended_on"}
 MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
     "credit_limit_paise",  # "no limit recorded", against 0 which is cash only (migrations 378 and 414)
     "credit_days",         # on a vendor: "no payment terms confirmed", against 0 which is due on receipt (migration 202); NOT NULL on a customer
@@ -443,6 +445,8 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
     ("purchase_bills", "tds_exchange_rate_date"):
         "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
+    ("vendors", "pan_inoperative_from"): "migration 845 adds it without NOT NULL and test_845_..._pg.py keeps a supplier with none",
+    ("vendors", "gst_registration_ended_on"): "migration 964 adds it without NOT NULL and test_964_..._pg.py clears it",
     ("payroll_employees", "pt_local_body"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
@@ -537,4 +541,4 @@ def test_a_master_clears_a_soft_particular_or_an_unstated_answer_and_never_an_id
         assert not (names & forbidden), f"{model.__name__}.CLEARABLE names {sorted(names & forbidden)}"
         figures = {n for n in names if n.endswith(("_paise", "_bps", "_days"))}
         assert figures <= MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER, f"{model.__name__}.CLEARABLE names a figure whose NULL is not an answer: {sorted(figures - MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER)}"
-        assert not any(n.endswith(("_date", "_on", "_at")) for n in names), f"{model.__name__}.CLEARABLE names a date: {sorted(names)}"
+        assert not any(n.endswith(("_date", "_on", "_at")) for n in names - MASTER_DAYS_WHOSE_NULL_IS_AN_ANSWER), f"{model.__name__}.CLEARABLE names a date: {sorted(names)}"

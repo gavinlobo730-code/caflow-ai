@@ -67,6 +67,7 @@ interface VendorRow {
   // below fetches them) — they were just never typed here, because nothing
   // read them back out until the Edit action needed to prefill the form.
   gst_registration_status: string | null;
+  gst_registration_ended_on?: string | null;
   tax_identification_number: string | null;
   section_195_nature_of_income: string | null;
   non_resident_payee_class: string | null;
@@ -174,6 +175,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // empty value is "not recorded", which is a different fact from either
   // answer and is what the self-invoice path names as a gap.
   const [gstRegistrationStatus, setGstRegistrationStatus] = useState("");
+  /** The day the supplier's registration ended, off the portal's taxpayer search (POST-B-109). Blank: no end recorded. */
+  const [gstEndedOn, setGstEndedOn] = useState("");
+  const gstDates = useDateProblems();
   const [gstRegistrationOptions, setGstRegistrationOptions] = useState<string[]>([]);
   const [countryOfResidence, setCountryOfResidence] = useState("");
   const [taxIdentificationNumber, setTaxIdentificationNumber] = useState("");
@@ -215,7 +219,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // inoperative (POST-A-408).
   const panProblem = panInoperative
     ? (panDates.first ?? (panInoperativeFrom ? null : "Found inoperative from: enter the day from the portal's check, or untick it.")) : null;
-  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared ?? panProblem);
+  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first);
   const clearNoPeRefusal = noPeRefusal.clear;
   const [noPeDeclarationRef, setNoPeDeclarationRef] = useState("");
   const [treatyRate, setTreatyRate] = useState("");
@@ -409,6 +413,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setInterestPayeeInstitution(v.interest_payee_institution ?? "");
     setResidentialStatus(v.residential_status ?? "");
     setGstRegistrationStatus(v.gst_registration_status ?? "");
+    setGstEndedOn(v.gst_registration_ended_on ?? "");
     setCountryOfResidence(v.country_of_residence ?? "");
     setTaxIdentificationNumber(v.tax_identification_number ?? "");
     setNatureOfIncome(v.section_195_nature_of_income ?? "");
@@ -464,7 +469,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setFormError("Treaty rate must be a percentage, e.g. 10 or 7.5.");
       return;
     }
-    if (noPeDates.first ?? noPeCleared ?? panProblem) { noPeRefusal.refuse(); return; }
+    if (noPeDates.first ?? noPeCleared ?? panProblem ?? gstDates.first) { noPeRefusal.refuse(); return; }
     // POST-A-399. A tax identifier on file is corrected and not removed: every return not yet filed reads it for the documents already issued to this
     // supplier. The server refuses the same edit in the same words; this says it beside the button before anything is sent.
     if (editingVendor) {
@@ -522,6 +527,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
               ? "none" : undefined),
         residential_status: edited(residentialStatus, was?.residential_status),
         gst_registration_status: edited(gstRegistrationStatus, was?.gst_registration_status),
+        gst_registration_ended_on: edited(gstEndedOn, was?.gst_registration_ended_on),
         // Only meaningful for a non-resident; 26Q has no field for either. A box not drawn is not one the person emptied, so it is not sent.
         country_of_residence:
           nonResident ? edited(countryOfResidence.trim().toUpperCase(), was?.country_of_residence) : undefined,
@@ -586,7 +592,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsPaymentKind(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance("");
       setCreditLimit(""); setCreditDays(""); setBillRs("");
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
-      setGstRegistrationStatus("");
+      setGstRegistrationStatus(""); setGstEndedOn("");
       setNatureOfIncome(""); setPayeeClass(""); setTrcOnFile(false); setForm10fOnFile(false);
       setNoPeDeclaration(false); setTreatyRate(""); setTreatyCondition("");
       setPanInoperative(false); setPanInoperativeFrom("");
@@ -1104,7 +1110,23 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   ))}
                 </select>
                 <p className="text-3xs text-ps-hint mt-1">
-                  Only needed where there is no GSTIN above — a GSTIN is the registration.
+                  Only needed where there is no GSTIN above — a GSTIN is the registration. A supplier registered only to deduct GST TDS counts as
+                  unregistered here.
+                </p>
+              </div>
+              <div>
+                <label htmlFor="gst-registration-ended-on" className="block text-xs font-medium text-ps-label mb-1">GST registration ended on</label>
+                <DateInput
+                  key={`gst-${editingVendor?.id ?? "new"}-${editOpened}`}
+                  id="gst-registration-ended-on"
+                  value={gstEndedOn}
+                  notAfter={todayIstISO()}
+                  onChange={setGstEndedOn}
+                  onStateChange={gstDates.watch("gstEnded", "GST registration ended on", { afterMax: true })}
+                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+                <p className="text-3xs text-ps-hint mt-1">
+                  Only if it was cancelled: the date the GST portal&apos;s taxpayer search shows. From that day they count as unregistered.
                 </p>
               </div>
               {residentialStatus === "non_resident" && (

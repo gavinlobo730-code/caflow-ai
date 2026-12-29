@@ -79,6 +79,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{(table, column): _APPLIED_LATER for table in ("purchase_payment_allocations", "receipt_allocations") for column in ("applied_on", "advance_paise", "fx_entry_id")},
     ("purchase_payments", "tds_exchange_rate"): _PAID_FIRST, ("purchase_payments", "tds_exchange_rate_date"): _PAID_FIRST,
     ("purchase_payments", "tds_base_txn"): _PAID_FIRST, ("purchase_bills", "tds_advance_adjusted_txn"): _PAID_FIRST,
+    ("vendors", "gst_registration_ended_on"): "migration 964 (POST-B-109): the day a supplier's GST registration ended",
     ("chart_of_accounts", "itr_head"): "migration 953 (POST-A-343): which head of the income-tax return an account is",
     ("data_export_jobs", "kind"): _EXPORT_KINDS, ("data_export_jobs", "parts"): _EXPORT_KINDS,
     ("fixed_assets", "estimate_from"): _IN_PARTS, ("fixed_assets", "estimate_accumulated_paise"): _IN_PARTS, ("fixed_assets", "split_through"): _IN_PARTS,

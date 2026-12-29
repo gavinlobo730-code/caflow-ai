@@ -566,6 +566,15 @@ class VendorIn(BaseModel):
     # because one guess mints a document the Act does not ask for and the other
     # withholds the one the input credit rests on. Migration 388.
     gst_registration_status: Optional[str] = None
+    #: POST-B-109, migration 964: the day the supplier's registration ended, as the portal's taxpayer search shows it. From that day s.31(3)(f) treats them as
+    #: not registered, GSTIN or no GSTIN; blank is "nobody recorded an end".
+    gst_registration_ended_on: Optional[str] = None
+
+    @field_validator("gst_registration_ended_on")
+    @classmethod
+    def _registration_ended_on_a_day_that_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "gst_registration_ended_on",
+                                       "The day the supplier's GST registration ended cannot be after today's date in India.", a_blank_is_no_date=True)
     country_of_residence: Optional[str] = None
     tax_identification_number: Optional[str] = None
     # Part II First Schedule payee class — which SURCHARGE ladder a s.195
@@ -660,11 +669,13 @@ class VendorUpdateIn(BaseModel):
     # payment terms, migrations 378 and 202; the treaty rate, which the engine refuses rather than assume; the residential status, the GST
     # registration status, the nature of income and the payee class, each a recorded third state; the s.194A limit class and what a s.194J(b)
     # supplier is paid for, POST-B-133). Read through `models.clearable.patch_dict`.
+    # The two "since when" days, the PAN's and the registration's: NULL is "it is not so", which is what taking one back says (POST-B-109; an unticked "PAN found
+    # inoperative" was sent as null, dropped here and answered "saved", and the tax went on being deducted as for no PAN).
     # NOT the GSTIN, the PAN, the state code or the foreign tax number (`PARTY_IDENTIFIERS`), and NOT the no-PE declaration's date and reference,
     # which are evidence (POST-A-388, and the evidence texts are still POST-A-399's).
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({
         "email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "treaty_rate_bps",
-        "treaty_rate_condition", "country_of_residence", "residential_status", "gst_registration_status", "section_195_nature_of_income", "non_resident_payee_class",
+        "treaty_rate_condition", "country_of_residence", "residential_status", "gst_registration_status", "gst_registration_ended_on", "pan_inoperative_from", "section_195_nature_of_income", "non_resident_payee_class",
         "interest_threshold_class", "tds_payment_kind",
     })
     name: Optional[str] = None
@@ -708,6 +719,15 @@ class VendorUpdateIn(BaseModel):
     # because one guess mints a document the Act does not ask for and the other
     # withholds the one the input credit rests on. Migration 388.
     gst_registration_status: Optional[str] = None
+    #: POST-B-109, migration 964: the day the supplier's registration ended, as the portal's taxpayer search shows it. From that day s.31(3)(f) treats them as
+    #: not registered, GSTIN or no GSTIN; blank is "nobody recorded an end".
+    gst_registration_ended_on: Optional[str] = None
+
+    @field_validator("gst_registration_ended_on")
+    @classmethod
+    def _registration_ended_on_a_day_that_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "gst_registration_ended_on",
+                                       "The day the supplier's GST registration ended cannot be after today's date in India.", a_blank_is_no_date=True)
     country_of_residence: Optional[str] = None
     tax_identification_number: Optional[str] = None
     # Part II First Schedule payee class — which SURCHARGE ladder a s.195

@@ -101,7 +101,7 @@ def test_a_self_invoice_is_issued_for_each_bill_after_it_is_received_and_before_
     clients = [i for i, (m, p, _) in enumerate(reqs) if (m, p) == ("POST", "/api/clients")] + [len(reqs)]
     for i, b in issued:
         assert b["kind"] == "self_invoice" and b["purchase_bill_id"]
-        assert set(b) == {"client_id", "kind", "purchase_bill_id"}, "the door decides the number and the date"
+        assert set(b) == {"client_id", "kind", "purchase_bill_id", "document_date"}, "the door decides the number"
         start = max(c for c in clients if c < i)
         end = min(c for c in clients if c > i)
         received = [j for j, (m, p, _) in enumerate(reqs)

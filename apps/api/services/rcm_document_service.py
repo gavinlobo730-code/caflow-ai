@@ -31,6 +31,8 @@ from core.db_provider import privileged_for
 from core.ist_clock import ist_fy_label, ist_today
 from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import rcm_documents as rd
+from domain.gst import self_invoice_clock
+from services import rcm_timing_service, self_invoice_clock_service
 from domain.gst.invoice_series import (
     SeriesSettings,
     format_number,
@@ -54,7 +56,7 @@ DOCUMENT_COLUMNS = (
 #: What the vendor block and the s.31(3)(f) question both need.
 VENDOR_COLUMNS = (
     "id, name, gstin, state_code, pan, address, city, state, pincode, "
-    "gst_registration_status"
+    "gst_registration_status, gst_registration_ended_on"
 )
 
 #: How many numbers to read back before taking the highest. The same figure and
@@ -231,7 +233,7 @@ def _bill_lines(db, firm_id: str, bill_id: str) -> list[dict]:
 def _vendor(db, firm_id: str, vendor_id: str) -> dict:
     row = _first(db.table("vendors").select(
         "id, name, gstin, state_code, pan, address, city, state, "
-        "pincode, gst_registration_status")
+        "pincode, gst_registration_status, gst_registration_ended_on")
         .eq("id", vendor_id).eq("firm_id", firm_id).limit(1).execute().data)
     if not row:
         raise HTTPException(status_code=404, detail="Vendor not found.")
@@ -337,8 +339,12 @@ def preview_self_invoice(db, *, firm_id: str, client_id: str, bill_id: str,
     """
     bill = _bill(db, firm_id, client_id, bill_id)
     vendor = _vendor(db, firm_id, bill["vendor_id"])
-    decision = rd.self_invoice_due(bill, vendor)
-    registration, _why = rd.registration_of(vendor)
+    received = rcm_timing_service.first_receipts(db, firm_id, client_id, [bill]).get(str(bill_id))
+    decision = rd.self_invoice_due(bill, vendor, received)
+    registration, _why = rd.registration_of(vendor, received or rd.day_of(bill.get("bill_date")))
+    existing = existing_for(db, firm_id, bill_id=bill_id)
+    issued_on = rd.day_of((existing or {}).get("document_date"))
+    clock = self_invoice_clock_service.clock_of(bill, received, issued_on or ist_today()) if decision.due else None
 
     out: dict[str, Any] = {
         "kind": rd.KIND_SELF_INVOICE,
@@ -348,14 +354,18 @@ def preview_self_invoice(db, *, firm_id: str, client_id: str, bill_id: str,
         "reasons": decision.reasons,
         "gaps": decision.gaps,
         "vendor_registration": registration,
-        "existing": existing_for(db, firm_id, bill_id=bill_id),
+        "existing": existing,
+        # CGST Rule 47A's thirty days: what is left of them, or for one already issued whether it was in time (POST-B-109).
+        "clock": self_invoice_clock.as_dict(clock, issued=issued_on is not None) if clock else None,
         "particulars": None,
     }
     if not decision.due:
         return out
 
     client = _client(db, firm_id, bill["client_id"])
-    date = (document_date or str(bill.get("bill_date") or ist_today().isoformat()))[:10]
+    # Rule 46(c) asks for "the date of its issue", so it is dated today unless the person says it was issued on another day. It took the BILL's date until
+    # 28-12-2026, which put a date on the document nobody issued it on and made every one of them look in time.
+    date = (document_date or ist_today().isoformat())[:10]
     number = document_no or suggest_number(
         db, firm_id=firm_id, client_id=bill["client_id"],
         kind=rd.KIND_SELF_INVOICE, document_date=date)
@@ -376,7 +386,7 @@ def preview_payment_voucher(db, *, firm_id: str, client_id: str, payment_id: str
     vendor = _vendor(db, firm_id, payment["vendor_id"])
     settled = settled_bills(db, firm_id, payment)
     decision = rd.payment_voucher_due(payment, settled)
-    registration, _why = rd.registration_of(vendor)
+    registration, _why = rd.registration_of(vendor, rd.day_of(payment.get("payment_date")))
 
     out: dict[str, Any] = {
         "kind": rd.KIND_PAYMENT_VOUCHER,
