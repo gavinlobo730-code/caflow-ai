@@ -22,6 +22,7 @@ KINDS: dict[str, str] = {
     "identity_proof": "Proof of identity",
     "address_proof": "Proof of address",
     "bank_proof": "Bank account proof",
+    "pf_joint_option": "Joint option for provident fund or pension",
     "other": "Other",
 }
 

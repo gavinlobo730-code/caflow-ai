@@ -186,6 +186,7 @@ payroll_opening_positions
 payroll_other_employer_salary
 payroll_pay_heads
 payroll_perquisites
+payroll_pf_terms
 payroll_run_transitions
 payroll_salary_revisions
 payroll_settlement_components

@@ -55,6 +55,7 @@ import { LeaveOwed } from "@/components/payroll/LeaveOwed";
 import { OwnPayHeadsSection } from "@/components/payroll/OwnPayHeads";
 import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
 import { EmployerNpsSection } from "@/components/payroll/EmployerNps";
+import { PfTermsSection } from "@/components/payroll/PfTerms";
 import { InLieuLines } from "@/components/payroll/InLieuLines";
 import { InLieuRelief } from "@/components/payroll/InLieuRelief";
 import { PaidAfterLeaving } from "@/components/payroll/PaidAfterLeaving";
@@ -90,7 +91,7 @@ export type DrawerEmployee = {
   fixed_term_end_date?: string | null;
 };
 
-type Section = "profile" | "settlement" | "revisions" | "pay-heads" | "loans" | "voluntary-pf" | "employer-nps" | "perquisites" | "relief" | "papers";
+type Section = "profile" | "settlement" | "revisions" | "pay-heads" | "loans" | "pf-terms" | "voluntary-pf" | "employer-nps" | "perquisites" | "relief" | "papers";
 
 const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "profile", label: "Profile",
@@ -103,6 +104,8 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
     hint: "This client's own allowances and deductions, such as a shift allowance or a canteen. The heads themselves are made in payroll Setup." },
   { key: "loans", label: "Loans & advances",
     hint: "Recovered through the payslip, after the statutory deductions." },
+  { key: "pf-terms", label: "PF on higher wages",
+    hint: "What the joint option for provident fund says beyond the whole wage: an agreed figure, or pension on higher wages." },
   { key: "voluntary-pf", label: "Voluntary PF",
     hint: "Provident fund the employee pays above what the employer matches." },
   { key: "employer-nps", label: "Employer NPS",
@@ -253,6 +256,7 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
           {section === "loans" && (
             <LoansSection employee={employee} clientId={clientId} onDirtyChange={setDirty} />
           )}
+          {section === "pf-terms" && <PfTermsSection employeeId={employee.id} clientId={clientId} onDirtyChange={setDirty} />}
           {section === "voluntary-pf" && (
             <VoluntaryPfSection employeeId={employee.id} clientId={clientId} onDirtyChange={setDirty} />
           )}

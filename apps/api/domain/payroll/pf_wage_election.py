@@ -81,13 +81,10 @@ WHAT CHANGES FOR AN ELECTED MEMBER, AND WHAT DELIBERATELY DOES NOT
         them; this module touches no rounding.
       * ESI. Deliberately untouched, as CLAUDE.md records.
 
-NOT MODELLED, AND NAMED RATHER THAN GUESSED  (see NOT_MODELLED)
+WHAT ELSE THE OPTION MAY SAY  (POST-B-161, domain/payroll/pf_terms.py)
 
-    The higher-pension option under para 11(3) of the 1995 Pension Scheme (replaced on 29-06-2026) and the Supreme Court's 2022
-    judgment is a different thing — a joint option exercised with EPFO, with its own validation and its own contribution — and is
-    REFUSED here. Its 2026 counterpart is para 4(2), second proviso, of the Employees' Pension Scheme 2026 (stored, read
-    15-12-2026): for a member who exercised that joint option and is found eligible, the employer contributes nine and forty-nine
-    hundredths per cent on wages above Rs 15,000. EPS wages stay at the ceiling for every member here.
+    A wage below the whole one, and pension on higher wages for a member EPFO has accepted (para 4(2), second proviso, of the Employees'
+    Pension Scheme, 2026): each recorded apart, each doing nothing without the election held here. What is still not known is in NOT_MODELLED.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits anything.
 """
@@ -146,21 +143,15 @@ SCREEN_NOTICE = (
 
 #: What the product does not do about this, each a refusal with its reason.
 NOT_MODELLED: tuple[str, ...] = (
-    "The higher-pension option under the Employees' Pension Scheme (para 11(3) "
-    "of the 1995 scheme, replaced on 29-06-2026, as the Supreme Court read it "
-    "in 2022; para 4(2), second proviso, of the 2026 scheme, which gives such a "
-    "member an employer contribution of 9.49% on wages above Rs 15,000) is a "
-    "different joint option exercised with EPFO, with its own validation. EPS "
-    "wages stay at the ceiling for every member, elected or not.",
-    "Contribution on an amount the employer picks between the ceiling and "
-    "actual wages. The election here is all or nothing: the whole PF wage.",
     "The form of the joint option, and whether the portal asks for an "
     "officer's allowance or any document. Paragraph 9(4) of the 2026 scheme "
     "asks only that it be in writing (the 1952 text required an allowance); "
-    "what the portal requires is in no document read.",
-    "The joint request as a document. Only the employer's assertion, an "
-    "optional date and an optional reference are held; nothing is uploaded, "
-    "checked or sent to EPFO.",
+    "what the portal requires is in no document read. The signed option can be "
+    "kept with the employee's papers; nothing is checked or sent to EPFO.",
+    "Whether EPFO found a member eligible for pension on higher wages, and what "
+    "is owed for earlier years. The month it begins and EPFO's reference are "
+    "recorded (domain/payroll/pf_terms.py), and the earlier years are settled "
+    "with EPFO.",
 )
 
 #: Beside the ECR, once per file that carries an elected member.
