@@ -80,6 +80,7 @@ export interface PeopleSection extends PracticeSection {
 export const PRACTICE_PEOPLE_SECTIONS: readonly PeopleSection[] = [
   { id: "team",          label: "Team",          href: "/team/",               requires: ["team", "read"] },
   { id: "assignments",   label: "Assignments",   href: "/team/assignments/",   requires: ["assignment", "read"] },
+  { id: "teams",         label: "Teams",         href: "/team/teams/",         requires: ["assignment", "read"] },
   { id: "approvals",     label: "Approvals",     href: "/approvals/",          requires: ["approval", "read"] },
   { id: "workload",      label: "Workload",      href: "/team/workload/",      requires: ["workload", "read"] },
   { id: "login-history", label: "Login History", href: "/team/login-history/", requires: ["team", "read"] },

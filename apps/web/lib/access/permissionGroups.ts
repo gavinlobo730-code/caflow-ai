@@ -95,6 +95,7 @@ const PAIR_WORDS: Readonly<Record<string, string>> = {
   "firm:admin": "Administer the firm (the AI status, automatic client reminders and the firm's data export)",
   "workflow:instantiate": "Start a workflow",
   "approval:request": "Ask for an approval",
+  "assignment:delegate": "Give clients to a team they lead",
   "ai:copilot": "Ask the AI assistant",
   "year_end:final_approve": "Give the year end its final approval",
   "payroll:enable": "Switch payroll on for a client",

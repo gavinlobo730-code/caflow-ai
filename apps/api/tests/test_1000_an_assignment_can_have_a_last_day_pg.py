@@ -5,7 +5,8 @@ THE RULES UNDER TEST
     * a member reads a client's rows, and is told by the functions the row rules are written on that the client is theirs, up to and on the last day and
       not after it; a read-only mark on an ended assignment marks nothing;
     * the two functions that count who has a client leave an ended one out;
-    * EVERY function of the database that reads the table asks the rule, so the next one that forgets it fails here;
+    * EVERY function of the database that reads the table asks the rule, so the next one that forgets it fails here (since migration 1001 they ask it through
+      `who_has_a_client`, which is what its own test holds);
     * the five functions are their last definitions with that one line added, and nothing else;
     * the migration runs twice, and its rollback takes back what it added.
 """
@@ -28,6 +29,7 @@ from domain.identity.assignment_term import is_live
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 _STEM = "1000_an_assignment_can_have_a_last_day"
 MIGRATION, ROLLBACK = MIGRATIONS / f"{_STEM}.sql", MIGRATIONS / f"{_STEM}_rollback.sql"
+TEAMS_ROLLBACK = MIGRATIONS / "1001_a_team_has_clients_and_a_manager_gives_only_their_own_rollback.sql"
 READERS = ("can_access_client", "my_assigned_client_ids", "my_read_only_client_ids", "team_performance", "team_late_filings")
 ASKS = "public.assignment_is_live(a.ends_on)"
 
@@ -147,7 +149,7 @@ def test_the_teams_figures_do_not_count_a_client_that_went_back(dsn):
 
 @pg
 def test_every_function_that_reads_who_has_a_client_asks_the_rule(dsn):
-    found = _val(dsn, "SELECT string_agg(proname, ',' ORDER BY proname) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc LIKE '%user_client_assignments%';")
+    found = _val(dsn, "SELECT string_agg(proname, ',' ORDER BY proname) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc ~ 'user_client_assignments|who_has_a_client';")
     assert set(found.split(",")) >= set(READERS)
     forgets = _val(dsn, "SELECT string_agg(proname, ',') FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc LIKE '%user_client_assignments%' "
                         "AND prosrc NOT LIKE '%assignment_is_live%';")
@@ -171,6 +173,7 @@ def test_it_runs_twice_and_its_rollback_takes_back_what_it_added(dsn):
         assert r.returncode == 0, r.stderr
     run(MIGRATION)
     assert _as(dsn, MEMBER, f"SELECT public.can_access_client('{ENDED}');") == "f"
+    run(TEAMS_ROLLBACK)                                                                     # 1001's view stands on this rule, so it comes off first
     run(ROLLBACK)
     run(ROLLBACK)
     left = _val(dsn, "SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'user_client_assignments' AND column_name = 'ends_on') || '/' || "

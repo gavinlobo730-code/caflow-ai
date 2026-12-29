@@ -20,6 +20,7 @@
       "request"
     ],
     "assignment": [
+      "delegate",
       "read",
       "write"
     ],
@@ -234,6 +235,7 @@
       "request"
     ],
     "assignment": [
+      "delegate",
       "read"
     ],
     "automation": [

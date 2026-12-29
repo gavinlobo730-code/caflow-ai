@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { api, type EndedAssignment } from "@/lib/api";
+import Link from "next/link";
+import { api, type EndedAssignment, type StillHaveIt } from "@/lib/api";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
@@ -17,7 +18,9 @@ export function LastDayDialog({ memberId, memberName, clientId, clientName, last
   lastDay: string | null;
   /** The assignment has ended: saving gives the client again. */
   ended: boolean;
-  onClose: () => void; onSaved: (lastDay: string | null) => void;
+  onClose: () => void;
+  /** `answer` says who else still has the client because this member gave it to them. */
+  onSaved: (lastDay: string | null, answer?: StillHaveIt) => void;
 }) {
   const [day, setDay] = useState(ended ? "" : lastDay ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export function LastDayDialog({ memberId, memberName, clientId, clientName, last
     try {
       const res = await api.assignments.setLastDay(memberId, clientId, day || null);
       if (!res.success) { setError(res.error ?? "The last day was not saved."); return; }
-      onSaved(day || null);
+      onSaved(day || null, res.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The last day was not saved.");
     }
@@ -78,6 +81,26 @@ export function EndedAssignments({ rows, nameOf, canAssign, onGive }: {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+export type ThroughTeam = { client_id: string; ends_on: string | null; access: "full" | "read_only" };
+
+/** The clients a member has because their team has them, and by no assignment of their own (POST-B-043). They are changed on the Teams page. */
+export function ThroughTeams({ rows, nameOf }: { rows: ThroughTeam[]; nameOf: (clientId: string) => string }) {
+  if (rows.length === 0) return null;
+  return (
+    <section aria-label="Through a team" className="border-b border-ps-border px-4 py-3">
+      <h3 className="text-2xs font-semibold uppercase tracking-wide text-ps-hint">Through a team</h3>
+      <ul className="mt-1 space-y-1">
+        {rows.map((r) => (
+          <li key={r.client_id} className="text-sm text-ps-body">
+            {nameOf(r.client_id)} <span className="text-xs text-ps-hint">{r.access === "read_only" ? "to look at only" : "to work on"}{r.ends_on ? `, until ${formatDate(r.ends_on)}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-ps-hint">Change these on the <Link href="/team/teams" className="text-link hover:underline">Teams</Link> page. One ticked below as well is theirs as ticked, whatever the team has.</p>
     </section>
   );
 }

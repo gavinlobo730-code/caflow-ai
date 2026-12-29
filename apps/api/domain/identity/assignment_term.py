@@ -38,13 +38,13 @@ def live_rows(rows: list[dict], today: date) -> list[dict]:
     return [r for r in rows if is_live(r.get("ends_on"), today)]
 
 
-def problem_with(ends_on: Optional[str], today: date) -> Optional[str]:
+def problem_with(ends_on: Optional[str], today: date, *, whose: str = "this member's access", them: str = "them") -> Optional[str]:
     """What is wrong with a last day somebody typed, in words, or None. The day must be today or later: an assignment is ended at once by taking the
-    client away, which says so in the record, and not by writing a day that has gone."""
+    client away, which says so in the record, and not by writing a day that has gone. `whose` and `them` name who has the client: a member or a team."""
     end = last_day(ends_on)
     if end is None or end >= today:
         return None
-    return f"The last day cannot be before today ({day_text(today)}). To end this member's access now, take the client away from them."
+    return f"The last day cannot be before today ({day_text(today)}). To end {whose} now, take the client away from {them}."
 
 
 def work_words(tasks: int, deadlines: int) -> str:

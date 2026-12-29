@@ -27,6 +27,8 @@ API_ROOT = Path(__file__).resolve().parents[1]
 _STEM = "797_a_member_made_read_only_on_a_client_reads_it_and_writes_nothing_in_it"
 MIGRATION = API_ROOT / "migrations" / f"{_STEM}.sql"
 ROLLBACK = API_ROOT / "migrations" / f"{_STEM}_rollback.sql"
+#: 1001's view reads the column 797 added, so it comes off before 797 does.
+TEAMS_ROLLBACK = API_ROOT / "migrations" / "1001_a_team_has_clients_and_a_manager_gives_only_their_own_rollback.sql"
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(not _ADMIN or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
@@ -163,6 +165,8 @@ def test_every_assignment_scoped_table_carries_the_three_read_only_policies_on_t
 
 def test_the_migration_runs_twice_and_its_rollback_is_refused_while_an_assignment_is_read_only(dsn):
     assert _run_file(dsn, MIGRATION).returncode == 0
+    taken_off = _run_file(dsn, TEAMS_ROLLBACK)
+    assert taken_off.returncode == 0, taken_off.stderr
     _read_only(dsn, CLIENT_B)
     refused = _run_file(dsn, ROLLBACK)
     assert refused.returncode != 0 and "rollback of 797 refused" in refused.stderr

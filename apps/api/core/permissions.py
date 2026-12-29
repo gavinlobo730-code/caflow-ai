@@ -380,9 +380,12 @@ PERMISSIONS: dict[str, dict[str, set[Role]]] = {
         "write": _AT_LEAST_EXECUTIVE,
     },
     # ── Client assignments (Module 9.0 M3) — Partner administers; Manager+ may view ─
+    # `delegate` (POST-B-043, migration 1001): give a client of one's OWN list to the team one leads, or to a member of it. Leading a
+    # team is the other half, and a Partner decides that; `write` is what gives any client to anybody.
     "assignment": {
-        "read":  _AT_LEAST_MANAGER,
-        "write": _PARTNER_ONLY,
+        "read":     _AT_LEAST_MANAGER,
+        "write":    _PARTNER_ONLY,
+        "delegate": _AT_LEAST_MANAGER,
     },
     # ── Governance approvals (Module 9.0 M4) — maker/checker ─────────────────
     # request: any staff may submit (maker). approve: Partner-only (checker).

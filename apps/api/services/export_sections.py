@@ -544,6 +544,12 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("users").select("*", **kw).eq("firm_id", f),), drop=frozenset({"invite_token"}), tier="firm"),
     Section("user_client_assignments.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("user_client_assignments").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("staff_teams.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("staff_teams").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("staff_team_members.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("staff_team_members").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("staff_team_clients.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("staff_team_clients").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("user_permissions.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("user_permissions").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("leads.csv", (

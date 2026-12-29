@@ -61,6 +61,7 @@ from routers import scheduler_trigger  # ops-15 — the daily run, triggered fro
 from routers import search
 from routers import dsc  # H6: DSC (Digital Signature Certificate) backend
 from routers import assignments
+from routers import staff_teams
 from routers import approvals
 from routers import identity
 from routers import security_policy  # the MFA policy, readable at aal1
@@ -465,6 +466,7 @@ app.include_router(search.router, dependencies=_MFA_GUARD)  # M2: authorization-
 # H6: DSC tracker — firm-level settings resource (no client_id surface), so NO _CLIENT_GUARD
 app.include_router(dsc.router, dependencies=_MFA_GUARD)
 app.include_router(assignments.router, dependencies=_MFA_GUARD)  # M3: client-assignment administration
+app.include_router(staff_teams.router, dependencies=_MFA_GUARD)  # POST-B-043: teams, their clients and what a lead may give
 app.include_router(approvals.router)  # M4: governance approval workflows; the guard is per route, because the lost-authenticator request and its cancel must answer at aal1 (POST-A-006)
 app.include_router(identity.router, dependencies=_MFA_GUARD)  # M6: identity administration (audited, server-side)
 app.include_router(identity.invite_router)  # accept-invite only: the invitee has no users row for mfa_guard to find

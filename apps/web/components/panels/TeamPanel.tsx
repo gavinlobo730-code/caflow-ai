@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserCheck, Link2, ShieldCheck, History, Gauge, TrendingUp } from "lucide-react";
+import { UserCheck, Link2, ShieldCheck, History, Gauge, TrendingUp, UsersRound } from "lucide-react";
 import { cn, isExactPath } from "@/lib/utils";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
@@ -33,6 +33,8 @@ const TEAM_ITEMS: Array<{
   { href: "/team", label: "Team", icon: UserCheck, requires: ["team", "read"] },
   // assignments.list_* → rbac("assignment", "read")
   { href: "/team/assignments", label: "Assignments", icon: Link2, requires: ["assignment", "read"] },
+  // staff_teams.list_teams → rbac("assignment", "read") (POST-B-043)
+  { href: "/team/teams", label: "Teams", icon: UsersRound, requires: ["assignment", "read"] },
   // approvals.list_approvals → rbac("approval", "read")
   { href: "/approvals", label: "Approvals", icon: ShieldCheck, requires: ["approval", "read"] },
   // identity.login_history → rbac("team", "read")

@@ -141,9 +141,10 @@ def execute(firm_id: str, payload: dict, decider: dict) -> dict:
     if _is_partner(member):
         raise HTTPException(409, f"{_name(member)} is a Partner now and has every client, so nothing was given. Reject this request.")
     user_id, client_id = str(member["id"]), given["client_id"]
-    assignment_repo.create(firm_id, user_id, client_id, given["ends_on"])
-    if assignment_repo.set_last_day(firm_id, user_id, client_id, given["ends_on"]) is None or \
-            assignment_repo.set_access(firm_id, user_id, client_id, given["access"]) is None:
+    by = decider.get("id")
+    assignment_repo.create(firm_id, user_id, client_id, given["ends_on"], given_by=by)
+    if assignment_repo.set_last_day(firm_id, user_id, client_id, given["ends_on"], given_by=by) is None or \
+            assignment_repo.set_access(firm_id, user_id, client_id, given["access"], given_by=by) is None:
         raise HTTPException(409, "The client could not be given, so the request is still waiting. Try again, or give it from Team, under Client Assignments.")
     return {"user_id": user_id, **given}
 

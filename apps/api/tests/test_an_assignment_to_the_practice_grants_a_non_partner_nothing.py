@@ -9,16 +9,19 @@ THE GAP
     role wrote. Defence in depth, not an open door.
 
 WHAT IS HELD
-    * the assignment read itself drops the practice: `assigned_client_ids` and `is_client_assigned` answer as though the row were not
-      there, so `can_access_client`, `effective_client_ids` and every route built on them refuse it, in their own 404;
+    * what the API asks is `public.who_has_a_client` (migration 1001), and the practice is in neither half of it, whoever wrote the row and
+      whether it is an assignment or a team's: `assigned_client_ids` and `is_client_assigned` answer as though the row were not there, so
+      `can_access_client`, `effective_client_ids` and every route built on them refuse it, in their own 404. The view itself is asked of a
+      real database in tests/test_1001_a_team_has_clients_and_a_manager_gives_only_their_own_pg.py;
     * a Partner still reaches the practice (firm-wide, the assignment is never asked) and a non-Partner still reaches the clients
       assigned to them;
-    * the practice is recognised in the SAME statement that reads the assignment (the client's `is_internal`, embedded through
-      the assignment's foreign key), so the rule costs no extra round trip on a set the bulk imports ask once per row;
+    * one statement answers each question, so the rule costs no extra round trip on a set the bulk imports ask once per row;
     * the two year-end resolvers the finding named refuse a Manager assigned to the practice by a privileged write with the words
       they use for a missing engagement, and answer a Partner.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
@@ -64,24 +67,16 @@ class _DB:
         return _Rows([dict(r) for r in self.tables.get(name, [])], self.log)
 
 
-def _client(is_internal: bool) -> dict:
-    """What the assignment read's `clients(is_internal)` embed answers for a row."""
-    return {"is_internal": is_internal}
-
-
-ASSIGNMENTS = [
-    {"user_id": "U-mgr", "firm_id": FIRM, "client_id": PRACTICE, "id": "a1", "clients": _client(True)},   # by the service role
-    {"user_id": "U-mgr", "firm_id": FIRM, "client_id": CLIENT, "id": "a2", "clients": _client(False)},
-    {"user_id": "U-exe", "firm_id": FIRM, "client_id": PRACTICE, "id": "a3", "clients": _client(True)},
-]
+#: What the view answers. A row for the practice, which the service role may have written, is not in it (the _pg file).
+WHO_HAS_WHAT = [{"user_id": "U-mgr", "firm_id": FIRM, "client_id": CLIENT, "access": "full"}]
 
 
 @pytest.fixture
 def enforced(monkeypatch):
-    """The enforced path: assignments read from a stand-in table that embeds each client's `is_internal`."""
+    """The enforced path: a stand-in for the view the API asks."""
     log: list = []
     monkeypatch.setattr(authz, "_USE_MOCK", False)
-    monkeypatch.setattr(authz, "_db", lambda: _DB(log, user_client_assignments=ASSIGNMENTS))
+    monkeypatch.setattr(authz, "_db", lambda: _DB(log, who_has_a_client=WHO_HAS_WHAT))
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: firm_id == FIRM)
     return log
 
@@ -112,19 +107,14 @@ def test_the_single_assignment_check_answers_the_same(enforced):
     assert authz.is_client_assigned("U-mgr", CLIENT, FIRM) is True
 
 
-def test_the_practice_is_recognised_in_the_statement_that_reads_the_assignment(enforced):
+def test_each_question_is_one_statement_and_the_practice_is_in_neither_half_of_the_view(enforced):
     authz.assigned_client_ids(MANAGER)
     authz.is_client_assigned("U-mgr", CLIENT, FIRM)
     assert len(enforced) == 2, "one statement per question, and no second read to find the practice"
-    assert all("clients(is_internal)" in cols.replace(" ", "") for cols in enforced), enforced
-
-
-def test_a_row_read_without_the_embed_is_an_ordinary_client(monkeypatch, enforced):
-    """A stand-in (or a database) that does not answer the embed leaves the assignment as it was: the embed is what says
-    a row is the practice, so its absence can only keep a grant the code always gave, never invent a refusal."""
-    plain = [{k: v for k, v in r.items() if k != "clients"} for r in ASSIGNMENTS]
-    monkeypatch.setattr(authz, "_db", lambda: _DB([], user_client_assignments=plain))
-    assert authz.assigned_client_ids(MANAGER) == {PRACTICE, CLIENT}
+    sql = (Path(__file__).resolve().parents[1] / "migrations" / "1001_a_team_has_clients_and_a_manager_gives_only_their_own.sql").read_text(encoding="utf-8")
+    view = sql.split("CREATE OR REPLACE VIEW public.who_has_a_client", 1)[1].split("COMMENT ON VIEW", 1)[0]
+    own, team = view.split("UNION ALL")
+    assert "NOT c.is_internal" in own and "NOT c.is_internal" in team
 
 
 # ── the two year-end resolvers the finding named ─────────────────────────────────────────────────────────────

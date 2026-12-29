@@ -42,7 +42,7 @@ def _members(*rows) -> FakeDB:
 
 @pytest.fixture
 def real_assignments(monkeypatch):
-    """Judge client reach against the fake's own assignment table, as production does against the real one (mock mode is permissive)."""
+    """Judge client reach against the fake's own `who_has_a_client`, as production does against the real one (mock mode is permissive)."""
     def use(db):
         monkeypatch.setattr(authz, "_USE_MOCK", False)
         monkeypatch.setattr(authz, "_db", lambda: db)
@@ -50,7 +50,7 @@ def real_assignments(monkeypatch):
 
 
 def _assign(db, user, client=CLIENT, firm=FIRM):
-    db.seed("user_client_assignments", {"user_id": user, "client_id": client, "firm_id": firm})
+    db.seed("who_has_a_client", {"user_id": user, "client_id": client, "firm_id": firm})
 
 
 def test_a_manager_assigned_to_the_client_still_answers_for_the_rule(real_assignments):

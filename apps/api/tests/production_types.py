@@ -77,6 +77,7 @@ _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a
 _A_LAST_DAY = "migration 1000 (POST-B-043): the last day an assignment gives a member the client"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("user_client_assignments", "ends_on"): _A_LAST_DAY,
+    ("user_client_assignments", "given_by"): "migration 1001 (POST-B-043): the member who gave the client, which is what a Manager who leads a team is held to",
     ("client_sales_invoices", "credit_risk"): _DOUBT,
     **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
     ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,

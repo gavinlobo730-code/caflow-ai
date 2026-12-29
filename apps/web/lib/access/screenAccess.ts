@@ -95,6 +95,7 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   // Team
   ["/team", { all: [read("team")] }],
   ["/team/assignments", { all: [read("assignment")] }],
+  ["/team/teams", { all: [read("assignment")] }],
   ["/team/workload", { all: [read("workload")] }],
   ["/team/login-history", { all: [read("team")] }],
   // POST-B-344: whoever may manage the team (a Partner to start with) reads each member's figures.
