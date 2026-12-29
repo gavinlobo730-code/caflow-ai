@@ -222,6 +222,14 @@ class _Table:
         self._rows = [r for r in self._rows if str(r.get(c)) > str(v)]
         return self
 
+    def lte(self, c, v):
+        self._rows = [r for r in self._rows if float(r.get(c) or 0) <= float(v)]
+        return self
+
+    def in_(self, c, values):
+        self._rows = [r for r in self._rows if str(r.get(c)) in {str(v) for v in values}]
+        return self
+
     def order(self, col=None, desc=False, **_k):
         if col:
             self._rows = sorted(self._rows, key=lambda r: str(r.get(col) or ""),
@@ -488,6 +496,9 @@ def test_a_count_that_reverses_credit_inside_a_filed_return_is_refused(monkeypat
         "filed_date": "2026-04-20", "period_start": "2026-03-01",
         "period_end": "2026-03-31", "deleted_at": None,
     }])
+    # Goods with a value, on no bill: their credit is the item's rate on it, so there is something to declare.
+    store["inventory_stock_ledger"] = [{"id": "m1", "service_catalogue_id": "i1", "quantity_delta": "10", "running_qty_units": "10", "value_delta_paise": 100_000,
+                                        "running_value_paise": 100_000, "running_avg_cost_paise": 10_000, "movement_type": "opening", "created_at": "2025-04-01"}]
     db = wired(store)
     posted = []
     import domain.inventory_service as isvc
@@ -545,13 +556,12 @@ def test_the_two_doors_ask_one_question_about_a_shortage():
     cases = [
         ("decrease", True, 1800, True),
         ("decrease", True, 0, False),
-        ("decrease", True, None, False),
         ("decrease", False, 1800, False),
         ("decrease", None, 1800, False),
         ("increase", True, 1800, False),
     ]
     for direction, reverse, rate, expected in cases:
-        assert fx.reaches_a_return(direction=direction, reverse_itc=reverse, gst_rate_bps=rate) is expected, (
+        assert fx.reaches_a_return(direction=direction, reverse_itc=reverse, credit_paise=rate) is expected, (
             direction, reverse, rate)
     # and both doors really call it
     from routers import inventory as route

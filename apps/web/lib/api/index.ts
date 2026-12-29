@@ -2365,6 +2365,8 @@ export type StockCountLine = {
   reason: string | null;
   reverse_itc: boolean | null;
   itc_reversal_is_interstate: boolean;
+  /** What posting this line gives back, from the bills its oldest units came on (POST-B-223). */
+  credit_to_give_back: { total_paise: number; said: string[] } | null;
   will_post: boolean;
   /** Why this line will not post. A blank count and an undecided s.17(5)(h)
    *  are the two, and both are per LINE — ninety-eight post and two are

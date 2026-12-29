@@ -54,7 +54,6 @@ for _file, _exprs, _why in (
     ("domain/gst/late_filing.py", ("SECTION_50_3_NOTIFIED_RATE_BPS / 100", "SECTION_50_3_CEILING_BPS / 100"), _BPS),
     ("domain/income_tax/house_property.py", ("p.share_bps / 100",), _BPS),
     ("domain/income_tax/msmed_interest.py", ("bps / 100",), _BPS),
-    ("domain/inventory_service.py", ("gst_rate_bps / 100",), _BPS),
     ("domain/payroll/bonus.py", ("rate_bps / 100", "rate / 100"), _BPS),
     ("services/engagement_budget_service.py", ("now['hours_used_bps'] // 100", "now['fee_used_bps'] // 100"), "how much of a budget is used, as a percent, not money"),
     ("domain/payroll/ecr.py", ("rate_bps // 100", "rate_bps % 100"), _BPS),

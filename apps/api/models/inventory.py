@@ -14,7 +14,9 @@ rather than written off) — this model never infers reverse_itc from reason;
 the caller (the Inventory tab's adjustment form) suggests a default per
 reason and always sends the CA-confirmed value explicitly.
 """
-from pydantic import BaseModel, field_validator
+from decimal import Decimal
+
+from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 from models.iso_date import IsoDate, OptionalIsoDate
 
@@ -29,6 +31,51 @@ ADJUSTMENT_REASONS = {
 }
 
 
+class UnitsOnBill(BaseModel):
+    """How many of the units being written off came on this bill."""
+    bill_id: str
+    quantity: float
+
+    @field_validator("quantity")
+    @classmethod
+    def _as_the_ledger_keeps_it(cls, v: float) -> float:
+        from domain.quantity import quantity_violation
+        problem = quantity_violation(v)
+        if problem or v <= 0:
+            raise ValueError(problem or "Say how many units came on the bill.")
+        return v
+
+
+class WriteOffCreditIn(BaseModel):
+    """The credit a write-off would give back (POST-B-223). `bills` left out means the oldest units on hand are taken; an empty list means they came on no bill here."""
+    client_id: str
+    quantity: float
+    bills: Optional[list[UnitsOnBill]] = Field(default=None, max_length=100)
+    itc_reversal_is_interstate: bool = False
+
+    @field_validator("quantity")
+    @classmethod
+    def _more_than_nothing(cls, v: float) -> float:
+        from domain.quantity import quantity_violation
+        problem = quantity_violation(v)
+        if problem or v <= 0:
+            raise ValueError(problem or "Say how many units are being written off.")
+        return v
+
+    def named(self) -> Optional[dict]:
+        return units_by_bill(self.bills)
+
+
+def units_by_bill(bills: Optional[list[UnitsOnBill]]) -> Optional[dict]:
+    """{bill id: units}, or None where nobody has said. A bill named twice is added up."""
+    if bills is None:
+        return None
+    out: dict = {}
+    for b in bills:
+        out[b.bill_id] = out.get(b.bill_id, Decimal(0)) + Decimal(str(b.quantity))
+    return out
+
+
 class StockAdjustmentIn(BaseModel):
     client_id: str
     adjustment_date: IsoDate  # YYYY-MM-DD
@@ -38,14 +85,13 @@ class StockAdjustmentIn(BaseModel):
     # CA-confirmed — only meaningful (and only ever applied) when
     # direction="decrease". CGST Act §17(5)(h).
     reverse_itc: bool = False
-    # WHICH HEADS the reversed credit was taken under. A write-off is not a
-    # supply, so nothing about it says whether the original purchase was IGST
-    # or CGST+SGST — that is a fact about the PURCHASE, and stock of one item
-    # can have come from both. Defaults to intra-state, which is the ordinary
-    # case for stock a client holds; the total reversed is the same either way
-    # and only the split on GSTR-3B Table 4(B)(1) differs. The register row
-    # records which way it went, so a CA sees it rather than finding it at the
-    # portal.
+    # WHICH BILLS the goods came on (POST-B-223): the credit given back is
+    # theirs, head by head. Left out, the oldest units on hand are taken.
+    bills: Optional[list[UnitsOnBill]] = Field(default=None, max_length=100)
+    # For the units that came on NO bill recorded here, whose amount is worked
+    # at the item's own rate: were they bought from another State? Defaults to
+    # intra-state, the ordinary case for stock a client holds. The register row
+    # records which way it went.
     itc_reversal_is_interstate: bool = False
     reference_no: Optional[str] = None
     notes: Optional[str] = None
