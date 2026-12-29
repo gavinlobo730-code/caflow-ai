@@ -23,7 +23,6 @@ import { financialYearOfMonth } from "@/lib/dates/periods";
 import { runsInFinancialYear } from "@/lib/payroll/runsInYear";
  import EmployeeDrawer from "@/components/payroll/EmployeeDrawer";
 import RecordedSettlementDialog from "@/components/payroll/RecordedSettlement";
-import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { StaffLinksPanel } from "@/components/payroll/StaffLinksPanel";
 import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
@@ -39,6 +38,7 @@ import { statusWords } from "@/lib/text/statusWords";
 import type { Employee, PayrollRun } from "@/components/payroll/payrollShared";
 import { StatusBadge, apiFetch, fmt } from "@/components/payroll/payrollShared";
 import { SalaryStructuresTab } from "@/components/payroll/SalaryStructuresTab";
+import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const StatutoryHandoff = dynamic(() => import("@/components/payroll/StatutoryHandoff"), {
@@ -358,7 +358,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
           label rather than hiding the field: a form that does not say which
           client it is adding to is how an employee lands on the wrong one. */}
       {showAdd && (
-        <AddEmployeeModal
+        <LazyAddEmployeeModal
           clients={clientsForModal}
           lockedClientId={clientId}
           onClose={() => setShowAdd(false)}

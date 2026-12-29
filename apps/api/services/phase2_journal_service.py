@@ -1178,13 +1178,14 @@ class Phase2JournalService:
         from core.db_paging import fetch_all
         rows = fetch_all(
             lambda: privileged_for(db).table("payroll_slips")
-                      .select("id, pf_employer_paise, esi_employer_paise, lwf_employer_paise")
+                      .select("id, pf_employer_paise, esi_employer_paise, lwf_employer_paise, nps_employer_paise")
                       .eq("run_id", run_id),
             label="payroll_slips.employer_contribution",
         )
         per_member = sum(int(r.get("pf_employer_paise") or 0)
                          + int(r.get("esi_employer_paise") or 0)
-                         + int(r.get("lwf_employer_paise") or 0) for r in rows)
+                         + int(r.get("lwf_employer_paise") or 0)
+                         + int(r.get("nps_employer_paise") or 0) for r in rows)
         return (per_member
                 + int(run.get("total_edli_paise") or 0)
                 + int(run.get("total_pf_admin_paise") or 0))
@@ -1292,6 +1293,10 @@ class Phase2JournalService:
         lwf = int(run.get("total_lwf_paise") or 0)
         if lwf > 0:
             credits.append((account_ids["lwf"], lwf, "Labour Welfare Fund payable (employee + employer) — the State's own Labour Welfare Fund Act"))
+        # Migration 978. The employer's alone, so nothing of it is in the net pay above.
+        nps = int(run.get("total_nps_paise") or 0)
+        if nps > 0:
+            credits.append((account_ids["nps"], nps, "NPS payable — the employer's contributions to the employees' National Pension System accounts"))
         if tds > 0:
             credits.append((account_ids["tds"], tds, f"TDS on salary payable — {salary_words(month)}"))
         # Migration 967: taken under the client's own pay heads, owed to the canteen, the society, the union. One line, because the payslips keep who is owed what.
@@ -1345,7 +1350,8 @@ class Phase2JournalService:
                 "credit_paise": 0,
                 "narration": (f"Employer PF, EDLI, administrative charge and ESI "
                               f"for {month} — Code on Social Security, 2020"
-                              + (", with the employer's Labour Welfare Fund contribution" if lwf else "")),
+                              + (", with the employer's Labour Welfare Fund contribution" if lwf else "")
+                              + (", with the employer's National Pension System contribution" if nps else "")),
             })
         for account_id, amount, narration in credits:
             lines.append({"account_id": account_id, "debit_paise": 0, "credit_paise": amount,
@@ -1446,13 +1452,14 @@ class Phase2JournalService:
             tds_sal_id     = acct(PL.TDS_PAYABLE_SALARY)
             # Only in a month that carries the fund, for the loans account's reason above.
             lwf_id = acct(PL.LWF_PAYABLE) if int(run.get("total_lwf_paise") or 0) > 0 else None
+            nps_id = acct(PL.NPS_PAYABLE) if int(run.get("total_nps_paise") or 0) > 0 else None
             own_id = acct(PL.OWN_DEDUCTIONS_PAYABLE) if int(run.get("total_own_deductions_paise") or 0) > 0 else None
 
             lines = self._build_payroll_lines(
                 {
                     "salary_exp": salary_exp_id, "net": net_sal_id, "pf": pf_id,
                     "esi": esi_id, "pt": pt_id, "tds": tds_sal_id,
-                    "loans": loans_id, "lwf": lwf_id, "own": own_id,
+                    "loans": loans_id, "lwf": lwf_id, "nps": nps_id, "own": own_id,
                     "employer_contribution": employer_contribution_id,
                 },
                 run,

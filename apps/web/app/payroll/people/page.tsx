@@ -41,7 +41,7 @@ import {
   type Client, type Employee,
 } from "@/components/payroll/shared";
 import { EMPLOYEE_IMPORT_COLUMNS as SERVER_COLUMNS, EMPLOYEE_REIMPORT_NOTE } from "@/lib/imports/mappers";
-import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
+import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
 import { PortalAccessModal } from "@/components/payroll/PortalAccessModal";
 import { ExceptionIndexTab } from "@/components/payroll/ExceptionIndex";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -411,7 +411,7 @@ export default function PayrollPeoplePage() {
       </div>
 
       {showAdd && (
-        <AddEmployeeModal
+        <LazyAddEmployeeModal
           clients={clients}
           employee={editEmployee}
           onClose={() => { setShowAdd(false); setEditEmployee(null); }}

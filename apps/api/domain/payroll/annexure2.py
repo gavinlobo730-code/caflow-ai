@@ -77,7 +77,10 @@ class AnnexureIIRow:
     standard_deduction_16_ia_paise: int = 0
     professional_tax_16_iii_paise: int = 0
 
-    chapter_vi_a_paise: int = 0         # employee's declarations, see gaps
+    chapter_vi_a_paise: int = 0         # employee's declarations, see gaps, with the deduction for the employer's NPS contribution
+    #: The employer's NPS contribution inside the salary, and what of it is inside the deductions (§17(1)(viii), §80CCD(2); migration 978).
+    employer_nps_paise: int = 0
+    employer_nps_deducted_paise: int = 0
     tds_deducted_paise: int = 0
 
     # WHAT THE EMPLOYEE FURNISHED OF SALARY FROM ANOTHER EMPLOYER IN THE YEAR (POST-A-084): the statement's "Reported Taxable
@@ -219,10 +222,10 @@ def _verified_reliefs(decl, salary_17_1_paise: int) -> tuple:
     if not getattr(decl, "proofs_verified", False):
         return 0, 0
 
+    # §80CCD(2) is the one Chapter VI-A head that survives §115BAC(2) for a salaried employee, and it is not the employee's to claim here: the contribution is
+    # the employer's, taken from payroll's own record with the salary it is part of (`_employer_nps_allowed`).
     if decl.uses_new_regime:
-        # §80CCD(2) is the one Chapter VI-A head that survives §115BAC(2) for a
-        # salaried employee.
-        return 0, decl.total_for(_d.SECTION_80CCD2, verified_only=True)
+        return 0, 0
 
     hra_exempt = 0
     rent = decl.rent_paid(verified_only=True)
@@ -238,8 +241,18 @@ def _verified_reliefs(decl, salary_17_1_paise: int) -> tuple:
     exempt_10 = min(hra_exempt + max(0, lta_exempt), salary_17_1_paise)
 
     chapter_vi_a = sum(
-        decl.total_for(sec, verified_only=True) for sec in _d.VALID_SECTIONS)
+        decl.total_for(sec, verified_only=True) for sec in _d.VALID_SECTIONS if sec != _d.SECTION_80CCD2)
     return exempt_10, chapter_vi_a
+
+
+def _employer_nps_allowed(slips: list[dict], *, uses_new_regime: bool, fy: str) -> tuple[int, int]:
+    """(the employer's NPS contributions of the year, what §80CCD(2) deducts of them): the percentage of the year's basic pay and DA."""
+    from domain.income_tax.itr_engine import section_80ccd2_cap_percent
+    paid = sum(int(s.get("nps_employer_paise") or 0) for s in slips)
+    if not paid:
+        return 0, 0
+    percent = section_80ccd2_cap_percent(is_government_employee=False, use_new_regime=uses_new_regime, fy=fy)
+    return paid, min(paid, sum(int(s.get("basic_paise") or 0) + int(s.get("da_paise") or 0) for s in slips) * percent // 100)
 
 
 def _reported_loss_gap(label: str, decl, reported_under: str) -> list[str]:
@@ -407,6 +420,11 @@ def build_annexure_ii(
                     f"unproved claim is the employer's exposure under {in_the_years_act('salary_estimate')}."
                 )
 
+        # §17(1)(viii) with §80CCD(2) (POST-B-155): the employer's NPS contribution is salary, and is deducted up to its limit at this employee's regime.
+        nps, nps_allowed = _employer_nps_allowed(emp_slips, uses_new_regime=uses_new_regime, fy=financial_year)
+        salary += nps
+        chapter_vi_a += nps_allowed
+
         # §16(ia) at THIS employee's regime — see the docstring. The old-regime
         # figure is ₹50,000 where the new regime's is ₹75,000, and the row
         # already carries the regime it was withheld on.
@@ -439,6 +457,8 @@ def build_annexure_ii(
             perquisites_17_2_paise=perquisite_value,
             exempt_under_10_paise=exempt_10,
             chapter_vi_a_paise=chapter_vi_a,
+            employer_nps_paise=nps,
+            employer_nps_deducted_paise=nps_allowed,
             # s.16(ia): the figure "or the amount of the salary, whichever is less". Salary includes perquisites and profits in lieu of salary
             # (s.17(1)(iv)), what is exempt under s.10 is no part of it, and it is the year's, from every employer the detail carries.
             standard_deduction_16_ia_paise=min(standard_deduction, max(0, salary + perquisite_value + profits_in_lieu - exempt_10) + other_salary),
@@ -544,6 +564,7 @@ ANNEXURE_II_COLUMNS: tuple[tuple[str, str], ...] = (
     ("Income under the head Salaries", "income_under_salaries_paise"),
     ("Other income reported u/s 192(2B)", "reported_other_income_paise"),
     ("Chapter VI-A", "chapter_vi_a_paise"),
+    ("Of it, for the employer's NPS contribution", "employer_nps_deducted_paise"),
     ("TDS Deducted", "tds_deducted_paise"),
     ("TDS reported by other employer(s)", "other_employer_tds_paise"),
     ("Other TDS and TCS reported u/s 192(2B)", "reported_other_tax_paise"),

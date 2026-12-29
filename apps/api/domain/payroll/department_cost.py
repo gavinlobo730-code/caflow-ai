@@ -48,6 +48,7 @@ EMPLOYER_COST_FIELDS: tuple[str, ...] = (
     "edli_paise",
     "pf_admin_paise",
     "lwf_employer_paise",
+    "nps_employer_paise",
 )
 
 NOT_RECORDED = "(no department recorded)"

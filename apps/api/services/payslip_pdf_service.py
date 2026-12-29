@@ -151,6 +151,7 @@ _EMPLOYER_OTHER: tuple[tuple[str, str], ...] = (
     ("EDLI", "edli_paise"),                            # 0.5%, the insurance rate "as notified" (Insurance Scheme, 2026)
     ("PF Administrative Charges", "pf_admin_paise"),   # 0.5%
     ("Labour Welfare Fund (Employer)", "lwf_employer_paise"),
+    ("National Pension System (Employer)", "nps_employer_paise"),
 )
 
 

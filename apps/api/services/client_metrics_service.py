@@ -314,7 +314,7 @@ def _payroll(db, client_id: str, fy: str, into: _Collector) -> None:
     slips = fetch_all(
         lambda: privileged_for(db).table("payroll_slips").select(
             "id, run_id, employee_id, gross_paise, pf_employer_paise, "
-            "esi_employer_paise, edli_paise, pf_admin_paise, lwf_employer_paise"
+            "esi_employer_paise, edli_paise, pf_admin_paise, lwf_employer_paise, nps_employer_paise"
         ).in_("run_id", released),
         label="client_metrics.payroll_slips",
     )

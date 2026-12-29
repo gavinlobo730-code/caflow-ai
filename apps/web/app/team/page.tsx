@@ -9,7 +9,7 @@ import MemberAccessDrawer from "@/components/team/MemberAccessDrawer";
 import ResetAuthenticatorModal from "@/components/team/ResetAuthenticatorModal";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { StaffLinksPanel } from "@/components/payroll/StaffLinksPanel";
-import { AddEmployeeModal } from "@/components/payroll/AddEmployeeModal";
+import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
 import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
 import { employeeOfMember } from "@/lib/payroll/staffLinks";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -1281,7 +1281,7 @@ export default function TeamPage() {
         />
       )}
       {payrollFor && practicePayrollId && (
-        <AddEmployeeModal
+        <LazyAddEmployeeModal
           clients={[{ id: practicePayrollId, client_name: "The firm's own payroll" }]}
           lockedClientId={practicePayrollId}
           teamMember={payrollFor}

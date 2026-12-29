@@ -6,6 +6,8 @@ against the FY 2025-26 rates in domain/income_tax/statutory_rates.py, not read
 back off the implementation.
 """
 
+import pytest
+
 from domain.payroll import declarations as D
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from routers.payroll import (
@@ -81,17 +83,18 @@ def test_80c_reduces_nothing_under_the_new_regime():
     assert _tax(d, 15_00_000 * 100) == _tax(_decl(regime=D.REGIME_NEW), 15_00_000 * 100)
 
 
-def test_80ccd2_survives_the_new_regime():
-    """The one Chapter VI-A head a salaried employee keeps under §115BAC(2)."""
-    d = _decl(regime=D.REGIME_NEW)
-    d.items.append(D.DeclarationItem(section=D.SECTION_80CCD2,
-                                     amount_declared_paise=50_000 * 100))
-    # The cap is a percentage of basic plus DA, which payroll always supplies;
-    # with no figure the engine allows nothing (POST-A-719), so it is given here.
-    with_claim = D.withholding_tax_paise(
-        decl=d, projected_annual_salary_paise=15_00_000 * 100, fy=FY,
-        verified_only=False, salary_for_80ccd2_paise=10_00_000 * 100)
-    assert with_claim < _tax(_decl(regime=D.REGIME_NEW), 15_00_000 * 100)
+@pytest.mark.parametrize("regime", [D.REGIME_NEW, D.REGIME_OLD])
+def test_a_declared_80ccd2_moves_nothing_and_the_employers_own_record_does(regime):
+    """§17(1)(viii) makes the employer's contribution salary before §80CCD(2) deducts it. Until 29-12-2026 a declared line was deducted from a salary that
+    never held it, so too little was withheld; what counts now is what payroll records, added to the salary by the caller (POST-B-155)."""
+    d = _decl(regime=regime)
+    d.items.append(D.DeclarationItem(section=D.SECTION_80CCD2, amount_declared_paise=50_000 * 100))
+    ask = dict(projected_annual_salary_paise=15_00_000 * 100, fy=FY, verified_only=False, salary_for_80ccd2_paise=10_00_000 * 100)
+    bare = D.withholding_tax_paise(decl=_decl(regime=regime), **ask)
+    assert D.withholding_tax_paise(decl=d, **ask) == bare
+    recorded = {**ask, "projected_annual_salary_paise": 15_50_000 * 100, "employer_nps_paise": 50_000 * 100}
+    assert D.withholding_tax_paise(decl=d, **recorded) == bare, "salary and deduction are the same within the limit"
+    assert any("payroll's own record" in n for n in D.notices(d))
 
 
 def test_a_new_regime_employee_is_told_their_claims_do_nothing():

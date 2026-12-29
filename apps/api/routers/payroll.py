@@ -42,9 +42,9 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
+from services import employer_nps_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
-from domain.payroll import pay_heads
+from domain.payroll import employer_nps, pay_heads
 from domain.payroll import voluntary_pf as voluntary_pf_domain
 
 
@@ -666,6 +666,11 @@ def _pay_in_force(emp: dict, revisions: dict) -> dict:
     if not rev:
         return emp
     return {**emp, **{k: rev[k] for k in _REVISABLE_COMPONENTS if k in rev}}
+
+
+def _with_the_months_own_items(db, firm_id: str, client_id: str, month: str, emps: list[dict]) -> list[dict]:
+    """Each employee's row with what this client records about their pay for this month beside it: its own pay heads, and the employer's NPS contribution."""
+    return employer_nps_service.put_nps_on_all(db, firm_id, client_id, month, pay_head_service.put_on_all(db, firm_id, client_id, month, emps))
 
 
 def _salary_in_force(db, firm_id: str, client_id: str, month: str, *, strict: bool = False) -> dict:
@@ -1925,10 +1930,12 @@ def _pf_wage(emp: dict, components: dict, *, client_pf: ClientPf, one_time_exclu
 
     The contribution counted is the one the wage bears with it left out, taken once: `wage_base` says why there is no closed answer."""
     fy, month = components["fy"], components["month"]
+    # Clause (c) leaves out "any contribution paid by the employer to any pension or provident fund": the NPS one is counted, or not, with the PF one.
+    nps = employer_nps.of_the_month(emp, int(components["basic_paise"] or 0) + int(components["da_paise"] or 0))
     left_out = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise)
     pf, elected = _pf_for_slip(emp, left_out.wages_paise + one_time_pf_wages_paise, fy, month, client_pf.reduced)
     share = int(pf["employer"] or 0)
-    counted = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share)
+    counted = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share + nps)
     if counted.wages_paise == left_out.wages_paise:
         return _PfWage(left_out, pf, elected, 0, None)
     if not client_pf.employer_pf_counted:
@@ -2194,6 +2201,11 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # employee whose joining date falls after this year ends — the projection is
     # then zero salary, and a relief against nothing is nothing.
     months_in_year = max(0, months_employed_in_fy)
+    # THE EMPLOYER'S NPS CONTRIBUTION (POST-B-155) is salary, s.17(1)(viii), and is deducted up to a percentage of basic pay and DA, s.80CCD(2). It is
+    # added to the estimate and handed to the engine, which takes the deduction, so only what passes the limit is taxed. Nothing of it is in gross or net.
+    nps_of_the_month = employer_nps.of_the_month(emp, basic + da)
+    nps_of_the_year = employer_nps.of_the_year(emp, nps_of_the_month, month=_month_label(fy, pt_month), months_left=months_left)
+    annual_gross += nps_of_the_year
     # THE YEAR'S PROFESSIONAL TAX ON THIS EMPLOYER'S PAY.
     # NOT `pt * months_in_year`. Professional tax is not the same amount in
     # every month of the year in two of the four states this file models —
@@ -2203,6 +2215,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     tds_on_own_salary = _monthly_tds(
         declaration=declaration,
         annual_gross_paise=annual_gross,
+        employer_nps_paise=nps_of_the_year,
         # Deliberately the RECURRING basic and DA, with no one-time amount in
         # them even where the CA recorded arrears as PF wages. This figure is
         # the §10(13A) salary base against which the HRA exemption's 10% and
@@ -2245,6 +2258,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         tds_with_particulars = _monthly_tds(
             declaration=declaration,
             annual_gross_paise=annual_gross + max(0, other_employer.salary_paise),
+            employer_nps_paise=nps_of_the_year,
             basic_plus_da_paise=(basic + da) * months_in_year,
             salary_for_80ccd2_paise=(basic + da) * months_in_year,
             hra_received_paise=hra * months_in_year,
@@ -2302,6 +2316,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         # The client's own pay heads, each line as it was paid (migration 967). The deductions among them are added by `pay_heads.with_deductions`.
         "own_heads": list(own.lines), "own_earnings_paise": own.total_paise, "own_taxable_paise": own.total_paise - own.not_taxable_paise,
         "own_deductions_paise": 0,
+        "nps_employer_paise": nps_of_the_month,
         "esi_wages_paise": esi_wages,
         # The §2(88) working, kept so a CA reconciling a challan can see WHY the
         # base differs from basic + DA rather than only that it does. Zero and
@@ -2408,6 +2423,7 @@ def _monthly_tds(
     months_already_paid: int = 0,
     date_of_birth=None,
     months_employed_in_fy: int = 12,
+    employer_nps_paise: int = 0,
 ) -> int:
     """This month's TDS under §192, after §192(3).
 
@@ -2464,10 +2480,10 @@ def _monthly_tds(
         # ₹12,00,000, allowing ₹2,50,000 where the section allows ₹1,20,000 and
         # under-withholding ₹40,560 for the year, per employee.
         #
-        # Payroll holds no employer-side NPS figure at all, so this only bites
-        # where an employee DECLARES an §80CCD(2) line — _apply_declaration adds
-        # it to employer_nps_80ccd2_paise. That it is reachable only that way is
-        # why it survived: the engine's own tests pass the base explicitly.
+        # The contribution is payroll's own record (POST-B-155). What an employee
+        # DECLARES under the section is not deducted: it is the employer's
+        # payment, and it is salary before it is a deduction.
+        employer_nps_paise=employer_nps_paise,
         salary_for_80ccd2_paise=salary_for_80ccd2_paise,
         # Part III of the First Schedule — the OLD-regime nil band widens at 60
         # and again at 80. Nothing here supplied it before migration 333, so an
@@ -3237,6 +3253,27 @@ def list_runs(
     return api_response(True, rows)
 
 
+def _employer_nps_gaps(slips: list[dict], by_id: dict, month: str, fy: str, declarations: dict) -> list[str]:
+    """What a run and its release say of the employer's NPS contribution (POST-B-155): the year's limit on the employer's contributions, and a figure an
+    employee declared that payroll does not hold. `by_id` are the employees with the contribution on their rows."""
+    out: list[str] = []
+    for slip in slips:
+        emp = by_id.get(str(slip.get("employee_id"))) or {}
+        who, months = emp.get("name") or "An employee", max(1, _months_employed_in_fy(emp.get("joining_date"), fy))
+        year = employer_nps.of_the_year(emp, int(slip.get("nps_employer_paise") or 0), month=month, months_left=_months_to_march(month))
+        out.extend(employer_nps.over_the_years_limit(who=who, fy=fy, employer_pf_paise=int(slip.get("pf_employer_paise") or 0), nps_of_the_year_paise=year,
+                                                     months_in_year=months))
+        declared = declarations.get(slip.get("employee_id"))
+        out.extend(employer_nps.declared_and_not_recorded(
+            who=who, fy=fy, declared_paise=declared.total_for(decl_domain.SECTION_80CCD2, verified_only=False) if declared else 0, nps_of_the_year_paise=year))
+    return out
+
+
+def _months_to_march(month: str) -> int:
+    """The months of the financial year from this one to its end, this one counted."""
+    return 12 - (int(month[5:7]) - 4) % 12
+
+
 def _own_head_gaps(slips: list[dict], by_id: dict, month: str, held: dict) -> list[str]:
     """What a release says of the client's own pay heads: a deduction with no room for it, and a head changed after the payslip was worked out."""
     out: list[str] = []
@@ -3286,7 +3323,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     is recoverable by recomputing again.
     """
     # Fetch active employees, each with this month's own pay heads on the row (POST-A-086), read where basic pay is.
-    emps = pay_head_service.put_on_all(db, firm_id, client_id, month, db.table("payroll_employees").select("*").eq("firm_id", firm_id).eq(
+    emps = _with_the_months_own_items(db, firm_id, client_id, month, db.table("payroll_employees").select("*").eq("firm_id", firm_id).eq(
         "client_id", client_id).eq("status", "active").execute().data or [])
 
     m, y = int(month.split("-")[1]), int(month.split("-")[0])
@@ -3443,10 +3480,10 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["loan_recovery"] += slip.get("loan_recovery_paise", 0)
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
 
-    statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
-    statutory_gaps.extend(greater_chennai_tax_service.gaps(chennai, emps, slips, month))
+    by_id = {str(e["id"]): e for e in emps}
+    statutory_gaps.extend(_built_in_pt_gaps(slips, by_id, pt_on) + greater_chennai_tax_service.gaps(chennai, emps, slips, month))
     statutory_gaps.extend(lwf_domain.gaps(emps, year=y, month=m, registrations=lwf_recorded))
-    statutory_gaps.extend(_wage_ceiling_gap(slips, {str(e["id"]): e for e in emps}, month))
+    statutory_gaps.extend(_wage_ceiling_gap(slips, by_id, month) + _employer_nps_gaps(slips, by_id, month, fy, declarations))
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, client_pf.employer_pf_counted))
     statutory_gaps.extend(contribution_rate.gaps(slips, month, fy, client_pf.reduced))
     statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
@@ -3477,6 +3514,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         "total_pt_paise":    totals["pt"],
         "total_own_deductions_paise": sum(s["own_deductions_paise"] for s in slips),
         "total_lwf_paise":   sum(s["lwf_employee_paise"] + s["lwf_employer_paise"] for s in slips),
+        "total_nps_paise":   sum(s["nps_employer_paise"] for s in slips),
         "total_tds_paise":   totals["tds"],
         "total_loan_recovery_paise": totals["loan_recovery"],
         "total_edli_paise":     totals["edli"],
@@ -4254,7 +4292,8 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
                                               "tds_with_other_employer_paise, tds_on_own_salary_alone_paise, "
-                                              "own_heads, own_deductions_paise, esi_wages_paise, one_time_earnings_paise")
+                                              "own_heads, own_deductions_paise, esi_wages_paise, one_time_earnings_paise, "
+                                              "basic_paise, da_paise, pf_employer_paise, nps_employer_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
     client_pf = _client_pf(db, firm_id, client_id)
@@ -4275,6 +4314,11 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month),
                                    client_pf.reduced))
     gaps.extend(_own_head_gaps(slips, by_id, month, pay_head_service.held_for(db, firm_id, client_id, month)))
+    with_nps = {str(e["id"]): e for e in employer_nps_service.put_nps_on_all(db, firm_id, client_id, month, emps)}
+    for slip in slips:
+        gaps.extend(employer_nps.changed_since(slip, with_nps.get(str(slip.get("employee_id"))) or {}, month=month,
+                                               who=(by_id.get(str(slip.get("employee_id"))) or {}).get("name") or "An employee"))
+    gaps.extend(_employer_nps_gaps(slips, with_nps, month, run_fy, _declarations_for_run(db, firm_id, client_id, run_fy)))
     contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
@@ -9310,6 +9354,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
         y, m = int(next_month[:4]), int(next_month[5:7])
         emp = _pay_in_force(pay_head_service.put_on_all(db, firm_id, client_id, next_month, emps)[0],
                             _salary_in_force(db, firm_id, client_id, next_month))
+        emp = employer_nps_service.put_nps_on_all(db, firm_id, client_id, next_month, [emp])[0]
         declarations = _declarations_for_run(db, firm_id, client_id, fy)
         decl = declarations.get(employee_id)
         if decl is None:
@@ -9497,7 +9542,7 @@ def statutory_position(
     # effect, while the run for the same month paid — and deducted on — the
     # revised figure.
     revisions = _salary_in_force(db, current_user["firm_id"], client_id, month)
-    emps = pay_head_service.put_on_all(db, current_user["firm_id"], client_id, month, emps)
+    emps = _with_the_months_own_items(db, current_user["firm_id"], client_id, month, emps)
 
     # THE MONTH'S OWN RUN, WHEN ONE EXISTS — not just its revision. Reading the
     # standing structure and re-projecting a full month is right for a client
@@ -9807,7 +9852,7 @@ def _leaver_on_the_pay_in_force(db, current_user: dict, emp: dict, body: "Settle
     since migration 300, and this is the same merge for the same month. A failed read raises: see `_salary_in_force`."""
     month = _parse_leaving_date(body.leaving_date).isoformat()[:7]
     revisions = _salary_in_force(db, current_user["firm_id"], body.client_id, month, strict=True)
-    emp = pay_head_service.put_on_all(db, current_user["firm_id"], body.client_id, month, [emp])[0]
+    emp = _with_the_months_own_items(db, current_user["firm_id"], body.client_id, month, [emp])[0]
     return _pay_in_force(emp, revisions), _client_pf(db, current_user["firm_id"], body.client_id)
 
 
@@ -10036,11 +10081,14 @@ def _tax_on_a_last_payment(db, current_user: dict, client_id: str, emp: dict, *,
         gross_paid += int(row.get("taxable_paise") or 0)
         tds_paid += int(row.get("tds_paise") or 0)
     declarations = _declarations_for_run(db, firm_id, client_id, fy)
+    # What the employer put into their NPS account in the year is salary of the year too, with its own deduction (POST-B-155).
+    nps, nps_salary = employer_nps_service.of_the_released_months(db, firm_id, client_id, on.isoformat()[:7], before=False).get(employee_id, (0, 0))
 
     def tax(extra_salary_paise: int, extra_tds_paise: int) -> int:
         annual_tax = decl_domain.withholding_tax_paise(
             decl=declarations.get(employee_id), month=on.month,
-            projected_annual_salary_paise=gross_paid + taxable_paise + extra_salary_paise,
+            projected_annual_salary_paise=gross_paid + nps + taxable_paise + extra_salary_paise,
+            employer_nps_paise=nps, salary_for_80ccd2_paise=nps_salary,
             fy=fy,
             # The end of the employment, so nothing is coming that could still be
             # proved. Only what was verified counts.
