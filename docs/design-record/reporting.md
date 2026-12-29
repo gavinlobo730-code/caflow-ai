@@ -255,3 +255,13 @@ over 68 files is the shape that gets raised until it means nothing.
   **ONE AGEING, TWO FORMS.** `schedule_iii_ageing` returns the doubtful receivables by kind beside Division I's rows (`receivables.doubtful_kinds`, always six entries), aged in the same query; `domain/reporting/ageing.division_ii` lays the six rows out, and `services/ind_as_service.on_ageing` asks it only for a client-year that follows Ind AS. The parity test compares the kinds too. **A doubtful amount with no kind is in no row**: it is `unsaid_paise`, shown beside the table with a gap, the way a supplier with no MSMED classification is. Putting it in either row would be a claim about the customer nobody made.
 
   **THE MARK.** Naming a kind marks the invoice doubtful, considering it good takes the kind away, and the edit log keeps both columns. The list offers the two kinds only where the server sends them (`credit_risks`); a client on Division I keeps the Yes/No mark. The payables table is the same in both Divisions. **Not built:** the note's own sub-classification of good receivables into secured and unsecured, and the loss allowance shown separately (items (i) and (ii)): the books hold neither.
+
+- **A CLIENT'S MONTH ON ONE PAGE IS CHOSEN AND WORDED, NEVER COMPUTED, AND A PAGE WITH A PART MISSING DOES NOT LEAVE** (POST-B-181, migration 990, 29-12-2026, the owner's
+  decision of 1-12-2026). Client, Reports, "The month on one page": the GST and TDS dates that fell in the month and whether each was met, the tax of the GSTR-3B filed for the
+  month before, what was deposited, the five largest expenses beside the month before, what customers owe by age, and up to three things that need doing. **Every figure is the
+  one a screen already shows, read by calling that screen's own function** (`services/month_summary_service.py`), and `domain/practice/month_summary.py` only chooses, orders and
+  words them. A part that cannot be read is named and the page is neither printed nor sent. **The things to do are suggested by a fixed rule and are the CA's once saved**; an
+  empty list saved is an answer. Only a month that has ended has a page. What customers owe is as on the day it is made, and the page says so, because an ageing cannot be put
+  back to a past day. **A send is one person's click, to the client's own people** (`report_schedule.resolve_recipients`), one at a time for a month (a partial unique index), and
+  what went is kept as it went and printed again from those figures, because the books move and the question "what did we tell them" does not. No job calls it, and a test holds
+  that. It is the practice's document, so it wears the practice's name, logo and colour.

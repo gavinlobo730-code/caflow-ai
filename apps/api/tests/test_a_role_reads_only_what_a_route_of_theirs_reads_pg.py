@@ -82,8 +82,8 @@ ON_THE_SERVERS_CLIENT = {
                              "year_end:final_approve"},
     "purchase_order_lines": {"task:write", "team:write"},
     "purchase_orders": {"task:write", "team:write"},
-    # The practice's own look, drawn on a document by whoever makes it (POST-B-207).
-    **{table: {"invoice:read"} for table in ("email_templates", "firm_branding", "invoice_settings", "invoice_templates")},
+    # The practice's own look, drawn on a document by whoever makes it (POST-B-207), and on a client's month (POST-B-181).
+    **{table: {"invoice:read", "accounting:read", "accounting:write"} for table in ("email_templates", "firm_branding", "invoice_settings", "invoice_templates")},
 }
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.

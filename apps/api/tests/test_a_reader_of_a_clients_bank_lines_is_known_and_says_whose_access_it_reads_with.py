@@ -77,6 +77,8 @@ CHOSEN_READER = {
                                              # caller's access to the client (POST-A-773; proved in its own test file)
     "services/loan_schedule_service.py",     # `privileged_for(db)`: the day each instalment's bank line left the bank, behind the loan routes' accounting tier and
                                              # `assert_client_access`, or for the banking module itself (POST-B-240)
+    "services/month_summary_service.py",     # `privileged_for(db)`: HOW MANY of the month's bank lines are not passed, on the client's month page (POST-B-181), behind the
+                                             # routes' accounting tier and `assert_client_access`; no line is shown
     "services/late_interest_service.py",     # `privileged_for(db)` for the bank lines that settled an invoice, behind the routes'
                                              # accounting tier and `assert_client_access` (POST-A-101; proved in its own test file)
 }

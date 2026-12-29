@@ -79,6 +79,9 @@ const ItcTimeBarRadar = dynamic(() => import("@/components/gst/ItcTimeBarRadar")
 const BooksExportCard = dynamic(() => import("@/components/reports/BooksExportCard"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the books export"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const MonthSummary = dynamic(() => import("@/components/reports/MonthSummary"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the month on one page"><SkeletonText lines={6} /></LoadingRegion>,
+});
 const ExportAndShare = dynamic(() => import("@/components/reports/ExportAndShare"), {
   ssr: false, loading: () => <LoadingRegion label="Opening export and share"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -333,6 +336,7 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
     case "statement-analysis": body = <AnalysisBody clientId={clientId} {...fy} />; break;
     case "fx": body = <FXReports clientId={clientId} {...fy} ledgerSpan={ledgerSpan} />; break;
     case "export-share": body = <ExportBody clientId={clientId} {...fy} />; break;
+    case "month-on-one-page": body = <MonthSummary clientId={clientId} />; break;
     // Who owes you, what you owe, and the bank (11-12-2026, IST). The statements left Sales and Purchases for Reports; the
     // interest worklist, the post-dated cheques and the bank reconciliation are worked in their sections and drawn here
     // too, by the same components, so there is one set of figures.
