@@ -973,6 +973,13 @@ export interface Rule43Working {
   caveats: string[];
   refused: boolean;
   refusal: string;
+  /** Tie, per head, and the assets it is on (Rule 43(1)(c), first proviso; POST-B-111). Absent from an older server. */
+  tie_paise?: { igst: number; cgst: number; sgst: number };
+  tie_total_paise?: number;
+  came_into_common_use?: {
+    asset_id: string; asset_name: string; changed_on: string; quarters: number;
+    credit_paise: { igst: number; cgst: number; sgst: number }; tie_paise: { igst: number; cgst: number; sgst: number };
+  }[];
   turnover_source: string;
   turnover_breakdown: {
     taxable_paise: number; zero_rated_paise: number;

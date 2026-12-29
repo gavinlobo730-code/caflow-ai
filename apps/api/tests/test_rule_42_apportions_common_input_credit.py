@@ -84,7 +84,8 @@ def test_the_true_up_is_each_heads_difference_and_interest_runs_from_1_april():
 
 def test_the_caveats_say_what_is_not_modelled():
     w = rule_42.compute(_all(Declared(t=1)), exempt_paise=0, total_turnover_paise=1, non_business_common=False)
-    assert any("real-estate" in c for c in w.caveats) and any("entries 84 and 92A" in c for c in w.caveats)
+    assert any("real-estate" in c for c in w.caveats)
+    assert not any("by hand" in c for c in w.caveats), "what the Explanation takes out is recorded and taken out since POST-B-111"
 
 
 # ── the routes ───────────────────────────────────────────────────────────────
@@ -117,6 +118,7 @@ def test_the_period_route_reads_e_and_f_from_the_books(monkeypatch):
     monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(gw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
+    monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {"exempt_paise": 1, "total_paise": 2})
     out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False), CALLER)
     assert out["data"]["turnover_source"] == "books" and out["data"]["heads"]["igst"]["d1"] == 25_000_00
@@ -133,6 +135,7 @@ def test_how_the_books_measured_f_is_said_on_the_answer(monkeypatch):
     monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(gw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
+    monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {
         "exempt_paise": 1, "total_paise": 2, "caveats": ["the turnover sentence"]})
     out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False), CALLER)

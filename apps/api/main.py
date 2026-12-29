@@ -99,6 +99,8 @@ from routers import payroll, payroll_increment, payroll_lwf, payroll_pay_heads, 
 from routers import salary_tds_certificates  # POST-B-147: the TRACES salary certificates, shown to employees in the portal
 from routers import fixed_asset_movements
 from routers import fixed_asset_shift_days
+from routers import fixed_asset_gst_uses
+from routers import gst_exempt_turnover
 from routers import fixed_asset_splits
 from routers import fixed_asset_verifications
 from routers import cwip as cwip_router
@@ -547,6 +549,8 @@ app.include_router(salary_tds_certificates.router, dependencies=_STAFF)
 app.include_router(fixed_assets.router, dependencies=_STAFF)
 app.include_router(fixed_asset_movements.router, dependencies=_STAFF)
 app.include_router(fixed_asset_shift_days.router, dependencies=_STAFF)
+app.include_router(fixed_asset_gst_uses.router, dependencies=_STAFF)
+app.include_router(gst_exempt_turnover.router, dependencies=_STAFF)
 app.include_router(fixed_asset_splits.router, dependencies=_STAFF)
 app.include_router(fixed_asset_verifications.router, dependencies=_STAFF)
 # Capital work-in-progress (FA-11a). Its own router BECAUSE it is not a fixed

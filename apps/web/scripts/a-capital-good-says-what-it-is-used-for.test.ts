@@ -96,7 +96,7 @@ test("the screen says what each choice means", () => {
 // ── the working ──────────────────────────────────────────────────────────────
 
 test("the GSTR-3B screen fetches the Rule 43 working", () => {
-  assert.match(GSTR3B, /fetchRule43Working\(clientId, period\)/);
+  assert.match(GSTR3B, /fetchRule43Working\(clientId, toPeriod\(yearMonth\)\)/);
   assert.match(DATA, /\/api\/gst-workspace\/itc\/rule-43\?client_id=/);
 });
 
@@ -142,9 +142,9 @@ test("nil-because-no-exempt-supplies and nil-because-nothing-running are differe
 });
 
 test("the caveats travel with the figures", () => {
-  // The (a)→(c) transition and the Explanation's excise exclusion are not
-  // modelled, and a working shown without those sentences is a disclosure a
-  // reader would rely on.
+  // What was left out of the exempt turnover, a credit whose section 16(4) day
+  // had passed and an asset already sold are said there, and a working shown
+  // without those sentences is a disclosure a reader would rely on.
   assert.match(GSTR3B, /r43\.caveats\.map/);
 });
 
@@ -155,6 +155,17 @@ test("the panel says the figure is not in Table 4(B) yet, and how to get it ther
   assert.ok(at > 0);
   assert.match(GSTR3B.slice(at), /Not included in Table 4\(B\) above\./);
   assert.match(GSTR3B.slice(at), /\{r43\.how_to_declare\}/);
+});
+
+test("an asset that came into common use is shown with Tie, where Te is worked out and where it is not", () => {
+  // POST-B-111. Tie turns on no turnover, so a period with none still owes it, and a period whose Te is nil is not "nothing due" where Tie is not.
+  assert.equal((GSTR3B.match(/<Rule43ChangedUse working=\{r43\}/g) ?? []).length, 2);
+  assert.match(GSTR3B, /\(r43\.tie_total_paise \?\? 0\) === 0/);
+  assert.match(code(read("components/gst/Rule43ChangedUse.tsx")), /came_into_common_use/);
+});
+
+test("a change of use is recorded on the asset that carries tax", () => {
+  assert.match(ASSETS, /\+ \(a\.sgst_paise \?\? 0\) > 0 && <AssetGstUse assetId=\{a\.id\} \/>/);
 });
 
 test("a client with no fixed assets gets no panel at all", () => {

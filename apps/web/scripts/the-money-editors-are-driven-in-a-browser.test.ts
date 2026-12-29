@@ -439,6 +439,7 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/banking/ChequeReturnedModal.tsx": { scenario: "bankingRecords.mjs", names: "#cheque-returned-on" },
   "components/banking/ForeignEntryModal.tsx": { scenario: "bankingRecords.mjs", names: "#foreign-entry-date" },
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },
+  "components/fixed-assets/AssetGstUse.tsx": { scenario: "assetGstUse.mjs", names: "#asset-gst-use-on-" },
   "components/fixed-assets/VerificationTab.tsx": { scenario: "assetVerification.mjs", names: "#count-verified-on" },
   // The acknowledgement date of the IRN of a self-invoice (POST-A-711) or a note (POST-A-067), typed and sent as the ISO day.
   "components/gst/IrnRecordSection.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#irn-ack-date" },

@@ -1060,3 +1060,8 @@ The Form 138, 140, 143 and 144 user manuals say how each statement is uploaded: 
 - `finance-bill-2022-first-schedule-surcharge.txt`: the surcharge ladder for AY 2022-23 as the Bill prints it. It says thirty-five per cent. above Rs 5 crore, as the Department's copy of the Act does; Part III of the Finance Act 2021 says thirty-seven for the same year's salary. Which was charged is in no text held.
 - `finance-bill-2023-memorandum-section-193.txt`: what clause (ix) of the proviso to section 193 excused until 31 March 2023.
 - Section 197B (three-fourths of most TDS rates from 14 May 2020 to 31 March 2021) is in `taxation-and-other-laws-act-38-of-2020.txt`, already held.
+
+### `gst-acts/constitution-seventh-schedule-entries-84-92A-51-54.txt`, read by Claude on 28-12-2026 (IST)
+
+The four entries whose duty or tax the Explanations to CGST Rules 42 and 43 take out of the exempt and the total turnover, copied from India Code's print of the Constitution; the
+file's head says where it is from and its SHA-256.

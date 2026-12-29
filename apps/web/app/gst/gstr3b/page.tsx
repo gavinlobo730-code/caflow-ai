@@ -55,6 +55,8 @@ import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
 import { ItcReversalDialog } from "@/components/gst/ItcReversalDialog";
 import { Rule37aPanel } from "@/components/gst/Rule37aPanel";
 import { Rule42Panel } from "@/components/gst/Rule42Panel";
+import { Rule43ChangedUse } from "@/components/gst/Rule43ChangedUse";
+import { ExemptTurnoverPanel } from "@/components/gst/ExemptTurnoverPanel";
 import { RefundPanel } from "@/components/gst/RefundPanel";
 import type { ReversalEntryAsk } from "@/lib/api";
 import { Callout } from "@/components/ui/callout";
@@ -206,6 +208,15 @@ export default function GSTR3BPage() {
     }
   }
 
+  async function readRule43() {
+    try {
+      setRule43(await fetchRule43Working(clientId, toPeriod(yearMonth)));
+      setRule43Error(null);
+    } catch (e) {
+      setRule43Error(e instanceof Error ? e.message : "Could not check Rule 43");
+    }
+  }
+
   async function handleCompute() {
     if (!clientId || !yearMonth) return;
     // A GSTIN the client does not hold is refused here, never defaulted to the
@@ -241,11 +252,7 @@ export default function GSTR3BPage() {
       // Asked for the PERIOD, not a date: Rule 43 apportions per tax period,
       // and the sixty instalments are counted from the invoice month. Failing
       // must not fail the return, same as Rule 37 above.
-      try {
-        setRule43(await fetchRule43Working(clientId, period));
-      } catch (e) {
-        setRule43Error(e instanceof Error ? e.message : "Could not check Rule 43");
-      }
+      await readRule43();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Computation failed");
     } finally {
@@ -1193,6 +1200,9 @@ export default function GSTR3BPage() {
             );
           })()}
 
+          {clientId && yearMonth && <ExemptTurnoverPanel key={`exempt-${clientId}-${yearMonth}`} clientId={clientId} period={toPeriod(yearMonth)} mayRecord={mayCompute}
+            onSaved={() => { if (rule43 || rule43Error) void readRule43(); }} />}
+
           {/* Rule 42 — inputs and input services used partly for exempt supplies (POST-B-093): the CA declares T to T4, the server works it out */}
           {clientId && yearMonth && <Rule42Panel key={`${clientId}-${yearMonth}`} clientId={clientId} period={toPeriod(yearMonth)}
             onPrepare={mayPostReversal ? (heads) => setReversal({ client_id: clientId, ground: "rule_42", period: toPeriod(yearMonth), ...heads }) : undefined} />}
@@ -1209,6 +1219,8 @@ export default function GSTR3BPage() {
               );
             }
             const r43 = rule43!;
+            const prepareTie = (heads: { igst_paise: number; cgst_paise: number; sgst_paise: number }) =>
+              setReversal({ client_id: clientId, ground: "rule_43", period: toPeriod(yearMonth), ...heads });
             const running = r43.assets.filter(a => a.included);
             const unclassified = r43.assets.filter(a => a.use === null);
 
@@ -1222,6 +1234,7 @@ export default function GSTR3BPage() {
                     Rule 43 could not be worked for this period
                   </p>
                   <p className="text-xs text-ps-label">{r43.refusal}</p>
+                  <Rule43ChangedUse working={r43} onPrepare={mayPostReversal ? prepareTie : undefined} />
                   {running.length > 0 && (
                     <p className="text-xs text-ps-label mt-2">
                       {running.length} common capital good{running.length !== 1 ? "s are" : " is"} still
@@ -1242,7 +1255,7 @@ export default function GSTR3BPage() {
             const quarterOwes = r43.quarterly_filer
               ? [r43.quarterly_filer.month_by_month, r43.quarterly_filer.quarter_fraction].some((t) => t.te_total_paise !== 0)
               : false;
-            const nothingDue = r43.te_total_paise === 0 && unclassified.length === 0 && !quarterOwes;
+            const nothingDue = r43.te_total_paise === 0 && unclassified.length === 0 && !quarterOwes && r43.gaps.length === 0 && (r43.tie_total_paise ?? 0) === 0;
             if (nothingDue) {
               return (
                 <section className="bg-ps-bg border border-ps-border rounded-xl p-4 flex items-start gap-2">
@@ -1316,6 +1329,8 @@ export default function GSTR3BPage() {
                   </div>
                 )}
 
+                <Rule43ChangedUse working={r43} onPrepare={mayPostReversal ? prepareTie : undefined} />
+
                 {/* The gaps are the point. An unclassified asset is left OUT,
                     so the figure above is understated by whatever it carries —
                     and a CA cannot know that from a number. */}
@@ -1323,7 +1338,7 @@ export default function GSTR3BPage() {
                   <div className="px-5 py-3 border-t border-state-attention-border">
                     <p className="text-xs font-semibold text-state-attention mb-1.5">
                       {r43.gaps.length} asset{r43.gaps.length !== 1 ? "s are" : " is"} not in this
-                      working, and should be
+                      working, and should be, or {r43.gaps.length !== 1 ? "have" : "has"} a credit to settle
                     </p>
                     <ul className="space-y-1">
                       {r43.gaps.map((g, i) => (

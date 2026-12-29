@@ -21,7 +21,7 @@ Union territory tax, integrated tax):
     C3  = C2 - (D1 + D2), the eligible common credit                                                 42(1)(k)
     D1 + D2 is reversed in FORM GSTR-3B (or through DRC-03)                                          42(1)(m)
 
-    E   the aggregate value of exempt supplies during the tax period
+    E   the aggregate value of exempt supplies during the tax period, less what the Explanations take out (`exempt_turnover.py`, for this rule and Rule 43)
     F   the total turnover in the State during the tax period
     Where there is no turnover in the period, or it is not available, E/F is the last tax period's for which it is (the second
     proviso to 42(1)(i)): a different period's figures, so they are never taken by themselves; the caller passes them.
@@ -42,8 +42,6 @@ a head a period.
 NOT MODELLED, AND SAID ON EVERY ANSWER:
   * the real-estate sub-rules (42(1)(f)'s Explanation, the first proviso to 42(1)(i), 42(3) to 42(6)), which compute E/F from carpet
     areas project by project: a promoter's working needs the project register, which the product does not hold;
-  * the Explanation to 42(1)(i), which takes duties under entries 84 and 92A of List I and 51 and 54 of List II out of E and F (the
-    same limit Rule 43's working names);
   * the proviso to 42(1)(m), which lets credit identified at invoice level go into T1, T2 and T4 directly: that is how T1 to T4 are
     determined, and it is the CA's to apply.
 
@@ -65,8 +63,6 @@ NON_BUSINESS_SHARE_BPS = 500
 NOT_MODELLED = [
     "The real-estate sub-rules (the Explanation to 42(1)(f), the first proviso to 42(1)(i) and sub-rules (3) to (6)) compute E/F from "
     "carpet areas project by project; a promoter's working needs the project register, which is not held, so it is not computed here.",
-    "The Explanation to 42(1)(i) takes duties under entries 84 and 92A of List I and 51 and 54 of List II out of E and F; nothing here "
-    "separates them, so a client dealing in those goods needs E and F adjusted by hand.",
     "Each figure is rounded to the paisa, half up; the rule names no rounding.",
 ]
 

@@ -35,7 +35,7 @@ from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accum
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
 from services import (
-    fixed_asset_components, fixed_asset_disposal_undo, fixed_asset_shift_days, fixed_asset_split_service, income_tax_block_names, named_row_ownership, register_tie_out_service)
+    fixed_asset_components, fixed_asset_disposal_undo, fixed_asset_gst_uses, fixed_asset_shift_days, fixed_asset_split_service, income_tax_block_names, named_row_ownership, register_tie_out_service)
 from services.fixed_asset_ledger_links import fetch_ledger_links
 from domain.fixed_assets import disposal_month, extra_shift, opening_register, schedule_ii
 from domain.gst import section_18_6 as s186
@@ -2373,6 +2373,7 @@ def correct_asset(
 
     _settle_the_block_name(db, asset, changes)
     _settle_the_extra_shift_class(db, asset, changes)
+    fixed_asset_gst_uses.refuse_a_correction(db, asset, changes)
     tier_a, tier_b = _credit_of_an_opening_asset(asset, changes, tier_a, tier_b)
 
     # AN ASSET BROUGHT OVER WITH ITS OWN HISTORY HAS NO ACQUISITION JOURNAL TO

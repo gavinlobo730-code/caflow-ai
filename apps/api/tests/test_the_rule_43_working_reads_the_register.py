@@ -49,6 +49,7 @@ class _Q:
     def eq(self, k, v): self.f[k] = v; return self
     def is_(self, k, v): self.isnull[k] = v; return self
     def gt(self, k, v): self.gt = (k, v); return self
+    def in_(self, k, vs): self.store = {**self.store, self.table: [r for r in self.store.get(self.table, []) if r.get(k) in vs]}; return self
     def order(self, *a, **k): return self
     def limit(self, n): return self
 

@@ -173,12 +173,19 @@ def test_an_unclassified_asset_is_left_out_and_named():
 def test_exclusively_exempt_reverses_nothing_because_nothing_was_credited():
     """43(1)(a) — no credit was available in the first place, so there is
     nothing to apportion. Not the same as a nil Te on a common asset."""
-    r = compute([_good(cgst=6_00_000, use=USE_EXCLUSIVELY_EXEMPT)],
+    r = compute([_good(cgst=6_00_000, use=USE_EXCLUSIVELY_EXEMPT, eligible=False)],
                 period="042025", period_start=APR,
                 turnover=Turnover(exempt_paise=50_00_000, total_paise=1_00_00_000))
     assert r.te_paise["cgst"] == 0
     assert "43(1)(a)" in r.lines[0].reason
     assert r.gaps == ()
+
+
+def test_a_credit_taken_on_an_asset_used_only_for_exempt_supplies_is_questioned():
+    """The working used to say "no credit was available" of an asset whose credit is recorded as taken (POST-B-111)."""
+    r = compute([_good(cgst=6_00_000, use=USE_EXCLUSIVELY_EXEMPT)], period="042025", period_start=APR,
+                turnover=Turnover(exempt_paise=50_00_000, total_paise=1_00_00_000))
+    assert "recorded as taken" in r.lines[0].reason and "gives none" in r.gaps[0]
 
 
 def test_exclusively_taxable_keeps_the_whole_credit():
@@ -264,24 +271,6 @@ def test_the_refusal_still_reports_the_assets():
     assert r.common_credit_paise["cgst"] == 6_00_000
 
 
-def test_every_answer_says_the_transition_is_not_modelled():
-    """The provisos to 43(1)(c) and (d) reduce an asset's input tax by five
-    percentage points per quarter when it MOVES between uses. One column
-    records what an asset is now, not when it changed."""
-    r = compute([], period="042025", period_start=APR,
-                turnover=Turnover(exempt_paise=1, total_paise=2))
-    assert rule_43.TRANSITION_NOT_MODELLED in r.caveats
-
-
-def test_every_answer_says_the_excise_exclusion_is_not_modelled():
-    """The Explanation to 43(1)(g) takes central and state excise on petroleum,
-    tobacco and alcohol out of both E and F. Nothing separates them from the
-    non-GST bucket here."""
-    r = compute([], period="042025", period_start=APR,
-                turnover=Turnover(exempt_paise=1, total_paise=2))
-    assert rule_43.EXCISE_EXCLUSION_NOT_MODELLED in r.caveats
-
-
 def test_nothing_running_says_so_rather_than_reporting_a_bare_zero():
     r = compute([_good(cgst=6_00_000, use=USE_EXCLUSIVELY_TAXABLE)],
                 period="042025", period_start=APR,
@@ -320,19 +309,15 @@ def test_the_valid_uses_are_the_three_the_check_constraint_allows():
                                   "exclusively_taxable")
 
 
-def test_the_two_caveats_say_what_the_stored_rule_says():
-    """POST-A-732. The caveat on an asset that changed use described the provisos as they stood before the rule was substituted
-    (both reducing the input tax before it joins Tc), and the other glossed the constitutional entries in words no stored text gives.
-    Both are held to the consolidated Rules now."""
+def test_the_provisos_and_the_explanation_are_in_the_stored_rule():
     from pathlib import Path
-    rules = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
-                      / "cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text(encoding="utf-8").split())
+    sources = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    rules = " ".join((sources / "gst-notifications" / "cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text(encoding="utf-8").split())
     assert ("shall be calculated at the rate of five percentage points for every quarter or part thereof and added to the output tax "
             "liability of the tax period in which such credit is claimed") in rules
     assert ("Provided that where any capital goods earlier covered under clause (b) are subsequently covered under clause(c), the input "
             "tax credit claimed in respect of such capital good(s) shall be added to arrive at the aggregate value 'T c '") in rules
-    said = rule_43.TRANSITION_NOT_MODELLED
-    assert "to the output tax of the period the credit is claimed in" in said and "adds the credit claimed on it to Tc" in said
-    assert "before it joins Tc" not in said
-    assert "entry 51 and 54 of List II of the said Schedule" in rules
-    assert "excise" not in rule_43.EXCISE_EXCLUSION_NOT_MODELLED
+    assert "entry 51 and 54 of List II of the said Schedule" in rules and "by way of interest or discount" in rules and "Duty Credit Scrips" in rules
+    entries = (sources / "gst-acts" / "constitution-seventh-schedule-entries-84-92A-51-54.txt").read_text(encoding="utf-8")
+    assert "tobacco and tobacco products" in entries and "alcoholic liquors for human consumption" in entries and "Taxes on the sale of petroleum crude" in entries
+    assert "clause (c) shall be omitted" in " ".join((sources / "gst-notifications" / "38-2023-central-tax.txt").read_text(encoding="utf-8").split())
