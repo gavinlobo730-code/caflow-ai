@@ -6,6 +6,7 @@ turned out to be.
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
@@ -342,3 +343,38 @@ class GoodsReceiptUpdateIn(BaseModel):
             raise ValueError(
                 "An objection cannot be removed before it was raised.")
         return self
+
+
+class BilledOnIn(BaseModel):
+    """Which bill a delivery nobody ordered was billed on. None takes the answer back."""
+    bill_id: Optional[str] = None
+
+
+class NotBilledAnswerIn(BaseModel):
+    """What the CA says about one row: the price of one unit before GST where no order gives it, and the ledger of what is not stock."""
+    key: str
+    rate_paise: Optional[int] = None
+    account_id: Optional[str] = None
+
+    @field_validator("rate_paise")
+    @classmethod
+    def _a_price(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v < 0:
+            raise ValueError("A price cannot be less than nothing.")
+        return v
+
+
+class GoodsNotBilledIn(BaseModel):
+    """What had arrived by a day and was not billed by it (POST-B-210)."""
+    as_at: IsoDate
+    answers: list[NotBilledAnswerIn] = []
+    #: What one unit of each foreign currency was worth in rupees that day.
+    rates: dict[str, Decimal] = {}
+
+    @field_validator("rates")
+    @classmethod
+    def _rates(cls, v: dict[str, Decimal]) -> dict[str, Decimal]:
+        out = {str(k).strip().upper(): rate for k, rate in v.items()}
+        if any(rate <= 0 or not rate.is_finite() for rate in out.values()):
+            raise ValueError("An exchange rate must be more than nothing.")
+        return out

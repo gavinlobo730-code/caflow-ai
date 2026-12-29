@@ -9,7 +9,8 @@ THREE THINGS IT WILL NOT DO
     * It posts NO journal. A purchase order commits the client to buy and a
       goods receipt records an arrival; the expense, the input tax credit and
       the payable all arise when the BILL is received, which is the existing
-      path and is untouched.
+      path and is untouched. What has arrived and is not billed at a period
+      end is `services/goods_accrual_service.py`'s.
     * It moves NO stock. INV-05a costs a receipt at the BILL's taxable value
       plus its s.17(5)-blocked tax, so moving stock here would cost it at a
       price the supplier has not yet invoiced — or move it twice.
@@ -29,7 +30,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_now
 from services import named_row_ownership
 from services.line_item_ownership import items_are_the_clients
@@ -118,6 +119,12 @@ def compute_lines(lines: list, *, is_inter_state: bool) -> tuple:
     return priced, totals
 
 
+def quantity_text(value: Decimal) -> str:
+    """A quantity as a person writes it: no exponent and no trailing zeros (`2`, `2.5`)."""
+    text = format(Decimal(value).quantize(Decimal("0.001")), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def _num(value, default: Decimal) -> Decimal:
     if value is None or value == "":
         return default
@@ -169,6 +176,12 @@ def list_receipts(db, firm_id: str, client_id: str) -> list:
             "updated_at")
         .eq("firm_id", firm_id).eq("client_id", client_id),
         key="id", label="purchase_cycle.receipts")
+    # The bill a delivery nobody ordered was billed on, where somebody has said (POST-B-210).
+    said = {str(r["receipt_id"]): str(r["bill_id"]) for r in fetch_all(
+        lambda: db.table("goods_receipts_billed").select("id, receipt_id, bill_id").eq("firm_id", firm_id).eq("client_id", client_id),
+        key="id", label="purchase_cycle.billed_on")}
+    for r in rows:
+        r["billed_on_bill_id"] = said.get(str(r.get("id")))
     rows.sort(key=lambda r: (str(r.get("received_on") or ""),
                              str(r.get("document_no") or "")), reverse=True)
     return rows
@@ -186,7 +199,7 @@ def receipt_lines(db, firm_id: str, receipt_id: str) -> list:
                                        str(r.get("id"))))
 
 
-def _one_order(db, firm_id: str, order_id: str) -> dict:
+def order_by_id(db, firm_id: str, order_id: str) -> dict:
     res = (db.table("purchase_orders").select(
         "id, firm_id, client_id, vendor_id, document_no, document_date, "
         "expected_date, status, vendor_name, vendor_gstin, place_of_supply, "
@@ -207,7 +220,7 @@ def order_of_client(db, firm_id: str, order_id: str, client_id: str) -> dict:
     For a route that takes the client from the request and the order from the path: the routes read and write through the
     privileged client by firm and id, so an order of another client of the same firm was reached by naming one's own client beside
     the other's id. A missing order and one of another client answer with the same words. `client_id` has no default."""
-    row = _one_order(db, firm_id, order_id)
+    row = order_by_id(db, firm_id, order_id)
     if str(row.get("client_id")).lower() != str(client_id).lower():
         raise HTTPException(status_code=404, detail="That purchase order was not found.")
     return row
@@ -248,7 +261,7 @@ def order_open_position(db, firm_id: str, order_id: str) -> dict:
     arrival was received and not accepted, and what the order still owes is
     measured on what was kept.
     """
-    order = _one_order(db, firm_id, order_id)
+    order = order_by_id(db, firm_id, order_id)
     lines = order_lines(db, firm_id, order_id)
     line_ids = [str(ln.get("id")) for ln in lines]
 
@@ -316,11 +329,21 @@ def order_open_position(db, firm_id: str, order_id: str) -> dict:
         "lines": [ln.as_dict() for ln in open_lines],
         "status_would_be": oc.order_status_for(open_lines,
                                                str(order.get("status") or "")),
+        "moves": oc.order_moves(open_lines, str(order.get("status") or "")),
         "posts_nothing": oc.POSTS_NOTHING,
     }
 
 
 # ── The three-way match ──────────────────────────────────────────────────────
+
+def _orders_of_lines(db, firm_id: str, client_id: str, line_ids: list) -> set:
+    """The purchase orders these order lines are on, read under the firm and the client."""
+    if not line_ids:
+        return set()
+    return {str(r["order_id"]) for r in fetch_all_in(
+        lambda: db.table("purchase_order_lines").select("id, order_id").eq("firm_id", firm_id).eq("client_id", client_id),
+        "id", sorted(set(line_ids)), label="purchase_cycle.orders_of_lines")}
+
 
 def match_bill(db, firm_id: str, bill_id: str) -> dict:
     """One bill against its purchase order and its goods receipts.
@@ -335,11 +358,6 @@ def match_bill(db, firm_id: str, bill_id: str) -> dict:
     if not rows:
         raise HTTPException(status_code=404, detail="That bill was not found.")
     bill = rows[0]
-    order_id = bill.get("purchase_order_id")
-    if order_id:
-        # THE ORDER THE BILL NAMES IS THE BILL'S CLIENT'S (POST-A-338): nothing in the API writes this column, but the match reads
-        # the order's lines and its goods receipts and a bill that names another client's order would report that client's.
-        order_of_client(db, firm_id, str(order_id), str(bill.get("client_id")))
 
     # Scoped through the bill, which was read above with the firm filter —
     # `purchase_bill_lines` has no firm_id of its own.
@@ -351,31 +369,39 @@ def match_bill(db, firm_id: str, bill_id: str) -> dict:
         key="id", label="purchase_cycle.match_bill_lines")
     for ln in bill_lines:
         ln["order_line_id"] = ln.get("purchase_order_line_id")
+    # The orders its lines bill, and the one its header names (POST-B-210): a bill for two orders is matched with both.
+    order_ids = _orders_of_lines(db, firm_id, str(bill.get("client_id")), [str(ln["order_line_id"]) for ln in bill_lines if ln["order_line_id"]])
+    if bill.get("purchase_order_id"):
+        order_ids.add(str(bill["purchase_order_id"]))
+    for order_id in sorted(order_ids):
+        # THE ORDER IS THE BILL'S CLIENT'S (POST-A-338): the match reads the order's lines and its goods receipts, and a bill that
+        # names another client's order would report that client's.
+        order_of_client(db, firm_id, order_id, str(bill.get("client_id")))
 
     o_lines: list = []
     received: dict = {}
     receipt_dates: list = []
     objection_removed = None
-    if order_id:
-        o_lines = order_lines(db, firm_id, str(order_id))
-        position = order_open_position(db, firm_id, str(order_id))
+    for order_id in sorted(order_ids):
+        o_lines += order_lines(db, firm_id, order_id)
+        position = order_open_position(db, firm_id, order_id)
         for ln in position["lines"]:
             received[ln["order_line_id"]] = Decimal(ln["received_qty"])
-        for g in fetch_all(
-                lambda: db.table("goods_receipt_notes")
-                .select("id, received_on, status, objection_removed_on")
-                .eq("firm_id", firm_id).eq("order_id", str(order_id)),
-                key="id", label="purchase_cycle.match_receipts"):
-            if str(g.get("status")) == "cancelled":
-                continue
-            receipt_dates.append(g.get("received_on"))
-            # The LATEST removal stands: MSMED s.2(b)'s second limb runs the
-            # clock from the day the objection was removed, and an order with
-            # two objections is accepted when the last is settled.
-            removed = g.get("objection_removed_on")
-            if removed and (objection_removed is None
-                            or str(removed) > str(objection_removed)):
-                objection_removed = removed
+    for g in fetch_all_in(
+            lambda: db.table("goods_receipt_notes")
+            .select("id, received_on, status, objection_removed_on")
+            .eq("firm_id", firm_id),
+            "order_id", sorted(order_ids), label="purchase_cycle.match_receipts") if order_ids else []:
+        if str(g.get("status")) == "cancelled":
+            continue
+        receipt_dates.append(g.get("received_on"))
+        # The LATEST removal stands: MSMED s.2(b)'s second limb runs the
+        # clock from the day the objection was removed, and an order with
+        # two objections is accepted when the last is settled.
+        removed = g.get("objection_removed_on")
+        if removed and (objection_removed is None
+                        or str(removed) > str(objection_removed)):
+            objection_removed = removed
 
     return twm.match(
         bill_id=str(bill_id), bill_lines=bill_lines, order_lines=o_lines,
@@ -639,7 +665,7 @@ def update_order(db, firm_id: str, order_id: str, patch: dict) -> dict:
     over-receipt, and deleting a line out from under a receipt leaves the
     receipt pointing at nothing.
     """
-    row = _one_order(db, firm_id, order_id)
+    row = order_by_id(db, firm_id, order_id)
     if str(row.get("status")) == "cancelled":
         raise HTTPException(
             status_code=409,
@@ -660,6 +686,9 @@ def update_order(db, firm_id: str, order_id: str, patch: dict) -> dict:
                 detail=("This order already has a goods receipt against it, so "
                         "its lines cannot be re-priced — a receipt was checked "
                         "for over-receipt against the quantity they carry."))
+        if any(ln["billed_qty"] != "0.000" for ln in position["lines"]):
+            raise HTTPException(status_code=409, detail=("A supplier's bill names this order's lines, so they cannot be replaced: the bill would stop saying "
+                                                         "what it bills. Delete the bill if it is still a draft, or raise a new order for what has changed."))
         if not lines:
             raise HTTPException(status_code=422,
                                 detail="A purchase order needs at least one line.")
@@ -703,6 +732,8 @@ def update_order(db, firm_id: str, order_id: str, patch: dict) -> dict:
     fields["updated_at"] = ist_now().isoformat()
     (db.table("purchase_orders").update(fields)
      .eq("firm_id", firm_id).eq("id", order_id).execute())
+    if fields.get("status") in oc.ORDER_STATUSES_DELIVERIES_DECIDE:
+        _resettle_order_status(db, firm_id, order_id)       # what arrived while it was a draft counts from now
     return {**row, **fields}
 
 

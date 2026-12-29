@@ -79,6 +79,7 @@ import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { editedText } from "@/lib/forms/editedValue";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
+import { BilledOrderLines } from "@/components/purchases/BilledOrderLines";
 import { UntaxedLineReasons } from "@/components/purchases/UntaxedLineReasons";
 import { changedUntaxedKinds } from "@/lib/purchases/untaxedKinds";
 import { linesAsHundredths, linesAsTyped, withoutAmounts } from "@/lib/invoices/linesInCurrency";
@@ -98,12 +99,8 @@ type EditorLine = PurchaseBillLine & {
   /** The stored line's id, on a bill opened from the server: a received bill's answers are sent against it. */
   lineId?: string;
   product?: ServiceCatalogueItem | null;
-  /** Catalogue items sharing this line's HSN/SAC, looked up right after AI
-   * extraction (see handleExtract) — undefined means "not looked up" (e.g.
-   * a manually-added blank line), [] means "looked up, no match". A single
-   * match auto-links; multiple render as one-click chips instead of forcing
-   * a manual catalogue search the CA has no way to aim (they only know the
-   * HSN code shown on the line, not which preset name it maps to). */
+  /** Catalogue items sharing this line's HSN/SAC, looked up right after AI extraction (see handleExtract): undefined is "not looked up", [] is
+   *  "looked up, no match". One match links itself; several are one-click chips. */
   hsnMatches?: ServiceCatalogueItem[];
 };
 const EMPTY_LINE: PurchaseBillLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", expense_account_id: "", service_catalogue_id: "" };
@@ -147,6 +144,8 @@ export interface PurchaseBillLineDetail {
   blocked_credit_reason?: string | null;
   /** Why a 0% line bears no GST (POST-A-059, migration 859). */
   untaxed_kind?: string | null;
+  /** The purchase-order line it bills (POST-B-210). */
+  purchase_order_line_id?: string | null;
 }
 
 /** Full purchase-bill detail (Edit route). vendor_id is NOT editable via
@@ -169,8 +168,7 @@ export interface PurchaseBillDetail {
   status: string;
   notes?: string | null;
   document_url?: string | null;
-  // Rule 37BB, per REMITTANCE — a vendor paid four times in a year needs four
-  // Form 15CAs, which is why these are on the bill and not on the vendor.
+  // Rule 37BB, per REMITTANCE: a vendor paid four times in a year needs four Form 15CAs, so these are on the bill and not on the vendor.
   form_15ca_ack_no?: string | null;
   form_15ca_filed_on?: string | null;
   form_15cb_udin?: string | null;
@@ -233,6 +231,7 @@ function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLin
     itc_eligible: l.itc_eligible ?? true,
     blocked_credit_reason: l.blocked_credit_reason ?? "",
     untaxed_kind: l.untaxed_kind ?? "",
+    purchaseOrderLineId: l.purchase_order_line_id ?? undefined,
     lineId: l.id,
     // Compensation cess (migration 374). Rehydrated because update_purchase_bill
     // deletes and reinserts every line from whatever is sent back, so a cess
@@ -1911,6 +1910,7 @@ export function PurchaseBillEditor({
           {fieldErr(validation.errors.unread)}
           {fieldErr(validation.errors.lines)}
           {fieldErr(validation.errors.itc)}
+          <BilledOrderLines lines={lines} locked={isLocked} onStop={(i) => setLine(i, { purchaseOrderLineId: undefined })} />
           {!isReverseCharge && <UntaxedLineReasons lines={lines} onChange={(i, kind) => setLine(i, { untaxed_kind: kind })} />}
           {!isLocked && <LineRateNotices on={billDate} lines={lines} side="purchase" onUse={(i, gst_rate) => setLine(i, { gst_rate })} />}
         </section>

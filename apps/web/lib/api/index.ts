@@ -5908,6 +5908,8 @@ export interface GoodsReceipt {
   vendor_challan_no?: string | null;
   objection_raised_on?: string | null;
   objection_removed_on?: string | null;
+  /** The bill a delivery nobody ordered was billed on, where somebody has said. */
+  billed_on_bill_id?: string | null;
 }
 
 export interface PurchaseOrderOpenLine {
@@ -5920,8 +5922,34 @@ export interface PurchaseOrderOpenLine {
   unbilled_qty: string;
 }
 
+/** Something a person may do with a purchase order as it stands, in the server's words (POST-B-210). */
+export interface PurchaseOrderMove { status: string; label: string; says: string }
+
+/** What a new bill for an order starts with, and what to read first (POST-B-210). */
+export interface OrderBillSeedLine {
+  description: string; hsn_sac: string | null; quantity: string; unit: string | null; rate_paise: number; gst_rate_bps: number | null; is_service: boolean;
+  service_catalogue_id: string | null; expense_account_id: string | null; itc_eligible: boolean; blocked_credit_reason: string | null;
+  cess_rate_bps: number | null; cess_specific_paise_per_unit: number | null; purchase_order_line_id: string;
+}
+export interface OrderBillSeed { order: { id: string; document_no: string | null; currency: string }; seed: { vendor_id: string | null; lines: OrderBillSeedLine[] }; notes: string[] }
+
+/** What had arrived by a day and was not billed by it, beside what the books hold for that day (POST-B-210). */
+export interface NotBilledRow {
+  key: string; ordered: boolean; receipt_id: string | null; document_no: string | null; vendor_name: string | null; description: string; unit: string | null;
+  received: string; billed: string; unbilled: string; last_received_on: string | null; rate_paise: number | null; currency: string; exchange_rate: string | null;
+  amount_paise: number; gap: string | null;
+  parts: { goes_to: string; says: string; quantity: string; value_paise: number; blocked_tax_paise: number; account_id: string | null }[];
+}
+export interface NotBilledRead {
+  as_at: string; taken_back_on: string; rows: NotBilledRow[]; total_paise: number; gaps: string[]; notes: string[]; currencies: string[]; days: { as_at: string; runs: string[] }[];
+  standing: { total_paise: number; run_no: number; finished: boolean; made_at: string | null } | null;
+  changed: string | null; ledgers: { id: string; name: string; code: string | null }[]; said?: string;
+}
+export interface NotBilledAsked { as_at: string; answers: { key: string; rate_paise?: number | null; account_id?: string | null }[]; rates: Record<string, string> }
+
 export interface PurchaseOrderPosition {
   order: PurchaseOrder | null;
+  moves: PurchaseOrderMove[];
   lines: PurchaseOrderOpenLine[];
   status_would_be: string;
   posts_nothing: string;
@@ -10791,6 +10819,22 @@ export const api = {
       request<ApiResp<ThreeWayMatch>>(
         `/api/purchase-cycle/bills/${billId}/match`
         + `?client_id=${encodeURIComponent(clientId)}`),
+    /** What a new bill for this order starts with. Writes nothing. */
+    orderBillSeed: (id: string, clientId: string) =>
+      request<ApiResp<OrderBillSeed>>(`/api/purchase-cycle/orders/${id}/bill-seed?client_id=${encodeURIComponent(clientId)}`),
+    billedOn: (receiptId: string, clientId: string, billId: string | null) =>
+      request<ApiResp<unknown>>(`/api/purchase-cycle/receipts/${receiptId}/billed-on?client_id=${encodeURIComponent(clientId)}`,
+        { method: "PUT", body: JSON.stringify({ bill_id: billId }) }),
+    /** Works the figure out and writes nothing. */
+    notBilled: (clientId: string, asked: NotBilledAsked) =>
+      request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed/working?client_id=${encodeURIComponent(clientId)}`,
+        { method: "POST", body: JSON.stringify(asked), asked: "read" }),
+    recordNotBilled: (clientId: string, asked: NotBilledAsked) =>
+      request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed?client_id=${encodeURIComponent(clientId)}`,
+        { method: "POST", body: JSON.stringify(asked) }),
+    takeBackNotBilled: (clientId: string, asAt: string) =>
+      request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed?client_id=${encodeURIComponent(clientId)}&as_at=${encodeURIComponent(asAt)}`,
+        { method: "DELETE" }),
   },
 
   /** SALES-21 — quotation, proforma invoice, sales order, Rule 55 challan. */

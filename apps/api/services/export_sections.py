@@ -191,6 +191,12 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("goods_receipt_notes").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("goods_receipt_lines.csv", (
         lambda db, f, c, **kw: db.table("goods_receipt_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("goods_receipts_billed.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("goods_receipts_billed").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("goods_accruals.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("goods_accruals").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("goods_accrual_lines.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("goods_accrual_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("bills_of_entry.csv", (
         lambda db, f, c, **kw: db.table("bills_of_entry").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("bill_of_entry_lines.csv", (

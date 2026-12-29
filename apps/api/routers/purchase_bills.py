@@ -44,6 +44,7 @@ from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services import vendor_tds
 from domain.tds import exchange_rate as tds_exchange_rate_rule
+from services.purchase_order_billing import order_a_bill_is_for
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label, ist_today
@@ -717,6 +718,7 @@ def _compute_bill_lines_and_totals(
             "itc_eligible":         itc_eligible,
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
             "untaxed_kind":         ln.get("untaxed_kind"),
+            "purchase_order_line_id": ln.get("purchase_order_line_id"),
         })
 
     # The supplier's own figures (POST-A-948) go on the lines first, so what is added up here is what the lines carry.
@@ -1051,6 +1053,12 @@ def _supplier_day_after_the_edit(data: dict, row: dict) -> None:
     data["supplier_invoice_date"] = _supplier_day(said, data.get("bill_date") or row.get("bill_date"))
 
 
+def _what_the_new_lines_may_claim_and_bill(db, firm_id: str, row: dict, data: dict, figures: dict) -> None:
+    """The time for the credit, and the purchase order the new lines bill (POST-B-210), asked before any of them is written."""
+    data["purchase_order_id"] = order_a_bill_is_for(db, firm_id, str(row.get("client_id") or ""), row.get("vendor_id"), figures["computed_lines"])
+    _late_credit_after_the_edit(db, firm_id, row, data, figures)
+
+
 def _late_credit_after_the_edit(db, firm_id: str, row: dict, data: dict, figures: dict) -> None:
     """Section 16(4) asked of the draft as it will be after this edit; `figures` holds its tax."""
     after = {**row, **data}
@@ -1305,6 +1313,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             MOCK_PURCHASE_BILL_LINES.append(ln)
         return bill
 
+    order_id = order_a_bill_is_for(db, firm_id or "", client_id, vendor_id, computed_lines)      # POST-B-210
     bill_payload = {
         "firm_id":               firm_id,
         "client_id":             client_id,
@@ -1343,6 +1352,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         **rent_cols,
         "is_reverse_charge":     is_reverse_charge,
         "net_payable_paise":     net_payable_paise,
+        "purchase_order_id":     order_id,
         "status":                "draft",
         "is_ai_extracted":       bool(data.get("is_ai_extracted", False)),
         "ai_extraction_data":    data.get("ai_extraction_data"),
@@ -1416,6 +1426,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
             # GSTR-3B Table 5 (POST-A-059, migration 859).
             "untaxed_kind":          ln.get("untaxed_kind"),
+            "purchase_order_line_id": ln.get("purchase_order_line_id"),
         }
         for ln in computed_lines
     ]
@@ -2065,7 +2076,7 @@ def update_purchase_bill(
                 **_own_month_of_a_late_rent_bill({**bill_row, **data}, vendor, _rent_months_after_the_edit(data, bill_row)), **_tds_rate_after_the_edit(data, bill_row),
                 printed=data.pop("printed", None),
             )
-            _late_credit_after_the_edit(db, firm_id, bill_row, data, computed)
+            _what_the_new_lines_may_claim_and_bill(db, firm_id, bill_row, data, computed)
             line_payloads = [
                 {
                     "bill_id":               bill_id,
@@ -2088,6 +2099,7 @@ def update_purchase_bill(
                     "itc_eligible":          ln.get("itc_eligible", True),
                     "blocked_credit_reason": ln.get("blocked_credit_reason"),
                     "untaxed_kind":          ln.get("untaxed_kind"),
+                    "purchase_order_line_id": ln.get("purchase_order_line_id"),
                 }
                 for ln in computed["computed_lines"]
             ]

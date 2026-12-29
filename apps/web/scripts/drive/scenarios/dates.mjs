@@ -36,6 +36,7 @@ import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
 import { atTheEntry } from "./bankDialogs.mjs";
 import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
+import { openNotBilled, openTheDelivery } from "./goodsNotBilled.mjs";
 import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
 import fs from "node:fs";
 
@@ -3633,6 +3634,16 @@ const EDITORS = [
     id: "computation-loan-sanctioned-on", title: "Tax > Computation: the date the housing loan was sanctioned (it decides section 80EE or 80EEA; blank claims nothing)", open: openComputationLoanDate,
     fields: [{ box: (p) => p.locator("#computation-loan-sanctioned-on"), label: "Loan sanctioned on", key: "housing_loan_sanctioned_on", full: "15/03/2019", iso: "2019-03-15", read: (b) => b.chapter_vi_a.housing_loan_sanctioned_on }],
     save: (p) => p.getByRole("button", { name: "Compute & Save Snapshot", exact: true }), write: /api\/income-tax\/compute$/,
+  },
+  {
+    id: "goods-objection", shortForm: "15/01/2026", title: "Purchases > Orders & Goods Receipts > a delivery: the day it was objected to in writing", open: (env) => openTheDelivery(env),
+    fields: [{ box: (p) => p.locator("#grn-objection"), label: "Objected on", key: "objection_raised_on", full: "25/09/2026", iso: "2026-09-25" }],
+    save: (p) => p.getByRole("button", { name: "Record an objection in writing", exact: true }), write: /purchase-cycle\/receipts\/grn-1\?/,
+  },
+  {
+    id: "goods-not-billed", shortForm: "15/01/2026", title: "Purchases > Orders & Goods Receipts > Received, not billed: the day it is as at", open: (env) => openNotBilled(env),
+    fields: [{ box: (p) => p.locator("#gnb-as-at"), label: "As at", key: "as_at", full: "31/08/2026", iso: "2026-08-31" }],
+    save: (p) => p.getByRole("button", { name: /^Record / }), write: /purchase-cycle\/received-not-billed\?/,
   },
   {
     id: "loan-first-due", title: "Loans > Schedule > Work it out: the day the next instalment is due", open: (env) => openLoanSchedule(env),

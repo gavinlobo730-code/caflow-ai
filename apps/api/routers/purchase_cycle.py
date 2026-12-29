@@ -6,26 +6,32 @@ Purchase order, goods receipt, and the three-way match. Thin surface over
 `domain/purchases/three_way_match.py` (the comparison and the two statutes it
 settles: CGST s.16(2)(b) and MSMED s.15 with s.2(b)).
 
-# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here posts a journal, moves
-# stock, or blocks a bill. The supplier's invoice is still received through the
-# existing purchase path, which is what creates the expense, the input credit
-# and the payable.
+# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here moves stock or blocks a
+# bill. The supplier's invoice is still received through the existing purchase
+# path, which is what creates the expense, the input credit and the payable. One
+# route posts: a CA recording what is owed on a day for goods received and not
+# billed (`services/goods_accrual_service.py`), which the next day takes back.
 """
 import os
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
 from services.audit_service import log_event
 from models.purchase_cycle import (
-    GoodsReceiptIn, GoodsReceiptUpdateIn, PurchaseOrderIn,
+    BilledOnIn, GoodsNotBilledIn, GoodsReceiptIn, GoodsReceiptUpdateIn, PurchaseOrderIn,
     PurchaseOrderUpdateIn,
 )
 from domain.purchases import order_cycle as oc
 from domain.purchases import three_way_match as twm
+from domain.purchases.goods_accrual import Answer
+from models.iso_date import IsoDate
+from services import goods_accrual_service as accrual
 from services import purchase_cycle_service as svc
+from services.purchase_order_billing import bill_from_an_order
 from core import db_provider
 
 router = APIRouter(prefix="/api/purchase-cycle", tags=["purchase_cycle"])
@@ -102,11 +108,21 @@ def order_position(
     assert_client_access(current_user, client_id)
     if _mock():
         return api_response(True, {"order": None, "lines": [],
-                                   "status_would_be": "approved",
+                                   "status_would_be": "approved", "moves": [],
                                    "posts_nothing": oc.POSTS_NOTHING})
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     return api_response(True, svc.order_open_position(
         _db(), current_user.get("firm_id"), order_id))
+
+
+@router.get("/orders/{order_id}/bill-seed")
+def bill_seed(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """What a new bill for this order starts with: what has arrived and is not billed (POST-B-210). Writes nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"order": {"id": order_id, "document_no": None, "currency": "INR"}, "seed": {"vendor_id": None, "lines": []}, "notes": []})
+    svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
+    return api_response(True, bill_from_an_order(_db(), current_user.get("firm_id"), order_id))
 
 
 def _audit(current_user: dict, entity: str, entity_id: str, action: str, client_id: str, data: dict) -> None:
@@ -246,3 +262,52 @@ def match_bill(
     svc.bill_of_client(_db(), current_user.get("firm_id"), bill_id, client_id)
     return api_response(True, svc.match_bill(
         _db(), current_user.get("firm_id"), bill_id))
+
+
+# ── Received and not billed, at a period end (POST-B-210) ─────────────
+
+@router.put("/receipts/{receipt_id}/billed-on")
+def set_billed_on(receipt_id: str, payload: BilledOnIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
+    """Which bill a delivery nobody ordered was billed on. One against an order needs none: its bill's lines name the order's."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"receipt_id": receipt_id, "bill_id": payload.bill_id})
+    svc.receipt_of_client(_db(), current_user.get("firm_id"), receipt_id, client_id)
+    said = accrual.billed_on(_db(), current_user.get("firm_id"), client_id, receipt_id, payload.bill_id, current_user)
+    _audit(current_user, "goods_receipt", receipt_id, "billed_on", client_id, {"bill_id": payload.bill_id})
+    return api_response(True, said)
+
+
+def _told(payload: GoodsNotBilledIn) -> tuple[dict, dict]:
+    return {a.key: Answer(rate_paise=a.rate_paise, account_id=a.account_id) for a in payload.answers}, payload.rates
+
+
+@router.post("/received-not-billed/working")
+def received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """What had arrived by a day and was not billed by it, beside what the books hold for that day. Computes and writes nothing."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        return api_response(True, {"as_at": payload.as_at, "rows": [], "total_paise": 0, "gaps": [], "notes": [], "currencies": [], "standing": None, "changed": None, "days": [], "ledgers": []})
+    db, firm_id = _db(), current_user.get("firm_id")
+    return api_response(True, {**accrual.goods_owed_view(db, firm_id, client_id, payload.as_at, *_told(payload)), "ledgers": accrual.ledger_choices(db, firm_id, client_id)})
+
+
+@router.post("/received-not-billed")
+def record_received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
+    """Record what is owed on the day and take it back the next. # CA REVIEW REQUIRED: a CA presses this for a day they name."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        raise HTTPException(status_code=503, detail="There are no books to record this in.")
+    try:
+        return api_response(True, accrual.record_goods_owed(_db(), current_user.get("firm_id"), client_id, payload.as_at, *_told(payload), current_user))
+    except ValueError as e:         # a ledger this chart does not have, in the kernel's own words
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.delete("/received-not-billed")
+def take_back_received_not_billed(as_at: Annotated[IsoDate, Query(...)], client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
+    """Take back what was recorded for a day: a correcting entry, with nothing deleted."""
+    assert_client_access(current_user, client_id)
+    if _mock():
+        raise HTTPException(status_code=503, detail="There are no books to record this in.")
+    return api_response(True, accrual.record_goods_owed(_db(), current_user.get("firm_id"), client_id, as_at, {}, {}, current_user, nothing=True))

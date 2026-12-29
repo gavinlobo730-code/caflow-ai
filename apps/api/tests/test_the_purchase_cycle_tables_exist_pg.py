@@ -276,6 +276,16 @@ def _rollback_sql() -> str:
             ).read_text(encoding="utf-8")
 
 
+#: What a later migration built on 393's tables comes off before them, newest first: 985 has the bill line's order checked by a trigger.
+_BUILT_ON_IT = ("985_goods_received_and_not_yet_billed_are_owed_at_a_period_end_rollback.sql",)
+
+
+def _take_off_what_was_built_on_it(db) -> None:
+    for name in _BUILT_ON_IT:
+        r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q"], input=(MIGRATIONS / name).read_text(encoding="utf-8"), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+
+
 def test_the_rollback_refuses_while_a_goods_receipt_exists(db):
     """Without the receipt s.43B(h) falls back to the earlier BILL date,
     turning bills paid in time into disallowances with nothing on the screen
@@ -291,6 +301,7 @@ def test_the_rollback_refuses_while_a_goods_receipt_exists(db):
 
 def test_the_rollback_runs_once_the_receipts_are_gone(db):
     assert _receipt(db, no="GRN/GONE", status="cancelled").returncode == 0
+    _take_off_what_was_built_on_it(db)
     r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q"],
                        input=_rollback_sql(), capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

@@ -68,6 +68,10 @@ PURCHASE_PAYMENT = "purchase_payment"
 #: accounts payable. Migration 389.
 BILL_OF_ENTRY = "bill_of_entry"
 
+#: Goods that had arrived by a day and were not billed by it, owed on that day and taken back the next (POST-B-210). It names the RUN (`goods_accruals`): no
+#: supplier's paper is behind it, and the run says which deliveries it counted.
+GOODS_ACCRUAL = "goods_accrual"
+
 #: Payroll.
 PAYROLL_RUN = "payroll_run"
 PAYROLL_DISBURSEMENT = "payroll_disbursement"
@@ -117,7 +121,7 @@ ALL_SOURCES = frozenset({
     MANUAL,
     SALES_INVOICE, CREDIT_NOTE, SALES_DEBIT_NOTE, RECEIPT,
     PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE, PURCHASE_PAYMENT,
-    BILL_OF_ENTRY,
+    BILL_OF_ENTRY, GOODS_ACCRUAL,
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS,
     CWIP_ADDITION, CWIP_CAPITALISATION,
@@ -155,6 +159,7 @@ SOURCE_LABEL = {
     PURCHASE_CREDIT_NOTE: "credit note",
     PURCHASE_PAYMENT: "payment",
     BILL_OF_ENTRY: "bill of entry",
+    GOODS_ACCRUAL: "goods received and not billed",
     PAYROLL_RUN: "payroll run",
     PAYROLL_DISBURSEMENT: "salary disbursement",
     SETTLEMENT: "full and final settlement",

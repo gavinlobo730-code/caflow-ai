@@ -54,6 +54,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("1101", "Bank Account",                 "Asset", "Bank"),          # %Bank%
     ("1201", "Trade Receivables",            "Asset", "Receivable"),    # %Trade Receivable%
     ("1202", "Inventory",                    "Asset", "Inventory"),     # %Inventor% (domain/inventory_service.py)
+    ("1203", "Goods Received, Bill Awaited", "Asset", "Inventory"),     # goods_bill_awaited (POST-B-210)
     # Input tax by head (POST-B-176): each purchase, note and bank charge debits its own head's ledger, found by key. 1301 stays for
     # credit whose head nobody records (stock written off), and is the only one a firm seeded before has.
     ("1301", "GST Input Tax Credit",         "Asset", "Tax"),           # %GST Input%
@@ -118,6 +119,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("2012", "Employee Deductions Payable",  "Liability", "Current Liability"),  # payroll_own_deductions_payable
     ("2013", "NPS Payable",                  "Liability", "Current Liability"),  # payroll_nps_payable
     ("2014", "Provision for Gratuity",       "Liability", "Long-term Provisions"),  # payroll_gratuity_provision
+    ("2015", "Goods Received Not Invoiced",  "Liability", "Payable"),            # goods_not_invoiced (POST-B-210)
     ("2010", "Compensation Cess Payable",    "Liability", "Current Liability"),  # gst_cess_output
     ("2003", "TDS Payable",                  "Liability", "Current Liability"),  # %TDS Payable%
     ("2004", "TDS Payable - Salary",         "Liability", "Current Liability"),  # %TDS Payable - Salary%
@@ -220,6 +222,8 @@ def seed_firm_coa(firm_id: str) -> dict:
         "account_code": code, "account_name": name,
         "account_type": atype, "account_subtype": asub, "is_active": True,
         "system_account_key": standard_key(code, name),
+        # Unbilled dues go on a line of their own in the trade payables ageing (Schedule III), so the ledger that holds them says so.
+        "unbilled_dues_side": "payable" if code == control_accounts.GOODS_NOT_INVOICED.code else None,
     } for (code, name, atype, asub) in STANDARD_COA]
     # ON CONFLICT-safe: re-running is guarded by firm_has_coa above; insert is a
     # single batch for the firm.

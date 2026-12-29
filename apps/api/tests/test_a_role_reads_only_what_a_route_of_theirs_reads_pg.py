@@ -74,10 +74,14 @@ SCREENS = {"form_26as_reconciliations": {"income_tax:read"}}      # the income-t
 #: two pairs reach the same function only because the document readers call something of the name `run`.
 #: The gratuity a year end owes (`services/gratuity_provision_service`, POST-B-163) looks its own entry up on the server's client, for the hub, the risk register and
 #: the finalising of a year.
+#: The order a bill is for (`services/purchase_order_billing.order_a_bill_is_for`, POST-B-210): the nightly run makes the recurring bills through the one bill door, so the
+#: two routes that start that run by hand reach it. Both reads are on the server's client.
 ON_THE_SERVERS_CLIENT = {
     "bills_of_entry": {"ai:read", "compliance:write", "document:write"},
     "year_end_adjustments": {"accounting:read", "accounting:write", "ai:read", "client:read", "payroll:read", "report:read", "risk:read", "task:write", "team:write",
                              "year_end:final_approve"},
+    "purchase_order_lines": {"task:write", "team:write"},
+    "purchase_orders": {"task:write", "team:write"},
 }
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
@@ -250,6 +254,14 @@ def test_the_gratuity_service_looks_its_entry_up_on_the_servers_client():
     code = (API_ROOT / "services" / "gratuity_provision_service.py").read_text(encoding="utf-8")
     named, on_the_server = re.findall(r'\.table\("year_end_adjustments"\)', code), re.findall(r'privileged_for\(db\)\.table\("year_end_adjustments"\)', code)
     assert named and len(named) == len(on_the_server)
+
+
+def test_the_order_a_bill_is_for_is_read_on_the_servers_client():
+    import ast
+    tree = ast.parse((API_ROOT / "services" / "purchase_order_billing.py").read_text(encoding="utf-8"))
+    body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "order_a_bill_is_for")
+    read = [ast.unparse(n.func.value) for n in ast.walk(body) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "table"]
+    assert read == ["privileged_for(db)"] * 2
 
 
 # ── 3. a person's own ticks ─────────────────────────────────────────────────

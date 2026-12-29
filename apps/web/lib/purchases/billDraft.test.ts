@@ -112,6 +112,9 @@ test("an optional field that is present and wrong discards the draft; one that i
   assert.notEqual(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], itc_eligible: true }] }), null);
   const said = validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], gst_rate: 0, untaxed_kind: "exempt" }] });
   assert.equal(said?.lines[0].untaxed_kind, "exempt", "why a 0% line bears no GST is kept with the draft");
+  const ordered = validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], purchaseOrderLineId: "pol-1" }] });
+  assert.equal(ordered?.lines[0].purchaseOrderLineId, "pol-1", "the order line it bills is kept with the draft");
+  assert.equal(validateBillDraft({ ...GOOD, lines: [{ ...GOOD.lines[0], purchaseOrderLineId: 7 }] }), null);
 });
 
 test("a bill beyond any plausible hand-typed size is refused", () => {

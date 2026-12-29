@@ -115,6 +115,11 @@ FX_REALISED = ControlLedger("fx_realized", "Foreign Exchange Gain/Loss (Realized
 FX_UNREALISED = ControlLedger("fx_unrealized", "Foreign Exchange Gain/Loss (Unrealized)", "9920", "%Foreign Exchange%", "Expense",
                               "exchange gain or loss on the year-end rate")
 
+# Goods that have come and are not billed (POST-B-210, migration 985): the stock side and the owed side of a period end's entry, which the next day's takes back.
+# Asked by key alone, and not the stock ledger itself: that one is held equal to the stock ledger's own rows, which know nothing of goods no bill has costed.
+GOODS_BILL_AWAITED = ControlLedger("goods_bill_awaited", "Goods Received, Bill Awaited", "1203", "", "Asset", "stock received whose bill has not come")
+GOODS_NOT_INVOICED = ControlLedger("goods_not_invoiced", "Goods Received Not Invoiced", "2015", "", "Liability", "what is owed for goods received and not billed")
+GOODS_ACCRUAL: tuple[ControlLedger, ...] = (GOODS_BILL_AWAITED, GOODS_NOT_INVOICED)
 #: The three seeded for a new firm only; an existing chart is not given them (the owner, 29-11-2026: no backfill).
 GST_INPUT_BY_HEAD: tuple[ControlLedger, ...] = (GST_INPUT_CGST, GST_INPUT_SGST, GST_INPUT_IGST)
 #: A chart's own choice; the standard chart keeps them together.
@@ -129,9 +134,9 @@ ALL: tuple[ControlLedger, ...] = (
     ASSET_COMPUTERS, ASSET_VEHICLES, ASSET_BUILDING, ASSET_INTANGIBLE, ASSET_OFFICE, CWIP, ACCUMULATED_DEPRECIATION, ACCUMULATED_AMORTISATION,
     FX_REALISED, FX_UNREALISED)
 NOT_ON_THE_CHART: tuple[ControlLedger, ...] = (*GST_OUTPUT_BY_HEAD, STOCK_WRITTEN_DOWN, STOCK_SURPLUS)
-_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *NOT_ON_THE_CHART)
+_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *NOT_ON_THE_CHART)
 BY_KEY: Mapping[str, ControlLedger] = {ledger.key: ledger for ledger in _EVERY}
-BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD)}
+BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL)}
 #: The ledger a posting that names only a pattern means.
 BY_PATTERN: Mapping[str, ControlLedger] = {ledger.pattern: ledger for ledger in (*ALL, STOCK_WRITTEN_DOWN, STOCK_SURPLUS) if ledger.pattern}
 

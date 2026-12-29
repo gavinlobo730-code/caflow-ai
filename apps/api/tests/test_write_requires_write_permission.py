@@ -144,6 +144,9 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         "/api/gst-workspace/itc/rule-42",
         "/api/gst-workspace/itc/rule-42/year",
         "/api/banking/reconciliations/{recon_id}/preview",
+        # Goods received and not billed as at a day (POST-B-210): a body because it carries the prices and rates typed so far. `goods_accrual_service.view` reads and
+        # writes nothing; recording is `POST /received-not-billed`, which asks for the write.
+        "/api/purchase-cycle/received-not-billed/working",
         # What a transaction on a foreign-currency account would post (POST-A-617): a body because it carries the entry as typed. It writes
         # nothing, which test_a_transaction_on_a_foreign_currency_account_is_recorded_at_the_days_rate.py holds; recording is the route beside it.
         "/api/banking/accounts/{bank_account_id}/foreign-entries/preview",
