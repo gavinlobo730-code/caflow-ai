@@ -43,6 +43,11 @@ const DRAWN: Record<string, ComponentType<{ clientId?: string }>> = {
   }),
 };
 
+// What the client answered for the income-tax season (POST-A-207), drawn here at `tax?tool=answers`: a client's own page, not a firm tool.
+const ClientAnswers = dynamic(() => import("@/components/client-portal/ClientAnswers").then((m) => m.ClientAnswers), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the client's answers"><SkeletonText lines={4} /></LoadingRegion>,
+});
+
 export default function TaxPage() {
   return (
     <Suspense fallback={null}>
@@ -75,6 +80,18 @@ function TaxLanding() {
   const { clientId } = useClientNav();
   const tool = useSearchParams().get("tool");
   if (tool && TOOLS_DRAWN_IN_CLIENT_TAX.includes(tool) && DRAWN[tool]) return <DrawnTool clientId={clientId} id={tool} />;
+  const asked = MODULES.find((m) => m.href === `tax?tool=${tool}`);
+  if (asked) {
+    return (
+      <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold text-ps-ink">{asked.title}</h2>
+          <p className="text-xs text-ps-label mt-0.5">{asked.desc}</p>
+        </div>
+        <ClientAnswers clientId={clientId} purpose="itr" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">

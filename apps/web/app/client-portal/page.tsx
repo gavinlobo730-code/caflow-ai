@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   ExternalLink, Copy, CheckCircle, FileText, MessageSquare, Receipt,
-  Plus, Trash2, Download, Upload, FolderOpen, AlertTriangle, BarChart3,
+  Plus, Trash2, Download, Upload, FolderOpen, AlertTriangle, BarChart3, ListChecks,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -35,10 +35,12 @@ import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { statusWords } from "@/lib/text/statusWords";
-type PortalTab = "requests" | "shared" | "reports" | "filings" | "dues" | "messages";
+import { QuestionsTab } from "@/components/client-portal/QuestionsTab";
+type PortalTab = "requests" | "questions" | "shared" | "reports" | "filings" | "dues" | "messages";
 
 const PORTAL_TABS: { id: PortalTab; label: string; icon: React.ElementType }[] = [
   { id: "requests", label: "Document Requests", icon: FileText },
+  { id: "questions", label: "Questions", icon: ListChecks },
   { id: "shared", label: "Shared Documents", icon: FolderOpen },
   { id: "reports", label: "Shared Reports", icon: BarChart3 },
   { id: "filings", label: "Recent Filings", icon: Receipt },
@@ -729,6 +731,8 @@ export default function ClientPortalPage() {
           {loading && (
             <LoadingRegion label="Loading client data" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
           )}
+
+          {activeTab === "questions" && selectedClientId && <QuestionsTab key={selectedClientId} clientId={selectedClientId} />}
 
           {!loading && (
             <>

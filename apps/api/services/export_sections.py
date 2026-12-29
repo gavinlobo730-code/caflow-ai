@@ -494,6 +494,10 @@ PRACTICE: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("client_documents").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="client"),
     Section("document_requests.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("document_requests").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="client"),
+    Section("client_questionnaires.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("client_questionnaires").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="client"),
+    Section("client_questionnaire_answers.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("client_questionnaire_answers").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="client"),
     Section("document_acceptance_requests.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("document_acceptance_requests").select("*", **kw).eq("firm_id", f).eq("client_id", c),), drop=frozenset({"token_hash"}), tier="client"),
     Section("client_portal_users.csv", (
@@ -550,6 +554,8 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("knowledge_articles").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("knowledge_article_versions.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("knowledge_article_versions").select("*", **kw).eq("firm_id", f),), tier="firm"),
+    Section("questionnaire_lists.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("questionnaire_lists").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("email_templates.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("email_templates").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("invoice_settings.csv", (

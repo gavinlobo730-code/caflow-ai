@@ -72,7 +72,6 @@ IDs `POST-A-NNN` are stable: never renumber; add new items at the next free numb
 
 ## Other
 
-- **POST-A-207** · `other` · low · weeks — **Client organizers and questionnaires for data collection.** Nothing lets a firm send a structured questionnaire for ITR or GST data (no organizer/questionnaire/intake anywhere in routers, services or the web app). Build a small form builder plus a portal fill page: an ITR-season organizer (salary, other income, deductions, proofs to attach) and a monthly GST data checklist; answers save to the client record and raise checklist items on the preparer's work; the strongest fit is individual ITR season. Verify: a CA assigns the organizer, the client saves a draft and submits, answers show read-only on the client's tax tab, and a resubmission is stored as a new version. _When: Weeks-sized feature: which one comes next is owner-parked until after the demo._ — _Sources:_ practice_management-23 Client organizers and questionnaires for data collection — _Refs:_ rm/practice_management-23
 
 ## Decided by the owner, ready to build (ids born `POST-B`, moved here on 30 November 2026)
 

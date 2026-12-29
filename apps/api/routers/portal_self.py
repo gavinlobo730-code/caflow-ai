@@ -89,6 +89,9 @@ _DASHBOARD_SECTIONS = [
      # The upload is built (POST-B-327): the limits are served with the list itself (`upload`), so this note says only where a file goes.
      "note": ("Send what your accountant has asked for against each request: a PDF, a photo or an "
               "Excel file. It goes into your folder with them, and they are told it has arrived.")},
+    # POST-A-207: a list of questions the practice sent. Answers are saved part-way and sent when the client is ready.
+    {"key": "questions",  "label": "Questions",          "available": True,
+     "note": None},
     {"key": "messages",   "label": "Messages",           "available": True,
      "note": None},
     {"key": "invoices",   "label": "Invoices",           "available": True,

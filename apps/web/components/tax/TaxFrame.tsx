@@ -18,7 +18,7 @@ import { MODULES, FIRM_TOOLS, TOOLS_DRAWN_IN_CLIENT_TAX, firmToolHref } from "@/
 
 /** Which heading each tool sits under. */
 const HEADINGS: { id: string; label: string; icon: typeof FileText; tools: string[] }[] = [
-  { id: "return", label: "The return", icon: FileText, tools: ["computation", "filing", "26as", "ais", "notices"] },
+  { id: "return", label: "The return", icon: FileText, tools: ["computation", "answers", "filing", "26as", "ais", "notices"] },
   { id: "payments", label: "Tax payments", icon: Landmark, tools: ["advance-tax"] },
   { id: "income", label: "Income and deductions", icon: TrendingUp, tools: ["capital-gains", "deductions", "section-80jjaa", "section-32", "book-to-tax"] },
   { id: "audit", label: "Tax audit", icon: ShieldCheck, tools: ["tax-audit", "form-3cd"] },
@@ -30,7 +30,7 @@ export function taxToolAt(pathname: string, params?: { get(name: string): string
   const tail = pathname.replace(/\/+$/, "").split("/tax")[1] ?? "";
   if (tail === "") {
     const tool = params?.get("tool") ?? null;
-    return tool && TOOLS_DRAWN_IN_CLIENT_TAX.includes(tool) ? tool : null;
+    return tool && (TOOLS_DRAWN_IN_CLIENT_TAX.includes(tool) || MODULES.some((m) => m.href === `tax?tool=${tool}`)) ? tool : null;
   }
   const own = MODULES.find((m) => tail === `/${m.href.slice("tax/".length)}`);
   return own ? own.id : null;

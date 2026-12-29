@@ -59,7 +59,7 @@ export function rupees(paise: number) {
   return formatPaise(paise);
 }
 
-export type GSTTab = "dashboard" | "gstr1" | "amendments" | "gstr3b" | "itc" | "gstr2b" | "history" | "gstr9" | "registrations";
+export type GSTTab = "dashboard" | "gstr1" | "amendments" | "gstr3b" | "itc" | "gstr2b" | "history" | "gstr9" | "answers" | "registrations";
 
 export const STATUS_COLORS: Record<string, string> = {
   draft: "bg-ps-muted text-ps-body",

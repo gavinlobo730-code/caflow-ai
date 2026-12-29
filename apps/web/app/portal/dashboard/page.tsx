@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   FileText, FolderOpen, MessageSquare, Receipt, ScrollText, BellRing, ShieldCheck, UserLock,
-  Download, Send, type LucideIcon,
+  Download, ListChecks, Send, type LucideIcon,
 } from "lucide-react";
 import { DataRightsTab } from "@/components/portal/DataRightsTab";
 import { api, type ApiResp } from "@/lib/api";
@@ -21,6 +21,7 @@ import type {
   PortalDocument, PortalDocumentRequest, PortalMessage, PortalUploadPolicy,
 } from "@/lib/api";
 import { RequestUpload } from "@/components/portal/RequestUpload";
+import { MyQuestionsTab } from "@/components/portal/MyQuestionsTab";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { hasEmployeePortalAccess } from "@/lib/portal/employeeAccess";
 import { formatPaise, formatDate } from "@/lib/services/formatting";
@@ -92,7 +93,7 @@ interface PortalStatement {
 
 const ICONS: Record<string, LucideIcon> = {
   documents: FolderOpen, requests: FileText, messages: MessageSquare,
-  invoices: Receipt, statements: ScrollText, reminders: BellRing, compliance: ShieldCheck, data: UserLock,
+  invoices: Receipt, statements: ScrollText, reminders: BellRing, compliance: ShieldCheck, data: UserLock, questions: ListChecks,
 };
 
 // ⚠️ THERE USED TO BE A `DATA_SECTIONS` SET HERE AND IT WAS THE DEFECT.
@@ -719,6 +720,12 @@ export default function PortalDashboardPage() {
           )}
 
           {/* ── Messages (2.4) ── */}
+          {active === "questions" && activeClient && (
+            <PortalPanel title="Questions from your accountant">
+              <MyQuestionsTab key={activeClient} clientId={activeClient} />
+            </PortalPanel>
+          )}
+
           {active === "messages" && (
             <PortalPanel title="Messages">
               {messages === null ? (sectionFailed["messages"] ? <ErrorRetry onRetry={() => loadSection("messages", activeClient!)} /> : <Loading />) : (

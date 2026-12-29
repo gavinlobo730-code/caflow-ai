@@ -138,6 +138,7 @@ from routers.ai_copilot_v2 import router as ai_copilot_v2_router
 from routers.memory_intelligence import router as memory_intelligence_router
 # Client Portal
 from routers.portal import router as portal_router
+from routers import portal_questions, questionnaires
 from routers import portal_access, portal_self, portal_data, portal_employee, portal_employee_claims, portal_employee_leave
 # Phase 4.6 — Online Payments (links + public gateway webhook)
 from routers import payments
@@ -609,6 +610,9 @@ app.include_router(portal_self.router)
 # Phase 4.5.2 — client-facing portal data surfaces (invoices, canonical dues,
 # statements, reminders, compliance). Client-authenticated; NOT behind _CLIENT_GUARD.
 app.include_router(portal_data.router)
+# POST-A-207 — the questions a practice sends: the client answers on their portal sign-in; staff send and read them under the staff guards.
+app.include_router(portal_questions.router)
+app.include_router(questionnaires.router, dependencies=_STAFF)
 # The employee-facing API (PAY-26). Read-only and self-scoped — its principal
 # is core.portal_auth.get_current_portal_employee, not rbac().
 app.include_router(portal_employee.router)
