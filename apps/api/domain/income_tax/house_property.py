@@ -298,7 +298,7 @@ class HousePropertyResult:
         }
 
 
-def _scaled(value: int, share_bps: int) -> int:
+def at_share(value: int, share_bps: int) -> int:
     """A property-level figure taken at this owner's share. Floors: every
     figure scaled here is either income (so flooring cannot under-declare the
     owner's share of it) or a deduction taken against it in the same
@@ -506,10 +506,10 @@ def _self_occupied(p: Property, r: PropertyResult, *, fy: str, use_new_regime: b
 
 def _expected_rent(p: Property, r: PropertyResult) -> int:
     """§23(1)(a): what the house might reasonably let for, never above the standard rent."""
-    expected = max(_scaled(p.municipal_value_paise, p.share_bps),
-                   _scaled(p.fair_rent_paise, p.share_bps))
+    expected = max(at_share(p.municipal_value_paise, p.share_bps),
+                   at_share(p.fair_rent_paise, p.share_bps))
     if p.standard_rent_paise is not None:
-        expected = min(expected, _scaled(p.standard_rent_paise, p.share_bps))
+        expected = min(expected, at_share(p.standard_rent_paise, p.share_bps))
     if not p.municipal_value_paise and not p.fair_rent_paise:
         r.gaps.append(
             f"{p.name}: neither municipal value nor fair rent is "
@@ -521,8 +521,8 @@ def _expected_rent(p: Property, r: PropertyResult) -> int:
 
 def _rent_after_unrealised(p: Property, r: PropertyResult) -> int:
     """The rent receivable, less what cannot be realised where Rule 4 is stated as met."""
-    receivable = _scaled(p.rent_receivable_paise, p.share_bps)
-    unrealised = _scaled(p.unrealised_rent_paise, p.share_bps)
+    receivable = at_share(p.rent_receivable_paise, p.share_bps)
+    unrealised = at_share(p.unrealised_rent_paise, p.share_bps)
     if not unrealised:
         return receivable
     if p.unrealised_rent_rule_4_met is True:
@@ -602,7 +602,7 @@ def _at_annual_value(p: Property, r: PropertyResult, *, fy: str) -> None:
                 r.workings.append(
                     "Deemed let-out (§23(4)(b)): the annual value is the "
                     "expected rent.")
-    tax_paid = _scaled(p.municipal_tax_paid_paise, p.share_bps)
+    tax_paid = at_share(p.municipal_tax_paid_paise, p.share_bps)
     net = max(0, gross - tax_paid)
     if tax_paid > gross:
         r.workings.append(
@@ -619,8 +619,8 @@ def _at_annual_value(p: Property, r: PropertyResult, *, fy: str) -> None:
 
 def _let_with_furniture(p: Property, r: PropertyResult) -> None:
     """§56(2)(iii) with §57(ii) and (iii): one letting of a house and its furniture that cannot be separated is income from other sources."""
-    rent = _scaled(p.rent_receivable_paise, p.share_bps)
-    spent = {label: _scaled(paise, p.share_bps) for label, paise in (
+    rent = at_share(p.rent_receivable_paise, p.share_bps)
+    spent = {label: at_share(paise, p.share_bps) for label, paise in (
         ("repairs and insurance", p.letting_repairs_insurance_paise), ("depreciation", p.letting_depreciation_paise),
         ("municipal tax", p.municipal_tax_paid_paise), ("other expenses", p.letting_other_expenses_paise))}
     spent["interest"] = p.interest_paise

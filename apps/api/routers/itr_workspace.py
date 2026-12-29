@@ -819,7 +819,7 @@ def filing_keying_sheet(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
     """
     from domain.income_tax.keying_sheet import NO_SNAPSHOT_PINNED, keying_sheet
-    from services import self_assessment_service
+    from services import itr_schedule_rows_service, self_assessment_service
 
     filing = _assert_filing_scope(current_user, filing_id)
     snapshot_id = filing.get("computation_snapshot_id")
@@ -853,6 +853,10 @@ def filing_keying_sheet(
             f"The pinned snapshot was computed for {return_year(snapshot_ay)} and this "
             f"filing is for {return_year(sheet['assessment_year'])}. The figures below "
             f"are the snapshot's."))
+    # The insides of the House property and Capital gains schedules, a row each (POST-B-128): off the client's worksheet and register
+    # as they stand, and said where they do not agree with the pinned computation.
+    sheet["schedules"] = itr_schedule_rows_service.for_filing(
+        _challan_db(), firm_id=current_user["firm_id"], filing=filing, computation=snapshot.get("computation_json"))
     sheet["filing_id"] = filing_id
     sheet["return_type"] = filing.get("return_type")
     sheet["status"] = filing.get("status")

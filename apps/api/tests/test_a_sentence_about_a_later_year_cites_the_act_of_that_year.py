@@ -63,7 +63,7 @@ STAYS = {
 }
 #: Modules that print or read a RETURN of the 1961 Act, or speak by year already.
 NOT_ASKED = {"itr_json.py", "form_3cd.py", "form_26.py", "form_3cd_clause_40.py", "form_3cd_clause_35.py", "return_type.py", "form_eligibility.py",
-             "act_2025.py", "act_2025_places.py", "trust_income.py", "trust_basis.py", "section_80p.py"}
+             "act_2025.py", "act_2025_places.py", "trust_income.py", "trust_basis.py", "section_80p.py", "schedule_hp_rows.py", "schedule_cg_rows.py"}
 
 
 @lru_cache(maxsize=1)

@@ -18,6 +18,7 @@ import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { BooksSchedulesPanel, type BooksSchedules } from "@/components/tax/BooksSchedulesPanel";
+import { ScheduleRows, type ScheduleOfRows } from "@/components/tax/ScheduleRows";
 import { ItrFormCheck, NO_FACTS, type FormFacts } from "@/components/tax/ItrFormCheck";
 import { ItrVerificationPanel } from "@/components/tax/ItrVerificationPanel";
 import { obligationNote } from "@/lib/compliance/obligationNote";
@@ -198,6 +199,8 @@ interface KeyingSheet {
   schema_is_verified: boolean;
   notes: string[];
   gaps: string[];
+  /** The House property and Capital gains schedules, a row for each house and sale (POST-B-128). */
+  schedules: ScheduleOfRows[];
   snapshot_id?: string | null;
   snapshot_status?: string | null;
 }
@@ -617,7 +620,7 @@ export default function ITRFilingPage() {
       // success:false and the sentence saying what to do, so an unchecked call
       // would render an empty sheet — which reads as "nothing to key".
       if (!res.success) { setSheetError(res.error ?? "Could not build the sheet"); return; }
-      setSheet(objectWithLists<KeyingSheet>(res.data, "gaps", "notes"));
+      setSheet(objectWithLists<KeyingSheet>(res.data, "gaps", "notes", "schedules"));
     } catch (err) {
       setSheetError(err instanceof Error ? err.message : "Could not build the sheet");
     } finally {
@@ -1239,6 +1242,8 @@ function KeyingSheetPanel({ sheet, filing }: { sheet: KeyingSheet; filing: Filin
           </tbody>
         </table>
       </div>
+
+      <ScheduleRows schedules={sheet.schedules} />
 
       {/* The gaps and the notes, on the sheet rather than beside it, for the
           same reason the not-filed line is: this is the page that gets

@@ -103,7 +103,8 @@ def resolve(form: str, dotted_path: str, assessment_year: str = LATEST_ASSESSMEN
     caller decides what a missing path means; this reports, it does not judge.
 
     The first segment is the root property ("ITR"); the rest are properties of
-    whatever each step resolves to.
+    whatever each step resolves to. A segment ending "[]" is one ROW of a list
+    ("PropertyDetails[]"), so a path says for itself that the box repeats.
     """
     schema = load_schema(form, assessment_year)
     defs = _definitions(schema)
@@ -111,14 +112,18 @@ def resolve(form: str, dotted_path: str, assessment_year: str = LATEST_ASSESSMEN
 
     for segment in dotted_path.split("."):
         props = (node or {}).get("properties") or {}
-        nxt = props.get(segment)
-        if nxt is None:
-            return None
-        ref = nxt.get("$ref")
-        node = defs.get(ref.split("/")[-1]) if ref else nxt
+        node = _followed(props.get(segment.removesuffix("[]")), defs)
+        if node is not None and segment.endswith("[]"):
+            node = _followed(node.get("items"), defs)
         if node is None:
             return None
     return node
+
+
+def _followed(node: Optional[dict], defs: dict) -> Optional[dict]:
+    """The node itself, or the definition it points at."""
+    ref = (node or {}).get("$ref")
+    return defs.get(ref.split("/")[-1]) if ref else node
 
 
 def is_integer_field(form: str, dotted_path: str, assessment_year: str = LATEST_ASSESSMENT_YEAR) -> bool:
