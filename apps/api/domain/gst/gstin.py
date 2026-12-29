@@ -48,7 +48,10 @@ WHY THIS IS WIRED INTO models.client.validate_gstin (POST-A-060, 29-10-2026)
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Callable, Optional
+
+from domain.pan import PAN_SHAPE
+from domain.tds.deductor import TAN_RE
 
 # 0-9 then A-Z. Position IS the value, so index() and [] are the two directions
 # of one mapping.
@@ -123,6 +126,58 @@ def problem_with(gstin: Optional[str]) -> Optional[str]:
                 f"the first 14 characters compute to {expected}. Usually two "
                 f"characters have been swapped — check the PAN.")
     return None
+
+
+# ── The two registrations whose number is shaped differently (POST-B-102) ────
+#
+# CGST Rule 10(1) makes the number "(a) two characters for the State code; (b) ten characters for the Permanent Account Number or the Tax Deduction and Collection
+# Account Number; (c) two characters for the entity code; and (d) one checksum character". The Z above is how the portal writes the second character of an ordinary
+# registration's entity code, and it is not how it writes these two:
+#   * a person who COLLECTS tax at source (section 52): GSTN's own GSTR-8 utility takes a collector's number only where the fourteenth character is C, and its
+#     GSTR-1 tool asks the same of an e-commerce operator's (docs/compliance/sources/gst-offline-utilities/gstr8/MainMod.bas.txt, GSTIN_REGEX_HOME);
+#   * a person who DEDUCTS tax at source (section 51), who "do not have a PAN can select TAN" (GSTN's manual for FORM GST REG-07). No text held here gives the
+#     letter in its entity code, so none is asked for: the rule's own two characters are.
+# Until 29-12-2026 both were asked for a Z, so neither a deductor's nor an operator's real number could be recorded, and no GSTR-8 could be prepared for one.
+COLLECTOR_SHAPE = re.compile(r"^[0-9]{2}[A-Z]{4}[0-9A-Z][0-9]{4}[A-Z][1-9A-Z]C[0-9A-Z]$")
+_DEDUCTOR_SHAPE = re.compile(r"^[0-9]{2}([0-9A-Z]{10})[0-9A-Z]{2}[0-9A-Z]$")
+
+
+def _is_a_deductors(gstin: str) -> bool:
+    """A State code, a PAN or a TAN, an entity code of two characters and the check character (rule 10(1))."""
+    m = _DEDUCTOR_SHAPE.match(gstin)
+    return bool(m and (PAN_SHAPE.fullmatch(m.group(1)) or TAN_RE.match(m.group(1))))
+
+
+def _is_a_collectors(gstin: str) -> bool:
+    return bool(COLLECTOR_SHAPE.match(gstin))
+
+
+DEDUCTOR, COLLECTOR = "deductor", "collector"
+_OTHER_SHAPES: dict[str, tuple[Callable[[str], bool], str]] = {
+    COLLECTOR: (_is_a_collectors, "Not the number of a person who collects tax at source. Its fourteenth character is C: the registration for this is separate from the operator's "
+                                  "ordinary one, and its number is on the certificate."),
+    DEDUCTOR: (_is_a_deductors, "Not the number of a person who deducts tax at source. It is a 2-digit State code, the 10-character PAN or TAN, two characters and the check character, "
+                                "as on the certificate."),
+}
+
+
+def problem_with_a_number_of(kind: Optional[str], gstin: Optional[str]) -> Optional[str]:
+    """What is wrong with the number of a registration to deduct (DEDUCTOR) or to collect (COLLECTOR) tax at source; any other `kind` is an ordinary number's `problem_with`."""
+    if kind not in _OTHER_SHAPES:
+        return problem_with(gstin)
+    g = (gstin or "").strip().upper()
+    if not g:
+        return None
+    is_one, wrong = _OTHER_SHAPES[kind]
+    if len(g) != GSTIN_LENGTH:
+        return f"A GSTIN is {GSTIN_LENGTH} characters; this one is {len(g)}."
+    if not is_one(g):
+        return wrong
+    if g[:2] not in VALID_STATE_CODES:
+        return f"{g[:2]} is not a GST state code. They run 01 to 38, plus 97 (Other Territory) and 99 (Centre Jurisdiction)."
+    expected = checksum_char(g[:14])
+    return None if g[14] == expected else (
+        f"The check digit does not match: this number ends in {g[14]}, and the first 14 characters compute to {expected}. Usually two characters have been swapped.")
 
 
 def is_valid(gstin: Optional[str]) -> bool:

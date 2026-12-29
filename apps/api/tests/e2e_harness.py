@@ -939,6 +939,105 @@ class _Rpc:
             return held[0]["id"]
         return self.db.seed("isd_returns", {**mine, "period": p["p_period"], **said})["id"]
 
+    # ── Migration 1004 (POST-B-102): tax deducted at source under GST. `tests/test_1004_..._pg.py` holds the functions themselves. ──
+
+    def _gstr7_filed(self, row: dict, day: str) -> Optional[str]:
+        return next((r["filed_on"] for r in self.db.rows("gst_tds_returns") if (r["client_id"], r["deductor_gstin"]) == (row["client_id"], row["deductor_gstin"])
+                     and r["period"] == day[5:7] + day[:4]), None)
+
+    def _gst_tds_row(self, row_id: str) -> dict:
+        p = self.params
+        found = next((r for r in self.db.rows("gst_tds_deductions") if (r["id"], r["firm_id"], r["client_id"]) == (row_id, p["p_firm_id"], p["p_client_id"])), None)
+        if found is None:
+            raise _DatabaseRefusal("P0002", "Deduction not found.")
+        return found
+
+    def _fn_record_gst_tds_deduction(self):
+        d, replaces = {**self.params["p_row"], "firm_id": self.params["p_firm_id"], "client_id": self.params["p_client_id"]}, list(self.params.get("p_replaces") or [])
+        if not any(c["id"] == d["client_id"] and c["firm_id"] == d["firm_id"] for c in self.db.rows("clients")):
+            raise _DatabaseRefusal("P0002", "Client not found")
+        if d.get("purchase_bill_id") and not any((b["id"], b["client_id"], b["vendor_id"]) == (d["purchase_bill_id"], d["client_id"], d["vendor_id"]) for b in self.db.rows("purchase_bills")):
+            raise _DatabaseRefusal("P0002", "Purchase bill not found")
+        if self._gstr7_filed(d, d["deducted_on"]):
+            raise _DatabaseRefusal("55000", "The GSTR-7 of this month is recorded as filed. Correct it in a later month.")
+        tax = sum(int(d.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise"))
+        if d.get("cgst_paise") != d.get("sgst_paise") or not (0 if replaces else 1) <= tax <= int(d["liable_paise"]):
+            raise _DatabaseRefusal("23514", "new row violates a check constraint")
+        going = [r for r in self.db.rows("gst_tds_deductions") if r["id"] in replaces and not r["cancelled_at"] and not r["replaced_by"] and self._gstr7_filed(r, r["deducted_on"])]
+        if len(going) != len(replaces):
+            raise _DatabaseRefusal("55000", "This row was corrected or taken back while it was open, or its month is not recorded as filed. Nothing was saved: open the month again.")
+        first = int(d["deducted_on"][:4]) - (1 if d["deducted_on"][5:7] < "04" else 0)
+        lead = f"GTD/{first % 100:02d}-{(first + 1) % 100:02d}/"
+        used = [int(r["voucher_no"][len(lead):]) for r in self.db.rows("gst_tds_deductions") if r["client_id"] == d["client_id"] and r["voucher_no"].startswith(lead)]
+        made = self.db.seed("gst_tds_deductions", {**d, "voucher_no": f"{lead}{max(used, default=0) + 1:04d}", "is_amendment": bool(replaces), "replaced_by": None, "journal_entry_id": None,
+                                                   "cancelled_at": None, "cancelled_by": None})
+        for r in going:
+            r["replaced_by"] = made["id"]
+        return {"id": made["id"], "voucher_no": made["voucher_no"]}
+
+    def _fn_take_back_gst_tds_deduction(self):
+        p, d = self.params, self._gst_tds_row(self.params["p_id"])
+        if p.get("p_put_back") is not None:
+            d.update(cancelled_at=None, cancelled_by=None)
+            for r in self.db.rows("gst_tds_deductions"):
+                if r["id"] in p["p_put_back"] and not r["replaced_by"]:
+                    r["replaced_by"] = d["id"]
+            return {"id": d["id"]}
+        if d["cancelled_at"]:
+            raise _DatabaseRefusal("P0002", "Deduction not found.")
+        if d["replaced_by"]:
+            later = self._gst_tds_row(d["replaced_by"])["voucher_no"]
+            raise _DatabaseRefusal("55000", f"{d['voucher_no']} was corrected by {later} in a later month. Take that back first.")
+        if self._gstr7_filed(d, d["deducted_on"]):
+            raise _DatabaseRefusal("55000", "The GSTR-7 of this month is recorded as filed. Correct it in a later month.")
+        d.update(cancelled_at="2026-10-08T06:00:00+00:00", cancelled_by=p["p_by"])
+        freed = [r for r in self.db.rows("gst_tds_deductions") if r["replaced_by"] == d["id"]]
+        for r in freed:
+            r["replaced_by"] = None
+        return {"id": d["id"], "voucher_no": d["voucher_no"], "deducted_on": d["deducted_on"], "journal_entry_id": d["journal_entry_id"], "freed": [r["id"] for r in freed]}
+
+    def _fn_record_gst_tds_return(self):
+        p = self.params
+        mine = {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "deductor_gstin": p["p_deductor_gstin"], "period": p["p_period"]}
+        said = {"filed_on": p["p_filed_on"], "arn": p["p_arn"], "recorded_by": p["p_by"]}
+        held = next((r for r in self.db.rows("gst_tds_returns") if all(r[k] == v for k, v in mine.items())), None)
+        if held:
+            held.update(said)
+            return held["id"]
+        return self.db.seed("gst_tds_returns", {**mine, **said})["id"]
+
+    def _fn_bills_a_gst_deductor_may_deduct_from(self):
+        p, asked, silent, no_gstin = self.params, [], [], 0
+        gone = {d["purchase_bill_id"]: 0 for d in self.db.rows("gst_tds_deductions")}
+        for d in self.db.rows("gst_tds_deductions"):
+            gone[d["purchase_bill_id"]] += 0 if d["cancelled_at"] or d["replaced_by"] else d["liable_paise"]
+        answered = {n["purchase_bill_id"] for n in self.db.rows("gst_tds_not_due")}
+        suppliers = {v["id"]: str(v.get("gstin") or "").strip() for v in self.db.rows("vendors")}
+        for b in sorted(self.db.rows("purchase_bills"), key=lambda r: (str(r["bill_date"]), str(r["id"]))):
+            named = str(b.get("registration_gstin") or "").strip()
+            if (b["firm_id"], b["client_id"]) != (p["p_firm_id"], p["p_client_id"]) or not p["p_from"] <= str(b["bill_date"])[:10] <= p["p_to"] or b.get("deleted_at") or b.get("is_opening") \
+                    or b.get("status") not in ("received", "partially_paid", "paid") or not (named in p["p_registrations"] or (p["p_unnamed"] and not named)) or b["id"] in answered:
+                continue
+            gstin, igst, inside = suppliers.get(b["vendor_id"], ""), int(b.get("igst_paise") or 0), int(b.get("cgst_paise") or 0) + int(b.get("sgst_paise") or 0)
+            if not igst and inside and gstin and gstin[:2] != p["p_state"]:
+                continue
+            liable, no_code = 0, False
+            for ln in (x for x in self.db.rows("purchase_bill_lines") if x["bill_id"] == b["id"] and int(x.get("gst_rate_bps") or 0) > 0):
+                code = "".join(ch for ch in str(ln.get("hsn_sac") or "") if ch.isdigit())
+                if p["p_codes"] is None or (code and (code.startswith(tuple(p["p_codes"])) or any(c.startswith(code) for c in p["p_codes"]) or code.startswith(tuple(p["p_mixed"])))):
+                    liable += int(ln.get("taxable_amount_paise") or 0)
+                elif not code:
+                    no_code = True
+            left = liable - gone.get(b["id"], 0)
+            if liable > 0 and left > 0 and len(gstin) == 15:
+                asked.append(b["id"])
+            elif liable > 0 and left > 0 and igst + inside > 0 and not b.get("is_reverse_charge") and str(b["bill_date"])[:10] >= p["p_month_start"]:
+                no_gstin += 1
+            elif liable == 0 and no_code and left == 0 and len(gstin) == 15:
+                silent.append(b["id"])
+        n = p["p_limit"]
+        return {"asked": asked[:n], "asked_in_all": len(asked), "no_code": silent[:n], "no_code_in_all": len(silent), "no_gstin": no_gstin}
+
     def _fn_record_fixed_asset_finding(self):
         """Mirror migration 592 (POST-A-112): the same refusals in the same words, SQLSTATEs and order, then the finding stored (or the
         asset's earlier finding in the count replaced) beside the register's place and keeper on the day counted, tidied. The real function is held by
@@ -1815,6 +1914,8 @@ STANDARD_COA: list[tuple[str, str]] = [
     ("fx_unrealized",  "Foreign Exchange Gain/Loss (Unrealized)"),
     (None,             "Purchases"),
     (None,             "Professional Fees Expense"),
+    ("gst_deducted_payable", "GST Deducted at Source Payable"),
+    ("gst_deducted_by_customers", "GST Deducted by Customers"),
 ]
 
 

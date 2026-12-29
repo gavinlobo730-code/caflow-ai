@@ -1092,3 +1092,19 @@ own list of Central Tax (Rate) notifications (`gstcouncil.gov.in/cgst-rate-notif
 | `gstn-faqs/gstr-7-faqs.txt`, `gstr-7-manual.txt` | Form GSTR-7: due the 10th, Table 3 invoice by invoice from September 2025, central and State tax equal, tables of amendments |
 
 `SHA256SUMS-2026-12-29.txt` in each folder records the text files.
+
+### GST deducted at source (CGST Act section 51), read by Claude on 29-12-2026 (IST)
+
+| File | What it says that is used |
+|---|---|
+| `gst-notifications/50-2018-central-tax.txt` | section 51 in force from 1 October 2018, and the bodies that deduct under its clause (d): an authority or board with 51 per cent. or more of Government, a society a Government set up, a public sector undertaking |
+| `gst-notifications/57-2018-central-tax.txt`, `61-2018-central-tax.txt`, `73-2018-central-tax.txt` | who is left out: Defence authorities outside Annexure A, one public sector undertaking to another, and one person who must deduct to another |
+| `gst-notifications/25-2024-central-tax.txt` | from 10 October 2024 any registered person receiving metal scrap of Chapters 72 to 81 from a registered person deducts, and that person is not among those left out above |
+| `gst-notifications/22-2021-central-tax.txt` | the late fee of FORM GSTR-7 from June 2021: 25 rupees a day and 1,000 rupees at most, for the central half (Notification 23/2024, stored here, says it again from November 2024 with nothing for a return with no tax) |
+| `gstn-faqs/gstr-7a-faqs.txt`, `gstr-7a-manual.txt` | the certificate is the portal's own, made from the filed return, and needs no signature; there is nothing for this product to print |
+| `gstn-faqs/registration-as-a-tax-deductor-or-collector-manual.txt`, `registration-as-a-tax-deductor-faqs.txt` | the registration is separate from an ordinary one and may be taken on a TAN |
+
+The proviso to section 39(3), added by the Finance (No. 2) Act 2024 section 124 and in force from 1 November 2024 (Notification 17/2024, stored here), makes a return owed "for every calendar month whether or not any deductions have been
+made during the said month". GSTN's questions 8 and 28 (`gstn-faqs/gstr-7-faqs.txt`) still say none is needed; the Act governs, and no late fee falls on a month with no tax in it.
+
+The six notifications and four pages are added to `SHA256SUMS-2026-12-29.txt` in each folder.

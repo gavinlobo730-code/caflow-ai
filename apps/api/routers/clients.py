@@ -18,6 +18,7 @@ from services.internal_client_service import assert_can_view_client
 from core.authz import effective_client_ids, can_access_client
 from core.ist_clock import ist_today
 from domain.day_text import day_text
+from domain.gst.registrations import number_problem
 from domain.practice.compliance_overdue import is_filed, is_settled, overdue_records
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
@@ -284,6 +285,13 @@ def _refuse_a_registration_that_ends_before_it_begins(row: dict) -> None:
             f"The GST registration cannot have ended on {day_text(ended)}, before it took effect on {day_text(began)}."))
 
 
+def _refuse_a_number_of_another_kind(row: dict, sent: dict) -> None:
+    """The number and the kind of registration it is for go together, whichever of the two an edit sends (POST-B-102)."""
+    problem = number_problem(row.get("gst_registration_type"), row.get("gstin")) if {"gstin", "gst_registration_type"} & set(sent) else None
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
+
 def _new_client_row(body: ClientCreate, firm_id: str) -> dict:
     """The row POST /api/clients inserts.
 
@@ -331,6 +339,7 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
     sent = body.model_dump(exclude_unset=True)
     updates = {k: v for k, v in sent.items() if v is not None or k in _CLEARABLE}
     _refuse_a_registration_that_ends_before_it_begins({**existing, **updates})
+    _refuse_a_number_of_another_kind({**existing, **updates}, updates)
     # The firm's own practice client keeps its tax identity on its own Partner-only door (PracticeIdentityUpdate).
     if existing.get("is_internal") and any(k in updates and updates[k] != existing.get(k) for k in _PRACTICE_IDENTITY):
         raise HTTPException(

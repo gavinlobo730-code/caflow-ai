@@ -130,6 +130,13 @@ ASSET_VALUE_LOSS_REVERSED = ControlLedger("asset_value_loss_reversed", "Impairme
                                           "an earlier write-down of fixed assets reversed")
 RETAINED_EARNINGS = ControlLedger("retained_earnings", "Retained Earnings", "3002", "%Retained Earnings%", "Equity", "profits kept in the business")
 ASSET_VALUE: tuple[ControlLedger, ...] = (REVALUATION_RESERVE, ASSET_VALUE_LOSS, ASSET_VALUE_LOSS_REVERSED, RETAINED_EARNINGS)
+# Tax deducted at source under GST (POST-B-102, migration 1004): what a client deducted from its suppliers and owes with Form GSTR-7, and what its customers deducted, which waits in its
+# electronic cash ledger. Their names hold neither "TDS Payable" nor "TDS Receivable", so a posting that finds an income-tax ledger by name cannot land on one of these.
+GST_DEDUCTED = ControlLedger("gst_deducted_payable", "GST Deducted at Source Payable", "2016", "%GST Deducted at Source Payable%", "Liability",
+                             "GST deducted from suppliers and owed to the government")
+GST_DEDUCTED_BY_CUSTOMERS = ControlLedger("gst_deducted_by_customers", "GST Deducted by Customers", "1404", "%GST Deducted by Customers%", "Asset",
+                                          "GST customers deducted, or an operator collected, for the client's cash ledger")
+GST_AT_SOURCE: tuple[ControlLedger, ...] = (GST_DEDUCTED, GST_DEDUCTED_BY_CUSTOMERS)
 #: The three seeded for a new firm only; an existing chart is not given them (the owner, 29-11-2026: no backfill).
 GST_INPUT_BY_HEAD: tuple[ControlLedger, ...] = (GST_INPUT_CGST, GST_INPUT_SGST, GST_INPUT_IGST)
 #: A chart's own choice; the standard chart keeps them together.
@@ -144,11 +151,11 @@ ALL: tuple[ControlLedger, ...] = (
     ASSET_COMPUTERS, ASSET_VEHICLES, ASSET_BUILDING, ASSET_INTANGIBLE, ASSET_OFFICE, CWIP, ACCUMULATED_DEPRECIATION, ACCUMULATED_AMORTISATION,
     FX_REALISED, FX_UNREALISED)
 NOT_ON_THE_CHART: tuple[ControlLedger, ...] = (*GST_OUTPUT_BY_HEAD, STOCK_WRITTEN_DOWN, STOCK_SURPLUS)
-_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE, *NOT_ON_THE_CHART)
+_EVERY: tuple[ControlLedger, ...] = (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE, *GST_AT_SOURCE, *NOT_ON_THE_CHART)
 BY_KEY: Mapping[str, ControlLedger] = {ledger.key: ledger for ledger in _EVERY}
-BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE)}
+BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD, *GOODS_ACCRUAL, *ASSET_VALUE, *GST_AT_SOURCE)}
 #: The ledger a posting that names only a pattern means.
-BY_PATTERN: Mapping[str, ControlLedger] = {ledger.pattern: ledger for ledger in (*ALL, *ASSET_VALUE, STOCK_WRITTEN_DOWN, STOCK_SURPLUS) if ledger.pattern}
+BY_PATTERN: Mapping[str, ControlLedger] = {ledger.pattern: ledger for ledger in (*ALL, *ASSET_VALUE, *GST_AT_SOURCE, STOCK_WRITTEN_DOWN, STOCK_SURPLUS) if ledger.pattern}
 
 
 def asked_for(pattern: str, system_key: Optional[str]) -> ControlLedger:

@@ -44,6 +44,7 @@ import { openLastDay } from "./assignmentTerm.mjs";
 import { openAsk, openGive } from "./clientRequest.mjs";
 import { openGiveATeam } from "./staffTeams.mjs";
 import { openDistributor } from "../distributor.mjs";
+import { openDeducted } from "../gstDeducted.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -3095,6 +3096,44 @@ const EDITORS = [
     cleared: "Enter the date on the document.",
     fields: [{ box: (p) => p.getByLabel("Date on it", { exact: true }), label: "Date on it", key: "document_date", full: "28/09/2026", iso: "2026-09-28" }],
     save: (p) => p.getByRole("group", { name: "A document from a distributor kept elsewhere" }).getByRole("button", { name: "Save", exact: true }), write: /api\/isd\/received$/,
+  },
+  {
+    id: "gst-deducted-on", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-7: the day tax was deducted from a bill", open: openDeducted("bill"),
+    cleared: "Enter the day the tax was deducted.",
+    fields: [{ box: (p) => p.getByRole("group", { name: "Deduct the tax" }).getByLabel("Deducted on", { exact: true }), label: "Deducted on", key: "deducted_on", full: "12/09/2026", iso: "2026-09-12" }],
+    save: (p) => p.getByRole("group", { name: "Deduct the tax" }).getByRole("button", { name: "Deduct", exact: true }), write: /api\/gst-tds\/deductions\/bill$/,
+  },
+  {
+    id: "gst-deducted-document", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-7: the dates of a document typed in", open: openDeducted("typed"),
+    cleared: "Enter the document's date and the day the tax was deducted.",
+    fields: [{ box: (p) => p.getByLabel("Document date", { exact: true }), label: "Document date", key: "document_date", full: "02/09/2026", iso: "2026-09-02" },
+      { box: (p) => p.getByLabel("Deducted on", { exact: true }), label: "Deducted on", key: "deducted_on", full: "12/09/2026", iso: "2026-09-12" }],
+    save: (p) => p.getByRole("group", { name: "A document not in the books" }).getByRole("button", { name: "Deduct", exact: true }), write: /api\/gst-tds\/deductions\/document$/,
+  },
+  {
+    id: "gst-deducted-corrected-on", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-7: the day a row of an earlier return was corrected", open: openDeducted("correct"),
+    cleared: "Enter the document's date and the day the tax was deducted.",
+    fields: [{ box: (p) => p.getByLabel("Corrected on", { exact: true }), label: "Corrected on", key: "deducted_on", full: "12/09/2026", iso: "2026-09-12" }],
+    save: (p) => p.getByRole("button", { name: "Save the correction", exact: true }), write: /api\/gst-tds\/deductions\/correct$/,
+  },
+  {
+    id: "gst-deducted-gstr7-filed-on", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-7: the day it was filed on the portal", open: openDeducted("filed"),
+    cleared: "Enter the day it was filed on the portal.",
+    fields: [{ box: (p) => p.getByLabel("Filed on", { exact: true }), label: "Filed on", key: "filed_on", full: "07/10/2026", iso: "2026-10-07" }],
+    save: (p) => p.getByRole("button", { name: "Record as filed", exact: true }), write: /api\/gst-tds\/filed$/,
+  },
+  {
+    id: "gst-taken-by-a-customer", shortForm: "15/01/2026", title: "GST > Registrations, GST customers deducted: the day it was taken and the day it was accepted", open: openDeducted("taken"),
+    cleared: "Enter the day the tax was taken.", clearedFields: [0],
+    fields: [{ box: (p) => p.locator("#gst-taken-on"), label: "Taken on", key: "taken_on", full: "20/09/2026", iso: "2026-09-20" },
+      { box: (p) => p.locator("#gst-taken-accepted-new"), label: "Accepted on the portal on", key: "accepted_on", full: "02/10/2026", iso: "2026-10-02" }],
+    save: (p) => p.getByRole("group", { name: "Tax a customer deducted" }).getByRole("button", { name: "Save", exact: true }), write: /api\/gst-tds\/credits$/,
+  },
+  {
+    id: "gst-taken-accepted-on", shortForm: "15/01/2026", title: "GST > Registrations, GST customers deducted: the day one was accepted on the portal", open: openDeducted("accepted"),
+    cleared: "Enter the day it was accepted on the portal.",
+    fields: [{ box: (p) => p.getByLabel("Day GTC/26-27/0001 was accepted", { exact: true }), label: "Accepted on", key: "accepted_on", full: "02/10/2026", iso: "2026-10-02" }],
+    save: (p) => p.getByRole("region", { name: "Tax customers deducted" }).getByRole("button", { name: "Save", exact: true }), write: /credits\/c-1\/accepted$/,
   },
   {
     id: "gstr1a-filed-on", shortForm: "15/01/2026", title: "GST > Amendments, GSTR-1A: the day it was filed on the portal", open: openGstr1a,

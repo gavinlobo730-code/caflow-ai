@@ -28,7 +28,7 @@ from core.authz import assert_client_access, filter_by_client
 from core.db_provider import privileged_for
 from core.permissions import rbac
 from services.audit_service import log_document_edit, log_event
-from services import draft_document_lines
+from services import draft_document_lines, gst_tds_credit_service
 from services.document_header_writer import update_header
 from services import issue_readiness_service
 from services import named_row_ownership
@@ -2553,6 +2553,7 @@ def cancel_invoice(
             raise HTTPException(status_code=422, detail="Invoice already cancelled")
         if status == "draft":
             raise HTTPException(status_code=422, detail="Draft invoices are deleted, not cancelled.")
+        gst_tds_credit_service.refuse_if_a_customer_deducted(db, firm_id or "", inv.get("client_id"), invoice_id)
         # Accounting guard (prevent cancellation where the rules require): never cancel
         # an invoice that carries settlements — the receipt/credit-note/debit-note
         # journals would be stranded (a debit note's allocation would orphan too).

@@ -30,6 +30,7 @@ import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { Plus, AlertTriangle, Info } from "lucide-react";
 import { api, type ClientGstRegistration, type GstRegistrationKinds,
          type ClientGstTurnover } from "@/lib/api";
+import { gstTdsApi } from "@/lib/api/gstTds";
 import { isdApi } from "@/lib/api/isd";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
@@ -42,10 +43,12 @@ import { Gstr8Panel } from "@/components/gst/Gstr8Panel";
 import { Gstr4AnnualPanel } from "@/components/gst/Gstr4AnnualPanel";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
-// Few clients have a distributor, so its month is loaded when one is on the list (POST-B-102).
+// Few clients have a distributor or deduct tax, so each one's month is loaded when one is on the list (POST-B-102).
 const Gstr6Panel = dynamic(() => import("@/components/gst/Gstr6Panel"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the distributor's month"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const Gstr7Panel = dynamic(() => import("@/components/gst/Gstr7Panel"), { ssr: false, loading: () => <LoadingRegion label="Opening the tax deducted"><SkeletonText lines={4} /></LoadingRegion> });
+const TaxCustomersDeducted = dynamic(() => import("@/components/gst/TaxCustomersDeducted").then((m) => m.TaxCustomersDeducted), { ssr: false, loading: () => <LoadingRegion label="Opening the tax customers deducted"><SkeletonText lines={1} /></LoadingRegion> });
 const IsdReceived = dynamic(() => import("@/components/gst/IsdReceived").then((m) => m.IsdReceived), { ssr: false, loading: () => <LoadingRegion label="Opening the credit received"><SkeletonText lines={1} /></LoadingRegion> });
 
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -104,6 +107,8 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
   const busy = saving || tvSaving || busyId !== null;
   // Who can receive credit from a distributor: a registration that takes it in a GSTR-3B.
   const receivers = rows.filter((r) => r.files_gstr1_and_3b);
+  // Whose sales a customer can deduct tax from: those, and a composition dealer's.
+  const sellers = rows.filter((r) => r.files_gstr1_and_3b || r.files_cmp08);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -134,13 +139,18 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
     } catch { /* the panel says it could not read rather than showing nothing */ }
   }, [clientId]);
 
-  // A ledger entry that moved a distributor's credit names its issue: that distributor's month is the one opened (POST-B-102).
-  const [opened, setOpened] = useState<{ gstin: string; period: string } | null>(null);
+  // A ledger entry that moved a distributor's credit, or that deducted tax, names its own record: the registration and month it is in are opened (POST-B-102).
+  const [opened, setOpened] = useState<{ gstin: string; period: string | null } | null>(null);
   useEffect(() => {
     if (!openDoc) return;
     let live = true;
-    const notFound = () => { if (live) setMsg({ type: "err", text: "The month this entry belongs to could not be found. Choose it on the distributor's panel below." }); };
-    isdApi.run(clientId, openDoc).then((res) => { if (!res.success || !res.data) notFound(); else if (live) setOpened(res.data); }).catch(notFound);
+    // The link says a document and not which kind it is, so both are asked and one of them knows it.
+    Promise.allSettled([isdApi.run(clientId, openDoc), gstTdsApi.entry(clientId, openDoc)]).then((answers) => {
+      const found = answers.flatMap((a) => (a.status === "fulfilled" && a.value.success && a.value.data?.gstin ? [a.value.data] : []))[0];
+      if (!live) return;
+      if (found) setOpened(found);
+      else setMsg({ type: "err", text: "The month this entry belongs to could not be found. Choose it on the registration's panel below." });
+    });
     return () => { live = false; };
   }, [clientId, openDoc]);
 
@@ -536,7 +546,10 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
           table and not in a row of it, where a phone would have to be pushed sideways to read a sentence. */}
       {!loading && !loadFailed && rows.filter((r) => r.files_gstr6 && !r.effective_to)
         .map((r) => <Gstr6Panel key={r.gstin} clientId={clientId} gstin={r.gstin} openPeriod={opened?.gstin === r.gstin ? opened.period : null} />)}
+      {!loading && !loadFailed && rows.filter((r) => r.files_gstr7 && !r.effective_to)
+        .map((r) => <Gstr7Panel key={r.gstin} clientId={clientId} gstin={r.gstin} isPrimary={!!r.is_primary} openPeriod={opened?.gstin === r.gstin ? opened.period : null} />)}
       {receivers.length > 0 && <IsdReceived clientId={clientId} registrations={receivers} />}
+      {sellers.length > 0 && <TaxCustomersDeducted clientId={clientId} registrations={sellers} open={opened !== null && opened.period === null} />}
 
       {showForm && (
         // The shared side sheet (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×)
@@ -562,7 +575,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                 <select value={form.registration_type}
                   onChange={(e) => setForm(f => ({ ...f, registration_type: e.target.value }))}
                   className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
-                  {(kinds?.registration_types ?? [{ value: form.registration_type, files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, other_return_form: null }])
+                  {(kinds?.registration_types ?? [{ value: form.registration_type, files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr7: false, files_gstr4_annual: false, other_return_form: null }])
                     .map((t) => (
                       <option key={t.value} value={t.value}>{pretty(t.value)}</option>
                     ))}
@@ -572,10 +585,10 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                   if (!chosen?.other_return_form) return null;
                   // The return this type owes IS prepared here, on this same
                   // row once added, for exactly the types this screen knows
-                  // how to prepare (files_cmp08, files_gstr8, files_gstr6, files_gstr4_annual)
+                  // how to prepare (files_cmp08, files_gstr8, files_gstr6, files_gstr7, files_gstr4_annual)
                   // — every other one genuinely is not, so the two get
                   // different sentences.
-                  const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr6 || chosen.files_gstr4_annual;
+                  const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr6 || chosen.files_gstr7 || chosen.files_gstr4_annual;
                   return (
                     <span className="block text-3xs text-state-attention mt-1 leading-tight">
                       {chosen.other_return_form}. No GSTR-1 or GSTR-3B will be

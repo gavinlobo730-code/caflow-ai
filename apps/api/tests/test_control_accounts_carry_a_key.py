@@ -88,7 +88,7 @@ def test_an_unkeyed_chart_is_still_found_by_its_name():
 
 def test_a_new_firm_is_seeded_with_every_control_key_on_the_standard_row():
     keyed = {name: seed.standard_key(code, name) for code, name, _t, _s in seed.STANDARD_COA}
-    seeded = (*C.ALL, *C.GST_INPUT_BY_HEAD, *C.GOODS_ACCRUAL, *C.ASSET_VALUE)
+    seeded = (*C.ALL, *C.GST_INPUT_BY_HEAD, *C.GOODS_ACCRUAL, *C.ASSET_VALUE, *C.GST_AT_SOURCE)
     for ledger in seeded:
         assert keyed.get(ledger.name) == ledger.key, ledger.key
         assert any(code == ledger.code and name == ledger.name and atype == ledger.account_type

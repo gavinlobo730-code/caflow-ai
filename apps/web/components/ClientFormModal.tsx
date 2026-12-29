@@ -7,7 +7,7 @@ import type { CreateClientInput } from "@/lib/data/clients";
 
 import { INDIAN_STATES } from "@/lib/constants/indianStates";
 import { Callout } from "@/components/ui/callout";
-import { gstinProblem } from "@/lib/gst/gstin";
+import { gstinProblemOf } from "@/lib/gst/gstin";
 import { panProblem } from "@/lib/identifiers/pan";
 // The values `clients.entity_type` may hold: one list, shared with the sign-up's firm profile (lib/clients/entityTypes.ts).
 import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
@@ -106,8 +106,9 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
     // deliberately shape-only too (512 invented fixture GSTINs across 95 files
     // flow through that Pydantic field), so this door was the only place the
     // check digit could be asked, and it did not ask. `gstinProblem` names the
-    // character to look at rather than saying "invalid".
-    const gstinIssue = gstinProblem(form.gstin);
+    // character to look at rather than saying "invalid". A number to deduct or
+    // to collect tax under is shaped differently, so the kind is asked with it.
+    const gstinIssue = gstinProblemOf(form.gst_registration_type, form.gstin);
     if (gstinIssue) {
       setError(gstinIssue);
       return;

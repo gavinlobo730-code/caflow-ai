@@ -5,7 +5,7 @@ stops counting. Nothing here writes to an invoice or a bill.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 from fastapi import HTTPException
 
@@ -102,15 +102,15 @@ def with_what_they_name(db: Any, firm_id: str, client_id: str, lines: list[dict]
 # ── what a party's own totals read ──────────────────────────────────────────
 
 def _lines_naming(db: Any, firm_id: str, client_id: str, kind: str, party_id: Optional[str] = None, start: Optional[str] = None, end: Optional[str] = None,
-                  on_account: bool = False) -> list[dict]:
-    """Every line of a manual journal on the books that names a customer (or a supplier), or this one, each with its entry. Few: a person typed each."""
+                  on_account: bool = False, sources: Sequence[str] = JS.NAMES_ITS_PARTY) -> list[dict]:
+    """Every line on the books that names a customer (or a supplier), or this one, each with its entry: a manual journal's, and tax deducted under GST. Few: a person recorded each."""
     column, settles = ("customer_id", "settles_invoice_id") if kind == rule.CUSTOMER else ("vendor_id", "settles_bill_id")
 
     def rows():
         q = (db.table("journal_lines")
              .select("id, debit_paise, credit_paise, narration, customer_id, vendor_id, settles_invoice_id, settles_bill_id, "
                      "journal_entries!inner(id, entry_date, voucher_no, reference_no, narration, reversal_of)")
-             .eq("journal_entries.firm_id", firm_id).eq("journal_entries.client_id", client_id).eq("journal_entries.source_type", JS.MANUAL)
+             .eq("journal_entries.firm_id", firm_id).eq("journal_entries.client_id", client_id).in_("journal_entries.source_type", list(sources))
              .eq("journal_entries.is_posted", True).is_("journal_entries.deleted_at", "null"))
         q = q.eq(column, party_id) if party_id else q.not_.is_(column, "null")
         q = q.is_(settles, "null") if on_account else q
@@ -155,9 +155,9 @@ def on_account(db: Any, firm_id: str, client_id: str, kind: str, as_of: str) -> 
 
 def bills_settled_by_journal(db: Any, firm_id: str, client_id: str, as_of: str) -> set[str]:
     """The bills a manual journal settled up to a day and still does. Whether that was a payment (a set-off, a bank entry typed by hand) or a sum given up is a
-    fact about the entry that no column holds, so a rule that turns on PAYMENT names them to the CA."""
+    fact about the entry that no column holds, so a rule that turns on PAYMENT names them to the CA. Tax deducted under GST is not asked: it is a payment, and `bill_payments` counts it."""
     left: dict[str, int] = {}
-    for r in _lines_naming(db, firm_id, client_id, rule.VENDOR, end=as_of) if db is not None else []:
+    for r in _lines_naming(db, firm_id, client_id, rule.VENDOR, end=as_of, sources=(JS.MANUAL,)) if db is not None else []:
         if r.get("settles_bill_id"):
             left[str(r["settles_bill_id"])] = left.get(str(r["settles_bill_id"]), 0) + int(r.get("debit_paise") or 0) - int(r.get("credit_paise") or 0)
     return {bill for bill, paise in left.items() if paise > 0}

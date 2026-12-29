@@ -10,8 +10,8 @@ export function headsTotal(h: Heads): number {
 }
 
 /** "Integrated ₹5,400.00" or "Central ₹45.00, State ₹45.00"; nothing where every head is nil. */
-export function headsInWords(h: Heads): string {
-  return NAMES.filter(([k]) => h[k] !== 0).map(([k, name]) => `${name} ${formatPaise(h[k])}`).join(", ");
+export function headsInWords(h: Partial<Heads>): string {
+  return NAMES.filter(([k]) => (h[k] ?? 0) !== 0).map(([k, name]) => `${name} ${formatPaise(h[k] ?? 0)}`).join(", ");
 }
 
 /** "2026-05-31" as the return period it is in: "052026". */

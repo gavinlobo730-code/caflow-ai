@@ -43,6 +43,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 from domain.day_text import day_text
+from domain.gst import gst_tds
 
 #: What s.25 lets a registration BE. The portal's own vocabulary, and the value
 #: decides which returns are due at all — a composition dealer files CMP-08 and
@@ -149,6 +150,9 @@ class Registration:
     #: means unrecorded rather than any particular rate — see
     #: `domain/gst/composition.py`, which is the one place that reads this.
     composition_category: Optional[str] = None
+    #: What a s.51 deductor deducts from (POST-B-102, migration 1004): `gst_tds.EVERY_SUPPLY` or `METAL_SCRAP`, or None where nobody has said. A client whose MAIN registration is a
+    #: deductor's is an office of the Government: a buyer of scrap is a registered person first (Notification 25/2024-Central Tax).
+    deducts_on: Optional[str] = None
 
     @property
     def files_gstr1_and_3b(self) -> bool:
@@ -166,6 +170,11 @@ class Registration:
     def files_gstr6(self) -> bool:
         """Whether this registration distributes credit and files FORM GSTR-6 for it (POST-B-102). Same shape as `files_gstr8`."""
         return self.registration_type == ISD
+
+    @property
+    def files_gstr7(self) -> bool:
+        """Whether this registration deducts tax from its suppliers and files FORM GSTR-7 for it (POST-B-102). Same shape as `files_gstr8`."""
+        return self.registration_type == TDS_DEDUCTOR
 
     @property
     def files_gstr8(self) -> bool:
@@ -195,9 +204,17 @@ class Registration:
             bits.append(self.trade_name.strip())
         if self.files_gstr6:
             bits.append("Input Service Distributor")
+        if self.files_gstr7:
+            bits.append("Tax deductor")
         if self.is_primary:
             bits.append("primary")
         return " · ".join(bits)
+
+
+def number_problem(registration_type: Optional[str], gstin: Optional[str]) -> Optional[str]:
+    """What is wrong with this number for a registration of this kind (POST-B-102): one to deduct or to collect tax at source is shaped differently from every other."""
+    from domain.gst import gstin as rule
+    return rule.problem_with_a_number_of({TDS_DEDUCTOR: rule.DEDUCTOR, TCS_COLLECTOR: rule.COLLECTOR}.get((registration_type or "").strip().lower()), gstin)
 
 
 def state_code_of(gstin: str) -> str:
@@ -232,6 +249,7 @@ def primary_of(client: dict[str, Any]) -> Optional[Registration]:
         effective_to=(str(client.get("gst_registration_end_date"))
                       if client.get("gst_registration_end_date") else None),
         composition_category=(client.get("composition_category") or None),
+        deducts_on=gst_tds.EVERY_SUPPLY if (client.get("gst_registration_type") or "").strip().lower() == TDS_DEDUCTOR else None,
     )
 
 
@@ -249,6 +267,7 @@ def registration_of(row: dict[str, Any]) -> Registration:
         effective_from=(str(row["effective_from"]) if row.get("effective_from") else None),
         effective_to=(str(row["effective_to"]) if row.get("effective_to") else None),
         composition_category=(row.get("composition_category") or None),
+        deducts_on=(row.get("deducts_on") or None),
     )
 
 
@@ -431,7 +450,6 @@ def problem_with_new(client: dict[str, Any], existing: list[dict[str, Any]],
     Shape and check digit are `domain/gst/gstin.problem_with`'s — there is one
     implementation of that and this is not a second.
     """
-    from domain.gst.gstin import problem_with
     from domain.gst.composition import COMPOSITION_CATEGORIES
 
     reasons: list[str] = []
@@ -440,7 +458,7 @@ def problem_with_new(client: dict[str, Any], existing: list[dict[str, Any]],
         reasons.append("A GSTIN is required.")
         return Refusal(reasons)
 
-    shape = problem_with(value)
+    shape = number_problem(registration_type, value)
     if shape:
         reasons.append(shape)
 

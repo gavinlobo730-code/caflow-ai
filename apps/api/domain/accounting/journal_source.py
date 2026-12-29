@@ -95,6 +95,11 @@ ASSET_VALUATION = "asset_valuation"
 #: Central and State credit an Input Service Distributor sent to other States as integrated tax (POST-B-102): the same rupees moved between two input ledgers. It names one RUN of
 #: `isd_documents`, and only taking the month's distribution back reverses it.
 ISD_DISTRIBUTION = "isd_distribution"
+#: Tax deducted at source under GST (POST-B-102): from a supplier, naming a row of `gst_tds_deductions`, or by a customer, naming one of `gst_tds_credits`. Its line on the party's account
+#: names the party and what it settles, as a manual journal's does, so the statement and the document follow it.
+GST_TDS = "gst_tds"
+#: The two whose own lines say whose account they move (migrations 983 and 1004).
+NAMES_ITS_PARTY = (MANUAL, GST_TDS)
 #: An asset UNDER CONSTRUCTION, which is not one of the four above and must not
 #: be (migration 397). Schedule III Division I presents capital work-in-progress
 #: on its own line and AS-10 paragraph 20 does not start depreciating it, so a
@@ -127,7 +132,7 @@ ALL_SOURCES = frozenset({
     MANUAL,
     SALES_INVOICE, CREDIT_NOTE, SALES_DEBIT_NOTE, RECEIPT,
     PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE, PURCHASE_PAYMENT,
-    BILL_OF_ENTRY, GOODS_ACCRUAL, ISD_DISTRIBUTION,
+    BILL_OF_ENTRY, GOODS_ACCRUAL, ISD_DISTRIBUTION, GST_TDS,
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS, ASSET_VALUATION,
     CWIP_ADDITION, CWIP_CAPITALISATION,
@@ -178,6 +183,7 @@ SOURCE_LABEL = {
     CWIP_CAPITALISATION: "capitalisation of work-in-progress",
     PRODUCTION_VOUCHER: "production run",
     ISD_DISTRIBUTION: "Input Service Distributor's distribution",
+    GST_TDS: "GST deducted at source",
     BANK_TRANSACTION: "bank entry",
     BANK_OVERPAYMENT: "bank entry",
     FOREIGN_BANK_ENTRY: "foreign bank entry",

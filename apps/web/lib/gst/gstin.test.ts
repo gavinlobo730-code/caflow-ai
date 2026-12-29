@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checksumChar, gstinPan, gstinProblem, gstinStateCode, isValidGstin } from "./gstin.ts";
+import { checksumChar, gstinPan, gstinProblem, gstinProblemOf, gstinStateCode, isValidGstin } from "./gstin.ts";
 
 /**
  * The browser mirror of apps/api/domain/gst/gstin.py, exercised on the SAME
@@ -13,6 +13,7 @@ const SHARED = JSON.parse(
 ) as {
   valid: string[];
   invalid: { gstin: string; fragment: string }[];
+  of_a_kind: { kind: string | null; gstin: string; fragment: string | null }[];
 };
 
 test("every shared valid case passes", () => {
@@ -27,6 +28,15 @@ test("every shared invalid case fails, for the stated reason", () => {
     assert.ok(problem, `${c.gstin} should be rejected`);
     assert.ok(problem.includes(c.fragment),
       `${c.gstin}: expected a message containing "${c.fragment}", got "${problem}"`);
+  }
+});
+
+test("a number to deduct or to collect tax under is judged by its own shape", () => {
+  assert.ok(SHARED.of_a_kind.length >= 12);
+  for (const c of SHARED.of_a_kind) {
+    const problem = gstinProblemOf(c.kind, c.gstin);
+    if (c.fragment === null) assert.equal(problem, null, `${c.kind} ${c.gstin}`);
+    else assert.ok(problem?.includes(c.fragment), `${c.kind} ${c.gstin}: ${problem}`);
   }
 });
 

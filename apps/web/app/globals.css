@@ -54,6 +54,13 @@
 
 /* ─── Base reset ──────────────────────────────────────────────────────────── */
 *, *::before, *::after { border-color: hsl(var(--border)); }
+/* WORDS KEPT FOR A SCREEN READER ARE PLACED IN THEIR OWN CELL. `sr-only` is
+   `position: absolute`, so a heading that holds only such words ("Take it back"
+   over a column of buttons) was placed against `<main>` and not against the box
+   its table scrolls in: the box did not clip it, and on a phone the last column
+   of a wide table pushed the whole page sideways. `:where()` gives this no
+   weight, so a cell that is `sticky` stays so. */
+:where(th:has(.sr-only), td:has(.sr-only)) { position: relative; }
 html { color-scheme: light; }
 body {
   background-color: hsl(var(--background));

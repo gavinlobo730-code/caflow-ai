@@ -110,6 +110,15 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("isd_document_lines").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("isd_returns.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("isd_returns").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    # GST deducted at source (POST-B-102): what the client deducted from its suppliers, the bills it said need none, its GSTR-7s as filed, and what its customers deducted.
+    Section("gst_tds_deductions.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gst_tds_deductions").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("gst_tds_not_due.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gst_tds_not_due").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("gst_tds_returns.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gst_tds_returns").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("gst_tds_credits.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gst_tds_credits").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("gstr1a_statements.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gstr1a_statements").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr2b_variance_reviews.csv", (

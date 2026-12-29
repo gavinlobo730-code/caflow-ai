@@ -47,9 +47,11 @@ CUSTOMER_TABLES: list[tuple[str, str, str | None]] = [
     ("old_books", "carried_over_voucher_parties", "voucher_date"),
     # A line of a manual journal that names this customer (migration 983). UNDATED: the day is on the entry; the key refuses the delete whatever became of it.
     ("journals", "journal_lines", None),
+    # GST this customer deducted or collected (POST-B-102). DATED: it is an entry of the books, and the key refuses the delete.
+    ("gst_deducted", "gst_tds_credits", "taken_on"),
 ]
 #: A table no signed-in session may read: counted with the API's own client, for a customer the route has already vouched for.
-CUSTOMER_PRIVILEGED = {"carried_over_voucher_parties", "journal_lines"}
+CUSTOMER_PRIVILEGED = {"carried_over_voucher_parties", "journal_lines", "gst_tds_credits"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a customer's permanent delete.
 CUSTOMER_SOFT_DELETED = {"client_sales_invoices", "credit_notes", "sales_debit_notes"}
@@ -90,9 +92,11 @@ SUPPLIER_TABLES: list[tuple[str, str, str | None]] = [
     ("old_books", "carried_over_voucher_parties", "voucher_date"),
     # A line of a manual journal that names this supplier (migration 983). UNDATED: the day is on the entry; the key refuses the delete whatever became of it.
     ("journals", "journal_lines", None),
+    # GST deducted from this supplier (POST-B-102). DATED: it is an entry of the books and a row of the client's GSTR-7, and the key refuses the delete.
+    ("gst_deducted", "gst_tds_deductions", "deducted_on"),
 ]
 #: A table no signed-in session may read (migration 874): counted with the API's own client, for a supplier the route has already vouched for.
-SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in", "carried_over_voucher_parties", "journal_lines"}
+SUPPLIER_PRIVILEGED = {"vendor_tds_carried_in", "carried_over_voucher_parties", "journal_lines", "gst_tds_deductions"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a vendor's permanent delete.
 SUPPLIER_SOFT_DELETED = {"purchase_bills", "debit_notes", "purchase_credit_notes"}

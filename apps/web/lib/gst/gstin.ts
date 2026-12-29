@@ -21,6 +21,8 @@
  *     amendment inside the CGST Act s.37(3) window.
  */
 
+import { isValidTan } from "../identifiers/tan.ts";
+
 /** 0-9 then A-Z. Position is the value. */
 export const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const GSTIN_LENGTH = 15;
@@ -79,6 +81,34 @@ export function gstinProblem(gstin: string | null | undefined): string | null {
       + "been swapped — check the PAN.";
   }
   return null;
+}
+
+/**
+ * The two registrations whose number is shaped differently (POST-B-102): one that deducts tax at source and one that collects it. `problem_with_a_number_of` in the Python authority says what each
+ * shape rests on; `tests/fixtures/gstin.json` holds the two together, as it does for the ordinary number.
+ */
+const OF_ANOTHER_KIND: Record<string, { isOne: (g: string) => boolean; wrong: string }> = {
+  tcs_collector: {
+    isOne: (g) => /^[0-9]{2}[A-Z]{4}[0-9A-Z][0-9]{4}[A-Z][1-9A-Z]C[0-9A-Z]$/.test(g),
+    wrong: "Not the number of a person who collects tax at source. Its fourteenth character is C: the registration for this is separate from the operator's ordinary one, and its number is on the certificate.",
+  },
+  tds_deductor: {
+    isOne: (g) => /^[0-9]{2}[0-9A-Z]{13}$/.test(g) && (/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(g.slice(2, 12)) || isValidTan(g.slice(2, 12))),
+    wrong: "Not the number of a person who deducts tax at source. It is a 2-digit State code, the 10-character PAN or TAN, two characters and the check character, as on the certificate.",
+  },
+};
+
+/** What is wrong with the number of a registration of this kind, or null. Every kind but those two is an ordinary number's `gstinProblem`. */
+export function gstinProblemOf(registrationType: string | null | undefined, gstin: string | null | undefined): string | null {
+  const kind = OF_ANOTHER_KIND[(registrationType ?? "").trim().toLowerCase()];
+  const g = (gstin ?? "").trim().toUpperCase();
+  if (!kind) return gstinProblem(gstin);
+  if (g === "") return null;
+  if (g.length !== GSTIN_LENGTH) return `A GSTIN is ${GSTIN_LENGTH} characters; this one is ${g.length}.`;
+  if (!kind.isOne(g)) return kind.wrong;
+  if (!VALID_STATE_CODES.has(g.slice(0, 2))) return `${g.slice(0, 2)} is not a GST state code. They run 01 to 38, plus 97 (Other Territory) and 99 (Centre Jurisdiction).`;
+  const expected = checksumChar(g.slice(0, 14));
+  return g[14] === expected ? null : `The check digit does not match: this number ends in ${g[14]}, and the first 14 characters compute to ${expected}. Usually two characters have been swapped.`;
 }
 
 /** Well-formed AND the check digit agrees. Blank is valid: not registered is

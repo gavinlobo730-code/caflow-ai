@@ -37,7 +37,7 @@ from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services import idempotency
-from services import isd_service
+from services import gst_tds_service, isd_service
 from services import landed_cost_service
 from services import draft_document_lines
 from services import document_registration
@@ -2408,6 +2408,7 @@ def cancel_purchase_bill(
         # Accounting guard: never cancel a bill that has payments or debit/credit
         # notes applied — those journals (and, for a debit/credit note, its
         # allocation) would be stranded. Reverse/withdraw those first.
+        gst_tds_service.refuse_if_gst_was_deducted(db, firm_id or "", bill.get("client_id"), bill_id)
         if (int(bill.get("paid_paise") or 0) > 0 or int(bill.get("debited_paise") or 0) > 0
                 or int(bill.get("credit_note_paise") or 0) > 0):
             raise HTTPException(status_code=409, detail="This bill has payments, debit notes or credit notes applied and cannot be cancelled. Reverse those first.")

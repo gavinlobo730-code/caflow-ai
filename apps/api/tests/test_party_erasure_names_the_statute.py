@@ -157,6 +157,9 @@ def test_every_dated_dependency_table_names_a_real_date_column():
         # What a supplier was credited earlier in the year, before the books came here (POST-B-139): it blocks the delete because it names
         # the supplier, and it is a figure somebody stated and not a record of account, so it names no retention year either.
         "vendor_tds_carried_in": None,
+        # GST deducted from a supplier, or by a customer (POST-B-102): each has its own entry in the books, on the day it was made.
+        "gst_tds_deductions": "deducted_on",
+        "gst_tds_credits": "taken_on",
     }
     for _label, table, date_col in [*_DEPENDENCY_TABLES, *_VENDOR_DEPENDENCY_TABLES]:
         assert table in expected, f"{table} is a new dependency with no date decision"

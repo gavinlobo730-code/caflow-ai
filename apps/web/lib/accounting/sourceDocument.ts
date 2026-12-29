@@ -74,6 +74,8 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
   goods_accrual:         { module: "purchases",    tab: "purchase-cycle" },
   // Credit a distributor sent to a registration of the client (POST-B-102): the distributor's months are on the registrations tab.
   isd_distribution:      { module: "compliance/gst", tab: "registrations" },
+  // GST deducted from a supplier, or by a customer (POST-B-102): the same tab opens the month it is in, or the list of what customers deducted.
+  gst_tds:               { module: "compliance/gst", tab: "registrations" },
   // Payroll. Both point at the RUN — the accrual and the disbursement are two
   // journals of one month's payroll.
   payroll_run:           { module: "payroll",      tab: "register" },

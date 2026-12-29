@@ -182,7 +182,7 @@ def test_an_invoice_is_settled_by_a_credit_and_a_bill_by_a_debit(books):
 
 
 def test_only_a_manual_journal_names_a_party_on_its_lines(books):
-    assert "only a manual journal names a party" in _try(books, _written_off(1_000), source="bank_transaction").stderr
+    assert "only a manual journal or tax deducted under GST names a party" in _try(books, _written_off(1_000), source="bank_transaction").stderr
 
 
 def test_two_entries_at_once_cannot_settle_one_invoice_twice(books):

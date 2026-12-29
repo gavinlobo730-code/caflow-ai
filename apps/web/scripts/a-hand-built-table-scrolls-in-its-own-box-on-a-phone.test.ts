@@ -126,3 +126,13 @@ test("the box scrolls below 1024 pixels on a screen only, so a laptop and a prin
   assert.match(css.slice(at, css.indexOf("}", at) + 1), /^\.ps-table-scroll \{ overflow-x: auto; \}$/);
   assert.equal(css.split(".ps-table-scroll {").length, 2, "the rule is written once");
 });
+
+// A table in a box that scrolls still pushed the page sideways where a cell held words for a screen reader only: `sr-only` is absolute, and what is absolute is clipped by the box it is
+// PLACED in, which was `<main>` (POST-B-102 found it on 29-12-2026: 464 pixels on a 390-pixel phone; 26 tables had the shape). The browser drive measures it in
+// `gst-deducted/on-a-phone-the-month-is-as-wide-as-the-phone`.
+test("words kept for a screen reader are placed in their own cell, with no weight over a sticky one", () => {
+  const css = fs.readFileSync(path.join(WEB, "app/globals.css"), "utf8");
+  const rule = ":where(th:has(.sr-only), td:has(.sr-only)) { position: relative; }";
+  assert.equal(css.split(rule).length, 2, "the style sheet does not hold the rule, or holds it twice");
+  assert.equal((css.slice(0, css.indexOf(rule)).match(/@media[^{]*\{/g) ?? []).length, 0, "the rule is inside a width: a wide table on a laptop needs it as much");
+});

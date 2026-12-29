@@ -101,8 +101,8 @@ def list_kinds(current_user: dict = Depends(rbac("gst", "read"))):
                 # Same shape again, for GSTR-8 — never a "tcs_collector"
                 # string comparison in the browser.
                 "files_gstr8": t == reg.TCS_COLLECTOR,
-                # Same shape again, for GSTR-6 (POST-B-102).
-                "files_gstr6": t == reg.ISD,
+                # Same shape again, for GSTR-6 and GSTR-7 (POST-B-102).
+                "files_gstr6": t == reg.ISD, "files_gstr7": t == reg.TDS_DEDUCTOR,
                 # Same shape again, for GSTR-4 Annual — the same COMPOSITION
                 # registrations that file CMP-08 also file this annually.
                 "files_gstr4_annual": t == reg.COMPOSITION,

@@ -24,6 +24,8 @@ import pytest
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 _STEM = "1003_an_input_service_distributor_shares_out_its_credit_and_a_registration_receives_it"
 MIGRATION, ROLLBACK = MIGRATIONS / f"{_STEM}.sql", MIGRATIONS / f"{_STEM}_rollback.sql"
+#: 1004's triggers ask the function 1003 made, so it comes off before 1003 does.
+DEDUCTED_ROLLBACK = MIGRATIONS / "1004_a_client_deducts_gst_from_its_suppliers_and_a_customer_deducts_it_from_a_client_rollback.sql"
 TABLES = ("isd_recipient_years", "isd_transfers", "isd_service_users", "isd_documents", "isd_document_lines", "isd_returns")
 
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -234,6 +236,7 @@ def test_a_signed_in_session_reads_writes_and_runs_none_of_it(dsn):
 def test_the_migration_runs_twice_and_its_rollback_is_refused_while_a_document_stands(dsn):
     again = _file(dsn, MIGRATION)
     assert again.returncode == 0, again.stderr
+    assert _file(dsn, DEDUCTED_ROLLBACK).returncode == 0
     a = _paper()
     _issue(dsn, [a], [_line(a)])
     refused = _file(dsn, ROLLBACK)

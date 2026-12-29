@@ -73,6 +73,7 @@ NUMBER_SERIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "sales_debit_notes":     ("debit_note_no",  ("firm_id", "client_id")),
     "purchase_credit_notes": ("credit_note_no", ("firm_id", "client_id")),
     "receipts":              ("receipt_no",     ("firm_id", "client_id")),
+    "gst_tds_credits":       ("voucher_no",     ("firm_id", "client_id")),
     "purchase_payments":     ("payment_no",     ("firm_id",)),
     # Not a document number, but the same rule and a worse consequence: the
     # asset code is what FA-ACQ-/FA-CAP-/FA-DEPN-/FA-DISP- references are built

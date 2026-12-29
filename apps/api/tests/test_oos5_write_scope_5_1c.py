@@ -31,7 +31,7 @@ class _Result:
 class _Q:
     def __init__(self, db, table):
         self.db, self.t = db, table
-        self.f = []; self.iss = []; self.op = "select"; self.payload = None; self._limit = None
+        self.f = []; self.iss = []; self.over = []; self.op = "select"; self.payload = None; self._limit = None
 
     def select(self, *a, **k): self.op = "select"; return self
     def insert(self, p): self.op = "insert"; self.payload = p; return self
@@ -39,11 +39,13 @@ class _Q:
     def delete(self): self.op = "delete"; return self
     def eq(self, c, v): self.f.append((c, v)); return self
     def is_(self, c, v): self.iss.append((c, v)); return self
+    def gt(self, c, v): self.over.append((c, v)); return self
     def order(self, *a, **k): return self
     def limit(self, n): self._limit = n; return self
 
     def _match(self, row):
         if any(row.get(c) != v for c, v in self.f): return False
+        if any(not (row.get(c) or 0) > v for c, v in self.over): return False
         for c, v in self.iss:
             if v in (None, "null") and row.get(c) is not None: return False
         return True

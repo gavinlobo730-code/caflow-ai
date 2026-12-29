@@ -79,6 +79,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("user_client_assignments", "ends_on"): _A_LAST_DAY,
     ("user_client_assignments", "given_by"): "migration 1001 (POST-B-043): the member who gave the client, which is what a Manager who leads a team is held to",
     ("client_sales_invoices", "credit_risk"): _DOUBT,
+    ("client_gst_registrations", "deducts_on"): "migration 1004 (POST-B-102): what a registration to deduct GST deducts from",
     **{("fixed_assets", column): "migration 1002 (POST-B-222): what a revaluation or an impairment did to the asset" for column in (
         "revaluation_paise", "impairment_paise", "revaluation_surplus_paise", "revaluation_loss_paise", "revalued_on")},
     **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
