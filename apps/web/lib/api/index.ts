@@ -1859,12 +1859,11 @@ export type GSTR1ExceptionReport = {
 };
 
 export type GSTAmendmentWindow = {
-  /** "open" | "closing_soon" | "expired" — §37(3)/§16(4): 30 November
-   *  following the FY, or the date GSTR-9 was furnished, whichever is
-   *  EARLIER. */
-  status?: string;
+  /** §37(3)/§16(4): 30 November following the FY, or the date GSTR-9 was
+   *  furnished, whichever is EARLIER. */
+  status?: "open" | "closing_soon" | "closed";
   closes_on?: string;
-  reason?: string;
+  rule?: string;
   days_left?: number;
 };
 

@@ -25,6 +25,7 @@ from domain.gst.correction_window import (
     CLOSED, CLOSING_SOON, CLOSING_SOON_DAYS, OPEN, financial_year_end, fy_label,
     is_actionable, window_for,
 )
+from domain.gst import correction_window as cw
 from services.compliance_engine import correction_window_closes, november_30_cutoff
 
 
@@ -169,3 +170,16 @@ def test_the_window_cites_all_three_provisions():
 
 def test_is_actionable_is_false_for_a_period_with_no_window():
     assert is_actionable(None) is False
+
+
+def test_the_amendments_screen_asks_after_the_words_this_module_says():
+    """It asked whether a window was "expired", which no window has ever been: a period past correcting carried a green badge that said "open", inside the
+    box that said its window had closed."""
+    import pathlib
+    import re
+    web = pathlib.Path(__file__).resolve().parents[2] / "web"
+    asked = set(re.findall(r'w\.status === "(\w+)"', (web / "components/gst/AmendmentsTab.tsx").read_text(encoding="utf-8")))
+    assert asked == {cw.CLOSED, cw.CLOSING_SOON}
+    declared = re.search(r"export type GSTAmendmentWindow = \{(.*?)\n\};", (web / "lib/api/index.ts").read_text(encoding="utf-8"), re.S).group(1)
+    assert set(re.findall(r'"(\w+)"', declared)) == {cw.OPEN, cw.CLOSING_SOON, cw.CLOSED}
+    assert "rule?: string" in declared and "rule" in cw.window_for("042025", as_of=date(2025, 6, 1))
