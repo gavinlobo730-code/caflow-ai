@@ -11,6 +11,7 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { ReplyText } from "@/components/ai/ReplyText";
+import { LawQuoted } from "@/components/ai/LawQuoted";
 import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, NewChatButton } from "@/components/ai/ChatLook";
 import { formatPaise } from "@/lib/services/formatting";
 import { fyRangeFor } from "@/lib/dates/periods";
@@ -32,7 +33,7 @@ interface Conv { id: string; title: string; last_message_at?: string | null }
 /** What the server read from the books for a question (POST-B-082): shown under the reply, so the person sees what it was given. */
 interface FactLine { label: string; amount_paise: number | null; note?: string | null; record?: FactRecord | null }
 interface Fact { key: string; title: string; lines: FactLine[]; unread?: string | null }
-interface Turn { role: "user" | "assistant"; content: string; facts?: Fact[]; withheld?: boolean }
+interface Turn { role: "user" | "assistant"; content: string; facts?: Fact[]; withheld?: boolean; law?: unknown; metadata?: { law?: unknown } | null }
 interface Figures { revenue: number | null; net: number | null; assets: number | null; failed: boolean }
 
 const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -120,7 +121,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
     setActive(id); setError(null);
     try {
       const res = (await api.copilotV2.getConversation(id)) as { data?: { messages?: unknown } };
-      setTurns(arrayOrEmpty<Turn>(res.data?.messages).filter((m) => m.role === "user" || m.role === "assistant"));
+      setTurns(arrayOrEmpty<Turn>(res.data?.messages).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ ...m, law: m.metadata?.law })));
     } catch (e) {
       setError(failure(e, "This chat could not be opened."));
     }
@@ -136,10 +137,10 @@ export function ClientAiChat({ clientId, initialQuestion }: {
     setInput("");
     try {
       const res = (await api.assistant.ask({ question, client_id: clientId, ...(active ? { conversation_id: active } : {}) })) as
-        { success?: boolean; data?: { answer?: string; conversation_id?: string; facts?: Fact[]; withheld?: boolean } | null; error?: string | null };
+        { success?: boolean; data?: { answer?: string; conversation_id?: string; facts?: Fact[]; withheld?: boolean; law?: unknown } | null; error?: string | null };
       const answer = res.success && typeof res.data?.answer === "string" ? res.data.answer : "";
       if (!answer) throw new Error(res.error || "The AI did not answer.");
-      const reply: Turn = { role: "assistant", content: answer, facts: arrayOrEmpty<Fact>(res.data?.facts), withheld: Boolean(res.data?.withheld) };
+      const reply: Turn = { role: "assistant", content: answer, facts: arrayOrEmpty<Fact>(res.data?.facts), withheld: Boolean(res.data?.withheld), law: res.data?.law };
       setTurns((t) => [...t, reply]);
       const kept = res.data?.conversation_id;
       if (kept && kept !== active) setActive(kept);
@@ -227,6 +228,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
               <div className={`max-w-[85%] ${t.role === "user" ? BUBBLE_USER : BUBBLE_AI}`}>
                 {t.role === "assistant" ? <ReplyText text={t.content} /> : <span className="whitespace-pre-wrap">{t.content}</span>}
                 {t.role === "assistant" && (t.facts ?? []).length > 0 && <BooksRead clientId={clientId} facts={t.facts ?? []} withheld={Boolean(t.withheld)} />}
+                {t.role === "assistant" && <LawQuoted law={t.law} />}
               </div>
             </div>
           ))}
@@ -240,7 +242,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
           <AiDisclosure surface="assistant" compact className="mt-2" details={
             <>Sent with your question: this client&apos;s outstanding work in each module{booksWithheld || switchedOff ? "" : " and the books' totals for the year to date"}. {switchedOff ? firmSwitch?.why : <>Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
             figures read for a question go too: GST, receivable, payable and TDS amounts, the largest open invoices and bills by
-            number, and overdue returns, all listed under the reply.</>} No client or party name, document file, ledger line, employee
+            number, and overdue returns, all listed under the reply.</>} For a question of law, the passages of the law texts kept in the product that bear on it go too. No client or party name, document file, ledger line, employee
             record, GSTIN or PAN is sent.</>} />
         </div>
       </section>

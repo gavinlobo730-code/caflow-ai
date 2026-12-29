@@ -1,0 +1,122 @@
+asked	title	number	heading_holds
+\b(time limit|last date|till when|deadline|how long|when)\b.*\b(itc|input tax credit|credit)\b|\b(itc|input tax credit)\b.*\b(time limit|last date|deadline|condition|eligib)	Central Goods and Services Tax Act, 2017	16	taking input tax credit
+\b(blocked|not allowed|ineligible|motor|car|cars|food|catering|club|personal use|free sample|lost|stolen|destroyed|gift)\b.*\b(itc|input tax credit|credit|gst)\b|\b(itc|input tax credit|credit)\b.*\b(blocked|ineligible|motor|cars?|food|club|gift|free samples?|lost|stolen|destroyed)\b	Central Goods and Services Tax Act, 2017	17	blocked credits
+\b(interest)\b.*\b(late|delay\w*|gst|gstr\w*|itc)\b.*	Central Goods and Services Tax Act, 2017	50	delayed payment
+\b(late fees?|penalty)\b.*\bgst\w*\b|\bgst\w*\b.*\b(late fees?|penalty)\b	Central Goods and Services Tax Act, 2017	47	late fee
+\bgstr.?1\b.*\b(due|date|when|last)\b|\b(due|date|when|last)\b.*\bgstr.?1\b	Notification No. 83/2020-Central Tax		
+\bgstr.?1\b|\boutward suppl	Central Goods and Services Tax Act, 2017	37	outward supplies
+\bgstr.?3b\b|\b(monthly|gst) return\b	Central Goods and Services Tax Act, 2017	39	returns
+\bgstr.?3b\b|\bqrmp\b|\bquarterly return	Central Goods and Services Tax Rules, 2017	Rule 61	return
+\bgstr.?9c?\b|\bannual return\b.*\bgst\b|\bgst\b.*\bannual return\b	Central Goods and Services Tax Act, 2017	44	annual return
+\bgstr.?9c?\b|\bannual return\b.*\bgst\b|\bgst\b.*\bannual return\b	Central Goods and Services Tax Rules, 2017	Rule 80	annual return
+\btax invoice\b|\binvoice\b.*\b(particulars|details|contain|contents|number|series)\b	Central Goods and Services Tax Rules, 2017	Rule 46	tax invoice
+\binvoice\b.*\b(when|time|days)\b|\b(when|time limit|days)\b.*\bissue\b.*\binvoice\b	Central Goods and Services Tax Act, 2017	31	tax invoice
+\bcredit note\b|\bdebit note\b	Central Goods and Services Tax Act, 2017	34	credit and debit notes
+\b(reverse charge|rcm|time of supply)\b.*\bservices?\b|\bservices?\b.*\b(reverse charge|rcm|time of supply)\b|\btime of supply\b	Central Goods and Services Tax Act, 2017	13	time of supply of services
+\btime of supply\b	Central Goods and Services Tax Act, 2017	12	time of supply of goods
+\breverse charge\b|\brcm\b	Central Goods and Services Tax Act, 2017	9	levy and collection
+\b(regist\w*)\b.*\b(gst|turnover|threshold|limit)\b|\b(gst|turnover)\b.*\bregist\w*	Central Goods and Services Tax Act, 2017	22	persons liable for registration
+\b(regist\w*)\b.*\b(gst|compulsory|must)\b|\bcompulsory registration\b	Central Goods and Services Tax Act, 2017	24	compulsory registration
+\bcancel\w*\b.*\b(gst|registration)\b	Central Goods and Services Tax Act, 2017	29	cancellation
+\bcomposition\b	Central Goods and Services Tax Act, 2017	10	composition levy
+\b(place of supply)\b	Integrated Goods and Services Tax Act, 2017	12	place of supply of services
+\b(place of supply|export of service|import of service)\b	Integrated Goods and Services Tax Act, 2017	13	place of supply of services
+\b(place of supply)\b.*\bgoods\b	Integrated Goods and Services Tax Act, 2017	10	place of supply of goods
+\b(zero.?rated|exports?|sez|lut)\b.*\b(gst|igst|tax|refund|lut|goods|services)\b	Integrated Goods and Services Tax Act, 2017	16	zero rated
+\brefunds?\b.*\b(gst|itc|export|accumulated|inverted)\b|\b(gst|itc|exports?|inverted)\b.*\brefunds?\b	Central Goods and Services Tax Act, 2017	54	refund
+\brefunds?\b.*\b(gst|itc|export|accumulated|inverted)\b|\b(gst|itc|exports?|inverted)\b.*\brefunds?\b	Central Goods and Services Tax Rules, 2017	Rule 89	refund
+\bjob.?work	Central Goods and Services Tax Act, 2017	143	job work
+\b(180 days|not paid|non.?payment|unpaid)\b.*\b(supplier|itc|credit)\b|\brule 37\b	Central Goods and Services Tax Rules, 2017	Rule 37	reversal
+\b(gstr.?2b|matching|supplier has not filed|36\(4\))\b	Central Goods and Services Tax Rules, 2017	Rule 36	input tax credit
+\bcapital goods\b.*\b(itc|credit|exempt)	Central Goods and Services Tax Rules, 2017	Rule 43	capital goods
+\bcommon credit\b|\bexempt\w*\b.*\b(itc|credit)\b	Central Goods and Services Tax Rules, 2017	Rule 42	input tax credit
+\be.?invoic\w*|\birn\b	Notification No. 13/2020-Central Tax		
+\be.?invoic\w*|\birn\b	Notification No. 10/2023-Central Tax		
+\be.?way\b	Central Goods and Services Tax Rules, 2017	Rule 138	e-way bill
+\b(value of supply|discount)\b	Central Goods and Services Tax Act, 2017	15	value of taxable supply
+\b(tcs|e-?commerce operator|marketplace)\b.*\b(gst|e-?commerce|operator)\b|\bmarketplace\b	Central Goods and Services Tax Act, 2017	52	collection of tax at source
+\bset.?off\b.*\b(igst|cgst|itc|credit)\b|\border of utili[sz]ation\b	Central Goods and Services Tax Act, 2017	49	payment of tax
+\btds\b.*\b(deposit\w*|pay|paid|when|due)\b|\b(deposit\w*|due)\b.*\btds\b	Income-tax Rules, 2026	Rule 218	time and mode of payment
+\btds\b.*\b(deposit\w*|pay|paid|when|due)\b|\b(deposit\w*|due)\b.*\btds\b	Income-tax Rules, 1962	Rule 30	time and mode of payment
+\b(tds|tcs|24q|26q|27q)\b.*\b(statement|return|quarterly)\b|\b(statement|return|quarterly)\b.*\b(tds|tcs)\b	Income-tax Rules, 2026	Rule 219	statement of deduction
+\b(tds|tcs|24q|26q|27q)\b.*\b(statement|return|quarterly)\b|\b(statement|return|quarterly)\b.*\b(tds|tcs)\b	Income-tax Rules, 1962	Rule 31A	statement of deduction
+\b(late|delay\w*|fee|penalty)\b.*\btds\b.*\b(statement|return|fil\w*)\b|\btds\b.*\b(statement|return)\b.*\b(late|delay\w*|fee|penalty)\b	Income-tax Act, 1961	234E	fee for default
+\b(late|delay\w*|fee|penalty)\b.*\btds\b.*\b(statement|return|fil\w*)\b|\btds\b.*\b(statement|return)\b.*\b(late|delay\w*|fee|penalty)\b	Income-tax Act, 2025	427	fee for default
+\binterest\b.*\btds\b|\btds\b.*\binterest\b.*\b(late|delay\w*|deposit\w*)\b	Income-tax Act, 2025	398	consequences of failure
+\binterest\b.*\btds\b|\btds\b.*\binterest\b.*\b(late|delay\w*|deposit\w*)\b	Income-tax Act, 1961	201	consequences of failure
+\bform 1(6|6a)\b|\btds certificate\b	Income-tax Rules, 2026	Rule 215	certificate of tax deducted
+\b(no|without|not given|inoperative)\b.*\bpan\b|\bpan\b.*\b(higher|20)\b	Income-tax Act, 1961	206AA	permanent account number
+\b(no|without|not given)\b.*\bpan\b|\bpan\b.*\bhigher\b	Income-tax Act, 2025	397	compliance and reporting
+\btds\b.*\b(rate|rates|limit|threshold|rent|contractor|professional|commission|interest)\b	Income-tax Act, 2025	393	tax to be deducted at source
+\bhra\b|\bhouse rent allowance\b	Income-tax Rules, 1962	Rule 2A	
+\btax audit\b	Income-tax Act, 1961	44AB	audit of accounts
+\btax audit\b	Income-tax Act, 2025	63	tax audit
+\bpresumptive\b	Income-tax Act, 1961	44AD	presumptive basis
+\bpresumptive\b	Income-tax Act, 2025	58	computing profits and gains
+\bcash\b.*\b(payment|paid|expense|10,?000|disallow\w*)\b	Income-tax Act, 1961	40A	not deductible
+\bcash\b.*\b(payment|paid|expense|10,?000|disallow\w*)\b	Income-tax Act, 2025	36	not deductible
+\bcash\b.*\b(loan|deposit|20,?000|accept\w*)\b	Income-tax Act, 1961	269SS	loans, deposits
+\bcash\b.*\b(loan|deposit|20,?000|accept\w*)\b	Income-tax Act, 2025	185	loans, deposits
+\b(msme|micro|small)\b.*\b(45|15|disallow\w*|payment|deduct\w*|43b)\b|\b43b\b	Income-tax Act, 1961	43B	actual payment
+\b(msme|micro|small)\b.*\b(45|15|disallow\w*|payment|deduct\w*|43b)\b	Income-tax Act, 2025	37	actual payment
+\b(msme|micro|small)\b.*\b(45|15|payment|days)\b	Micro, Small and Medium Enterprises Development Act, 2006	15	liability of buyer
+\b(msme|micro|small)\b.*\binterest\b|\binterest\b.*\b(msme|micro|small)\b	Micro, Small and Medium Enterprises Development Act, 2006	16	interest is payable
+\bdepreciation\b.*\b(rate|rates|computer\w*|plant|car|building|laptop\w*|furniture)\b|\b(rate|rates)\b.*\bdepreciation\b	Income-tax Rules, 2026	Appendix I, paragraph 1	
+\bdepreciation\b.*\b(rate|rates|computer\w*|plant|car|building|income.?tax)\b	Income-tax Act, 1961	32	depreciation
+\bdepreciation\b.*\b(rate|rates|computer\w*|plant|car|building|income.?tax)\b	Income-tax Act, 2025	33	depreciation
+\badvance tax\b	Income-tax Act, 1961	211	instalments of advance tax
+\badvance tax\b	Income-tax Act, 2025	408	instalments of advance tax
+\b(late|delayed)\b.*\breturn\b.*\b(fee|income|itr)\b|\b(fee|234f)\b.*\b(late|return|itr)\b	Income-tax Act, 1961	234F	fee for default
+\b(late|delayed)\b.*\breturn\b.*\b(fee|income|itr)\b|\b(fee|234f)\b.*\b(late|return|itr)\b	Income-tax Act, 2025	428	fee for default in furnishing return
+\b(belated|revised|updated)\b.*\breturn|\bitr\b.*\b(due|last date|when)\b|\b(due|last) date\b.*\b(itr|income.?tax return|return of income)\b	Income-tax Act, 1961	139	return of income
+\b(belated|revised|updated)\b.*\breturn|\bitr\b.*\b(due|last date|when)\b|\b(due|last) date\b.*\b(itr|income.?tax return|return of income)\b	Income-tax Act, 2025	263	return of income
+\b(new|old) (tax )?regime\b|\bslab	Income-tax Act, 2025	202	new tax regime
+\b(new|old) (tax )?regime\b|\bslab	Income-tax Act, 1961	115BAC	tax on income of individuals
+\brebate\b|\b87a\b	Income-tax Act, 2025	156	rebate of income-tax
+\brebate\b|\b87a\b	Income-tax Act, 1961	87A	rebate of income-tax
+\b(house|flat|residential)\b.*\b(capital gains?|sale|sold|sell|another|exempt\w*)\b	Income-tax Act, 1961	54	residence
+\b(house|flat|residential)\b.*\b(capital gains?|sale|sold|sell|another|exempt\w*)\b	Income-tax Act, 2025	82	sale of property used for residence
+\bcapital gains? bonds?\b|\b54ec\b	Income-tax Act, 2025	85	certain bonds
+\b(ltcg|long.?term capital gains?)\b	Income-tax Act, 2025	197	long-term capital gains
+\b(foreign tax credit|tax paid abroad|form 67)\b	Income-tax Rules, 2026	Rule 76	foreign tax credit
+\bgratuity\b.*\b(exempt\w*|tax\w*)\b	Income-tax Act, 2025	19	deductions from salaries
+\bperquisites?\b.*\b(valu\w*|car|accommodation)\b	Income-tax Rules, 2026	Rule 15	valuation of perquisites
+\bcarry forward\b.*\bloss|\blosses\b.*\b(carr\w*|set)\b	Income-tax Act, 2025	112	carry forward and set off of business loss
+\bdeductor|\bfailure to deduct\b|\bnot deduct\w* tds\b	Income-tax Act, 2025	398	consequences of failure
+\bcii\b|\bcost inflation\b	CBDT Notification No. 70/2025		
+\bcii\b|\bcost inflation\b	CBDT Notification No. 85/2026		
+\baoc.?4\b|\bfinancial statements?\b.*\b(fil\w*|registrar|roc|days)\b	Companies Act, 2013	137	financial statement to be filed
+\bmgt.?7a?\b|\bannual return\b.*\b(compan\w*|agm|roc)\b|\bcompan\w*\b.*\bannual return\b	Companies Act, 2013	92	annual return
+\bagm\b|\bannual general meeting\b	Companies Act, 2013	96	annual general meeting
+\b(auditor)\b.*\b(appoint\w*|adt|term|rotation)\b|\badt.?1\b	Companies Act, 2013	139	appointment of auditors
+\b(loan|loans|guarantee)\b.*\bdirectors?\b	Companies Act, 2013	185	loans to directors
+\brelated part(y|ies)\b.*\b(transaction\w*|approval|compan\w*)\b	Companies Act, 2013	188	related party transactions
+\b(csr|corporate social)\b	Companies Act, 2013	135	corporate social responsibility
+\bsmall company\b	Companies Act, 2013	2	
+\b(books of account)\b.*\b(year|years|kept|keep|preserv\w*|compan\w*)\b	Companies Act, 2013	128	books of account
+\b(llp)\b.*\b(annual return|form 11)\b	Limited Liability Partnership Act, 2008	35	annual return
+\b(llp)\b.*\b(audit|form 8|accounts?)\b	Limited Liability Partnership Act, 2008	34	audit
+\bgratuity\b	Code on Social Security, 2020	53	payment of gratuity
+\b(bonus)\b	Code on Wages, 2019	26	eligibility for bonus
+\bovertime\b	Code on Wages, 2019	14	overtime
+\bovertime\b	Occupational Safety, Health and Working Conditions Code, 2020	27	overtime
+\b(annual|earned|privilege) leave\b|\bleave with wages\b|\bleave encash	Occupational Safety, Health and Working Conditions Code, 2020	32	annual leave
+\bdefinition of wages\b|\bwages?\b.*\b(50|half|definition|exclusion\w*)\b	Code on Social Security, 2020	2	
+\b(pf|epf|provident fund)\b.*\b(rate|contribution|percent\w*|employer)\b	Code on Social Security, 2020	16	funds
+\b(pf|epf|provident fund)\b.*\b(rate|contribution|percent\w*|employer|when|due|deposit)\b	Employees' Provident Funds Scheme, 2026	Paragraph 18	contributions
+\besi\w*\b.*\b(rate|contribution|limit|percent\w*)\b	Code on Social Security, 2020	29	contributions
+\b(full and final|final settlement)\b|\bwages?\b.*\b(when|time|days|resign\w*|dismiss\w*)\b	Code on Wages, 2019	17	time limit for payment of wages
+\bdeductions?\b.*\bfrom\b.*\b(wages|salary)\b	Code on Wages, 2019	18	deductions which may be made
+\b(minimum wages?|floor wage)\b	Code on Wages, 2019	5	minimum rate of wages
+\b(data breach|personal data breach|breach of personal data)\b	Digital Personal Data Protection Rules, 2025	Rule 7	intimation of personal data breach
+\b(consent)\b.*\b(data|dpdp)\b|\bdpdp\b.*\bconsent\b	Digital Personal Data Protection Act, 2023	6	consent
+\b(erasure|delete|correction)\b.*\b(data|dpdp)\b	Digital Personal Data Protection Act, 2023	12	erasure
+\bdeferred\b.*\b(duty|customs)\b|\bcustoms duty\b.*\b(when|due|pay\w*)\b	Customs Act, 1962	47	clearance
+\bcustoms\b.*\brefund\b|\brefund\b.*\b(customs|duty)\b	Customs Act, 1962	27	refund
+\bpermanent establishment\b.*\b(uae|emirates|dubai)\b	Agreement for avoidance of double taxation with United Arab Emirates	Article 5	
+\broyalt\w*\b.*\b(uae|emirates|dubai)\b	Agreement for avoidance of double taxation with United Arab Emirates	Article 12	
+\broyalt\w*\b.*\bsingapore\b	Agreement for avoidance of double taxation with Singapore	Article 12	
+\bcheques?\b.*\b(valid\w*|stale|months)\b	RBI circular RBI/2011-12/251		
+\b(profession(al)? tax|pt)\b.*\bkarnataka\b|\bkarnataka\b.*\bprofession(al)? tax\b	Karnataka Tax on Professions		
+\b(profession(al)? tax|pt)\b.*\bmaharashtra\b|\bmaharashtra\b.*\bprofession(al)? tax\b	Maharashtra professional tax		
+\b(profession(al)? tax|pt)\b.*\bwest bengal\b|\bwest bengal\b.*\bprofession(al)? tax\b	West Bengal Notification No. 1607		

@@ -301,8 +301,14 @@ def test_the_model_is_sent_both_labels_for_a_payment_dated_15_may_2026(ask):
     assert messages[-1] == {"role": "user", "content": "TDS on a payment to a contractor dated 15 May 2026"}
 
 
-def test_a_question_with_no_date_gets_the_standing_brief_only(ask):
+def test_a_question_with_no_date_gets_the_standing_brief_and_the_stored_law(ask):
     messages = ask("When is GSTR-1 due?")
+    assert [m["role"] for m in messages] == ["system", "system", "user"]
+    assert messages[1]["content"].startswith("THE LAW'S OWN WORDS")  # POST-C-025: a question of law, and nothing about a date
+
+
+def test_a_question_that_is_not_of_law_gets_the_standing_brief_only(ask):
+    messages = ask("Draft a polite reminder to a client who has not replied")
     assert [m["role"] for m in messages] == ["system", "user"]
 
 

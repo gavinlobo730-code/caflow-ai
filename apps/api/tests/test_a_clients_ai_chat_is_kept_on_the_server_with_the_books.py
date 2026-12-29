@@ -91,7 +91,10 @@ def test_a_model_failure_leaves_no_empty_chat(groq, client):
 
 def test_a_general_question_keeps_no_chat_and_returns_the_answer_alone(groq, client):
     r = client.post("/api/assistant", json={"question": "When is GSTR-1 due?"})
-    assert r.json()["data"] == {"answer": "GSTR-1 is due on the 11th."}
+    data = r.json()["data"]
+    assert data["answer"] == "GSTR-1 is due on the 11th." and set(data) == {"answer", "law"}
+    # The model named no passage it was shown, so none is put under its answer and the answer says so (POST-C-025).
+    assert data["law"]["quotations"] == [] and "nothing is quoted" in data["law"]["note"]
     assert MOCK_CONVERSATIONS == []
 
 

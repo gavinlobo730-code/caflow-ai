@@ -358,3 +358,28 @@ def test_an_empty_comparison_is_refused_not_passed(tmp_path, monkeypatch):
     assert cmp.main(["compare", str(lock)]) == 0
     monkeypatch.setattr("sys.stdin", io.StringIO("six==1.17.1\n"))
     assert cmp.main(["compare", str(lock)]) == 1
+
+
+def _folders_above(tree: ast.Module) -> list[tuple[int, int]]:
+    """(line, n) of every `….parents[n]` worked out while the module loads: not inside a function, which only runs where it is called."""
+    found, todo = [], list(tree.body)
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute) and node.value.attr == "parents" and isinstance(node.slice, ast.Constant):
+            found.append((node.lineno, node.slice.value))
+        todo.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def test_what_the_image_loads_never_counts_folders_past_its_own_root():
+    """In the image `apps/api` is `/app`, so a module that asks for the repository's folder by number (`parents[3]`) raises while it loads, and passes everywhere else.
+    The step that builds the law's word index did, and only the build of the image said so (30-12-2026). `.parent.parent…` stops at the root instead."""
+    run = re.findall(r"^RUN python -m ([\w.]+)", (API / "Dockerfile").read_text(encoding="utf-8"), re.M)
+    assert run, "the Dockerfile runs no module of ours: this test reads nothing"
+    files = [API / f"{m.replace('.', '/')}.py" for m in run] + [API / "main.py"] + [
+        f for d in ("core", "domain", "jobs", "middleware", "models", "repositories", "routers", "services") for f in (API / d).rglob("*.py")]
+    past = [f"{f.relative_to(API)}:{line} parents[{n}]" for f in files if f.exists() for line, n in _folders_above(ast.parse(f.read_text(encoding="utf-8")))
+            if n > len(f.relative_to(API).parts)]
+    assert not past, past
