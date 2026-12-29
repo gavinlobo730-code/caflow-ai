@@ -38,6 +38,7 @@ import pytest
 from domain.accounting import cost_centre as rule
 from services import cost_centre_service as svc
 from pydantic import ValidationError
+from core.migration_files import in_order, number_of
 
 API = pathlib.Path(__file__).resolve().parents[1]
 _MIG = API / "migrations"
@@ -64,8 +65,8 @@ def _ancestor(head: str) -> str:
     `grep -l … | tail -1` picks one up and answers the previous version.
     """
     best = None
-    for path in sorted(_MIG.glob("[0-9][0-9][0-9]_*.sql")):
-        if path.name[:3] >= "418" or "rollback" in path.name:
+    for path in in_order(_MIG, rollbacks=True):
+        if number_of(path) >= 418 or "rollback" in path.name:
             continue
         if head in path.read_text(encoding="utf-8"):
             best = path.name

@@ -66,6 +66,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_writes_handed_back import hand_back
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -363,7 +364,7 @@ def _apply_migrations_without_this_one() -> str:
     admin_dsn = f"{admin} dbname=postgres"
     name = f"m441_before_{uuid.uuid4().hex[:12]}"
     tmp = tempfile.mkdtemp(prefix="m441_before_migrations_")
-    for f in sorted(MIGRATIONS_DIR.glob("*.sql")):
+    for f in in_order(MIGRATIONS_DIR, rollbacks=True):
         if f.name == _THIS_MIGRATION:
             continue
         shutil.copy(f, Path(tmp) / f.name)

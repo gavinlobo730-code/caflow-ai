@@ -42,6 +42,7 @@ from pathlib import Path
 
 import pytest
 
+from core.migration_files import in_order
 from core.permissions import PERMISSIONS, Role
 from main import app
 
@@ -99,7 +100,7 @@ def _production() -> dict[str, str]:
 @functools.lru_cache(maxsize=1)
 def _migrations() -> dict[str, str]:
     return {p.name: p.read_text(encoding="utf-8", errors="ignore")
-            for p in sorted((API / "migrations").glob("*.sql")) if not p.name.endswith("_rollback.sql")}
+            for p in in_order(API / "migrations", rollbacks=True) if not p.name.endswith("_rollback.sql")}
 
 
 @functools.lru_cache(maxsize=1)

@@ -42,6 +42,7 @@ import pytest
 
 # The set of tables is one definition, shared with the guard that holds the API to the privileged client (POST-A-339).
 from tests._sensitive_tables import SENSITIVE_PREFIXES, SENSITIVE_TABLES, is_sensitive  # noqa: F401
+from core.migration_files import in_order
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
 _API = Path(__file__).resolve().parents[1]
@@ -165,7 +166,7 @@ def test_the_exact_names_are_real_tables():
                           .read_text(encoding="utf-8"))
     tables = snapshot.get("tables") or snapshot
     names = set(tables) if isinstance(tables, dict) else {t.get("table_name") for t in tables}
-    for sql in (_API / "migrations").glob("[0-9][0-9][0-9]_*.sql"):
+    for sql in in_order(_API / "migrations", rollbacks=True):
         names.update(re.findall(r"CREATE TABLE(?: IF NOT EXISTS)? (?:public\.)?([a-z_0-9]+)",
                                 sql.read_text(encoding="utf-8")))
     missing = sorted(t for t in SENSITIVE_TABLES if t not in names)
@@ -174,7 +175,7 @@ def test_the_exact_names_are_real_tables():
 
 def test_the_prefixes_cover_every_payroll_and_bank_table_in_the_schema():
     names: set[str] = set()
-    for sql in (_API / "migrations").glob("[0-9][0-9][0-9]_*.sql"):
+    for sql in in_order(_API / "migrations", rollbacks=True):
         names.update(re.findall(r"CREATE TABLE(?: IF NOT EXISTS)? (?:public\.)?([a-z_0-9]+)",
                                 sql.read_text(encoding="utf-8")))
     assert {n for n in names if n.startswith(("payroll_", "bank_"))}, "the schema scan found nothing"

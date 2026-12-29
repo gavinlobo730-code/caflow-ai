@@ -54,6 +54,7 @@ from pathlib import Path
 import pytest
 
 from services import compliance_obligation_service as ob
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 FY = "2025-26"
@@ -76,7 +77,7 @@ def _entity_types_from_the_check_constraint() -> list[str]:
     named = re.compile(
         r"ADD CONSTRAINT clients_entity_type_check\s+CHECK \(entity_type IN \((.*?)\)\)", re.S)
     latest = None
-    for path in sorted((API_ROOT / "migrations").glob("*.sql")):
+    for path in in_order(API_ROOT / "migrations", rollbacks=True):
         head = path.name.split("_", 1)[0]
         if not head.isdigit() or path.name.endswith("_rollback.sql"):
             continue

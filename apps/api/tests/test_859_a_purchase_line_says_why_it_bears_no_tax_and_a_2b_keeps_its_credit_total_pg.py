@@ -21,6 +21,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -60,8 +61,7 @@ def _function(path: Path) -> str:
 
 def test_the_function_is_the_last_definition_with_nine_columns_added_and_nothing_taken_out():
     """Found by NUMBER, never by name: a later migration that restates it makes this fail and be pointed at the new one."""
-    defining = sorted(p for p in MIGRATIONS.glob("*.sql") if not p.name.endswith("_rollback.sql")
-                      and "FUNCTION public.replace_gstr2b_reconciliation__unguarded(" in p.read_text())
+    defining = [p for p in in_order(MIGRATIONS) if "FUNCTION public.replace_gstr2b_reconciliation__unguarded(" in p.read_text()]
     assert defining[-1] == MIGRATION and defining[-2].name.startswith("794_")
     was, now = _function(defining[-2]), _function(MIGRATION)
     assert _function(ROLLBACK) == was

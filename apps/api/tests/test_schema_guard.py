@@ -152,8 +152,8 @@ def test_a_table_whose_every_expected_column_was_dropped_is_not_expected_at_all(
 
 def test_a_drop_that_comes_before_the_add_does_not_remove_it(tmp_path):
     """Migrations apply in file order, so a column dropped in 001 and added back in 002 exists."""
-    (tmp_path / "001.sql").write_text("ALTER TABLE public.t DROP COLUMN IF EXISTS a;\n")
-    (tmp_path / "002.sql").write_text("ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a TEXT;\n")
+    (tmp_path / "001_drops.sql").write_text("ALTER TABLE public.t DROP COLUMN IF EXISTS a;\n")
+    (tmp_path / "002_adds.sql").write_text("ALTER TABLE public.t ADD COLUMN IF NOT EXISTS a TEXT;\n")
     assert expected_columns_from_migrations(tmp_path) == {"t": {"a"}}
 
 

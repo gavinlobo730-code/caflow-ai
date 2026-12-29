@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 RE_RUN_BY_THE_GATEWAY = {"40001": "serialization_failure", "40P01": "deadlock_detected"}
@@ -58,7 +59,7 @@ def states_raised(body: str) -> set[str]:
 
 
 def _migrations() -> dict[str, str]:
-    return {p.name: p.read_text(encoding="utf-8") for p in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")) if not p.name.endswith("_rollback.sql")}
+    return {p.name: p.read_text(encoding="utf-8") for p in in_order(MIGRATIONS, rollbacks=True) if not p.name.endswith("_rollback.sql")}
 
 
 def test_no_functions_last_definition_raises_a_state_the_gateway_re_runs():

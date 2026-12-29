@@ -21,6 +21,7 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
@@ -42,7 +43,7 @@ DSC_REGISTER_FIELDS = {"holder_name", "pan", "dsc_type", "purpose", "issued_date
 def _sql_columns():
     """(file, column) for every column a migration creates or adds."""
     out = []
-    for f in sorted((API_ROOT / "migrations").glob("*.sql")):
+    for f in in_order(API_ROOT / "migrations", rollbacks=True):
         sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8", errors="replace"))
         for m in re.finditer(r"ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?([a-z_][a-z0-9_]*)", sql, re.IGNORECASE):
             out.append((f.name, m.group(1)))

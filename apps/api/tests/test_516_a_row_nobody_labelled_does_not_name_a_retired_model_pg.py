@@ -22,6 +22,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order, number_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -40,8 +41,8 @@ _NEEDS_PG = pytest.mark.skipif(
 
 def test_no_later_migration_puts_the_retired_default_back():
     offenders = []
-    for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")):
-        number = int(path.name[:3])
+    for path in in_order(MIGRATIONS, rollbacks=True):
+        number = number_of(path)
         if number <= 516 or path.name.endswith("_rollback.sql"):
             continue
         text = path.read_text(encoding="utf-8")

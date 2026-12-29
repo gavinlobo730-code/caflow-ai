@@ -19,6 +19,7 @@ from domain.gst import bill_of_entry as boe
 from domain.gst.gstr3b_computer import (
     compute_gstr3b, ImportOfGoods, PurchaseTransaction, GSTR2ARecord,
 )
+from core.migration_files import in_order
 
 API = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = API / "migrations" / "389_a_bill_of_entry_is_where_import_igst_enters_the_books.sql"
@@ -389,7 +390,7 @@ def test_the_account_code_does_not_collide_with_one_already_seeded():
     mine = re.search(r"'(\d{4})', 'Customs Duty'", MIGRATION.read_text())
     assert mine
     taken = set()
-    for f in sorted((API / "migrations").glob("*.sql")):
+    for f in in_order(API / "migrations", rollbacks=True):
         if f == MIGRATION:
             continue
         taken.update(re.findall(r"'(5\d{3})',\s*'[A-Z]", f.read_text()))

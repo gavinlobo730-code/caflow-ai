@@ -33,6 +33,7 @@ import pathlib
 import re
 
 import pytest
+from core.migration_files import in_order
 
 API = pathlib.Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -117,7 +118,7 @@ def _credentialish_columns() -> dict[str, set[str]]:
     added = re.compile(r"ADD COLUMN(?:\s+IF NOT EXISTS)?\s+([a-z_]+)\b", re.I)
 
     found: dict[str, set[str]] = {}
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         for line in path.read_text(errors="ignore").splitlines():
             names = []
             m = column.match(line)

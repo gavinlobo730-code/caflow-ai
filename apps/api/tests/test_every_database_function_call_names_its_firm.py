@@ -36,6 +36,7 @@ import re
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "rpc_without_a_firm.txt"
@@ -147,7 +148,7 @@ def listed() -> dict[tuple, dict]:
 def _migrations() -> tuple[tuple[str, str], ...]:
     """(file name, text with line comments removed) for every forward migration, in order; read once."""
     return tuple((p.name, re.sub(r"--[^\n]*", "", p.read_text(encoding="utf-8", errors="ignore")))
-                 for p in sorted((API / "migrations").glob("[0-9][0-9][0-9]_*.sql")) if not p.name.endswith("_rollback.sql"))
+                 for p in in_order(API / "migrations", rollbacks=True) if not p.name.endswith("_rollback.sql"))
 
 
 def _latest_definition(fn_name: str) -> tuple[str, str] | None:

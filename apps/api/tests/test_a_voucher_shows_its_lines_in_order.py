@@ -38,6 +38,7 @@ import routers.currencies as cur
 import services.phase2_journal_service as pjs
 from domain.accounting import line_order
 from services.manual_journal_service import manual_journal_service as svc
+from core.migration_files import in_order, number_of
 
 _HERE = Path(__file__).resolve().parent
 _API = _HERE.parent
@@ -305,7 +306,7 @@ def _ancestor(head: str) -> str:
     day somebody replaces the function again; this does not.
     """
     best = None
-    for path in sorted(_MIG.glob("[0-9][0-9][0-9]_*.sql")):
+    for path in in_order(_MIG, rollbacks=True):
         # STRICTLY BEFORE 384, which is what "the migration that last defined
         # this before 384" means and what the first version of this line did
         # not say. It skipped 384 alone, so it answered the highest-numbered
@@ -314,7 +315,7 @@ def _ancestor(head: str) -> str:
         # centres: the guard would then have compared 384 against its own
         # SUCCESSOR and failed on a change that did not break its rule. The
         # ancestor of 384 is a historical fact and cannot move.
-        if path.name[:3] >= "384" or "rollback" in path.name:
+        if number_of(path) >= 384 or "rollback" in path.name:
             continue
         if head in path.read_text(encoding="utf-8"):
             best = path.name

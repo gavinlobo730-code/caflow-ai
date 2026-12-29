@@ -63,6 +63,7 @@ from domain.income_tax.capital_gains_engine import (
     section_55_2_ac_cost,
 )
 from pydantic import ValidationError
+from core.migration_files import in_order
 
 _API = Path(__file__).resolve().parents[1]
 _MIGRATIONS = _API / "migrations"
@@ -488,7 +489,7 @@ def test_a_negative_fair_market_value_is_refused_at_the_model():
 def _migration_adding(column: str) -> tuple[Path, str]:
     """Resolve the migration BY WHAT IT DOES, not by its filename. A guard that
     names a path breaks on a rename that does not break its rule."""
-    hits = [p for p in sorted(_MIGRATIONS.glob("*.sql"))
+    hits = [p for p in in_order(_MIGRATIONS, rollbacks=True)
             if not p.name.endswith("_rollback.sql")
             and re.search(rf"ADD COLUMN IF NOT EXISTS\s+{column}\b",
                           p.read_text(encoding="utf-8"))]

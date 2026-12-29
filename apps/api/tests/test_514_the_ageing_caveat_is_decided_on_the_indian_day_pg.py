@@ -32,6 +32,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -64,7 +65,7 @@ def _ancestor() -> tuple[str, str]:
     """The (file name, function block) of the highest-numbered migration BELOW this one that defines the function."""
     own = int(_STEM.split("_", 1)[0])
     best = None
-    for path in sorted(MIGRATIONS.glob("[0-9]*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         number = int(path.name.split("_", 1)[0])
         if number >= own or path.name.endswith("_rollback.sql"):
             continue

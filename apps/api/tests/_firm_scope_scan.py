@@ -80,6 +80,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from core.migration_files import in_order, number_of
 
 FN = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -171,10 +172,10 @@ def firm_tables_from_newer_migrations(migrations_dir: Path, applied_through: int
     table through unscoped until the next refresh.
     """
     found: set[str] = set()
-    for path in sorted(migrations_dir.glob("[0-9][0-9][0-9]_*.sql")):
+    for path in in_order(migrations_dir, rollbacks=True):
         if path.name.endswith("_rollback.sql"):
             continue
-        if int(path.name[:3]) <= applied_through:
+        if number_of(path) <= applied_through:
             continue
         sql = _strip_sql_comments(path.read_text(encoding="utf-8"))
         for m in _ADD_FIRM_COLUMN.finditer(sql):

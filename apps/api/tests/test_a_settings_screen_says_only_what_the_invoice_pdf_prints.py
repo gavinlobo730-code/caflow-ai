@@ -53,6 +53,7 @@ import io
 import pathlib
 import re
 import sys
+from core.migration_files import in_order
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 API = ROOT / "apps" / "api"
@@ -78,7 +79,7 @@ def _look_columns() -> set[str]:
     body = re.search(r"CREATE TABLE IF NOT EXISTS public\.firm_branding \((.*?)\n\);", text, re.S)
     assert body, "migration 126 no longer creates firm_branding in the shape this reads"
     columns = {m.group(1) for m in re.finditer(r"(?m)^\s{4}([a-z_]+)\s+[A-Z]", body.group(1))}
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         for m in re.finditer(r"(?is)ALTER TABLE\s+(?:IF EXISTS\s+)?(?:public\.)?firm_branding\s+ADD COLUMN\s+(?:IF NOT EXISTS\s+)?([a-z_]+)", path.read_text(encoding="utf-8")):
             columns.add(m.group(1))
     return columns - NOT_A_SETTING

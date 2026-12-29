@@ -809,6 +809,19 @@ The proof, by the queries and the search path of the refresh above:
 | guards | 4,879 (377 rls, 1,956 policies, 2,546 constraints) | `b127b96ec8b9aa9a0a01edc9c7841ce4` |
 | schema | 6,050 columns in 381 tables | `c0a91f91cbf34a510fef3b867bfacc70` |
 
+## Both refreshed 29 December 2026 (16:39 IST), after migration 977
+
+`ADDED_AFTER_THE_SNAPSHOT` stood at its forty, so no migration waiting behind it could add a column to a table that exists. Assembled as before, from the difference between a
+build of every migration to 958 and one of every migration to 977 (228 columns; nothing stood differently in the captured files and nothing was corrected by hand). The
+twenty-eight entries of migrations 959 to 977 left the list; the twelve that remain are of migrations 978 to 983, which are not merged yet.
+
+The proof, by the queries and the search path of the refresh above, both equal at the first attempt:
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 5,090 (389 rls, 2,017 policies, 2,684 constraints) | `5578df3e77bf274fb005df5a8bbe5f62` |
+| schema | 6,278 columns in 393 tables | `1d401ba403b4838bf5f85d0aac1bcf3a` |
+
 # production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
 
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the

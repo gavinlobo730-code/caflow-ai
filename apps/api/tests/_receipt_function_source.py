@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -63,7 +64,7 @@ def last_body_columns(files: dict[str, str]) -> tuple[str, list[str]]:
 
 
 def migration_files() -> dict[str, str]:
-    return {p.name: p.read_text(encoding="utf-8") for p in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")) if not p.name.endswith("_rollback.sql")}
+    return {p.name: p.read_text(encoding="utf-8") for p in in_order(MIGRATIONS, rollbacks=True) if not p.name.endswith("_rollback.sql")}
 
 
 def current_columns() -> tuple[str, list[str]]:

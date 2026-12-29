@@ -1977,7 +1977,7 @@ _Longer design records for this area were moved to `docs/design-record/engineeri
   from memory and not from the one you happen to be reading.** A replacement either
   carries every earlier change forward or silently reverts it, and the revert
   compiles, deploys and passes a mock suite (migration 384 got it wrong twice; the record has the story).
-  `grep -ln "FUNCTION.*<name>" migrations/*.sql | sort
+  `grep -ln "FUNCTION.*<name>" migrations/*.sql | sort -V
   | tail -1` is the answer. The guard shape that survives is in
   `tests/test_a_voucher_shows_its_lines_in_order.py`: it reconstructs the ancestor
   by scanning the migration directory, so it cannot be pointed at a stale one, and

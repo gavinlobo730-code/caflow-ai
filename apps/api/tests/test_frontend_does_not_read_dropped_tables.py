@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -51,7 +52,7 @@ _CREATE = re.compile(
 
 
 def _migration_files():
-    return sorted(p for p in MIGRATIONS.glob("*.sql") if "rollback" not in p.name)
+    return in_order(MIGRATIONS)
 
 
 def _dropped_tables() -> set[str]:

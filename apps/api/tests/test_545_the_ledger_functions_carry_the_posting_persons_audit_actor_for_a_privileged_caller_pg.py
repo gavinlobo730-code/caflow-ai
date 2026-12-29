@@ -50,6 +50,7 @@ import pytest
 from tests._signed_in_writes_handed_back import hand_back
 
 from tests.later_retier_788 import MIGRATION_788, before_788
+from core.migration_files import in_order, order_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -445,9 +446,8 @@ def _function_body(text: str, name: str) -> str:
 def _last_definer(name: str) -> Path:
     """The highest-numbered migration before this one that defines the function (not a rollback): found by scanning the directory, so
     it cannot be pointed at a stale ancestor. (`\\(p_` for the two wrappers keeps their `__unguarded` bodies out.)"""
-    cands = sorted(p for p in MIGRATIONS.glob("*.sql")
-                   if not p.name.endswith("_rollback.sql") and p.name < MIGRATION.name
-                   and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\((?:p_|\))", p.read_text()))
+    cands = [p for p in in_order(MIGRATIONS) if order_of(p) < order_of(MIGRATION)
+             and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\((?:p_|\))", p.read_text())]
     return cands[-1]
 
 

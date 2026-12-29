@@ -33,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from tests import _fake_psql
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -113,7 +114,7 @@ def test_a_positional_parameter_is_not_a_dollar_quote():
 
 # ── the scanner against every real migration ───────────────────────────────────
 
-_FORWARD = [p for p in sorted(MIGRATIONS.glob("*.sql")) if "rollback" not in p.name and not p.name.startswith("_")]
+_FORWARD = [p for p in in_order(MIGRATIONS, rollbacks=True) if "rollback" not in p.name and not p.name.startswith("_")]
 _OWN_TX_LINE = re.compile(r"^[ \t]*(BEGIN|COMMIT|ROLLBACK|START[ \t]+TRANSACTION)([ \t]+(TRANSACTION|WORK))?[ \t]*;", re.I | re.M)
 
 

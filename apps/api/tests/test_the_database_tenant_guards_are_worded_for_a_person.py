@@ -34,6 +34,7 @@ from fastapi.testclient import TestClient
 
 import main
 from core.exceptions import document_failure_detail, tenant_guard_sentence, unhandled_failure
+from core.migration_files import in_order, number_of
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -67,11 +68,11 @@ def guards_in(sql: str) -> list[tuple[str, str]]:
 
 def every_guard() -> dict[tuple[str, str], list[str]]:
     seen: dict[tuple[str, str], list[str]] = {}
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         if path.name.endswith("_rollback.sql"):
             continue
         for key in guards_in(path.read_text(encoding="utf-8")):
-            seen.setdefault(key, []).append(path.name[:3])
+            seen.setdefault(key, []).append(f"{number_of(path):03d}")
     return seen
 
 

@@ -16,6 +16,7 @@ import pytest
 from domain.reporting import (
     Account, JournalEntry, JournalLine, InMemoryLedgerSource, ReportingService,
 )
+from core.migration_files import in_order
 
 FIRM, CLIENT = "firm-cf", "client-cf"
 START, END = "2026-04-01", "2027-03-31"
@@ -171,8 +172,7 @@ def test_the_database_function_holds_the_same_investing_and_financing_words():
     from pathlib import Path
     from domain.reporting.builders import FINANCING_LIABILITY_WORDS, INVESTING_ASSET_WORDS
     migrations = Path(__file__).resolve().parents[1] / "migrations"
-    last = sorted(p for p in migrations.glob("*.sql") if not p.name.endswith("_rollback.sql")
-                  and re.search(r"FUNCTION public\.cash_flow_report\(", p.read_text(encoding="utf-8")))[-1]
+    last = [p for p in in_order(migrations) if re.search(r"FUNCTION public\.cash_flow_report\(", p.read_text(encoding="utf-8"))][-1]
     pattern = re.search(r"WHEN a\.type = 'Asset' THEN\s+CASE WHEN lower\(COALESCE\(a\.subtype, ''\)\) ~ '([^']+)'", last.read_text(encoding="utf-8"))
     assert pattern, f"{last.name} no longer tests an Asset's subtype this way"
     assert tuple(pattern[1].split("|")) == INVESTING_ASSET_WORDS

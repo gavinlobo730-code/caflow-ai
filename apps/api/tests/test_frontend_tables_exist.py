@@ -46,6 +46,7 @@ import re
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -88,7 +89,7 @@ def _live_tables() -> set[str]:
     union of everything ever mentioned.
     """
     live: set[str] = set()
-    for path in sorted(p for p in MIGRATIONS.glob("*.sql") if "rollback" not in p.name):
+    for path in in_order(MIGRATIONS):
         src = path.read_text(encoding="utf-8", errors="replace")
         for m in re.finditer(
                 r"(CREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?(?:TABLE|VIEW)"

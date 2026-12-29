@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pytest
 
+from core.migration_files import in_order
 from core.schema_guard import SUPERSEDED_TABLES, expected_columns_from_migrations
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
@@ -84,7 +85,7 @@ def _without_comments(sql: str) -> str:
 
 def _created_tables() -> set[str]:
     out: set[str] = set()
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         if path.name.startswith("_"):
             continue
         out |= {m.lower() for m in _CREATE_TABLE.findall(_without_comments(path.read_text(errors="ignore")))}

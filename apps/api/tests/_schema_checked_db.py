@@ -32,6 +32,7 @@ KEEPING REAL_COLUMNS HONEST
     column; refreshing the snapshot (docs/schema-drift.md) is the only upkeep.
 """
 from __future__ import annotations
+from core.migration_files import in_order, number_of
 
 
 class PhantomColumn(Exception):
@@ -92,8 +93,8 @@ def real_columns(fixtures: Path = _FIXTURES, migrations: Path = _MIGRATIONS) -> 
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     schema = json.loads(meta_path.with_name(meta_path.name.replace(".meta.json", ".json")).read_text(encoding="utf-8"))
     tables = {t.lower(): {c.lower() for c in cols} for t, cols in schema.items()}
-    for path in sorted(migrations.glob("[0-9][0-9][0-9]_*.sql")):
-        if path.name.endswith("_rollback.sql") or int(path.name[:3]) <= meta["applied_through_migration"]:
+    for path in in_order(migrations):
+        if number_of(path) <= meta["applied_through_migration"]:
             continue
         sql = _COMMENTS.sub(" ", path.read_text(encoding="utf-8"))
         events = [(m.start(), "create", m) for m in _CREATE.finditer(sql)]

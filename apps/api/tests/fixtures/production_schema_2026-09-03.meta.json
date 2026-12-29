@@ -1,8 +1,8 @@
 {
- "captured_at_ist": "2026-12-28T21:45",
- "applied_through_migration": 958,
- "schema_md5": "c0a91f91cbf34a510fef3b867bfacc70",
- "columns": 6050,
- "tables": 381,
+ "captured_at_ist": "2026-12-29T16:39",
+ "applied_through_migration": 977,
+ "schema_md5": "1d401ba403b4838bf5f85d0aac1bcf3a",
+ "columns": 6278,
+ "tables": 393,
  "note": "applied_through_migration is the highest migration recorded in production's schema_migrations when this snapshot was taken. The migrations in the repo are ALLOWED to be ahead of it by exactly the migrations not yet merged; test_schema_matches_production_pg.py uses this to tell a column that is in flight from a column that has been declared for months and never reached production. Refresh both files together. The FILENAME still says 2026-09-03 and that is deliberate: production_types.py selects the newest production_schema_*.json by glob, and renaming would silently orphan the guards fixture captured beside it, which is a separate capture on its own cycle. The capture date lives here."
 }
