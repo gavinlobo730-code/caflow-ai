@@ -24,8 +24,10 @@ const RECEIPT_AT = /purchase-cycle\/receipts\/grn-1\?/;
 const WORKING = /purchase-cycle\/received-not-billed\/working\?/;
 const RECORD = /purchase-cycle\/received-not-billed\?/;
 
+const NOT_SENT = { send_to: null, cannot_print: null, cannot_send: null, moves: [], sends: [] };
+
 /** The Orders & Goods Receipts tab, with one order and one delivery on it. */
-export async function atTheCycle(env, { status = "approved", moves = [], receipt = {} } = {}) {
+export async function atTheCycle(env, { status = "approved", moves = [], receipt = {}, sends = NOT_SENT } = {}) {
   const { page, stub } = env;
   const order = { ...ORDER, status };
   stub.route({ method: "GET", re: /purchase-cycle\/vocabulary/, reply: () => ok({ order_statuses: [], order_open_statuses: ["approved", "partially_received"], grn_statuses: [], posts_nothing: "An order posts nothing.",
@@ -35,6 +37,7 @@ export async function atTheCycle(env, { status = "approved", moves = [], receipt
   stub.route({ method: "GET", re: /purchase-cycle\/receipts\?/, reply: () => ok([{ ...RECEIPT, ...receipt }]) });
   stub.route({ method: "GET", re: /purchase-cycle\/orders\/po-1\/position\?/, reply: () => ok({ order, moves, lines: [LINE], status_would_be: "partially_received", posts_nothing: "An order posts nothing." }) });
   stub.route({ method: "GET", re: /purchase-cycle\/orders\/po-1\/lines\?/, reply: () => ok([{ id: "pol-1", description: "Steel rod", hsn_sac: "7214", unit: "KGS", service_catalogue_id: "sc9" }]) });
+  stub.route({ method: "GET", re: /purchase-cycle\/orders\/po-1\/sends\?/, reply: () => ok(sends) });
   stub.route({ method: "PATCH", re: ORDER_AT, reply: () => ok(order) });
   stub.route({ method: "PATCH", re: RECEIPT_AT, reply: () => ok(RECEIPT) });
   await page.goto(env.at("/purchases/?tab=purchase-cycle"), { waitUntil: "networkidle" });

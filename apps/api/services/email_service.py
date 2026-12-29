@@ -820,6 +820,23 @@ def send_invoice_to_customer(
                                  sender_name=sender_name, reply_to=reply_to)
 
 
+def send_trade_document(*, to: str, other_side: str, sender: str, label: str, number: str, facts: Sequence[tuple[str, str]], pdf_bytes: bytes, pdf_filename: str,
+                        sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> tuple[bool, Optional[str]]:
+    """A client's quotation or proforma invoice to its customer, or its purchase order to its supplier (POST-B-204). Returns (success, provider_message_id).
+
+    THE CLIENT IS THE SENDER and the practice is named nowhere, as on a sales invoice; `facts` are the particulars as (label, value). Every value is typed text and is
+    escaped."""
+    rows = "".join(f"<tr><td><strong>{_esc(word)}</strong></td><td>{_esc(what)}</td></tr>" for word, what in facts)
+    html = f"""
+    <p>Dear {_esc(other_side)},</p>
+    <p>Please find attached {_esc(label)} <strong>{_esc(number)}</strong> from <strong>{_esc(sender)}</strong>.</p>
+    <table cellpadding="8">{rows}</table>
+    <p>If you have any question about it, please contact us.</p>
+    <p>Regards,<br/><strong>{_esc(sender)}</strong></p>
+    """
+    return _send_with_attachment(to, f"{label} {number} from {sender}", html, pdf_bytes, pdf_filename, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_fee_invoice_to_client(
     to: str,
     client_name: str,

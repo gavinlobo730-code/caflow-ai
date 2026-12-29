@@ -106,6 +106,7 @@ routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated
 services/document_acceptance_service.py | by_token | document_acceptance_requests | read | 1 | bearer-token | token=token_hash chain=7a817cb16b
 services/email_events_service.py | _mark_deliveries_bounced | customer_statement_deliveries | read | 1 | provider-callback | signature=process chain=ecc34665fc
 services/email_events_service.py | _mark_deliveries_bounced | invoice_deliveries | read | 1 | provider-callback | signature=process chain=6a241e9431
+services/email_events_service.py | _mark_deliveries_bounced | trade_document_deliveries | read | 1 | provider-callback | signature=process chain=3272270e72
 services/email_events_service.py | handle | call:_mark_deliveries_bounced | read | 1 | provider-callback | signature=process chain=6e10c389dc
 services/email_events_service.py | process | call:handle | read | 1 | provider-callback | signature=process chain=76ee13929b
 services/email_outbox_service.py | PostgrestOutboxStore.by_provider_message | email_outbox | read | 1 | system-job | chain=be5dfcfd20

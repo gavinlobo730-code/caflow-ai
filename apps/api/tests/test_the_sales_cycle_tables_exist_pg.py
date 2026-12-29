@@ -333,11 +333,13 @@ def test_the_rollback_runs_once_the_goods_are_back(db):
     # Rolled back NEWEST FIRST, as a real rollback runs. Migration 589's
     # `client_sales_invoice_lines.sales_order_line_id` and migration 462's
     # `delivery_challan_returns` hold foreign keys into the tables below, so
-    # 392 cannot be undone until both have been (GST-30, POST-A-104), and since
-    # migration 860 an e-way bill record names a challan too. 462's
+    # 392 cannot be undone until both have been (GST-30, POST-A-104). Since
+    # migration 860 an e-way bill record names a challan too, and since 988 a
+    # sending names the quotation that was sent. 462's
     # own rollback refuses while a challan is part returned, and here none is.
     migrations = pathlib.Path(__file__).resolve().parent.parent / "migrations"
     for newer_name in (
+            "988_a_quotation_a_proforma_and_a_purchase_order_say_who_they_were_sent_to_rollback.sql",
             "860_an_irn_record_names_a_note_and_an_e_way_record_names_a_challan_rollback.sql",
             "589_a_sales_invoice_line_names_the_order_line_it_bills_rollback.sql",
             "462_job_work_comes_back_in_lots_and_itc_04_reports_each_return"

@@ -277,7 +277,8 @@ def _rollback_sql() -> str:
 
 
 #: What a later migration built on 393's tables comes off before them, newest first: 985 has the bill line's order checked by a trigger.
-_BUILT_ON_IT = ("985_goods_received_and_not_yet_billed_are_owed_at_a_period_end_rollback.sql",)
+_BUILT_ON_IT = ("988_a_quotation_a_proforma_and_a_purchase_order_say_who_they_were_sent_to_rollback.sql",
+                "985_goods_received_and_not_yet_billed_are_owed_at_a_period_end_rollback.sql")
 
 
 def _take_off_what_was_built_on_it(db) -> None:

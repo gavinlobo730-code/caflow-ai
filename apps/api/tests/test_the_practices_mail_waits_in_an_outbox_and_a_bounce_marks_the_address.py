@@ -893,7 +893,7 @@ def test_a_permanent_bounce_marks_the_address_the_message_and_the_delivery_rows(
     assert store.suppressions["priya@gupta-ca.in"]["reason"] == "hard_bounce"
     assert store.rows[mid]["delivery_event"] == "bounced"
     tables = {name for name, *_ in db.updates}
-    assert tables == {"invoice_deliveries", "customer_statement_deliveries"}
+    assert tables == {"invoice_deliveries", "customer_statement_deliveries", "trade_document_deliveries"}
     for _name, values, filters in db.updates:
         assert values["status"] == "bounced" and "mailbox" not in values["error_message"].lower()
         assert ("provider_message_id", "resend-msg-42") in filters and ("status", "sent") in filters, (
@@ -901,7 +901,7 @@ def test_a_permanent_bounce_marks_the_address_the_message_and_the_delivery_rows(
         # The event names a message and no firm, so each row is found first and then marked under its OWN firm and client
         # (POST-A-008: the update is made with the privileged client, and an update of these tables names both).
         assert ("id", "d1") in filters and ("firm_id", db.FIRM_OF) in filters and ("client_id", db.CLIENT_OF) in filters
-    assert {name for name, _f in db.reads} == {"invoice_deliveries", "customer_statement_deliveries"}
+    assert {name for name, _f in db.reads} == {"invoice_deliveries", "customer_statement_deliveries", "trade_document_deliveries"}
     for _name, filters in db.reads:
         assert set(filters) == {("provider_message_id", "resend-msg-42"), ("status", "sent")}
 

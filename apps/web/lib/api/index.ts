@@ -4921,7 +4921,7 @@ export async function refusalFrom(res: Response): Promise<ApiRefusal> {
 }
 
 /** Fetch a binary endpoint with auth and trigger a browser blob download. */
-async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>, asked?: unknown): Promise<Headers> {
+export async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>, asked?: unknown): Promise<Headers> {
   const { blob, filename, headers } = await fetchFile(path, fallbackFilename, extraHeaders, asked);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

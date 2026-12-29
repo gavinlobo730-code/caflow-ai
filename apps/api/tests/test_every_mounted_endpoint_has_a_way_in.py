@@ -219,7 +219,7 @@ BUDGET: dict[str, int] = {
     # /api/public: the letter's sign and reject, the proposal's accept and decline (POST-A-201) and the document acceptance's accept
     # and decline (POST-A-202) are posted by their public pages through a path built from the token and the action, which the scan
     # cannot read as a literal.
-    "/api/public": 6, "/api/sales-cycle": 3,
+    "/api/public": 6, "/api/sales-cycle": 2,
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
     "/api/document-intelligence-v2": 1,
@@ -378,7 +378,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
 # 159 -> 155 on 26-12-2026 (POST-C-170): `/api/xbrl` 4 -> 0.
-TOTAL_BUDGET = 152
+TOTAL_BUDGET = 151
 
 
 # ---------------------------------------------------------------------------

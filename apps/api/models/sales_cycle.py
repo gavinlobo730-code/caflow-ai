@@ -337,6 +337,13 @@ class SalesOrderUpdateIn(BaseModel):
         return v
 
 
+class SendTradeDocumentIn(BaseModel):
+    """Send a quotation, a proforma invoice or a purchase order (POST-B-204). No address means the one on the customer's or supplier's record."""
+    model_config = ConfigDict(extra="forbid")
+
+    to_email: Optional[str] = None
+
+
 class DeliveryChallanIn(BaseModel):
     """CGST Rule 55 — goods moved without a tax invoice.
 
