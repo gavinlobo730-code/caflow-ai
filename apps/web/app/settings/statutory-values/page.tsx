@@ -51,6 +51,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { MONTH_ABBREVIATIONS as MONTHS, formatDate, todayIstISO } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { PRODUCT_NAME } from "@/lib/brand";
 
@@ -416,7 +417,7 @@ export default function StatutoryValuesPage() {
                     <label htmlFor="sv-effective-from" className="block text-2xs text-ps-label mb-1">Effective from</label>
                     <DateInput id="sv-effective-from" value={effectiveFrom} onChange={setEffectiveFrom}
                       onStateChange={dates.watch("effective", "Effective from")}
-                      className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand" />
+                      size="sm" />
                   </div>
                   <Field label="Notification reference" value={reference} onChange={setReference} placeholder="PFT-2026/CR-12/Taxation-3" />
                   <div>
@@ -424,17 +425,17 @@ export default function StatutoryValuesPage() {
                     {/* A notification the CA has read has been issued: its date cannot be after today. The day it TAKES EFFECT (above) can be ahead. */}
                     <DateInput id="sv-notified-on" value={notifiedOn} onChange={setNotifiedOn} notAfter={todayIstISO()}
                       onStateChange={dates.watch("notified", "Notification date", { afterMax: true })}
-                      className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand" />
+                      size="sm" />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-2xs text-ps-label mb-1">Read against</label>
-                  <select aria-label="Read against" value={basis} onChange={e => setBasis(e.target.value)}
-                    className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand">
+                  <Select aria-label="Read against" value={basis} onChange={e => setBasis(e.target.value)}
+                    size="sm">
                     <option value="monthly">The month&apos;s gross</option>
                     <option value="half_yearly">Six months&apos; gross (half-yearly levy)</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -471,15 +472,15 @@ export default function StatutoryValuesPage() {
                   <div className="space-y-1.5 max-sm:space-y-3">
                     {bands.map((band, i) => (
                       <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-1.5 items-center max-sm:grid-cols-2">
-                        <input aria-label={`Band ${i + 1}: from (₹)`} value={band.from} placeholder="From ₹"
+                        <Input aria-label={`Band ${i + 1}: from (₹)`} value={band.from} placeholder="From ₹"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, from: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
-                        <input aria-label={`Band ${i + 1}: to (₹), blank for and above`} value={band.to} placeholder="To ₹ (blank = and above)"
+                          size="sm" className="max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0 w-auto" />
+                        <Input aria-label={`Band ${i + 1}: to (₹), blank for and above`} value={band.to} placeholder="To ₹ (blank = and above)"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, to: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
-                        <input aria-label={`Band ${i + 1}: tax (₹)`} value={band.amount} placeholder="Tax ₹"
+                          size="sm" className="max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0 w-auto" />
+                        <Input aria-label={`Band ${i + 1}: tax (₹)`} value={band.amount} placeholder="Tax ₹"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
+                          size="sm" className="max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0 w-auto" />
                         <button type="button" disabled={bands.length === 1} aria-label={`Remove band ${i + 1}`}
                           onClick={() => setBands(b => b.filter((_, j) => j !== i))}
                           className="text-ps-hint hover:text-state-problem disabled:opacity-30 max-sm:justify-self-start max-sm:p-2">
@@ -510,9 +511,9 @@ function Field({ label, value, onChange, placeholder }: {
   return (
     <div>
       <label className="block text-2xs text-ps-label mb-1">{label}</label>
-      <input aria-label={label} type="text" value={value} placeholder={placeholder}
+      <Input aria-label={label} type="text" value={value} placeholder={placeholder}
         onChange={e => onChange(e.target.value)}
-        className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand" />
+        size="sm" />
     </div>
   );
 }

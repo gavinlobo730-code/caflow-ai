@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { actWords } from "@/lib/incomeTax/actWords";
+import { Input } from "@/components/ui/field";
 
 /** One goods carriage as typed: section 44AE charges by its weight and the months it was owned. */
 export interface Carriage { weight: string; months: string }
@@ -35,16 +36,16 @@ export function GoodsCarriagesEditor({ financialYear, vehicles, setVehicles, mos
       </div>
       {vehicles.map((v, i) => (
         <div key={i} className="grid grid-cols-12 gap-2">
-          <input aria-label={`Gross vehicle weight (kg), carriage ${i + 1}`} type="text" inputMode="numeric" value={v.weight}
+          <Input aria-label={`Gross vehicle weight (kg), carriage ${i + 1}`} type="text" inputMode="numeric" value={v.weight}
             placeholder="Gross vehicle weight (kg)"
             onChange={e => setVehicles(rows => rows.map((r, j) =>
               j === i ? { ...r, weight: e.target.value } : r))}
-            className="col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
-          <input aria-label={`Months owned in the year, carriage ${i + 1}`} type="text" inputMode="numeric" value={v.months}
+            size="sm" className="col-span-6 w-auto" />
+          <Input aria-label={`Months owned in the year, carriage ${i + 1}`} type="text" inputMode="numeric" value={v.months}
             placeholder="Months owned"
             onChange={e => setVehicles(rows => rows.map((r, j) =>
               j === i ? { ...r, months: e.target.value } : r))}
-            className="col-span-5 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+            size="sm" className="col-span-5 w-auto" />
           <button type="button" aria-label="Remove carriage"
             onClick={() => setVehicles(rows => rows.filter((_, j) => j !== i))}
             className="col-span-1 text-2xs text-ps-hint hover:text-state-problem">
@@ -55,9 +56,9 @@ export function GoodsCarriagesEditor({ financialYear, vehicles, setVehicles, mos
       {vehicles.length > 10 && (
         <div>
           <label className="text-3xs text-ps-label mb-1 block">Most carriages owned together at any point in the year</label>
-          <input aria-label="Most carriages owned together at any point in the year" type="text" inputMode="numeric" value={mostOwned}
+          <Input aria-label="Most carriages owned together at any point in the year" type="text" inputMode="numeric" value={mostOwned}
             onChange={e => setMostOwned(e.target.value)}
-            className="w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+            size="sm" />
         </div>
       )}
       <p className="text-3xs text-ps-hint">

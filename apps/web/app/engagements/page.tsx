@@ -14,7 +14,6 @@ import {
   Send,
   CheckCircle,
   XCircle,
-  ChevronDown,
   Loader2,
   Edit3,
   Eye,
@@ -40,6 +39,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { errorMessage } from "@/lib/api/index";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -302,62 +302,56 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Title *</label>
-            <input aria-label="Title"
+            <Input aria-label="Title"
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="e.g. GST Compliance — FY 2025-26"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Template</label>
             <div className="relative">
-              <select aria-label="Template"
+              <Select aria-label="Template"
                 value={form.template_id}
                 onChange={(e) => setForm({ ...form, template_id: e.target.value })}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light appearance-none"
               >
                 <option value="">— No template —</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>{t.name} ({t.service_type})</option>
                 ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint pointer-events-none" />
+              </Select>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Lead / Client Name</label>
-            <input aria-label="Lead / Client Name"
+            <Input aria-label="Lead / Client Name"
               value={form.recipient_name}
               onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
               placeholder="Recipient name"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Fee Amount (₹)</label>
-              <input aria-label="Fee Amount (₹)"
+              <Input aria-label="Fee Amount (₹)"
                 type="number"
                 min="0"
                 value={form.fee_rupees}
                 onChange={(e) => setForm({ ...form, fee_rupees: e.target.value })}
                 placeholder="e.g. 12000"
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Recipient Email</label>
-              <input aria-label="Recipient Email"
+              <Input aria-label="Recipient Email"
                 type="email"
                 value={form.recipient_email}
                 onChange={(e) => setForm({ ...form, recipient_email: e.target.value })}
                 placeholder="client@example.com"
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
           </div>
@@ -370,7 +364,6 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
                 value={form.start_date}
                 onChange={(v) => setForm({ ...form, start_date: v })}
                 onStateChange={dates.watch("start", "Start date")}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
@@ -381,7 +374,6 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
                 value={form.expiry_date}
                 onChange={(v) => setForm({ ...form, expiry_date: v })}
                 onStateChange={dates.watch("expiry", "Expiry date")}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
           </div>
@@ -474,40 +466,37 @@ function TemplateModal({ open, onClose, initial, onSaved }: TemplateModalProps) 
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Template Name *</label>
-            <input aria-label="Template Name"
+            <Input aria-label="Template Name"
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g. Standard GST Compliance Letter"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Service Type *</label>
             <div className="relative">
-              <select aria-label="Service type"
+              <Select aria-label="Service type"
                 value={form.service_type}
                 onChange={(e) => setForm({ ...form, service_type: e.target.value })}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light appearance-none"
               >
                 {SERVICE_TYPES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint pointer-events-none" />
+              </Select>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Template Content *</label>
-            <textarea aria-label="Template Content"
+            <Textarea aria-label="Template Content"
               required
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               rows={10}
               placeholder="Write your template content here…"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light resize-y font-mono"
+              className="font-mono"
             />
             <p className="mt-1.5 text-xs text-ps-hint">
               Available merge fields:{" "}
@@ -872,10 +861,10 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
             <div>
               <p className="text-xs font-medium text-ps-hint uppercase tracking-wider mb-1.5">Client Signing Link</p>
               <div className="flex items-center gap-2">
-                <input aria-label="Client signing link"
+                <Input aria-label="Client signing link"
                   readOnly
                   value={freshLink}
-                  className="flex-1 rounded-lg border border-ps-border bg-ps-bg px-3 py-2 text-xs text-ps-label outline-none focus:border-brand focus:ring-2 focus:ring-brand"
+                  size="sm" className="flex-1 bg-ps-bg text-ps-label px-3 py-2 w-auto"
                 />
                 <button
                   onClick={doCopyLink}
@@ -918,12 +907,11 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
               ) : (
                 <div className="w-full space-y-2">
                   <label className="text-xs font-medium text-ps-body">Client email</label>
-                  <input aria-label="Client email"
+                  <Input aria-label="Client email"
                     type="email"
                     value={sendEmail}
                     onChange={(e) => setSendEmail(e.target.value)}
                     placeholder="client@example.com"
-                    className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
                   />
                   <p className="text-xs text-ps-label">
                     The letter will be emailed to this address with a PDF copy attached, then marked as Sent.
@@ -1009,12 +997,11 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                 {showRecipientInput && (
                   <div className="w-full space-y-2">
                     <label className="text-xs font-medium text-ps-body">New recipient email</label>
-                    <input aria-label="New recipient email"
+                    <Input aria-label="New recipient email"
                       type="email"
                       value={recipientEmail}
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       placeholder="client@example.com"
-                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
                     />
                     <p className="text-xs text-ps-label">
                       Updates the recipient on this same engagement — the signing link stays the same.
@@ -1077,11 +1064,10 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                 {showSignInput && (
                   <div className="w-full space-y-2">
                     <label className="text-xs font-medium text-ps-body">Signed PDF URL (optional)</label>
-                    <input aria-label="Signed PDF URL (optional)"
+                    <Input aria-label="Signed PDF URL (optional)"
                       value={signedPdfUrl}
                       onChange={(e) => setSignedPdfUrl(e.target.value)}
                       placeholder="https://… (leave blank if none)"
-                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-ready focus:ring-2 focus:ring-state-ready-border"
                     />
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
@@ -1102,11 +1088,10 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                 {showRejectInput && (
                   <div className="w-full space-y-2">
                     <label className="text-xs font-medium text-ps-body">Rejection Notes (optional)</label>
-                    <input aria-label="Rejection Notes (optional)"
+                    <Input aria-label="Rejection Notes (optional)"
                       value={rejectionNotes}
                       onChange={(e) => setRejectionNotes(e.target.value)}
                       placeholder="Reason for rejection…"
-                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border"
                     />
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}

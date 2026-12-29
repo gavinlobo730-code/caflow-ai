@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { istToday } from "@/lib/dateMath";
 import { MonthlyReview } from "@/components/payroll/MonthlyReview";
+import { Input } from "@/components/ui/field";
 
 /** One client's monthly payroll review, for Reports: what changed against the month before, the cost by department and
  *  the bank advice, for a month the CA picks (the firm's Payroll reports pick a run instead). Everything is the server's,
@@ -14,8 +15,8 @@ export default function MonthlyReviewReport({ clientId }: { clientId: string }) 
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-xs text-ps-label">
         Payroll month
-        <input aria-label="Payroll month" type="month" value={month} onChange={(e) => setMonth(e.target.value)}
-          className="border border-ps-border rounded-lg px-3 py-1.5 text-sm text-ps-ink outline-none focus:border-brand" />
+        <Input aria-label="Payroll month" type="month" value={month} onChange={(e) => setMonth(e.target.value)}
+          className="py-1.5 w-auto" />
       </label>
       {month && <MonthlyReview clientId={clientId} month={month} />}
     </div>

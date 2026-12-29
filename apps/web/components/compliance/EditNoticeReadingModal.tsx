@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import {
   NOTICE_TYPE_OPTIONS,
@@ -19,8 +20,6 @@ import {
   readingFormFrom,
   type NoticeReadingForm,
 } from "@/lib/compliance/noticeReading";
-
-const FIELD = "w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white";
 
 export function EditNoticeReadingModal({
   notice, busy, error, onSave, onClose,
@@ -45,40 +44,40 @@ export function EditNoticeReadingModal({
       <div className="space-y-3">
         <div>
           <label htmlFor="notice-authority" className="text-xs font-medium text-ps-body block mb-1">Issuing authority</label>
-          <input id="notice-authority" value={form.authority} onChange={(e) => set("authority")(e.target.value)} className={FIELD} />
+          <Input id="notice-authority" value={form.authority} onChange={(e) => set("authority")(e.target.value)} className="border-state-working-border py-1.5" />
         </div>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="notice-type" className="text-xs font-medium text-ps-body block mb-1">Kind of notice</label>
-            <select id="notice-type" value={form.notice_type} onChange={(e) => set("notice_type")(e.target.value)} className={FIELD}>
+            <Select id="notice-type" value={form.notice_type} onChange={(e) => set("notice_type")(e.target.value)} className="border-state-working-border py-1.5">
               {!NOTICE_TYPE_OPTIONS.some((o) => o.value === form.notice_type) && (
                 <option value={form.notice_type}>{form.notice_type || "Choose…"}</option>
               )}
               {NOTICE_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label htmlFor="notice-ref" className="text-xs font-medium text-ps-body block mb-1">Reference number</label>
-            <input id="notice-ref" value={form.reference_no} onChange={(e) => set("reference_no")(e.target.value)}
-              placeholder="Leave empty if none is stated" className={FIELD} />
+            <Input id="notice-ref" value={form.reference_no} onChange={(e) => set("reference_no")(e.target.value)}
+              placeholder="Leave empty if none is stated" className="border-state-working-border py-1.5" />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="notice-issued" className="text-xs font-medium text-ps-body block mb-1">Issued on</label>
             <DateInput id="notice-issued" value={form.issue_date} onChange={set("issue_date")}
-              onStateChange={dates.watch("issue_date", "Issued on")} className={FIELD} />
+              onStateChange={dates.watch("issue_date", "Issued on")} className="border-state-working-border py-1.5" />
           </div>
           <div>
             <label htmlFor="notice-due" className="text-xs font-medium text-ps-body block mb-1">Response due on</label>
             <DateInput id="notice-due" anchor={form.issue_date || null} notBefore={form.issue_date || null} value={form.response_due_date} onChange={set("response_due_date")}
-              onStateChange={dates.watch("response_due_date", "Response due on")} className={FIELD} />
+              onStateChange={dates.watch("response_due_date", "Response due on")} className="border-state-working-border py-1.5" />
           </div>
         </div>
         <p className="text-3xs text-ps-hint">Clear a date if the notice states none. The task is made with the response date shown here.</p>
         <div>
           <label htmlFor="notice-desc" className="text-xs font-medium text-ps-body block mb-1">What the notice requires</label>
-          <textarea id="notice-desc" rows={3} value={form.description} onChange={(e) => set("description")(e.target.value)} className={FIELD} />
+          <Textarea id="notice-desc" rows={3} value={form.description} onChange={(e) => set("description")(e.target.value)} className="border-state-working-border py-1.5" />
         </div>
 
         {error && (

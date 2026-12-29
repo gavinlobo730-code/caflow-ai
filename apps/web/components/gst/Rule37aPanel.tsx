@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -149,11 +150,11 @@ function SupplierRows({ supplier: s, shown, columns, interest, said, saving, may
               {s.months.map((m) => (
                 <li key={m.return_period} className="rounded-lg border border-ps-border bg-white px-3 py-2 text-xs">
                   <div className="flex items-baseline justify-between gap-2"><span className="text-ps-ink">{gstPeriodLabel(m.return_period)}</span><span className="tabular-nums">{formatPaise(m.total_paise)}</span></div>
-                  <select aria-label={`GSTR-3B of ${s.vendor_name} for ${gstPeriodLabel(m.return_period)}`} value={answerOf(m.gstr3b_filed)} disabled={saving || !mayRecord}
+                  <Select aria-label={`GSTR-3B of ${s.vendor_name} for ${gstPeriodLabel(m.return_period)}`} value={answerOf(m.gstr3b_filed)} disabled={saving || !mayRecord}
                     onChange={(e) => { void onRecord([m.return_period], saidOf(e.target.value)); }}
-                    className="mt-1 w-full rounded border border-ps-border bg-white px-2 py-1 text-xs text-ps-body">
+                    size="sm" className="mt-1 text-ps-body pl-2 py-1">
                     {ANSWERS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                  </select>
+                  </Select>
                   {m.checked_on && <p className="mt-1 text-2xs text-ps-hint">Checked on {formatDate(m.checked_on)}</p>}
                 </li>
               ))}

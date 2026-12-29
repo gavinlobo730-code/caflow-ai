@@ -12,6 +12,7 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/money/format";
 import { computeRule42TrueUp, computeRule42Working, type Rule42HeadInput, type Rule42TrueUp, type Rule42Working } from "@/lib/data/gst";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
@@ -133,9 +134,9 @@ export function Rule42Panel({ clientId, period, onPrepare }: {
                 <td className="py-1 pr-2 text-ps-body">{label}</td>
                 {HEADS.map(([h, headLabel]) => (
                   <td key={h} className="py-1 px-2">
-                    <input aria-label={`${headLabel} ${label}`} inputMode="decimal" value={typed[h][letter]}
+                    <Input aria-label={`${headLabel} ${label}`} inputMode="decimal" value={typed[h][letter]}
                       onChange={(e) => setTyped((t) => ({ ...t, [h]: { ...t[h], [letter]: e.target.value } }))}
-                      className="w-full rounded border border-ps-border px-2 py-1 text-right" />
+                      size="sm" className="text-right px-2 py-1" />
                   </td>
                 ))}
               </tr>
@@ -154,14 +155,14 @@ export function Rule42Panel({ clientId, period, onPrepare }: {
              ["total", "The year's total turnover (₹)"]] as const).map(([key, label]) => (
             <label key={key} className="flex flex-col gap-1 text-ps-body">
               <span>{label}</span>
-              <input inputMode="decimal" value={yearTyped[key]}
+              <Input inputMode="decimal" value={yearTyped[key]}
                 onChange={(e) => setYearTyped((y) => ({ ...y, [key]: e.target.value }))}
-                className="rounded border border-ps-border px-2 py-1 text-right" />
+                size="sm" className="text-right px-2 py-1 w-auto" />
             </label>
           ))}
           <label className="flex flex-col gap-1 text-ps-body">
             <span>Paid on (for the interest; blank is today)</span>
-            <DateInput id="rule42-paid-on" aria-label="Paid on" value={paidOn}
+            <DateInput className="py-1.5 w-auto" id="rule42-paid-on" aria-label="Paid on" value={paidOn}
               onChange={(v) => setPaidOn(v)} onStateChange={dates.watch("paidOn", "Paid on")} />
           </label>
         </div>

@@ -40,6 +40,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
 import { UNTAXED_KINDS } from "@/lib/purchases/untaxedKinds";
 import { statusWords } from "@/lib/text/statusWords";
@@ -622,28 +623,28 @@ function RecurringBillEditor({
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
-              <input aria-label="Name" value={title} onChange={(e) => setTitle(e.target.value)}
+              <Input aria-label="Name" value={title} onChange={(e) => setTitle(e.target.value)}
                 placeholder="Office rent — Andheri"
-                className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Every *</label>
-              <select aria-label="Every" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}
-                className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select aria-label="Every" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}
+                className="py-1.5">
                 {FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="rec-bill-start" className="block text-xs font-medium text-ps-label mb-1">First bill on *</label>
               <DateInput id="rec-bill-start" value={startDate} onChange={setStartDate}
                 onStateChange={dates.watch("start", "First bill on")}
-                className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                className="py-1.5" />
             </div>
             <div>
               <label htmlFor="rec-bill-end" className="block text-xs font-medium text-ps-label mb-1">Stop after (optional)</label>
               <DateInput id="rec-bill-end" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={setEndDate}
                 onStateChange={dates.watch("end", "Stop after")}
-                className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                className="py-1.5" />
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-3 flex flex-wrap gap-4 pt-1">
               <label className="flex items-center gap-2 text-xs text-ps-label">
@@ -685,37 +686,37 @@ function RecurringBillEditor({
                     </div>
                     <div className="col-span-2 max-sm:col-span-1">
                       <label className="block text-3xs text-ps-hint mb-1">Description</label>
-                      <input aria-label="Description" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })}
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+                      <Input aria-label="Description" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })}
+                        size="sm" className="px-2 py-1" />
                     </div>
                     <div>
                       <label className="block text-3xs text-ps-hint mb-1">Qty</label>
-                      <input aria-label="Qty" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })}
+                      <Input aria-label="Qty" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })}
                         inputMode="decimal"
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" className="text-right font-mono px-2 py-1" />
                     </div>
                     <div>
                       <label className="block text-3xs text-ps-hint mb-1">Rate (₹)</label>
-                      <input aria-label="Rate (₹)" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })}
+                      <Input aria-label="Rate (₹)" value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })}
                         inputMode="decimal" placeholder="0.00"
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" className="text-right font-mono px-2 py-1" />
                     </div>
                     <div>
                       <label className="block text-3xs text-ps-hint mb-1">GST %</label>
-                      <input aria-label="GST %" value={l.gst_rate} onChange={(e) => setLine(i, { gst_rate: e.target.value })}
+                      <Input aria-label="GST %" value={l.gst_rate} onChange={(e) => setLine(i, { gst_rate: e.target.value })}
                         inputMode="decimal"
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" className="text-right font-mono px-2 py-1" />
                     </div>
                     <div>
                       <label className="block text-3xs text-ps-hint mb-1">HSN / SAC</label>
-                      <input aria-label="HSN / SAC" value={l.hsn_sac} onChange={(e) => setLine(i, { hsn_sac: e.target.value })}
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+                      <Input aria-label="HSN / SAC" value={l.hsn_sac} onChange={(e) => setLine(i, { hsn_sac: e.target.value })}
+                        size="sm" className="px-2 py-1" />
                     </div>
                     <div>
                       <label className="block text-3xs text-ps-hint mb-1">Unit</label>
-                      <input aria-label="Unit" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })}
+                      <Input aria-label="Unit" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })}
                         placeholder="NOS"
-                        className="w-full px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" className="px-2 py-1" />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">
@@ -735,20 +736,20 @@ function RecurringBillEditor({
                       Credit blocked — CGST §17(5)
                     </label>
                     {!l.itc_eligible && (
-                      <input aria-label={`Which clause of §17(5) blocks the credit — line ${i + 1}`} value={l.blocked_credit_reason}
+                      <Input aria-label={`Which clause of §17(5) blocks the credit — line ${i + 1}`} value={l.blocked_credit_reason}
                         onChange={(e) => setLine(i, { blocked_credit_reason: e.target.value })}
                         placeholder="Which clause of §17(5)?"
-                        className="flex-1 min-w-[12rem] px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" className="flex-1 min-w-[12rem] px-2 py-1 w-auto" />
                     )}
                     {bpsFromPercentInput(l.gst_rate) === 0 && !reverseCharge && (
                       <label className="flex items-center gap-2 text-2xs text-ps-label">
                         Why no GST?
-                        <select value={l.untaxed_kind} aria-label={`Why line ${i + 1} bears no GST`}
+                        <Select value={l.untaxed_kind} aria-label={`Why line ${i + 1} bears no GST`}
                           onChange={(e) => setLine(i, { untaxed_kind: e.target.value })}
-                          className="px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand">
+                          size="sm" className="pl-2 py-1 w-auto">
                           <option value="">Not said</option>
                           {UNTAXED_KINDS.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}
-                        </select>
+                        </Select>
                       </label>
                     )}
                     {lines.length > 1 && (
@@ -766,16 +767,16 @@ function RecurringBillEditor({
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Description</label>
-            <input aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)}
+            <Input aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="What this template is for — shown in the list, not on the bill"
-              className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              className="py-1.5" />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Notes on every generated bill</label>
-            <input aria-label="Notes on every generated bill" value={notes} onChange={(e) => setNotes(e.target.value)}
+            <Input aria-label="Notes on every generated bill" value={notes} onChange={(e) => setNotes(e.target.value)}
               placeholder="Left on each draft — e.g. the lease reference"
-              className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              className="py-1.5" />
           </div>
 
           <p className="text-2xs text-ps-hint">

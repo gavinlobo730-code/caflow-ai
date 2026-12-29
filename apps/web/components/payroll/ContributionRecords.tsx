@@ -16,10 +16,9 @@ import { monthLabel } from "@/lib/purchases/rentMonths";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 
 type Answer = { success: boolean; error?: string | null };
@@ -115,19 +114,19 @@ export function ContributionRecords({ kind: of, employeeId, clientId, onDirtyCha
           <p className="text-2xs font-semibold text-ps-ink">Record a contribution</p>
           <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
             <label className={LABEL}>How it is set
-              <select value={kind} onChange={(e) => { setKind(e.target.value === "amount" ? "amount" : "rate"); setValue(""); }} className={FIELD}>
+              <Select value={kind} onChange={(e) => { setKind(e.target.value === "amount" ? "amount" : "rate"); setValue(""); }} size="sm" className="mt-1">
                 <option value="rate">A rate on {of.rateOn}</option>
                 <option value="amount">A fixed amount a month</option>
-              </select>
+              </Select>
             </label>
             <label className={LABEL}>{kind === "rate" ? "Rate %" : "Amount a month (₹)"}
-              <input type="text" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={FIELD} />
+              <Input type="text" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} size="sm" className="mt-1" />
             </label>
             <label className={LABEL}>First salary month
-              <input type="month" value={from} min={data.from_month} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
+              <Input type="month" value={from} min={data.from_month} onChange={(e) => setFrom(e.target.value)} size="sm" className="mt-1" />
             </label>
             <label className={LABEL}>Note (optional)
-              <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD} />
+              <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} size="sm" className="mt-1" />
             </label>
           </div>
           <div className="mt-3 flex justify-end">
@@ -155,7 +154,7 @@ export function ContributionRecords({ kind: of, employeeId, clientId, onDirtyCha
               {mayWrite && stopping?.id === r.id ? (
                 <div className="mt-2 flex items-end gap-2">
                   <label className={LABEL}>Last salary month it applies to
-                    <input type="month" value={stopping.on} min={r.first_month.slice(0, 7)} onChange={(e) => setStopping({ id: r.id, on: e.target.value })} className={FIELD} />
+                    <Input type="month" value={stopping.on} min={r.first_month.slice(0, 7)} onChange={(e) => setStopping({ id: r.id, on: e.target.value })} size="sm" className="mt-1" />
                   </label>
                   <Button variant="plain" size="none" flight={flight} disabled={busy || !stopping.on}
                     onClick={() => write(() => of.stop(clientId, r.id, stopping.on), () => setStopping(null))}

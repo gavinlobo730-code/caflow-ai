@@ -30,6 +30,7 @@ import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import { Callout } from "@/components/ui/callout";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "@/lib/brand";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -233,21 +234,21 @@ function CompaniesTab({ clientId }: { clientId: string }) {
                   onChange={(v) => setForm((f) => ({ ...f, incorporation_date: v }))}
                   notAfter={todayIstISO()}
                   onStateChange={dates.watch("incorporated", "Incorporation date", { afterMax: true })}
-                  className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+                  className="py-1.5" />
               </label>
             ) : (
-              <input key={key} placeholder={placeholder} aria-label={placeholder} maxLength={maxLength}
+              <Input key={key} placeholder={placeholder} aria-label={placeholder} maxLength={maxLength}
                 value={(form as Record<string, string>)[key]}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5 w-auto" />
             )))}
-            <input placeholder="Registered Address" aria-label="Registered address" value={form.registered_address}
+            <Input placeholder="Registered Address" aria-label="Registered address" value={form.registered_address}
               onChange={(e) => setForm((f) => ({ ...f, registered_address: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
-            <select aria-label="Company type" value={form.company_type} onChange={(e) => setForm((f) => ({ ...f, company_type: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+              className="col-span-2 max-sm:col-span-1 py-1.5 w-auto" />
+            <Select aria-label="Company type" value={form.company_type} onChange={(e) => setForm((f) => ({ ...f, company_type: e.target.value }))}
+              className="py-1.5 w-auto">
               {["PVT", "PUB", "OPC", "LLP"].map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </Select>
           </div>
           {(refusal.shown ?? saveError) && <p role="alert" className="text-xs text-state-problem">{refusal.shown ?? saveError}</p>}
           <div className="flex gap-2">
@@ -353,12 +354,12 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label htmlFor="mca-company-agm" className="block text-xs text-ps-label mb-1">{meetingLabel}</label>
-          <DateInput id="mca-company-agm" aria-label={meetingLabel} value={agm} onChange={(v) => setAgm(v)}
+          <DateInput className="py-1.5 w-auto" id="mca-company-agm" aria-label={meetingLabel} value={agm} onChange={(v) => setAgm(v)}
             onStateChange={dates.watch("agm", meetingLabel)} />
         </div>
         <div>
           <label htmlFor="mca-company-incorporated-fix" className="block text-xs text-ps-label mb-1">Incorporated on</label>
-          <DateInput id="mca-company-incorporated-fix" aria-label="Incorporated on" value={incorporated}
+          <DateInput className="py-1.5 w-auto" id="mca-company-incorporated-fix" aria-label="Incorporated on" value={incorporated}
             onChange={(v) => setIncorporated(v)} onStateChange={dates.watch("incorporated", "Incorporated on")} />
         </div>
       </div>
@@ -529,12 +530,12 @@ function DirectorsTab({ clientId }: { clientId: string }) {
               { key: "name", placeholder: "Full Name *", required: true },
               { key: "pan", placeholder: "PAN (e.g. ABCPE1234F)", maxLength: 10, uppercase: true },
             ] as { key: string; placeholder: string; maxLength?: number; uppercase?: boolean; required?: boolean }[]).map(({ key, placeholder, maxLength, uppercase, required }) => (
-              <input key={key} placeholder={placeholder} maxLength={maxLength}
+              <Input key={key} placeholder={placeholder} maxLength={maxLength}
                 required={required} aria-required={required}
                 aria-label={placeholder.replace(" *", "")}
                 value={(form as Record<string, string>)[key]}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: uppercase ? e.target.value.toUpperCase() : e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5 w-auto" />
             )))}
             {/* The one date field (frontend_ux-19): a typed "15/04/2024" is read by the one rule and stored as the ISO date the column
                 takes, where it once reached the server as a value it could not store. */}
@@ -543,22 +544,22 @@ function DirectorsTab({ clientId }: { clientId: string }) {
               <DateInput id="mca-director-appointment" value={form.date_of_appointment}
                 onChange={(v) => setForm((f) => ({ ...f, date_of_appointment: v }))}
                 onStateChange={dates.watch("appointment", "Date of appointment")}
-                className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+                className="py-1.5" />
             </label>
             <label className="text-xs text-ps-label flex flex-col gap-1">
               Next DIR-3 KYC due on (optional)
               <DateInput id="mca-director-kyc-due" value={form.kyc_due_date}
                 onChange={(v) => setForm((f) => ({ ...f, kyc_due_date: v }))}
                 onStateChange={dates.watch("kyc_due", "Next DIR-3 KYC due on")}
-                className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+                className="py-1.5" />
             </label>
-            <select value={form.designation} onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
+            <Select value={form.designation} onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
               aria-label="Designation"
-              className="border rounded px-3 py-1.5 text-sm">
+              className="py-1.5 w-auto">
               {["Managing Director", "Whole-time Director", "Director", "Independent Director", "Nominee Director"].map((d) => (
                 <option key={d}>{d}</option>
               ))}
-            </select>
+            </Select>
           </div>
           {(refusal.shown ?? saveError) && <p role="alert" className="text-xs text-state-problem">{refusal.shown ?? saveError}</p>}
           <div className="flex gap-2">
@@ -683,7 +684,7 @@ function DirectorKycDateForm({ director, onClose, onSaved }: {
       <p className="text-sm font-medium">{director.director_name as string}: next DIR-3 KYC due date</p>
       <div className="max-w-xs">
         <label htmlFor="mca-director-kyc-due-fix" className="block text-xs text-ps-label mb-1">Next DIR-3 KYC due on</label>
-        <DateInput id="mca-director-kyc-due-fix" aria-label="Next DIR-3 KYC due on" value={due} onChange={(v) => setDue(v)}
+        <DateInput className="py-1.5 w-auto" id="mca-director-kyc-due-fix" aria-label="Next DIR-3 KYC due on" value={due} onChange={(v) => setDue(v)}
           onStateChange={dates.watch("kyc_due", "Next DIR-3 KYC due on")} />
       </div>
       {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
@@ -921,19 +922,19 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">Create Filing</p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            <select aria-label="Form" value={form.form_type} onChange={(e) => setForm((f) => ({ ...f, form_type: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            <Select aria-label="Form" value={form.form_type} onChange={(e) => setForm((f) => ({ ...f, form_type: e.target.value }))}
+              className="py-1.5 w-auto">
               <option value="">Select Form</option>
               {formOptions.map((f) => <option key={f}>{f}</option>)}
-            </select>
+            </Select>
             {choices.kind === "read" && choices.choices.companies.length > 1 && (
-              <select aria-label="Company" value={companyId} onChange={(e) => setCompanyId(e.target.value)}
-                className="border rounded px-3 py-1.5 text-sm">
+              <Select aria-label="Company" value={companyId} onChange={(e) => setCompanyId(e.target.value)}
+                className="py-1.5 w-auto">
                 <option value="">Choose the company</option>
                 {choices.choices.companies.map((c) => (
                   <option key={c.id} value={c.id}>{c.company_name}{c.cin ? ` · ${c.cin}` : ""}</option>
                 ))}
-              </select>
+              </Select>
             )}
             {choices.kind === "read" && choices.choices.companies.length === 1 && (
               <p className="text-sm text-ps-label self-center" data-testid="mca-new-filing-company">
@@ -941,12 +942,12 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
               </p>
             )}
             {offeredYears.length > 0 && !yearTyped ? (
-              <select aria-label="Financial year" value={form.financial_year}
+              <Select aria-label="Financial year" value={form.financial_year}
                 onChange={(e) => {
                   if (e.target.value === ANOTHER_YEAR) { setYearTyped(true); setForm((f) => ({ ...f, financial_year: "" })); return; }
                   setForm((f) => ({ ...f, financial_year: e.target.value }));
                 }}
-                className="border rounded px-3 py-1.5 text-sm">
+                className="py-1.5 w-auto">
                 <option value="">Choose the year</option>
                 {offeredYears.map((y) => (
                   <option key={y.financial_year} value={y.financial_year}>
@@ -954,22 +955,22 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
                   </option>
                 ))}
                 <option value={ANOTHER_YEAR}>Another year…</option>
-              </select>
+              </Select>
             ) : (
-              <input placeholder="Financial Year (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={form.financial_year}
+              <Input placeholder="Financial Year (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={form.financial_year}
                 onChange={(e) => setForm((f) => ({ ...f, financial_year: e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5 w-auto" />
             )}
             <label className="text-xs text-ps-label flex flex-col gap-1">
               Due date
               <DateInput id="mca-new-filing-due-date" value={form.due_date}
                 onChange={(v) => setForm((f) => ({ ...f, due_date: v }))}
                 onStateChange={newDates.watch("due", "Due date")}
-                className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+                className="py-1.5" />
             </label>
-            <input placeholder="Description (optional)" aria-label="Description (optional)" value={form.description}
+            <Input placeholder="Description (optional)" aria-label="Description (optional)" value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5 w-auto" />
           </div>
           {choices.kind === "unreadable" && (
             <p className="text-xs text-ps-label">
@@ -1071,15 +1072,15 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            <input placeholder="SRN (required)" aria-label="SRN (required)" value={srn}
+            <Input placeholder="SRN (required)" aria-label="SRN (required)" value={srn}
               onChange={(e) => setSrn(e.target.value)}
-              className="border rounded px-3 py-1.5 text-sm font-mono" />
+              className="font-mono py-1.5 w-auto" />
             {/* Keyed by the filing: the box does not reset text it could not read, so a second row's panel opened over "abc" typed for the first would still hold it. */}
             <DateInput key={String(confirmFiling.id)} id="mca-confirm-filing-date" aria-label="Filing date" value={filingDate}
               notAfter={todayIstISO()}
               onChange={setFilingDate}
               onStateChange={filingDates.watch("filingDate", "Filing date", { afterMax: true })}
-              className="w-full border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5" />
           </div>
           {confirmError && <p className="text-xs text-state-problem">{confirmError}</p>}
           <div className="flex gap-2">

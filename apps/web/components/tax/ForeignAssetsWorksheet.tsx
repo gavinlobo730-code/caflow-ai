@@ -129,7 +129,7 @@ export function ForeignAssetsWorksheet({ clientId, fy, useNewRegime }: { clientI
               return (
                 <Field key={f.key} size="sm" label={f.kind === "money" ? `${f.label} (₹)` : f.label}>
                   {f.kind === "date" ? (
-                    <DateInput key={`${loadSeq}:${r.key}:${f.key}`} aria-label={`${f.label}`} className="w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={value}
+                    <DateInput key={`${loadSeq}:${r.key}:${f.key}`} aria-label={`${f.label}`} size="sm" value={value}
                       onChange={v => set(r.key, f.key, v)} onStateChange={dates.watch(`${r.key}-${f.key}`, f.label)} />
                   ) : f.kind === "choice" || f.kind === "country" ? (
                     <Select size="sm" value={value} onChange={e => set(r.key, f.key, e.target.value)}>

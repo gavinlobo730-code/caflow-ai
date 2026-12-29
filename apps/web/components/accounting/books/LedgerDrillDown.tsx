@@ -188,12 +188,12 @@ export function LedgerDrillDown({
           <div>
             <label className="block text-3xs font-medium text-ps-hint mb-1">From</label>
             <DateInput aria-label="Ledger from" value={startDate} onChange={(v) => setStartDate(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           <div>
             <label className="block text-3xs font-medium text-ps-hint mb-1">To</label>
             <DateInput aria-label="Ledger to" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={(v) => setEndDate(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-link hover:underline pb-1.5">
             Reset to FY {financialYear}

@@ -16,6 +16,7 @@ import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api, type Vendor } from "@/lib/api";
@@ -60,7 +61,6 @@ function readReading(data: unknown): Reading | null {
 }
 
 const BLANK = { vendorId: "", section: "", credited: "", tds: "", upTo: "", note: "" };
-const BOX = "border rounded px-2 py-1 text-sm text-ps-body bg-ps-surface w-full";
 const PATH = "/api/tds-workspace/earlier-in-the-year";
 
 export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove }: {
@@ -176,10 +176,10 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
         <h3 id="earlier-year-heading" className="text-sm font-semibold text-ps-ink">Credited earlier in the year, before the books came here</h3>
         <label className="flex items-center gap-2 text-xs text-ps-label">
           Year
-          <select id="earlier-year" value={fy} disabled={busy} onChange={(e) => { setSaved(null); setForm(null); setFy(e.target.value); }}
-            className="border rounded px-2 py-1 text-xs text-ps-body bg-ps-surface disabled:opacity-60">
+          <Select id="earlier-year" value={fy} disabled={busy} onChange={(e) => { setSaved(null); setForm(null); setFy(e.target.value); }}
+            size="sm" className="text-ps-body bg-ps-surface pl-2 py-1 w-auto">
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       <p className="text-xs text-ps-label">
@@ -270,30 +270,30 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
             </div>
             <div>
               <label htmlFor="earlier-section" className="block text-xs text-ps-label mb-1">Section</label>
-              <select id="earlier-section" className={BOX} value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
+              <Select id="earlier-section" className="text-ps-body bg-ps-surface pl-2 py-1" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
                 <option value="">Choose a section</option>
                 {reading.sections.map((s) => <option key={s.section} value={s.section}>{s.label ? `${s.section} — ${s.label}` : s.section}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="earlier-up-to" className="block text-xs text-ps-label mb-1">Up to and including</label>
-              <DateInput id="earlier-up-to" className={BOX} value={form.upTo} anchor={yearDays.start} notBefore={yearDays.start} min={yearDays.start}
+              <DateInput id="earlier-up-to" className="text-ps-body bg-ps-surface px-2 py-1" value={form.upTo} anchor={yearDays.start} notBefore={yearDays.start} min={yearDays.start}
                 max={yearDays.end < todayIstISO() ? yearDays.end : todayIstISO()} onChange={(v) => setForm({ ...form, upTo: v })}
                 onStateChange={dates.watch("earlierUpTo", "Up to and including")} />
             </div>
             <div>
               <label htmlFor="earlier-credited" className="block text-xs text-ps-label mb-1">Credited or paid, before GST (₹)</label>
-              <input id="earlier-credited" inputMode="decimal" autoComplete="off" className={`${BOX} text-right`} value={form.credited}
+              <Input id="earlier-credited" inputMode="decimal" autoComplete="off" className="text-ps-body bg-ps-surface text-right px-2 py-1" value={form.credited}
                 onChange={(e) => setForm({ ...form, credited: e.target.value })} />
             </div>
             <div>
               <label htmlFor="earlier-tds" className="block text-xs text-ps-label mb-1">TDS deducted on it (₹)</label>
-              <input id="earlier-tds" inputMode="decimal" autoComplete="off" className={`${BOX} text-right`} value={form.tds}
+              <Input id="earlier-tds" inputMode="decimal" autoComplete="off" className="text-ps-body bg-ps-surface text-right px-2 py-1" value={form.tds}
                 onChange={(e) => setForm({ ...form, tds: e.target.value })} />
             </div>
             <div>
               <label htmlFor="earlier-note" className="block text-xs text-ps-label mb-1">Note (optional)</label>
-              <input id="earlier-note" className={BOX} maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+              <Input id="earlier-note" className="text-ps-body bg-ps-surface px-2 py-1" maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             </div>
           </div>
           <p className="text-xs text-ps-label">A supplier has one figure for each section and year: recording it again replaces it. Tax already worked out on bills is not changed.</p>

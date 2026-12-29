@@ -8,18 +8,25 @@
  * across `app/`, `components/` and `lib/`, those tokens are used SEVEN times
  * between them. The product does not speak that vocabulary; it speaks `ps.*`.
  *
- * So these are built from what the product ACTUALLY writes, which is the only
- * way adoption can be a DELETION rather than a redesign. The commonest raw
- * spelling, counted:
+ * So these were built from what the product ACTUALLY wrote, which is the only
+ * way adoption could be a DELETION rather than a redesign. The commonest raw
+ * spelling, counted then:
  *
  *     <input>     w-full border border-ps-border rounded-lg px-3 py-2 text-sm
  *                 focus:outline-none focus:ring-2 focus:ring-brand     (29)
  *     <select>    the same string                                          (17)
  *     <label>     block text-xs font-medium text-ps-label mb-1            (180)
  *
- * against 594 raw `<input>`, 194 `<select>`, 28 `<textarea>` and 927
- * `<label>` in the tree. Those defaults are reproduced here, with two
- * deliberate changes named below.
+ * Those defaults are reproduced here, with two deliberate changes named below.
+ *
+ * ── EVERY SCREEN WEARS THEM NOW ─────────────────────────────────────────────
+ * Since 30-12-2026 (POST-A-138) no screen writes a box by hand, but for five
+ * whose frame is drawn by what stands round them, and
+ * `scripts/a-text-box-is-the-shared-one.test.ts` refuses a new one. What a
+ * screen needs of its own goes in `className`: a width, a mono number, a
+ * narrower padding in a table's row. `cn` lets the last class win, with one
+ * trap: on a Select write `pl-2` and not `px-2`, because `px-2` takes away the
+ * `pr-8` that keeps the words off the arrow.
  *
  * ── THE TWO DELIBERATE CHANGES ──────────────────────────────────────────────
  * 1. THE FOCUS RING IS THE BRAND, NOT A STRAY TAILWIND BLUE. `ring-blue-500`
@@ -59,11 +66,14 @@ const CONTROL =
  *  most common raw inputs write (`px-3 py-2 text-sm`); `sm` is the one a dense
  *  inline control writes (`px-2.5 py-[7px] text-xs`), which is what a filter
  *  bar, a register header or a settings row inside a panel uses. Reproduced
- *  rather than chosen, so adopting either is a deletion. A third size would
- *  be a decision for the reference screens. */
+ *  rather than chosen, so adopting either is a deletion.
+ *
+ *  `row` is a list to choose from in a column no wider than the code it holds
+ *  (a document line's unit): at `sm` the arrow's own room cut "NOS" short. */
 const SIZE = {
   md: "px-3 py-2 text-sm",
   sm: "px-2.5 py-[7px] text-xs",
+  row: "px-1 py-1 text-xs",
 } as const;
 
 export type ControlSize = keyof typeof SIZE;
@@ -73,6 +83,13 @@ export type ControlSize = keyof typeof SIZE;
  *  reader — the two populations this product's dense screens are worst for. */
 const INVALID =
   "border-state-problem focus-visible:ring-state-problem focus-visible:border-state-problem";
+
+/** The classes of a box: what every one of these wears, then what the screen adds,
+ *  then the error look, which nothing a screen adds may hide. Exported for the
+ *  date box (`components/ui/date-input`), which draws an `<input>` of its own. */
+export function controlLook(size: ControlSize, invalid?: boolean, className?: string): string {
+  return cn(CONTROL, SIZE[size], className, invalid && INVALID);
+}
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -86,7 +103,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     <input
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={cn(CONTROL, SIZE[size], invalid && INVALID, className)}
+      className={controlLook(size, invalid, className)}
       {...props}
     />
   ),
@@ -104,7 +121,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={cn(CONTROL, SIZE[size], "min-h-[72px] resize-y", invalid && INVALID, className)}
+      className={controlLook(size, invalid, cn(props.rows === undefined && "min-h-[72px]", "resize-y", className))}
       {...props}
     />
   ),
@@ -126,13 +143,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     <select
       ref={ref}
       aria-invalid={invalid || undefined}
-      className={cn(CONTROL, SIZE[size], "appearance-none bg-no-repeat pr-8", invalid && INVALID, className)}
+      className={controlLook(size, invalid, cn("appearance-none bg-no-repeat", size === "row" ? "pr-4" : "pr-8", className))}
       style={{
         // The chevron is inlined rather than an icon element because a
         // `<select>` may contain only `<option>`; there is nowhere to put one.
         backgroundImage:
           "url(\"data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-        backgroundPosition: "right 0.625rem center",
+        backgroundPosition: size === "row" ? "right 0.0625rem center" : "right 0.625rem center",
+        ...(size === "row" && { backgroundSize: "0.875rem" }),
         ...props.style,
       }}
       {...props}

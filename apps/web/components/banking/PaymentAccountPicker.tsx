@@ -28,6 +28,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchActiveBankAccounts } from "@/lib/banking/activeBankAccounts";
+import { Select } from "@/components/ui/field";
 
 export interface BankAccountOption {
   id: string;
@@ -87,10 +88,10 @@ export function PaymentAccountPicker({
   return (
     <div className={className}>
       <label className="block text-xs font-medium text-ps-label mb-1">{label}</label>
-      <select aria-label={label}
+      <Select aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+        size="sm"
       >
         <option value="">Not specified — posts to the general Bank ledger</option>
         {rows.map((b) => (
@@ -98,7 +99,7 @@ export function PaymentAccountPicker({
             {b.bank_name} — {String(b.account_no || "").slice(-4)}
           </option>
         ))}
-      </select>
+      </Select>
       {(supplied ? accountsUnreadable : unreadable) && (
         <p className="mt-1 text-2xs text-state-attention">
           This client&apos;s bank accounts could not be read, so none is listed. Nothing was chosen.

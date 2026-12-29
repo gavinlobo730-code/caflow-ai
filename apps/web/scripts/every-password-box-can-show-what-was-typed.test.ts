@@ -39,8 +39,8 @@ function sourceFiles(): string[] {
 test("no screen draws a password box that cannot be uncovered", () => {
   const offenders = sourceFiles()
     .filter((f) => f !== path.join("components", "auth", "PasswordField.tsx"))
-    .filter((f) => /<input\b[^>]*\btype="password"/s.test(stripComments(read(f))));
-  assert.deepEqual(offenders, [], "an <input type=\"password\"> with a literal type has no eye: draw it with components/auth/PasswordField");
+    .filter((f) => /<[iI]nput\b[^>]*\btype="password"/s.test(stripComments(read(f))));
+  assert.deepEqual(offenders, [], "a box with a literal type=\"password\" has no eye: draw it with components/auth/PasswordField");
 });
 
 test("the eye is a button with a name from the box's own label and a pressed state", () => {
@@ -66,12 +66,12 @@ test("the sign-in boxes keep what the browser's saved-password fill looks for", 
   }
 });
 
-test("the shared field hands its id, name and autoComplete to the one <input> it renders, and flips only the type", () => {
+test("the shared field hands its id, name and autoComplete to the one box it renders, and flips only the type", () => {
   const src = stripComments(read("components/auth/PasswordField.tsx"));
-  const input = /<input\b[\s\S]*?\/>/.exec(src)?.[0] ?? "";
+  const input = /<Input\b[\s\S]*?\/>/.exec(src)?.[0] ?? "";
   assert.match(input, /id=\{id\}/);
   assert.match(input, /name=\{name\}/);
   assert.match(input, /autoComplete=\{autoComplete\}/);
   assert.match(input, /type=\{shown \? "text" : "password"\}/);
-  assert.equal([...src.matchAll(/<input\b/g)].length, 1, "the field renders exactly one input");
+  assert.equal([...src.matchAll(/<[iI]nput\b/g)].length, 1, "the field renders exactly one box");
 });

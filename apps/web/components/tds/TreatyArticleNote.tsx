@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { api, type TreatyArticleRead, type TreatyRateRow } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
+import { Select } from "@/components/ui/field";
 
 /** 1250 as "12.5", for a box or a sentence. */
 export const percentText = (bps: number): string => String(bps / 100);
@@ -68,12 +69,12 @@ export function SupplierTreatyRate({ country, nature, chosen, onChoose }: {
   return (
     <div>
       <label htmlFor="treaty-condition" className="block text-xs font-medium text-ps-label mb-1">Which treaty rate this supplier meets</label>
-      <select id="treaty-condition" value={known ? chosen : ""} onChange={(e) => onChoose(e.target.value)}
-        className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+      <Select id="treaty-condition" value={known ? chosen : ""} onChange={(e) => onChoose(e.target.value)}
+        className="py-1.5">
         <option value="">Not chosen</option>
         <option value={conditions[0]}>{percentText(row.rate_bps ?? 0)}%: {conditions[0]}</option>
         <option value={conditions[1]}>{percentText(row.second_rate_bps)}%: {conditions[1]}</option>
-      </select>
+      </Select>
       {!known && (
         <p className="text-2xs text-state-attention mt-0.5">
           {chosen ? "What was chosen before is no longer one of the two. " : ""}A bill for this supplier is refused until one is chosen.

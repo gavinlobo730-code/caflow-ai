@@ -11,16 +11,15 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { asksFor, NEW_IN_LIEU_LINE, type InLieuLine, type YesNo } from "@/lib/payroll/inLieu";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 
 function Amount({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const bad = value.trim() !== "" && paiseFromRupeeInput(value) === null;
   return (
     <label className={LABEL}>{label}
-      <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} ${bad ? "border-state-problem-border" : ""}`} />
+      <Input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} size="sm" className={`mt-1 ${bad ? "border-state-problem-border" : ""}`} />
       {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
     </label>
   );
@@ -53,14 +52,14 @@ export function InLieuLines({ lines, door, onChange }: {
           <div key={i} className="rounded-lg border border-ps-border p-2.5 space-y-2">
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <label className={LABEL}>What it is for
-                <select value={l.kind} onChange={(e) => set(i, { kind: e.target.value })} className={FIELD}>
+                <Select value={l.kind} onChange={(e) => set(i, { kind: e.target.value })} size="sm" className="mt-1">
                   <option value="">Choose</option>
                   {offered.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-                </select>
+                </Select>
               </label>
               <Amount label="Amount (₹)" value={l.amount} onChange={(amount) => set(i, { amount })} />
               <label className={LABEL}>Name on the record (optional)
-                <input value={l.label} maxLength={80} onChange={(e) => set(i, { label: e.target.value })} className={FIELD} />
+                <Input value={l.label} maxLength={80} onChange={(e) => set(i, { label: e.target.value })} size="sm" className="mt-1" />
               </label>
             </div>
             {kind && <p className="text-3xs text-ps-hint">{kind.hint} {kind.section}.</p>}
@@ -73,9 +72,9 @@ export function InLieuLines({ lines, door, onChange }: {
             {asks.section25f && <Amount label="The sum section 25F(b) of the Industrial Disputes Act gives (₹)" value={l.section25f} onChange={(section25f) => set(i, { section25f })} />}
             {asks.conditions && (
               <label className={LABEL}>Never claimed before, no relief under section 89 taken on it, and the scheme meets Rule 2BA
-                <select value={l.conditionsMet} onChange={(e) => set(i, { conditionsMet: e.target.value as YesNo })} className={FIELD}>
+                <Select value={l.conditionsMet} onChange={(e) => set(i, { conditionsMet: e.target.value as YesNo })} size="sm" className="mt-1">
                   <option value="">Not stated</option><option value="yes">Yes</option><option value="no">No</option>
-                </select>
+                </Select>
                 <span className="text-3xs text-ps-hint">Up to {kinds.voluntary_retirement_limit} is exempt only where this is yes.</span>
               </label>
             )}

@@ -42,6 +42,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { Callout, StatutoryNotes } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
@@ -338,7 +339,7 @@ export default function PostDatedChequesPanel({
               value={presentedOn}
               onChange={setPresentedOn}
               onStateChange={presentDates.watch("presentedOn", "Presented on")}
-              className="mt-0.5 block rounded-lg border border-ps-border px-2 py-1.5 text-xs"
+              size="sm" className="mt-0.5 block w-auto"
             />
           </label>
           <label className="flex items-center gap-1 text-2xs text-ps-label">
@@ -440,47 +441,47 @@ export default function PostDatedChequesPanel({
             </div>
             <label className="text-2xs text-ps-label">
               Cheque number
-              <input value={form.chequeNo} onChange={(e) => setForm({ ...form, chequeNo: e.target.value })}
-                className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs" />
+              <Input value={form.chequeNo} onChange={(e) => setForm({ ...form, chequeNo: e.target.value })}
+                size="sm" className="mt-0.5 block" />
             </label>
             <label className="text-2xs text-ps-label">
               Cheque date
               <DateInput id="cheque-date" value={form.chequeDate} onChange={(iso) => setForm({ ...form, chequeDate: iso })}
                 onStateChange={chequeDates.watch("chequeDate", "Cheque date")}
-                className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs" />
+                size="sm" className="mt-0.5 block" />
             </label>
             <label className="text-2xs text-ps-label">
               Amount (₹)
-              <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs tabular-nums" />
+              <Input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                size="sm" className="mt-0.5 block tabular-nums" />
             </label>
             {direction === "received" && (
               <label className="text-2xs text-ps-label">
                 TDS the customer withheld (₹, optional)
-                <input inputMode="decimal" value={form.tds} onChange={(e) => setForm({ ...form, tds: e.target.value })}
-                  className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs tabular-nums" />
+                <Input inputMode="decimal" value={form.tds} onChange={(e) => setForm({ ...form, tds: e.target.value })}
+                  size="sm" className="mt-0.5 block tabular-nums" />
               </label>
             )}
             <label className="text-2xs text-ps-label">
               Drawee bank (as written on the cheque)
-              <input value={form.drawee} onChange={(e) => setForm({ ...form, drawee: e.target.value })}
-                className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs" />
+              <Input value={form.drawee} onChange={(e) => setForm({ ...form, drawee: e.target.value })}
+                size="sm" className="mt-0.5 block" />
             </label>
             <label className="text-2xs text-ps-label">
               {direction === "received" ? "Banked into" : "Drawn on"} (your bank account)
-              <select value={form.bankAccountId} onChange={(e) => setForm({ ...form, bankAccountId: e.target.value })}
-                className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs">
+              <Select value={form.bankAccountId} onChange={(e) => setForm({ ...form, bankAccountId: e.target.value })}
+                size="sm" className="mt-0.5 block">
                 <option value="">Not named</option>
                 {(options ? options.bank_accounts : []).map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <label className="block text-2xs text-ps-label">
             Notes
-            <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs" />
+            <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              size="sm" className="mt-0.5 block" />
           </label>
 
           {form.partyId && (
@@ -508,12 +509,12 @@ export default function PostDatedChequesPanel({
                           <td className="py-1 pr-3">{dayLabel(d.due_date ?? d.date)}</td>
                           <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.outstanding_paise)}</td>
                           <td className="py-1 text-right">
-                            <input
+                            <Input
                               inputMode="decimal"
                               value={form.alloc[d.id] ?? ""}
                               onChange={(e) => setForm({ ...form, alloc: { ...form.alloc, [d.id]: e.target.value } })}
                               aria-label={`Amount this cheque settles on ${d.number ?? "this document"}`}
-                              className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
+                              size="sm" className="w-28 text-right tabular-nums px-2 py-1"
                             />
                           </td>
                         </tr>

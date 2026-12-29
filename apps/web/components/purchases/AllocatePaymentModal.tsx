@@ -46,6 +46,7 @@ import {
 } from "@/lib/purchases/paymentAllocation";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -220,11 +221,10 @@ export default function AllocatePaymentModal({
                           </td>
                           <td className="py-1.5">
                             <div className="flex items-center gap-1.5">
-                              <input value={amounts[bill.id] ?? ""} type="text" inputMode="decimal"
+                              <Input value={amounts[bill.id] ?? ""} type="text" inputMode="decimal"
                                 aria-label={`Amount to apply to ${billLabel(bill)}`}
                                 onChange={(ev) => setAmounts((a) => ({ ...a, [bill.id]: ev.target.value }))}
-                                className={`w-28 px-2 py-1 border rounded text-right text-2xs outline-none focus:border-brand ${
-                                  problem ? "border-state-problem" : "border-ps-border"}`} />
+                                size="sm" invalid={!!problem} className="w-28 text-right px-2 py-1 text-2xs" />
                               <button type="button"
                                 onClick={() => setAmounts((a) => ({
                                   ...a, [bill.id]: String(ceilingFor(bill) / 100) }))}

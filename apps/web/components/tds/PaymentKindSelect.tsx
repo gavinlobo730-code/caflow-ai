@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { listTdsSections, type DeductionExplain, type TDSSection } from "@/lib/data/tds";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { type ControlSize, Select } from "@/components/ui/field";
 
 /**
  * What a payment is, where its section has more than one payment code on a statement from 01-04-2026 (POST-B-133).
@@ -13,7 +14,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
  * `offers` is which list is meant: what one typed payment may say, or what a supplier's record may say for every payment to it.
  */
 export function PaymentKindSelect({
-  id, section, offers, value, onChange, disabled, emptyText = "Not stated", hint, labelClass, selectClass,
+  id, section, offers, value, onChange, disabled, emptyText = "Not stated", hint, labelClass, size,
 }: {
   id: string;
   section: string | null | undefined;
@@ -24,7 +25,7 @@ export function PaymentKindSelect({
   emptyText?: string;
   hint: string;
   labelClass: string;
-  selectClass: string;
+  size?: ControlSize;
 }) {
   const [sections, setSections] = useState<TDSSection[]>([]);
 
@@ -43,10 +44,10 @@ export function PaymentKindSelect({
   return (
     <div>
       <label className={labelClass} htmlFor={id}>What the payment is</label>
-      <select id={id} className={selectClass} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      <Select id={id} size={size} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyText}</option>
         {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-      </select>
+      </Select>
       <p className="text-3xs text-ps-label mt-1">{hint}</p>
     </div>
   );

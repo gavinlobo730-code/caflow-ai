@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Layers, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
@@ -230,21 +231,21 @@ export function CostCentresTab({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-3xs uppercase tracking-wide text-ps-hint">Code</span>
-              <input
+              <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 maxLength={24}
                 placeholder="FACTORY"
-                className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm"
+                className="mt-1"
               />
             </label>
             <label className="block">
               <span className="text-3xs uppercase tracking-wide text-ps-hint">Name</span>
-              <input
+              <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Factory"
-                className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm"
+                className="mt-1"
               />
             </label>
           </div>
@@ -302,10 +303,10 @@ export function CostCentresTab({
                       <td className="py-2 pr-4 text-sm text-ps-ink">{c.name}</td>
                       <td className="py-2 pr-4 text-xs text-ps-body">
                         {mayWrite && tree ? (
-                          <select value={parentOf(c.id)} aria-label={`The centre ${c.name} is under`} onChange={(e) => putUnder(c, e.target.value)} className="rounded-lg border border-ps-border bg-white px-2 py-1 text-xs">
+                          <Select value={parentOf(c.id)} aria-label={`The centre ${c.name} is under`} onChange={(e) => putUnder(c, e.target.value)} size="sm" className="pl-2 py-1 w-auto">
                             <option value="">Nothing: it is at the top</option>
                             {centres.filter((o) => o.id !== c.id).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                          </select>
+                          </Select>
                         ) : (centres.find((o) => o.id === parentOf(c.id))?.name ?? "—")}
                       </td>
                       <td className="py-2 pr-4 text-3xs text-ps-hint">

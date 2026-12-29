@@ -11,6 +11,7 @@ import { request } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 import { formatDate, formatMonthYear } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
@@ -21,8 +22,6 @@ interface SplitAsset {
   id: string; asset_code?: string | null; asset_name: string; asset_category: string; component_of?: string | null;
   depreciation_method: string; purchase_date: string;
 }
-
-const INPUT = "border border-ps-border rounded px-2 py-1";
 const EMPTY = { name: "", cost: "", life: "", rate: "", code: "" };
 const NOT_WORKED_OUT = "The split could not be worked out.";
 
@@ -93,17 +92,17 @@ function SplitForm({ asset, onChanged }: { asset: SplitAsset; onChanged: () => v
         <div className="mt-2 bg-white border border-ps-border rounded-lg p-3">
           <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             <label className="flex flex-col gap-1"><span className="text-ps-label">What the part is</span>
-              <input aria-label="What the part is" maxLength={200} value={form.name} onChange={(e) => set("name", e.target.value)} className={INPUT} /></label>
+              <Input aria-label="What the part is" maxLength={200} value={form.name} onChange={(e) => set("name", e.target.value)} size="sm" className="px-2 py-1 w-auto" /></label>
             <label className="flex flex-col gap-1"><span className="text-ps-label">Cost of the part (₹)</span>
-              <input aria-label="Cost of the part" inputMode="decimal" value={form.cost} onChange={(e) => set("cost", e.target.value)} className={INPUT} /></label>
+              <Input aria-label="Cost of the part" inputMode="decimal" value={form.cost} onChange={(e) => set("cost", e.target.value)} size="sm" className="px-2 py-1 w-auto" /></label>
             <label className="flex flex-col gap-1"><span className="text-ps-label">Useful life in years, from {formatDate(asset.purchase_date)}</span>
-              <input aria-label="Useful life of the part in years" inputMode="numeric" value={form.life} onChange={(e) => set("life", e.target.value)} className={INPUT} /></label>
+              <Input aria-label="Useful life of the part in years" inputMode="numeric" value={form.life} onChange={(e) => set("life", e.target.value)} size="sm" className="px-2 py-1 w-auto" /></label>
             {reducing && (
               <label className="flex flex-col gap-1"><span className="text-ps-label">Rate % (optional)</span>
-                <input aria-label="Rate of the part" inputMode="decimal" placeholder="Worked out from its life" value={form.rate} onChange={(e) => set("rate", e.target.value)} className={INPUT} /></label>
+                <Input aria-label="Rate of the part" inputMode="decimal" placeholder="Worked out from its life" value={form.rate} onChange={(e) => set("rate", e.target.value)} size="sm" className="px-2 py-1 w-auto" /></label>
             )}
             <label className="flex flex-col gap-1"><span className="text-ps-label">Asset code (optional)</span>
-              <input aria-label="Asset code of the part" maxLength={60} placeholder="Next in the series" value={form.code} onChange={(e) => set("code", e.target.value)} className={INPUT} /></label>
+              <Input aria-label="Asset code of the part" maxLength={60} placeholder="Next in the series" value={form.code} onChange={(e) => set("code", e.target.value)} size="sm" className="px-2 py-1 w-auto" /></label>
           </div>
           {error && <p role="alert" className="mt-2 text-2xs text-state-problem">{error}</p>}
           {shown && <Preview asset={asset} name={form.name.trim()} shown={shown} />}

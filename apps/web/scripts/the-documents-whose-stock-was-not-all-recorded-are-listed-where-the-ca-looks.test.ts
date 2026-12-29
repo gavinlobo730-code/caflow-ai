@@ -192,7 +192,7 @@ test("the question is the shared Modal, closed by nothing while the write is in 
   assert.match(src, /<Modal\s[\s\S]{0,200}title=\{`Mark \$\{name\} as settled by hand`\}/);
   assert.match(src, /onClose=\{saving \? \(\) => \{\} : \(\) => setMarking\(null\)\}/);
   assert.match(src, /<label htmlFor="stock-settle-reason"/);
-  assert.match(src, /<textarea id="stock-settle-reason"/);
+  assert.match(src, /<Textarea id="stock-settle-reason"/);
   assert.doesNotMatch(src, /fixed inset-0/, "a hand-built overlay");
 });
 

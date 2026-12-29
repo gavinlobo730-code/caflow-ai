@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
@@ -250,12 +251,12 @@ function Billing() {
             ariaLabel="Client"
             placeholder="Select client…"
           />
-          <select aria-label="Billing arrangement" value={form.arrangement} onChange={(e) => setForm({ ...form, arrangement: e.target.value })} className="border rounded-lg px-2 py-1.5">
+          <Select aria-label="Billing arrangement" value={form.arrangement} onChange={(e) => setForm({ ...form, arrangement: e.target.value })} className="pl-2 py-1.5 w-auto">
             <option value="retainer">Retainer</option><option value="one_time">One-time</option><option value="package">Package</option>
-          </select>
-          <select aria-label="Billing cadence" value={form.cadence} onChange={(e) => setForm({ ...form, cadence: e.target.value })} className="border rounded-lg px-2 py-1.5">
+          </Select>
+          <Select aria-label="Billing cadence" value={form.cadence} onChange={(e) => setForm({ ...form, cadence: e.target.value })} className="pl-2 py-1.5 w-auto">
             <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annual">Annual</option><option value="one_time">One-time</option>
-          </select>
+          </Select>
           {internalClientId ? (
             <ServiceCataloguePicker
               clientId={internalClientId}
@@ -269,21 +270,21 @@ function Billing() {
               Provision the practice (internal client) before billing — see Practice settings.
             </p>
           )}
-          <input aria-label="Fee (₹)" required type="number" step="0.01" placeholder="Fee (₹)" value={form.amount_rupees} onChange={(e) => setForm({ ...form, amount_rupees: e.target.value })} className="border rounded-lg px-2 py-1.5" />
-          <input aria-label="GST rate (%)" type="number" step="0.01" placeholder="GST %" value={form.gst_rate} onChange={(e) => setForm({ ...form, gst_rate: e.target.value })} className="border rounded-lg px-2 py-1.5" />
+          <Input aria-label="Fee (₹)" required type="number" step="0.01" placeholder="Fee (₹)" value={form.amount_rupees} onChange={(e) => setForm({ ...form, amount_rupees: e.target.value })} className="px-2 py-1.5 w-auto" />
+          <Input aria-label="GST rate (%)" type="number" step="0.01" placeholder="GST %" value={form.gst_rate} onChange={(e) => setForm({ ...form, gst_rate: e.target.value })} className="px-2 py-1.5 w-auto" />
           {sac ? (
             <PracticeSacSelect ariaLabel="Service code (SAC)" options={sac.options} value={form.sac_code}
-              onChange={(code) => setForm({ ...form, sac_code: code })} className="border rounded-lg px-2 py-1.5 bg-white" />
+              onChange={(code) => setForm({ ...form, sac_code: code })} className="w-auto pl-2 py-1.5" />
           ) : (
             <p role="alert" className="text-2xs text-state-problem bg-state-problem-surface rounded-lg px-3 py-2 flex items-center">
               {sacProblem ?? "The service codes could not be read."} A schedule cannot be saved without one.
             </p>
           )}
-          <select aria-label="Signed engagement letter" value={form.letter_id} disabled={!form.client_id || letters === null}
-            onChange={(e) => setForm({ ...form, letter_id: e.target.value })} className="border rounded-lg px-2 py-1.5 bg-white">
+          <Select aria-label="Signed engagement letter" value={form.letter_id} disabled={!form.client_id || letters === null}
+            onChange={(e) => setForm({ ...form, letter_id: e.target.value })} className="pl-2 py-1.5 w-auto">
             <option value="">{letters === null ? "The signed letters could not be read" : NO_LETTER}</option>
             {lettersOf(form.client_id).map((l) => <option key={l.id} value={l.id}>{letterLabel(l)}</option>)}
-          </select>
+          </Select>
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark">Create</button>
           <p className="text-2xs text-ps-hint sm:col-span-2">
             The service code goes on every invoice this schedule makes and into the practice&apos;s GSTR-1. Choose the one for the kind of
@@ -336,11 +337,11 @@ function Billing() {
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(s.amount_paise)}</td>
                 <td className="px-4 py-2.5 text-xs text-ps-label">
                   {lettersOf(s.client_id).length === 0 ? <SignedLetterCell letter={s.letter} /> : (
-                    <select aria-label={`Signed letter for ${clientName(s.client_id)}`} value={s.letter?.id ?? ""} disabled={rowBusy}
-                      onChange={(e) => saveLetter(s.id, e.target.value)} className="block max-w-[16rem] rounded-lg border bg-white px-2 py-1 text-xs">
+                    <Select aria-label={`Signed letter for ${clientName(s.client_id)}`} value={s.letter?.id ?? ""} disabled={rowBusy}
+                      onChange={(e) => saveLetter(s.id, e.target.value)} size="sm" className="block max-w-[16rem] pl-2 py-1 w-auto">
                       <option value="">{NO_LETTER}</option>
                       {lettersOf(s.client_id).map((l) => <option key={l.id} value={l.id}>{letterLabel(l)}</option>)}
-                    </select>
+                    </Select>
                   )}
                   {lettersOf(s.client_id).length > 0 && s.letter?.difference && (
                     <span className="mt-1 block max-w-xs whitespace-normal text-state-attention">{s.letter.difference}</span>
@@ -353,7 +354,7 @@ function Billing() {
                     <span className="flex flex-wrap items-center gap-2">
                       <PracticeSacSelect ariaLabel={`Service code for ${clientName(s.client_id)}`} options={sac.options}
                         value={codeFor[s.id] ?? ""} onChange={(code) => setCodeFor((m) => ({ ...m, [s.id]: code }))} disabled={rowBusy}
-                        className="border rounded-lg px-2 py-1 text-xs bg-white max-w-[16rem]" />
+                        size="sm" className="w-auto max-w-[16rem] pl-2 py-1" />
                       <Button variant="plain" size="none" disabled={rowBusy || !codeFor[s.id]} onClick={() => saveCode(s.id)}
                         className="text-xs text-link hover:underline disabled:text-ps-hint disabled:no-underline">Save code</Button>
                     </span>

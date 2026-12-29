@@ -37,6 +37,7 @@ import type {
 // string that GSTN reads as month 20.
 import { gstPeriodLabel as periodLabel, isGstPeriod as isPeriod } from "@/lib/gst/period";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 import { withRegistration } from "@/lib/gst/registrationChoice";
 import { formatPaise } from "@/lib/money/format";
@@ -57,9 +58,6 @@ function money(paise?: number | null) {
   // carry paise and some do not cannot be added up by eye.
   return `${sign}${formatPaise(Math.abs(p))}`;
 }
-
-const FIELD =
-  "border border-ps-border rounded-lg px-2 py-1.5 text-sm outline-none focus:border-brand";
 
 /** The §37(3)/§16(4) window, as the server graded it. Never recomputed here:
  *  the limit is 30 November following the FY OR the date GSTR-9 was furnished,
@@ -225,9 +223,9 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
         <div className="flex items-end gap-2 flex-wrap">
           <label className="text-2xs text-ps-label">
             Filed period to check
-            <input value={filedPeriod} placeholder="062026"
+            <Input value={filedPeriod} placeholder="062026"
               onChange={(e) => setFiledPeriod(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-              inputMode="numeric" className={`${FIELD} block mt-1 w-32`} />
+              inputMode="numeric" className="block mt-1 w-32 px-2 py-1.5" />
           </label>
           <button onClick={() => run("exceptions", filedPeriod)}
             disabled={busy !== null || !isPeriod(filedPeriod)}
@@ -360,9 +358,9 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
         <div className="flex items-end gap-2 flex-wrap">
           <label className="text-2xs text-ps-label">
             Period being prepared
-            <input value={targetPeriod} placeholder="072026"
+            <Input value={targetPeriod} placeholder="072026"
               onChange={(e) => setTargetPeriod(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-              inputMode="numeric" className={`${FIELD} block mt-1 w-32`} />
+              inputMode="numeric" className="block mt-1 w-32 px-2 py-1.5" />
           </label>
           <button onClick={() => run("amendments", targetPeriod)}
             disabled={busy !== null || !isPeriod(targetPeriod)}

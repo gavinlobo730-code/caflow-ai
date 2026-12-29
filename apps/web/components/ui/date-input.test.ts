@@ -31,18 +31,17 @@ let DateFieldView: (props: Props) => React.ReactElement;
 
 before(async () => {
   dir = fs.mkdtempSync(path.join(WEB, ".date-input-test-"));
-  const source = fs.readFileSync(path.join(WEB, "components/ui/date-input.tsx"), "utf8");
-  let js = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
-    },
-  }).outputText;
-  js = js
-    .replace('"@/lib/utils"', JSON.stringify(pathToFileURL(path.join(WEB, "lib/utils.ts")).href))
-    .replace('"@/lib/dates/typedDate"', JSON.stringify(pathToFileURL(path.join(WEB, "lib/dates/typedDate.ts")).href));
-  fs.writeFileSync(path.join(dir, "date-input.mjs"), js);
+  // The date box wears the shared box's look, so the shared box is read beside it.
+  const href = (file: string) => JSON.stringify(pathToFileURL(file).href);
+  for (const name of ["field", "date-input"]) {
+    const js = ts.transpileModule(fs.readFileSync(path.join(WEB, `components/ui/${name}.tsx`), "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText
+      .replace('"@/lib/utils"', href(path.join(WEB, "lib/utils.ts")))
+      .replace('"@/lib/dates/typedDate"', href(path.join(WEB, "lib/dates/typedDate.ts")))
+      .replace('"@/components/ui/field"', href(path.join(dir, "field.mjs")));
+    fs.writeFileSync(path.join(dir, `${name}.mjs`), js);
+  }
   const mod = await import(pathToFileURL(path.join(dir, "date-input.mjs")).href);
   DateInput = mod.DateInput;
   DateFieldView = mod.DateFieldView;
@@ -98,8 +97,8 @@ test("the box says nothing until there is something to say, and carries the focu
   assert.doesNotMatch(out, /aria-describedby/);
   assert.doesNotMatch(out, /role="alert"/, "no message element is rendered for a date that is fine");
   assert.doesNotMatch(out, /<(?:div|p)\b/, "the markup is phrasing content, so it can sit inside a <label>");
-  assert.match(inputTag(out), /focus:ring-2/);
-  assert.match(inputTag(out), /focus:ring-brand/);
+  assert.match(inputTag(out), /focus-visible:ring-2/);
+  assert.match(inputTag(out), /focus-visible:ring-brand/);
 });
 
 test("the label association is the screen's: id and name pass straight through", () => {
@@ -135,7 +134,7 @@ test("an unreadable date is announced: aria-invalid, a message tied to the box b
   assert.match(tag, /aria-describedby="d1-msg"/);
   assert.match(out, /<span id="d1-msg" role="alert"[^>]*>Feb 2026 has only 28 days\.<\/span>/);
   assert.match(tag, /border-state-problem/, "colour is not the only signal, but it is one");
-  assert.match(tag, /focus:ring-state-problem/);
+  assert.match(tag, /focus-visible:ring-state-problem/);
   assert.doesNotMatch(tag, /(?<![\w-])border-ps-border/, "the problem border replaces the neutral one");
   assert.match(out, /text-state-problem/);
 });
@@ -172,7 +171,7 @@ test("a screen's own classes are merged over the default look, and the ring surv
   assert.match(tag, /px-2/);
   assert.doesNotMatch(tag, /px-3/);
   assert.match(tag, /disabled:bg-ps-bg/);
-  assert.match(tag, /focus:ring-brand/, "an outline is never removed with nothing drawn in its place");
+  assert.match(tag, /focus-visible:ring-brand/, "an outline is never removed with nothing drawn in its place");
 });
 
 test("the wrapper class is the screen's, and the wrapper can shrink inside a grid", () => {

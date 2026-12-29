@@ -16,6 +16,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { DateInput } from "@/components/ui/date-input";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { pageFrameClass } from "@/components/ui/page-frame";
@@ -42,7 +43,6 @@ const HOW_OFTEN: { value: string; label: string }[] = [
 ];
 const PRIORITIES = ["low", "medium", "high", "critical"];
 const howOften = (f: string) => HOW_OFTEN.find((h) => h.value === f)?.label ?? f;
-const BOX = "w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 interface Form {
   template_id: string; client_id: string; title: string; description: string; priority: string; frequency: string; next_due_date: string; assignee_id: string;
@@ -247,19 +247,19 @@ function RecurringTaskForm({ stored, onClose, onSaved }: { stored: RecurringTask
         {!stored && templates.length > 0 && (
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Start from a template</label>
-            <select aria-label="Start from a template" value={form.template_id} onChange={(e) => startFrom(e.target.value)} className={BOX}>
+            <Select aria-label="Start from a template" value={form.template_id} onChange={(e) => startFrom(e.target.value)}>
               <option value="">No template</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            </Select>
           </div>
         )}
         <div>
           <label className="block text-xs font-medium text-ps-body mb-1">Task *</label>
-          <input aria-label="Task" value={form.title} onChange={(e) => set({ title: e.target.value })} className={BOX} placeholder="e.g. Collect the bank statements" />
+          <Input aria-label="Task" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Collect the bank statements" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-body mb-1">Description</label>
-          <textarea aria-label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} rows={2} className={`${BOX} resize-none`} />
+          <Textarea aria-label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} rows={2} className="resize-none" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-body mb-1">Client</label>
@@ -269,28 +269,28 @@ function RecurringTaskForm({ stored, onClose, onSaved }: { stored: RecurringTask
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">How often</label>
-            <select aria-label="How often" value={form.frequency} onChange={(e) => set({ frequency: e.target.value })} className={BOX}>
+            <Select aria-label="How often" value={form.frequency} onChange={(e) => set({ frequency: e.target.value })}>
               {HOW_OFTEN.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">{stored ? "Next due date *" : "First due date *"}</label>
             <DateInput aria-label={stored ? "Next due date" : "First due date"} value={form.next_due_date} onChange={(v) => set({ next_due_date: v })}
-              onStateChange={dates.watch("due", stored ? "Next due date" : "First due date")} className={BOX} />
+              onStateChange={dates.watch("due", stored ? "Next due date" : "First due date")} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Give it to</label>
-            <select aria-label="Give it to" value={form.assignee_id} onChange={(e) => set({ assignee_id: e.target.value })} className={BOX}>
+            <Select aria-label="Give it to" value={form.assignee_id} onChange={(e) => set({ assignee_id: e.target.value })}>
               <option value="">Nobody yet</option>
               {form.assignee_id && !offered.some((m) => m.id === form.assignee_id) && <option value={form.assignee_id}>{stored?.assignee_name ?? "Somebody who has left"}</option>}
               {offered.map((m) => <option key={m.id} value={m.id}>{m.full_name ?? m.email}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Priority</label>
-            <select aria-label="Priority" value={form.priority} onChange={(e) => set({ priority: e.target.value })} className={BOX}>
+            <Select aria-label="Priority" value={form.priority} onChange={(e) => set({ priority: e.target.value })}>
               {PRIORITIES.map((p) => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
-            </select>
+            </Select>
           </div>
         </div>
         <p className="text-xs text-ps-hint">

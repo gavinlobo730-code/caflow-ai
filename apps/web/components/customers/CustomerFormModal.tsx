@@ -22,6 +22,7 @@ import { editedChoice, editedText, removedIdentifierProblem } from "@/lib/forms/
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { StateLookup } from "@/components/lookups/StateLookup";
 import {
   apiCall, getAuthToken, type Customer,
@@ -71,8 +72,6 @@ export function isValidPan(pan: string): boolean {
 export function isValidTan(tan: string): boolean {
   return tanIsValid(tan);
 }
-
-const inputCls = "w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
 export function CustomerFormModal({
   clientId, existing, seedName, onClose, onSaved, onError,
@@ -310,14 +309,14 @@ export function CustomerFormModal({
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
         <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">
           <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
-          <input aria-label="Name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="ABC Pvt Ltd" className={inputCls} />
+          <Input aria-label="Name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="ABC Pvt Ltd" size="sm" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">GSTIN</label>
-          <input aria-label="GSTIN"
+          <Input aria-label="GSTIN"
             value={gstin} onChange={(e) => handleGstinChange(e.target.value)}
             placeholder="27AABCU9603R1ZN" maxLength={15}
-            className={`${inputCls} font-mono ${gstinProblem(gstin) ? "border-state-problem" : ""}`}
+            size="sm" invalid={!!gstinProblem(gstin)} className="font-mono"
           />
           {gstinProblem(gstin) && (
             <p className="text-3xs text-state-problem mt-0.5">{gstinProblem(gstin)}</p>
@@ -329,10 +328,10 @@ export function CustomerFormModal({
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">PAN</label>
-          <input aria-label="PAN"
+          <Input aria-label="PAN"
             value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
             placeholder="ABCPE1234F" maxLength={10}
-            className={`${inputCls} font-mono ${pan && !isValidPan(pan) ? "border-state-problem" : ""}`}
+            size="sm" invalid={!!pan && !isValidPan(pan)} className="font-mono"
           />
         </div>
         {/* Only needed when this customer DEDUCTS TDS on what it pays the
@@ -343,43 +342,43 @@ export function CustomerFormModal({
           <label className="block text-xs font-medium text-ps-label mb-1">
             TAN <span className="text-ps-hint font-normal">(if they deduct TDS)</span>
           </label>
-          <input aria-label="TAN (if they deduct TDS)"
+          <Input aria-label="TAN (if they deduct TDS)"
             value={tan} onChange={(e) => setTan(e.target.value.toUpperCase())}
             placeholder="MUMA12345B" maxLength={10}
-            className={`${inputCls} font-mono ${tan && !isValidTan(tan) ? "border-state-problem" : ""}`}
+            size="sm" invalid={!!tan && !isValidTan(tan)} className="font-mono"
           />
           {tan && !isValidTan(tan) && <p className="text-3xs text-state-problem mt-0.5">Invalid TAN</p>}
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Email</label>
-          <input aria-label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="billing@abc.com" className={inputCls} />
+          <Input aria-label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="billing@abc.com" size="sm" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Phone</label>
-          <input aria-label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" className={inputCls} />
+          <Input aria-label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" size="sm" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">City</label>
-          <input aria-label="City" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Mumbai" className={inputCls} />
+          <Input aria-label="City" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Mumbai" size="sm" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">State</label>
-          <input aria-label="State" value={state} onChange={(e) => setState(e.target.value)} placeholder="Maharashtra" className={inputCls} />
+          <Input aria-label="State" value={state} onChange={(e) => setState(e.target.value)} placeholder="Maharashtra" size="sm" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Opening Balance (₹)</label>
-          <input aria-label="Opening Balance (₹)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)}
-            placeholder="0.00" className={`${inputCls} text-right font-mono`} />
+          <Input aria-label="Opening Balance (₹)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)}
+            placeholder="0.00" size="sm" className="text-right font-mono" />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms</label>
-          <select aria-label="Payment Terms" value={termValue} onChange={(e) => onTermChange(e.target.value)} className={inputCls}>
+          <Select aria-label="Payment Terms" value={termValue} onChange={(e) => onTermChange(e.target.value)} size="sm">
             {PAYMENT_TERM_PRESETS.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}
             <option value={CUSTOM_TERM}>Custom</option>
-          </select>
+          </Select>
           {termCustom && (
-            <input type="number" min="0" value={creditDays} onChange={(e) => setCreditDays(e.target.value)}
-              placeholder="Credit days" aria-label="Custom credit days" className={`mt-1 ${inputCls}`} />
+            <Input type="number" min="0" value={creditDays} onChange={(e) => setCreditDays(e.target.value)}
+              placeholder="Credit days" aria-label="Custom credit days" size="sm" className="mt-1" />
           )}
           <p className="mt-1 text-3xs text-ps-hint">Default terms for this customer&apos;s new invoices.</p>
         </div>
@@ -389,9 +388,9 @@ export function CustomerFormModal({
             0 would put the customer on the strictest possible terms. */}
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Credit Limit (₹)</label>
-          <input aria-label="Credit Limit (₹)" type="text" inputMode="decimal" value={creditLimit}
+          <Input aria-label="Credit Limit (₹)" type="text" inputMode="decimal" value={creditLimit}
             onChange={(e) => setCreditLimit(e.target.value)}
-            placeholder="No limit" className={`${inputCls} text-right font-mono`} />
+            placeholder="No limit" size="sm" className="text-right font-mono" />
           <p className="mt-1 text-3xs text-ps-hint">
             The most this customer may owe at once. Leave blank for no limit;
             0 means cash only. An invoice that would take them past it is

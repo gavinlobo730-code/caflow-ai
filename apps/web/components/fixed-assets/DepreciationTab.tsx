@@ -15,6 +15,7 @@ import { EXTRA_SHIFT_CATEGORY } from "@/lib/fixedAssets/extraShift";
 import type { LifeState, RemainingLife } from "@/lib/fixedAssets/depreciationShapes";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, DepreciationRun, RunAssetResult, ScheduleRow } from "@/components/fixed-assets/fixedAssetsShared";
@@ -273,14 +274,14 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
           <p className="text-2xs text-ps-hint">Posts journal entry: Dr Depreciation Expense / Cr Accumulated Depreciation (an intangible asset on its own ledger: Cr Accumulated Amortisation). Idempotent per period.</p>
         </div>
         <div className="flex items-center gap-3 max-sm:flex-wrap">
-          <input aria-label="Depreciate from month" type="month"
-            className="border border-ps-border rounded-lg px-3 py-1.5 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand-light"
+          <Input aria-label="Depreciate from month" type="month"
+            size="sm" className="w-auto"
             value={period}
             onChange={e => setPeriod(e.target.value)}
           />
           <span className="text-2xs text-ps-hint">to</span>
-          <input aria-label="Depreciate up to month" type="month"
-            className="border border-ps-border rounded-lg px-3 py-1.5 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand-light"
+          <Input aria-label="Depreciate up to month" type="month"
+            size="sm" className="w-auto"
             value={toPeriod}
             onChange={e => setToPeriod(e.target.value)}
           />

@@ -14,6 +14,7 @@ import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 
 const KIND: Record<ReturnedChequeCandidate["kind"], string> = { receipt: "Receipt", payment: "Payment", bank_line: "Bank line" };
 
@@ -71,8 +72,8 @@ export function ReturnedChequeFromLine({ txnId, disabled, onDone }: { txnId: str
             <>
               <label className="block text-2xs text-ps-label">
                 Why the bank returned it (optional)
-                <input value={reason} maxLength={200} disabled={busy} onChange={(e) => setReason(e.target.value)} placeholder="Funds insufficient"
-                  className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs" />
+                <Input value={reason} maxLength={200} disabled={busy} onChange={(e) => setReason(e.target.value)} placeholder="Funds insufficient"
+                  size="sm" className="mt-0.5 block" />
               </label>
               <ul className="divide-y divide-ps-border overflow-hidden rounded-lg border border-ps-border">
                 {cheques.map((c) => (

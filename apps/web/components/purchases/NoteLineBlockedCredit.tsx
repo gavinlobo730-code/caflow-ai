@@ -7,6 +7,7 @@
  */
 import { BLOCKED_CREDIT_REASONS, blockedCreditReasonsOn } from "@/lib/purchases/billEditor";
 import { noteLineIsBlocked, type NoteLineBlockedCredit } from "@/lib/purchases/noteBlockedCredit";
+import { Select } from "@/components/ui/field";
 
 export function NoteLineBlockedCredit({ index, line, documentDate, disabled, onChange }: {
   index: number;
@@ -31,16 +32,15 @@ export function NoteLineBlockedCredit({ index, line, documentDate, disabled, onC
       </label>
       {blocked && (
         <>
-          <select value={line.blocked_credit_reason ?? ""} disabled={disabled}
+          <Select value={line.blocked_credit_reason ?? ""} disabled={disabled}
             aria-label={`Line ${index + 1} section 17(5) clause`}
             onChange={(e) => onChange({ blocked_credit_reason: e.target.value })}
-            className={`mt-1 w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-3xs ${
-              (line.blocked_credit_reason ?? "").trim() === "" ? "border-state-problem" : "border-ps-border"}`}>
+            size="row" invalid={(line.blocked_credit_reason ?? "").trim() === ""} className="mt-1 text-3xs">
             <option value="">— which clause? —</option>
             {blockedCreditReasonsOn(documentDate, line.blocked_credit_reason).map((r) => (
               <option key={r.code} value={r.code}>{r.clause} · {r.label}</option>
             ))}
-          </select>
+          </Select>
           {reason?.note && <p className="mt-0.5 text-3xs text-ps-hint">{reason.note}</p>}
           <p className="mt-0.5 text-3xs text-ps-hint">The tax on this line goes to the cost, not to the input credit ledgers.</p>
         </>

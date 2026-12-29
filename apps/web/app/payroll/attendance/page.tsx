@@ -37,6 +37,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { downloadCsv } from "@/components/ui/data-table";
+import { Input, Select } from "@/components/ui/field";
 import { toCsv } from "@/lib/table/process";
 import { ATTENDANCE_EXPORT_NOTE, attendanceExportRows, type AttendanceExportRow } from "@/lib/payroll/attendanceExport";
 import { paiseFromRupeeInput, parseQuantity } from "@/lib/money/rupeeInput";
@@ -128,13 +129,12 @@ const isCounted = (r: { kind: string; quantity: string; rate_rs: string }) => r.
 function CountedAtARate({ row, unit, least, disabled, onChange }: {
   row: EarningRow; unit: "hours" | "shifts"; least: number | null; disabled: boolean; onChange: (patch: Partial<EarningRow>) => void;
 }) {
-  const box = "border rounded px-2 py-1 text-xs text-right";
   return (
     <div className="mt-1 flex items-center gap-1 text-2xs text-ps-label">
-      <input aria-label={unit === "hours" ? "Hours of overtime" : "Number of shifts"} className={`${box} w-16`} inputMode="decimal" value={row.quantity} disabled={disabled}
+      <Input aria-label={unit === "hours" ? "Hours of overtime" : "Number of shifts"} size="sm" className="text-right w-16 px-2 py-1" inputMode="decimal" value={row.quantity} disabled={disabled}
         placeholder={unit} onChange={e => onChange({ quantity: e.target.value, amount_rs: "" })} />
       <span>at ₹</span>
-      <input aria-label={unit === "hours" ? "Rate for an hour (₹)" : "Rate for a shift (₹)"} className={`${box} w-20`} inputMode="decimal" value={row.rate_rs} disabled={disabled}
+      <Input aria-label={unit === "hours" ? "Rate for an hour (₹)" : "Rate for a shift (₹)"} size="sm" className="text-right w-20 px-2 py-1" inputMode="decimal" value={row.rate_rs} disabled={disabled}
         placeholder={least === null ? "rate" : (least / 100).toFixed(2)} onChange={e => onChange({ rate_rs: e.target.value, amount_rs: "" })} />
     </div>
   );
@@ -864,19 +864,19 @@ export default function AttendancePage() {
                   <div className="flex flex-wrap gap-4 items-end min-w-0 max-w-full">
                     <div>
                       <label className="block text-xs font-medium text-ps-body mb-1">Month</label>
-                      <select aria-label="Month"
-                        className="border rounded-lg px-3 py-2 text-sm"
+                      <Select aria-label="Month"
+                        className="w-auto"
                         value={attMonth}
                         onChange={e => setAttMonth(Number(e.target.value))}
                       >
                         {MONTHS.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-ps-body mb-1">Year</label>
-                      <input aria-label="Year"
+                      <Input aria-label="Year"
                         type="number"
-                        className="border rounded-lg px-3 py-2 text-sm w-24"
+                        className="w-24"
                         value={attYear}
                         onChange={e => setAttYear(Number(e.target.value))}
                         min={2020}
@@ -885,8 +885,8 @@ export default function AttendancePage() {
                     </div>
                     <div className="min-w-0 max-w-full">
                       <label className="block text-xs font-medium text-ps-body mb-1">Client</label>
-                      <select aria-label="Client"
-                        className="border rounded-lg px-3 py-2 text-sm max-w-full"
+                      <Select aria-label="Client"
+                        className="max-w-full w-auto"
                         value={attClient}
                         onChange={e => setAttClient(e.target.value)}
                       >
@@ -896,7 +896,7 @@ export default function AttendancePage() {
                           .map(cid => (
                             <option key={cid} value={cid}>{clientNames[cid] ?? cid}</option>
                           ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1006,14 +1006,14 @@ export default function AttendancePage() {
                               </td>
                               {(["working_days", "days_present", "casual_leaves", "sick_leaves", "earned_leaves", "other_leaves"] as const).map(field => (
                                 <td key={field} className="py-2 px-3 text-center">
-                                  <input aria-label={`${ATTENDANCE_FIELD_LABEL[field]} — ${emp.name}`}
+                                  <Input aria-label={`${ATTENDANCE_FIELD_LABEL[field]} — ${emp.name}`}
                                     type="number"
                                     min={0}
                                     max={31}
                                     step={field === "working_days" ? 1 : 0.5}
                                     value={row[field]}
                                     onChange={e => updateAtt(emp.id, field, Number(e.target.value) || 0)}
-                                    className="w-16 border rounded px-2 py-1 text-center text-sm"
+                                    className="w-16 text-center px-2 py-1"
                                   />
                                 </td>
                               ))}
@@ -1053,9 +1053,9 @@ export default function AttendancePage() {
                 <div className="flex flex-wrap gap-4 items-end">
                   <div>
                     <label className="block text-xs font-medium text-ps-body mb-1">Year</label>
-                    <input aria-label="Year"
+                    <Input aria-label="Year"
                       type="number"
-                      className="border rounded-lg px-3 py-2 text-sm w-24"
+                      className="w-24"
                       value={leaveYear}
                       onChange={e => setLeaveYear(Number(e.target.value))}
                       min={2020}
@@ -1144,12 +1144,12 @@ export default function AttendancePage() {
                             {/* CL */}
                             <td className="py-2 px-2 text-center">
                               {isEditing ? (
-                                <input aria-label={`Casual leave entitlement — ${emp?.name ?? lb.employee_id}`}
+                                <Input aria-label={`Casual leave entitlement — ${emp?.name ?? lb.employee_id}`}
                                   type="number" min={0}
                                   value={editLeaveForm.casual_leave_balance ?? ""}
                                   placeholder="not set"
                                   onChange={e => setEditLeaveForm(f => ({ ...f, casual_leave_balance: e.target.value === "" ? null : (parseInt(e.target.value) || 0) }))}
-                                  className="w-14 border rounded px-2 py-1 text-center text-xs"
+                                  size="sm" className="w-14 text-center px-2 py-1"
                                 />
                               ) : lb.casual_leave_balance == null
                                   ? <span className="text-ps-hint" title="No entitlement recorded for this year">—</span>
@@ -1164,12 +1164,12 @@ export default function AttendancePage() {
                             {/* SL */}
                             <td className="py-2 px-2 text-center">
                               {isEditing ? (
-                                <input aria-label={`Sick leave entitlement — ${emp?.name ?? lb.employee_id}`}
+                                <Input aria-label={`Sick leave entitlement — ${emp?.name ?? lb.employee_id}`}
                                   type="number" min={0}
                                   value={editLeaveForm.sick_leave_balance ?? ""}
                                   placeholder="not set"
                                   onChange={e => setEditLeaveForm(f => ({ ...f, sick_leave_balance: e.target.value === "" ? null : (parseInt(e.target.value) || 0) }))}
-                                  className="w-14 border rounded px-2 py-1 text-center text-xs"
+                                  size="sm" className="w-14 text-center px-2 py-1"
                                 />
                               ) : lb.sick_leave_balance == null
                                   ? <span className="text-ps-hint" title="No entitlement recorded for this year">—</span>
@@ -1184,12 +1184,12 @@ export default function AttendancePage() {
                             {/* EL */}
                             <td className="py-2 px-2 text-center">
                               {isEditing ? (
-                                <input aria-label={`Earned leave entitlement — ${emp?.name ?? lb.employee_id}`}
+                                <Input aria-label={`Earned leave entitlement — ${emp?.name ?? lb.employee_id}`}
                                   type="number" min={0}
                                   value={editLeaveForm.earned_leave_balance ?? ""}
                                   placeholder="not set"
                                   onChange={e => setEditLeaveForm(f => ({ ...f, earned_leave_balance: e.target.value === "" ? null : (parseInt(e.target.value) || 0) }))}
-                                  className="w-14 border rounded px-2 py-1 text-center text-xs"
+                                  size="sm" className="w-14 text-center px-2 py-1"
                                 />
                               ) : lb.earned_leave_balance == null
                                   ? <span className="text-ps-hint" title="No entitlement recorded for this year">—</span>
@@ -1261,8 +1261,8 @@ export default function AttendancePage() {
                 <div className="flex flex-wrap gap-4 items-end mb-4">
                   <div>
                     <label className="block text-xs font-medium text-ps-body mb-1">Client</label>
-                    <select aria-label="Client"
-                      className="border rounded-lg px-3 py-2 text-sm min-w-[220px]"
+                    <Select aria-label="Client"
+                      className="min-w-[220px] w-auto"
                       value={earnClient}
                       onChange={e => setEarnClient(e.target.value)}
                     >
@@ -1272,7 +1272,7 @@ export default function AttendancePage() {
                           {clientNames[cid] ?? cid}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   <Button size="sm" variant="outline" onClick={addEarning}
                           disabled={!earnClient || earnLocked || !payrollOn[earnClient]
@@ -1385,8 +1385,8 @@ export default function AttendancePage() {
                         {earnings.map(r => (
                           <tr key={r.key} className="border-b align-top">
                             <td className="py-2 pr-3">
-                              <select aria-label="Employee"
-                                className="border rounded px-2 py-1 text-sm"
+                              <Select aria-label="Employee"
+                                className="pl-2 py-1 w-auto"
                                 value={r.employee_id}
                                 disabled={earnLocked}
                                 onChange={e => updateEarning(r.key, { employee_id: e.target.value })}
@@ -1395,11 +1395,11 @@ export default function AttendancePage() {
                                 {employees.filter(e => e.client_id === earnClient).map(e => (
                                   <option key={e.id} value={e.id}>{e.name}</option>
                                 ))}
-                              </select>
+                              </Select>
                             </td>
                             <td className="py-2 pr-3">
-                              <select aria-label="Kind of payment"
-                                className="border rounded px-2 py-1 text-sm"
+                              <Select aria-label="Kind of payment"
+                                className="pl-2 py-1 w-auto"
                                 value={r.kind}
                                 disabled={earnLocked}
                                 onChange={e => {
@@ -1411,11 +1411,11 @@ export default function AttendancePage() {
                                 {EARNING_KINDS.map(k => (
                                   <option key={k.value} value={k.value}>{k.label}</option>
                                 ))}
-                              </select>
+                              </Select>
                             </td>
                             <td className="py-2 pr-3">
-                              <input aria-label="Description of the payment"
-                                className="border rounded px-2 py-1 text-sm w-40"
+                              <Input aria-label="Description of the payment"
+                                className="w-40 px-2 py-1"
                                 value={r.label}
                                 disabled={earnLocked}
                                 placeholder="Diwali bonus"
@@ -1423,8 +1423,8 @@ export default function AttendancePage() {
                               />
                             </td>
                             <td className="py-2 pr-3">
-                              <input aria-label="Amount (₹)"
-                                className="border rounded px-2 py-1 text-sm w-28 text-right disabled:bg-ps-bg"
+                              <Input aria-label="Amount (₹)"
+                                className="w-28 text-right px-2 py-1"
                                 value={isCounted(r) ? "" : r.amount_rs}
                                 disabled={earnLocked || isCounted(r)}
                                 inputMode="decimal"
@@ -1446,9 +1446,9 @@ export default function AttendancePage() {
                               )}
                             </td>
                             <td className="py-2 pr-3">
-                              <input aria-label="Paid every (months)"
+                              <Input aria-label="Paid every (months)"
                                 type="number" min={1} max={12}
-                                className="border rounded px-2 py-1 text-sm w-16"
+                                className="w-16 px-2 py-1"
                                 value={r.payment_interval_months ?? ""}
                                 disabled={earnLocked}
                                 placeholder="—"

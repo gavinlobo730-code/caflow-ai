@@ -35,6 +35,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 
 type RosterEmployee = {
@@ -50,9 +51,6 @@ function fmt(paise?: number | string | null) {
   // carry paise and some do not cannot be added up by eye.
   return formatPaise(p);
 }
-
-const FIELD =
-  "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand";
 
 export default function ApplyStructureModal({
   structureId, structureName, clientId, employees, onClose, onApplied,
@@ -147,12 +145,12 @@ export default function ApplyStructureModal({
               <DateInput id="apply-structure-effective-from" value={effectiveFrom}
                 onChange={(v) => { setEffectiveFrom(v); setResult(null); }}
                 onStateChange={dates.watch("effectiveFrom", "Effective from")}
-                className={`${FIELD} w-full mt-1`} />
+                size="sm" className="mt-1" />
             </label>
             <label className="text-2xs text-ps-label block">Reason
-              <input value={reason} onChange={(e) => setReason(e.target.value)}
+              <Input value={reason} onChange={(e) => setReason(e.target.value)}
                 placeholder="Annual revision, restructure…"
-                className={`${FIELD} w-full mt-1`} />
+                size="sm" className="mt-1" />
             </label>
           </div>
 
@@ -195,11 +193,10 @@ export default function ApplyStructureModal({
                         <td className="px-3 py-1.5 text-ps-ink">{e.name}</td>
                         <td className="px-3 py-1.5 text-right text-ps-label">{fmt(e.basic_paise)}</td>
                         <td className="px-3 py-1.5">
-                          <input aria-label={`Gross salary (₹) — ${e.name}`} value={gross[e.id] ?? ""} type="text" inputMode="decimal"
+                          <Input aria-label={`Gross salary (₹) — ${e.name}`} value={gross[e.id] ?? ""} type="text" inputMode="decimal"
                             onChange={(ev) => { setGross((g) => ({ ...g, [e.id]: ev.target.value })); setResult(null); }}
                             disabled={!picked[e.id]}
-                            className={`${FIELD} w-32 disabled:opacity-40 ${
-                              picked[e.id] && (paiseFromRupeeInput(gross[e.id] ?? "") ?? 0) <= 0
+                            size="sm" className={`w-32 ${picked[e.id] && (paiseFromRupeeInput(gross[e.id] ?? "") ?? 0) <= 0
                                 ? "border-state-problem-border" : ""}`} />
                         </td>
                       </tr>

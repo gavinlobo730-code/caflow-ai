@@ -33,6 +33,7 @@ import { wantsToAddClient } from "@/lib/clients/addClient";
 import AskForClient from "@/components/clients/AskForClient";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { statusWords } from "@/lib/text/statusWords";
@@ -607,11 +608,11 @@ export default function ClientsPage() {
       {/* Search */}
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint" />
-        <input aria-label="Search clients"
+        <Input aria-label="Search clients"
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search by name, PAN, GSTIN, email, city…"
-          className="w-full rounded-lg border border-ps-border pl-9 pr-4 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+          className="py-2.5 pl-9 pr-4"
         />
       </div>
 
@@ -953,11 +954,11 @@ export default function ClientsPage() {
                 <label className="block text-xs font-medium text-ps-label mb-1">
                   Type <span className="font-mono font-bold">{deleteTarget.client_name}</span> to confirm
                 </label>
-                <input aria-label={`Type ${deleteTarget.client_name} to confirm`}
+                <Input aria-label={`Type ${deleteTarget.client_name} to confirm`}
                   value={deleteConfirmName}
                   onChange={e => setDeleteConfirmName(e.target.value)}
                   placeholder={deleteTarget.client_name}
-                  className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border mb-4"
+                  className="mb-4"
                 />
                 {actionError && <p className="text-sm text-state-problem mb-3">{actionError}</p>}
               </>

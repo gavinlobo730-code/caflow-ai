@@ -28,6 +28,7 @@ import { Callout } from "@/components/ui/callout";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { formatPaise } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 
@@ -203,8 +204,8 @@ export function StockCountSheetPanel({
                     </td>
                     <td className="px-3 py-2 text-right">
                       {open ? (
-                        <input
-                          className="w-24 border border-ps-border rounded px-2 py-1 text-right font-mono"
+                        <Input
+                          size="sm" className="w-24 text-right font-mono px-2 py-1"
                           aria-label={`Counted quantity for ${l.item_name}`}
                           value={typed[l.service_catalogue_id] ?? (l.counted_qty_units ?? "")}
                           onChange={(e) => setTyped((t) => ({ ...t, [l.service_catalogue_id]: e.target.value }))}
@@ -224,8 +225,8 @@ export function StockCountSheetPanel({
                           reverse, and the server refuses one that claims
                           otherwise. */}
                       {l.direction === "decrease" && open ? (
-                        <select
-                          className="border border-ps-border rounded px-2 py-1"
+                        <Select
+                          size="sm" className="pl-2 py-1 w-auto"
                           aria-label={`ITC reversal for ${l.item_name}`}
                           value={itc[l.service_catalogue_id]
                                  ?? (l.reverse_itc === null ? "" : l.reverse_itc ? "yes" : "no")}
@@ -234,7 +235,7 @@ export function StockCountSheetPanel({
                           <option value="">Not decided</option>
                           <option value="yes">Reverse the credit</option>
                           <option value="no">No reversal</option>
-                        </select>
+                        </Select>
                       ) : (
                         <span className="text-ps-hint">
                           {l.direction === "decrease"

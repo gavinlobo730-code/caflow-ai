@@ -2,6 +2,7 @@
 
 import type { Task, TaskStatus } from "@/lib/types";
 import { formatDate } from "@/lib/dates/format";
+import { Select } from "@/components/ui/field";
 
 /** The Tasks screen as a board (POST-A-199): a column per status, a card per task. A card moves by its "Move to" choice, which
  *  offers only the moves the server's transition rule allows from where the task is (`GET /api/tasks/transitions`), so a move that
@@ -42,12 +43,12 @@ export function TaskBoard({ tasks, statuses, statusLabel, transitions, clientNam
                       {clientName(t.client_id)}{t.due_date ? ` · due ${formatDate(t.due_date)}` : ""}
                     </p>
                     {mayMove && moves.length > 0 && (
-                      <select aria-label={`Move ${t.title} to`} value=""
+                      <Select aria-label={`Move ${t.title} to`} value=""
                         onChange={(e) => { if (e.target.value) onMove(t.id, e.target.value as TaskStatus); }}
-                        className="mt-2 w-full rounded border border-ps-border px-2 py-1 text-3xs text-ps-body">
+                        size="sm" className="mt-2 text-ps-body pl-2 py-1 text-3xs">
                         <option value="">Move to…</option>
                         {moves.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
-                      </select>
+                      </Select>
                     )}
                   </li>
                 );

@@ -37,6 +37,7 @@ import { passwordProblem } from "@/lib/auth/passwordRules";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { Input } from "@/components/ui/field";
 
 const SESSION_WAIT_ATTEMPTS = 10;
 const SESSION_WAIT_INTERVAL_MS = 500;
@@ -201,12 +202,12 @@ export default function PortalActivatePage() {
             <div className="space-y-1.5">
               <label htmlFor="activate-password" className="block text-sm font-semibold text-ps-ink">Password</label>
               <div className="relative">
-                <input
+                <Input
                   id="activate-password" name="new-password" aria-describedby="activate-password-rules"
                   autoFocus type={showPw ? "text" : "password"} required value={pw}
                   onChange={(e) => setPw(e.target.value)} autoComplete="new-password"
                   placeholder="Create a password"
-                  className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 pr-11 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                  className="py-3 pl-4 pr-11"
                 />
                 <button type="button" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? "Hide password" : "Show password"}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
@@ -216,12 +217,12 @@ export default function PortalActivatePage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="activate-confirm-password" className="block text-sm font-semibold text-ps-ink">Confirm password</label>
-              <input
+              <Input
                 id="activate-confirm-password" name="confirm-password"
                 type={showPw ? "text" : "password"} required value={pw2}
                 onChange={(e) => setPw2(e.target.value)} autoComplete="new-password"
                 placeholder="Re-enter your password"
-                className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                className="px-4 py-3"
               />
             </div>
 
@@ -259,12 +260,12 @@ export default function PortalActivatePage() {
           <form onSubmit={verifyReauth} className="space-y-5">
             <div className="space-y-1.5">
               <label htmlFor="activate-verification-code" className="block text-sm font-semibold text-ps-ink">Verification code</label>
-              <input
+              <Input
                 id="activate-verification-code" name="verification-code" autoComplete="one-time-code"
                 autoFocus inputMode="numeric" value={reauthOtp} maxLength={8}
                 onChange={(e) => setReauthOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 placeholder="123456"
-                className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-lg tracking-[0.3em] text-center font-mono text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                className="tracking-[0.3em] text-center font-mono px-4 py-3 text-lg"
               />
             </div>
             {reauthError && (

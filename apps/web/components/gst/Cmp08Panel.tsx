@@ -32,6 +32,7 @@ import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api, type Cmp08Working } from "@/lib/api";
 import { Callout, GapList } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { formatPaise } from "@/lib/money/format";
 import { CompositionOutwardRows } from "@/components/gst/CompositionOutwardRows";
 import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
@@ -98,15 +99,15 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-2xs">
           <span className="block text-ps-body font-medium mb-1">Any month of the quarter</span>
-          <input value={period} inputMode="numeric" placeholder="MMYYYY"
+          <Input value={period} inputMode="numeric" placeholder="MMYYYY"
             onChange={(e) => { setPeriod(e.target.value.replace(/\D/g, "").slice(0, 6)); setData(null); }}
-            className="px-2 py-1 border border-ps-border rounded w-24 font-mono" />
+            size="sm" className="w-24 font-mono px-2 py-1 text-2xs" />
         </label>
         <label className="text-2xs">
           <span className="block text-ps-body font-medium mb-1">Interest paid, if any (₹)</span>
-          <input value={interestInput} inputMode="decimal" placeholder="0"
+          <Input value={interestInput} inputMode="decimal" placeholder="0"
             onChange={(e) => setInterestInput(e.target.value)}
-            className="px-2 py-1 border border-ps-border rounded w-28" />
+            size="sm" className="w-28 px-2 py-1 text-2xs" />
         </label>
         <button onClick={load} disabled={loading || !/^\d{6}$/.test(period)}
           className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">

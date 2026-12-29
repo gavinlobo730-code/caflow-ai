@@ -13,9 +13,8 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatMonthYear } from "@/lib/dates/format";
 import { readDays, readExtraShift, shiftWords, type ExtraShift } from "@/lib/fixedAssets/extraShift";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-
-const INPUT = "w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs text-ps-ink bg-white focus:outline-none focus:ring-2 focus:ring-brand-light";
 type Envelope = { success: boolean; data: unknown; error?: string | null };
 const saidBy = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
@@ -102,10 +101,10 @@ export function ExtraShiftDays({ assetId, onChanged }: { assetId: string; onChan
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex flex-col gap-1 min-w-0 flex-1 basis-64">
                 <span className="text-2xs text-ps-label">Class in Schedule II</span>
-                <select className={INPUT} value={cls} onChange={(e) => setCls(e.target.value)}>
+                <Select size="sm" value={cls} onChange={(e) => setCls(e.target.value)}>
                   <option value="">Not said, or a class marked NESD: no extra shift depreciation</option>
                   {(shift.classes ?? []).map((c) => <option key={c.key} value={c.key}>{c.item} · {c.label} ({c.useful_life_years} years)</option>)}
-                </select>
+                </Select>
               </label>
               <Button variant="outline" size="sm" onClick={saveClass} disabled={saving || cls === (shift.extra_shift_class ?? "")}>Save class</Button>
             </div>
@@ -128,17 +127,17 @@ export function ExtraShiftDays({ assetId, onChanged }: { assetId: string; onChan
             <div className="grid grid-cols-[2fr_1fr_1fr_auto] items-end gap-2 max-sm:grid-cols-2">
               <label className="flex flex-col gap-1 max-sm:col-span-2">
                 <span className="text-2xs text-ps-label">Month not charged yet</span>
-                <select className={INPUT} value={form.month || shift.months_open[0]} onChange={(e) => setForm((f) => ({ ...f, month: e.target.value }))}>
+                <Select size="sm" value={form.month || shift.months_open[0]} onChange={(e) => setForm((f) => ({ ...f, month: e.target.value }))}>
                   {(shift.months_open ?? []).map((m) => <option key={m} value={m}>{formatMonthYear(m)}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-2xs text-ps-label">Days on double shift</span>
-                <input className={INPUT} inputMode="numeric" value={form.double} onChange={(e) => setForm((f) => ({ ...f, double: e.target.value }))} placeholder="0" />
+                <Input size="sm" inputMode="numeric" value={form.double} onChange={(e) => setForm((f) => ({ ...f, double: e.target.value }))} placeholder="0" />
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-2xs text-ps-label">Days on triple shift</span>
-                <input className={INPUT} inputMode="numeric" value={form.triple} onChange={(e) => setForm((f) => ({ ...f, triple: e.target.value }))} placeholder="0" />
+                <Input size="sm" inputMode="numeric" value={form.triple} onChange={(e) => setForm((f) => ({ ...f, triple: e.target.value }))} placeholder="0" />
               </label>
               <Button variant="outline" size="sm" onClick={saveDays} disabled={saving} className="max-sm:col-span-2">{saving ? "Saving…" : "Save days"}</Button>
             </div>

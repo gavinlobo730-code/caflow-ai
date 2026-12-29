@@ -12,10 +12,11 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { todayIstISO } from "@/lib/dates/format";
 import { parseQuantity } from "@/lib/money/rupeeInput";
-import { Decide, FIELD, LABEL, LeaveDaysForm, LeftInWords, LINK, requestInWords, requestState } from "@/components/payroll/leaveShared";
+import { Decide, LABEL, LeaveDaysForm, LeftInWords, LINK, requestInWords, requestState } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
@@ -72,9 +73,9 @@ export function ClientLeaveTab({ clientId }: { clientId: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>Calendar year
-          <select value={year} onChange={(e) => { setData(null); setYear(Number(e.target.value)); }} className={FIELD}>
+          <Select value={year} onChange={(e) => { setData(null); setYear(Number(e.target.value)); }} size="sm" className="mt-1">
             {[thisYear + 1, thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
         </label>
         {mayWrite && kinds.length > 0 && !recording && <Button size="sm" onClick={() => setRecording(true)}>Record a leave</Button>}
       </div>
@@ -158,10 +159,10 @@ function Person({ person, people, year, busy, mayWrite, open, onOpen, onOpening,
             <Working key={`${b.kind_id}-${b.opening}`} line={b} year={year} busy={busy} mayWrite={mayWrite} onSave={(days) => onOpening(b, days)} />
           ))}
           <label className={LABEL}>Who decides this person&apos;s leave in the employee portal
-            <select value={person.reports_to_employee_id ?? ""} disabled={busy || !mayWrite} onChange={(e) => { void onColleague(e.target.value || null); }} className={`${FIELD} max-w-xs`}>
+            <Select value={person.reports_to_employee_id ?? ""} disabled={busy || !mayWrite} onChange={(e) => { void onColleague(e.target.value || null); }} size="sm" className="mt-1 max-w-xs">
               <option value="">The practice, here</option>
               {people.filter((p) => p.employee_id !== person.employee_id).map((p) => <option key={p.employee_id} value={p.employee_id}>{p.name}</option>)}
-            </select>
+            </Select>
           </label>
           {boss && <p className="text-2xs text-ps-label">{boss.name} sees the request in the employee portal once they have access to it. It can still be decided here.</p>}
         </div>
@@ -190,7 +191,7 @@ function Working({ line, year, busy, mayWrite, onSave }: { line: LeaveBalanceLin
       {mayWrite && (
         <div className="flex flex-wrap items-end gap-2">
           <label className={LABEL}>Brought into {year}, in days
-            <input type="text" inputMode="decimal" value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} className={`${FIELD} max-w-28`}
+            <Input type="text" inputMode="decimal" value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} size="sm" className="mt-1 max-w-28"
               placeholder={line.opening === null ? "Not recorded" : String(line.opening)} />
           </label>
           <Button size="sm" variant="secondary" flight={flight} disabled={busy} onClick={() => save()}>Save</Button>
@@ -216,10 +217,10 @@ function RecordLeave({ people, kinds, busy, onSend, onCancel }: {
       onSend={(asked) => onSend({ ...asked, employee_id: who, approve, unpaid_days: approve ? typed : null, note: approve ? note.trim() || null : null })}
       before={(
         <label className={LABEL}>Employee
-          <select value={who} onChange={(e) => setWho(e.target.value)} className={FIELD}>
+          <Select value={who} onChange={(e) => setWho(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {people.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       more={(
@@ -230,10 +231,10 @@ function RecordLeave({ people, kinds, busy, onSend, onCancel }: {
           {approve && (
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <label className={LABEL}>Days of it without pay (leave empty if the balance covers it)
-                <input type="text" inputMode="decimal" value={unpaid} onChange={(e) => setUnpaid(e.target.value)} className={FIELD} aria-invalid={wrong} />
+                <Input type="text" inputMode="decimal" value={unpaid} onChange={(e) => setUnpaid(e.target.value)} size="sm" className="mt-1" aria-invalid={wrong} />
               </label>
               <label className={LABEL}>Who approved it, or a note (optional)
-                <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD} />
+                <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} size="sm" className="mt-1" />
               </label>
               {wrong && <p role="alert" className="text-2xs text-state-problem">That is not a number of days.</p>}
             </div>

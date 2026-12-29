@@ -20,8 +20,6 @@ import { Callout, GapList } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { InLieuLines } from "@/components/payroll/InLieuLines";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 
 export function PaidAfterLeaving({ employeeId, name, clientId, canFinalize, onDirtyChange }: {
@@ -71,10 +69,10 @@ export function PaidAfterLeaving({ employeeId, name, clientId, canFinalize, onDi
       </div>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Paid on
-          <DateInput id="after-leaving-paid-on" value={paidOn} onChange={setPaidOn} onStateChange={dates.watch("paid-on", "Paid on")} className={FIELD} />
+          <DateInput id="after-leaving-paid-on" value={paidOn} onChange={setPaidOn} onStateChange={dates.watch("paid-on", "Paid on")} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>Last working day
-          <DateInput id="after-leaving-left-on" value={leftOn} onChange={setLeftOn} onStateChange={dates.watch("left-on", "Last working day")} className={FIELD} />
+          <DateInput id="after-leaving-left-on" value={leftOn} onChange={setLeftOn} onStateChange={dates.watch("left-on", "Last working day")} size="sm" className="mt-1" />
           <span className="text-3xs text-ps-hint">Only if their settlement was not recorded here.</span>
         </label>
       </div>

@@ -41,6 +41,7 @@ import { SavedColumnMappings } from "@/components/banking/SavedColumnMappings";
 import { formatDate } from "@/lib/dates/format";
 import { unreadHeading, unreadRowsOf, whatStopped, type UnreadRow } from "@/lib/banking/unreadRows";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { editedText } from "@/lib/forms/editedValue";
@@ -556,7 +557,6 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
     }
   }
 
-  const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
   const labelCls = "block text-xs font-medium text-ps-label mb-1";
 
   return (
@@ -576,29 +576,29 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
                 dropdown arrow that read as a closed picker, and India has some
                 1,500 banks — co-operative and regional ones especially are what a
                 CA's smaller clients actually bank with. */}
-            <input aria-label="Bank Name" value={bankName} onChange={(e) => setBankName(e.target.value)} className={inputCls} placeholder="e.g. Saraswat Co-operative Bank" />
+            <Input aria-label="Bank Name" value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="e.g. Saraswat Co-operative Bank" />
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={labelCls}>Account Number *</label>
-              <input aria-label="Account Number" value={accountNo} onChange={(e) => setAccountNo(e.target.value)} disabled={editing} className={`${inputCls} font-mono ${editing ? "bg-ps-bg text-ps-hint" : ""}`} placeholder="50100XXXXXXX" />
+              <Input aria-label="Account Number" value={accountNo} onChange={(e) => setAccountNo(e.target.value)} disabled={editing} className={`font-mono ${editing ? "bg-ps-bg text-ps-hint" : ""}`} placeholder="50100XXXXXXX" />
             </div>
             <div>
               <label className={labelCls}>IFSC</label>
-              <input aria-label="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} maxLength={11} className={`${inputCls} font-mono`} placeholder="HDFC0001234" />
+              <Input aria-label="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} maxLength={11} className="font-mono" placeholder="HDFC0001234" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={labelCls}>Account Type</label>
-              <select aria-label="Account Type" value={accountType} onChange={(e) => setAccountType(e.target.value)} className={inputCls}>
+              <Select aria-label="Account Type" value={accountType} onChange={(e) => setAccountType(e.target.value)}>
                 {(accountTypes.length ? accountTypes.map(t => t.value) : FALLBACK_ACCOUNT_TYPES)
                   .map((t) => <option key={t}>{t}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className={labelCls}>{openingLabel} (₹)</label>
-              <input aria-label={`${openingLabel} (₹)`} type="number" step="0.01" value={openingBal} onChange={(e) => setOpeningBal(e.target.value)} className={inputCls} placeholder="0.00" />
+              <Input aria-label={`${openingLabel} (₹)`} type="number" step="0.01" value={openingBal} onChange={(e) => setOpeningBal(e.target.value)} placeholder="0.00" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
@@ -607,7 +607,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
                 Opening Balance Date{openingBal && openingBal !== "0" ? " *" : ""}
               </label>
               <DateInput id="bank-opening-date" value={openingDate} onChange={setOpeningDate}
-                onStateChange={dates.watch("openingDate", "Opening balance date")} className={inputCls} />
+                onStateChange={dates.watch("openingDate", "Opening balance date")} />
               {openingBal && openingBal !== "0" && !openingDate && (
                 <p className="mt-1 text-2xs text-state-attention">
                   The date this balance is as at — usually the day the books begin.
@@ -625,10 +625,10 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
           </div>
           <div>
             <label className={labelCls}>Ledger Account (GL link)</label>
-            <select aria-label="Ledger Account (GL link)" value={coaId} onChange={(e) => setCoaId(e.target.value)} className={inputCls}>
+            <Select aria-label="Ledger Account (GL link)" value={coaId} onChange={(e) => setCoaId(e.target.value)}>
               <option value="">{editing ? "— Not linked —" : `Create a new ledger for this account${newLedgerName ? ` — “${newLedgerName}”` : ""}`}</option>
               {coaAccounts.map((c) => <option key={c.id} value={c.id}>{c.account_code} · {c.account_name}</option>)}
-            </select>
+            </Select>
             <p className="text-3xs text-ps-hint mt-1">
               {editing
                 ? "The ledger this account posts to. Postings and the opening balance hit it; a cash ledger cannot be used, and each bank account needs its own."
@@ -1118,9 +1118,9 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                     No active bank accounts. <button onClick={onManageAccounts} className="underline font-medium">Add one first</button>.
                   </div>
                 ) : (
-                  <select aria-label="Bank account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputCls}>
+                  <Select aria-label="Bank account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                     {accounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} · ····{a.account_no.slice(-4)}</option>)}
-                  </select>
+                  </Select>
                 )}
               </div>
               <div>
@@ -1175,10 +1175,10 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                   </span>
                 </label>
                 <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-                  <input aria-label="Opening balance printed on the statement (₹)" value={openingRs} onChange={(e) => setOpeningRs(e.target.value)}
-                         placeholder="Opening e.g. 1,00,000.00" className={inputCls} inputMode="decimal" />
-                  <input aria-label="Closing balance printed on the statement (₹)" value={closingRs} onChange={(e) => setClosingRs(e.target.value)}
-                         placeholder="Closing e.g. 1,30,000.00" className={inputCls} inputMode="decimal" />
+                  <Input aria-label="Opening balance printed on the statement (₹)" value={openingRs} onChange={(e) => setOpeningRs(e.target.value)}
+                         placeholder="Opening e.g. 1,00,000.00" inputMode="decimal" />
+                  <Input aria-label="Closing balance printed on the statement (₹)" value={closingRs} onChange={(e) => setClosingRs(e.target.value)}
+                         placeholder="Closing e.g. 1,30,000.00" inputMode="decimal" />
                 </div>
                 <p className="text-3xs text-ps-hint mt-1">
                   {balancesBad
@@ -1234,7 +1234,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                         {f.label}{f.required && <span className="text-state-problem"> *</span>}
                         <span className="font-normal text-ps-hint"> — {f.hint}</span>
                       </label>
-                      <select aria-label={f.label}
+                      <Select aria-label={f.label}
                         value={mapping[f.key] ?? ""}
                         onChange={(e) => {
                           const v = e.target.value === "" ? null : Number(e.target.value);
@@ -1242,13 +1242,13 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                           setPreview(null);          // the mapping changed; the old check no longer describes it
                           setOverrideBalance(false);
                         }}
-                        className="w-full px-2 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                       >
                         <option value="">— not in this file —</option>
                         {inspected.headers.map((h, i) => (
                           <option key={i} value={i}>{i + 1}. {h || `(column ${i + 1})`}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   ))}
                 </div>
@@ -1365,12 +1365,12 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                 <p>{totalsRefusal}</p>
                 <label className="block font-medium">
                   Why is this file right?
-                  <textarea
+                  <Textarea
                     value={ackReason}
                     onChange={(e) => setAckReason(e.target.value)}
                     rows={2}
                     placeholder="e.g. the export is filtered to one page; the printed total covers the whole month"
-                    className="mt-1 w-full px-2 py-1.5 font-normal border border-state-attention-border rounded focus:outline-none focus:ring-2 focus:ring-state-attention"
+                    size="sm" className="mt-1 font-normal border-state-attention-border"
                   />
                 </label>
                 <p className="text-2xs text-state-attention">

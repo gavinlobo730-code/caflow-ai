@@ -8,6 +8,7 @@
  */
 import { formatWhole } from "@/lib/money/format";
 import { lossLabel, type LossTypeRule } from "@/components/tax/RecordLossForm";
+import { Input } from "@/components/ui/field";
 
 /** A loss of the year itself (IT Act s.71). */
 export interface CurrentYearSetOff {
@@ -96,8 +97,8 @@ export function LossesAgainstGains({ value, onChange }: { value: GainsChoice; on
         {GAINS_BOXES.map(({ key, label }) => (
           <label key={key} className="text-3xs text-ps-label">
             {label}
-            <input inputMode="decimal" placeholder="0" value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}
-              className="mt-1 w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white" />
+            <Input inputMode="decimal" placeholder="0" value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}
+              size="sm" className="mt-1" />
           </label>
         ))}
       </div>

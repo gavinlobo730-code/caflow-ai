@@ -63,7 +63,7 @@ export function RecordFiled({ kind, row, onRecorded, onClose }: {
         </Field>
         <div>
           <label htmlFor="desk-filed-on" className="mb-1 block text-xs font-medium text-ps-label">Filed on</label>
-          <DateInput id="desk-filed-on" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("filed", "Filed on", { afterMax: true })} />
+          <DateInput className="py-1.5 w-auto" id="desk-filed-on" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("filed", "Filed on", { afterMax: true })} />
           <p className="mt-1 text-2xs text-ps-hint">The day it was filed on {words.site}.{words.closes ? ` ${words.closes}` : ""}</p>
         </div>
         {error && <Callout tone="problem">{error}</Callout>}

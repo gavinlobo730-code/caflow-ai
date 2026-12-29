@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 import { api, type GstRegistrationKinds } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
 import type { CreateClientInput } from "@/lib/data/clients";
 import type { useDateProblems } from "@/lib/dates/useDateProblems";
 
 const LABEL = "block text-xs font-medium text-ps-body mb-1";
-const SELECT = "w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand bg-white";
 
 const pretty = (v: string) => { const s = v.replace(/_/g, " ").trim(); return s ? s[0].toUpperCase() + s.slice(1) : v; };
 
@@ -42,24 +42,24 @@ export function MainGstRegistrationFields({ form, set, watch, editing }: {
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
         <div>
           <label htmlFor="client-gst-registration-type" className={LABEL}>GST registration type</label>
-          <select id="client-gst-registration-type" value={type} onChange={(e) => set("gst_registration_type", e.target.value)} className={SELECT}>
+          <Select id="client-gst-registration-type" value={type} onChange={(e) => set("gst_registration_type", e.target.value)} className="border-ps-border-strong">
             {types.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
-          </select>
+          </Select>
           {chosen?.other_return_form ? <p className="mt-1 text-xs text-ps-label">{chosen.other_return_form}. No GSTR-1 or GSTR-3B is prepared for it.</p> : null}
         </div>
         {chosen?.files_cmp08 ? (
           <div>
             <label htmlFor="client-composition-category" className={LABEL}>Which section 10 rate applies</label>
-            <select id="client-composition-category" value={category} onChange={(e) => set("composition_category", e.target.value)} className={SELECT}>
+            <Select id="client-composition-category" value={category} onChange={(e) => set("composition_category", e.target.value)} className="border-ps-border-strong">
               <option value="">Not recorded yet</option>
               {categories.map((c) => <option key={c.value} value={c.value}>{c.label ?? pretty(c.value)} ({(c.rate_bps / 100).toFixed(0)}%)</option>)}
-            </select>
+            </Select>
           </div>
         ) : null}
       </div>
       <div>
         <label htmlFor="client-gst-registration-date" className={LABEL}>GST registration effective from (optional)</label>
-        <DateInput id="client-gst-registration-date" aria-label="GST registration effective from"
+        <DateInput className="py-1.5 w-auto" id="client-gst-registration-date" aria-label="GST registration effective from"
           value={form.gst_registration_date ?? ""}
           onChange={(v) => set("gst_registration_date", v)}
           onStateChange={watch("gst_registration_date", "GST registration effective from")} />
@@ -70,7 +70,7 @@ export function MainGstRegistrationFields({ form, set, watch, editing }: {
       {editing ? (
         <div>
           <label htmlFor="client-gst-registration-end-date" className={LABEL}>GST registration ended on (only if it was cancelled or surrendered)</label>
-          <DateInput id="client-gst-registration-end-date" aria-label="GST registration ended on"
+          <DateInput className="py-1.5 w-auto" id="client-gst-registration-end-date" aria-label="GST registration ended on"
             value={form.gst_registration_end_date ?? ""}
             notBefore={form.gst_registration_date || null}
             onChange={(v) => set("gst_registration_end_date", v)}

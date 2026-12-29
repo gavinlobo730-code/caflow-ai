@@ -151,7 +151,9 @@ test("every placeholder in the product is a token that passes contrast", () => {
       if (!PLACEHOLDER_TOKENS.has(c)) offenders.push(`${f}: placeholder colour ${c}`);
     }
   }
-  assert.ok(seen >= 25, `only ${seen} placeholder colours read — the scan is broken`);
+  // Almost every box is the shared one now and takes its placeholder colour from there, so what proves the scan reads is that it read THAT file.
+  assert.deepEqual(placeholderColours(code("components/ui/field.tsx")), ["ps-hint"], "the shared box names one placeholder colour");
+  assert.ok(seen >= 3, `only ${seen} placeholder colours read — the scan is broken`);
   assert.deepEqual(offenders, [],
     "a placeholder sits in a LIVE box, so WCAG 1.4.3 applies in full. `ps-disabled` is 1.48:1 on white and " +
     "gray-400 is 2.54:1. Use `placeholder:text-ps-hint` (4.76:1):\n  " + offenders.join("\n  "));
@@ -356,7 +358,9 @@ test("no control removes its outline without drawing a focus indicator", () => {
       unexplained.push(`${f}:${h.line}  ${h.text}`);
     }
   }
-  assert.ok(scanned > 100, `only ${scanned} files mention outline-none — the scan is broken`);
+  // The boxes of nearly every screen take their ring from the shared one, so what proves the scan reads is that it read THAT file and what is left.
+  assert.ok(REMOVES_OUTLINE.test(code("components/ui/field.tsx")), "the shared box is not among what was read");
+  assert.ok(scanned > 30, `only ${scanned} files mention outline-none — the scan is broken`);
   assert.deepEqual(unexplained, [],
     "these remove the browser's focus outline and draw nothing in its place, so a keyboard user cannot see " +
     "where focus is (WCAG 2.4.7). Add `focus:ring-2 focus:ring-brand` (or `focus-visible:` on a select or " +

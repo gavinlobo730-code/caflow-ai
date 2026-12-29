@@ -206,7 +206,7 @@ export function ForeignTaxCreditWorksheet({ clientId, fy, useNewRegime, isCompan
               <Input size="sm" inputMode="decimal" value={r.foreignTax} onChange={e => setIncome(r.key, { foreignTax: e.target.value })} />
             </Field>
             <Field label="Paid or deducted on" size="sm">
-              <DateInput key={`${loadSeq}:paid:${r.key}`} aria-label="Paid or deducted on" className="w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={r.paidOn}
+              <DateInput key={`${loadSeq}:paid:${r.key}`} aria-label="Paid or deducted on" size="sm" value={r.paidOn}
                 onChange={v => setIncome(r.key, { paidOn: v })} onStateChange={dates.watch(`paid-${r.key}`, "Paid or deducted on")} />
             </Field>
             <Field label="State Bank's buying rate (₹)" size="sm" hint="Of the last day of the month before it was paid">
@@ -243,7 +243,7 @@ export function ForeignTaxCreditWorksheet({ clientId, fy, useNewRegime, isCompan
             </label>
             {r.disputed && (
               <Field label="Dispute settled on" size="sm">
-                <DateInput key={`${loadSeq}:settled:${r.key}`} aria-label="Dispute settled on" className="w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={r.settledOn}
+                <DateInput key={`${loadSeq}:settled:${r.key}`} aria-label="Dispute settled on" size="sm" value={r.settledOn}
                   onChange={v => setIncome(r.key, { settledOn: v })} onStateChange={dates.watch(`settled-${r.key}`, "Dispute settled on")} />
               </Field>
             )}

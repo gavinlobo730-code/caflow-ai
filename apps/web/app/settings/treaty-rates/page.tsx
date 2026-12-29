@@ -38,6 +38,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
@@ -229,21 +230,21 @@ export default function TreatyRatesPage() {
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="tr-country" className="block text-xs font-medium text-ps-label mb-1">Country (ISO code)</label>
-                <input id="tr-country" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2} placeholder="AE"
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand" />
+                <Input id="tr-country" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2} placeholder="AE"
+                  className="font-mono py-1.5" />
               </div>
               <div>
                 <label htmlFor="tr-nature" className="block text-xs font-medium text-ps-label mb-1">Nature of income</label>
-                <select id="tr-nature" value={nature} onChange={(e) => setNature(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+                <Select id="tr-nature" value={nature} onChange={(e) => setNature(e.target.value)}
+                  className="py-1.5">
                   <option value="">Select…</option>
                   {natures.map((n) => <option key={n} value={n}>{NATURE_LABELS[n] ?? n}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="tr-rate" className="block text-xs font-medium text-ps-label mb-1">Rate (%)</label>
-                <input id="tr-rate" value={rate} onChange={(e) => setRate(e.target.value)} disabled={noArticle} placeholder="10"
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+                <Input id="tr-rate" value={rate} onChange={(e) => setRate(e.target.value)} disabled={noArticle} placeholder="10"
+                  className="py-1.5" />
               </div>
             </div>
             {read && (
@@ -261,18 +262,18 @@ export default function TreatyRatesPage() {
               <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                 <div className="col-span-3 max-sm:col-span-1">
                   <label htmlFor="tr-condition" className="block text-xs font-medium text-ps-label mb-1">What the rate above is for</label>
-                  <input id="tr-condition" value={condition} onChange={(e) => setCondition(e.target.value)} maxLength={300}
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Input id="tr-condition" value={condition} onChange={(e) => setCondition(e.target.value)} maxLength={300}
+                    className="py-1.5" />
                 </div>
                 <div>
                   <label htmlFor="tr-second-rate" className="block text-xs font-medium text-ps-label mb-1">Second rate (%)</label>
-                  <input id="tr-second-rate" value={secondRate} onChange={(e) => setSecondRate(e.target.value)}
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Input id="tr-second-rate" value={secondRate} onChange={(e) => setSecondRate(e.target.value)}
+                    className="py-1.5" />
                 </div>
                 <div className="col-span-2 max-sm:col-span-1">
                   <label htmlFor="tr-second-condition" className="block text-xs font-medium text-ps-label mb-1">What the second rate is for</label>
-                  <input id="tr-second-condition" value={secondCondition} onChange={(e) => setSecondCondition(e.target.value)} maxLength={300}
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Input id="tr-second-condition" value={secondCondition} onChange={(e) => setSecondCondition(e.target.value)} maxLength={300}
+                    className="py-1.5" />
                 </div>
                 <p className="col-span-3 max-sm:col-span-1 text-2xs text-ps-hint">
                   Each supplier paid under this article then says which of the two it meets, on its own record. A bill is refused until it does.
@@ -291,13 +292,13 @@ export default function TreatyRatesPage() {
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="tr-article" className="block text-xs font-medium text-ps-label mb-1">Article relied on</label>
-                <input id="tr-article" value={articleRef} onChange={(e) => setArticleRef(e.target.value)} placeholder="Article 12(2)"
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                <Input id="tr-article" value={articleRef} onChange={(e) => setArticleRef(e.target.value)} placeholder="Article 12(2)"
+                  className="py-1.5" />
               </div>
               <div>
                 <label htmlFor="tr-notes" className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-                <input id="tr-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="MFN position, protocol date, conditions…"
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                <Input id="tr-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="MFN position, protocol date, conditions…"
+                  className="py-1.5" />
               </div>
             </div>
             <div className="flex justify-end gap-2">

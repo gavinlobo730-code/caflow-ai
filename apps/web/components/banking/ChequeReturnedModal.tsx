@@ -16,6 +16,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 
 export interface ReturnableDocument { id: string; no: string; date: string; amountPaise: number; tdsPaise: number }
@@ -55,7 +56,6 @@ export function ChequeReturnedModal({ kind, doc, onClose, onDone }: {
     }
   }
 
-  const box = "mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs";
   return (
     <Modal title="Cheque returned" note={`${doc.no} · ${formatPaise(doc.amountPaise)}`} maxWidthClass="max-w-md"
       onClose={() => { if (!saving) onClose(); }}
@@ -73,15 +73,15 @@ export function ChequeReturnedModal({ kind, doc, onClose, onDone }: {
         <label className="block text-2xs text-ps-label">
           Day the bank returned it
           <DateInput id="cheque-returned-on" value={day} onChange={setDay} min={doc.date} max={todayIstISO()}
-            onStateChange={dates.watch("returnedOn", "Day the bank returned it")} className={box} />
+            onStateChange={dates.watch("returnedOn", "Day the bank returned it")} size="sm" className="mt-0.5 block" />
         </label>
         <label className="block text-2xs text-ps-label">
           Why (optional)
-          <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="Funds insufficient" className={box} />
+          <Input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="Funds insufficient" size="sm" className="mt-0.5 block" />
         </label>
         <label className="block text-2xs text-ps-label">
           Bank&apos;s charge (₹, optional)
-          <input inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} className={`${box} tabular-nums`} />
+          <Input inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} size="sm" className="mt-0.5 block tabular-nums" />
           <span className="mt-1 block text-3xs text-ps-hint">
             Leave it empty if you will import this bank&apos;s statement: the charge is a line on it, and would be booked twice. No GST credit is taken here.
           </span>

@@ -5,6 +5,7 @@ import { Copy, Search } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { api, type CrossClientMatch } from "@/lib/api";
@@ -67,8 +68,8 @@ export default function CrossClientMatchesPage() {
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ps-hint" />
-          <input aria-label="Search a person or a client"
-            className="w-full bg-white border border-ps-border-strong rounded-lg pl-9 pr-4 py-2 text-sm text-ps-ink placeholder:text-ps-hint focus:outline-none focus:border-brand"
+          <Input aria-label="Search a person or a client"
+            className="border-ps-border-strong pl-9 pr-4"
             placeholder="Search a person or a client…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

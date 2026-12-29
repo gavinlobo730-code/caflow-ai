@@ -35,6 +35,7 @@ import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { Callout } from "@/components/ui/callout";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import { CustomerGroups } from "@/components/sales/CustomerGroups";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
@@ -258,11 +259,11 @@ export default function PriceListsPanel({
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-2xs text-ps-label">
               New price list
-              <input
+              <Input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Dealer, Retail, Wholesale…"
-                className="mt-0.5 block w-56 rounded-lg border border-ps-border px-2 py-1.5 text-xs"
+                size="sm" className="mt-0.5 block w-56"
               />
             </label>
             <button
@@ -276,16 +277,16 @@ export default function PriceListsPanel({
             </button>
             <label className="text-2xs text-ps-label">
               Edit prices on
-              <select
+              <Select
                 value={selectedId ?? ""}
                 onChange={(e) => setSelectedId(e.target.value || null)}
-                className="mt-0.5 block rounded-lg border border-ps-border px-2 py-1.5 text-xs"
+                size="sm" className="mt-0.5 block w-auto"
               >
                 <option value="">Choose a list…</option>
                 {lists.map((l) => (
                   <option key={l.id} value={l.id}>{l.name}{l.is_active ? "" : " (archived)"}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 
@@ -297,11 +298,11 @@ export default function PriceListsPanel({
                 </h3>
                 <label className="ml-auto text-2xs text-ps-label">
                   Rename
-                  <input
+                  <Input
                     value={renameTo}
                     onChange={(e) => setRenameTo(e.target.value)}
                     placeholder={selected.name}
-                    className="mt-0.5 block w-44 rounded-lg border border-ps-border px-2 py-1 text-xs"
+                    size="sm" className="mt-0.5 block w-44 px-2 py-1"
                   />
                 </label>
                 <button type="button" onClick={() => void rename()} disabled={busy !== null || !renameTo.trim()}
@@ -330,11 +331,11 @@ export default function PriceListsPanel({
                 </div>
                 <label className="text-2xs text-ps-label">
                   Price on this list (₹)
-                  <input
+                  <Input
                     inputMode="decimal"
                     value={pickRate}
                     onChange={(e) => setPickRate(e.target.value)}
-                    className="mt-0.5 block w-32 rounded-lg border border-ps-border px-2 py-1.5 text-right text-xs tabular-nums"
+                    size="sm" className="mt-0.5 block w-32 text-right tabular-nums"
                   />
                 </label>
                 <button type="button" onClick={() => void addItem()} disabled={busy !== null || !pick}
@@ -373,12 +374,12 @@ export default function PriceListsPanel({
                               {row.catalogue_rate_paise === null ? "—" : formatPaise(row.catalogue_rate_paise)}
                             </td>
                             <td className="px-3 py-2 text-right">
-                              <input
+                              <Input
                                 inputMode="decimal"
                                 value={rowRates[row.service_catalogue_id] ?? ""}
                                 onChange={(e) => setRowRates({ ...rowRates, [row.service_catalogue_id]: e.target.value })}
                                 aria-label={`Price of ${row.name ?? "item"} on this list`}
-                                className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
+                                size="sm" className="w-28 text-right tabular-nums px-2 py-1"
                               />
                             </td>
                             <td className="px-3 py-2 text-right">
@@ -451,20 +452,20 @@ export default function PriceListsPanel({
                           </td>
                           {groups.length > 0 && (
                             <td className="px-3 py-2">
-                              <select value={c.customer_group_id ?? ""} onChange={(e) => void putInGroup(c.customer_id, e.target.value)} disabled={busy !== null}
-                                aria-label={`Group of ${c.customer_name ?? "customer"}`} className="rounded-lg border border-ps-border px-2 py-1 text-xs">
+                              <Select value={c.customer_group_id ?? ""} onChange={(e) => void putInGroup(c.customer_id, e.target.value)} disabled={busy !== null}
+                                aria-label={`Group of ${c.customer_name ?? "customer"}`} size="sm" className="pl-2 py-1 w-auto">
                                 <option value="">No group</option>
                                 {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                              </select>
+                              </Select>
                             </td>
                           )}
                           <td className="px-3 py-2">
-                            <select
+                            <Select
                               value={c.price_list_id ?? ""}
                               onChange={(e) => void assign(c.customer_id, e.target.value)}
                               disabled={busy !== null}
                               aria-label={`Default price list for ${c.customer_name ?? "customer"}`}
-                              className="rounded-lg border border-ps-border px-2 py-1 text-xs"
+                              size="sm" className="pl-2 py-1 w-auto"
                             >
                               <option value="">{throughGroup(c) ? `From the group: ${throughGroup(c)}` : "None — catalogue rate"}</option>
                               {c.price_list_archived && c.price_list_id && (
@@ -473,7 +474,7 @@ export default function PriceListsPanel({
                                 </option>
                               )}
                               {activeLists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                            </select>
+                            </Select>
                           </td>
                         </tr>
                       ))}

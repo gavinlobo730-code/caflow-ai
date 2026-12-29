@@ -34,6 +34,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/dates/format";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { TypedDeductionsNote } from "@/components/tds/TypedDeductionsNote";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -305,12 +306,12 @@ export default function TDSReturnsPage() {
                 24Q and 26Q had no way to reach the statement they belong on
                 and rebuilt it by hand from the deduction list.
                 27EQ (TCS) is deliberately absent: nothing builds it. */}
-            <select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand">
+            <Select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
+              className="border-ps-border-strong">
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Non-salary, resident (194 series)</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary (192)</option>
               <option value="27Q">27Q (Form 144 from FY 2026-27) — Non-resident (195 and the like)</option>
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Financial Year</label>
@@ -318,10 +319,10 @@ export default function TDSReturnsPage() {
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Quarter</label>
-            <select aria-label="Quarter" value={quarter} onChange={e => setQuarter(e.target.value as TDSQuarter)}
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand">
+            <Select aria-label="Quarter" value={quarter} onChange={e => setQuarter(e.target.value as TDSQuarter)}
+              className="border-ps-border-strong">
               {QUARTERS.map(q => <option key={q} value={q}>{QUARTER_LABELS[q]}</option>)}
-            </select>
+            </Select>
           </div>
         </div>
         <div className="mt-4 flex items-center gap-3">
@@ -762,19 +763,19 @@ export default function TDSReturnsPage() {
           </>}>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">PRN (Provisional Receipt Number) *</label>
-              <input aria-label="PRN (Provisional Receipt Number)" value={prn} onChange={e => setPrn(e.target.value.toUpperCase())}
+              <Input aria-label="PRN (Provisional Receipt Number)" value={prn} onChange={e => setPrn(e.target.value.toUpperCase())}
                 placeholder="Token / PRN from the e-filing portal"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
+                className="border-ps-border-strong font-mono" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Acknowledgement Number</label>
-              <input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}
+              <Input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}
                 placeholder="Optional acknowledgement number"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
+                className="border-ps-border-strong font-mono" />
             </div>
             <div>
               <label htmlFor="tds-filing-date" className="block text-xs font-medium text-ps-body mb-1">Date filed on the portal *</label>
-              <DateInput id="tds-filing-date" className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+              <DateInput id="tds-filing-date" className="border-ps-border-strong"
                 value={filingDate} onChange={setFilingDate} notAfter={todayIstISO()} onStateChange={dates.watch("filingDate", "Date filed", { afterMax: true })} />
               <p className="mt-1 text-3xs text-ps-label">The date on the portal&apos;s receipt, not today&apos;s date unless that is the day you filed.</p>
             </div>

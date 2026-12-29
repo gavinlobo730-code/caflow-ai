@@ -21,8 +21,6 @@ import { DateInput } from "@/components/ui/date-input";
 import { Drawer } from "@/components/ui/drawer";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 
-const DATE = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg";
-
 interface Shared { clientId: string; row: BillOfEntry; accounts: AccountLike[]; authorities: BillOfEntryAuthorities | null; onChanged: (said: string) => void }
 
 export function BillOfEntryRecord({ onClose, ...shared }: Shared & { onClose: () => void }) {
@@ -118,7 +116,7 @@ function DeferredDuty({ clientId, row, accounts, authorities, onChanged }: Share
         <>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-xs font-medium text-ps-label">Paid on
-              <DateInput id="boe-duty-paid-on" max={todayIstISO()} notAfter={todayIstISO()} value={paidOn} onChange={setPaidOn} onStateChange={dates.watch("paid_on", "Paid on", { afterMax: true })} className={DATE} />
+              <DateInput id="boe-duty-paid-on" max={todayIstISO()} notAfter={todayIstISO()} value={paidOn} onChange={setPaidOn} onStateChange={dates.watch("paid_on", "Paid on", { afterMax: true })} className="px-2.5 py-1.5" />
             </label>
             <Ledger id="boe-duty-paid-from" label="Paid from" accounts={accounts} value={from} onChange={setFrom} />
             <Field label="Interest charged (₹)" hint={authorities?.interest_is_typed}><Input inputMode="decimal" value={interest} onChange={(e) => setInterest(e.target.value)} /></Field>
@@ -191,13 +189,13 @@ function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & {
     <div className="rounded-lg border border-ps-border p-3 space-y-3">
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className="text-xs font-medium text-ps-label">Applied on
-          <DateInput id="boe-refund-applied-on" max={todayIstISO()} notAfter={todayIstISO()} value={appliedOn} onChange={setAppliedOn} onStateChange={dates.watch("applied_on", "Applied on", { afterMax: true })} className={DATE} />
+          <DateInput id="boe-refund-applied-on" max={todayIstISO()} notAfter={todayIstISO()} value={appliedOn} onChange={setAppliedOn} onStateChange={dates.watch("applied_on", "Applied on", { afterMax: true })} className="px-2.5 py-1.5" />
         </label>
         <Field label="Amount claimed (₹)"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field label="Why it is refundable"><Select value={basis} onChange={(e) => setBasis(e.target.value)}>{bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
         {dayLabel && (
           <label className="text-xs font-medium text-ps-label">{dayLabel}
-            <DateInput id="boe-refund-basis-date" max={todayIstISO()} notAfter={todayIstISO()} value={basisDate} onChange={setBasisDate} onStateChange={dates.watch("basis_date", dayLabel, { afterMax: true })} className={DATE} />
+            <DateInput id="boe-refund-basis-date" max={todayIstISO()} notAfter={todayIstISO()} value={basisDate} onChange={setBasisDate} onStateChange={dates.watch("basis_date", dayLabel, { afterMax: true })} className="px-2.5 py-1.5" />
           </label>
         )}
         <Field label="Was the duty passed on to buyers?" hint={authorities?.passed_on}>
@@ -275,10 +273,10 @@ function ClaimCard({ claim, clientId, row, accounts, onChanged }: Shared & { cla
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-xs font-medium text-ps-label">Customs decided on
-              <DateInput id="boe-refund-decided-on" max={todayIstISO()} notAfter={todayIstISO()} value={decidedOn} onChange={setDecidedOn} onStateChange={dates.watch("decided_on", "Customs decided on", { afterMax: true })} className={DATE} />
+              <DateInput id="boe-refund-decided-on" max={todayIstISO()} notAfter={todayIstISO()} value={decidedOn} onChange={setDecidedOn} onStateChange={dates.watch("decided_on", "Customs decided on", { afterMax: true })} className="px-2.5 py-1.5" />
             </label>
             <label className="text-xs font-medium text-ps-label">Money received on
-              <DateInput id="boe-refund-received-on" max={todayIstISO()} notAfter={todayIstISO()} value={receivedOn} onChange={setReceivedOn} onStateChange={dates.watch("received_on", "Money received on", { afterMax: true })} className={DATE} />
+              <DateInput id="boe-refund-received-on" max={todayIstISO()} notAfter={todayIstISO()} value={receivedOn} onChange={setReceivedOn} onStateChange={dates.watch("received_on", "Money received on", { afterMax: true })} className="px-2.5 py-1.5" />
             </label>
             <Field label="Refund received (₹)"><Input inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} /></Field>
             <Field label="Interest received (₹)"><Input inputMode="decimal" value={interest} onChange={(e) => setInterest(e.target.value)} /></Field>

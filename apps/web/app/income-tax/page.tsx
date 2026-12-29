@@ -67,6 +67,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { PRODUCT_NAME } from "@/lib/brand";
 
@@ -340,7 +341,6 @@ function BulkMarkFiledModal({
               notAfter={todayIstISO()}
               onChange={setFiledDate}
               onStateChange={dates.watch("filedDate", "Date of filing", { afterMax: true })}
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
 
@@ -373,16 +373,14 @@ function BulkMarkFiledModal({
                       </span>
                     ) : (
                       <div className="w-44 shrink-0">
-                        <input aria-label={`Acknowledgement number (ARN) — ${entry.clients?.client_name ?? "Client"}`}
+                        <Input aria-label={`Acknowledgement number (ARN) — ${entry.clients?.client_name ?? "Client"}`}
                           type="text"
                           placeholder="e.g. 123456789012345"
                           value={arns[entry.id] ?? ""}
                           onChange={(e) =>
                             setArns((p) => ({ ...p, [entry.id]: e.target.value }))
                           }
-                          className={`w-full border rounded-lg px-2.5 py-1.5 text-xs font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand ${
-                            rowError ? "border-state-problem" : "border-ps-border"
-                          }`}
+                          size="sm" invalid={!!rowError} className="font-mono"
                         />
                         {rowError && (
                           <p className="text-3xs text-state-problem mt-1">{rowError}</p>
@@ -1264,19 +1262,18 @@ export default function IncomeTaxPage() {
                 <label className="block text-xs font-medium text-ps-body mb-1.5">
                   ITR Form
                 </label>
-                <select aria-label="ITR Form"
+                <Select aria-label="ITR Form"
                   value={addForm.itr_form}
                   onChange={(e) =>
                     handleAddFormChange("itr_form", e.target.value)
                   }
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   {ITR_FORMS.map((f) => (
                     <option key={f} value={f}>
                       {f}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Financial Year — the period the return reports on. The label
@@ -1306,7 +1303,6 @@ export default function IncomeTaxPage() {
                   value={addForm.due_date}
                   onChange={(v) => handleAddFormChange("due_date", v)}
                   onStateChange={addDates.watch("dueDate", "Due date")}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 />
 
                 {dueDateLoading && (
@@ -1400,14 +1396,14 @@ export default function IncomeTaxPage() {
                   Acknowledgement Number (ARN){" "}
                   <span className="text-state-problem">*</span>
                 </label>
-                <input aria-label="Acknowledgement number (ARN)"
+                <Input aria-label="Acknowledgement number (ARN)"
                   type="text"
                   placeholder="e.g. 123456789012345"
                   value={filedForm.arn}
                   onChange={(e) =>
                     setFiledForm((p) => ({ ...p, arn: e.target.value }))
                   }
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="font-mono"
                 />
               </div>
 
@@ -1422,7 +1418,6 @@ export default function IncomeTaxPage() {
                   notAfter={todayIstISO()}
                   onChange={(v) => setFiledForm((p) => ({ ...p, filed_date: v }))}
                   onStateChange={filedDates.watch("filedDate", "Date of filing", { afterMax: true })}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 

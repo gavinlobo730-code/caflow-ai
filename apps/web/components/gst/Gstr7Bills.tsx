@@ -167,7 +167,7 @@ function DeductForm({ part, bills, onClose }: { part: Gstr7Part; bills: BillToLo
       <p className="text-ps-ink">{one ? `Deduct from ${one.number}, ${one.supplier}` : `Deduct from ${bills.length} bills`}</p>
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Deducted on" size="sm" className="w-44">
-          <DateInput id={`gst-tds-deducted-on-${month.gstin}`} aria-label="Deducted on" className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Deducted on", { afterMax: true })} />
+          <DateInput id={`gst-tds-deducted-on-${month.gstin}`} aria-label="Deducted on" size="sm" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Deducted on", { afterMax: true })} />
         </Field>
         {one && <Field label="From how much of it, without tax (₹)" size="sm" className="w-60"><Input size="sm" inputMode="decimal" className="text-right" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>}
         <Button size="sm" flight={flight} onClick={save}>Deduct</Button>

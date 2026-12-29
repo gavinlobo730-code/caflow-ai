@@ -9,6 +9,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import type { FirmUser } from "@/lib/types";
 import { offeredPeople } from "@/lib/team/people";
 import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/field";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -98,9 +99,9 @@ export function ChecklistSection({ taskId }: { taskId: string }) {
           e.preventDefault();
           if (await act(() => api.taskExtras.addChecklistItem(taskId, title))) setTitle("");
         }}>
-          <input aria-label="New checklist item" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300}
+          <Input aria-label="New checklist item" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300}
             placeholder="Add a checklist item…"
-            className="min-w-0 flex-1 rounded-lg border border-ps-border-strong px-3 py-1.5 text-xs outline-none focus:border-brand" />
+            size="sm" className="min-w-0 flex-1 border-ps-border-strong w-auto" />
           <Button type="submit" variant="plain" size="none" spinner={false} disabled={!title.trim() || busy}
             className="rounded-lg border border-brand-light bg-white px-3 py-1.5 text-xs font-medium text-brand hover:bg-brand-surface disabled:opacity-50">
             Add
@@ -169,9 +170,9 @@ export function CommentsSection({ taskId, teamMembers }: { taskId: string; teamM
           ))}
         </ul>
       )}
-      <textarea aria-label="New comment" value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={3}
+      <Textarea aria-label="New comment" value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={3}
         placeholder="Write a comment…"
-        className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-xs outline-none focus:border-brand" />
+        size="sm" className="border-ps-border-strong px-3 py-2" />
       <div className="flex flex-wrap items-center gap-2">
         <EntityLookup ariaLabel="Mention a team member" className="min-w-0 flex-1" size="sm"
           items={offeredPeople(teamMembers).filter((m) => !mentions.includes(m.id))} value={pick}

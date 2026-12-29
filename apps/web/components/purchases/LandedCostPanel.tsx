@@ -33,6 +33,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { ItemMeasures, type Measure } from "@/components/purchases/ItemMeasures";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface Charge {
@@ -223,27 +224,27 @@ export function LandedCostPanel({
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <label className="text-xs">
                     <span className="block text-ps-hint mb-1">This client&apos;s policy</span>
-                    <select value={data.client_basis ?? ""}
+                    <Select value={data.client_basis ?? ""}
                       onChange={(e) => setBasis(e.target.value, "client")}
                       disabled={saving}
-                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs bg-white">
+                      size="sm">
                       <option value="">Not recorded</option>
                       {data.bases.map((b) => (
                         <option key={b.value} value={b.value}>{b.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label className="text-xs">
                     <span className="block text-ps-hint mb-1">This bill only</span>
-                    <select value={data.bill_basis ?? ""}
+                    <Select value={data.bill_basis ?? ""}
                       onChange={(e) => setBasis(e.target.value, "bill")}
                       disabled={saving}
-                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs bg-white">
+                      size="sm">
                       <option value="">Follow the client&apos;s policy</option>
                       {data.bases.map((b) => (
                         <option key={b.value} value={b.value}>{b.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 {data.measure && data.lines.length > 0 && <ItemMeasures key={data.measure.name} clientId={clientId} billId={billId} measure={data.measure} lines={data.lines} onSaved={load} />}
@@ -313,15 +314,15 @@ export function LandedCostPanel({
                 <div className="grid grid-cols-[1fr_140px_auto] gap-2 items-end">
                   <label className="text-xs">
                     <span className="block text-ps-hint mb-1">What it is</span>
-                    <input value={description} onChange={(e) => setDescription(e.target.value)}
+                    <Input value={description} onChange={(e) => setDescription(e.target.value)}
                       placeholder="Freight inward"
-                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs" />
+                      size="sm" />
                   </label>
                   <label className="text-xs">
                     <span className="block text-ps-hint mb-1">Amount (₹)</span>
-                    <input value={amount} onChange={(e) => setAmount(e.target.value)}
+                    <Input value={amount} onChange={(e) => setAmount(e.target.value)}
                       inputMode="decimal"
-                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs text-right tabular-nums" />
+                      size="sm" className="text-right tabular-nums" />
                   </label>
                   <Button variant="plain" size="none" onClick={add} disabled={saving}
                     className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">

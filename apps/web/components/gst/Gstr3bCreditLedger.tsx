@@ -30,6 +30,7 @@ import { Landmark } from "lucide-react";
 import { api, type CreditBalanceFigures, type CreditLedgerBlock } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
@@ -200,10 +201,10 @@ export function Gstr3bCreditLedger({
                 <label htmlFor={`credit-opening-${h.key}`} className="block text-2xs text-ps-label">
                   {h.label} (₹)
                 </label>
-                <input id={`credit-opening-${h.key}`} name={`credit-opening-${h.key}`} inputMode="decimal"
+                <Input id={`credit-opening-${h.key}`} name={`credit-opening-${h.key}`} inputMode="decimal"
                        autoComplete="off" value={draft[h.key]}
                        onChange={(e) => setDraft({ ...draft, [h.key]: e.target.value })}
-                       className="mt-0.5 w-full rounded border border-ps-border px-2 py-1 text-right font-mono text-sm" />
+                       className="mt-0.5 text-right font-mono px-2 py-1" />
               </div>
             ))}
           </div>
@@ -211,10 +212,10 @@ export function Gstr3bCreditLedger({
             <label htmlFor="credit-opening-note" className="block text-2xs text-ps-label">
               Where you read it (optional)
             </label>
-            <input id="credit-opening-note" name="credit-opening-note" autoComplete="off"
+            <Input id="credit-opening-note" name="credit-opening-note" autoComplete="off"
                    maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
                    placeholder="Electronic Credit Ledger on the portal, 1 May 2026"
-                   className="mt-0.5 w-full rounded border border-ps-border px-2 py-1 text-sm" />
+                   className="mt-0.5 px-2 py-1" />
           </div>
           {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
           <div className="flex flex-wrap items-center gap-3">

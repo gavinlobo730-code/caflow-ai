@@ -119,7 +119,7 @@ export function Gstr6Return({ clientId, month, onDone, onProblem, mayFile }: Gst
           {month.documents.length === 0 && <p className="max-w-prose text-xs text-ps-label">Nothing was sent out in {month.month}. A return with nothing in it is still due.</p>}
           <div className="flex flex-wrap items-end gap-2">
             <Field label="ARN" size="sm" className="w-52"><Input size="sm" value={arn} maxLength={40} onChange={(e) => setArn(e.target.value.toUpperCase())} /></Field>
-            <Field label="Filed on" size="sm" className="w-44"><DateInput id={`isd-filed-on-${month.gstin}`} aria-label="Filed on" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Filed on", { afterMax: true })} className="w-full rounded-lg border border-ps-border px-2.5 py-[7px] text-xs" /></Field>
+            <Field label="Filed on" size="sm" className="w-44"><DateInput id={`isd-filed-on-${month.gstin}`} aria-label="Filed on" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Filed on", { afterMax: true })} size="sm" /></Field>
             <Button size="sm" flight={flight} onClick={record}>Record as filed</Button>
           </div>
           {refusal && <Callout tone="problem">{refusal}</Callout>}

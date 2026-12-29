@@ -43,6 +43,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -409,7 +410,7 @@ function TimeTrackingScreen() {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="time-summary-period" className="block text-xs font-medium text-ps-body mb-1">Your hours for</label>
-            <select id="time-summary-period" value={summaryPeriod}
+            <Select id="time-summary-period" value={summaryPeriod}
               onChange={e => {
                 const next = e.target.value as "week" | "month" | "range";
                 setSummaryPeriod(next);
@@ -419,11 +420,11 @@ function TimeTrackingScreen() {
                 setSummary(null);
                 setSummaryProblem(null);
               }}
-              className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30">
+              className="py-1.5 w-auto">
               <option value="week">This week</option>
               <option value="month">This month</option>
               <option value="range">A range of days</option>
-            </select>
+            </Select>
           </div>
           {summaryPeriod === "range" && (
             <>
@@ -431,14 +432,14 @@ function TimeTrackingScreen() {
                 <label className="block text-xs font-medium text-ps-body mb-1">First day</label>
                 <DateInput aria-label="Hours from" value={rangeFrom} onChange={v => setRangeFrom(v)}
                   onStateChange={rangeDates.watch("hours-from", "First day")}
-                  className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" />
+                  className="py-1.5 w-auto" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Last day</label>
                 <DateInput aria-label="Hours to" anchor={rangeFrom || null} notBefore={rangeFrom || null}
                   value={rangeTo} onChange={v => setRangeTo(v)}
                   onStateChange={rangeDates.watch("hours-to", "Last day")}
-                  className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" />
+                  className="py-1.5 w-auto" />
               </div>
               <Button variant="outline" size="sm" disabled={!rangeFrom || !rangeTo}
                 onClick={() => {
@@ -518,7 +519,7 @@ function TimeTrackingScreen() {
             <DateInput aria-label="Export from"
               value={exportDateFrom}
               onChange={v => setExportDateFrom(v)}
-              className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+              className="py-1.5 w-auto"
             />
           </div>
           <div>
@@ -527,7 +528,7 @@ function TimeTrackingScreen() {
               anchor={exportDateFrom || null} notBefore={exportDateFrom || null}
               value={exportDateTo}
               onChange={v => setExportDateTo(v)}
-              className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+              className="py-1.5 w-auto"
             />
           </div>
           <div className="flex gap-2 ml-auto">
@@ -659,10 +660,9 @@ function TimeTrackingScreen() {
               />
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Description</label>
-                <input aria-label="Description"
+                <Input aria-label="Description"
                   value={startDescription}
                   onChange={e => setStartDescription(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder="What are you working on?"
                 />
               </div>
@@ -714,30 +714,27 @@ function TimeTrackingScreen() {
               />
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Description</label>
-                <input aria-label="Description"
+                <Input aria-label="Description"
                   value={manualDescription}
                   onChange={e => setManualDescription(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder="What did you work on?"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Start *</label>
-                  <input aria-label="Start"
+                  <Input aria-label="Start"
                     type="datetime-local"
                     value={manualStarted}
                     onChange={e => setManualStarted(e.target.value)}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">End *</label>
-                  <input aria-label="End"
+                  <Input aria-label="End"
                     type="datetime-local"
                     value={manualEnded}
                     onChange={e => setManualEnded(e.target.value)}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
               </div>
@@ -754,13 +751,12 @@ function TimeTrackingScreen() {
                 </div>
                 {manualBillable && (
                   <div className="flex-1">
-                    <input aria-label="Hourly rate (₹)"
+                    <Input aria-label="Hourly rate (₹)"
                       type="number"
                       min="0"
                       step="0.01"
                       value={manualHourlyRate}
                       onChange={e => setManualHourlyRate(e.target.value)}
-                      className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                       placeholder="Rate ₹/hr"
                       title="Leave empty to use the engagement's rate, or your own"
                     />

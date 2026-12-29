@@ -11,6 +11,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Can } from "@/components/Can";
 import { LedgerUses } from "@/components/accounting/LedgerUses";
@@ -119,12 +120,12 @@ function LedgerDialog({ account, onClose, onSaved }:
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div className="col-span-2 max-sm:col-span-1">
             <label htmlFor={nameId} className="block text-2xs font-medium text-ps-label mb-1">Ledger name</label>
-            <input id={nameId} name="name" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
+            <Input id={nameId} name="name" size="sm" className="px-3 py-2"
                    value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
           </div>
           <div>
             <label htmlFor={codeId} className="block text-2xs font-medium text-ps-label mb-1">Code</label>
-            <input id={codeId} name="code" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs font-mono"
+            <Input id={codeId} name="code" size="sm" className="font-mono px-3 py-2"
                    value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value }))} />
           </div>
           <div>
@@ -134,24 +135,24 @@ function LedgerDialog({ account, onClose, onSaved }:
               // of the trial balance this account falls on.
               <p className="text-xs text-ps-label py-2">{account.account_type}</p>
             ) : (
-              <select aria-label="Account type" id={typeId} name="account_type"
-                      className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
+              <Select aria-label="Account type" id={typeId} name="account_type"
+                      size="sm" className="pl-3 py-2"
                       value={form.account_type}
                       onChange={e => setForm(f => ({ ...f, account_type: e.target.value }))}>
                 {ACCOUNT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </Select>
             )}
           </div>
           <div>
             <label htmlFor={parentGroupId} className="block text-2xs font-medium text-ps-label mb-1">Parent group</label>
-            <input id={parentGroupId} name="parent_group" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
+            <Input id={parentGroupId} name="parent_group" size="sm" className="px-3 py-2"
                    placeholder="Current Assets"
                    value={form.parent_group}
                    onChange={e => setForm(f => ({ ...f, parent_group: e.target.value }))} />
           </div>
           <div>
             <label htmlFor={subGroupId} className="block text-2xs font-medium text-ps-label mb-1">Sub group</label>
-            <input id={subGroupId} name="sub_group" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
+            <Input id={subGroupId} name="sub_group" size="sm" className="px-3 py-2"
                    placeholder="Sundry Debtors"
                    value={form.sub_group}
                    onChange={e => setForm(f => ({ ...f, sub_group: e.target.value }))} />
@@ -167,7 +168,7 @@ function LedgerDialog({ account, onClose, onSaved }:
           <label htmlFor={natureId} className="block text-2xs font-medium text-ps-label mb-1">
             Nature (for the Balance Sheet)
           </label>
-          <input id={natureId} name="account_subtype" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
+          <Input id={natureId} name="account_subtype" size="sm" className="px-3 py-2"
                  placeholder="Bank Account, Trade Receivables, Plant &amp; Machinery…"
                  value={form.account_subtype}
                  onChange={e => setForm(f => ({ ...f, account_subtype: e.target.value }))} />

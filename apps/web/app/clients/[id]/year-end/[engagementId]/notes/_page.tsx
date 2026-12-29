@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/dates/format";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
 const TYPE_BADGE: Record<string, string> = {
@@ -258,11 +259,11 @@ export default function NotesPage() {
                         </p>
                       ) : (
                         <>
-                          <textarea aria-label={`Text of the note: ${note.title}`}
+                          <Textarea aria-label={`Text of the note: ${note.title}`}
                             value={contentValue}
                             onChange={(e) => setEditContent((prev) => ({ ...prev, [note.id]: e.target.value }))}
                             rows={5}
-                            className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-y font-mono"
+                            size="sm" className="font-mono px-3 py-2"
                             placeholder="Enter note content…"
                           />
                           {isEditing && (

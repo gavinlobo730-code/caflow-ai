@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { objectOrNull, arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { getObligationNames, obligationName } from "@/lib/data/compliance";
@@ -111,13 +112,13 @@ export function FilingEffortPanel({ onChanged }: { onChanged?: () => void }) {
                 <span className="w-32 text-ps-label">{r.minutes === null ? "No figure recorded" : `${r.minutes} min`}</span>
                 {canWrite && (
                   <span className="flex items-center gap-2">
-                    <input
+                    <Input
                       inputMode="numeric"
                       aria-label={`Minutes for one ${obligationName(names, r.kind)}`}
                       value={draft[r.kind] ?? ""}
                       onChange={(e) => setDraft((d) => ({ ...d, [r.kind]: e.target.value }))}
                       placeholder="Minutes"
-                      className="w-24 px-2 py-1 border border-ps-border rounded-md bg-white"
+                      size="sm" className="w-24 px-2 py-1"
                     />
                     <Button type="button" variant="plain" size="none" disabled={busy === r.kind || !(draft[r.kind] ?? "").trim()}
                       onClick={() => save(r.kind)} className="px-2 py-1 border border-ps-border rounded-md hover:bg-ps-muted bg-white">

@@ -234,7 +234,7 @@ test("the wizard takes no credential — no OTP field, no password field", () =>
   // field here taught the step in the wrong place.
   const src = read(path.join(WEB, "components/FilingDemoWizard.tsx"));
   assert.doesNotMatch(
-    src, /<input[^>]*\b(?:aria-label|placeholder)="[^"]*(?:OTP|otp|PIN|password)/,
+    src, /<[iI]nput[^>]*\b(?:aria-label|placeholder)="[^"]*(?:OTP|otp|PIN|password)/,
     "the wizard has an OTP or credential input again",
   );
   assert.doesNotMatch(src, /type="password"/, "the wizard has a password field");
@@ -248,6 +248,12 @@ test("the wizard takes no credential — no OTP field, no password field", () =>
   );
 });
 
+/** The screens that ask for a password that is not a portal's: the person's own, on signing in, joining or changing it, and the one that opens
+ *  a bank statement's PDF. Another screen that draws the shared password box is asked about here. */
+const ASKS_FOR_ITS_OWN_PASSWORD = new Set([
+  "app/login/page.tsx", "app/join/page.tsx", "app/portal/login/page.tsx", "app/settings/security/page.tsx", "components/banking/AccountsPanel.tsx",
+]);
+
 test("no screen anywhere collects a portal credential for a demo", () => {
   // Wider than the wizard: the point of deleting the field is that nobody
   // rebuilds it beside the wizard, the way the browser-side demo was built
@@ -255,7 +261,8 @@ test("no screen anywhere collects a portal credential for a demo", () => {
   const offenders = SOURCES.filter((p) => {
     const src = read(p);
     return /\b(?:demo|filing|evc|otp)/i.test(src)
-        && /<input[^>]*type="password"/.test(src);
+        && (/<[iI]nput\b[^>]*type="password"/.test(src)
+            || (/<PasswordField\b/.test(src) && !ASKS_FOR_ITS_OWN_PASSWORD.has(path.relative(WEB, p))));
   });
   assert.deepEqual(
     offenders.map((p) => path.relative(WEB, p)), [],
@@ -297,7 +304,10 @@ test("the credential guard would catch a field that came back", () => {
   // The negative control for the two credential tests above: assertions that
   // something is ABSENT prove nothing until the pattern is shown matching.
   const otpField = '<input value={otp} aria-label="OTP" className="..." />';
-  assert.match(otpField, /<input[^>]*\baria-label="[^"]*OTP/);
+  assert.match(otpField, /<[iI]nput[^>]*\baria-label="[^"]*OTP/);
   const passwordField = '<input type="password" name="evc" />';
-  assert.match(passwordField, /<input[^>]*type="password"/);
+  assert.match(passwordField, /<[iI]nput[^>]*type="password"/);
+  // and through the shared boxes, which is how a screen draws one now
+  assert.match('<Input value={otp} aria-label="OTP" />', /<[iI]nput[^>]*\b(?:aria-label|placeholder)="[^"]*(?:OTP|otp|PIN|password)/);
+  for (const file of ASKS_FOR_ITS_OWN_PASSWORD) assert.match(read(path.join(WEB, file)), /<PasswordField\b/, `${file} draws no password box now: take it off the list`);
 });

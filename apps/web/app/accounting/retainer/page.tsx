@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
@@ -155,11 +156,11 @@ function SetRetainerModal({
           <label htmlFor="retainer-fee" className="text-xs font-medium text-ps-body block mb-1">Fee per period (₹)</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint text-sm">₹</span>
-            <input
+            <Input
               id="retainer-fee"
               type="text"
               inputMode="decimal"
-              className="w-full border border-ps-border rounded-lg pl-7 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+              className="pl-7"
               placeholder="15000"
               value={feeRupees}
               onChange={e => { setFeeRupees(e.target.value); setError(null); }}
@@ -171,22 +172,20 @@ function SetRetainerModal({
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="retainer-cadence" className="text-xs font-medium text-ps-body block mb-1">Billing cycle</label>
-            <select
+            <Select
               id="retainer-cadence"
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
               value={cadence}
               onChange={e => setCadence(e.target.value)}
             >
               {CADENCES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label htmlFor="retainer-gst" className="text-xs font-medium text-ps-body block mb-1">GST rate (%)</label>
-            <input
+            <Input
               id="retainer-gst"
               type="text"
               inputMode="decimal"
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
               value={gstPercent}
               onChange={e => { setGstPercent(e.target.value); setError(null); }}
             />
@@ -195,15 +194,14 @@ function SetRetainerModal({
 
         <div>
           <label htmlFor="retainer-service" className="text-xs font-medium text-ps-body block mb-1">Product / Service</label>
-          <select
+          <Select
             id="retainer-service"
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             value={serviceId}
             onChange={e => { setServiceId(e.target.value); setError(null); }}
           >
             <option value="">Select…</option>
             {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          </Select>
           <p className="text-3xs text-ps-hint mt-1">
             The invoice line names this item of the practice&apos;s own service catalogue.
           </p>
@@ -229,7 +227,6 @@ function SetRetainerModal({
           <label htmlFor="retainer-next" className="text-xs font-medium text-ps-body block mb-1">Next invoice due</label>
           <DateInput
             id="retainer-next"
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             value={nextRun}
             onChange={setNextRun}
             onStateChange={dates.watch("nextRun", "Next invoice due")}

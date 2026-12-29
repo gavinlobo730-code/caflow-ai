@@ -141,7 +141,7 @@ function Accept({ clientId, row, onClose, onSaved }: { clientId: string; row: Ta
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <DateInput id={`gst-taken-accepted-${row.id}`} aria-label={`Day ${row.voucher_no} was accepted`} className="w-36 rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Accepted on", { afterMax: true })} />
+      <DateInput id={`gst-taken-accepted-${row.id}`} aria-label={`Day ${row.voucher_no} was accepted`} size="sm" className="w-36" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Accepted on", { afterMax: true })} />
       <Button size="sm" flight={flight} onClick={save}>Save</Button><Button size="sm" variant="outline" onClick={onClose}>Cancel</Button>
       {refusal && <p role="alert" className="w-full text-state-problem">{refusal}</p>}
     </div>
@@ -200,10 +200,10 @@ function TakenForm({ clientId, registrations, onCancel, onSaved }: { clientId: s
           <option value="">On account, no invoice</option>{invoices.map((d) => <option key={d.id} value={d.id}>{`${d.number ?? "No number"}, ${formatDate(d.date)}, ${formatPaise(d.outstanding_paise)} open`}</option>)}
         </Select></Field>
         <Field label="Their GSTIN on the certificate" size="sm"><Input size="sm" className="font-mono" maxLength={15} value={form.theirs} onChange={(e) => setForm({ ...form, theirs: e.target.value.toUpperCase() })} /></Field>
-        <Field label="Taken on" size="sm"><DateInput id="gst-taken-on" aria-label="Taken on" className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={taken} onChange={setTaken} notAfter={todayIstISO()} onStateChange={dates.watch("taken", "Taken on", { afterMax: true })} /></Field>
+        <Field label="Taken on" size="sm"><DateInput id="gst-taken-on" aria-label="Taken on" size="sm" value={taken} onChange={setTaken} notAfter={todayIstISO()} onStateChange={dates.watch("taken", "Taken on", { afterMax: true })} /></Field>
         <Field label="Amount it was taken from, without tax (₹)" size="sm"><Input size="sm" inputMode="decimal" className="text-right" value={form.liable} onChange={set("liable")} /></Field>
         {HEADS.map(([k, name]) => <Field key={k} label={`${name} (₹)`} size="sm"><Input size="sm" inputMode="decimal" className="text-right" value={form[k]} onChange={set(k)} /></Field>)}
-        <Field label="Accepted on the portal on" size="sm"><DateInput id="gst-taken-accepted-new" aria-label="Accepted on the portal on" className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={accepted} onChange={setAccepted} notAfter={todayIstISO()} onStateChange={dates.watch("accepted", "Accepted on the portal on", { afterMax: true })} /></Field>
+        <Field label="Accepted on the portal on" size="sm"><DateInput id="gst-taken-accepted-new" aria-label="Accepted on the portal on" size="sm" value={accepted} onChange={setAccepted} notAfter={todayIstISO()} onStateChange={dates.watch("accepted", "Accepted on the portal on", { afterMax: true })} /></Field>
       </div>
       {(problem || notListed) && <p className="text-state-problem">{problem || notListed}</p>}
       {refusal && <Callout tone="problem">{refusal}</Callout>}

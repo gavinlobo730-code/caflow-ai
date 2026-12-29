@@ -14,6 +14,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -111,13 +112,13 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           {error && <Callout tone="problem">{error}</Callout>}
           <div>
             <label className="text-xs font-medium text-ps-label block mb-1">Template Name <span className="text-state-problem">*</span></label>
-            <input aria-label="Template name"
+            <Input aria-label="Template name"
               autoFocus
               type="text"
               value={name}
               onChange={(e) => { setName(e.target.value); setError(""); }}
               placeholder="e.g. Standard Client Invoice"
-              className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+              className="bg-ps-bg"
             />
           </div>
           <div>
@@ -141,15 +142,15 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-label block mb-1">Logo Position</label>
-              <select aria-label="Logo Position" value={logoPos} onChange={(e) => setLogoPos(e.target.value as typeof logoPos)} className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 bg-ps-bg">
+              <Select aria-label="Logo Position" value={logoPos} onChange={(e) => setLogoPos(e.target.value as typeof logoPos)} className="bg-ps-bg">
                 {LOGO_POSITIONS.map((p) => <option key={p} value={p} className="capitalize">{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-xs font-medium text-ps-label block mb-1">Signature</label>
-              <select aria-label="Signature" value={sigPlacement} onChange={(e) => setSigPlacement(e.target.value as typeof sigPlacement)} className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 bg-ps-bg">
+              <Select aria-label="Signature" value={sigPlacement} onChange={(e) => setSigPlacement(e.target.value as typeof sigPlacement)} className="bg-ps-bg">
                 {SIG_PLACEMENTS.map((p) => <option key={p} value={p} className="capitalize">{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <label className="flex items-center gap-2 cursor-pointer">

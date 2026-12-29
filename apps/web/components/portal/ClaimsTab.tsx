@@ -13,9 +13,10 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { ClaimForm, claimInWords, claimState, DecideClaim, OpenBill, openBill, readTheParts, PlanInWords, PlanParts } from "@/components/payroll/claimShared";
-import { FIELD, LABEL, LINK } from "@/components/payroll/leaveShared";
+import { LABEL, LINK } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
@@ -89,9 +90,9 @@ export function ClaimsTab() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-sm font-semibold text-ps-ink">Your claims</h2>
           <label className={LABEL}>Year the money was spent in
-            <select value={fy} onChange={(e) => { setData(null); setAsking(false); setFy(e.target.value); }} className={FIELD}>
+            <Select value={fy} onChange={(e) => { setData(null); setAsking(false); setFy(e.target.value); }} size="sm" className="mt-1">
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         {nothing && <EmptyState className="py-4" title="Nothing to claim yet" description="Your employer has not set up anything you can claim for here." />}

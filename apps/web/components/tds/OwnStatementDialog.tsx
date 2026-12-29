@@ -16,8 +16,6 @@ import {
   asked, FACTS, KINDS, kindOf, PAYEE, startingFacts, startingPayee, typedFrom, whatIsSent, whatIsWrong, type Box, type OtherPayer, type OwnStatement, type Said, type StatementKind, type Typed,
 } from "@/lib/tds/ownStatements";
 import { keepOwnStatement } from "@/lib/tds/ownStatementRequests";
-
-const DATE_BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand";
 const SHARE: Box = { key: "share_bps", label: "Share", how: "percent" };
 
 function starting(row: OwnStatement | null) {
@@ -39,7 +37,7 @@ function OneBox({ box, id, value, onChange, dates }: { box: Box; id: string; val
     return (
       <div className={wide}>
         <label htmlFor={id} className="mb-1 block text-xs font-medium text-ps-label">{box.label}</label>
-        <DateInput id={id} aria-label={`${box.label}`} value={value} onChange={onChange} onStateChange={dates.watch(id, box.label)} className={DATE_BOX} />
+        <DateInput id={id} aria-label={`${box.label}`} value={value} onChange={onChange} onStateChange={dates.watch(id, box.label)} />
       </div>
     );
   }
@@ -107,7 +105,7 @@ export function OwnStatementDialog({ clientId, row, personOrHuf, onClose, onSave
           <div>
             <label htmlFor="own-deducted" className="mb-1 block text-xs font-medium text-ps-label">Day the tax was deducted</label>
             <DateInput id="own-deducted" value={f.deducted_on} notAfter={todayIstISO()} onChange={(v) => setF((was) => ({ ...was, deducted_on: v }))}
-              onStateChange={dates.watch("own-deducted", "Day the tax was deducted", { afterMax: true })} className={DATE_BOX} />
+              onStateChange={dates.watch("own-deducted", "Day the tax was deducted", { afterMax: true })} />
           </div>
           {(f.kind === "property" || f.kind === "property_non_resident") && f.facts.mode !== "lumpsum" && (
             <Field label="Where the stamp duty value is more than the price" className="sm:col-span-2" hint="The section takes the higher of the two and does not say how it falls across instalments.">

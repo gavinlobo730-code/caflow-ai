@@ -40,6 +40,7 @@ import { PapersButton } from "@/components/documents/RecordPapers";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { useSaveKey } from "@/lib/api/saveKey";
@@ -586,10 +587,10 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             {mcActive && (
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
-                <select aria-label="Currency"
+                <Select aria-label="Currency"
                   value={currency}
                   onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); setBillId(""); }}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="py-1.5"
                 >
                   <option value="">INR (default)</option>
                   {currencies.filter((c) => c.code !== "INR").map((c) => (
@@ -597,20 +598,20 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                       {c.code}{c.display_name ? ` — ${c.display_name}` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
             {isForeign && (
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Cash Exchange Rate *</label>
-                <input aria-label="Cash Exchange Rate"
+                <Input aria-label="Cash Exchange Rate"
                   type="number"
                   min="0"
                   step="0.0001"
                   value={exchangeRate}
                   onChange={(e) => setExchangeRate(e.target.value)}
                   placeholder={`1 ${currency} = ? INR`}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+                  className="text-right font-mono py-1.5"
                 />
               </div>
             )}
@@ -638,21 +639,21 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             )}
             <div>
               <label htmlFor="vendor-payment-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
-              <DateInput id="vendor-payment-date" value={payDate} onChange={setPayDate} onStateChange={dates.watch("payDate", "Payment date")} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <DateInput id="vendor-payment-date" value={payDate} onChange={setPayDate} onStateChange={dates.watch("payDate", "Payment date")} className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Amount ({isForeign ? currency : "₹"}) *</label>
-              <input aria-label={`Amount (${isForeign ? currency : "₹"})`} type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label={`Amount (${isForeign ? currency : "₹"})`} type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Mode</label>
-              <select aria-label="Mode" value={mode} onChange={(e) => setMode(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select aria-label="Mode" value={mode} onChange={(e) => setMode(e.target.value)} className="py-1.5">
                 {PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
-              <input aria-label="Reference No." value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="UTR / cheque no." className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Reference No." value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="UTR / cheque no." className="py-1.5" />
             </div>
             <PaymentAccountPicker
               clientId={clientId}
@@ -725,15 +726,14 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                             <td className="px-3 py-1.5 text-ps-label">{formatDate(b.bill_date)}</td>
                             <td className="px-3 py-1.5 text-right tabular-nums text-ps-label">{fmt(open)}</td>
                             <td className="px-3 py-1.5 text-right">
-                              <input
+                              <Input
                                 type="text"
                                 inputMode="decimal"
                                 value={typed}
                                 onChange={(e) => setAlloc((a) => ({ ...a, [b.id]: e.target.value }))}
                                 placeholder="0.00"
                                 aria-label={`Allocate to ${b.our_reference ?? b.bill_no ?? "bill"}`}
-                                aria-invalid={bad || undefined}
-                                className={`w-32 px-2 py-1 text-xs border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand ${bad ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
+                                size="sm" invalid={bad} className={`w-32 text-right font-mono px-2 py-1 ${bad ? "bg-state-problem-surface" : ""}`}
                               />
                             </td>
                           </tr>
@@ -753,9 +753,9 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                       The rest of the ticked bills, which the supplier will not ask for. Booked to Discount Received; no GST changes.
                     </span>
                   </label>
-                  <input id="payment-discount-received" aria-label="Discount received (₹)" type="text" inputMode="decimal" autoComplete="off"
+                  <Input id="payment-discount-received" aria-label="Discount received (₹)" type="text" inputMode="decimal" autoComplete="off"
                     value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0.00"
-                    className="w-32 max-sm:w-full px-2 py-1 text-xs border border-ps-border rounded text-right font-mono" />
+                    size="sm" className="w-32 max-sm:w-full text-right font-mono px-2 py-1" />
                 </div>
               )}
               <div className="flex items-center justify-between px-3 py-2 border-t border-ps-border text-xs">

@@ -18,13 +18,14 @@ import { offeredPeople } from "@/lib/team/people";
 import type { FirmUser } from "@/lib/types";
 import { AnsweredQuestions } from "@/components/client-portal/AnsweredQuestions";
 import { QuestionListEditor } from "@/components/client-portal/QuestionListEditor";
-import { FIELD, LABEL } from "@/components/payroll/leaveShared";
+import { LABEL } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { EmptyState } from "@/components/ui/states";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select, Textarea } from "@/components/ui/field";
 
 const BLANK: QuestionList = { key: null, id: null, name: "", purpose: "other", about: null, questions: [], own: true };
 const idOf = (one: QuestionList) => one.id ?? one.key ?? "";
@@ -125,15 +126,15 @@ function SendForm({ lists, clientId, onCancel, onSent }: { lists: QuestionLists;
   return (
     <section aria-label="Send questions" className="space-y-3 rounded-xl border border-ps-border bg-white p-4 shadow-sm">
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-        <label className={LABEL}>List<select className={FIELD} value={chosen} onChange={(e) => { setChosen(e.target.value); setTitle(null); }}>
-          {lists.lists.map((l) => <option key={idOf(l)} value={idOf(l)}>{l.name}</option>)}</select></label>
-        <label className={LABEL}>What the client sees it called<input className={FIELD} value={title ?? one?.name ?? ""} maxLength={160} onChange={(e) => setTitle(e.target.value)} /></label>
-        {one?.purpose === "itr" && <label className={LABEL}>For the year<select className={FIELD} value={year} onChange={(e) => setYear(e.target.value)}>{financialYearChoicesAround().map((y) => <option key={y} value={y}>{y}</option>)}</select></label>}
-        {one?.purpose === "gst" && <label className={LABEL}>For the month<input type="month" className={FIELD} value={month} onChange={(e) => setMonth(e.target.value)} /></label>}
+        <label className={LABEL}>List<Select size="sm" className="mt-1" value={chosen} onChange={(e) => { setChosen(e.target.value); setTitle(null); }}>
+          {lists.lists.map((l) => <option key={idOf(l)} value={idOf(l)}>{l.name}</option>)}</Select></label>
+        <label className={LABEL}>What the client sees it called<Input size="sm" className="mt-1" value={title ?? one?.name ?? ""} maxLength={160} onChange={(e) => setTitle(e.target.value)} /></label>
+        {one?.purpose === "itr" && <label className={LABEL}>For the year<Select size="sm" className="mt-1" value={year} onChange={(e) => setYear(e.target.value)}>{financialYearChoicesAround().map((y) => <option key={y} value={y}>{y}</option>)}</Select></label>}
+        {one?.purpose === "gst" && <label className={LABEL}>For the month<Input type="month" size="sm" className="mt-1" value={month} onChange={(e) => setMonth(e.target.value)} /></label>}
         <div className={LABEL}><label htmlFor="questions-due">Answer by (optional)</label>
-          <DateInput id="questions-due" value={due} onChange={(iso) => setDue(iso)} onStateChange={dates.watch("due", "Answer by")} className={FIELD} /></div>
-        <label className={LABEL}>Who works on the answers (optional)<select className={FIELD} value={who} onChange={(e) => setWho(e.target.value)}>
-          <option value="">Nobody yet</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</select></label>
+          <DateInput id="questions-due" value={due} onChange={(iso) => setDue(iso)} onStateChange={dates.watch("due", "Answer by")} size="sm" className="mt-1" /></div>
+        <label className={LABEL}>Who works on the answers (optional)<Select size="sm" className="mt-1" value={who} onChange={(e) => setWho(e.target.value)}>
+          <option value="">Nobody yet</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}</Select></label>
       </div>
       {one && (
         <details className="text-xs text-ps-body">
@@ -183,7 +184,7 @@ function SentActions({ one, onDone }: { one: SentQuestions; onDone: (words: stri
   if (asking) {
     return (
       <div className="w-full space-y-2">
-        <label className={LABEL}>What you still need (optional, the client reads this)<textarea className={FIELD} rows={2} maxLength={500} value={words} onChange={(e) => setWords(e.target.value)} /></label>
+        <label className={LABEL}>What you still need (optional, the client reads this)<Textarea size="sm" className="mt-1" rows={2} maxLength={500} value={words} onChange={(e) => setWords(e.target.value)} /></label>
         {problem && <Callout tone="problem">{problem}</Callout>}
         <div className="flex gap-3">
           <Button size="sm" flight={flight} disabled={busy} onClick={() => again()}>Ask the client again</Button>

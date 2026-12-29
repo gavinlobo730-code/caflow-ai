@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatPaise } from "@/lib/services/formatting";
@@ -115,11 +116,11 @@ export function BuyerTurnoverPanel({ clientId, apiFetch, mayRecord }: { clientId
           Purchases in
           {/* Held while a turnover is being saved: the save re-reads the year it was made for, and a year changed meanwhile would
               have that re-read draw the old year's answer over the new one (the review of 18-12-2026). */}
-          <select id="buyer-purchase-year" value={purchaseYear} disabled={busy}
+          <Select id="buyer-purchase-year" value={purchaseYear} disabled={busy}
             onChange={(e) => { setSaved(null); setPurchaseYear(e.target.value); }}
-            className="border rounded px-2 py-1 text-xs text-ps-body bg-ps-surface disabled:opacity-60">
+            size="sm" className="text-ps-body bg-ps-surface pl-2 py-1 w-auto">
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 
@@ -167,13 +168,13 @@ export function BuyerTurnoverPanel({ clientId, apiFetch, mayRecord }: { clientId
               <div className="flex flex-wrap items-end gap-2">
                 <label className="flex flex-col text-xs text-ps-label">
                   Turnover for {state.reading.preceding_year} (₹)
-                  <input id="buyer-turnover-amount" inputMode="decimal" value={amount} onChange={(e) => { setSaved(null); setAmount(e.target.value); }}
-                    className="border rounded px-2 py-1 text-sm text-ps-body w-44 bg-ps-surface" />
+                  <Input id="buyer-turnover-amount" inputMode="decimal" value={amount} onChange={(e) => { setSaved(null); setAmount(e.target.value); }}
+                    className="text-ps-body w-44 bg-ps-surface px-2 py-1" />
                 </label>
                 <label className="flex flex-col text-xs text-ps-label">
                   Note (optional)
-                  <input id="buyer-turnover-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)}
-                    className="border rounded px-2 py-1 text-sm text-ps-body w-56 bg-ps-surface" />
+                  <Input id="buyer-turnover-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)}
+                    className="text-ps-body w-56 bg-ps-surface px-2 py-1" />
                 </label>
                 <Button size="sm" onClick={save} disabled={busy || amount.trim() === ""}>{busy ? "Saving…" : "Record turnover"}</Button>
               </div>

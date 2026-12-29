@@ -13,6 +13,7 @@ import { api, type PersonalDataRead, type PersonalDataReadsPage, type ClientSumm
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { formatDateTime } from "@/lib/dates/format";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { Select } from "@/components/ui/field";
 
 const PAGE = 50;
 
@@ -85,16 +86,16 @@ export function PersonalDataReads() {
 
       <div className="px-5 py-3 border-b border-ps-border flex flex-wrap items-center gap-3">
         <label htmlFor="personal-data-reads-client" className="text-xs font-medium text-ps-label">Client</label>
-        <select
+        <Select
           id="personal-data-reads-client"
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
           disabled={clients === null}
-          className="text-sm border border-ps-border rounded-md px-2 py-1.5 min-w-[16rem]"
+          className="min-w-[16rem] pl-2 py-1.5 w-auto"
         >
           <option value="">{clients === null ? "Loading clients…" : "Choose a client"}</option>
           {(clients ?? []).map((c) => <option key={c.id} value={c.id}>{c.client_name}</option>)}
-        </select>
+        </Select>
         {clientsError && <p className="text-xs text-state-problem" role="alert">{clientsError}</p>}
       </div>
 

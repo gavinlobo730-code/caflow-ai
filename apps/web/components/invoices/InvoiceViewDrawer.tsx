@@ -47,6 +47,7 @@ import { GoodsReturnedChoice } from "@/components/inventory/GoodsReturnedChoice"
 import type { GoodsReturned } from "@/lib/inventory/goodsReturned";
 import { useNamesGoods } from "@/lib/inventory/useNamesGoods";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import {
   complianceTimelineItems, type EInvoiceRecord, type EWayRecord,
@@ -557,15 +558,15 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
 
   return (
     <ModalShell title={`Record Payment — ${invoice.invoice_no}`} onClose={onClose}>
-      <Field label="Amount (₹)"><input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} /></Field>
+      <Field label="Amount (₹)"><Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} size="sm" /></Field>
       <p className="text-3xs text-ps-hint -mt-2">Outstanding {fmt(outstanding)}</p>
-      <Field label="Date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Payment date")} aria-label="Payment date" className={inputCls} /></Field>
+      <Field label="Date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Payment date")} aria-label="Payment date" size="sm" /></Field>
       <Field label="Mode">
-        <select value={mode} onChange={(e) => setMode(e.target.value)} className={inputCls}>
+        <Select value={mode} onChange={(e) => setMode(e.target.value)} size="sm">
           {PAYMENT_MODE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
+        </Select>
       </Field>
-      <Field label="Reference (optional)"><input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UTR / cheque no." className={inputCls} /></Field>
+      <Field label="Reference (optional)"><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UTR / cheque no." size="sm" /></Field>
       <ModalActions onClose={onClose} onSubmit={submit} saving={saving} label="Record Payment" />
     </ModalShell>
   );
@@ -643,8 +644,8 @@ function CreateCreditNoteModal({ invoice, clientId, onClose, onDone, onError }: 
   return (
     <ModalShell title={`Credit Note — ${invoice.invoice_no}`} onClose={onClose}>
       <p className="text-2xs text-ps-label">Creates a full-value <strong>draft</strong> credit note copying this invoice&apos;s lines. Adjust or issue it from the Credit Notes tab.</p>
-      <Field label="Credit note date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Credit note date")} aria-label="Credit note date" className={inputCls} /></Field>
-      <Field label="Reason / notes"><textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Reason for the credit note" className={inputCls} /></Field>
+      <Field label="Credit note date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Credit note date")} aria-label="Credit note date" size="sm" /></Field>
+      <Field label="Reason / notes"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Reason for the credit note" size="sm" /></Field>
       {namesGoods && <GoodsReturnedChoice kind="credit_note" value={goodsReturned} onChange={setGoodsReturned} />}
       <ModalActions onClose={onClose} onSubmit={submit} saving={saving} label="Create Credit Note" />
     </ModalShell>
@@ -714,15 +715,12 @@ function CreateSalesDebitNoteModal({ invoice, clientId, onClose, onDone, onError
   return (
     <ModalShell title={`Debit Note — ${invoice.invoice_no}`} onClose={onClose}>
       <p className="text-2xs text-ps-label">Creates a full-value <strong>draft</strong> debit note copying this invoice&apos;s lines — for when the customer was undercharged and owes more. Adjust or issue it from the Debit Notes tab (CGST Act §34(3)).</p>
-      <Field label="Debit note date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Debit note date")} aria-label="Debit note date" className={inputCls} /></Field>
-      <Field label="Reason / notes"><textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Reason for the debit note" className={inputCls} /></Field>
+      <Field label="Debit note date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Debit note date")} aria-label="Debit note date" size="sm" /></Field>
+      <Field label="Reason / notes"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Reason for the debit note" size="sm" /></Field>
       <ModalActions onClose={onClose} onSubmit={submit} saving={saving} label="Create Debit Note" />
     </ModalShell>
   );
 }
-
-// ── Modal primitives (local, compact) ───────────────────────────────────────
-const inputCls = "w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block space-y-1"><span className="block text-xs font-medium text-ps-label">{label}</span>{children}</label>;
 }

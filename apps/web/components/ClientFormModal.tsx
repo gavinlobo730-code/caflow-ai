@@ -7,6 +7,7 @@ import type { CreateClientInput } from "@/lib/data/clients";
 
 import { INDIAN_STATES } from "@/lib/constants/indianStates";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { gstinProblemOf } from "@/lib/gst/gstin";
 import { panProblem } from "@/lib/identifiers/pan";
 // The values `clients.entity_type` may hold: one list, shared with the sign-up's firm profile (lib/clients/entityTypes.ts).
@@ -156,33 +157,33 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-body mb-1">Client / Business Name *</label>
-              <input aria-label="Client / Business Name"
+              <Input aria-label="Client / Business Name"
                 required value={form.client_name}
                 onChange={e => set("client_name", e.target.value)}
                 placeholder="e.g. Sharma Enterprises"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="border-ps-border-strong"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Entity Type *</label>
-              <select aria-label="Entity Type"
+              <Select aria-label="Entity Type"
                 required value={form.entity_type}
                 onChange={e => set("entity_type", e.target.value)}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               >
                 {ENTITY_TYPES.map(t => <option key={t}>{t}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">GST Filing Frequency</label>
-              <select aria-label="GST Filing Frequency"
+              <Select aria-label="GST Filing Frequency"
                 value={form.gst_filing_frequency}
                 onChange={e => set("gst_filing_frequency", e.target.value)}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               >
                 <option value="monthly">Monthly</option>
                 <option value="quarterly">Quarterly</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -218,22 +219,22 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">PAN *</label>
-              <input aria-label="PAN"
+              <Input aria-label="PAN"
                 required value={form.pan}
                 onChange={e => set("pan", e.target.value.toUpperCase())}
                 placeholder="ABCPE1234F"
                 maxLength={10}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="border-ps-border-strong font-mono"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">GSTIN</label>
-              <input aria-label="GSTIN"
+              <Input aria-label="GSTIN"
                 value={form.gstin}
                 onChange={e => set("gstin", e.target.value.toUpperCase())}
                 placeholder="27ABCPE1234F1ZB"
                 maxLength={15}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="border-ps-border-strong font-mono"
               />
             </div>
           </div>
@@ -246,20 +247,20 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Mobile</label>
-              <input aria-label="Mobile"
+              <Input aria-label="Mobile"
                 value={form.mobile}
                 onChange={e => set("mobile", e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Email</label>
-              <input aria-label="Email"
+              <Input aria-label="Email"
                 type="email" value={form.email}
                 onChange={e => set("email", e.target.value)}
                 placeholder="client@business.in"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
           </div>
@@ -267,41 +268,41 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           {/* Address */}
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Address</label>
-            <input aria-label="Address"
+            <Input aria-label="Address"
               value={form.address_line1}
               onChange={e => set("address_line1", e.target.value)}
               placeholder="Street address"
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+              className="border-ps-border-strong"
             />
           </div>
           <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">City</label>
-              <input aria-label="City"
+              <Input aria-label="City"
                 value={form.city}
                 onChange={e => set("city", e.target.value)}
                 placeholder="Mumbai"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">State</label>
-              <select aria-label="State"
+              <Select aria-label="State"
                 value={form.state}
                 onChange={e => handleStateChange(e.target.value)}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               >
                 {STATES.map(s => <option key={s.code} value={s.name}>{s.name}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Pincode</label>
-              <input aria-label="Pincode"
+              <Input aria-label="Pincode"
                 value={form.pincode}
                 onChange={e => set("pincode", e.target.value)}
                 placeholder="400001"
                 maxLength={6}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
           </div>
@@ -309,12 +310,12 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           {/* Notes */}
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Notes</label>
-            <textarea aria-label="Notes"
+            <Textarea aria-label="Notes"
               value={form.notes}
               onChange={e => set("notes", e.target.value)}
               rows={2}
               placeholder="Any additional notes about this client..."
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+              className="border-ps-border-strong resize-none"
             />
           </div>
 

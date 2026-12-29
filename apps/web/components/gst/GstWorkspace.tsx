@@ -36,6 +36,7 @@ import type { GSTDashboardData } from "@/lib/gst/dashboard";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GSTR3BDetailDrawer } from "@/components/gst/Gstr3bDetailDrawer";
 import dynamic from "next/dynamic";
@@ -125,11 +126,11 @@ function MarkFiledDialog({ period, saving, error, onCancel, onConfirm }: {
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-ps-body block mb-1">ARN from the portal</label>
-          <input aria-label="ARN from the portal"
+          <Input aria-label="ARN from the portal"
             value={arn}
             onChange={(e) => setArn(e.target.value)}
             placeholder="AA0705230000123"
-            className="w-full border rounded px-2 py-1 text-sm"
+            className="px-2 py-1"
           />
         </div>
         <div>
@@ -140,7 +141,7 @@ function MarkFiledDialog({ period, saving, error, onCancel, onConfirm }: {
             notAfter={todayIstISO()}
             onChange={setFiledDate}
             onStateChange={dates.watch("filedDate", "Date filed", { afterMax: true })}
-            className="w-full border rounded px-2 py-1 text-sm"
+            className="px-2 py-1"
           />
         </div>
       </div>
@@ -614,9 +615,9 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           <RegistrationPicker state={reg} id="gstr1-compute-registration"
             disabled={actionInFlight}
             onChange={() => { setComputeResult(null); setComputeError(null); }} />
-          <input aria-label="GSTR-1 return period to compute (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={computePeriod}
+          <Input aria-label="GSTR-1 return period to compute (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={computePeriod}
             onChange={(e) => setComputePeriod(e.target.value)}
-            className="w-full border rounded px-3 py-1.5 text-sm" />
+            className="py-1.5" />
           <label className="flex items-start gap-2 text-xs text-ps-label">
             <input type="checkbox" checked={includeAmendments}
               onChange={(e) => { setIncludeAmendments(e.target.checked); setComputeResult(null); setComputeError(null); }}
@@ -720,9 +721,9 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New GSTR-1</p>
-          <input aria-label="New GSTR-1 return period (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={period}
+          <Input aria-label="New GSTR-1 return period (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="w-full border rounded px-3 py-1.5 text-sm" />
+            className="py-1.5" />
           <RegistrationPicker state={reg} id="gstr1-new-registration"
             disabled={actionInFlight} />
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}
@@ -1227,13 +1228,13 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
             disabled={actionInFlight}
             onChange={() => { setComputeResult(null); setComputeError(null); }} />
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-            <input aria-label="GSTR-3B return period to compute (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={computePeriod}
+            <Input aria-label="GSTR-3B return period to compute (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={computePeriod}
               onChange={(e) => setComputePeriod(e.target.value)}
-              className="w-full border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5" />
             <div>
               <DateInput id="gstr3b-compute-filed-on" aria-label="Date filed" value={filedOn} onChange={setFiledOn}
                 onStateChange={dates.watch("filedOn", "Date filed")}
-                className="w-full border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5" />
               <p className="text-3xs text-ps-hint mt-0.5">
                 Date filed — optional. Fill it to see §50 interest.
               </p>
@@ -1488,9 +1489,9 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New GSTR-3B</p>
-          <input aria-label="New GSTR-3B return period (MMYYYY)" placeholder="Period (MMYYYY)" value={period}
+          <Input aria-label="New GSTR-3B return period (MMYYYY)" placeholder="Period (MMYYYY)" value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="w-full border rounded px-3 py-1.5 text-sm" />
+            className="py-1.5" />
           <RegistrationPicker state={reg} id="gstr3b-new-registration"
             disabled={actionInFlight} />
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}

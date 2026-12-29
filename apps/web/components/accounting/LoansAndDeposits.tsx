@@ -48,6 +48,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
@@ -157,9 +158,6 @@ function daysToDate(isoDate: string): number {
   // are parsed as UTC midnight (the old inline version) or local midnight.
   return daysBetweenLocalISO(todayIstISO(), isoDate) ?? 0;
 }
-
-const inputCls =
-  "w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand bg-white";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -695,38 +693,35 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1.5">Principal (₹)</label>
-                <input aria-label="Principal (₹)"
+                <Input aria-label="Principal (₹)"
                   type="number"
                   min="0"
                   step="1000"
                   placeholder="e.g. 1000000"
                   value={calcPrincipal}
                   onChange={(e) => setCalcPrincipal(e.target.value)}
-                  className={inputCls}
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1.5">Interest Rate (% p.a.)</label>
-                <input aria-label="Interest Rate (% p.a.)"
+                <Input aria-label="Interest Rate (% p.a.)"
                   type="number"
                   min="0"
                   step="0.01"
                   placeholder="e.g. 10.5"
                   value={calcRate}
                   onChange={(e) => setCalcRate(e.target.value)}
-                  className={inputCls}
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1.5">Tenure (months)</label>
-                <input aria-label="Tenure (months)"
+                <Input aria-label="Tenure (months)"
                   type="number"
                   min="1"
                   step="1"
                   placeholder="e.g. 60"
                   value={calcTenure}
                   onChange={(e) => setCalcTenure(e.target.value)}
-                  className={inputCls}
                 />
               </div>
             </div>
@@ -943,42 +938,42 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 </Field>
               )}
               <Field label="Loan Type" required>
-                <select value={loanForm.loan_type} onChange={(e) => setLoanForm({ ...loanForm, loan_type: e.target.value as LoanType })} className={inputCls}>
+                <Select value={loanForm.loan_type} onChange={(e) => setLoanForm({ ...loanForm, loan_type: e.target.value as LoanType })}>
                   {Object.entries(LOAN_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label="Lender Name" required>
-                <input type="text" placeholder="e.g. HDFC Bank" value={loanForm.lender_name} onChange={(e) => setLoanForm({ ...loanForm, lender_name: e.target.value })} className={inputCls} />
+                <Input type="text" placeholder="e.g. HDFC Bank" value={loanForm.lender_name} onChange={(e) => setLoanForm({ ...loanForm, lender_name: e.target.value })} />
               </Field>
               <Field label="Account Number" optional>
-                <input type="text" placeholder="Loan account number" value={loanForm.account_number} onChange={(e) => setLoanForm({ ...loanForm, account_number: e.target.value })} className={inputCls} />
+                <Input type="text" placeholder="Loan account number" value={loanForm.account_number} onChange={(e) => setLoanForm({ ...loanForm, account_number: e.target.value })} />
               </Field>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Principal Amount (₹)" required>
-                  <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.principal} onChange={(e) => setLoanForm({ ...loanForm, principal: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.principal} onChange={(e) => setLoanForm({ ...loanForm, principal: e.target.value })} />
                 </Field>
                 <Field label="Outstanding Amount (₹)" required>
-                  <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.outstanding} onChange={(e) => setLoanForm({ ...loanForm, outstanding: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.outstanding} onChange={(e) => setLoanForm({ ...loanForm, outstanding: e.target.value })} />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Interest Rate (% p.a.)" required>
-                  <input type="number" min="0" step="0.01" placeholder="e.g. 10.5" value={loanForm.interest_rate} onChange={(e) => setLoanForm({ ...loanForm, interest_rate: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="e.g. 10.5" value={loanForm.interest_rate} onChange={(e) => setLoanForm({ ...loanForm, interest_rate: e.target.value })} />
                 </Field>
                 <Field label="EMI Amount (₹)" optional>
-                  <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.emi} onChange={(e) => setLoanForm({ ...loanForm, emi: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.emi} onChange={(e) => setLoanForm({ ...loanForm, emi: e.target.value })} />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Disbursement Date" required>
-                  <DateInput aria-label="Disbursement date" value={loanForm.disbursement_date} onChange={(v) => setLoanForm({ ...loanForm, disbursement_date: v })} onStateChange={loanDates.watch("disbursed", "Disbursement date")} className={inputCls} />
+                  <DateInput aria-label="Disbursement date" value={loanForm.disbursement_date} onChange={(v) => setLoanForm({ ...loanForm, disbursement_date: v })} onStateChange={loanDates.watch("disbursed", "Disbursement date")} />
                 </Field>
                 <Field label="Maturity Date" optional>
-                  <DateInput aria-label="Loan maturity date" anchor={loanForm.disbursement_date || null} notBefore={loanForm.disbursement_date || null} value={loanForm.maturity_date} onChange={(v) => setLoanForm({ ...loanForm, maturity_date: v })} onStateChange={loanDates.watch("loan-maturity", "Maturity date")} className={inputCls} />
+                  <DateInput aria-label="Loan maturity date" anchor={loanForm.disbursement_date || null} notBefore={loanForm.disbursement_date || null} value={loanForm.maturity_date} onChange={(v) => setLoanForm({ ...loanForm, maturity_date: v })} onStateChange={loanDates.watch("loan-maturity", "Maturity date")} />
                 </Field>
               </div>
               <Field label="Notes" optional>
-                <textarea rows={2} placeholder="Any additional notes…" value={loanForm.notes} onChange={(e) => setLoanForm({ ...loanForm, notes: e.target.value })} className={inputCls} />
+                <Textarea rows={2} placeholder="Any additional notes…" value={loanForm.notes} onChange={(e) => setLoanForm({ ...loanForm, notes: e.target.value })} />
               </Field>
               {loanError && <Callout tone="problem">{loanError}</Callout>}
             </div>
@@ -1011,36 +1006,35 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 </Field>
               )}
               <Field label="Bank Name" required>
-                <input type="text" placeholder="e.g. State Bank of India" value={fdForm.bank_name} onChange={(e) => setFDForm({ ...fdForm, bank_name: e.target.value })} className={inputCls} />
+                <Input type="text" placeholder="e.g. State Bank of India" value={fdForm.bank_name} onChange={(e) => setFDForm({ ...fdForm, bank_name: e.target.value })} />
               </Field>
               <Field label="FD Number" optional>
-                <input type="text" placeholder="FD receipt/account number" value={fdForm.fd_number} onChange={(e) => setFDForm({ ...fdForm, fd_number: e.target.value })} className={inputCls} />
+                <Input type="text" placeholder="FD receipt/account number" value={fdForm.fd_number} onChange={(e) => setFDForm({ ...fdForm, fd_number: e.target.value })} />
               </Field>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Principal (₹)" required>
-                  <input type="number" min="0" step="0.01" placeholder="0.00" value={fdForm.principal} onChange={(e) => setFDForm({ ...fdForm, principal: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="0.00" value={fdForm.principal} onChange={(e) => setFDForm({ ...fdForm, principal: e.target.value })} />
                 </Field>
                 <Field label="Interest Rate (% p.a.)" required>
-                  <input type="number" min="0" step="0.01" placeholder="e.g. 7.0" value={fdForm.interest_rate} onChange={(e) => setFDForm({ ...fdForm, interest_rate: e.target.value })} className={inputCls} />
+                  <Input type="number" min="0" step="0.01" placeholder="e.g. 7.0" value={fdForm.interest_rate} onChange={(e) => setFDForm({ ...fdForm, interest_rate: e.target.value })} />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Start Date" required>
-                  <DateInput aria-label="Fixed deposit start date" value={fdForm.start_date} onChange={(v) => setFDForm({ ...fdForm, start_date: v })} onStateChange={fdDates.watch("fd-start", "Start date")} className={inputCls} />
+                  <DateInput aria-label="Fixed deposit start date" value={fdForm.start_date} onChange={(v) => setFDForm({ ...fdForm, start_date: v })} onStateChange={fdDates.watch("fd-start", "Start date")} />
                 </Field>
                 <Field label="Maturity Date" required>
-                  <DateInput aria-label="Fixed deposit maturity date" anchor={fdForm.start_date || null} notBefore={fdForm.start_date || null} value={fdForm.maturity_date} onChange={(v) => setFDForm({ ...fdForm, maturity_date: v })} onStateChange={fdDates.watch("fd-maturity", "Maturity date")} className={inputCls} />
+                  <DateInput aria-label="Fixed deposit maturity date" anchor={fdForm.start_date || null} notBefore={fdForm.start_date || null} value={fdForm.maturity_date} onChange={(v) => setFDForm({ ...fdForm, maturity_date: v })} onStateChange={fdDates.watch("fd-maturity", "Maturity date")} />
                 </Field>
               </div>
 
               <Field label="Maturity amount per the deposit receipt (₹)" optional>
-                <input
+                <Input
                   type="text"
                   inputMode="decimal"
                   placeholder="e.g. 107186.50"
                   value={fdForm.maturity_receipt}
                   onChange={(e) => setFDForm({ ...fdForm, maturity_receipt: e.target.value })}
-                  className={inputCls}
                 />
               </Field>
 
@@ -1076,7 +1070,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 </p>
               )}
               <Field label="Notes" optional>
-                <textarea rows={2} placeholder="Any additional notes…" value={fdForm.notes} onChange={(e) => setFDForm({ ...fdForm, notes: e.target.value })} className={inputCls} />
+                <Textarea rows={2} placeholder="Any additional notes…" value={fdForm.notes} onChange={(e) => setFDForm({ ...fdForm, notes: e.target.value })} />
               </Field>
               {fdError && <Callout tone="problem">{fdError}</Callout>}
             </div>

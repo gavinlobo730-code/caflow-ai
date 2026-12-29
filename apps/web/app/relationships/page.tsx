@@ -41,6 +41,7 @@ import { Badge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -172,44 +173,44 @@ function EntityFormModal({
     <div className="space-y-3">
       <div>
         <label className="text-xs text-ps-label font-medium">Full Name *</label>
-        <input aria-label="Full Name"
+        <Input aria-label="Full Name"
           value={form.full_name}
           onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
-          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+          className="mt-1 border-ps-border-strong"
           placeholder="Individual or entity name"
         />
       </div>
       <div>
         <label className="text-xs text-ps-label font-medium">Entity Type</label>
-        <select aria-label="Entity Type"
+        <Select aria-label="Entity Type"
           value={form.entity_type}
           onChange={(e) => setForm((f) => ({ ...f, entity_type: e.target.value as EntityType }))}
-          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+          className="mt-1 border-ps-border-strong"
         >
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-ps-label font-medium">PAN</label>
-          <input aria-label="PAN"
+          <Input aria-label="PAN"
             value={form.pan}
             onChange={(e) => setForm((f) => ({ ...f, pan: e.target.value.toUpperCase() }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="mt-1 border-ps-border-strong font-mono"
             placeholder="AAAAA9999A"
             maxLength={10}
           />
         </div>
         <div>
           <label className="text-xs text-ps-label font-medium">GSTIN</label>
-          <input aria-label="GSTIN"
+          <Input aria-label="GSTIN"
             value={form.gstin}
             onChange={(e) => setForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="mt-1 border-ps-border-strong font-mono"
             placeholder="22AAAAA0000A1ZC"
             maxLength={15}
           />
@@ -218,21 +219,21 @@ function EntityFormModal({
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-ps-label font-medium">Email</label>
-          <input aria-label="Email"
+          <Input aria-label="Email"
             type="email"
             value={form.email}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="mt-1 border-ps-border-strong"
             placeholder="contact@example.com"
           />
         </div>
         <div>
           <label className="text-xs text-ps-label font-medium">Phone</label>
-          <input aria-label="Phone"
+          <Input aria-label="Phone"
             type="tel"
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="mt-1 border-ps-border-strong"
             placeholder="+91 98765 43210"
           />
         </div>

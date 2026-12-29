@@ -11,6 +11,7 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { objectOrNull } from "@/lib/api/shape";
 import { Callout, GapList } from "@/components/ui/callout";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { istToday } from "@/lib/dateMath";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -162,13 +163,13 @@ export default function ClientRatioNotePage() {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">FY</label>
-          <select aria-label="FY"
+          <Select aria-label="FY"
             value={fy}
             onChange={(e) => setFy(e.target.value)}
-            className="text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body bg-white"
+            size="sm" className="text-ps-body text-2xs w-auto"
           >
             {fyOptions().map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
           <button
             onClick={load}
             className="flex items-center gap-1.5 text-2xs text-ps-label hover:text-ps-body border border-ps-border rounded-lg px-2.5 py-1.5"
@@ -320,12 +321,12 @@ function RatioRow({
       {r.key === "dscr" && r.unavailable_reason && (
         <div className="mt-2 flex items-center gap-2">
           <label className="text-3xs text-ps-label">Principal repaid this year (₹)</label>
-          <input aria-label="Principal repaid this year (₹)"
+          <Input aria-label="Principal repaid this year (₹)"
             value={principal}
             onChange={(e) => onPrincipal(e.target.value)}
             placeholder="e.g. 200000"
             inputMode="decimal"
-            className="text-2xs border border-ps-border rounded-lg px-2.5 py-1 w-40 text-ps-body"
+            size="sm" className="w-40 text-ps-body py-1 text-2xs"
           />
           <button
             onClick={onSavePrincipal}
@@ -342,12 +343,12 @@ function RatioRow({
         <div className="mt-2">
           {editing ? (
             <div className="flex items-start gap-2">
-              <textarea aria-label={`Explanation for ${r.label}`}
+              <Textarea aria-label={`Explanation for ${r.label}`}
                 value={draft}
                 onChange={(e) => onDraft(e.target.value)}
                 rows={2}
                 placeholder="Why did this ratio move? This wording goes into the note."
-                className="flex-1 text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body"
+                size="sm" className="flex-1 text-ps-body text-2xs w-auto"
               />
               <button
                 onClick={onSave}

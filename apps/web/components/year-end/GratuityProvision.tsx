@@ -149,7 +149,7 @@ export function GratuityProvision({ engagementId, onRecorded }: { engagementId: 
               <Field label="Valued by"><Input size="sm" value={by} maxLength={200} onChange={(e) => setBy(e.target.value)} /></Field>
               <div>
                 <label htmlFor="gratuity-valued-on" className="block text-xs text-ps-label mb-1">Date of the valuation</label>
-                <DateInput id="gratuity-valued-on" aria-label="Date of the valuation" value={on} onChange={setOn} disabled={busy} notAfter={todayIstISO()}
+                <DateInput className="py-1.5 w-auto" id="gratuity-valued-on" aria-label="Date of the valuation" value={on} onChange={setOn} disabled={busy} notAfter={todayIstISO()}
                   onStateChange={dates.watch("gratuity-valued-on", "Date of the valuation", { afterMax: true })} />
               </div>
             </div>

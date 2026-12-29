@@ -141,7 +141,7 @@ export function RetirementBenefitLines({ rows, kinds, fy, loadSeq, dates, owner,
                 <Box numeric label="Days of leave encashed" value={r.leaveDays} onChange={v => set(i, { leaveDays: v })} />
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Retired on</label>
-                  <DateInput key={`${loadSeq}:${owner}:${i}`} className="w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={r.retiredOn} aria-label="Retired on"
+                  <DateInput key={`${loadSeq}:${owner}:${i}`} size="sm" value={r.retiredOn} aria-label="Retired on"
                     onChange={v => set(i, { retiredOn: v })} onStateChange={dates.watch(`retired-${owner}-${i}`, "Retired on")} />
                 </div>
               </>

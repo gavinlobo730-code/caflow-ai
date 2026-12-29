@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { formatPaiseBare } from "@/lib/money/format";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
@@ -114,16 +115,16 @@ export function ReturnHeads({ filingId, answer, mayChange, onSaved }: {
                   <td className="px-3 py-2 text-right tabular-nums text-ps-ink whitespace-nowrap">{formatPaiseBare(a.amount_paise)}</td>
                   <td className="px-3 py-2">
                     {mayChange ? (
-                      <select aria-label={`Head of the return for ${a.name}`} value={value} disabled={busy}
+                      <Select aria-label={`Head of the return for ${a.name}`} value={value} disabled={busy}
                         onChange={e => setChosen(c => ({ ...c, [a.account_id]: e.target.value }))}
-                        className="w-full max-w-[26rem] text-2xs border border-ps-border rounded-md px-2 py-1 bg-white disabled:opacity-50">
+                        size="sm" className="max-w-[26rem] pl-2 py-1 text-2xs">
                         <option value={NONE}>Not chosen yet</option>
                         {parts(sideOf(a.account_type)).map(p => (
                           <optgroup key={p.label} label={p.label}>
                             {p.items.map(c => <option key={c.key} value={c.key}>{`${c.row}. ${c.label}`}</option>)}
                           </optgroup>
                         ))}
-                      </select>
+                      </Select>
                     ) : (
                       <span className="text-ps-body">{words.get(value)?.label ?? "Not chosen yet"}</span>
                     )}

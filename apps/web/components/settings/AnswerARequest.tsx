@@ -13,8 +13,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
 import { GapList } from "@/components/ui/callout";
-
-const FIELD = "mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5";
+import { Input } from "@/components/ui/field";
 
 /** What the request itself says of how to reach them: an address, or a number. */
 function reached(contact: string | null | undefined): { email: string; phone: string } {
@@ -72,10 +71,10 @@ export function AnswerARequest({ request }: { request: DataPrincipalRequest }) {
       <div className="space-y-2">
         <p className="text-xs font-semibold text-ps-ink">1. Look for their records</p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <label className="text-xs text-ps-label">Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className={FIELD} /></label>
-          <label className="text-xs text-ps-label">E-mail<input value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} className={FIELD} /></label>
-          <label className="text-xs text-ps-label">Telephone<input value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} className={FIELD} /></label>
-          <label className="text-xs text-ps-label">PAN<input value={pan} onChange={(e) => setPan(e.target.value)} maxLength={20} className={FIELD} /></label>
+          <label className="text-xs text-ps-label">Name<Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="mt-1 block px-2 py-1.5" /></label>
+          <label className="text-xs text-ps-label">E-mail<Input value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} className="mt-1 block px-2 py-1.5" /></label>
+          <label className="text-xs text-ps-label">Telephone<Input value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} className="mt-1 block px-2 py-1.5" /></label>
+          <label className="text-xs text-ps-label">PAN<Input value={pan} onChange={(e) => setPan(e.target.value)} maxLength={20} className="mt-1 block px-2 py-1.5" /></label>
         </div>
         <Button type="button" size="sm" onClick={look} loading={busy === "look"}>Look for records</Button>
       </div>
@@ -139,9 +138,9 @@ export function AnswerARequest({ request }: { request: DataPrincipalRequest }) {
           </fieldset>
           {others.map((o, n) => (
             <div key={n} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <input aria-label={`Who else, number ${n + 1}`} placeholder="Who else" value={o.who} maxLength={200} className={FIELD}
+              <Input aria-label={`Who else, number ${n + 1}`} placeholder="Who else" value={o.who} maxLength={200} className="mt-1 block px-2 py-1.5"
                      onChange={(e) => setOthers((all) => all.map((x, i) => (i === n ? { ...x, who: e.target.value } : x)))} />
-              <input aria-label={`What they were given, number ${n + 1}`} placeholder="What they were given" value={o.what} maxLength={500} className={FIELD}
+              <Input aria-label={`What they were given, number ${n + 1}`} placeholder="What they were given" value={o.what} maxLength={500} className="mt-1 block px-2 py-1.5"
                      onChange={(e) => setOthers((all) => all.map((x, i) => (i === n ? { ...x, what: e.target.value } : x)))} />
             </div>
           ))}

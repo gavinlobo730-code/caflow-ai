@@ -40,6 +40,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { statusWords } from "@/lib/text/statusWords";
 
@@ -328,29 +329,27 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
         {/* Return Type */}
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Return Type</label>
-          <select aria-label="Return Type"
+          <Select aria-label="Return Type"
             value={returnType}
             onChange={(e) => setReturnType(e.target.value as ReturnType)}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           >
             {RETURN_TYPES.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Period */}
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
-          <select aria-label="Period"
+          <Select aria-label="Period"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           >
             {MONTH_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Due Date — auto-filled, editable */}
@@ -364,7 +363,6 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
             value={dueDate}
             onChange={setDueDate}
             onStateChange={dates.watch("dueDate", "Due date")}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           />
           {dueDateErr ? (
             <p className="text-3xs text-state-attention mt-1">{dueDateErr}</p>
@@ -380,7 +378,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
         {/* Status */}
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Status</label>
-          <select aria-label="Status"
+          <Select aria-label="Status"
             value={status}
             onChange={(e) => {
               const next = e.target.value as FilingStatus;
@@ -390,22 +388,21 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
               setErr(null);
               if (next !== "Filed") { setFiledOn(""); setArn(""); }
             }}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           >
             <option value="Pending">Pending</option>
             <option value="Filed">Filed</option>
             <option value="Overdue">Overdue</option>
-          </select>
+          </Select>
         </div>
 
         {status === "Filed" && (
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Acknowledgement number (ARN)</label>
-            <input aria-label="Acknowledgement number (ARN)"
+            <Input aria-label="Acknowledgement number (ARN)"
               value={arn}
               onChange={(e) => setArn(e.target.value)}
               placeholder="e.g. AA270125001234A"
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono mb-3 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="font-mono mb-3"
             />
             <label htmlFor="gst-add-filing-filed-on" className="text-xs font-medium text-ps-body block mb-1">
               Filed on the portal on
@@ -416,7 +413,6 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
               notAfter={todayIstISO()}
               onChange={setFiledOn}
               onStateChange={filedDates.watch("filedOn", "Filed on", { afterMax: true })}
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             />
             <p className="text-3xs text-ps-hint mt-1">
               The date it was filed on the portal. Recording a GSTR-1 or GSTR-3B as filed also stops new invoices, bills, credit and debit notes and journals being dated in that period, and the lock quotes this date.
@@ -580,7 +576,6 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
               notAfter={todayIstISO()}
               onChange={setFiledDate}
               onStateChange={dates.watch("filedDate", "Date of filing", { afterMax: true })}
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
 
@@ -595,12 +590,12 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
                   <label className="block text-3xs font-medium text-ps-body mb-1">
                     Acknowledgement Number (ARN) <span className="text-state-problem">*</span>
                   </label>
-                  <input aria-label={`Acknowledgement number (ARN) — ${f.client_name}, ${f.return_type} ${f.period}`}
+                  <Input aria-label={`Acknowledgement number (ARN) — ${f.client_name}, ${f.return_type} ${f.period}`}
                     type="text"
                     placeholder="e.g. AA270125001234A"
                     value={arns[f.id] ?? ""}
                     onChange={(e) => setArns((p) => ({ ...p, [f.id]: e.target.value }))}
-                    className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                    className="font-mono"
                   />
                   {rowErrors[f.id] && (
                     <p className="text-3xs text-state-problem mt-1">{rowErrors[f.id]}</p>
@@ -1132,12 +1127,12 @@ export default function GSTPage() {
                 <label className="block text-xs font-medium text-ps-body mb-1.5">
                   Acknowledgement Number (ARN) <span className="text-state-problem">*</span>
                 </label>
-                <input aria-label="Acknowledgement number (ARN)"
+                <Input aria-label="Acknowledgement number (ARN)"
                   type="text"
                   placeholder="e.g. AA270125001234A"
                   value={filedForm.arn}
                   onChange={(e) => setFiledForm((p) => ({ ...p, arn: e.target.value }))}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="font-mono"
                 />
               </div>
 
@@ -1151,7 +1146,6 @@ export default function GSTPage() {
                   notAfter={todayIstISO()}
                   onChange={(v) => setFiledForm((p) => ({ ...p, filed_date: v }))}
                   onStateChange={filedDates.watch("filedDate", "Date of filing", { afterMax: true })}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 

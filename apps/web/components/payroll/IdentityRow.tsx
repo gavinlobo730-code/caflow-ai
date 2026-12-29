@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/field";
 
 export type IdentityField = { name: string; label: string; used_for: string };
 /** The client's own numbers as the server sends them, with its sentence about each one recorded before its shape was checked. */
@@ -25,11 +26,11 @@ export function IdentityRow({ field, value, problem, saving, justSaved, onSave }
       <div className="flex-1">
         <label className="block text-2xs font-medium text-ps-body">{field.label}</label>
         <p className="text-3xs text-ps-hint mb-1">{field.used_for}</p>
-        <input aria-label={field.label}
+        <Input aria-label={field.label}
           value={draft}
           onChange={e => setDraft(e.target.value)}
           placeholder="Not recorded"
-          className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand"
+          size="sm"
         />
         {problem && <p className="text-2xs text-state-attention mt-1">{problem}</p>}
       </div>

@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ReplyText } from "@/components/ai/ReplyText";
 import { LawQuoted } from "@/components/ai/LawQuoted";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, NewChatButton } from "@/components/ai/ChatLook";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
@@ -73,10 +74,10 @@ function AskInsideClient({ named, clients, question }: {
       {choices.length > 1 && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <label htmlFor={`ask-inside-${named[0]?.id ?? "client"}`} className="text-xs text-ps-label">Which client?</label>
-          <select id={`ask-inside-${named[0]?.id ?? "client"}`} value={chosen} onChange={(e) => setChosen(e.target.value)}
-            className="min-w-0 max-w-full rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-ink">
+          <Select id={`ask-inside-${named[0]?.id ?? "client"}`} value={chosen} onChange={(e) => setChosen(e.target.value)}
+            size="sm" className="min-w-0 max-w-full w-auto">
             {choices.map((c) => <option key={c.id} value={c.id}>{c.client_name ?? c.id}</option>)}
-          </select>
+          </Select>
         </div>
       )}
       <Link href={href}
@@ -425,16 +426,16 @@ export default function CopilotPage() {
           actions={
             <>
               {/* Context type selector */}
-              <select
+              <Select
                 aria-label="Context for the question"
                 value={contextType}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setContextType(e.target.value)}
-                className="text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white text-ps-label"
+                size="sm" className="text-ps-label w-auto"
               >
                 {CONTEXT_CHOICES.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
-              </select>
+              </Select>
             </>
           }
         />
@@ -474,10 +475,10 @@ export default function CopilotPage() {
               ) : renaming?.id === conv.id ? (
                 <form key={conv.id} className="flex items-center gap-1 px-2 py-2"
                   onSubmit={(e) => { e.preventDefault(); renameConversation(); }}>
-                  <input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this conversation"
+                  <Input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this conversation"
                     onChange={(e) => setRenaming({ id: conv.id, title: e.target.value })}
                     onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
-                    className="min-w-0 flex-1 rounded border border-ps-border px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand" />
+                    size="sm" className="min-w-0 flex-1 px-2 py-1 w-auto" />
                   <Button type="submit" variant="plain" size="none" disabled={actionInFlight} aria-label="Keep this name" title="Keep this name"
                     className="p-1 rounded text-ps-label hover:bg-ps-bg"><Check size={13} /></Button>
                   <Button type="button" variant="plain" size="none" onClick={() => setRenaming(null)} aria-label="Leave the name as it was" title="Leave the name as it was"

@@ -50,6 +50,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { FrontDoor } from "@/components/FrontDoor";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { passwordProblem } from "@/lib/auth/passwordRules";
@@ -387,7 +388,7 @@ export default function JoinPage() {
             <PasswordField
               label="password" ariaLabel={`Password for ${invitedAs}`} autoComplete="current-password" value={ownPassword} onChange={setOwnPassword}
               placeholder="Your password"
-              inputClassName="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+              inputClassName="bg-ps-bg"
             />
             {errorMsg && <p role="alert" className="text-xs text-state-problem">{errorMsg}</p>}
             <Button
@@ -429,17 +430,17 @@ export default function JoinPage() {
                   This invitation link works once. A password lets you sign in again whenever you like.
                 </p>
                 <PasswordRules password={pw} id="join-password-rules" />
-                <input
+                <Input
                   aria-label="Password" aria-describedby="join-password-rules" autoComplete="new-password"
                   type={showPw ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)}
                   placeholder="Create a password"
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 />
-                <input
+                <Input
                   aria-label="Confirm password" autoComplete="new-password"
                   type={showPw ? "text" : "password"} value={pw2} onChange={(e) => setPw2(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 />
                 <label className="flex items-center gap-2 text-xs text-ps-label">
                   <input type="checkbox" checked={showPw} onChange={(e) => setShowPw(e.target.checked)} /> Show the password

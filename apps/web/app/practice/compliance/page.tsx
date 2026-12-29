@@ -6,6 +6,7 @@ import { api, type ApiResp } from "@/lib/api";
 import { PartnerGuard } from "@/components/practice/PartnerGuard";
 
 import { downloadCsv } from "@/components/ui/data-table";
+import { Select } from "@/components/ui/field";
 import { toCsv } from "@/lib/table/process";
 import { objectOrNull } from "@/lib/api/shape";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
@@ -244,17 +245,17 @@ function ComplianceDashboard() {
             <span className="text-2xs text-ps-hint">{queue.length} of {dash?.queue?.length ?? 0}</span>
           </div>
           <div className="flex gap-2 max-md:flex-wrap">
-            <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs border border-ps-border rounded-lg px-2 py-1 text-ps-label">
+            <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+              size="sm" className="text-ps-label pl-2 py-1 w-auto">
               <option value="all">All statuses</option>
               <option value={OVERDUE_FILTER}>Overdue (past its due date)</option>
               {Object.keys(NEXT_STATUS).filter((st) => st !== "Overdue").map((st) => <option key={st} value={st}>{st}</option>)}
-            </select>
-            <select aria-label="Filter by type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
-              className="text-xs border border-ps-border rounded-lg px-2 py-1 text-ps-label">
+            </Select>
+            <Select aria-label="Filter by type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
+              size="sm" className="text-ps-label pl-2 py-1 w-auto">
               <option value="all">All types</option>
               {types.map((t) => <option key={t} value={t}>{obligationName(names, t)}</option>)}
-            </select>
+            </Select>
             <button onClick={() => downloadCsv("compliance-queue.csv", toCsv(queue, queueExportColumns(names)))}
               disabled={queue.length === 0}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-ps-border text-brand hover:bg-ps-bg disabled:opacity-50">
@@ -300,12 +301,12 @@ function ComplianceDashboard() {
                       {(NEXT_STATUS[o.status] ?? []).length === 0 ? (
                         <span className="text-ps-hint">—</span>
                       ) : (
-                        <select aria-label={`Move ${o.client_name ?? "this client"}: ${calledBy(names, o)} to another status`} disabled={busy} defaultValue=""
+                        <Select aria-label={`Move ${o.client_name ?? "this client"}: ${calledBy(names, o)} to another status`} disabled={busy} defaultValue=""
                           onChange={(e) => { if (e.target.value) transition(o, e.target.value); }}
-                          className="text-2xs border border-ps-border rounded px-1.5 py-1 text-brand">
+                          size="sm" className="text-brand pl-1.5 py-1 text-2xs w-auto">
                           <option value="">→ move to…</option>
                           {(NEXT_STATUS[o.status] ?? []).map((st) => <option key={st} value={st}>{st}</option>)}
-                        </select>
+                        </Select>
                       )}
                     </td>
                   </tr>

@@ -128,7 +128,7 @@ export function GiveTeamClient({ team, clients, given, onClose, onGiven }: {
         )}
         <AccessChoice name="team-access" value={access} onChange={setAccess} />
         <label className="block text-xs font-medium text-ps-label">Last day (leave empty for no end)
-          <DateInput id="team-client-until" aria-label="Last day" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Last day")} />
+          <DateInput className="py-1.5 w-auto" id="team-client-until" aria-label="Last day" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Last day")} />
         </label>
         <p className="text-xs text-ps-hint">A person who has this client by an assignment of their own keeps it as that says, to work on or only to look at.</p>
         {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}

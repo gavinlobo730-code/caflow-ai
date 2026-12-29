@@ -98,7 +98,7 @@ function AskDialog({ onClose }: { onClose: () => void }) {
         </Field>
         <AccessChoice name="ask-access" value={access} onChange={setAccess} />
         <label className="block text-xs font-medium text-ps-label">Until (leave empty if you do not know)
-          <DateInput id="ask-client-until" aria-label="Until" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Until")} />
+          <DateInput className="py-1.5 w-auto" id="ask-client-until" aria-label="Until" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Until")} />
         </label>
         <Field label="Why you need it (optional; your Partner reads this)">
           <Textarea rows={2} value={note} maxLength={CLIENT_NOTE_MAX} onChange={(e) => setNote(e.target.value)} />

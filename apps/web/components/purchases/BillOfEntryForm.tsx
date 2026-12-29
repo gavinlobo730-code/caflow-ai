@@ -20,8 +20,6 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { BillOfEntryItems } from "@/components/purchases/BillOfEntryItems";
 import { mainAction } from "@/lib/keys/onScreen";
 
-const BOX = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg";
-
 export function BillOfEntryForm({ clientId, accounts, accountsUnread, authorities, editing, onClose, onSaved }: {
   clientId: string; accounts: AccountLike[]; accountsUnread: boolean; authorities: BillOfEntryAuthorities | null; editing: BillOfEntry | null;
   onClose: () => void; onSaved: (said: string) => void;
@@ -74,7 +72,7 @@ export function BillOfEntryForm({ clientId, accounts, accountsUnread, authoritie
   const amount = (key: FigureKey, label: string, hint?: string) => (
     <label key={key} className="text-xs block">
       <span className="block text-ps-body mb-1">{label}</span>
-      <input value={form[key]} inputMode="decimal" onChange={(e) => set({ [key]: e.target.value })} className={BOX} />
+      <Input value={form[key]} inputMode="decimal" onChange={(e) => set({ [key]: e.target.value })} size="sm" />
       {hint && <span className="block text-3xs text-ps-hint mt-1 leading-tight">{hint}</span>}
     </label>
   );
@@ -96,18 +94,18 @@ export function BillOfEntryForm({ clientId, accounts, accountsUnread, authoritie
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-xs">
               <span className="block text-ps-body font-medium mb-1">Bill of Entry number *</span>
-              <input value={form.be_number} onChange={(e) => set({ be_number: e.target.value })} placeholder="e.g. 1234567" className={`${BOX} font-mono`} />
+              <Input value={form.be_number} onChange={(e) => set({ be_number: e.target.value })} placeholder="e.g. 1234567" size="sm" className="font-mono" />
             </label>
             <label className="text-xs">
               <span className="block text-ps-body font-medium mb-1">Date *</span>
-              <DateInput id="boe-date" value={form.be_date} onChange={(iso) => set({ be_date: iso })} onStateChange={dates.watch("be_date", "Bill of Entry date")} className={BOX} />
+              <DateInput id="boe-date" value={form.be_date} onChange={(iso) => set({ be_date: iso })} onStateChange={dates.watch("be_date", "Bill of Entry date")} className="px-2.5 py-1.5" />
             </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-xs">
               <span className="block text-ps-body font-medium mb-1">Port code</span>
-              <input value={form.port_code} onChange={(e) => set({ port_code: e.target.value.toUpperCase() })} placeholder="INNSA1" className={`${BOX} font-mono`} />
+              <Input value={form.port_code} onChange={(e) => set({ port_code: e.target.value.toUpperCase() })} placeholder="INNSA1" size="sm" className="font-mono" />
               <span className="block text-3xs text-ps-hint mt-1 leading-tight">GSTR-2B keys the document on the port and the number together.</span>
             </label>
             <label className="text-xs flex items-end gap-2 pb-1.5">
@@ -167,12 +165,12 @@ export function BillOfEntryForm({ clientId, accounts, accountsUnread, authoritie
                   <label className="text-xs">
                     <span className="block text-ps-body font-medium mb-1">Returned for payment on</span>
                     <DateInput id="boe-returned-on" max={todayIstISO()} notAfter={todayIstISO()} value={form.returned_for_payment_on} onChange={(iso) => set({ returned_for_payment_on: iso })}
-                      onStateChange={dates.watch("returned_on", "Returned for payment on", { afterMax: true })} className={BOX} />
+                      onStateChange={dates.watch("returned_on", "Returned for payment on", { afterMax: true })} className="px-2.5 py-1.5" />
                   </label>
                   {dueDateIsTyped && (
                     <label className="text-xs">
                       <span className="block text-ps-body font-medium mb-1">Duty due on</span>
-                      <DateInput id="boe-due-on" value={form.duty_due_on} onChange={(iso) => set({ duty_due_on: iso })} onStateChange={dates.watch("due_on", "Duty due on")} className={BOX} />
+                      <DateInput id="boe-due-on" value={form.duty_due_on} onChange={(iso) => set({ duty_due_on: iso })} onStateChange={dates.watch("due_on", "Duty due on")} className="px-2.5 py-1.5" />
                       <span className="block text-3xs text-ps-hint mt-1 leading-tight">The due date is worked out only for one returned on or after {formatDate(authorities?.due_dates_from ?? "")}.</span>
                     </label>
                   )}

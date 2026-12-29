@@ -108,10 +108,10 @@ function openingTags(src: string, tag: string): string[] {
   return out;
 }
 
-/** Every text box a screen draws: its own `<input>`s and the shared `<PasswordField>`, which renders one `<input>` carrying exactly the
+/** Every text box a screen draws: its own `<input>`s, the shared `<Input>` and the shared `<PasswordField>`, each of which renders one `<input>` carrying exactly the
  *  `id`, `name` and `autoComplete` it is given (scripts/every-password-box-can-show-what-was-typed holds that). */
 function boxTags(src: string): string[] {
-  return [...openingTags(src, "input"), ...openingTags(src, "PasswordField")];
+  return [...openingTags(src, "input"), ...openingTags(src, "Input"), ...openingTags(src, "PasswordField")];
 }
 
 const hasAttr = (tag: string, name: string) =>
@@ -135,7 +135,7 @@ export function problemsWith(src: string): string[] {
   // A label may name ANY input, a checkbox included (the sign-in page's "Keep me signed in"), or a drop-down (the sign-in page's
   // choice of authenticator app, POST-A-647); only the boxes that take typed text owe an autocomplete token and a name, which is
   // what `inputs` above is.
-  const ids = new Set([...boxTags(src), ...openingTags(src, "select")].map((t) => attr(t, "id"))
+  const ids = new Set([...boxTags(src), ...openingTags(src, "select"), ...openingTags(src, "Select")].map((t) => attr(t, "id"))
     .filter((v): v is string => v !== null));
   for (const l of labels) {
     const target = attr(l, "htmlFor");

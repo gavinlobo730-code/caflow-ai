@@ -33,6 +33,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { INDIAN_STATES } from "@/lib/constants/indianStates";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 const B2B_RUPEE_FIELDS = [
@@ -324,10 +325,10 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
 
       <label className="text-2xs block w-fit">
         <span className="block text-ps-body font-medium mb-1">Financial year</span>
-        <select value={financialYear} onChange={(e) => setFinancialYear(e.target.value)}
-          className="px-2 py-1 border border-ps-border rounded w-32 font-mono">
+        <Select value={financialYear} onChange={(e) => setFinancialYear(e.target.value)}
+          size="sm" className="w-32 font-mono pl-2 py-1 text-2xs">
           {fyChoices.map((fy) => <option key={fy} value={fy}>{fy}</option>)}
-        </select>
+        </Select>
       </label>
 
       {rowsError && <Callout tone="problem" title="Couldn't load recorded supplies">{rowsError}</Callout>}
@@ -391,16 +392,16 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
           <div className="flex flex-wrap gap-2 items-end">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Counterparty PAN (optional)</span>
-              <input value={urpForm.counterparty_pan} onChange={(e) => setUrpForm((f) => ({ ...f, counterparty_pan: e.target.value.toUpperCase() }))}
-                className="px-2 py-1 border border-ps-border rounded w-32 font-mono" maxLength={10} />
+              <Input value={urpForm.counterparty_pan} onChange={(e) => setUrpForm((f) => ({ ...f, counterparty_pan: e.target.value.toUpperCase() }))}
+                size="sm" className="w-32 font-mono px-2 py-1 text-2xs" maxLength={10} />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Place of supply</span>
-              <select value={urpForm.place_of_supply} onChange={(e) => setUrpForm((f) => ({ ...f, place_of_supply: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-40">
+              <Select value={urpForm.place_of_supply} onChange={(e) => setUrpForm((f) => ({ ...f, place_of_supply: e.target.value }))}
+                size="sm" className="w-40 pl-2 py-1 text-2xs">
                 <option value="">—</option>
                 {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="text-2xs inline-flex items-center gap-1.5 pb-1.5">
               <input type="checkbox" checked={urpForm.reverse_charge}
@@ -411,33 +412,33 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
               <>
                 <label className="text-2xs">
                   <span className="block text-ps-body font-medium mb-1">Supply type</span>
-                  <select value={urpForm.supply_type} onChange={(e) => setUrpForm((f) => ({ ...f, supply_type: e.target.value }))}
-                    className="px-2 py-1 border border-ps-border rounded w-32">
+                  <Select value={urpForm.supply_type} onChange={(e) => setUrpForm((f) => ({ ...f, supply_type: e.target.value }))}
+                    size="sm" className="w-32 pl-2 py-1 text-2xs">
                     <option value="">—</option>
                     <option value="Intra-State">Intra-State</option>
                     <option value="Inter-State">Inter-State</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-2xs">
                   <span className="block text-ps-body font-medium mb-1">Rate (%)</span>
-                  <input value={urpForm.rate} inputMode="decimal" placeholder="0"
+                  <Input value={urpForm.rate} inputMode="decimal" placeholder="0"
                     onChange={(e) => setUrpForm((f) => ({ ...f, rate: e.target.value }))}
-                    className="px-2 py-1 border border-ps-border rounded w-16" />
+                    size="sm" className="w-16 px-2 py-1 text-2xs" />
                 </label>
               </>
             )}
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Taxable value (₹)</span>
-              <input value={urpForm.taxable_value} inputMode="decimal" placeholder="0"
+              <Input value={urpForm.taxable_value} inputMode="decimal" placeholder="0"
                 onChange={(e) => setUrpForm((f) => ({ ...f, taxable_value: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             {urpForm.reverse_charge && (["igst", "cgst", "sgst", "cess"] as const).map((key) => (
               <label key={key} className="text-2xs">
                 <span className="block text-ps-body font-medium mb-1">{key.toUpperCase()} (₹)</span>
-                <input value={urpForm[key]} inputMode="decimal" placeholder="0"
+                <Input value={urpForm[key]} inputMode="decimal" placeholder="0"
                   onChange={(e) => setUrpForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="px-2 py-1 border border-ps-border rounded w-20" />
+                  size="sm" className="w-20 px-2 py-1 text-2xs" />
               </label>
             ))}
           </div>
@@ -484,35 +485,35 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
           <div className="flex flex-wrap gap-2">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Place of supply</span>
-              <select value={impsForm.place_of_supply} onChange={(e) => setImpsForm((f) => ({ ...f, place_of_supply: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-40">
+              <Select value={impsForm.place_of_supply} onChange={(e) => setImpsForm((f) => ({ ...f, place_of_supply: e.target.value }))}
+                size="sm" className="w-40 pl-2 py-1 text-2xs">
                 <option value="">—</option>
                 {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Rate (%)</span>
-              <input value={impsForm.rate} inputMode="decimal" placeholder="0"
+              <Input value={impsForm.rate} inputMode="decimal" placeholder="0"
                 onChange={(e) => setImpsForm((f) => ({ ...f, rate: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-16" />
+                size="sm" className="w-16 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Taxable value (₹)</span>
-              <input value={impsForm.taxable_value} inputMode="decimal" placeholder="0"
+              <Input value={impsForm.taxable_value} inputMode="decimal" placeholder="0"
                 onChange={(e) => setImpsForm((f) => ({ ...f, taxable_value: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">IGST (₹)</span>
-              <input value={impsForm.igst} inputMode="decimal" placeholder="0"
+              <Input value={impsForm.igst} inputMode="decimal" placeholder="0"
                 onChange={(e) => setImpsForm((f) => ({ ...f, igst: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-20" />
+                size="sm" className="w-20 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Cess (₹)</span>
-              <input value={impsForm.cess} inputMode="decimal" placeholder="0"
+              <Input value={impsForm.cess} inputMode="decimal" placeholder="0"
                 onChange={(e) => setImpsForm((f) => ({ ...f, cess: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-20" />
+                size="sm" className="w-20 px-2 py-1 text-2xs" />
             </label>
           </div>
           <Button variant="plain" size="none" onClick={addImps} disabled={saving}
@@ -710,31 +711,31 @@ function B2BForm({ form, setForm, onAdd, saving }: {
       <div className="flex flex-wrap gap-2">
         <label className="text-2xs">
           <span className="block text-ps-body font-medium mb-1">Supplier GSTIN</span>
-          <input value={form.supplier_gstin}
+          <Input value={form.supplier_gstin}
             onChange={(e) => setForm((f) => ({ ...f, supplier_gstin: e.target.value.toUpperCase() }))}
-            className="px-2 py-1 border border-ps-border rounded w-40 font-mono" maxLength={15} />
+            size="sm" className="w-40 font-mono px-2 py-1 text-2xs" maxLength={15} />
         </label>
         <label className="text-2xs">
           <span className="block text-ps-body font-medium mb-1">Place of supply</span>
-          <select value={form.place_of_supply}
+          <Select value={form.place_of_supply}
             onChange={(e) => setForm((f) => ({ ...f, place_of_supply: e.target.value }))}
-            className="px-2 py-1 border border-ps-border rounded w-40">
+            size="sm" className="w-40 pl-2 py-1 text-2xs">
             <option value="">—</option>
             {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="text-2xs">
           <span className="block text-ps-body font-medium mb-1">Rate (%)</span>
-          <input value={form.rate} inputMode="decimal" placeholder="0"
+          <Input value={form.rate} inputMode="decimal" placeholder="0"
             onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
-            className="px-2 py-1 border border-ps-border rounded w-16" />
+            size="sm" className="w-16 px-2 py-1 text-2xs" />
         </label>
         {B2B_RUPEE_FIELDS.map(([key, label]) => (
           <label key={key} className="text-2xs">
             <span className="block text-ps-body font-medium mb-1">{label} (₹)</span>
-            <input value={form[key]} inputMode="decimal" placeholder="0"
+            <Input value={form[key]} inputMode="decimal" placeholder="0"
               onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-              className="px-2 py-1 border border-ps-border rounded w-24" />
+              size="sm" className="w-24 px-2 py-1 text-2xs" />
           </label>
         ))}
       </div>

@@ -26,10 +26,9 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { confirmDialog, promptDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import type { RecipeGood } from "@/components/inventory/BillsOfMaterialsPanel";
-
-const INPUT = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs";
 const PAGE = 50;
 
 const STATUS_WORDS: Record<ProductionRun["status"], string> = {
@@ -445,20 +444,20 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Date made</span>
             <DateInput aria-label="Date made" notAfter={todayIstISO()} value={date} onChange={setDate} disabled={readOnly}
-              onStateChange={dates.watch("date", "Date made", { afterMax: true })} className={INPUT} />
+              onStateChange={dates.watch("date", "Date made", { afterMax: true })} size="sm" />
           </label>
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Makes</span>
-            <select value={finished} onChange={(e) => { setFinished(e.target.value); setRecipeId(""); }} disabled={readOnly}
-              className={INPUT}>
+            <Select value={finished} onChange={(e) => { setFinished(e.target.value); setRecipeId(""); }} disabled={readOnly}
+              size="sm">
               <option value="">Choose a finished good…</option>
               {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Quantity made</span>
-            <input value={made} onChange={(e) => setMade(e.target.value)} disabled={readOnly} inputMode="decimal"
-              className={`${INPUT} font-mono`} />
+            <Input value={made} onChange={(e) => setMade(e.target.value)} disabled={readOnly} inputMode="decimal"
+              size="sm" className="font-mono" />
           </label>
         </div>
 
@@ -466,10 +465,10 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
           <div className="flex items-end gap-2">
             <label className="block text-xs flex-1">
               <span className="block text-ps-hint mb-1">Recipe (optional)</span>
-              <select value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className={INPUT}>
+              <Select value={recipeId} onChange={(e) => setRecipeId(e.target.value)} size="sm">
                 <option value="">None</option>
                 {recipes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
+              </Select>
             </label>
             <Button variant="plain" size="none" onClick={fillFromRecipe} disabled={!recipeId}
               className="px-3 py-1.5 rounded-lg border border-ps-border text-xs text-ps-body disabled:opacity-40 whitespace-nowrap">
@@ -496,15 +495,15 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
                   <tr key={l.key}>
                     <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
                     <td className="py-1 pr-2">
-                      <select value={l.itemId} disabled={readOnly} aria-label={`Component line ${i + 1} item`} className={INPUT}
+                      <Select value={l.itemId} disabled={readOnly} aria-label={`Component line ${i + 1} item`} size="sm"
                         onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))}>
                         <option value="">Choose…</option>
                         {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="py-1 pr-2">
-                      <input value={l.quantity} disabled={readOnly} inputMode="decimal" aria-label={`Component line ${i + 1} quantity`}
-                        className={`${INPUT} font-mono`}
+                      <Input value={l.quantity} disabled={readOnly} inputMode="decimal" aria-label={`Component line ${i + 1} quantity`}
+                        size="sm" className="font-mono"
                         onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, quantity: e.target.value } : x)))} />
                     </td>
                     {run && run.output_value_paise !== null && (
@@ -544,18 +543,18 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
           {costs.length === 0 && readOnly && <p className="text-xs text-ps-label">None recorded.</p>}
           {costs.map((c, i) => (
             <div key={c.key} className="grid grid-cols-[1fr_1fr_8rem_2rem] gap-2 mb-1">
-              <select value={c.accountId} disabled={readOnly} aria-label={`Conversion cost ${i + 1} account`} className={INPUT}
+              <Select value={c.accountId} disabled={readOnly} aria-label={`Conversion cost ${i + 1} account`} size="sm"
                 onChange={(e) => setCosts((prev) => prev.map((x) => (x.key === c.key ? { ...x, accountId: e.target.value } : x)))}>
                 <option value="">Choose an expense account…</option>
                 {[...accounts, ...((run?.costs ?? []).filter((rc) => !accounts.some((a) => a.id === rc.account_id))
                   .map((rc) => ({ id: rc.account_id, account_name: rc.account_name ?? rc.account_id, account_type: null, is_active: null })))]
                   .map((a) => <option key={a.id} value={a.id}>{a.account_name}</option>)}
-              </select>
-              <input value={c.description} disabled={readOnly} placeholder="Direct labour" aria-label={`Conversion cost ${i + 1} description`}
-                className={INPUT}
+              </Select>
+              <Input value={c.description} disabled={readOnly} placeholder="Direct labour" aria-label={`Conversion cost ${i + 1} description`}
+                size="sm"
                 onChange={(e) => setCosts((prev) => prev.map((x) => (x.key === c.key ? { ...x, description: e.target.value } : x)))} />
-              <input value={c.amount} disabled={readOnly} inputMode="decimal" aria-label={`Conversion cost ${i + 1} amount in rupees`}
-                className={`${INPUT} font-mono text-right`}
+              <Input value={c.amount} disabled={readOnly} inputMode="decimal" aria-label={`Conversion cost ${i + 1} amount in rupees`}
+                size="sm" className="font-mono text-right"
                 onChange={(e) => setCosts((prev) => prev.map((x) => (x.key === c.key ? { ...x, amount: e.target.value } : x)))} />
               {!readOnly ? (
                 <button type="button" aria-label={`Remove conversion cost ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg"
@@ -581,20 +580,20 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
           {outputs.length === 0 && readOnly && <p className="text-xs text-ps-label">None recorded.</p>}
           {outputs.map((o, i) => (
             <div key={o.key} className="grid grid-cols-[1fr_8rem_6rem_7rem_2rem] gap-2 mb-1">
-              <select value={o.itemId} disabled={readOnly} aria-label={`Other output ${i + 1} item`} className={INPUT}
+              <Select value={o.itemId} disabled={readOnly} aria-label={`Other output ${i + 1} item`} size="sm"
                 onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, itemId: e.target.value } : x)))}>
                 <option value="">Choose…</option>
                 {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <select value={o.kind} disabled={readOnly} aria-label={`Other output ${i + 1} kind`} className={INPUT}
+              </Select>
+              <Select value={o.kind} disabled={readOnly} aria-label={`Other output ${i + 1} kind`} size="sm"
                 onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, kind: e.target.value } : x)))}>
                 {OUTPUT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-              </select>
-              <input value={o.quantity} disabled={readOnly} inputMode="decimal" placeholder="Quantity"
-                aria-label={`Other output ${i + 1} quantity`} className={`${INPUT} font-mono`}
+              </Select>
+              <Input value={o.quantity} disabled={readOnly} inputMode="decimal" placeholder="Quantity"
+                aria-label={`Other output ${i + 1} quantity`} size="sm" className="font-mono"
                 onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, quantity: e.target.value } : x)))} />
-              <input value={o.value} disabled={readOnly} inputMode="decimal" placeholder="Value ₹"
-                aria-label={`Other output ${i + 1} value in rupees`} className={`${INPUT} font-mono text-right`}
+              <Input value={o.value} disabled={readOnly} inputMode="decimal" placeholder="Value ₹"
+                aria-label={`Other output ${i + 1} value in rupees`} size="sm" className="font-mono text-right"
                 onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, value: e.target.value } : x)))} />
               {!readOnly ? (
                 <button type="button" aria-label={`Remove other output ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg"
@@ -602,8 +601,8 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
                   <Trash2 size={12} />
                 </button>
               ) : <span />}
-              <input value={o.basis} disabled={readOnly} placeholder="Basis of the value, e.g. net realisable value at ₹8 a kg"
-                aria-label={`Other output ${i + 1} basis`} className={`${INPUT} col-span-4`}
+              <Input value={o.basis} disabled={readOnly} placeholder="Basis of the value, e.g. net realisable value at ₹8 a kg"
+                aria-label={`Other output ${i + 1} basis`} size="sm" className="col-span-4"
                 onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, basis: e.target.value } : x)))} />
             </div>
           ))}
@@ -617,7 +616,7 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
 
         <label className="block text-xs">
           <span className="block text-ps-hint mb-1">Notes (optional)</span>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={readOnly} rows={2} className={INPUT} />
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={readOnly} rows={2} size="sm" />
         </label>
       </div>
     </Modal>

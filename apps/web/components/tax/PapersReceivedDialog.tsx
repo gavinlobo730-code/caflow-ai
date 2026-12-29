@@ -54,7 +54,7 @@ export function PapersReceivedDialog({ financialYear, row, onClose, onSaved }: {
         </p>
         <div>
           <label htmlFor="papers-in-hand-on" className="mb-1 block text-xs font-medium text-ps-label">Papers in hand on</label>
-          <DateInput id="papers-in-hand-on" value={day} onChange={setDay} onStateChange={dates.watch("papers", "Papers in hand on", { afterMax: true })}
+          <DateInput className="py-1.5 w-auto" id="papers-in-hand-on" value={day} onChange={setDay} onStateChange={dates.watch("papers", "Papers in hand on", { afterMax: true })}
             max={todayIstISO()} notAfter={todayIstISO()} refuseAfterMax />
         </div>
         <Field label="Note" hint="For example, what came late. Up to 500 characters.">

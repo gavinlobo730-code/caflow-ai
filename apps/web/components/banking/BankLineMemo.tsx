@@ -10,6 +10,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 
 export interface MemoAnswer { memo: string | null; memo_is_narration: boolean; note: string | null }
 
@@ -49,9 +50,9 @@ export function BankLineMemo({ txnId, memo, isNarration, posted, onSaved }: {
     <section className="space-y-1.5">
       <label className="block text-2xs font-medium text-ps-label">
         Your memo
-        <textarea value={text} rows={2} maxLength={500} disabled={saving} onChange={(e) => setText(e.target.value)}
+        <Textarea value={text} rows={2} maxLength={500} disabled={saving} onChange={(e) => setText(e.target.value)}
           placeholder="What this was for, in your own words"
-          className="mt-1 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs font-normal text-ps-body" />
+          size="sm" className="mt-1 block font-normal text-ps-body" />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         {!posted && (

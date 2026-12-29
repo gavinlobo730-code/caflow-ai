@@ -66,6 +66,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { selectAll } from "@/lib/supabase/selectAll";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -369,15 +370,15 @@ export default function GSTR3BPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-ps-body mb-1">Period</label>
-            <select aria-label="Period"
+            <Select aria-label="Period"
               value={yearMonth}
               onChange={e => { setYearMonth(e.target.value); setResult(null); setError(null); setRule37(null); setRule43(null); }}
-              className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
+              className="border-ps-border-strong"
             >
               {periodOptions.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="sm:col-span-3">
             <RegistrationPicker
@@ -1519,12 +1520,12 @@ export default function GSTR3BPage() {
               <label className="block text-sm font-medium text-ps-body mb-1">
                 ARN (Application Reference Number)
               </label>
-              <input aria-label="ARN (Application Reference Number)"
+              <Input aria-label="ARN (Application Reference Number)"
                 type="text"
                 value={arn}
                 onChange={e => setArn(e.target.value)}
                 placeholder="e.g. AA270525XXXXXXXXXX"
-                className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand"
+                className="border-ps-border-strong font-mono"
               />
             </div>
             <div>
@@ -1537,7 +1538,7 @@ export default function GSTR3BPage() {
                 notAfter={todayIstISO()}
                 onChange={setFiledDate}
                 onStateChange={dates.watch("filedDate", "Date filed", { afterMax: true })}
-                className="w-full"
+                className="py-1.5"
               />
               <p className="text-xs text-ps-hint mt-1">
                 Required: the date on the portal acknowledgement. Recording a GSTR-3B as

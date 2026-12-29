@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { statusWords } from "@/lib/text/statusWords";
 import { QuestionsTab } from "@/components/client-portal/QuestionsTab";
@@ -831,12 +832,12 @@ export default function ClientPortalPage() {
                     </CardTitle>
                     {mayStoreFile && (
                     <div className="flex items-center gap-2">
-                      <input aria-label="Label for the shared document (optional)"
+                      <Input aria-label="Label for the shared document (optional)"
                         type="text"
                         placeholder="Label (optional)"
                         value={uploadLabel}
                         onChange={(e) => setUploadLabel(e.target.value)}
-                        className="text-xs px-2 py-1.5 border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand w-36"
+                        size="sm" className="w-36"
                       />
                       <input aria-label="Document to share with the client"
                         type="file"
@@ -1165,12 +1166,12 @@ export default function ClientPortalPage() {
                     )}
                     {mayWritePortal && (
                     <div className="pt-2 border-t border-ps-border space-y-2">
-                      <textarea aria-label="Message to this client"
+                      <Textarea aria-label="Message to this client"
                         rows={2}
                         placeholder="Type a message to send to this client…"
                         value={newMessageText}
                         onChange={(e) => setNewMessageText(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
+                        className="resize-none"
                       />
                       <div className="flex justify-end">
                         <Button variant="plain" size="none" spinner={false}
@@ -1218,22 +1219,21 @@ export default function ClientPortalPage() {
         <div className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Title *</label>
-            <input aria-label="Title"
+            <Input aria-label="Title"
               type="text"
               placeholder="e.g. Upload Q4 Bank Statement"
               value={newRequest.title}
               onChange={(e) => setNewRequest((p) => ({ ...p, title: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
               autoFocus
             />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Description</label>
-            <textarea aria-label="Description"
+            <Textarea aria-label="Description"
               placeholder="e.g. For the period Jan–Mar 2026"
               value={newRequest.description}
               onChange={(e) => setNewRequest((p) => ({ ...p, description: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
+              className="resize-none"
               rows={3}
             />
           </div>
@@ -1244,7 +1244,6 @@ export default function ClientPortalPage() {
               value={newRequest.due_date}
               onChange={(v) => setNewRequest((p) => ({ ...p, due_date: v }))}
               onStateChange={requestDates.watch("needed", "Needed by")}
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
           <label className="flex items-center gap-2 cursor-pointer">

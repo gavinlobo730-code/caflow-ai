@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { listTdsSections, type TDSSection } from "@/lib/data/tds";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { Select } from "@/components/ui/field";
 
 /**
  * Which s.194A(3)(i) limit a supplier's interest is tested against (TDS-30).
@@ -51,9 +52,9 @@ export function InterestThresholdClassSelect({
       <label className="block text-xs font-medium text-ps-label mb-1" htmlFor="interest-threshold-class">
         Interest limit (TDS threshold)
       </label>
-      <select
+      <Select
         id="interest-threshold-class"
-        className="w-full text-xs border border-ps-border rounded-lg px-3 py-2 bg-white disabled:opacity-40"
+        size="sm" className="pl-3 py-2"
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
@@ -62,7 +63,7 @@ export function InterestThresholdClassSelect({
         {classes.map((c) => (
           <option key={c.key} value={c.key}>{c.label}</option>
         ))}
-      </select>
+      </Select>
       <p className="text-xs text-ps-label mt-1">
         A payee&apos;s age alone does not raise the limit: the higher figures apply only where
         the one paying is a bank, a co-operative bank or a post office. The answer also gives the payment code

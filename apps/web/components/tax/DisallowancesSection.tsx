@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Loader2, Plus } from "lucide-react";
 import { apiFetch, paise, type Disallowance } from "@/components/tax/computationShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import { toast } from "@/components/ui/use-toast";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
@@ -209,21 +210,21 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Section</label>
-                  <select aria-label="Section" value={section} onChange={e => setSection(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                  <Select aria-label="Section" value={section} onChange={e => setSection(e.target.value)}
+                    size="sm">
                     {SECTION_OPTIONS.map(s => <option key={s}>{s}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Amount (₹)</label>
-                  <input aria-label="Amount (₹)" type="number" value={amount} onChange={e => setAmount(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="0" />
+                  <Input aria-label="Amount (₹)" type="number" value={amount} onChange={e => setAmount(e.target.value)}
+                    size="sm" placeholder="0" />
                 </div>
               </div>
               <div>
                 <label className="text-3xs text-ps-label mb-1 block">Description</label>
-                <input aria-label="Description" value={description} onChange={e => setDescription(e.target.value)}
-                  className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="Payment description" />
+                <Input aria-label="Description" value={description} onChange={e => setDescription(e.target.value)}
+                  size="sm" placeholder="Payment description" />
               </div>
               {formError && <p role="alert" className="text-xs text-state-problem">{formError}</p>}
               <div className="flex gap-2">

@@ -30,6 +30,7 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 type DocCategory = "Identity" | "GST" | "Income Tax" | "MCA" | "Financials" | "Other";
 
@@ -139,22 +140,19 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
     <div className="space-y-3">
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">Document Name</label>
-        <input aria-label="Document Name" type="text" value={docName} onChange={e => setDocName(e.target.value)}
-          placeholder="e.g. PAN Card"
-          className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" />
+        <Input aria-label="Document Name" type="text" value={docName} onChange={e => setDocName(e.target.value)}
+          placeholder="e.g. PAN Card" />
       </div>
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">Category</label>
-        <select aria-label="Category" value={category} onChange={e => setCategory(e.target.value as DocCategory)}
-          className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand">
+        <Select aria-label="Category" value={category} onChange={e => setCategory(e.target.value as DocCategory)}>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
       </div>
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">Expiry Date (optional)</label>
         <DateInput aria-label="Expiry date (optional)" value={expiryDate} onChange={setExpiryDate}
-          onStateChange={dates.watch("expiry", "Expiry date")}
-          className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" />
+          onStateChange={dates.watch("expiry", "Expiry date")} />
       </div>
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">File</label>

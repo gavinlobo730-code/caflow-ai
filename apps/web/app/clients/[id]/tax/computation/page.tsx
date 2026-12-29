@@ -39,6 +39,7 @@ import { Callout } from "@/components/ui/callout";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
@@ -918,17 +919,17 @@ export default function TaxComputationPage() {
           </div>
           <p className="text-xs text-ps-hint mt-0.5">{say("IT Act §40A, §43B and §80C to §80JJAA")}</p>
         </div>
-        <select aria-label="Financial year"
+        <Select aria-label="Financial year"
           value={fy}
           onChange={e => setFy(e.target.value)}
-          className="text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+          size="sm" className="w-auto"
         >
           {fyOptions.map(o => (
             <option key={o.fy} value={o.fy}>
               {o.fy}{o.verified ? "" : " (provisional rates)"}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* CA Review Banner */}
@@ -1017,11 +1018,11 @@ export default function TaxComputationPage() {
                 ) : (
                   <>
                     <label className="text-3xs text-ps-label mb-1 block">Tax Regime</label>
-                    <select aria-label="Tax regime" value={regime} onChange={e => setRegime(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                    <Select aria-label="Tax regime" value={regime} onChange={e => setRegime(e.target.value)}
+                      size="sm">
                       <option value="new">New Regime (Default)</option>
                       <option value="old">Old Regime</option>
-                    </select>
+                    </Select>
                     {/* WHICH REGIME IS CHEAPER IS NOT THE SAME QUESTION AS WHAT
                         CHOOSING IT REQUIRES. §115BAC(6) makes the new regime the
                         default since AY 2024-25, so the old one has to be opted
@@ -1073,26 +1074,26 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">
                       Are the members&apos; shares determinate and known?
                     </label>
-                    <select aria-label={"Are the members' shares determinate and known?"} value={aopShares}
+                    <Select aria-label={"Are the members' shares determinate and known?"} value={aopShares}
                       onChange={e => setAopShares(e.target.value as "" | "yes" | "no")}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                      size="sm">
                       <option value="">Not stated</option>
                       <option value="yes">Yes — determinate and known</option>
                       <option value="no">No — indeterminate or unknown</option>
-                    </select>
+                    </Select>
                   </div>
                   {aopShares === "yes" && (
                     <div>
                       <label className="text-3xs text-ps-label mb-1 block">
                         Is any member&apos;s own total income above the exemption limit?
                       </label>
-                      <select aria-label={"Is any member's own total income above the exemption limit?"} value={aopMemberOver}
+                      <Select aria-label={"Is any member's own total income above the exemption limit?"} value={aopMemberOver}
                         onChange={e => setAopMemberOver(e.target.value as "" | "yes" | "no")}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                        size="sm">
                         <option value="">Not stated</option>
                         <option value="yes">Yes</option>
                         <option value="no">No — none is</option>
-                      </select>
+                      </Select>
                     </div>
                   )}
                 </div>
@@ -1131,12 +1132,12 @@ export default function TaxComputationPage() {
               ] as GainBox[]).filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
                 <div key={label}>
                   <label className="text-3xs text-ps-label mb-1 block">{label}</label>
-                  <input aria-label={label}
+                  <Input aria-label={label}
                     type="text"
                     inputMode="decimal"
                     value={value}
                     onChange={e => set(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                    size="sm"
                     placeholder="0"
                   />
                   {hint && <p className="text-3xs text-ps-hint mt-0.5">{hint}</p>}
@@ -1162,15 +1163,15 @@ export default function TaxComputationPage() {
                 <label className="text-2xs font-semibold text-ps-body whitespace-nowrap">
                   Presumptive scheme
                 </label>
-                <select aria-label="Presumptive scheme" value={presumptiveScheme}
+                <Select aria-label="Presumptive scheme" value={presumptiveScheme}
                   onChange={e => { setPresumptiveScheme(e.target.value);
                                    setPresResult(null); setPresError(null); }}
-                  className="min-w-0 max-w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                  size="sm" className="min-w-0 max-w-full w-auto">
                   <option value="">None — books of account</option>
                   <option value="44ad">{say("§44AD — eligible business")}</option>
                   <option value="44ada">{say("§44ADA — specified profession")}</option>
                   <option value="44ae">{say("§44AE — goods carriages")}</option>
-                </select>
+                </Select>
               </div>
 
               {presumptiveScheme && (
@@ -1198,9 +1199,9 @@ export default function TaxComputationPage() {
                     ).map(({ label, value, set, hint }) => (
                       <div key={label}>
                         <label className="text-3xs text-ps-label mb-1 block">{label}</label>
-                        <input aria-label={label} type="text" inputMode="decimal" value={value}
+                        <Input aria-label={label} type="text" inputMode="decimal" value={value}
                           onChange={e => set(e.target.value)}
-                          className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                          size="sm"
                           placeholder="0" />
                         {hint && <p className="text-3xs text-ps-hint mt-0.5">{hint}</p>}
                       </div>
@@ -1209,9 +1210,9 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         Income declared, if higher (₹)
                       </label>
-                      <input aria-label="Income declared, if higher (₹)" type="text" inputMode="decimal" value={presDeclared}
+                      <Input aria-label="Income declared, if higher (₹)" type="text" inputMode="decimal" value={presDeclared}
                         onChange={e => setPresDeclared(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="Blank uses the deemed figure" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         A lower figure is not taken under the scheme; the answer
@@ -1285,9 +1286,9 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">
                       {say("§80CCD(2) — employer NPS contribution (₹)")}
                     </label>
-                    <input aria-label={say("§80CCD(2) — employer NPS contribution (₹)")} type="text" inputMode="decimal" value={employerNps}
+                    <Input aria-label={say("§80CCD(2) — employer NPS contribution (₹)")} type="text" inputMode="decimal" value={employerNps}
                       onChange={e => setEmployerNps(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      size="sm"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
                       {say("Allowed under the new regime too — §115BAC(2) leaves this, §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A.")}
@@ -1297,9 +1298,9 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">
                       {say("Salary for the §80CCD(2) ceiling (₹)")}
                     </label>
-                    <input aria-label={say("Salary for the §80CCD(2) ceiling (₹)")} type="text" inputMode="decimal" value={nps80ccd2Salary}
+                    <Input aria-label={say("Salary for the §80CCD(2) ceiling (₹)")} type="text" inputMode="decimal" value={nps80ccd2Salary}
                       onChange={e => setNps80ccd2Salary(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      size="sm"
                       placeholder="Needed for the employer NPS deduction" />
                     <p className="text-3xs text-ps-hint mt-0.5">
                       {say("Basic pay plus DA where the terms count it, not the gross. Left blank, no §80CCD(2) deduction is allowed.")}
@@ -1352,9 +1353,9 @@ export default function TaxComputationPage() {
                   ].filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
                     <div key={label}>
                       <label className="text-3xs text-ps-label mb-1 block">{label}</label>
-                      <input aria-label={label} type="text" inputMode="decimal" value={value}
+                      <Input aria-label={label} type="text" inputMode="decimal" value={value}
                         onChange={e => set(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                       {hint && <p className="text-3xs text-ps-hint mt-0.5">{hint}</p>}
                     </div>
@@ -1398,9 +1399,9 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80E — education loan interest (₹)")}
                       </label>
-                      <input aria-label={say("§80E — education loan interest (₹)")} type="text" inputMode="decimal" value={s80eInterest}
+                      <Input aria-label={say("§80E — education loan interest (₹)")} type="text" inputMode="decimal" value={s80eInterest}
                         onChange={e => setS80eInterest(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         Interest only, and no monetary ceiling — eight assessment
@@ -1411,9 +1412,9 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80E — which of the eight years")}
                       </label>
-                      <input aria-label={say("§80E — which of the eight years")} type="number" min={1} value={s80eYear}
+                      <Input aria-label={say("§80E — which of the eight years")} type="number" min={1} value={s80eYear}
                         onChange={e => setS80eYear(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="Blank if unknown" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         Left blank the claim is allowed and the gap named —
@@ -1424,9 +1425,9 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80EE/§80EEA — additional housing interest (₹)")}
                       </label>
-                      <input aria-label={say("§80EE/§80EEA — additional housing interest (₹)")} type="text" inputMode="decimal" value={housingExtraInterest}
+                      <Input aria-label={say("§80EE/§80EEA — additional housing interest (₹)")} type="text" inputMode="decimal" value={housingExtraInterest}
                         onChange={e => setHousingExtraInterest(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         {say("Over and above the §24(b) interest above.")}
@@ -1439,7 +1440,7 @@ export default function TaxComputationPage() {
                       <DateInput id="computation-loan-sanctioned-on" value={housingSanctionedOn}
                         onChange={setHousingSanctionedOn}
                         onStateChange={sanctionDates.watch("sanctioned", "Loan sanctioned on")}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                        size="sm" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         This date alone decides which section applies. Both
                         windows are shut, and the two limits differ by ₹1,00,000
@@ -1450,18 +1451,18 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80DDB — treatment of a specified disease (₹)")}
                       </label>
-                      <input aria-label={say("§80DDB — treatment of a specified disease (₹)")} type="text" inputMode="decimal" value={diseaseSpend}
+                      <Input aria-label={say("§80DDB — treatment of a specified disease (₹)")} type="text" inputMode="decimal" value={diseaseSpend}
                         onChange={e => setDiseaseSpend(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                     </div>
                     <div hidden={!offers("s80ddb")}>
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80DDB — reimbursed by an insurer or employer (₹)")}
                       </label>
-                      <input aria-label={say("§80DDB — reimbursed by an insurer or employer (₹)")} type="text" inputMode="decimal" value={diseaseReimbursed}
+                      <Input aria-label={say("§80DDB — reimbursed by an insurer or employer (₹)")} type="text" inputMode="decimal" value={diseaseReimbursed}
                         onChange={e => setDiseaseReimbursed(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         Taken off the deduction after the ceiling, not off the spend.
@@ -1471,9 +1472,9 @@ export default function TaxComputationPage() {
                       <label className="text-3xs text-ps-label mb-1 block">
                         {say("§80GG — rent paid, where no HRA is received (₹)")}
                       </label>
-                      <input aria-label={say("§80GG — rent paid, where no HRA is received (₹)")} type="text" inputMode="decimal" value={s80ggRent}
+                      <Input aria-label={say("§80GG — rent paid, where no HRA is received (₹)")} type="text" inputMode="decimal" value={s80ggRent}
                         onChange={e => setS80ggRent(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        size="sm"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
                         {say("The least of ₹60,000, rent over 10% of income, and 25% of income. Withheld where the HRA box above carries a figure — §10(13A) is that assessee's relief.")}
@@ -1518,9 +1519,9 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">
                       {say("§80CCD(1B) — own NPS (₹)")}
                     </label>
-                    <input aria-label={say("§80CCD(1B) — own NPS (₹)")} type="text" inputMode="decimal" value={nps80ccd1b}
+                    <Input aria-label={say("§80CCD(1B) — own NPS (₹)")} type="text" inputMode="decimal" value={nps80ccd1b}
                       onChange={e => setNps80ccd1b(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      size="sm"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
                       {say("Ceiling ₹50,000, in addition to §80C.")}
@@ -1547,9 +1548,9 @@ export default function TaxComputationPage() {
                     ].map(({ label, value, set, hint }) => (
                       <div key={label}>
                         <label className="text-3xs text-ps-label mb-1 block">{label}</label>
-                        <input aria-label={label} type="text" inputMode="decimal" value={value}
+                        <Input aria-label={label} type="text" inputMode="decimal" value={value}
                           onChange={e => set(e.target.value)}
-                          className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                          size="sm"
                           placeholder="0" />
                         {hint && <p className="text-3xs text-ps-hint mt-0.5">{hint}</p>}
                       </div>
@@ -1587,29 +1588,29 @@ export default function TaxComputationPage() {
                   )}
                   {donations.map((d, i) => (
                     <div key={i} className="grid grid-cols-12 gap-2 items-start">
-                      <input aria-label={`Donee, donation ${i + 1}`} type="text" value={d.description} placeholder="Donee"
+                      <Input aria-label={`Donee, donation ${i + 1}`} type="text" value={d.description} placeholder="Donee"
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, description: e.target.value } : r))}
-                        className="col-span-4 max-sm:col-span-12 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
-                      <input aria-label={`Donation amount (₹), donation ${i + 1}`} type="text" inputMode="decimal" value={d.amount} placeholder="Amount (₹)"
+                        size="sm" className="col-span-4 max-sm:col-span-12 w-auto" />
+                      <Input aria-label={`Donation amount (₹), donation ${i + 1}`} type="text" inputMode="decimal" value={d.amount} placeholder="Amount (₹)"
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, amount: e.target.value } : r))}
-                        className="col-span-2 max-sm:col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
-                      <select aria-label={`Share of the donation that qualifies, donation ${i + 1}`} value={d.pct}
+                        size="sm" className="col-span-2 max-sm:col-span-6 w-auto" />
+                      <Select aria-label={`Share of the donation that qualifies, donation ${i + 1}`} value={d.pct}
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, pct: Number(e.target.value) } : r))}
-                        className="col-span-2 max-sm:col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
+                        size="sm" className="col-span-2 max-sm:col-span-6 w-auto">
                         <option value={50}>50%</option>
                         <option value={100}>100%</option>
-                      </select>
-                      <select aria-label={`How the donation was paid, donation ${i + 1}`} value={d.paidInCash}
+                      </Select>
+                      <Select aria-label={`How the donation was paid, donation ${i + 1}`} value={d.paidInCash}
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, paidInCash: e.target.value as DonationRow["paidInCash"] } : r))}
-                        className="col-span-3 max-sm:col-span-11 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
+                        size="sm" className="col-span-3 max-sm:col-span-11 w-auto">
                         <option value="">Mode not stated</option>
                         <option value="no">Cheque, draft or bank</option>
                         <option value="yes">Cash</option>
-                      </select>
+                      </Select>
                       <button type="button" aria-label="Remove donation"
                         onClick={() => setDonations(rows => rows.filter((_, j) => j !== i))}
                         className="col-span-1 text-2xs text-ps-hint hover:text-state-problem py-1.5">
@@ -1637,9 +1638,9 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">
                       Turnover in {computeResult?.assessee?.turnover_reference_fy ?? "the reference year"} (₹)
                     </label>
-                    <input aria-label={`Turnover in ${computeResult?.assessee?.turnover_reference_fy ?? "the reference year"} (₹)`} type="text" inputMode="decimal" value={turnoverRefYear}
+                    <Input aria-label={`Turnover in ${computeResult?.assessee?.turnover_reference_fy ?? "the reference year"} (₹)`} type="text" inputMode="decimal" value={turnoverRefYear}
                       onChange={e => setTurnoverRefYear(e.target.value)}
-                      className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      size="sm"
                       placeholder="Leave blank for 30%" />
                     {/* The 25% concession looks at the turnover of a year TWO
                         BACK, not the year being taxed. Left blank, the higher
@@ -1653,9 +1654,9 @@ export default function TaxComputationPage() {
                   <label className="text-3xs text-ps-label mb-1 block">
                     {isCompany ? say("Book profit — §115JB (₹)") : say("Adjusted total income — §115JC (₹)")}
                   </label>
-                  <input aria-label={isCompany ? say("Book profit — §115JB (₹)") : say("Adjusted total income — §115JC (₹)")} type="text" inputMode="decimal" value={bookProfit}
+                  <Input aria-label={isCompany ? say("Book profit — §115JB (₹)") : say("Adjusted total income — §115JC (₹)")} type="text" inputMode="decimal" value={bookProfit}
                     onChange={e => setBookProfit(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                    size="sm"
                     placeholder={isCompany ? "Companies Act profit as adjusted" : say("Total income with the §10AA, §35AD and Chapter VI-A Part C deductions")} />
                   <p className="text-3xs text-ps-hint mt-0.5">
                     {isCompany

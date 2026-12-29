@@ -19,13 +19,12 @@ import { readWindow } from "@/lib/lists/readWindow";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 
 /** A write, and what it answers. */
 type Send = () => Promise<{ success: boolean; error?: string | null }>;
-
-const inputCls = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs";
 const goldBtn = "text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40";
 
 export function IrnRecordSection({ clientId, documentId, filter, prepare, what, children }: {
@@ -147,14 +146,14 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
           {mayRecord ? (
             <>
               <label className="block text-xs"><span className="block text-ps-body font-medium mb-1">IRN</span>
-                <input value={irn} onChange={(e) => setIrn(e.target.value)} placeholder="64-character IRN" className={inputCls} />
+                <Input value={irn} onChange={(e) => setIrn(e.target.value)} placeholder="64-character IRN" size="sm" />
               </label>
               <label className="block text-xs"><span className="block text-ps-body font-medium mb-1">Acknowledgement no.</span>
-                <input value={ack} onChange={(e) => setAck(e.target.value)} className={inputCls} />
+                <Input value={ack} onChange={(e) => setAck(e.target.value)} size="sm" />
               </label>
               <label className="block text-xs"><span className="block text-ps-body font-medium mb-1">Acknowledgement date</span>
                 <DateInput id="irn-ack-date" aria-label="Acknowledgement date" notAfter={todayIstISO()} value={ackDate} onChange={setAckDate}
-                  onStateChange={dates.watch("ack", "Acknowledgement date", { afterMax: true })} className={inputCls} />
+                  onStateChange={dates.watch("ack", "Acknowledgement date", { afterMax: true })} size="sm" />
               </label>
               {refusal.shown && <p role="alert" className="text-xs text-state-problem">{refusal.shown}</p>}
               <Button variant="plain" size="none" onClick={recordTheIrn} disabled={busy || !irn.trim() || !ack.trim()} className={goldBtn}>Record IRN</Button>
@@ -168,7 +167,7 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
         <div className="space-y-2 rounded border border-ps-border p-2">
           <p className="text-2xs text-ps-label">{beforeYouCancel ?? "Cancel the IRN on the IRP first, then record it here."}</p>
           <label className="block text-xs"><span className="block text-ps-body font-medium mb-1">Cancellation reason</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} />
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} size="sm" />
           </label>
           <div className="flex gap-2">
             <Button variant="plain" size="none" disabled={busy || !reason.trim()} className={goldBtn}

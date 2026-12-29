@@ -21,6 +21,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { AlertCircle, CheckCircle2, Info, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -170,13 +171,13 @@ export default function DeclarationsPage() {
           </div>
           <div>
             <label className="block text-xs text-ps-label mb-1">Financial year</label>
-            <select aria-label="Financial year"
+            <Select aria-label="Financial year"
               value={fy}
               onChange={(e) => setFy(e.target.value)}
-              className="border border-ps-border rounded-lg px-3 py-2 text-sm"
+              className="w-auto"
             >
               {financialYears.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+            </Select>
           </div>
           {rows.length > 0 && (
             <div className="ml-auto text-sm text-ps-label">
@@ -583,14 +584,14 @@ function ProofDocuments({ existing, reference, pending, onChange }: {
         </div>
       ))}
       <div className="flex gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)}
+        <Input value={name} onChange={(e) => setName(e.target.value)}
                placeholder="Document name"
                aria-label="Proof document name"
-               className="flex-1 border border-ps-border rounded-md px-2 py-1 text-xs" />
-        <input value={url} onChange={(e) => setUrl(e.target.value)}
+               size="sm" className="flex-1 px-2 py-1 w-auto" />
+        <Input value={url} onChange={(e) => setUrl(e.target.value)}
                placeholder="https://…"
                aria-label="Proof document link"
-               className="flex-[2] border border-ps-border rounded-md px-2 py-1 text-xs" />
+               size="sm" className="flex-[2] px-2 py-1 w-auto" />
         <button type="button" onClick={add} disabled={!name.trim() || !url.trim()}
                 className="text-xs px-2 py-1 border border-ps-border rounded-md disabled:opacity-40">
           Add
@@ -612,13 +613,13 @@ function ProofRow({ label, declared, value, onChange }: {
         <p className="text-xs text-ps-hint">declared {formatPaise(declared)}</p>
       </div>
       <div className="w-40">
-        <input
+        <Input
           inputMode="decimal"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-label={`${label} — amount proved`}
-          className={`w-full border rounded-lg px-3 py-2 text-sm text-right tabular-nums ${
-            over ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
+          invalid={over}
+          className={`text-right tabular-nums ${over ? "bg-state-problem-surface" : ""}`}
         />
         {over && <p className="text-2xs text-state-problem mt-1">above what was declared</p>}
       </div>

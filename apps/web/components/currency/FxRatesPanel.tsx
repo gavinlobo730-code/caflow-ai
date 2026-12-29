@@ -32,6 +32,7 @@ import { api, type FxRate } from "@/lib/api/index";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { useMayChange } from "@/components/settings/ChangePart";
@@ -141,29 +142,29 @@ export function FxRatesPanel() {
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="fx-base" className="block text-2xs font-medium text-ps-label mb-1">Currency</label>
-          <input id="fx-base" value={base} maxLength={3}
+          <Input id="fx-base" value={base} maxLength={3}
             onChange={(e) => setBase(e.target.value.toUpperCase())}
-            className="w-20 text-xs px-2 py-1.5 border border-ps-border rounded-lg font-mono" />
+            size="sm" className="w-20 font-mono" />
         </div>
         <span className="pb-2 text-xs text-ps-hint">&rarr; {quote}</span>
         <div>
           <label htmlFor="fx-type" className="block text-2xs font-medium text-ps-label mb-1">Rate type</label>
-          <select id="fx-type" value={rateType} onChange={(e) => setRateType(e.target.value)}
-            className="text-xs px-2 py-1.5 border border-ps-border rounded-lg">
+          <Select id="fx-type" value={rateType} onChange={(e) => setRateType(e.target.value)}
+            size="sm" className="w-auto">
             {types.map((t) => <option key={t.code} value={t.code}>{statusWords(t.code)}</option>)}
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="fx-date" className="block text-2xs font-medium text-ps-label mb-1">For the date</label>
           <DateInput id="fx-date" value={when} onChange={setWhen}
             onStateChange={dates.watch("rate-date", "For the date")}
-            className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+            size="sm" className="w-auto" />
         </div>
         <div>
           <label htmlFor="fx-rate" className="block text-2xs font-medium text-ps-label mb-1">Rate</label>
-          <input id="fx-rate" value={rate} inputMode="decimal" placeholder="83.4200" disabled={!mayRecord}
+          <Input id="fx-rate" value={rate} inputMode="decimal" placeholder="83.4200" disabled={!mayRecord}
             onChange={(e) => setRate(e.target.value)}
-            className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg font-mono text-right" />
+            size="sm" className="w-32 font-mono text-right" />
         </div>
         <Button variant="plain" size="none" onClick={save} disabled={saving || !mayRecord}
           className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50">

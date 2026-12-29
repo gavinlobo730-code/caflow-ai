@@ -14,6 +14,7 @@ import { formatMonthYear } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Textarea } from "@/components/ui/field";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { istToday } from "@/lib/dateMath";
 import { gapsNamedBy } from "@/lib/payroll/runGaps";
@@ -268,8 +269,8 @@ export function RunsTab({ clientId, firmId, openDoc }:
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
           <div>
             <label className="block text-2xs text-ps-label mb-1">Month</label>
-            <input aria-label="Month" type="month" value={month} onChange={e => setMonth(e.target.value)}
-              className="w-full border border-ps-border rounded-lg px-3 py-1.5 text-sm text-ps-ink outline-none focus:border-brand sm:w-auto" />
+            <Input aria-label="Month" type="month" value={month} onChange={e => setMonth(e.target.value)}
+              className="sm:w-auto py-1.5" />
           </div>
           <Button variant="plain" size="none" onClick={createRun} disabled={creating}
             className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50">
@@ -333,12 +334,12 @@ export function RunsTab({ clientId, firmId, openDoc }:
               Releasing anyway? Say why — this goes on the release log beside these
               items and is what a reviewer reads months later.
             </label>
-            <textarea aria-label="Releasing anyway? Say why — this goes on the release log beside these items and is what a reviewer reads months later."
+            <Textarea aria-label="Releasing anyway? Say why — this goes on the release log beside these items and is what a reviewer reads months later."
               value={overrideReason}
               onChange={e => setOverrideReason(e.target.value)}
               rows={2}
               placeholder="e.g. Client confirmed by email on the 3rd that nobody was on leave."
-              className="w-full border border-state-attention-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-state-attention bg-white"
+              size="sm" className="border-state-attention-border"
             />
             <p className="text-3xs text-state-attention mt-0.5">
               {overrideReason.trim().length}/{OVERRIDE_REASON_MIN} characters

@@ -14,6 +14,7 @@ import type { SalaryRegister } from "@/components/payroll/payrollShared";
 import { apiFetch, fmt } from "@/components/payroll/payrollShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import { Input } from "@/components/ui/field";
 
 // ─── Reports Tab ──────────────────────────────────────────────────────────────
 
@@ -73,8 +74,8 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
   return (
     <div className="p-5 space-y-4">
       <div className="flex items-center gap-3 max-sm:flex-wrap">
-        <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
-          className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
+        <Input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
+          className="py-1.5 w-auto" />
         <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Loading…" : "Load Salary Register"}
         </button>

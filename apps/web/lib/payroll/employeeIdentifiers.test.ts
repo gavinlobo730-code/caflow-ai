@@ -53,7 +53,8 @@ test("every screen that edits an employee's identifiers says it at the box and r
     if (!/removedEmployeeIdentifiers\(/.test(src)) bad.push(`${relative(WEB, f)} does not ask removedEmployeeIdentifiers`);
     if (!/if \(removed\.length\) \{[^}]*setErr\(removed\[0\]\.sentence\)/.test(src)) bad.push(`${relative(WEB, f)} does not refuse the Save`);
     for (const k of fields) {
-      if (!new RegExp(`aria-invalid=\\{removedAt\\("${k}"\\)`).test(src)) bad.push(`${relative(WEB, f)}: the ${k} box is not marked`);
+      // The shared box takes `invalid`, which gives it the red and `aria-invalid` together (components/ui/field).
+      if (!new RegExp(`\\sinvalid=\\{!!removedAt\\("${k}"\\)\\}`).test(src)) bad.push(`${relative(WEB, f)}: the ${k} box is not marked`);
     }
   }
   assert.deepEqual(bad, []);

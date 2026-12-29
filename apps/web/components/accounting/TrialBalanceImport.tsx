@@ -18,6 +18,7 @@ import { parseCSV, buildParsedAccounts, type ParsedAccount, type ColumnMap } fro
 import { api } from "@/lib/api";
 import { forgetAccountLists } from "@/lib/data/accountLists";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 
@@ -177,7 +178,6 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                 value={openingDate}
                 onChange={setOpeningDate}
                 onStateChange={dates.watch("opening", "Opening date")}
-                className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
               />
               <p className="text-2xs text-ps-hint mt-1">
                 Defaults to the client&apos;s financial-year start (1 April).
@@ -262,14 +262,13 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                   ] as { label: string; key: keyof ColumnMap }[]).map(({ label, key }) => (
                     <div key={key}>
                       <label className="block text-xs font-medium text-ps-body mb-1">{label}</label>
-                      <select aria-label={label}
-                        className="w-full border rounded-lg px-3 py-2 text-sm"
+                      <Select aria-label={label}
                         value={colMap[key]}
                         onChange={e => setColMap(m => ({ ...m, [key]: parseInt(e.target.value) }))}
                       >
                         <option value={-1}>— None —</option>
                         {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
-                      </select>
+                      </Select>
                     </div>
                   ))}
                 </div>
@@ -366,8 +365,8 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                           <td className="py-2 px-4 font-medium">{acc.account_name}</td>
                           <td className="py-2 px-4 font-mono text-xs">{acc.account_code || "—"}</td>
                           <td className="py-2 px-4">
-                            <select aria-label={`Account type for ${acc.account_name}`}
-                              className="border rounded px-1 py-0.5 text-xs"
+                            <Select aria-label={`Account type for ${acc.account_name}`}
+                              size="sm" className="pl-1 py-0.5 w-auto"
                               value={acc.typeOverride ?? acc.account_type}
                               onChange={e => updateType(i, e.target.value)}
                             >
@@ -376,7 +375,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                               <option value="equity">Equity</option>
                               <option value="revenue">Revenue</option>
                               <option value="expense">Expense</option>
-                            </select>
+                            </Select>
                           </td>
                           <td className="py-2 px-4 text-right font-mono text-xs">
                             {acc.dr_paise > 0 ? `Rs ${(acc.dr_paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"}

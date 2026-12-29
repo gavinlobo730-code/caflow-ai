@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { minorHeadLabel } from "@/lib/tds/minorHead";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { StatementPack } from "@/components/tds/StatementPack";
@@ -459,18 +460,18 @@ function ChallansTab({ clientId }: { clientId: string }) {
                 <DateInput id="tds-client-challan-date" value={form.challan_date} notAfter={todayIstISO()}
                   onChange={(v) => setForm((f) => ({ ...f, challan_date: v }))}
                   onStateChange={dates.watch("challan", "Challan date", { afterMax: true })}
-                  className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+                  className="py-1.5" />
               </label>
             ) : (
-              <input key={key} placeholder={placeholder} aria-label={placeholder}
+              <Input key={key} placeholder={placeholder} aria-label={placeholder}
                 value={(form as Record<string, string>)[key]}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5 w-auto" />
             ))}
-            <select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            <Select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
+              className="py-1.5 w-auto">
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
-            </select>
+            </Select>
           </div>
           {(saveError || refusal.shown) && <p role="alert" className="text-xs text-state-problem">{saveError || refusal.shown}</p>}
           <div className="flex gap-2">
@@ -804,31 +805,31 @@ function ReturnsTab({ clientId }: { clientId: string }) {
             General Ledger.
           </p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            <select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value })} disabled={actionInFlight}
-              className="border rounded px-3 py-1.5 text-sm disabled:opacity-50">
+            <Select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value })} disabled={actionInFlight}
+              className="py-1.5 w-auto">
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Vendor / Non-Salary (residents)</option>
               <option value="27Q">27Q (Form 144 from FY 2026-27) — Payments to Non-Residents</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary</option>
-            </select>
-            <select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value })} disabled={actionInFlight}
-              className="border rounded px-3 py-1.5 text-sm disabled:opacity-50">
+            </Select>
+            <Select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value })} disabled={actionInFlight}
+              className="py-1.5 w-auto">
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
-            </select>
-            <input placeholder="FY (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={computeForm.financial_year} disabled={actionInFlight}
+            </Select>
+            <Input placeholder="FY (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={computeForm.financial_year} disabled={actionInFlight}
               onChange={(e) => chooseStatement({ financial_year: e.target.value })}
-              className="border rounded px-3 py-1.5 text-sm disabled:opacity-50" />
-            <input placeholder="TAN (10 chars)" aria-label="TAN (10 characters)" value={computeForm.tan}
+              className="py-1.5 w-auto" />
+            <Input placeholder="TAN (10 chars)" aria-label="TAN (10 characters)" value={computeForm.tan}
               onChange={(e) => setComputeForm((f) => ({ ...f, tan: e.target.value.toUpperCase() }))}
-              className="border rounded px-3 py-1.5 text-sm font-mono" />
-            <input placeholder="Deductor Name" aria-label="Deductor name" value={computeForm.deductor_name}
+              className="font-mono py-1.5 w-auto" />
+            <Input placeholder="Deductor Name" aria-label="Deductor name" value={computeForm.deductor_name}
               onChange={(e) => setComputeForm((f) => ({ ...f, deductor_name: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm" />
-            <input placeholder="Deductor PAN" aria-label="Deductor PAN" value={computeForm.deductor_pan}
+              className="py-1.5 w-auto" />
+            <Input placeholder="Deductor PAN" aria-label="Deductor PAN" value={computeForm.deductor_pan}
               onChange={(e) => setComputeForm((f) => ({ ...f, deductor_pan: e.target.value.toUpperCase() }))}
-              className="border rounded px-3 py-1.5 text-sm font-mono" />
-            <input placeholder="Deductor Address" aria-label="Deductor address" value={computeForm.deductor_address}
+              className="font-mono py-1.5 w-auto" />
+            <Input placeholder="Deductor Address" aria-label="Deductor address" value={computeForm.deductor_address}
               onChange={(e) => setComputeForm((f) => ({ ...f, deductor_address: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
+              className="col-span-2 max-sm:col-span-1 py-1.5 w-auto" />
           </div>
           {deductorLoading && (
             <LoadingRegion label="Reading the deductor details on file"><SkeletonText lines={3} /></LoadingRegion>
@@ -977,17 +978,17 @@ function ReturnsTab({ clientId }: { clientId: string }) {
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New TDS Return</p>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-            <select aria-label="Return type" value={form.return_type} onChange={(e) => setForm((f) => ({ ...f, return_type: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            <Select aria-label="Return type" value={form.return_type} onChange={(e) => setForm((f) => ({ ...f, return_type: e.target.value }))}
+              className="py-1.5 w-auto">
               {["24Q", "26Q", "27Q"].map((t) => <option key={t}>{t}</option>)}
-            </select>
-            <select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            </Select>
+            <Select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
+              className="py-1.5 w-auto">
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
-            </select>
-            <input placeholder="FY (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={form.financial_year}
+            </Select>
+            <Input placeholder="FY (e.g. 2025-26)" aria-label="Financial year (for example 2025-26)" value={form.financial_year}
               onChange={(e) => setForm((f) => ({ ...f, financial_year: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5 w-auto" />
           </div>
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}
           <div className="flex gap-2">
@@ -1172,15 +1173,14 @@ function Form26ASTab({ clientId }: { clientId: string }) {
         <div className="space-y-2" data-form26as-rows="">
           {rows26as.map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_11rem_9rem_auto] gap-2 max-sm:grid-cols-1">
-              <input aria-label={`Row ${i + 1} deductee PAN`} value={r.pan} placeholder="Deductee PAN" autoCapitalize="characters"
+              <Input aria-label={`Row ${i + 1} deductee PAN`} value={r.pan} placeholder="Deductee PAN" autoCapitalize="characters"
                 onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, pan: e.target.value } : x)))}
-                className="w-full border rounded px-3 py-2 text-sm font-mono" />
-              <input aria-label={`Row ${i + 1} section`} value={r.section} placeholder="Section, e.g. 194C"
-                onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, section: e.target.value } : x)))}
-                className="w-full border rounded px-3 py-2 text-sm" />
-              <input aria-label={`Row ${i + 1} amount (₹)`} value={r.amount} placeholder="Amount (₹)" inputMode="decimal"
+                className="font-mono" />
+              <Input aria-label={`Row ${i + 1} section`} value={r.section} placeholder="Section, e.g. 194C"
+                onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, section: e.target.value } : x)))} />
+              <Input aria-label={`Row ${i + 1} amount (₹)`} value={r.amount} placeholder="Amount (₹)" inputMode="decimal"
                 onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))}
-                className="w-full border rounded px-3 py-2 text-sm text-right" />
+                className="text-right" />
               <button type="button" onClick={() => setRows26as((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : rs))}
                 className="text-xs text-ps-label hover:text-ps-ink">Remove</button>
             </div>
@@ -1324,27 +1324,27 @@ function CertificatesTab({ clientId }: { clientId: string }) {
               { key: "section", placeholder: "Section (e.g. 194C)" },
               { key: "tds_amount_rupees", placeholder: "TDS Amount (₹)" },
             ].map(({ key, placeholder }) => (
-              <input key={key} placeholder={placeholder} aria-label={placeholder}
+              <Input key={key} placeholder={placeholder} aria-label={placeholder}
                 value={(form as Record<string, string>)[key]}
                 onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm" />
+                className="py-1.5 w-auto" />
             ))}
-            <select aria-label="Certificate type" value={form.certificate_type}
+            <Select aria-label="Certificate type" value={form.certificate_type}
               onChange={(e) => setForm((f) => ({ ...f, certificate_type: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+              className="py-1.5 w-auto">
               {/* The VALUE is the stored key; the label is what a CA calls it.
                   From FY 2026-27 the server returns Form 130 / Form 131 for
                   these same keys (CBDT Notification 22/2026), which is why the
                   table below renders certificate_form and not this text. */}
               <option value="16">Form 16 (Form 130 from FY 2026-27) — salary</option>
               <option value="16A">Form 16A (Form 131 from FY 2026-27) — non-salary</option>
-            </select>
+            </Select>
             {form.certificate_type === "16A" && (
-              <select aria-label="Quarter" value={form.quarter}
+              <Select aria-label="Quarter" value={form.quarter}
                 onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
-                className="border rounded px-3 py-1.5 text-sm">
+                className="py-1.5 w-auto">
                 {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q} value={q}>{q}</option>)}
-              </select>
+              </Select>
             )}
           </div>
           {saveError && <p className="text-sm text-state-problem">{saveError}</p>}
@@ -1674,33 +1674,33 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           {saveError && <p className="text-sm text-state-problem">{saveError}</p>}
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-            <select aria-label="Vendor" value={form.vendor_id} onChange={(e) => setForm((f) => ({ ...f, vendor_id: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            <Select aria-label="Vendor" value={form.vendor_id} onChange={(e) => setForm((f) => ({ ...f, vendor_id: e.target.value }))}
+              className="py-1.5 w-auto">
               <option value="">Vendor…</option>
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-            <select aria-label="Section" value={form.section} onChange={(e) => setForm((f) => ({ ...f, section: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm">
+            </Select>
+            <Select aria-label="Section" value={form.section} onChange={(e) => setForm((f) => ({ ...f, section: e.target.value }))}
+              className="py-1.5 w-auto">
               {sections.length === 0 && <option value="">Section…</option>}
               {sections.map((s) => <option key={s} value={s}>§{s}</option>)}
-            </select>
-            <input placeholder="Certificate no." aria-label="Certificate number" value={form.certificate_no}
+            </Select>
+            <Input placeholder="Certificate no." aria-label="Certificate number" value={form.certificate_no}
               onChange={(e) => setForm((f) => ({ ...f, certificate_no: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm" />
-            <input placeholder="Certified rate % (0 for nil)" aria-label="Certified rate in percent (0 for nil)" value={form.rate_percent}
+              className="py-1.5 w-auto" />
+            <Input placeholder="Certified rate % (0 for nil)" aria-label="Certified rate in percent (0 for nil)" value={form.rate_percent}
               onChange={(e) => setForm((f) => ({ ...f, rate_percent: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5 w-auto" />
             <DateInput aria-label="Valid from" value={form.valid_from}
               onChange={(v) => setForm((f) => ({ ...f, valid_from: v }))}
               onStateChange={certDates.watch("from", "Valid from")}
-              className="w-full border rounded px-3 py-1.5 text-sm" />
+              className="py-1.5" />
             <DateInput aria-label="Valid to" anchor={form.valid_from || null} notBefore={form.valid_from || null} value={form.valid_to}
               onChange={(v) => setForm((f) => ({ ...f, valid_to: v }))}
               onStateChange={certDates.watch("to", "Valid to")}
-              className="w-full border rounded px-3 py-1.5 text-sm" />
-            <input placeholder="Amount it applies up to (₹)" aria-label="Amount the certificate applies up to, in rupees" value={form.ceiling_rupees}
+              className="py-1.5" />
+            <Input placeholder="Amount it applies up to (₹)" aria-label="Amount the certificate applies up to, in rupees" value={form.ceiling_rupees}
               onChange={(e) => setForm((f) => ({ ...f, ceiling_rupees: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
+              className="col-span-2 max-sm:col-span-1 py-1.5 w-auto" />
           </div>
           <div className="flex gap-2 justify-end">
             <button onClick={() => { setShowNew(false); setSaveError(null); }}

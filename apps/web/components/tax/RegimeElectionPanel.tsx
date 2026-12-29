@@ -17,14 +17,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { api, type RegimeElectionAnswer, type RegimeElectionRecord } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
-
-const BOX = "text-xs px-2 py-1 border border-ps-border rounded bg-white text-ps-ink";
 const EMPTY = { year: "", action: "", filed: "", ack: "" };
 
 export default function RegimeElectionPanel({
@@ -159,25 +158,25 @@ function RecordedYears({ clientId, record, onChanged }: { clientId: string; reco
         <div className="rounded border border-ps-border bg-white p-2 space-y-2">
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <label className="text-2xs text-ps-label">Financial year
-              <select value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} className={`${BOX} mt-0.5 w-full`}>
+              <Select value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} size="sm" className="mt-0.5 pl-2 py-1">
                 <option value="">Select…</option>
                 {record.years.map((y) => <option key={y.financial_year} value={y.financial_year}>{y.financial_year}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="text-2xs text-ps-label">What happened
-              <select value={form.action} onChange={(e) => setForm((f) => ({ ...f, action: e.target.value }))} className={`${BOX} mt-0.5 w-full`}>
+              <Select value={form.action} onChange={(e) => setForm((f) => ({ ...f, action: e.target.value }))} size="sm" className="mt-0.5 pl-2 py-1">
                 <option value="">Select…</option>
                 {record.actions.map((a) => <option key={a.code} value={a.code}>{a.label}</option>)}
-              </select>
+              </Select>
             </label>
             {formUsed && form.action !== "" && (
               <>
                 <label className="text-2xs text-ps-label">Form 10-IEA filed on
-                  <DateInput className={`${BOX} mt-0.5 w-full`} value={form.filed} onChange={(v) => setForm((f) => ({ ...f, filed: v }))}
+                  <DateInput size="sm" className="mt-0.5 px-2 py-1" value={form.filed} onChange={(v) => setForm((f) => ({ ...f, filed: v }))}
                     onStateChange={dates.watch("filed", "Form 10-IEA filed on")} />
                 </label>
                 <label className="text-2xs text-ps-label">Acknowledgement number
-                  <input value={form.ack} maxLength={60} onChange={(e) => setForm((f) => ({ ...f, ack: e.target.value }))} className={`${BOX} mt-0.5 w-full`} />
+                  <Input value={form.ack} maxLength={60} onChange={(e) => setForm((f) => ({ ...f, ack: e.target.value }))} size="sm" className="mt-0.5 px-2 py-1" />
                 </label>
               </>
             )}

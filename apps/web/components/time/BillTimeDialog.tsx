@@ -28,6 +28,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { formatPaise } from "@/lib/money/format";
 import { formatDate } from "@/lib/dates/format";
@@ -226,9 +227,9 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor={groupingId} className="block text-xs font-medium text-ps-label mb-1">On the invoice</label>
-                <select id={groupingId} value={grouping} onChange={(e) => setGrouping(e.target.value as Grouping)} className="w-full border rounded-lg px-2 py-1.5 text-sm">
+                <Select id={groupingId} value={grouping} onChange={(e) => setGrouping(e.target.value as Grouping)} className="pl-2 py-1.5">
                   {GROUPINGS.map((g) => <option key={g} value={g}>{GROUPING_LABELS[g]}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor={serviceBoxId} className="block text-xs font-medium text-ps-label mb-1">Billed as (your practice&apos;s service)</label>
@@ -237,23 +238,23 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                 ) : services.length === 0 ? (
                   <p className="text-xs text-ps-hint">Your practice has no services yet. Add one in My practice, under Products and services, then come back.</p>
                 ) : (
-                  <select id={serviceBoxId} value={serviceId} onChange={(e) => choose(services.find((s) => s.id === e.target.value))} className="w-full border rounded-lg px-2 py-1.5 text-sm">
+                  <Select id={serviceBoxId} value={serviceId} onChange={(e) => choose(services.find((s) => s.id === e.target.value))} className="pl-2 py-1.5">
                     <option value="">Choose a service</option>
                     {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  </Select>
                 )}
               </div>
               <div>
                 <label htmlFor={gstId} className="block text-xs font-medium text-ps-label mb-1">GST rate (%)</label>
-                <input id={gstId} inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value)}
-                  aria-invalid={gst.trim() !== "" && rate === null} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                <Input id={gstId} inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value)}
+                  aria-invalid={gst.trim() !== "" && rate === null} className="px-2 py-1.5" />
                 {gst.trim() !== "" && rate === null && <p className="text-2xs text-state-problem mt-1">Enter the rate as a number between 0 and 100.</p>}
               </div>
               <div>
                 <label htmlFor={sacId} className="block text-xs font-medium text-ps-label mb-1">Service code (SAC)</label>
                 {sac ? (
                   <PracticeSacSelect id={sacId} options={sac.options} value={sacCode} onChange={setSacCode}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm bg-white" />
+                    className="pl-2 py-1.5" />
                 ) : sacUnread ? (
                   <p className="text-xs text-state-problem">The service codes could not be read, so the draft cannot be made.</p>
                 ) : (
@@ -263,16 +264,16 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
               </div>
               <div>
                 <label htmlFor={writeDownId} className="block text-xs font-medium text-ps-label mb-1">Write down by (₹, optional)</label>
-                <input id={writeDownId} inputMode="decimal" value={writeDown} onChange={(e) => setWriteDown(e.target.value)}
-                  aria-invalid={typedWriteDown === null} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
+                <Input id={writeDownId} inputMode="decimal" value={writeDown} onChange={(e) => setWriteDown(e.target.value)}
+                  aria-invalid={typedWriteDown === null} className="px-2 py-1.5" />
                 {typedWriteDown === null
                   ? <p className="text-2xs text-state-problem mt-1">Enter the amount in rupees, or leave the box empty.</p>
                   : <p className="text-2xs text-ps-hint mt-1">How much less than the time is worth you are asking for. The invoice shows it as a discount.</p>}
               </div>
               <div>
                 <label htmlFor={reasonId} className="block text-xs font-medium text-ps-label mb-1">Why it is written down</label>
-                <input id={reasonId} value={reason} maxLength={500} disabled={less === 0} onChange={(e) => setReason(e.target.value)}
-                  className="w-full border rounded-lg px-2 py-1.5 text-sm disabled:bg-ps-bg" />
+                <Input id={reasonId} value={reason} maxLength={500} disabled={less === 0} onChange={(e) => setReason(e.target.value)}
+                  className="px-2 py-1.5" />
                 <p className="text-2xs text-ps-hint mt-1">Kept in your practice. It is not printed on the invoice.</p>
               </div>
             </div>

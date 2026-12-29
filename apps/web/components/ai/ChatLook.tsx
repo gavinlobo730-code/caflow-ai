@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Plus, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 import { AI_NAME } from "../../lib/brand.ts";
 
 /**
@@ -71,10 +72,10 @@ export function ChatComposer({ value, onChange, onSend, disabled, label, placeho
   const ready = !disabled && value.trim().length > 0;
   return (
     <form className="flex items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (ready) onSend(); }}>
-      <textarea aria-label={label} value={value} rows={1} maxLength={4000} placeholder={placeholder}
+      <Textarea aria-label={label} value={value} rows={1} maxLength={4000} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (ready) onSend(); } }}
-        className="min-h-[48px] max-h-[140px] min-w-0 flex-1 resize-none rounded-xl border border-ps-border px-4 py-3 text-sm leading-relaxed focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand/20" />
+        className="min-h-[48px] max-h-[140px] min-w-0 flex-1 resize-none rounded-xl leading-relaxed px-4 py-3 w-auto" />
       <Button type="submit" variant="plain" size="none" aria-label="Send" disabled={!ready}
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 ${ready ? "bg-brand" : "bg-ps-border"}`}>
         <Send size={15} className={ready ? "text-white" : "text-ps-hint"} />

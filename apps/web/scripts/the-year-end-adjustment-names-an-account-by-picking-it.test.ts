@@ -23,7 +23,7 @@ const src = () => stripComments(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
 
 test("neither account is a free-text box, and both are the shared account picker", () => {
   const s = src();
-  assert.doesNotMatch(s, /<input\s+aria-label="(Debit|Credit) Account"/, "an account is typed as text again, where the column holds an id");
+  assert.doesNotMatch(s, /<[iI]nput\s+aria-label="(Debit|Credit) Account"/, "an account is typed as text again, where the column holds an id");
   for (const which of ["Debit", "Credit"]) {
     assert.match(s, new RegExp(`<AccountLookup[^>]*ariaLabel="${which} Account"`, "s"), `${which} Account is not the account picker`);
   }

@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import {
   BookOpen, Shield, Users, FileText, FolderOpen,
   Briefcase, Sparkles, Globe, UserCheck, Pin, RefreshCw,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -16,6 +15,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { TimelineSkeleton } from "@/components/ui/skeleton";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
+import { Input, Select } from "@/components/ui/field";
 
 const CATEGORY_ICONS: Record<EventCategory, React.ElementType> = {
   accounting:  BookOpen,
@@ -229,37 +229,35 @@ export function ClientTimeline({ clientId, financialYear }: ClientTimelineProps)
       {/* Toolbar */}
       <div className="flex items-center gap-2 flex-wrap">
         {/* Search */}
-        <input aria-label="Search events"
+        <Input aria-label="Search events"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search events…"
-          className="flex-1 min-w-[120px] bg-ps-bg border border-ps-border rounded-lg px-2.5 py-1 text-2xs text-ps-label placeholder:text-ps-hint outline-none focus:border-brand"
+          size="sm" className="flex-1 min-w-[120px] bg-ps-bg text-ps-label py-1 text-2xs w-auto"
         />
         {/* Category filter */}
         <div className="relative">
-          <select aria-label="Filter events by category"
+          <Select aria-label="Filter events by category"
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value as EventCategory | "all")}
-            className="appearance-none bg-ps-bg border border-ps-border rounded-lg pl-2.5 pr-6 py-1 text-2xs text-ps-label outline-none focus:border-brand cursor-pointer"
+            size="sm" className="w-auto cursor-pointer bg-ps-bg py-1 pl-2.5 text-2xs text-ps-label"
           >
             {CATEGORY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-          <ChevronDown size={9} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-ps-hint pointer-events-none" />
+          </Select>
         </div>
         {/* Severity filter */}
         <div className="relative">
-          <select aria-label="Filter events by severity"
+          <Select aria-label="Filter events by severity"
             value={sevFilter}
             onChange={(e) => setSevFilter(e.target.value)}
-            className="appearance-none bg-ps-bg border border-ps-border rounded-lg pl-2.5 pr-6 py-1 text-2xs text-ps-label outline-none focus:border-brand cursor-pointer"
+            size="sm" className="w-auto cursor-pointer bg-ps-bg py-1 pl-2.5 text-2xs text-ps-label"
           >
             {SEVERITY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-          <ChevronDown size={9} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-ps-hint pointer-events-none" />
+          </Select>
         </div>
         {/* Refresh */}
         <button

@@ -81,6 +81,9 @@ import ts from "typescript";
  *  must NOT be listed, or every table below would read it as guarded. */
 export const GUARDED_PRIMITIVES = ["Button", "EmptyStateAction"] as const;
 const GUARDED_TAGS: ReadonlySet<string> = new Set(GUARDED_PRIMITIVES);
+/** The shared boxes (components/ui/field). Each hands its handler straight to the one native control it draws and waits for nothing, the way
+ *  the `<input>` it replaced did, so there is no receiving component here for a promise to be returned to. */
+const SHARED_BOXES: ReadonlySet<string> = new Set(["Input", "Select", "Textarea"]);
 
 export interface RawAsyncButton {
   file: string;
@@ -738,7 +741,7 @@ export function analyseButtons(
       const owner = n.parent.parent;
       const tagName = (ts.isJsxOpeningElement(owner) || ts.isJsxSelfClosingElement(owner)) ? owner.tagName : null;
       const fn = n.initializer.expression;
-      if (tagName && ts.isIdentifier(tagName) && /^[A-Z]/.test(tagName.text) && !GUARDED_TAGS.has(tagName.text) &&
+      if (tagName && ts.isIdentifier(tagName) && /^[A-Z]/.test(tagName.text) && !GUARDED_TAGS.has(tagName.text) && !SHARED_BOXES.has(tagName.text) &&
           isFnLike(fn) && !isAsync(fn)) {
         const drops = startedWrites(fn).filter((s) => !isReturned(s.call));
         if (drops.length) {

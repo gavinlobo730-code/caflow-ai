@@ -41,6 +41,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -466,19 +467,19 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
             <div className="flex-1 px-5 py-4 space-y-4">
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">{partyLabel} *</span>
-                <select value={form.party_id}
+                <Select value={form.party_id}
                   onChange={(e) => setForm((f) => ({ ...f, party_id: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
+                  size="sm">
                   <option value="">Select…</option>
                   {parties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                </Select>
               </label>
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">{numberLabel} *</span>
-                <input value={form.document_no}
+                <Input value={form.document_no}
                   onChange={(e) => setForm((f) => ({ ...f, document_no: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono" />
+                  size="sm" className="font-mono" />
                 <span className="block text-3xs text-ps-hint mt-1 leading-tight">
                   The number the other system issued. It is not part of this
                   client&apos;s own series and no gap is reported against it.
@@ -491,7 +492,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
                   <DateInput id="opening-doc-date" value={form.document_date}
                     onChange={(iso) => setForm((f) => ({ ...f, document_date: iso }))}
                     onStateChange={dates.watch("document_date", "Document date")}
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
+                    className="px-2.5 py-1.5" />
                 </label>
                 <label className="text-xs block">
                   <span className="block text-ps-body font-medium mb-1">Due date</span>
@@ -499,16 +500,16 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
                     onChange={(iso) => setForm((f) => ({ ...f, due_date: iso }))}
                     onStateChange={dates.watch("due_date", "Due date")}
                     anchor={form.due_date || form.document_date} notBefore={form.document_date}
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
+                    className="px-2.5 py-1.5" />
                 </label>
               </div>
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Still outstanding *</span>
-                <input value={form.amount} inputMode="decimal"
+                <Input value={form.amount} inputMode="decimal"
                   onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
                   placeholder="0.00"
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-right tabular-nums" />
+                  size="sm" className="text-right tabular-nums" />
                 <span className="block text-3xs text-ps-hint mt-1 leading-tight">
                   What is still open at the opening date, not the document&apos;s
                   original value. A document already settled by then is not part

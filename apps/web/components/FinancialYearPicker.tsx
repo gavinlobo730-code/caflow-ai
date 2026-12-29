@@ -1,6 +1,7 @@
 "use client";
 
 import { financialYearChoices } from "@/lib/dates/periods";
+import { Select } from "@/components/ui/field";
 
 /**
  * A plain "which financial year" dropdown, for pages whose entire period is a
@@ -36,11 +37,11 @@ export default function FinancialYearPicker({
 }) {
   const choices = financialYearChoices();
   return (
-    <select
+    <Select
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
-      className={`px-2.5 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-ps-label ${className}`}
+      size="sm" className={`text-ps-label w-auto ${className}`}
     >
       {/* A year outside the offered window — reached by an old bookmark, or a
           client whose books start further back — is added rather than silently
@@ -49,6 +50,6 @@ export default function FinancialYearPicker({
       {(choices.includes(value) ? choices : [value, ...choices]).map((fy) => (
         <option key={fy} value={fy}>FY {fy}</option>
       ))}
-    </select>
+    </Select>
   );
 }

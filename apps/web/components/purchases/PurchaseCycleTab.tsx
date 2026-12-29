@@ -38,6 +38,7 @@ import { typedForLike } from "@/lib/supabase/searchText";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -507,10 +508,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
               <span className="mb-1 block text-ps-label">Supplier</span>
-              <select
+              <Select
                 value={form.vendor_id}
                 onChange={(e) => setForm({ ...form, vendor_id: e.target.value })}
-                className="w-full rounded border border-ps-border px-2 py-1.5"
+                className="pl-2 py-1.5"
               >
                 <option value="">Select…</option>
                 {vendors.map((v) => (
@@ -518,16 +519,16 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     {v.name || v.vendor_name || v.id}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="text-sm">
               <span className="mb-1 block text-ps-label">Number</span>
-              <input
+              <Input
                 value={form.document_no}
                 onChange={(e) => setForm({ ...form, document_no: e.target.value })}
                 placeholder={tab === "orders" ? "PO/2026-27/0001" : "GRN/2026-27/0001"}
-                className="w-full rounded border border-ps-border px-2 py-1.5"
+                className="px-2 py-1.5"
               />
             </label>
 
@@ -540,7 +541,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     value={form.document_date}
                     onChange={(v) => setForm({ ...form, document_date: v })}
                     onStateChange={dates.watch("document_date", "Order date")}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
@@ -551,7 +552,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     value={form.expected_date}
                     onChange={(v) => setForm({ ...form, expected_date: v })}
                     onStateChange={dates.watch("expected_date", "Expected by")}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
               </>
@@ -566,38 +567,38 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     value={form.received_on}
                     onChange={(v) => setForm({ ...form, received_on: v })}
                     onStateChange={dates.watch("received_on", "Goods arrived on")}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">Against order</span>
-                  <select
+                  <Select
                     value={form.order_id}
                     onChange={(e) => void chooseOrder(e.target.value)}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="pl-2 py-1.5"
                   >
                     <option value="">No order</option>
                     {open.map((o) => (
                       <option key={o.id} value={o.id}>{o.document_no}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">
                     Supplier&apos;s challan number
                   </span>
-                  <input
+                  <Input
                     value={form.vendor_challan_no}
                     onChange={(e) => setForm({ ...form, vendor_challan_no: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">Vehicle number</span>
-                  <input
+                  <Input
                     value={form.vehicle_no}
                     onChange={(e) => setForm({ ...form, vehicle_no: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
               </>
@@ -637,7 +638,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                         unit: filled.unit || x.unit, service_catalogue_id: item.id, is_service: item.kind === "service", product: item,
                       } : x)));
                     }} />
-                  <input aria-label={`Line ${i + 1} description`}
+                  <Input aria-label={`Line ${i + 1} description`}
                     value={l.description}
                     placeholder="Description"
                     onChange={(e) => {
@@ -645,9 +646,9 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, description: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm sm:col-span-2"
+                    className="sm:col-span-2 px-2 py-1.5 w-auto"
                   />
-                  <input aria-label={`Line ${i + 1} HSN or SAC code`}
+                  <Input aria-label={`Line ${i + 1} HSN or SAC code`}
                     value={l.hsn_sac}
                     placeholder="HSN"
                     onChange={(e) => {
@@ -655,9 +656,9 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, hsn_sac: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm font-mono"
+                    className="font-mono px-2 py-1.5 w-auto"
                   />
-                  <input aria-label={`Line ${i + 1} quantity`}
+                  <Input aria-label={`Line ${i + 1} quantity`}
                     value={l.quantity}
                     placeholder="Qty"
                     onChange={(e) => {
@@ -665,13 +666,13 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, quantity: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                   {inclusiveOn && gstPercentOf(l.gst_rate_percent) !== null ? (
                     <InclusivePriceCell lineNumber={i + 1} typed={inclusive.typed[l._k] ?? ""} state={inclusive.states[l._k]}
                       rateText={l.rate} onType={(t) => inclusive.type(l._k, t)} />
                   ) : (
-                  <input aria-label={`Line ${i + 1} rate (₹)`}
+                  <Input aria-label={`Line ${i + 1} rate (₹)`}
                     value={l.rate}
                     placeholder="Rate ₹"
                     onChange={(e) => {
@@ -679,10 +680,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, rate: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                   )}
-                  <input aria-label={`Line ${i + 1} GST rate (%)`}
+                  <Input aria-label={`Line ${i + 1} GST rate (%)`}
                     value={l.gst_rate_percent}
                     placeholder="GST %"
                     onChange={(e) => {
@@ -690,7 +691,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, gst_rate_percent: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                 </div>
               ))}

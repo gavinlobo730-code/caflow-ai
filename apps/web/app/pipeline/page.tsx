@@ -33,6 +33,7 @@ import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProposalsPanel } from "@/components/pipeline/ProposalsPanel";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { readWindow } from "@/lib/lists/readWindow";
 import { LEAD_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
@@ -439,12 +440,11 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
             <label className="block text-xs font-medium text-ps-body mb-1">
               Contact Name *
             </label>
-            <input aria-label="Contact Name"
+            <Input aria-label="Contact Name"
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Full name"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
@@ -454,7 +454,7 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Phone *
               </label>
-              <input aria-label="Phone"
+              <Input aria-label="Phone"
                 required
                 type="tel"
                 inputMode="numeric"
@@ -462,19 +462,17 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
                 placeholder="10-digit mobile"
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Email
               </label>
-              <input aria-label="Email"
+              <Input aria-label="Email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="email@example.com"
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
           </div>
@@ -484,14 +482,13 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
             <label className="block text-xs font-medium text-ps-body mb-1">
               Business Name *
             </label>
-            <input aria-label="Business Name"
+            <Input aria-label="Business Name"
               required
               value={form.businessName}
               onChange={(e) =>
                 setForm({ ...form, businessName: e.target.value })
               }
               placeholder="Business / firm name"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
@@ -501,33 +498,31 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Entity Type *
               </label>
-              <select aria-label="Entity Type"
+              <Select aria-label="Entity Type"
                 value={form.entityType}
                 onChange={(e) =>
                   setForm({ ...form, entityType: e.target.value as EntityType })
                 }
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               >
                 {ENTITY_TYPES.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Source *
               </label>
-              <select aria-label="Source"
+              <Select aria-label="Source"
                 value={form.source}
                 onChange={(e) =>
                   setForm({ ...form, source: e.target.value as Source })
                 }
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               >
                 {SOURCES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -536,10 +531,9 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
             <label className="block text-xs font-medium text-ps-body mb-1">
               Assigned to
             </label>
-            <select aria-label="Assigned to"
+            <Select aria-label="Assigned to"
               value={form.assignedTo}
               onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             >
               <option value="">Nobody yet</option>
               {form.assignedTo && !(members ?? []).some((m) => m.auth_user_id === form.assignedTo) && (
@@ -548,7 +542,7 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
               {(members ?? []).map((m) => (
                 <option key={m.id} value={m.auth_user_id ?? ""}>{m.full_name || m.email}</option>
               ))}
-            </select>
+            </Select>
             <p className="text-2xs text-ps-hint mt-1">
               A lead is seen by the member it is assigned to, the member who added it, and the Partners.
             </p>
@@ -559,7 +553,7 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
             <label className="block text-xs font-medium text-ps-body mb-1">
               Estimated Monthly Fee (₹)
             </label>
-            <input aria-label="Estimated Monthly Fee (₹)"
+            <Input aria-label="Estimated Monthly Fee (₹)"
               type="number"
               min="0"
               value={form.estimatedMonthlyFeeRupees}
@@ -570,7 +564,6 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
                 })
               }
               placeholder="e.g. 5000"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           </div>
 
@@ -587,7 +580,6 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
                   setForm({ ...form, lastContactDate: v })
                 }
                 onStateChange={dates.watch("last", "Last contact date")}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
@@ -602,7 +594,6 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
                   setForm({ ...form, nextFollowUpDate: v })
                 }
                 onStateChange={dates.watch("next", "Next follow-up date")}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
           </div>
@@ -612,12 +603,12 @@ function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
             <label className="block text-xs font-medium text-ps-body mb-1">
               Notes
             </label>
-            <textarea aria-label="Notes"
+            <Textarea aria-label="Notes"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
               rows={3}
               placeholder="Any additional context…"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light resize-none"
+              className="resize-none"
             />
           </div>
 
@@ -913,21 +904,21 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
             <div className="space-y-3">
               <div>
                 <label className="text-xs text-ps-label font-medium">PAN (optional)</label>
-                <input aria-label="PAN (optional)"
+                <Input aria-label="PAN (optional)"
                   value={pan}
                   onChange={(e) => setPan(e.target.value.toUpperCase())}
                   maxLength={10}
-                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-brand uppercase"
+                  className="mt-1 font-mono uppercase"
                   placeholder="AAAAA9999A"
                 />
               </div>
               <div>
                 <label className="text-xs text-ps-label font-medium">GSTIN (optional)</label>
-                <input aria-label="GSTIN (optional)"
+                <Input aria-label="GSTIN (optional)"
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   maxLength={15}
-                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-brand uppercase"
+                  className="mt-1 font-mono uppercase"
                   placeholder="22AAAAA0000A1ZC"
                 />
               </div>

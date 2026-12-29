@@ -39,6 +39,7 @@ import { objectOrNull } from "@/lib/api/shape";
 import { Can } from "@/components/Can";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 import { formatDate } from "@/lib/dates/format";
@@ -111,11 +112,11 @@ function RecordExtension({ bill, onDone }: { bill: ExpiringEwayBill; onDone: () 
         <span className="sr-only">New valid upto</span>
         <DateInput aria-label="New valid upto" anchor={bill.valid_upto || null} notBefore={bill.valid_upto || null} value={validUpto} onChange={setValidUpto}
           onStateChange={dates.watch("valid", "New valid upto")}
-          className="w-full text-xs px-2 py-1 rounded-md border border-ps-border bg-ps-surface text-ps-ink" />
+          size="sm" className="bg-ps-surface px-2 py-1" />
       </label>
-      <input aria-label="Reason for the extension" type="text" value={reason} placeholder="Reason recorded on the portal"
+      <Input aria-label="Reason for the extension" type="text" value={reason} placeholder="Reason recorded on the portal"
         onChange={(e) => setReason(e.target.value)}
-        className="w-full text-xs px-2 py-1 rounded-md border border-ps-border bg-ps-surface text-ps-ink" />
+        size="sm" className="bg-ps-surface px-2 py-1" />
       {error && <p className="text-xs text-state-problem">{error}</p>}
       <div className="flex gap-1.5">
         <Button variant="plain" size="none" onClick={submit} disabled={saving || !reason.trim()}

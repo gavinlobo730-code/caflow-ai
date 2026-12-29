@@ -54,6 +54,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 import { statusWords } from "@/lib/text/statusWords";
@@ -245,9 +246,8 @@ function RecordBack({ obligation, clientId, runId, payment = false, onDone, onEr
             <label className="block text-3xs text-ps-label mb-0.5">
               Return type
             </label>
-            <select aria-label="Return type" value={returnType} onChange={(e) => setReturnType(e.target.value)}
-              className="w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs
-                         outline-none focus:border-brand">
+            <Select aria-label="Return type" value={returnType} onChange={(e) => setReturnType(e.target.value)}
+              size="sm">
               <option value="regular">
                 Regular — every active member for the month
               </option>
@@ -257,35 +257,32 @@ function RecordBack({ obligation, clientId, runId, payment = false, onDone, onEr
               <option value="revised">
                 Revised — figures already submitted, corrected
               </option>
-            </select>
+            </Select>
           </div>
         )}
         <div>
           <label className="block text-3xs text-ps-label mb-0.5">
             {referenceName}
           </label>
-          <input aria-label={referenceName} value={reference} onChange={(e) => setReference(e.target.value)}
+          <Input aria-label={referenceName} value={reference} onChange={(e) => setReference(e.target.value)}
             placeholder={isEpf ? "as shown under In-Process Returns" : "from the challan"}
-            className="w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs
-                       outline-none focus:border-brand" />
+            size="sm" />
         </div>
         <div>
           {/* One of these sits on the screen for each scheme, so it is named by an aria-label and not a shared id. */}
           <label className="block text-3xs text-ps-label mb-0.5">Date</label>
           <DateInput aria-label="Date of the payment or filing" value={on} notAfter={todayIstISO()} onChange={setOn}
             onStateChange={dates.watch("on", "Date", { afterMax: true })}
-            className="w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs
-                       outline-none focus:border-brand" />
+            size="sm" />
         </div>
         {!isEpf && (
           <div>
             <label className="block text-3xs text-ps-label mb-0.5">
               Amount paid (₹)
             </label>
-            <input aria-label="Amount paid (₹)" value={amount} onChange={(e) => setAmount(e.target.value)}
+            <Input aria-label="Amount paid (₹)" value={amount} onChange={(e) => setAmount(e.target.value)}
               inputMode="decimal" placeholder="what left the bank"
-              className="w-full border border-ps-border rounded-lg px-2 py-1.5 text-xs
-                         outline-none focus:border-brand" />
+              size="sm" />
           </div>
         )}
       </div>
@@ -375,10 +372,9 @@ function MappedIpCheck({ runId }: { runId: string }) {
             screen. Names alongside the numbers are fine. Nothing is stored —
             this is compared and discarded.
           </p>
-          <textarea aria-label="Insured persons mapped at ESIC" value={pasted} onChange={(e) => setPasted(e.target.value)}
+          <Textarea aria-label="Insured persons mapped at ESIC" value={pasted} onChange={(e) => setPasted(e.target.value)}
             rows={4} placeholder={"3113456789 ASHA KUMARI\n3113456790 BIMAL ROY"}
-            className="w-full border border-ps-border rounded-lg px-2.5 py-2 text-xs
-                       font-mono outline-none focus:border-brand" />
+            size="sm" className="font-mono py-2" />
           <div className="flex items-center gap-2">
             <button onClick={check} disabled={busy}
               className="px-3 py-1.5 text-xs border border-ps-border rounded-lg
@@ -994,13 +990,12 @@ export default function StatutoryHandoff({ clientId }: { clientId: string }) {
     <div className="p-5 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
         <label className="text-2xs text-ps-label">Month</label>
-        <select aria-label="Month" value={runId} onChange={(e) => setRunId(e.target.value)}
-          className="border border-ps-border rounded-lg px-3 py-1.5 text-sm
-                     outline-none focus:border-brand">
+        <Select aria-label="Month" value={runId} onChange={(e) => setRunId(e.target.value)}
+          className="py-1.5 w-auto">
           {runs.map((r) => (
             <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {statusWords(r.status)}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* The one sentence that has to survive every redesign of this screen. */}

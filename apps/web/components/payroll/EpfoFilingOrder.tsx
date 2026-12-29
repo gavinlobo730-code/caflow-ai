@@ -148,7 +148,7 @@ export function EpfoFilingOrder({ clientId }: { clientId: string }) {
               <Field label="Date on the portal" htmlFor="declared-on" size="sm">
                 <DateInput id="declared-on" value={doneOn} onChange={setDoneOn} max={toLocalISO(istToday())}
                   onStateChange={dates.watch("done", "Date on the portal", { afterMax: true })}
-                  className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs" />
+                  size="sm" />
               </Field>
               {chosen?.takes_return_file_id && (
                 <Field label="Return File ID (optional)" htmlFor="declared-file" size="sm">

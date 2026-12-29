@@ -18,9 +18,8 @@ import { PortalEmpty } from "@/components/portal/PortalShell";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 type Files = Record<string, { id: string; name: string }[]>;
 
 export function MyQuestionsTab({ clientId }: { clientId?: string }) {
@@ -189,9 +188,9 @@ function OneQuestion({ q, value, onChange, dates, upload, files, onFile, onTakeO
   return (
     <div className="max-w-xl space-y-1.5" data-question={q.key}>
       <label htmlFor={id} className="block text-sm text-ps-body">{words}</label>{help}
-      {q.kind === "words" ? <textarea id={id} className={BOX} rows={2} maxLength={2000} value={value} onChange={(e) => onChange(e.target.value)} />
-        : q.kind === "date" ? <DateInput id={id} aria-label={q.words} value={value} onChange={(iso) => onChange(iso)} onStateChange={dates.watch(q.key, q.words)} className={BOX} />
-          : <input id={id} className={BOX} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={q.kind === "amount" ? "Amount in rupees" : undefined} />}
+      {q.kind === "words" ? <Textarea id={id} rows={2} maxLength={2000} value={value} onChange={(e) => onChange(e.target.value)} />
+        : q.kind === "date" ? <DateInput id={id} aria-label={q.words} value={value} onChange={(iso) => onChange(iso)} onStateChange={dates.watch(q.key, q.words)} />
+          : <Input id={id} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={q.kind === "amount" ? "Amount in rupees" : undefined} />}
     </div>
   );
 }

@@ -45,6 +45,7 @@ import {
   type SplitLeg, type SplitBlock,
 } from "@/lib/banking/splitLegs";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface SplitsResponse {
@@ -245,23 +246,23 @@ export function SplitAcrossLedgersModal({
                     ariaLabel={`Ledger for line ${i + 1}`}
                     placeholder="Choose a ledger…"
                   />
-                  <input
+                  <Input
                     type="text"
                     value={l.narration}
                     disabled={!editable || saving}
                     onChange={(e) => update(l.key, { narration: e.target.value })}
                     placeholder="What this part was for (optional)"
                     aria-label={`Note for line ${i + 1}`}
-                    className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-2xs"
+                    size="sm" className="mt-1 px-2 py-1 text-2xs"
                   />
                   {/* The GST inside this part (POST-B-230): the part's amount includes it, and each part answers for itself. */}
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <select value={l.gst?.rateBps ?? ""} disabled={!editable || saving} aria-label={`GST inside line ${i + 1}`}
+                    <Select value={l.gst?.rateBps ?? ""} disabled={!editable || saving} aria-label={`GST inside line ${i + 1}`}
                       onChange={(e) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), rateBps: e.target.value } })}
-                      className="rounded border border-ps-border bg-white px-1.5 py-1 text-2xs text-ps-body">
+                      size="sm" className="text-ps-body pl-1.5 py-1 text-2xs w-auto">
                       <option value="">No GST split</option>
                       {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
+                    </Select>
                     {carriesGst(l) && (
                       <label className="flex items-center gap-1.5 text-2xs text-ps-label">
                         <input type="checkbox" checked={l.gst?.interstate ?? false} disabled={!editable || saving}
@@ -277,13 +278,13 @@ export function SplitAcrossLedgersModal({
                   </div>
                 </div>
                 <div className="w-32 shrink-0">
-                  <input
+                  <Input
                     type="number" min="0" step="0.01" inputMode="decimal"
                     value={l.amount}
                     disabled={!editable || saving}
                     onChange={(e) => update(l.key, { amount: e.target.value })}
                     aria-label={`Amount for line ${i + 1}`}
-                    className="w-full border border-ps-border rounded px-2 py-1.5 text-xs text-right font-mono"
+                    size="sm" className="text-right font-mono"
                   />
                   <button
                     type="button"

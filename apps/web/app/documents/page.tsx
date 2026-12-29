@@ -31,6 +31,7 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
@@ -174,14 +175,14 @@ function UploadModal({ clients, categories, folders, onClose, onUploaded }: Uplo
         <label className="mb-1 block text-sm font-medium text-ps-body">
           Document Type <span className="text-state-problem">*</span>
         </label>
-        <select aria-label="Document type"
+        <Select aria-label="Document type"
           value={docType}
           onChange={(e) => setDocType(e.target.value)}
-          className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+          className="border-ps-border-strong"
           disabled={uploading}
         >
           {(categories.length ? categories : ["Other"]).map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
       </div>
 
       {/* Financial year */}
@@ -196,9 +197,9 @@ function UploadModal({ clients, categories, folders, onClose, onUploaded }: Uplo
       {/* Folder: a label on the record within the client, as on the client's own Documents tab (POST-A-203) */}
       <div>
         <label htmlFor="upload-folder" className="mb-1 block text-sm font-medium text-ps-body">Folder</label>
-        <input id="upload-folder" type="text" value={folder} maxLength={200} onChange={(e) => setFolder(e.target.value)} disabled={uploading}
+        <Input id="upload-folder" type="text" value={folder} maxLength={200} onChange={(e) => setFolder(e.target.value)} disabled={uploading}
           list="upload-folders" placeholder="Top level, or e.g. Audit 2025-26/Bank"
-          className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand" />
+          className="border-ps-border-strong" />
         <datalist id="upload-folders">{(folders[clientId] ?? []).map((f) => <option key={f} value={f} />)}</datalist>
       </div>
 

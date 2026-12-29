@@ -68,7 +68,7 @@ export function Gstr6PutRight({ part, line, onClose }: { part: Gstr6Part; line: 
         <Field label="Correct it in" size="sm"><Select size="sm" value={period} onChange={(e) => change(() => { setPeriod(e.target.value); setDay(dayToOffer(e.target.value, todayIstISO())); })}>
           {later.map((p) => <option key={p} value={p}>{gstPeriodLabel(p)}</option>)}
         </Select></Field>
-        <Field label="Date of the correction" size="sm"><DateInput id={`isd-right-dated-${line.id}`} aria-label="Date of the correction" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the correction", { afterMax: true })} className="w-full rounded-lg border border-ps-border px-2.5 py-[7px] text-xs" /></Field>
+        <Field label="Date of the correction" size="sm"><DateInput id={`isd-right-dated-${line.id}`} aria-label="Date of the correction" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the correction", { afterMax: true })} size="sm" /></Field>
       </div>
       {seen && (moves === 0
         ? <p className="text-ps-body">It already went to those offices in those shares, so there is nothing to change.</p>

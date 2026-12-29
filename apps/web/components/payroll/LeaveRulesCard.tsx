@@ -13,11 +13,12 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { parseQuantity } from "@/lib/money/rupeeInput";
-import { daysInWords, FIELD, LABEL, LINK } from "@/components/payroll/leaveShared";
+import { daysInWords, LABEL, LINK } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
@@ -173,7 +174,7 @@ function WeeklyOff({ setup, disabled, onSave }: { setup: LeaveSetup; disabled: b
         ))}
       </div>
       <label className={LABEL}>Days every month is paid on (leave empty to count the month&apos;s own working days)
-        <input type="text" inputMode="numeric" value={fixed} onChange={(e) => setFixed(e.target.value)} className={`${FIELD} max-w-40`} placeholder="26" />
+        <Input type="text" inputMode="numeric" value={fixed} onChange={(e) => setFixed(e.target.value)} size="sm" className="mt-1 max-w-40" placeholder="26" />
       </label>
       {problem && <Callout tone="problem">{problem}</Callout>}
       <Button size="sm" variant="secondary" flight={flight} disabled={disabled} onClick={() => save()}>Save the weekly off</Button>
@@ -194,7 +195,7 @@ function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
   const set = (more: Partial<LeaveKindInput>) => setD((was) => ({ ...was, ...more }));
   const box = (key: keyof Typed, label: string) => (
     <label className={LABEL}>{label}
-      <input type="text" inputMode="decimal" value={t[key]} onChange={(e) => setT((was) => ({ ...was, [key]: e.target.value }))} className={FIELD} />
+      <Input type="text" inputMode="decimal" value={t[key]} onChange={(e) => setT((was) => ({ ...was, [key]: e.target.value }))} size="sm" className="mt-1" />
     </label>
   );
   const tick = (key: "carries" | "half_days" | "holidays_inside_count" | "counts_as_worked" | "paid_on_leaving", label: string) => (
@@ -223,17 +224,17 @@ function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
       {problem && <Callout tone="problem">{problem}</Callout>}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Name
-          <input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} className={FIELD} />
+          <Input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>On the attendance sheet it is
-          <select value={d.counts_as} onChange={(e) => set({ counts_as: e.target.value, ...(e.target.value === "unpaid" ? { gives: "none" as LeaveGives } : {}) })} className={FIELD}>
+          <Select value={d.counts_as} onChange={(e) => set({ counts_as: e.target.value, ...(e.target.value === "unpaid" ? { gives: "none" as LeaveGives } : {}) })} size="sm" className="mt-1">
             {setup.counts_as.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={LABEL}>How the days are given
-          <select value={d.gives} disabled={d.counts_as === "unpaid"} onChange={(e) => set({ gives: e.target.value as LeaveGives })} className={FIELD}>
+          <Select value={d.gives} disabled={d.counts_as === "unpaid"} onChange={(e) => set({ gives: e.target.value as LeaveGives })} size="sm" className="mt-1">
             {setup.gives.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
-          </select>
+          </Select>
         </label>
         {(d.gives === "year" || d.gives === "month") && box("days", d.gives === "year" ? "Days a year" : "Days a month")}
         {d.gives === "work" && box("work_days", "Days of work for one day of leave")}
@@ -280,9 +281,9 @@ function Holidays({ holidays, thisYear, disabled, mayWrite, onSave }: {
     <section aria-label="Holidays" className="border-t border-ps-border pt-3 space-y-2">
       <div className="flex flex-wrap items-end gap-3">
         <h3 className="text-2xs font-semibold text-ps-ink">Holidays</h3>
-        <select aria-label="Year of the holidays" value={year} onChange={(e) => setYear(Number(e.target.value))} className="border border-ps-border rounded-lg px-2 py-1 text-xs bg-white">
+        <Select aria-label="Year of the holidays" value={year} onChange={(e) => setYear(Number(e.target.value))} size="sm" className="pl-2 py-1 w-auto">
           {[thisYear - 1, thisYear, thisYear + 1].map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
+        </Select>
       </div>
       {kept.length === 0 && <p className="text-2xs text-ps-label">No holidays are recorded for {year}. A leave over one would count it.</p>}
       <ul className="text-xs text-ps-body space-y-1">
@@ -299,10 +300,10 @@ function Holidays({ holidays, thisYear, disabled, mayWrite, onSave }: {
       {mayWrite && (
         <fieldset disabled={disabled} className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className={LABEL}>Day
-            <DateInput id="leave-holiday-on" value={on} onChange={setOn} onStateChange={dates.watch("leave-holiday-on", "Day of the holiday")} className={FIELD} />
+            <DateInput id="leave-holiday-on" value={on} onChange={setOn} onStateChange={dates.watch("leave-holiday-on", "Day of the holiday")} size="sm" className="mt-1" />
           </label>
           <label className={LABEL}>Holiday
-            <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={FIELD} />
+            <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} size="sm" className="mt-1" />
           </label>
           {problem && <div className="sm:col-span-2"><Callout tone="problem">{problem}</Callout></div>}
           <div><Button size="sm" variant="secondary" flight={flight} disabled={disabled} onClick={() => add()}>Add the holiday</Button></div>

@@ -14,6 +14,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -82,7 +83,6 @@ export function DisburseModal({ run, onClose, onDone }: {
   }
 
   const netStr = run.total_net_paise != null ? fmtRs(run.total_net_paise) : "—";
-  const inputCls = "w-full border rounded-lg px-3 py-2 text-sm";
 
   return (
     // POST-A-130: the shared dialog (named, Escape, Tab kept inside, focus given back). While the payment is being recorded it stays open.
@@ -102,18 +102,18 @@ export function DisburseModal({ run, onClose, onDone }: {
           <>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Pay from bank account *</label>
-              <select aria-label="Pay from bank account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputCls}>
+              <Select aria-label="Pay from bank account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} · ····{a.account_no.slice(-4)}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="disburse-date" className="block text-xs font-medium text-ps-label mb-1">Payment date</label>
-                <DateInput id="disburse-date" value={payDate} onChange={setPayDate} onStateChange={dates.watch("payDate", "Payment date")} className={inputCls} />
+                <DateInput id="disburse-date" value={payDate} onChange={setPayDate} onStateChange={dates.watch("payDate", "Payment date")} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Reference</label>
-                <input aria-label="Reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="NEFT / UTR no." className={inputCls} />
+                <Input aria-label="Reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="NEFT / UTR no." />
               </div>
             </div>
           </>

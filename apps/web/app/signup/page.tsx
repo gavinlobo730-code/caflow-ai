@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { requestSignupLink } from "@/lib/auth/requestSignupLink";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { ArrowRight, Mail } from "lucide-react";
 import { FrontDoor } from "@/components/FrontDoor";
 
@@ -106,11 +107,11 @@ export default function SignupPage() {
             ].map(({ id, name, autoComplete, label, value, setter, placeholder, type }) => (
               <div key={id} className="space-y-1.5">
                 <label htmlFor={id} className="block text-sm font-semibold text-ps-ink">{label}</label>
-                <input
+                <Input
                   id={id} name={name} autoComplete={autoComplete}
                   type={type} value={value} onChange={(e) => setter(e.target.value)}
                   placeholder={placeholder} required
-                  className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                  className="px-4 py-3"
                 />
               </div>
             ))}

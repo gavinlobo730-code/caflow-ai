@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 
 export type PTRegistration = {
   state: string; ptrc_number?: string | null; ptec_number?: string | null;
@@ -62,13 +63,13 @@ export function PtRegistrationsTable({ clientId, rows, filing, busy, onRemove, o
               {filing && (
                 <td className="text-ps-body">
                   {asked.includes(r.state) ? (
-                    <select aria-label={`How often this client files professional tax in ${r.state} for FY ${year}`}
+                    <Select aria-label={`How often this client files professional tax in ${r.state} for FY ${year}`}
                       value={r.return_frequency_fy === year ? r.return_frequency ?? "" : ""} disabled={busy || saving}
                       onChange={e => save(r.state, e.target.value)}
-                      className="border border-ps-border rounded px-2 py-1 text-xs bg-white">
+                      size="sm" className="pl-2 py-1 w-auto">
                       <option value="">Not said</option>
                       {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-                    </select>
+                    </Select>
                   ) : <span className="text-ps-hint">—</span>}
                 </td>
               )}

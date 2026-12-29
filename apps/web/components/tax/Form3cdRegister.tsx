@@ -23,6 +23,7 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
@@ -47,8 +48,8 @@ function ClauseRow({ clause, manualValue, onManualChange, showForm26 }: {
   // answer is neither hidden behind the figures nor dropped by the next save, which writes the checklist whole.
   const takesAnswerBeside = hasDerivedValue && clause.ca_completes === true;
   const answerBox = (
-    <textarea aria-label={`The CA's own answer for clause ${clause.code}`}
-      className="w-full min-w-[16rem] text-xs border border-ps-border rounded p-2"
+    <Textarea aria-label={`The CA's own answer for clause ${clause.code}`}
+      size="sm" className="min-w-[16rem] px-2 py-2"
       rows={2}
       placeholder={takesAnswerBeside
         ? "Record what the books cannot answer: which items are principal, the percentage of yield…"
@@ -202,20 +203,20 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
         </div>
         <div>
           <label className="text-xs text-ps-label">Activity (for clause 8)</label>
-          <select aria-label="Activity (for clause 8)"
-            className="mt-1 border border-ps-border rounded px-2 py-1.5 text-sm"
+          <Select aria-label="Activity (for clause 8)"
+            className="mt-1 pl-2 py-1.5 w-auto"
             value={nature}
             onChange={(e) => setNature(e.target.value as "business" | "profession" | "")}
           >
             <option value="">Not stated</option>
             <option value="business">Business</option>
             <option value="profession">Profession</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-xs text-ps-label">RBI Bank Rate, bps (for clause 22)</label>
-          <input aria-label="RBI Bank Rate, bps (for clause 22)"
-            className="mt-1 border border-ps-border rounded px-2 py-1.5 text-sm w-40"
+          <Input aria-label="RBI Bank Rate, bps (for clause 22)"
+            className="mt-1 w-40 px-2 py-1.5"
             placeholder="e.g. 675"
             value={bankRateBps}
             onChange={(e) => setBankRateBps(e.target.value)}

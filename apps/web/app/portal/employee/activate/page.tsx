@@ -56,6 +56,7 @@ import { passwordProblem } from "@/lib/auth/passwordRules";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { Input } from "@/components/ui/field";
 
 const SESSION_WAIT_ATTEMPTS = 10;
 const SESSION_WAIT_INTERVAL_MS = 500;
@@ -275,12 +276,12 @@ export default function EmployeeActivatePage() {
         <p className="text-sm text-ps-label mt-1 mb-4">
           We emailed you a short code. Enter it to finish setting your password.
         </p>
-        <input
+        <Input
           id="employee-activate-code" name="verification-code" aria-label="Verification code"
           value={reauthOtp}
           onChange={(e) => setReauthOtp(e.target.value)}
           placeholder="6-digit code"
-          className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm mb-3"
+          className="mb-3"
           autoComplete="one-time-code"
         />
         {reauthError && <p className="text-sm text-state-problem mb-3">{reauthError}</p>}
@@ -305,13 +306,13 @@ export default function EmployeeActivatePage() {
 
       <div className="mb-3"><PasswordRules password={pw} id="employee-activate-password-rules" /></div>
       <div className="relative mb-3">
-        <input
+        <Input
           id="employee-activate-password" name="new-password" aria-label="New password" aria-describedby="employee-activate-password-rules"
           type={showPw ? "text" : "password"}
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           placeholder="Create a password"
-          className="w-full border border-ps-border rounded-lg px-3 py-2 pr-10 text-sm"
+          className="pr-10"
           autoComplete="new-password"
         />
         <button
@@ -324,13 +325,13 @@ export default function EmployeeActivatePage() {
         </button>
       </div>
 
-      <input
+      <Input
         id="employee-activate-confirm-password" name="confirm-password" aria-label="Repeat password"
         type={showPw ? "text" : "password"}
         value={pw2}
         onChange={(e) => setPw2(e.target.value)}
         placeholder="Repeat password"
-        className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm mb-3"
+        className="mb-3"
         autoComplete="new-password"
       />
 

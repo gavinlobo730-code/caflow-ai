@@ -14,6 +14,7 @@ import { formatPaise } from "@/lib/services/formatting";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { CostRatesPanel } from "@/components/practice/CostRatesPanel";
 import { formatHours } from "@/lib/data/analytics";
@@ -255,16 +256,16 @@ export default function ProfitabilityPage() {
           // On a phone the period takes the row and gives the refresh button room: the longest period's width pushed it 29
           // pixels past a 360-pixel screen (POST-B-280).
           <div className="flex items-center gap-2 shrink-0 max-sm:w-full">
-            <select
+            <Select
               aria-label="Period"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="text-xs border border-ps-border rounded-lg px-2.5 py-1.5 bg-white text-ps-body outline-none focus:border-brand max-sm:min-w-0 max-sm:flex-1"
+              size="sm" className="text-ps-body max-sm:min-w-0 max-sm:flex-1 w-auto"
             >
               {windowChoices.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
-            </select>
+            </Select>
             <button
               onClick={load}
               aria-label="Refresh"
@@ -281,13 +282,13 @@ export default function ProfitabilityPage() {
           <div>
             <label htmlFor="profitability-from" className="block text-3xs font-medium text-ps-hint mb-1">From</label>
             <DateInput id="profitability-from" aria-label="Profitability from" notAfter={todayIstISO()} value={customFrom} onChange={(v) => setCustomFrom(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           <div>
             <label htmlFor="profitability-to" className="block text-3xs font-medium text-ps-hint mb-1">To</label>
             <DateInput id="profitability-to" aria-label="Profitability to" anchor={customFrom || null} notBefore={customFrom || null} notAfter={todayIstISO()}
               value={customTo} onChange={(v) => setCustomTo(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
         </div>
       )}

@@ -32,7 +32,7 @@ const DRAWER_SRC = stripComments(read("components/purchases/PurchaseBillViewDraw
 
 test("the raw 'Purchase bill id' text input is gone", () => {
   assert.doesNotMatch(TAB_SRC, /placeholder="Purchase bill id"/);
-  assert.doesNotMatch(TAB_SRC, /<input\s+value=\{matchBillId\}/);
+  assert.doesNotMatch(TAB_SRC, /<[iI]nput\s+value=\{matchBillId\}/);
 });
 
 test("EntityLookup is imported and wired to search purchase bills", () => {

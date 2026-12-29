@@ -36,6 +36,7 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
@@ -427,15 +428,14 @@ export default function ScheduledReportsPage() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Report *</label>
-                <select aria-label="Report"
+                <Select aria-label="Report"
                   value={form.report_type}
                   onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   {available.map(k => (
                     <option key={k.id} value={k.id}>{k.label}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -453,15 +453,14 @@ export default function ScheduledReportsPage() {
 
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Frequency *</label>
-                <select aria-label="Frequency"
+                <Select aria-label="Frequency"
                   value={form.frequency}
                   onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   {frequencies.map(v => (
                     <option key={v} value={v}>{FREQUENCY_LABELS[v] ?? v}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <fieldset>
@@ -497,13 +496,12 @@ export default function ScheduledReportsPage() {
 
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Day of month ({minDay}–{maxDay}) *</label>
-                <input aria-label={`Day of month (${minDay}–${maxDay})`}
+                <Input aria-label={`Day of month (${minDay}–${maxDay})`}
                   type="number"
                   min={minDay}
                   max={maxDay}
                   value={form.day_of_month}
                   onChange={e => setForm(f => ({ ...f, day_of_month: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 

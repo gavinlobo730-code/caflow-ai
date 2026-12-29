@@ -53,6 +53,7 @@ import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { actWords } from "@/lib/incomeTax/actWords";
@@ -345,13 +346,12 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
           <label className="block text-xs font-medium text-ps-body mb-1.5">
             {RETURN_YEAR_LABEL}
           </label>
-          <select aria-label={RETURN_YEAR_LABEL}
+          <Select aria-label={RETURN_YEAR_LABEL}
             value={assessmentYear}
             onChange={(e) => setAssessmentYear(e.target.value)}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
           >
             {years.map((y) => <option key={y} value={y}>{returnYearTitle(y)}</option>)}
-          </select>
+          </Select>
           {/* The two labels look identical, so the one being reviewed is
               spelled out rather than left to be inferred. */}
           <p className="text-xs text-ps-hint mt-1">
@@ -511,14 +511,14 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                         {!mayCompute ? (
                           <span className="text-xs text-ps-ink">{line.books_amount_paise === null ? <span className="text-ps-hint">Not reviewed</span> : formatRupees(line.books_amount_paise)}</span>
                         ) : (
-                        <input aria-label={`Books figure (₹) — ${line.transaction_type}, ${line.information_label}`}
+                        <Input aria-label={`Books figure (₹) — ${line.transaction_type}, ${line.information_label}`}
                           type="text"
                           inputMode="decimal"
                           placeholder="Not reviewed"
                           value={books[line.id] ?? ""}
                           onChange={(e) => setBooks((p) => ({ ...p, [line.id]: e.target.value }))}
                           onBlur={() => { void saveWorking(line); }}
-                          className="w-32 border border-ps-border rounded-lg px-2 py-1 text-xs text-ps-ink text-right focus:outline-none focus:ring-2 focus:ring-brand"
+                          size="sm" className="w-32 text-right px-2 py-1"
                         />
                         )}
                       </td>
@@ -554,13 +554,13 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                         {!mayCompute ? (
                           <span className="text-xs text-ps-label">{line.note || <span className="text-ps-hint">—</span>}</span>
                         ) : (
-                        <input aria-label={`Why the difference is acceptable — ${line.transaction_type}, ${line.information_label}`}
+                        <Input aria-label={`Why the difference is acceptable — ${line.transaction_type}, ${line.information_label}`}
                           type="text"
                           placeholder="Why the difference is acceptable"
                           value={notes[line.id] ?? ""}
                           onChange={(e) => setNotes((p) => ({ ...p, [line.id]: e.target.value }))}
                           onBlur={() => { void saveWorking(line); }}
-                          className="w-44 border border-ps-border rounded-lg px-2 py-1 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                          size="sm" className="w-44 px-2 py-1"
                         />
                         )}
                       </td>
@@ -596,41 +596,37 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
               <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-3 items-end max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1.5">Type</label>
-                  <select aria-label="Type"
+                  <Select aria-label="Type"
                     value={manual.transaction_type}
                     onChange={(e) => setManual((p) => ({ ...p, transaction_type: e.target.value }))}
-                    className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
                   >
                     {types.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1.5">Payer / Deductor</label>
-                  <input aria-label="Payer / Deductor"
+                  <Input aria-label="Payer / Deductor"
                     type="text"
                     value={manual.payer}
                     onChange={(e) => setManual((p) => ({ ...p, payer: e.target.value }))}
-                    className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1.5">Amount (₹)</label>
-                  <input aria-label="Amount (₹)"
+                  <Input aria-label="Amount (₹)"
                     type="text"
                     inputMode="decimal"
                     value={manual.amount}
                     onChange={(e) => setManual((p) => ({ ...p, amount: e.target.value }))}
-                    className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1.5">TDS (₹)</label>
-                  <input aria-label="TDS (₹)"
+                  <Input aria-label="TDS (₹)"
                     type="text"
                     inputMode="decimal"
                     value={manual.tds}
                     onChange={(e) => setManual((p) => ({ ...p, tds: e.target.value }))}
-                    className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <Button variant="plain" size="none"

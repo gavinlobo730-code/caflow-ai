@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { DraftOffer } from "@/components/ui/draft-offer";
+import { Input, Select } from "@/components/ui/field";
 import { citedAs } from "@/lib/accounting/entryNumber";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
@@ -460,7 +461,6 @@ export function JournalEditor({
     : isPosted ? `Journal Entry ${citedAs(existing?.voucher_no, existing?.reference_no)}`.trim()
     : `Draft Journal Entry ${existing?.reference_no ?? ""}`.trim();
 
-  const field = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-label";
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
@@ -535,14 +535,14 @@ export function JournalEditor({
           <div>
             <label htmlFor="je-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
             <DateInput id="je-date" value={entryDate} disabled={readOnly}
-                       onChange={setEntryDate} onStateChange={dates.watch("entryDate", "Date")} className={field} />
+                       onChange={setEntryDate} onStateChange={dates.watch("entryDate", "Date")} className="py-1.5" />
           </div>
           <div>
             <label htmlFor="je-type" className="block text-xs font-medium text-ps-label mb-1">Type</label>
-            <select id="je-type" value={entryType} disabled={readOnly}
-                    onChange={(e) => setEntryType(e.target.value)} className={field}>
+            <Select id="je-type" value={entryType} disabled={readOnly}
+                    onChange={(e) => setEntryType(e.target.value)} className="py-1.5">
               {ENTRY_TYPES.map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </Select>
           </div>
           <div className="max-sm:col-span-2">
             <label htmlFor="je-ref" className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
@@ -550,16 +550,16 @@ export function JournalEditor({
                 number here invites a CA to type one, which then collides with
                 the real invoice's reference in the kernel's dedup key
                 (client + reference_no + entry_date). */}
-            <input id="je-ref" value={referenceNo} disabled={readOnly} placeholder="JNL-001"
-                   onChange={(e) => setReferenceNo(e.target.value)} aria-describedby={isPosted ? undefined : "je-ref-note"} className={field} />
+            <Input id="je-ref" value={referenceNo} disabled={readOnly} placeholder="JNL-001"
+                   onChange={(e) => setReferenceNo(e.target.value)} aria-describedby={isPosted ? undefined : "je-ref-note"} className="py-1.5" />
             {!isPosted && <p id="je-ref-note" className="mt-1 text-3xs text-ps-hint">Posting gives the entry its voucher number.</p>}
           </div>
         </div>
         <div>
           <label htmlFor="je-narration" className="block text-xs font-medium text-ps-label mb-1">Narration *</label>
-          <input id="je-narration" value={narration} disabled={readOnly}
+          <Input id="je-narration" value={narration} disabled={readOnly}
                  placeholder="Being goods sold to ABC Ltd…"
-                 onChange={(e) => setNarration(e.target.value)} className={field} />
+                 onChange={(e) => setNarration(e.target.value)} className="py-1.5" />
           {/* POST-A-093 — the client's saved narrations: picking one fills the box, and the entry keeps the words it is saved with. */}
           {clientId && !readOnly && (
             <NarrationTemplatePicker clientId={clientId} narration={narration} onPick={setNarration} />
@@ -590,8 +590,7 @@ export function JournalEditor({
               {lines.map((line, idx) => {
                 const bad = (side: "debit" | "credit") => parsed[idx][side] === null;
                 const amountCls = (side: "debit" | "credit") =>
-                  `w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 text-right text-xs disabled:bg-ps-bg ${
-                    bad(side) ? "border-state-problem focus:ring-state-problem bg-state-problem-surface" : "border-ps-border focus:ring-brand"}`;
+                  `px-2 py-1 text-right disabled:bg-ps-bg ${bad(side) ? "border-state-problem focus-visible:ring-state-problem bg-state-problem-surface" : ""}`;
                 return (
                   <tr key={line.key} onKeyDown={(e) => onRowKeyDown(e, idx)}>
                     <td className="py-1.5 pr-2" data-stack="wide" data-label="Account">
@@ -628,7 +627,7 @@ export function JournalEditor({
                       <LineCostCentre centres={costCentres} value={line.cost_centre_id} disabled={readOnly} onChange={(id) => setLine(idx, { cost_centre_id: id })} />
                     </td>
                     <td className="py-1.5 px-2" data-label="Debit (₹)">
-                      <input inputMode="decimal" value={line.debit} disabled={readOnly}
+                      <Input size="sm" inputMode="decimal" value={line.debit} disabled={readOnly}
                              aria-invalid={bad("debit")} aria-label="Debit"
                              onChange={(e) => setAmount(idx, "debit", e.target.value)}
                              onFocus={(e) => e.currentTarget.select()}
@@ -636,7 +635,7 @@ export function JournalEditor({
                              placeholder="0.00" className={amountCls("debit")} />
                     </td>
                     <td className="py-1.5 px-2" data-label="Credit (₹)">
-                      <input inputMode="decimal" value={line.credit} disabled={readOnly}
+                      <Input size="sm" inputMode="decimal" value={line.credit} disabled={readOnly}
                              aria-invalid={bad("credit")} aria-label="Credit"
                              onChange={(e) => setAmount(idx, "credit", e.target.value)}
                              onFocus={(e) => e.currentTarget.select()}
@@ -644,11 +643,11 @@ export function JournalEditor({
                              placeholder="0.00" className={amountCls("credit")} />
                     </td>
                     <td className="py-1.5 pl-3" data-stack="wide" data-label="Narration">
-                      <input value={line.narration} disabled={readOnly} placeholder="optional"
+                      <Input value={line.narration} disabled={readOnly} placeholder="optional"
                              aria-label="Line narration"
                              onChange={(e) => setLine(idx, { narration: e.target.value })}
                              onKeyDown={(e) => onNarrationKeyDown(e, idx)}
-                             className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg" />
+                             size="sm" className="px-2 py-1" />
                     </td>
                     <td className="py-1.5 pl-1" data-stack="remove">
                       {!readOnly && lines.length > 2 && (

@@ -10,6 +10,7 @@ import { istToday } from "@/lib/dateMath";
 import { GstReadOnly, apiFetch, rupees, STATUS_COLORS } from "@/components/gst/gstWorkspaceShared";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 
 // ── GSTR-9 ─────────────────────────────────────────────────────────────────
@@ -121,12 +122,12 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
       )}
       <div className="flex justify-between items-center">
         <h3 className="font-medium">GSTR-9 Annual Return</h3>
-        <select aria-label="Financial year of the GSTR-9" value={fy} onChange={(e) => setFy(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm">
+        <Select aria-label="Financial year of the GSTR-9" value={fy} onChange={(e) => setFy(e.target.value)}
+          className="pl-2 py-1.5 w-auto">
           {fyOptions.map((y) => (
             <option key={y} value={y}>FY {y}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* The picker says a refusal and the server's caveat that documents are not split between registrations. */}

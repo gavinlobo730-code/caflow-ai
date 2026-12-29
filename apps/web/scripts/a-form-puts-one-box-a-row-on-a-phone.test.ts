@@ -41,7 +41,7 @@ function tsxFiles(dir: string): string[] {
   return out;
 }
 
-const BOX = /<(input|select|textarea|DateInput|Combobox|StateLookup|Field)\b/;
+const BOX = /<(input|select|textarea|Input|Select|Textarea|DateInput|Combobox|StateLookup|Field)\b/;
 const GRID = /<div\b[^>]*className="([^"]*(?:^|\s)grid-cols-[2-9](?:\s|$)[^"]*)"/;
 const ONE_A_ROW = /(^|\s)max-sm:grid-cols-1(\s|$)/;
 /** The journal's header: date and type side by side on a phone, the reference under them. */
@@ -169,6 +169,6 @@ test("the memory tabs, the revenue links and the profitability period fit a 360-
   assert.match(memory, /max-sm:flex-1 max-sm:justify-center max-sm:gap-1\.5 max-sm:px-2/);
   assert.match(read("app/practice/revenue/page.tsx"), /<div className="flex gap-3 max-sm:flex-wrap">\s*\{links\.map/);
   const profit = read("app/practice/profitability/page.tsx");
-  assert.match(profit, /<div className="flex items-center gap-2 shrink-0 max-sm:w-full">\s*<select\s+aria-label="Period"/);
-  assert.match(profit, /focus:border-brand max-sm:min-w-0 max-sm:flex-1"/);
+  assert.match(profit, /<div className="flex items-center gap-2 shrink-0 max-sm:w-full">\s*<Select\s+aria-label="Period"/);
+  assert.match(profit, /className="[^"]*max-sm:min-w-0 max-sm:flex-1[^"]*"/);
 });

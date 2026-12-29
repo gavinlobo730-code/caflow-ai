@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 
 /** The two monthly TDS deposits, which the door takes only for a month in which no tax was deducted (POST-A-674): their prompt says
  *  so in those words. Which obligations the door takes at all is still the server's (`not_requirable_types`); this only picks the
@@ -87,7 +88,7 @@ export function ObligationRequiredModal({
           <label htmlFor="obligation-required-reason" className="text-xs font-medium text-ps-body block mb-1">
             {required ? "Why is it required after all?" : noTax ? "Your statement" : "Why is it not required of this client?"}
           </label>
-          <textarea
+          <Textarea
             id="obligation-required-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -95,7 +96,7 @@ export function ObligationRequiredModal({
             rows={3}
             placeholder={required ? "For example: not presumptive this year"
               : noTax ? `For example: no tax was deducted in this ${period}` : "For example: presumptive under section 44AD"}
-            className="w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+            className="border-state-working-border py-1.5"
           />
           <p className="text-3xs text-ps-hint mt-1">Kept on the obligation and in the audit log. Up to {maxReasonChars} characters.</p>
         </div>

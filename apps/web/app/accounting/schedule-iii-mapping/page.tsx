@@ -35,6 +35,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatPaise } from "@/lib/services/formatting";
 import { formatDate } from "@/lib/dates/format";
@@ -204,12 +205,12 @@ export default function ScheduleIIIMappingPage() {
   const picker = (acc: CoaRow) => !mayEdit ? (
     <span className="text-2xs text-ps-label">{shownCaption(acc) ?? "— not mapped —"}</span>
   ) : (
-    <select aria-label={`Schedule III caption — ${acc.account_code} ${acc.account_name}`}
+    <Select aria-label={`Schedule III caption — ${acc.account_code} ${acc.account_name}`}
       value={acc.schedule_iii_mapping && allCaptions.includes(acc.schedule_iii_mapping)
         ? acc.schedule_iii_mapping : UNMAPPED}
       disabled={saving === acc.id}
       onChange={e => setMapping(acc, e.target.value)}
-      className="text-2xs border border-ps-border rounded-md px-2 py-1 bg-white max-w-[210px] disabled:opacity-50 max-sm:w-full max-sm:max-w-full"
+      size="sm" className="max-w-[210px] max-sm:w-full max-sm:max-w-full pl-2 py-1 text-2xs w-auto"
     >
       <option value={UNMAPPED}>— not mapped —</option>
       {sections.map(s => (
@@ -217,7 +218,7 @@ export default function ScheduleIIIMappingPage() {
           {s.items.map(c => <option key={c} value={c}>{c}</option>)}
         </optgroup>
       ))}
-    </select>
+    </Select>
   );
 
   const row = (acc: CoaRow) => (

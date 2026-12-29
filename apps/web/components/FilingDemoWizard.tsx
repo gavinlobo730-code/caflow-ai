@@ -5,6 +5,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -359,13 +360,13 @@ export default function FilingDemoWizard({
                   </label>
                   <div>
                     <label className="text-xs text-ps-label block mb-1">{stage.signatory_label}</label>
-                    <select aria-label={stage.signatory_label} value={signatory} onChange={(e) => setSignatory(e.target.value)}
-                      className="w-full px-2 py-1.5 text-sm border rounded">
+                    <Select aria-label={stage.signatory_label} value={signatory} onChange={(e) => setSignatory(e.target.value)}
+                      className="pl-2 py-1.5">
                       <option value="">Select…</option>
                       {(stage.signatory_options ?? []).map((o) => (
                         <option key={o} value={o}>{o}</option>
                       ))}
-                    </select>
+                    </Select>
                     {stage.note && <p className="text-2xs text-state-attention mt-1">{stage.note}</p>}
                   </div>
                   <div className="flex gap-2">

@@ -34,6 +34,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Info, AlertTriangle, CheckCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
@@ -201,10 +202,10 @@ export default function BookToTaxBridge({ clientId: fixedClientId }: { clientId?
             {DERIVED_BOXES.map(box => (
               <div key={box.key}>
                 <label htmlFor={box.key} className="text-xs font-medium text-ps-body">{box.label}</label>
-                <input id={box.key} inputMode="decimal" placeholder="derived"
+                <Input id={box.key} inputMode="decimal" placeholder="derived"
                   value={typed[box.key] ?? ""}
                   onChange={e => setTyped(t => ({ ...t, [box.key]: e.target.value }))}
-                  className="mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm tabular-nums outline-none focus:border-brand" />
+                  className="mt-1 tabular-nums" />
                 <p className="text-2xs text-ps-hint mt-1">{box.hint && say(box.hint)}</p>
               </div>
             ))}
@@ -212,9 +213,9 @@ export default function BookToTaxBridge({ clientId: fixedClientId }: { clientId?
               <label htmlFor="bf-loss" className="text-xs font-medium text-ps-body">
                 Brought-forward loss set off
               </label>
-              <input id="bf-loss" inputMode="decimal" placeholder="0"
+              <Input id="bf-loss" inputMode="decimal" placeholder="0"
                 value={bfLoss} onChange={e => setBfLoss(e.target.value)}
-                className="mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm tabular-nums outline-none focus:border-brand" />
+                className="mt-1 tabular-nums" />
               <p className="text-2xs text-ps-hint mt-1">
                 Never derived — each head has its own section and its own set-off rules
               </p>

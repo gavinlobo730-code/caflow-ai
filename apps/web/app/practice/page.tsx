@@ -11,6 +11,7 @@ import { PartnerGuard } from "@/components/practice/PartnerGuard";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyStateAction } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 
 /** What the practice client's own tax identity is, as the server holds it. */
@@ -135,31 +136,31 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label className="block">
               <span className="text-2xs text-ps-hint">PAN</span>
-              <input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
+              <Input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
                 placeholder="AAAAA9999A" maxLength={10}
-                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-ps-border" />
+                size="sm" className="font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="block">
               <span className="text-2xs text-ps-hint">GSTIN</span>
-              <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              <Input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())}
                 placeholder="27AAAAA9999A1ZK" maxLength={15}
-                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-ps-border" />
+                size="sm" className="font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="block">
               <span className="text-2xs text-ps-hint">State</span>
-              <input value={state} onChange={(e) => setState(e.target.value)}
+              <Input value={state} onChange={(e) => setState(e.target.value)}
                 placeholder="Maharashtra"
-                className="w-full text-2xs px-2 py-1 rounded-md border border-ps-border" />
+                size="sm" className="px-2 py-1 text-2xs" />
             </label>
           </div>
           {entityTypes.length > 0 && (
             <label className="block sm:max-w-[16rem]">
               <span className="text-2xs text-ps-hint">Legal form of your firm</span>
-              <select value={entityType} onChange={(e) => setEntityType(e.target.value)}
-                className="w-full text-2xs px-2 py-1 rounded-md border border-ps-border bg-white">
+              <Select value={entityType} onChange={(e) => setEntityType(e.target.value)}
+                size="sm" className="pl-2 py-1 text-2xs">
                 {!entityTypes.includes(entityType) && <option value="">Not recorded</option>}
                 {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </Select>
               <span className="block text-2xs text-ps-hint mt-0.5">
                 A practice is first recorded as a Partnership, because sign-up does not ask.
                 Choose what your firm really is: your own books and tax workings treat it that way.

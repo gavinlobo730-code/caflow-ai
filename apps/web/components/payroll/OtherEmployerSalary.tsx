@@ -233,17 +233,17 @@ export function OtherEmployerSalaryPanel({ clientId }: { clientId: string }) {
               <Input value={tan} onChange={(e) => setTan(e.target.value.toUpperCase())} size="sm" />
             </Field>
             <Field label="Furnished by the employee on" htmlFor="oe-furnished" size="sm">
-              <DateInput id="oe-furnished" className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs"
+              <DateInput id="oe-furnished" size="sm"
                          value={furnished} onChange={setFurnished} financialYear={year}
                          onStateChange={dates.watch("furnished", "Furnished on")} />
             </Field>
             <Field label="Employed there from" htmlFor="oe-from" size="sm">
-              <DateInput id="oe-from" className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs"
+              <DateInput id="oe-from" size="sm"
                          value={from} onChange={setFrom} financialYear={year}
                          onStateChange={dates.watch("from", "Employed there from")} />
             </Field>
             <Field label="Employed there to" htmlFor="oe-to" size="sm">
-              <DateInput id="oe-to" className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs"
+              <DateInput id="oe-to" size="sm"
                          value={to} onChange={setTo} financialYear={year} anchor={from || null} notBefore={from || null}
                          onStateChange={dates.watch("to", "Employed there to")} />
             </Field>

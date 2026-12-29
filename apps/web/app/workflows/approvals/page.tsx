@@ -13,6 +13,7 @@ import { windowDescription } from "@/lib/lists/window";
 import { formatDateTime } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { Select, Textarea } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { PreparedByAi, type Prepared, type Words } from "@/components/workflows/PreparedByAi";
 
@@ -140,18 +141,18 @@ export default function ApprovalsPage() {
 
         {/* Filter */}
         <div className="flex items-center gap-3">
-          <select
+          <Select
             aria-label="Filter approvals by status"
             value={status}
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatus(e.target.value)}
-            className="px-3 py-2 text-sm border border-ps-border rounded-lg bg-white"
+            className="w-auto"
           >
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
             <option value="escalated">Escalated</option>
             <option value="all">All</option>
-          </select>
+          </Select>
           <button onClick={load} className="flex items-center gap-1.5 text-sm text-ps-label hover:text-brand">
             <RefreshCw size={14} /> Refresh
           </button>
@@ -274,12 +275,12 @@ export default function ApprovalsPage() {
                   )}
                   {approval.status === "pending" && !approval.refused && (
                     <div className="mt-4 pt-4 border-t border-ps-border">
-                      <textarea aria-label="Notes on your decision (optional)"
+                      <Textarea aria-label="Notes on your decision (optional)"
                         placeholder="Optional notes..."
                         value={notes[approval.id] || ""}
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNotes((prev: Record<string, string>) => ({ ...prev, [approval.id]: e.target.value }))}
                         rows={2}
-                        className="w-full px-3 py-2 text-xs border border-ps-border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-brand/20 mb-3"
+                        size="sm" className="resize-none mb-3 px-3 py-2"
                       />
                       <div className="flex items-center gap-2">
                         <Button variant="plain" size="none"

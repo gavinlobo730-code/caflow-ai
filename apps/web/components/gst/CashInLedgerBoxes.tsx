@@ -1,6 +1,7 @@
 "use client";
 
 import { CASH_HEADS, type CashInLedgerText } from "@/lib/gst/cashInLedger";
+import { Input } from "@/components/ui/field";
 
 /** The four optional boxes under a late GSTR-3B's filing date (POST-A-599): see `lib/gst/cashInLedger`. */
 export function CashInLedgerBoxes({ value, onChange, disabled }: {
@@ -13,9 +14,9 @@ export function CashInLedgerBoxes({ value, onChange, disabled }: {
         {CASH_HEADS.map(([head, label]) => (
           <div key={head}>
             <label htmlFor={`gstr3b-cash-${head}`} className="text-2xs text-ps-label block">{label} ₹</label>
-            <input id={`gstr3b-cash-${head}`} inputMode="decimal" value={value[head]} disabled={disabled}
+            <Input id={`gstr3b-cash-${head}`} inputMode="decimal" value={value[head]} disabled={disabled}
               onChange={(e) => onChange({ ...value, [head]: e.target.value })}
-              className="w-full border rounded px-2 py-1 text-sm font-mono" />
+              className="font-mono px-2 py-1" />
           </div>
         ))}
       </div>

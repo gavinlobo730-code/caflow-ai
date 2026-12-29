@@ -14,6 +14,7 @@ import { api, type ApiResp } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { formatDate } from "@/lib/dates/format";
@@ -120,8 +121,7 @@ export function ArticleList({ articles, canAuthor, openId, onChanged }: {
               )}
               {draft !== null && (
                 <div className="space-y-2">
-                  <textarea aria-label="Article text" value={draft} onChange={(e) => setDraft(e.target.value)} rows={10}
-                    className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-brand" />
+                  <Textarea aria-label="Article text" value={draft} onChange={(e) => setDraft(e.target.value)} rows={10} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => save(a.id)} disabled={busy || draft === text}>Save as a new version</Button>
                     <Button size="sm" variant="outline" onClick={() => setDraft(null)} disabled={busy}>Cancel</Button>

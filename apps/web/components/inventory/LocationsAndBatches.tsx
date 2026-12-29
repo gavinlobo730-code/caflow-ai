@@ -38,6 +38,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { TransferSupplies } from "@/components/inventory/TransferSupplies";
@@ -95,8 +96,6 @@ interface Expiry {
   }>;
   notes: string[];
 }
-
-const INPUT = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs";
 
 export function LocationsAndBatches({ clientId, asOf, items }: {
   clientId: string; asOf: string;
@@ -607,31 +606,31 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-sm:grid-cols-1">
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">From</span>
-            <select value={from} onChange={(e) => setFrom(e.target.value)} className={INPUT}>
+            <Select value={from} onChange={(e) => setFrom(e.target.value)} size="sm">
               {godowns.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">To</span>
-            <select value={to} onChange={(e) => setTo(e.target.value)} className={INPUT}>
+            <Select value={to} onChange={(e) => setTo(e.target.value)} size="sm">
               {godowns.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">Item</span>
-            <select value={item} onChange={(e) => setItem(e.target.value)} className={INPUT}>
+            <Select value={item} onChange={(e) => setItem(e.target.value)} size="sm">
               <option value="">Choose…</option>
               {items.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">Quantity</span>
-            <input value={quantity} inputMode="decimal" onChange={(e) => setQuantity(e.target.value)}
-              className={`${INPUT} text-right tabular-nums`} />
+            <Input value={quantity} inputMode="decimal" onChange={(e) => setQuantity(e.target.value)}
+              size="sm" className="text-right tabular-nums" />
           </label>
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">Date</span>
-            <DateInput aria-label="Date the stock moved" value={when} onChange={setWhen} onStateChange={dates.watch("when", "Date")} className={INPUT} />
+            <DateInput aria-label="Date the stock moved" value={when} onChange={setWhen} onStateChange={dates.watch("when", "Date")} size="sm" />
           </label>
         </div>
 
@@ -704,30 +703,30 @@ function GodownModal({ clientId, onClose, onSaved }: {
           {error && <Callout tone="problem">{error}</Callout>}
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+            <Input value={name} onChange={(e) => setName(e.target.value)} size="sm" />
           </label>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">Reference (optional)</span>
-              <input value={code} onChange={(e) => setCode(e.target.value)} className={INPUT} />
+              <Input value={code} onChange={(e) => setCode(e.target.value)} size="sm" />
             </label>
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">State code</span>
-              <input value={stateCode} onChange={(e) => setStateCode(e.target.value)}
-                placeholder="27" maxLength={2} className={INPUT} />
+              <Input value={stateCode} onChange={(e) => setStateCode(e.target.value)}
+                placeholder="27" maxLength={2} size="sm" />
             </label>
           </div>
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Address (optional)</span>
-            <input value={address} onChange={(e) => setAddress(e.target.value)} className={INPUT} />
+            <Input value={address} onChange={(e) => setAddress(e.target.value)} size="sm" />
           </label>
           {/* WHICH REGISTRATION IT OPERATES UNDER. Needed only where the client
               holds several — and it is what decides whether a transfer out of
               this godown is a supply between distinct persons. */}
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">GST registration (optional)</span>
-            <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())}
-              className={`${INPUT} font-mono`} maxLength={15} />
+            <Input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              size="sm" className="font-mono" maxLength={15} />
             <span className="block text-3xs text-ps-hint mt-1">
               Only needed where this client holds more than one. Whether moving
               stock out of here is a supply depends on it.
@@ -803,25 +802,25 @@ function BatchModal({ clientId, items, onClose, onSaved }: {
           {(refusal.shown ?? error) && <Callout tone="problem">{refusal.shown ?? error}</Callout>}
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Item</span>
-            <select value={item} onChange={(e) => setItem(e.target.value)} className={INPUT}>
+            <Select value={item} onChange={(e) => setItem(e.target.value)} size="sm">
               <option value="">Choose…</option>
               {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Lot number</span>
-            <input value={batchNo} onChange={(e) => setBatchNo(e.target.value)}
-              placeholder="As printed on the carton" className={INPUT} />
+            <Input value={batchNo} onChange={(e) => setBatchNo(e.target.value)}
+              placeholder="As printed on the carton" size="sm" />
           </label>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">Manufactured (optional)</span>
               {/* A lot is made before it is recorded: a day after today is refused (a lot made tomorrow is not a lot yet). */}
-              <DateInput aria-label="Manufactured (optional)" notAfter={todayIstISO()} value={made} onChange={setMade} onStateChange={dates.watch("made", "Manufactured", { afterMax: true })} className={INPUT} />
+              <DateInput aria-label="Manufactured (optional)" notAfter={todayIstISO()} value={made} onChange={setMade} onStateChange={dates.watch("made", "Manufactured", { afterMax: true })} size="sm" />
             </label>
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">Expires (optional)</span>
-              <DateInput aria-label="Expires (optional)" anchor={made || null} notBefore={made || null} value={expires} onChange={setExpires} onStateChange={dates.watch("expires", "Expires")} className={INPUT} />
+              <DateInput aria-label="Expires (optional)" anchor={made || null} notBefore={made || null} value={expires} onChange={setExpires} onStateChange={dates.watch("expires", "Expires")} size="sm" />
               <span className="block text-3xs text-ps-hint mt-1">
                 Leave blank if there is no date to record: the expiry report then says this lot has none recorded, which is not the same as stock that does not expire.
               </span>

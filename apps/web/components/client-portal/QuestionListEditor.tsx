@@ -8,7 +8,8 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { mayDependOn, newQuestion, tidied, without, type Question, type QuestionKind } from "@/lib/questions/answers";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { FIELD, LABEL } from "@/components/payroll/leaveShared";
+import { Input, Select, Textarea } from "@/components/ui/field";
+import { LABEL } from "@/components/payroll/leaveShared";
 
 const ICON = "rounded p-1 text-ps-label hover:bg-ps-muted disabled:opacity-40";
 const SAYS: Record<string, string> = { yes: "Yes", no: "No" };
@@ -33,9 +34,9 @@ export function QuestionListEditor({ from, kinds, purposes, most, busy, problem,
   return (
     <section aria-label={from.id ? `Change ${from.name}` : "A new list"} className="space-y-4 rounded-xl border border-ps-border bg-white p-4 shadow-sm">
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-        <label className={LABEL}>Name of the list<input className={FIELD} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
-        <label className={LABEL}>What it is for<select className={FIELD} value={purpose} onChange={(e) => setPurpose(e.target.value)}>{purposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>
-        <label className={LABEL}>A line for the client, above the questions<input className={FIELD} value={about} maxLength={500} onChange={(e) => setAbout(e.target.value)} /></label>
+        <label className={LABEL}>Name of the list<Input size="sm" className="mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
+        <label className={LABEL}>What it is for<Select size="sm" className="mt-1" value={purpose} onChange={(e) => setPurpose(e.target.value)}>{purposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</Select></label>
+        <label className={LABEL}>A line for the client, above the questions<Input size="sm" className="mt-1" value={about} maxLength={500} onChange={(e) => setAbout(e.target.value)} /></label>
       </div>
       <ol className="space-y-3">
         {questions.map((q, i) => <QuestionRow key={q.key} q={q} at={i} count={questions.length} all={questions} kinds={kinds} change={(over) => change(i, over)} move={(by) => move(i, by)} remove={() => setQuestions((qs) => without(qs, q.key))} />)}
@@ -66,29 +67,29 @@ function QuestionRow({ q, at, count, all, kinds, change, move, remove }: {
           <button type="button" className={ICON} aria-label={`Take out ${says}`} onClick={remove}><Trash2 size={14} /></button>
         </span>
       </div>
-      <label className={LABEL}>The question, as the client reads it<textarea className={FIELD} rows={2} maxLength={300} value={q.words} onChange={(e) => change({ words: e.target.value })} /></label>
+      <label className={LABEL}>The question, as the client reads it<Textarea size="sm" className="mt-1" rows={2} maxLength={300} value={q.words} onChange={(e) => change({ words: e.target.value })} /></label>
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-        <label className={LABEL}>Answered by<select className={FIELD} value={q.kind} onChange={(e) => change({ kind: e.target.value as QuestionKind, ...(e.target.value === "choice" ? { choices: q.choices ?? ["", ""] } : { choices: undefined }) })}>
-          {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select></label>
-        <label className={LABEL}>Heading it sits under (optional)<input className={FIELD} value={q.section ?? ""} maxLength={80} onChange={(e) => change({ section: e.target.value })} /></label>
-        <label className={LABEL}>Work it makes for us, if answered (optional)<input className={FIELD} value={q.work ?? ""} maxLength={200} onChange={(e) => change({ work: e.target.value })} /></label>
+        <label className={LABEL}>Answered by<Select size="sm" className="mt-1" value={q.kind} onChange={(e) => change({ kind: e.target.value as QuestionKind, ...(e.target.value === "choice" ? { choices: q.choices ?? ["", ""] } : { choices: undefined }) })}>
+          {kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</Select></label>
+        <label className={LABEL}>Heading it sits under (optional)<Input size="sm" className="mt-1" value={q.section ?? ""} maxLength={80} onChange={(e) => change({ section: e.target.value })} /></label>
+        <label className={LABEL}>Work it makes for us, if answered (optional)<Input size="sm" className="mt-1" value={q.work ?? ""} maxLength={200} onChange={(e) => change({ work: e.target.value })} /></label>
       </div>
-      {q.kind === "choice" && <label className={LABEL}>The choices, one on each line<textarea className={FIELD} rows={3} value={(q.choices ?? []).join("\n")} onChange={(e) => change({ choices: e.target.value.split("\n") })} /></label>}
+      {q.kind === "choice" && <label className={LABEL}>The choices, one on each line<Textarea size="sm" className="mt-1" rows={3} value={(q.choices ?? []).join("\n")} onChange={(e) => change({ choices: e.target.value.split("\n") })} /></label>}
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex items-center gap-2 pb-2 text-xs text-ps-body"><input type="checkbox" checked={!!q.required} onChange={(e) => change({ required: e.target.checked })} /> Must be answered</label>
         {earlier.length > 0 && (
           <>
             <label className={`${LABEL} min-w-0 max-w-xs`}>Ask it only if
-              <select className={FIELD} value={q.only_if?.key ?? ""} onChange={(e) => {
+              <Select size="sm" className="mt-1" value={q.only_if?.key ?? ""} onChange={(e) => {
                 const to = earlier.find((x) => x.key === e.target.value);
                 change({ only_if: to ? { key: to.key, is: to.answers[0] ?? "" } : undefined });
               }}>
                 <option value="">Always ask it</option>
                 {earlier.map((e) => <option key={e.key} value={e.key}>{e.words || "(a question not written yet)"}</option>)}
-              </select>
+              </Select>
             </label>
-            {on && <label className={LABEL}>was answered<select className={FIELD} value={q.only_if?.is ?? ""} onChange={(e) => change({ only_if: { key: on.key, is: e.target.value } })}>
-              {on.answers.map((a) => <option key={a} value={a}>{SAYS[a] ?? a}</option>)}</select></label>}
+            {on && <label className={LABEL}>was answered<Select size="sm" className="mt-1" value={q.only_if?.is ?? ""} onChange={(e) => change({ only_if: { key: on.key, is: e.target.value } })}>
+              {on.answers.map((a) => <option key={a} value={a}>{SAYS[a] ?? a}</option>)}</Select></label>}
           </>
         )}
       </div>

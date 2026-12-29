@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 
@@ -94,11 +95,11 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
         </label>
         <label className="text-2xs text-ps-label">
           Kind
-          <select id="bf-loss-type" className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-xs bg-white" value={lossForm.loss_type}
+          <Select id="bf-loss-type" size="sm" className="mt-1 pl-2 py-1" value={lossForm.loss_type}
             onChange={e => setLossForm(f => ({ ...f, loss_type: e.target.value, expiry: "" }))}>
             <option value="">Select…</option>
             {lossTypes.map(t => <option key={t.loss_type} value={t.loss_type}>{`${t.label} — ${t.section}`}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 
@@ -108,8 +109,8 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <label className="text-2xs text-ps-label">
           Amount (₹)
-          <input id="bf-loss-amount" inputMode="decimal" placeholder="0"
-            className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-xs font-mono bg-white"
+          <Input id="bf-loss-amount" inputMode="decimal" placeholder="0"
+            size="sm" className="mt-1 font-mono px-2 py-1"
             value={lossForm.amount} onChange={e => setLossForm(f => ({ ...f, amount: e.target.value }))} />
         </label>
         {chosen?.never_expires ? (

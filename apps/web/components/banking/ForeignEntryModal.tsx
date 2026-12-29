@@ -21,6 +21,7 @@ import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLoo
 import type { BankAccount } from "@/components/banking/shared";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 
 export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: {
@@ -99,7 +100,6 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
   }
 
   const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setShown(null); setError(null); };
-  const box = "mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs";
   return (
     <Modal title="Record a transaction" note={`${account.bank_name} ····${account.account_no.slice(-4)} · held in ${ccy}`} maxWidthClass="max-w-lg"
       onClose={() => { if (!busy) onClose(); }}
@@ -120,22 +120,22 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
           <label className="text-2xs text-ps-label">
             Date
             <DateInput id="foreign-entry-date" value={day} onChange={change(setDay)} max={todayIstISO()}
-              onStateChange={dates.watch("entryDate", "Date")} className={box} />
+              onStateChange={dates.watch("entryDate", "Date")} size="sm" className="mt-0.5 block" />
           </label>
           <label className="text-2xs text-ps-label">
             Money
-            <select value={direction} onChange={(e) => change(setDirection)(e.target.value === "out" ? "out" : "in")} className={box}>
+            <Select value={direction} onChange={(e) => change(setDirection)(e.target.value === "out" ? "out" : "in")} size="sm" className="mt-0.5 block">
               <option value="in">came into this account</option>
               <option value="out">went out of this account</option>
-            </select>
+            </Select>
           </label>
           <label className="text-2xs text-ps-label">
             Amount ({ccy})
-            <input inputMode="decimal" value={amount} onChange={(e) => change(setAmount)(e.target.value)} className={`${box} tabular-nums`} />
+            <Input inputMode="decimal" value={amount} onChange={(e) => change(setAmount)(e.target.value)} size="sm" className="mt-0.5 block tabular-nums" />
           </label>
           <label className="text-2xs text-ps-label">
             Rate that day (₹ for 1 {ccy})
-            <input inputMode="decimal" value={rate} onChange={(e) => change(setRate)(e.target.value)} placeholder="The rate held for the day" className={`${box} tabular-nums`} />
+            <Input inputMode="decimal" value={rate} onChange={(e) => change(setRate)(e.target.value)} placeholder="The rate held for the day" size="sm" className="mt-0.5 block tabular-nums" />
           </label>
         </div>
         <div>
@@ -146,13 +146,13 @@ export function ForeignEntryModal({ account, banks, ledgers, onClose, onDone }: 
         {rupeeSide && (
           <label className="block text-2xs text-ps-label">
             Rupees that {direction === "in" ? "left" : "reached"} that account (₹)
-            <input inputMode="decimal" value={rupees} onChange={(e) => change(setRupees)(e.target.value)} className={`${box} tabular-nums`} />
+            <Input inputMode="decimal" value={rupees} onChange={(e) => change(setRupees)(e.target.value)} size="sm" className="mt-0.5 block tabular-nums" />
             <span className="mt-1 block text-3xs text-ps-hint">As that account&apos;s statement shows it. The difference from the day&apos;s rate is booked as an exchange gain or loss.</span>
           </label>
         )}
         <label className="block text-2xs text-ps-label">
           Narration (optional)
-          <input value={words} maxLength={500} onChange={(e) => change(setWords)(e.target.value)} className={box} />
+          <Input value={words} maxLength={500} onChange={(e) => change(setWords)(e.target.value)} size="sm" className="mt-0.5 block" />
         </label>
         {shown && (
           <div className="space-y-1.5 rounded-lg border border-ps-border bg-ps-bg px-3 py-2">

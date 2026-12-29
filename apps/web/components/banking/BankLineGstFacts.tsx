@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { INDIAN_STATES } from "@/lib/constants/indianStates";
+import { Select } from "@/components/ui/field";
 
 type Choice = { key: string; label: string };
 
@@ -79,12 +80,12 @@ export function BankLineGstFacts({ isReceipt, interstate, disabled, value, onCha
     return (
       <label className="w-full text-2xs text-ps-label">
         Credit blocked under section 17(5)
-        <select value={value.blockedClause ?? ""} disabled={disabled} aria-label="Credit blocked under section 17(5)"
+        <Select value={value.blockedClause ?? ""} disabled={disabled} aria-label="Credit blocked under section 17(5)"
           onChange={(e) => onChange({ ...value, blockedClause: e.target.value || null })}
-          className="mt-1 block w-full px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-body">
+          size="sm" className="mt-1 block text-ps-body">
           <option value="">Not blocked: the credit is claimed</option>
           {choices.clauses.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-        </select>
+        </Select>
         {value.blockedClause && (
           <span className="mt-1 block text-3xs text-ps-hint">
             The whole amount is posted to the ledger chosen. The return shows the tax in Table 4(A)(5) and takes it out in 4(B)(1).
@@ -98,21 +99,21 @@ export function BankLineGstFacts({ isReceipt, interstate, disabled, value, onCha
     <div className="w-full grid grid-cols-2 gap-2 max-sm:grid-cols-1">
       <label className="text-2xs text-ps-label">
         Place of supply (for Table 3.2)
-        <select value={value.placeOfSupply ?? ""} disabled={disabled} aria-label="Place of supply (for Table 3.2)"
+        <Select value={value.placeOfSupply ?? ""} disabled={disabled} aria-label="Place of supply (for Table 3.2)"
           onChange={(e) => onChange({ ...value, placeOfSupply: e.target.value || null })}
-          className="mt-1 block w-full px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-body">
+          size="sm" className="mt-1 block text-ps-body">
           <option value="">Not stated</option>
           {INDIAN_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} {s.name}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="text-2xs text-ps-label">
         Supplied to (for Table 3.2)
-        <select value={value.recipientClass ?? ""} disabled={disabled} aria-label="Supplied to (for Table 3.2)"
+        <Select value={value.recipientClass ?? ""} disabled={disabled} aria-label="Supplied to (for Table 3.2)"
           onChange={(e) => onChange({ ...value, recipientClass: e.target.value || null })}
-          className="mt-1 block w-full px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-body">
+          size="sm" className="mt-1 block text-ps-body">
           <option value="">A registered person (not in Table 3.2)</option>
           {choices.recipients.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-        </select>
+        </Select>
       </label>
     </div>
   );

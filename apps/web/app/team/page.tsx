@@ -25,6 +25,7 @@ import { Modal } from "@/components/ui/modal";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
@@ -259,8 +260,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Full Name</label>
-          <input aria-label="Full Name"
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          <Input aria-label="Full Name"
             placeholder="e.g. Priya Sharma"
             value={name}
             onChange={e => setName(e.target.value)}
@@ -269,9 +269,8 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
         </div>
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Email Address</label>
-          <input aria-label="Email Address"
+          <Input aria-label="Email Address"
             type="email"
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             placeholder="priya@firm.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -280,13 +279,12 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
         </div>
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Role</label>
-          <select aria-label="Role"
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          <Select aria-label="Role"
             value={role}
             onChange={e => setRole(e.target.value as Role)}
           >
             {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-          </select>
+          </Select>
         </div>
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onClose} disabled={saving} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg disabled:opacity-50">
@@ -343,13 +341,12 @@ function EditRoleModal({ member, onClose, onSave }: EditRoleModalProps) {
 
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">Role</label>
-        <select aria-label="Role"
-          className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+        <Select aria-label="Role"
           value={role}
           onChange={e => setRole(e.target.value as Role)}
         >
           {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-        </select>
+        </Select>
       </div>
       <div className="flex gap-2 pt-2">
         <button onClick={onClose} disabled={saving} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>

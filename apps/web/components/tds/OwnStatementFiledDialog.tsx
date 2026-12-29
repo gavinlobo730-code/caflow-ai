@@ -13,8 +13,6 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import type { OwnStatement } from "@/lib/tds/ownStatements";
 import { recordOwnStatementFiled } from "@/lib/tds/ownStatementRequests";
 
-const DATE_BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand";
-
 export function OwnStatementFiledDialog({ clientId, statement, onClose, onSaved }: { clientId: string; statement: OwnStatement; onClose: () => void; onSaved: (calendar: string | null) => void }) {
   const [f, setF] = useState({ acknowledgement: "", filed_on: "", paid_on: "", bsr: "", serial: "" });
   const [saving, setSaving] = useState(false);
@@ -47,12 +45,12 @@ export function OwnStatementFiledDialog({ clientId, statement, onClose, onSaved 
         <div>
           <label htmlFor="own-filed-on" className="mb-1 block text-xs font-medium text-ps-label">Filed on</label>
           <DateInput id="own-filed-on" value={f.filed_on} notAfter={todayIstISO()} onChange={(v) => setF((was) => ({ ...was, filed_on: v }))}
-            onStateChange={dates.watch("own-filed-on", "Filed on", { afterMax: true })} className={DATE_BOX} />
+            onStateChange={dates.watch("own-filed-on", "Filed on", { afterMax: true })} />
         </div>
         <div>
           <label htmlFor="own-paid-on" className="mb-1 block text-xs font-medium text-ps-label">Tax paid on</label>
           <DateInput id="own-paid-on" value={f.paid_on} notAfter={todayIstISO()} onChange={(v) => setF((was) => ({ ...was, paid_on: v }))}
-            onStateChange={dates.watch("own-paid-on", "Tax paid on", { afterMax: true })} className={DATE_BOX} />
+            onStateChange={dates.watch("own-paid-on", "Tax paid on", { afterMax: true })} />
         </div>
         <Field label="BSR code"><Input inputMode="numeric" value={f.bsr} onChange={(e) => setF((was) => ({ ...was, bsr: e.target.value }))} /></Field>
         <Field label="Challan serial number"><Input value={f.serial} onChange={(e) => setF((was) => ({ ...was, serial: e.target.value }))} /></Field>

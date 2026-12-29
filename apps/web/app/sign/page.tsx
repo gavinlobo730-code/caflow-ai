@@ -11,6 +11,7 @@
 // under the Information Technology Act, 2000, Section 10A.
 
 import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, AlertCircle, FileText, XCircle } from "lucide-react";
 import { formatDateTime } from "@/lib/dates/format";
@@ -207,11 +208,11 @@ export default function SignPage() {
                       <label className="mb-1 block text-sm font-medium text-ps-body">
                         Full name (your electronic signature)
                       </label>
-                      <input aria-label="Full name (your electronic signature)"
+                      <Input aria-label="Full name (your electronic signature)"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Rahul Patel"
-                        className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                        className="border-ps-border-strong"
                       />
                     </div>
                     <label className="flex items-start gap-2 text-sm text-ps-body">
@@ -261,12 +262,12 @@ export default function SignPage() {
                     <label className="block text-sm font-medium text-ps-body">
                       Reason for declining (optional)
                     </label>
-                    <textarea aria-label="Reason for declining (optional)"
+                    <Textarea aria-label="Reason for declining (optional)"
                       value={declineReason}
                       onChange={(e) => setDeclineReason(e.target.value)}
                       rows={3}
                       placeholder="Let the firm know why, if you'd like…"
-                      className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border"
+                      className="border-ps-border-strong"
                     />
                     {actionErr && (
                       <div role="alert" className="flex items-start gap-2 rounded-lg border border-state-problem-border bg-state-problem-surface px-3 py-2 text-sm text-state-problem">

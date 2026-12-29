@@ -25,6 +25,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { LazyAddEmployeeModal } from "@/components/payroll/LazyAddEmployeeModal";
 import type { StaffLinks } from "@/lib/payroll/useStaffLinks";
@@ -206,12 +207,12 @@ export function StaffLinksPanel({ links, side, onChanged }: {
                       )}
                       {free.employees.length > 0 && (
                         <>
-                          <select aria-label={`A payroll record to link to ${row.member.full_name}`} value={choice[key] ?? ""}
+                          <Select aria-label={`A payroll record to link to ${row.member.full_name}`} value={choice[key] ?? ""}
                             onChange={(e) => setChoice((c) => ({ ...c, [key]: e.target.value }))}
-                            className="text-2xs border border-ps-border rounded-lg px-1.5 py-1 max-w-[11rem]">
+                            size="sm" className="max-w-[11rem] pl-1.5 py-1 text-2xs w-auto">
                             <option value="">Link to a payroll record…</option>
                             {free.employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                          </select>
+                          </Select>
                           <Button variant="plain" size="none" className={small} disabled={busy !== null || !picked}
                             onClick={() => (picked ? linkTo(picked, row.member, key) : undefined)}>Link</Button>
                         </>
@@ -237,12 +238,12 @@ export function StaffLinksPanel({ links, side, onChanged }: {
                     </button>
                     {free.members.length > 0 && (
                       <>
-                        <select aria-label={`A team sign-in to link to ${row.employee.name}`} value={choice[key] ?? ""}
+                        <Select aria-label={`A team sign-in to link to ${row.employee.name}`} value={choice[key] ?? ""}
                           onChange={(e) => setChoice((c) => ({ ...c, [key]: e.target.value }))}
-                          className="text-2xs border border-ps-border rounded-lg px-1.5 py-1 max-w-[11rem]">
+                          size="sm" className="max-w-[11rem] pl-1.5 py-1 text-2xs w-auto">
                           <option value="">Link to a sign-in…</option>
                           {free.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
-                        </select>
+                        </Select>
                         <Button variant="plain" size="none" className={small} disabled={busy !== null || !picked}
                           onClick={() => (picked ? linkTo(row.employee, picked, key) : undefined)}>Link</Button>
                       </>
@@ -326,7 +327,6 @@ function InviteEmployeeModal({ employee, onClose, onDone }: {
     }
   }
 
-  const box = "w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand";
   return (
     <Modal title="Invite to Team" onClose={() => { if (!saving) onClose(); }}>
       <p className="text-xs text-ps-label mb-3">
@@ -337,17 +337,17 @@ function InviteEmployeeModal({ employee, onClose, onDone }: {
       <form onSubmit={submit} className="space-y-3">
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1" htmlFor="invite-employee-name">Full Name</label>
-          <input id="invite-employee-name" className={box} value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input id="invite-employee-name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1" htmlFor="invite-employee-email">Email Address</label>
-          <input id="invite-employee-email" type="email" className={box} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="invite-employee-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1" htmlFor="invite-employee-role">Role</label>
-          <select id="invite-employee-role" className={box} value={role} onChange={(e) => setRole(e.target.value as (typeof INVITE_ROLES)[number])}>
+          <Select id="invite-employee-role" value={role} onChange={(e) => setRole(e.target.value as (typeof INVITE_ROLES)[number])}>
             {INVITE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
+          </Select>
         </div>
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onClose} disabled={saving}

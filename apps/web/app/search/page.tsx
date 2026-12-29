@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
@@ -100,10 +101,10 @@ function SearchContent() {
         <form onSubmit={handleSubmit} className="mb-8">
           <div className="relative">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ps-hint" />
-            <input aria-label="Search"
+            <Input aria-label="Search"
               autoFocus
               type="text"
-              className="w-full pl-11 pr-4 py-3 border rounded-xl text-base bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+              className="rounded-xl py-3 pl-11 pr-4 text-base shadow-sm"
               placeholder="Search clients, tasks, filings, journals..."
               value={query}
               onChange={e => setQuery(e.target.value)}

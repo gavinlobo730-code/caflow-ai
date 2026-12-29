@@ -6,6 +6,7 @@ import { api, type ApiResp } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Textarea } from "@/components/ui/field";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
@@ -129,8 +130,8 @@ export function ClientInstructions({
       {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {showForm && canWrite && (
         <form onSubmit={create} className="mb-3 bg-white border border-ps-border rounded-lg p-3 space-y-2 text-sm">
-          <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
-          <textarea aria-label="Standing instruction" placeholder="Standing instruction…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={2} />
+          <Input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="px-2 py-1.5" />
+          <Textarea aria-label="Standing instruction" placeholder="Standing instruction…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="px-2 py-1.5" rows={2} />
           <label className="flex items-center gap-2 text-xs text-ps-label"><input type="checkbox" checked={form.is_pinned} onChange={(e) => setForm({ ...form, is_pinned: e.target.checked })} /> Pin to top</label>
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs">Save</button>
         </form>

@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import type { PayHead } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { payHeadFormulaApi, type FormulaHelp, type FormulaTried, type PayHeadFormula } from "@/lib/api/payHeadFormula";
@@ -111,11 +111,11 @@ export function PayHeadFormulas({ formulas, mayWrite, busy, onRemove }: {
 }
 
 /** "At an amount" or "by its formula", where the head has a formula to be worked out by. */
-export function AmountOrFormula({ byFormula, onChange, className }: { byFormula: boolean; onChange: (byFormula: boolean) => void; className: string }) {
+export function AmountOrFormula({ byFormula, onChange }: { byFormula: boolean; onChange: (byFormula: boolean) => void }) {
   return (
-    <select aria-label="How the amount is known" value={byFormula ? "formula" : "amount"} onChange={(e) => onChange(e.target.value === "formula")} className={className}>
+    <Select aria-label="How the amount is known" size="sm" className="mt-1" value={byFormula ? "formula" : "amount"} onChange={(e) => onChange(e.target.value === "formula")}>
       <option value="amount">An amount I type</option>
       <option value="formula">Worked out by its formula</option>
-    </select>
+    </Select>
   );
 }

@@ -55,7 +55,7 @@ export function Gstr6HandOver({ clientId, month, mayWrite, onDone, onProblem }: 
         <>
           <p className="max-w-prose text-xs text-ps-label">These were paid on reverse charge by the client&apos;s registration in {month.state}. If they served other offices too, pass their credit to the distributor to share.</p>
           {mayWrite && <Field label="Date of the document" size="sm" className="w-44">
-            <DateInput id={`isd-pass-dated-${month.gstin}`} aria-label="Date of the document" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the document", { afterMax: true })} className="w-full rounded-lg border border-ps-border px-2.5 py-[7px] text-xs" />
+            <DateInput id={`isd-pass-dated-${month.gstin}`} aria-label="Date of the document" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the document", { afterMax: true })} size="sm" />
           </Field>}
           <div className="overflow-x-auto rounded-lg border border-ps-border">
             <table className="w-full text-xs">

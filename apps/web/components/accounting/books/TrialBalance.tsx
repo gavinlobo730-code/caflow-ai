@@ -17,6 +17,7 @@ import { NO_FILTER, accountCounts, filterNotice, filterRows, isFiltering, typeCh
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import { ByGroupSwitch, StatementByGroup, useByGroup } from "@/components/accounting/StatementByGroup";
 import { fmt } from "@/components/accounting/books/shared";
+import { Input, Select } from "@/components/ui/field";
 
 /** The client's Trial Balance. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
 
@@ -196,15 +197,15 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
         <>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="tb-search" className="sr-only">Search accounts by code or name</label>
-          <input id="tb-search" type="search" value={filter.query} placeholder="Search by code or name"
+          <Input id="tb-search" type="search" value={filter.query} placeholder="Search by code or name"
             onChange={(e) => setFilter((f) => ({ ...f, query: e.target.value }))}
-            className="text-xs px-2.5 py-1.5 border border-ps-border rounded-lg w-64 focus:outline-none focus:ring-1 focus:ring-brand" />
+            size="sm" className="w-64" />
           <label htmlFor="tb-type" className="sr-only">Account type</label>
-          <select id="tb-type" value={filter.type} onChange={(e) => setFilter((f) => ({ ...f, type: e.target.value }))}
-            className="text-xs px-2.5 py-1.5 border border-ps-border rounded-lg bg-white">
+          <Select id="tb-type" value={filter.type} onChange={(e) => setFilter((f) => ({ ...f, type: e.target.value }))}
+            size="sm" className="w-auto">
             <option value="">All types</option>
             {typeOptions.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+          </Select>
           {isFiltering(filter) && (
             <button type="button" onClick={() => setFilter(NO_FILTER)} className="text-xs text-brand underline">Clear</button>
           )}

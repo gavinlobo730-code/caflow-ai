@@ -11,11 +11,9 @@ import { api, type DocumentAcceptanceRequest } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { formatDate, formatDateTime } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 const STATUS_WORDS: Record<DocumentAcceptanceRequest["status"], string> = {
   sent: "Waiting for the client",
@@ -97,12 +95,12 @@ export function AcceptanceDialog({ document, mayWrite, onClose }: {
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Who is to accept it" required>
-                <input className={BOX} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
+                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
               </Field>
               <Field label="The link works for">
-                <select className={BOX} value={days} onChange={(e) => setDays(e.target.value)}>
+                <Select value={days} onChange={(e) => setDays(e.target.value)}>
                   {["7", "14", "30", "60", "90"].map((d) => <option key={d} value={d}>{d} days</option>)}
-                </select>
+                </Select>
               </Field>
             </div>
             <div><Button size="sm" onClick={() => ask()}>Make the link</Button></div>

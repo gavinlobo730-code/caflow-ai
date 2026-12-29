@@ -79,6 +79,7 @@ import { editorMode } from "@/lib/invoices/editorMode";
 import { formatPaise } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
@@ -1218,16 +1219,16 @@ export function InvoiceEditor({
           <label htmlFor="inv-doc-discount" className="text-2xs text-ps-label whitespace-nowrap">
             Discount on bill
           </label>
-          <input id="inv-doc-discount" type="text" inputMode="decimal" value={docDiscount}
+          <Input id="inv-doc-discount" type="text" inputMode="decimal" value={docDiscount}
             onChange={(e) => setDocDiscount(e.target.value)}
             placeholder="0"
-            className="w-16 px-2 py-1 border border-ps-border rounded text-right text-2xs focus:outline-none focus:ring-1 focus:ring-brand" />
-          <select value={docDiscountMode} aria-label="Discount on bill unit"
+            size="sm" className="w-16 text-right px-2 py-1 text-2xs" />
+          <Select value={docDiscountMode} aria-label="Discount on bill unit"
             onChange={(e) => setDocDiscountMode(e.target.value as "percent" | "amount")}
-            className="px-1.5 py-1 border border-ps-border rounded text-2xs focus:outline-none focus:ring-1 focus:ring-brand">
+            size="sm" className="pl-1.5 py-1 text-2xs w-auto">
             <option value="percent">%</option>
             <option value="amount">{isForeign ? currency : "₹"}</option>
-          </select>
+          </Select>
         </div>
       )}
       {docDiscount.trim() !== "" && (totals.discount_paise ?? 0) === 0 && (
@@ -1342,11 +1343,11 @@ export function InvoiceEditor({
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Invoice Number *</label>
-              <input id="inv-invoice-no" value={invoiceNo}
+              <Input id="inv-invoice-no" value={invoiceNo}
                 onChange={(e) => { numberTouched.current = true; setInvoiceNo(e.target.value); }}
                 disabled={isLocked}
                 placeholder="e.g. INV-0001" aria-label="Invoice number" maxLength={16}
-                className="w-full px-3 py-1.5 text-xs font-mono border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+                size="sm" className="font-mono" />
               {fieldErr(validation.errors.invoiceNo)}
               {/* The notes under the box keep their space (POST-A-682): it used to be empty until the server answered and
                   then a two-line note pushed the form down. While the next number is asked for, the space says so. */}
@@ -1385,29 +1386,29 @@ export function InvoiceEditor({
               <label htmlFor="inv-date" className="block text-xs font-medium text-ps-label mb-1">Invoice Date *</label>
               <DateInput id="inv-date" value={invoiceDate} onChange={onInvoiceDateChange} onStateChange={dates.watch("invoiceDate", "Invoice date")}
                 disabled={isLocked}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+                size="sm" />
               {!dates.problems.invoiceDate && fieldErr(validation.errors.invoiceDate)}
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once issued — issue a Credit Note to correct (CGST Act §34).</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms</label>
-              <select aria-label="Payment Terms" value={termValue} onChange={(e) => onTermChange(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select aria-label="Payment Terms" value={termValue} onChange={(e) => onTermChange(e.target.value)}
+                size="sm">
                 {termValue === "" && <option value="">— Select —</option>}
                 {PAYMENT_TERM_PRESETS.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}
                 <option value={CUSTOM_TERM}>Custom</option>
-              </select>
+              </Select>
               {termCustom && (
-                <input type="number" min={0} value={creditDays} onChange={(e) => onCreditDaysChange(e.target.value)}
+                <Input type="number" min={0} value={creditDays} onChange={(e) => onCreditDaysChange(e.target.value)}
                   placeholder="Credit days" aria-label="Custom credit days"
-                  className="mt-1 w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  size="sm" className="mt-1" />
               )}
             </div>
             <div>
               <label htmlFor="inv-due-date" className="block text-xs font-medium text-ps-label mb-1">Due Date</label>
               <DateInput id="inv-due-date" value={dueDate ?? ""} onChange={onDueDateChange} onStateChange={dates.watch("dueDate", "Due date")}
                 anchor={dueDate || invoiceDate} notBefore={invoiceDate}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                size="sm" />
               <p className="mt-1 text-3xs text-ps-hint">Auto-set from terms; edit for a custom date.</p>
             </div>
             <DocumentRegistrationField id="inv-registration" registrations={registrations} stored={storedRegistration}
@@ -1437,8 +1438,8 @@ export function InvoiceEditor({
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Reference</label>
-              <input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="PO number, ref…"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="PO number, ref…"
+                size="sm" />
             </div>
             <div className="flex flex-col justify-end pb-1.5">
               <label className={`flex items-center gap-2 text-xs text-ps-label ${isLocked ? "opacity-50" : "cursor-pointer"}`}>
@@ -1462,22 +1463,22 @@ export function InvoiceEditor({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
             <div>
               <label htmlFor="inv-supply-type" className="block text-xs font-medium text-ps-label mb-1">Supply Type</label>
-              <select id="inv-supply-type" value={supplyType} disabled={isLocked}
+              <Select id="inv-supply-type" value={supplyType} disabled={isLocked}
                 onChange={(e) => setSupplyType(e.target.value as SupplyType)}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50">
+                size="sm">
                 {SUPPLY_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </Select>
               <p className="mt-1 text-3xs text-ps-hint">
                 {isLocked ? "Frozen once issued (CGST Act §34)." : SUPPLY_TYPES.find((o) => o.value === supplyType)?.note}
               </p>
             </div>
             <div>
               <label htmlFor="inv-invoice-type" className="block text-xs font-medium text-ps-label mb-1">Invoice Type</label>
-              <select id="inv-invoice-type" value={invoiceType} disabled={isLocked}
+              <Select id="inv-invoice-type" value={invoiceType} disabled={isLocked}
                 onChange={(e) => setInvoiceType(e.target.value as InvoiceType)}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50">
+                size="sm">
                 {INVOICE_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </Select>
               <p className="mt-1 text-3xs text-ps-hint">
                 {isLocked ? "Frozen once issued (CGST Act §34)." : INVOICE_TYPES.find((o) => o.value === invoiceType)?.note}
               </p>
@@ -1521,9 +1522,9 @@ export function InvoiceEditor({
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label htmlFor="inv-sb-no" className="block text-xs font-medium text-ps-label mb-1">Shipping bill no.</label>
-                  <input id="inv-sb-no" type="text" value={shippingBillNo}
+                  <Input id="inv-sb-no" type="text" value={shippingBillNo}
                     onChange={(e) => setShippingBillNo(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                    size="sm" />
                 </div>
                 <div>
                   <label htmlFor="inv-sb-date" className="block text-xs font-medium text-ps-label mb-1">Shipping bill date</label>
@@ -1533,14 +1534,14 @@ export function InvoiceEditor({
                     notAfter={todayIstISO()}
                     onChange={setShippingBillDate} onStateChange={dates.watch("shippingBillDate", "Shipping bill date", { afterMax: true })}
                     anchor={invoiceDate} near={invoiceDate || null}
-                    className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                    size="sm" />
                 </div>
                 <div>
                   <label htmlFor="inv-port-code" className="block text-xs font-medium text-ps-label mb-1">Port code</label>
-                  <input id="inv-port-code" type="text" value={portCode} maxLength={6}
+                  <Input id="inv-port-code" type="text" value={portCode} maxLength={6}
                     onChange={(e) => setPortCode(e.target.value.toUpperCase())}
                     placeholder="INMAA1"
-                    className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand uppercase" />
+                    size="sm" className="uppercase" />
                   <p className="mt-1 text-3xs text-ps-hint">
                     ICEGATE port code, 6 characters.
                   </p>
@@ -1566,20 +1567,20 @@ export function InvoiceEditor({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
-                <select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}
-                  className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+                <Select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}
+                  size="sm">
                   <option value="">INR (default)</option>
                   {currencies.filter((c) => c.code !== "INR").map((c) => (
                     <option key={c.code} value={c.code}>{c.code}{c.display_name ? ` — ${c.display_name}` : ""}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               {isForeign && (
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">Exchange Rate *</label>
-                  <input aria-label="Exchange Rate" type="number" min="0" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)}
+                  <Input aria-label="Exchange Rate" type="number" min="0" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)}
                     placeholder={`1 ${currency} = ? INR`}
-                    className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+                    size="sm" className="text-right font-mono" />
                   {fieldErr(validation.errors.exchangeRate)}
                 </div>
               )}
@@ -1734,12 +1735,12 @@ export function InvoiceEditor({
                             picking a Product/Service on this row and stays
                             freely editable afterwards; it never searches
                             history. */}
-                        <input ref={(el) => { descRefs.current[idx] = el; }}
+                        <Input ref={(el) => { descRefs.current[idx] = el; }}
                           value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)}
                           disabled={isLocked}
                           placeholder={line.chargeKind ? chargeLabel(line.chargeKind) : "Description"} aria-label={`Line ${idx + 1} description`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                          size="sm" className="px-2 py-1" />
                         {/* POST-A-104: a line raised from a sales order bills that order's line, and its quantity is checked against what
                             the order has left when it is saved and again when it is issued. Said on the line, with a way to stop. */}
                         {line.salesOrderLineId && (
@@ -1780,9 +1781,9 @@ export function InvoiceEditor({
                       </td>
                       <td data-label="Qty" className="py-1.5 pr-2">
                         {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
-                        <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
+                        <Input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} aria-label={`Line ${idx + 1} quantity`}
-                          className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                          size="sm" className="figure-box min-w-[4.25rem] text-right px-2 py-1" />
                         )}
                       </td>
                       <td data-label="Unit" className="py-1.5 pr-2">
@@ -1796,12 +1797,12 @@ export function InvoiceEditor({
                             shrink the Qty input to a sliver whenever a goods
                             line made the Unit select appear alongside it. */}
                         {!line.chargeKind && (line.product?.kind === "good" || !!line.unit) ? (
-                          <select value={line.unit} onChange={(e) => setLine(idx, { unit: e.target.value })}
+                          <Select value={line.unit} onChange={(e) => setLine(idx, { unit: e.target.value })}
                             aria-label={`Line ${idx + 1} unit`}
-                            className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs text-ps-label">
+                            size="row" className="text-ps-label">
                             <option value="">Unit</option>
                             {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
-                          </select>
+                          </Select>
                         ) : (
                           <span className="text-ps-hint">—</span>
                         )}
@@ -1812,9 +1813,9 @@ export function InvoiceEditor({
                             rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} onKeyDown={(e) => onLineKeyDown(e, idx)} />
                         ) : (
                         <div className="flex items-center gap-1">
-                          <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })}
+                          <Input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })}
                             onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
-                            className="figure-box w-full min-w-[5.5rem] px-1 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                            size="sm" className="figure-box min-w-[5.5rem] text-right px-1 py-1" />
                           {/* A price that includes GST, worked back by the server (POST-A-490). Not offered on a locked invoice, nor
                               on a foreign-currency one: an export carries no GST to be included, and the rate there is not in rupees. */}
                           {!isLocked && !isForeign && (
@@ -1834,43 +1835,43 @@ export function InvoiceEditor({
                             cell, creating that row first if this is the last
                             one (see onGstKeyDown). */}
                         {line.chargeKind ? <span className="block text-ps-label">{taxed.hsn_sac || taxed.gst_rate ? `${taxed.gst_rate}%` : "—"}</span> : (
-                        <select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })}
+                        <Select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })}
                           onKeyDown={(e) => onGstKeyDown(e, idx)}
                           disabled={isLocked}
                           aria-label={`Line ${idx + 1} GST rate`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg disabled:text-ps-hint">
+                          size="sm" className="pl-2 py-1">
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
-                        </select>
+                        </Select>
                         )}
                       </td>
                       <td data-label="Disc %" className="py-1.5 pr-2">
-                        <input type="number" min="0" max="100" step="0.01"
+                        <Input type="number" min="0" max="100" step="0.01"
                           value={line.discountPercent ?? ""}
                           onChange={(e) => setLine(idx, { discountPercent: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked}
                           placeholder="0" aria-label={`Line ${idx + 1} discount percent`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                          size="sm" className="text-right px-2 py-1" />
                       </td>
                       {showCess && (
                         <>
                           <td data-label="Cess %" className="py-1.5 pr-2">
                             {line.chargeKind ? <span className="block text-right text-ps-label">{taxed.cessPercent?.trim() ? `${taxed.cessPercent.trim()}%` : "—"}</span> : (
-                            <input type="number" min="0" step="0.01"
+                            <Input type="number" min="0" step="0.01"
                               value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                              size="sm" className="text-right px-2 py-1" />
                             )}
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 pr-2">
                             {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
-                            <input type="number" min="0" step="0.01"
+                            <Input type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                              size="sm" className="text-right px-2 py-1" />
                             )}
                           </td>
                         </>
@@ -1924,9 +1925,9 @@ export function InvoiceEditor({
         {/* Notes */}
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-          <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+          <Textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
             placeholder="Optional notes shown on the invoice (terms, PO reference…)"
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            size="sm" />
           {isEdit && !isLocked && (
             <p className="mt-2 text-3xs text-ps-hint">
               Editing a draft. GST is recomputed by the backend on save.

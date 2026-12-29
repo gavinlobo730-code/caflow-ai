@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import type { PrintedFigures, printedBoxes } from "@/lib/purchases/printedFigures";
 
 /**
@@ -26,9 +27,9 @@ export function PrintedFiguresFields({ boxes, locked, open, onOpen, onChange }: 
         {boxes.map((b) => (
           <div key={b.key} className="flex items-center justify-between gap-2">
             <label htmlFor={`pb-printed-${b.key}`} className="text-3xs text-ps-label">{b.label}</label>
-            <input id={`pb-printed-${b.key}`} inputMode="decimal" value={b.value} onChange={(e) => onChange(b.key, e.target.value)} disabled={locked}
+            <Input id={`pb-printed-${b.key}`} inputMode="decimal" value={b.value} onChange={(e) => onChange(b.key, e.target.value)} disabled={locked}
               placeholder="0.00"
-              className="w-28 px-2 py-1 text-xs text-right font-mono bg-white border border-ps-border rounded focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+              size="sm" className="w-28 text-right font-mono px-2 py-1" />
           </div>
         ))}
       </div>

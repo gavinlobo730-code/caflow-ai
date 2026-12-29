@@ -18,6 +18,7 @@ import { objectOrNull } from "@/lib/api/shape";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 
 // ── Bank register (Tier 1.1) ───────────────────────────────────────────────
@@ -226,35 +227,35 @@ export function BankRegister({ clientId }: { clientId: string }) {
       <div className="bg-white rounded-xl border border-ps-border p-3 flex flex-wrap items-end gap-3 shadow-sm">
         <label className="block">
           <span className="text-3xs font-medium text-ps-label">Account</span>
-          <select value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)}
-            className="mt-1 block border border-ps-border rounded px-2 py-1.5 text-xs">
+          <Select value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)}
+            size="sm" className="mt-1 block w-auto">
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>{a.bank_name} · ****{a.account_no.slice(-4)}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="text-3xs font-medium text-ps-label">From</span>
           <DateInput key={`from-${clearedTimes}`} aria-label="Bank book from" value={dateFrom} onChange={setDateFrom}
-            className="mt-1 block border border-ps-border rounded px-2 py-1.5 text-xs" />
+            size="sm" className="mt-1 block w-auto" />
         </label>
         <label className="block">
           <span className="text-3xs font-medium text-ps-label">To</span>
           <DateInput key={`to-${clearedTimes}`} aria-label="Bank book to" value={dateTo} onChange={setDateTo} anchor={dateFrom || null} notBefore={dateFrom || null}
-            className="mt-1 block border border-ps-border rounded px-2 py-1.5 text-xs" />
+            size="sm" className="mt-1 block w-auto" />
         </label>
         <label className="block">
           <span className="text-3xs font-medium text-ps-label">Show</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value as RegisterStatus)}
-            className="mt-1 block border border-ps-border rounded px-2 py-1.5 text-xs">
+          <Select value={status} onChange={(e) => setStatus(e.target.value as RegisterStatus)}
+            size="sm" className="mt-1 block w-auto">
             {REGISTER_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block flex-1 min-w-[160px]">
           <span className="text-3xs font-medium text-ps-label">Search</span>
-          <input value={search} onChange={(e) => setSearch(e.target.value)}
+          <Input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Narration, reference or category"
-            className="mt-1 block w-full border border-ps-border rounded px-2 py-1.5 text-xs" />
+            size="sm" className="mt-1 block" />
         </label>
         <div className="flex items-center gap-2">
           {filtersActive && (

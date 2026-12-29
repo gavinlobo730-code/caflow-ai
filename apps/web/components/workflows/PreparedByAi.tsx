@@ -3,7 +3,7 @@
 /**
  * What the AI prepared for an approval, for a person to read before they answer (POST-A-051). A message can be changed here, and what is sent is what this shows.
  */
-import { Field } from "@/components/ui/field";
+import { Field, Input, Textarea } from "@/components/ui/field";
 
 export interface Prepared {
   kind: "message" | "reading" | "summary";
@@ -22,8 +22,6 @@ export interface Prepared {
   changed?: boolean;
 }
 export interface Words { subject: string; message: string }
-
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 function lookAt(p: Prepared): string | null {
   const check = p.check ?? [];
@@ -54,8 +52,8 @@ export function PreparedByAi({ prepared, goesTo, words, onWords }: {
         <>
           {prepared.purpose === "document_request"
             ? <p>Asks for: <strong>{prepared.asked_for}</strong></p>
-            : <Field label="Subject" required><input className={BOX} maxLength={200} value={words.subject} onChange={(e) => onWords({ ...words, subject: e.target.value })} /></Field>}
-          <Field label="Message" required><textarea className={BOX} rows={5} maxLength={3000} value={words.message} onChange={(e) => onWords({ ...words, message: e.target.value })} /></Field>
+            : <Field label="Subject" required><Input maxLength={200} value={words.subject} onChange={(e) => onWords({ ...words, subject: e.target.value })} /></Field>}
+          <Field label="Message" required><Textarea rows={5} maxLength={3000} value={words.message} onChange={(e) => onWords({ ...words, message: e.target.value })} /></Field>
           {goesTo && <p className="text-xs text-ps-label">{goesTo.why_nobody ?? `Approving it sends it to ${goesTo.emails.join(", ")}.`}</p>}
         </>
       ) : (

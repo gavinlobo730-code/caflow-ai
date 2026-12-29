@@ -85,8 +85,8 @@ export function CostCentreSharedCosts({ clientId, shared, centres, mayWrite, onC
                 <label className="flex items-center gap-2"><input type="checkbox" checked={c.id in shares}
                   onChange={(e) => setShares((was) => (e.target.checked ? { ...was, [c.id]: "" } : Object.fromEntries(Object.entries(was).filter(([k]) => k !== c.id))))} />{c.name}</label>
                 {basis === "percent" && c.id in shares && (
-                  <span className="flex items-center gap-1"><input value={shares[c.id]} inputMode="decimal" aria-label={`Share of ${c.name}, per cent`} onChange={(e) => setShares((was) => ({ ...was, [c.id]: e.target.value }))}
-                    className="w-20 rounded-lg border border-ps-border px-2 py-1 text-right text-xs" />%</span>
+                  <span className="flex items-center gap-1"><Input value={shares[c.id]} inputMode="decimal" aria-label={`Share of ${c.name}, per cent`} onChange={(e) => setShares((was) => ({ ...was, [c.id]: e.target.value }))}
+                    size="sm" className="w-20 text-right px-2 py-1" />%</span>
                 )}
               </div>
             ))}

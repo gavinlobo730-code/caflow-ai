@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Callout, GapList, StatutoryNotes } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { api, type AdvanceVoucherAsk, type AdvanceVoucherKind, type AdvanceVoucherPreview } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -23,8 +24,6 @@ import { formatDate } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-
-const BOX = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs text-ps-ink bg-white disabled:bg-ps-bg";
 const KINDS: { kind: AdvanceVoucherKind; label: string }[] = [
   { kind: "receipt_voucher", label: "Receipt voucher" },
   { kind: "refund_voucher", label: "Refund voucher" },
@@ -151,8 +150,8 @@ export function AdvanceVoucherPanel({ clientId, receiptId, receiptNo, onClose }:
           {said && !issued && (
             <>
               <label className="block text-xs text-ps-label">What the {kind === "receipt_voucher" ? "advance" : "refund"} is for
-                <input value={typed.description ?? said.description} maxLength={300} disabled={!mayWrite}
-                  onChange={(e) => type({ description: e.target.value })} className={`${BOX} mt-1`} />
+                <Input value={typed.description ?? said.description} maxLength={300} disabled={!mayWrite}
+                  onChange={(e) => type({ description: e.target.value })} size="sm" className="mt-1" />
               </label>
               {kind === "receipt_voucher" ? (
                 <label className="flex items-start gap-2 text-xs text-ps-body">
@@ -161,18 +160,18 @@ export function AdvanceVoucherPanel({ clientId, receiptId, receiptNo, onClose }:
                 </label>
               ) : (
                 <label className="block text-xs text-ps-label">Amount refunded (₹)
-                  <input value={typed.amount ?? rupeeInputFromPaise(said.amount_paise)} inputMode="decimal" disabled={!mayWrite} aria-invalid={amountUnread || undefined}
-                    onChange={(e) => type({ amount: e.target.value })} className={`${BOX} mt-1 tabular-nums`} />
+                  <Input value={typed.amount ?? rupeeInputFromPaise(said.amount_paise)} inputMode="decimal" disabled={!mayWrite} aria-invalid={amountUnread || undefined}
+                    onChange={(e) => type({ amount: e.target.value })} size="sm" className="mt-1 tabular-nums" />
                   {amountUnread && <span className="block mt-1 text-state-problem">This is not an amount.</span>}
                 </label>
               )}
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <label className="text-xs text-ps-label">Voucher number
-                  <input value={typed.number ?? said.document_no} disabled={!mayWrite} onChange={(e) => type({ number: e.target.value })} className={`${BOX} mt-1 font-mono`} />
+                  <Input value={typed.number ?? said.document_no} disabled={!mayWrite} onChange={(e) => type({ number: e.target.value })} size="sm" className="mt-1 font-mono" />
                 </label>
                 <label className="text-xs text-ps-label">Date of issue
                   <DateInput value={typed.date ?? said.document_date} disabled={!mayWrite} onChange={(v) => type({ date: v })}
-                    onStateChange={dates.watch("issued", "Date of issue")} className={`${BOX} mt-1`} />
+                    onStateChange={dates.watch("issued", "Date of issue")} size="sm" className="mt-1" />
                 </label>
               </div>
             </>

@@ -4,16 +4,15 @@
  *  `lib/invoices/charges.ts`, and the server's behind it. */
 import { CHARGE_KINDS, lineItGoesWith, linesAChargeCanGoWith, type ChargeKind } from "@/lib/invoices/charges";
 import type { InvoiceLine } from "@/lib/invoices/gst";
-
-const box = "w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs text-ps-body disabled:bg-ps-bg disabled:text-ps-hint";
+import { Select } from "@/components/ui/field";
 
 export function ChargeKindSelect({ value, onChange, disabled, ariaLabel }: {
   value: ChargeKind; onChange: (kind: ChargeKind) => void; disabled?: boolean; ariaLabel: string;
 }) {
   return (
-    <select value={value} disabled={disabled} aria-label={ariaLabel} onChange={(e) => onChange(e.target.value as ChargeKind)} className={box}>
+    <Select value={value} disabled={disabled} aria-label={ariaLabel} onChange={(e) => onChange(e.target.value as ChargeKind)} size="row" className="text-ps-body">
       {CHARGE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-    </select>
+    </Select>
   );
 }
 
@@ -31,11 +30,11 @@ export function ChargeGoesWith({ charge, lines, onChange, disabled, ariaLabel }:
     && lines.find((l) => l._k === c.key)?.gst_rate === goods.gst_rate
     && (lines.find((l) => l._k === c.key)?.cessPercent ?? "") === (goods.cessPercent ?? ""));
   return (
-    <select value={chosen ? String(chosen.key) : ""} aria-label={ariaLabel} className={box}
+    <Select value={chosen ? String(chosen.key) : ""} aria-label={ariaLabel} size="row" className="text-ps-body"
       onChange={(e) => onChange(e.target.value === "" ? null : Number.parseInt(e.target.value, 10))}>
       <option value="">Goes with…</option>
       {choices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-    </select>
+    </Select>
   );
 }
 

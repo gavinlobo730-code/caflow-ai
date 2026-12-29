@@ -11,6 +11,7 @@ import { writeTimelineEvent } from "@/lib/services/timeline";
 import { api, type PortalContact } from "@/lib/api";
 import type { Client } from "@/lib/types";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { portalStatusBadge } from "@/lib/portal/badge";
 import { portalInviteEmailFailureMessage } from "@/lib/portal/inviteError";
 import { formatDate } from "@/lib/dates/format";
@@ -268,12 +269,11 @@ export default function PortalPage() {
           <>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Client email *</label>
-              <input aria-label="Client email"
+              <Input aria-label="Client email"
                 type="email"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="client@example.com"
-                className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
             {inviteError && <Callout tone="problem">{inviteError}</Callout>}

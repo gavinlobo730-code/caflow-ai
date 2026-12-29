@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { selectAll } from "@/lib/supabase/selectAll";
 
 /**
@@ -439,25 +440,25 @@ export default function ClientRelatedPartiesPage() {
           </div>
           <div>
             <label htmlFor="rp-role" className="text-xs text-ps-label">Role *</label>
-            <select
+            <Select
               id="rp-role"
               value={roleForm.role_type}
               onChange={(e) => setRoleForm({ ...roleForm, role_type: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
             >
               {ROLE_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label htmlFor="rp-holding" className="text-xs text-ps-label">
               Holding % (optional)
             </label>
-            <input
+            <Input
               id="rp-holding"
               type="number" min="0" max="100"
               value={roleForm.ownership_percent}
               onChange={(e) => setRoleForm({ ...roleForm, ownership_percent: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
               placeholder="e.g. 51"
             />
             {/* AS 18 reaches a shareholder whose interest gives control or

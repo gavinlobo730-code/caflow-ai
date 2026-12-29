@@ -35,6 +35,7 @@ import { browserFailureOf, doingOf, failureSentence, fetchBounded, jsonPlain, ty
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Textarea } from "@/components/ui/field";
 import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 import { CalendarNotes } from "@/components/compliance/CalendarNotes";
 import { statusWords } from "@/lib/text/statusWords";
@@ -222,9 +223,9 @@ function NoticesSection({ clientId }: { clientId: string }) {
           <div className="border rounded p-4 bg-ps-bg space-y-3">
             <p className="text-xs font-medium text-state-attention">⚠ CA Review Required — AI extraction only. The notice is held for review: no task is created and nobody is alerted until a CA approves it.</p>
             <AiDisclosure surface="notice_extraction" />
-            <textarea aria-label="Government notice text" placeholder="Paste government notice text here…"
+            <Textarea aria-label="Government notice text" placeholder="Paste government notice text here…"
               value={noticeText} onChange={(e) => setNoticeText(e.target.value)}
-              rows={6} className="w-full border rounded px-3 py-2 text-sm" />
+              rows={6} />
             {extractError && (
               <p role="alert" className="text-xs text-state-problem">{extractError}</p>
             )}

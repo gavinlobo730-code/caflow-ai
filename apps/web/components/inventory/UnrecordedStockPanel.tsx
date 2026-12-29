@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Textarea } from "@/components/ui/field";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatDate } from "@/lib/dates/format";
 
@@ -265,9 +266,9 @@ export function UnrecordedStockPanel({ clientId }: { clientId: string }) {
         }
       >
         <label htmlFor="stock-settle-reason" className="block text-xs font-medium text-ps-label mb-1">What did you do to put it right? *</label>
-        <textarea id="stock-settle-reason" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}
+        <Textarea id="stock-settle-reason" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="For example: adjusted 4 units out on 12 April, reference ADJ-12"
-          className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+          size="sm" />
         {markError && <Callout tone="problem">{markError}</Callout>}
       </Modal>
     );

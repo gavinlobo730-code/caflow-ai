@@ -42,7 +42,7 @@ test("the client's saved computations for the year are offered", () => {
 
 test("the choice is a named control", () => {
   assert.match(code, /<label htmlFor="itr-computation"/);
-  assert.match(code, /<select id="itr-computation"/);
+  assert.match(code, /<Select id="itr-computation"/);
 });
 
 test("what the server says about the loss records is shown", () => {
@@ -55,7 +55,7 @@ test("a return recorded as filed can be pinned afterwards and have its loss reco
   assert.match(code, /\/api\/itr\/filings\/\$\{filing\.id\}\/loss-records/, "a filed return cannot have its loss records updated again");
   assert.match(code, /setLossNote\(lossRecordAnswer\(res\.data\)/, "a click on the update button is answered with silence");
   assert.match(code, /<label htmlFor="itr-pin-computation"/);
-  assert.match(code, /<select id="itr-pin-computation"/);
+  assert.match(code, /<Select id="itr-pin-computation"/);
 });
 
 test("the update waits for whatever is already running, like every other button on the screen", () => {

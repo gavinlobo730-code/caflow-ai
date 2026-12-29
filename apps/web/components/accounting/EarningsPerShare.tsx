@@ -8,21 +8,20 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatPaise } from "@/lib/services/formatting";
 import { factsFrom, formOf, type EarningsPerShareBlock, type EquitySharesForm, type EquitySharesView, type PotentialShares } from "@/lib/accounting/earningsPerShare";
-
-const FIELD = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-brand";
 const perShare = (paise: number | null) => (paise === null ? "Not worked out" : paise < 0 ? `(${formatPaise(-paise)})` : formatPaise(paise));
 
 function Box({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
   return (
     <div>
       <label htmlFor={id} className="block text-xs text-ps-label mb-1">{label}</label>
-      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" className={FIELD}
+      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" className="py-1.5"
         aria-describedby={hint ? `${id}-hint` : undefined} />
       {hint && <p id={`${id}-hint`} className="mt-1 text-2xs text-ps-hint">{hint}</p>}
     </div>
@@ -82,11 +81,11 @@ function SharesForm({ clientId, fy, onDone, onCancel }: { clientId: string; fy: 
               onChange={(preference) => put({ preference })} hint="0 where there is none." />
             <div>
               <label htmlFor="eps-potential" className="block text-xs text-ps-label mb-1">Convertible debentures, preference shares, options or warrants</label>
-              <select id="eps-potential" value={form.potential} onChange={(e) => put({ potential: e.target.value as PotentialShares })} className={FIELD}>
+              <Select id="eps-potential" value={form.potential} onChange={(e) => put({ potential: e.target.value as PotentialShares })} className="py-1.5">
                 <option value="">Not stated</option>
                 <option value="no">None</option>
                 <option value="yes">Yes, there are some</option>
-              </select>
+              </Select>
             </div>
             {form.potential === "yes" && (
               <>
@@ -104,7 +103,7 @@ function SharesForm({ clientId, fy, onDone, onCancel }: { clientId: string; fy: 
             )}
             <div className="sm:col-span-2">
               <label htmlFor="eps-note" className="block text-xs text-ps-label mb-1">Note, printed under the figures</label>
-              <input id="eps-note" value={form.note} maxLength={500} onChange={(e) => put({ note: e.target.value })} className={FIELD} />
+              <Input id="eps-note" value={form.note} maxLength={500} onChange={(e) => put({ note: e.target.value })} className="py-1.5" />
             </div>
           </div>
           {view && !view.last_year && (

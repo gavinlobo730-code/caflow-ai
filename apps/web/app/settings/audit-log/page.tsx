@@ -12,6 +12,7 @@ import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { PersonalDataReads } from "@/components/audit/PersonalDataReads";
 
 // ── Formatting helpers ─────────────────────────────────────────────────────────
@@ -334,32 +335,32 @@ function AuditLogContent() {
         <div>
           <label className="text-xs text-ps-label">From Date</label>
           <DateInput aria-label="Audit log from date" value={filterDateFrom} onChange={(v) => setFilterDateFrom(v)}
-            className="block w-full mt-1 px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+            className="block mt-1 py-1.5" />
         </div>
         <div>
           <label className="text-xs text-ps-label">To Date</label>
           <DateInput aria-label="Audit log to date" anchor={filterDateFrom || null} notBefore={filterDateFrom || null} value={filterDateTo} onChange={(v) => setFilterDateTo(v)}
-            className="block w-full mt-1 px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+            className="block mt-1 py-1.5" />
         </div>
         <div>
           <label className="text-xs text-ps-label">Action</label>
-          <select aria-label="Action" value={filterAction} onChange={(e) => setFilterAction(e.target.value)}
-            className="block w-full mt-1 px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand">
+          <Select aria-label="Action" value={filterAction} onChange={(e) => setFilterAction(e.target.value)}
+            className="block mt-1 py-1.5">
             <option value="">All Actions</option>
             {actionOptions.map((a) => (
               <option key={a} value={a}>{formatAction(a)}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-xs text-ps-label">Entity Type</label>
-          <select aria-label="Entity Type" value={filterEntity} onChange={(e) => setFilterEntity(e.target.value)}
-            className="block w-full mt-1 px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand">
+          <Select aria-label="Entity Type" value={filterEntity} onChange={(e) => setFilterEntity(e.target.value)}
+            className="block mt-1 py-1.5">
             <option value="">All Entities</option>
             {entityOptions.map((t) => (
               <option key={t} value={t}>{formatEntityType(t)}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-xs text-ps-label">
@@ -368,9 +369,9 @@ function AuditLogContent() {
               · loaded only
             </span>
           </label>
-          <input aria-label="User (email) · loaded only" value={filterUser} onChange={(e) => setFilterUser(e.target.value)}
+          <Input aria-label="User (email) · loaded only" value={filterUser} onChange={(e) => setFilterUser(e.target.value)}
             placeholder="Search loaded events…"
-            className="block w-full mt-1 px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+            className="block mt-1 py-1.5" />
         </div>
       </div>
 

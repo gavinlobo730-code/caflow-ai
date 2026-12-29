@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { request } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -85,8 +86,8 @@ export function ExemptTurnoverPanel({ clientId, period, mayRecord, onSaved }: { 
               {kinds.map((k) => (
                 <label key={k.key} className="flex flex-col gap-1 text-xs text-ps-body">
                   <span>{k.label}{k.from_total ? ". This comes out of the total turnover too" : ""}</span>
-                  <input inputMode="decimal" aria-label={k.label} value={typed[k.key] ?? ""} disabled={!mayRecord || saving}
-                    onChange={(e) => setTyped((t) => ({ ...t, [k.key]: e.target.value }))} className="border border-ps-border rounded px-2 py-1 text-right font-mono" />
+                  <Input inputMode="decimal" aria-label={k.label} value={typed[k.key] ?? ""} disabled={!mayRecord || saving}
+                    onChange={(e) => setTyped((t) => ({ ...t, [k.key]: e.target.value }))} size="sm" className="text-right font-mono px-2 py-1 w-auto" />
                 </label>
               ))}
             </div>

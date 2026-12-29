@@ -31,6 +31,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { taskHref, usePanelAddress } from "@/lib/navigation/panelAddress";
@@ -304,10 +305,10 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Title</label>
-                <input aria-label="Title" ref={titleRef}
+                <Input aria-label="Title" ref={titleRef}
                   value={form.title ?? ""}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="border-ps-border-strong"
                 />
               </div>
               <div>
@@ -335,27 +336,27 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">Priority</label>
-                  <select aria-label="Priority"
+                  <Select aria-label="Priority"
                     value={form.priority ?? "medium"}
                     onChange={e => setForm(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-                    className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                    className="border-ps-border-strong"
                   >
                     {(["low","medium","high","critical"] as TaskPriority[]).map(p => (
                       <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">Status</label>
-                  <select aria-label="Status"
+                  <Select aria-label="Status"
                     value={form.status ?? "todo"}
                     onChange={e => setForm(f => ({ ...f, status: e.target.value as TaskStatus }))}
-                    className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                    className="border-ps-border-strong"
                   >
                     {statusChoices.map(s => (
                       <option key={s} value={s}>{STATUS_LABEL[s]}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -365,16 +366,16 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   value={form.due_date ?? ""}
                   onChange={v => setForm(f => ({ ...f, due_date: v }))}
                   onStateChange={dates.watch("due", "Due date")}
-                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="border-ps-border-strong"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Description</label>
-                <textarea aria-label="Description"
+                <Textarea aria-label="Description"
                   rows={3}
                   value={form.description ?? ""}
                   onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+                  className="border-ps-border-strong resize-none"
                 />
               </div>
               {saveError && <Callout tone="problem">{saveError}</Callout>}

@@ -34,6 +34,7 @@ import { paiseFromRupeeInput, bpsFromPercentInput } from "@/lib/money/rupeeInput
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { api } from "@/lib/api";
@@ -165,8 +166,6 @@ export function AddEmployeeModal({
           bank_account_no: form.bank_account_no, bank_ifsc: form.bank_ifsc })
     : [];
   const removedAt = (field: EmployeeIdentifier) => removed.find((r) => r.field === field)?.sentence ?? null;
-  const boxClass = (field: EmployeeIdentifier, extra = "") =>
-    `w-full border rounded-lg px-3 py-2 text-sm${extra}${removedAt(field) ? " border-state-problem" : ""}`;
 
   async function save() {
     if (dates.first) { dates.refuseWith(setErr, undefined, ""); return; }
@@ -342,20 +341,20 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Name *</label>
-            <input aria-label="Name" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+            <Input aria-label="Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">PAN</label>
-            <input aria-label="PAN" aria-invalid={removedAt("pan") ? true : undefined} className={boxClass("pan", " uppercase")} value={form.pan} onChange={e => setForm(f => ({ ...f, pan: e.target.value }))} maxLength={10} />
+            <Input aria-label="PAN" invalid={!!removedAt("pan")} className="uppercase" value={form.pan} onChange={e => setForm(f => ({ ...f, pan: e.target.value }))} maxLength={10} />
             {removedAt("pan") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("pan")}</p>}
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Designation</label>
-            <input aria-label="Designation" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.designation} onChange={e => setForm(f => ({ ...f, designation: e.target.value }))} />
+            <Input aria-label="Designation" value={form.designation} onChange={e => setForm(f => ({ ...f, designation: e.target.value }))} />
           </div>
           <div>
             <label htmlFor="employee-code" className="block text-xs font-medium text-ps-body mb-1">Employee Code</label>
-            <input id="employee-code" className="w-full border rounded-lg px-3 py-2 text-sm"
+            <Input id="employee-code"
               placeholder="e.g. EMP001"
               value={form.employee_code} onChange={e => setForm(f => ({ ...f, employee_code: e.target.value }))} />
             <p className="text-3xs text-ps-hint mt-1">
@@ -364,7 +363,7 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label htmlFor="date-of-birth" className="block text-xs font-medium text-ps-body mb-1">Date of Birth</label>
-            <DateInput id="date-of-birth" className="w-full border rounded-lg px-3 py-2 text-sm"
+            <DateInput id="date-of-birth"
               value={form.date_of_birth} onChange={v => setForm(f => ({ ...f, date_of_birth: v }))}
               onStateChange={dates.watch("dob", "Date of birth")} />
             <p className="text-3xs text-ps-hint mt-1">
@@ -373,7 +372,7 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label htmlFor="aadhaar" className="block text-xs font-medium text-ps-body mb-1">Aadhaar</label>
-            <input id="aadhaar" inputMode="numeric" maxLength={14} className="w-full border rounded-lg px-3 py-2 text-sm tabular-nums"
+            <Input id="aadhaar" inputMode="numeric" maxLength={14} className="tabular-nums"
               placeholder={employee?.aadhaar_last4 ? `•••• •••• ${employee.aadhaar_last4}` : "12 digits"}
               value={form.aadhaar} onChange={e => setForm(f => ({ ...f, aadhaar: e.target.value }))} />
             <p className="text-3xs text-ps-hint mt-1">
@@ -382,29 +381,29 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Gender</label>
-            <select aria-label="Gender" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.gender} onChange={e => setForm(f => ({ ...f, gender: e.target.value }))}>
+            <Select aria-label="Gender" value={form.gender} onChange={e => setForm(f => ({ ...f, gender: e.target.value }))}>
               <option value="">Not specified</option>
               <option value="male">Male</option>
               <option value="female">Female</option>
               <option value="other">Other</option>
-            </select>
+            </Select>
             <p className="text-3xs text-ps-hint mt-1">Used for Maharashtra PT — women earning ≤ ₹25,000/month are exempt.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Basic Salary (Rs/month) *</label>
-            <input aria-label="Basic Salary (Rs/month)" type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.basic_rs} onChange={e => setForm(f => ({ ...f, basic_rs: e.target.value }))} />
+            <Input aria-label="Basic Salary (Rs/month)" type="number" value={form.basic_rs} onChange={e => setForm(f => ({ ...f, basic_rs: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">HRA %</label>
-            <input aria-label="HRA %" type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.hra_percent} onChange={e => setForm(f => ({ ...f, hra_percent: e.target.value }))} />
+            <Input aria-label="HRA %" type="number" value={form.hra_percent} onChange={e => setForm(f => ({ ...f, hra_percent: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">DA %</label>
-            <input aria-label="DA %" type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.da_percent} onChange={e => setForm(f => ({ ...f, da_percent: e.target.value }))} />
+            <Input aria-label="DA %" type="number" value={form.da_percent} onChange={e => setForm(f => ({ ...f, da_percent: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Other Allowances (Rs)</label>
-            <input aria-label="Other Allowances (Rs)" type="number" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.other_rs} onChange={e => setForm(f => ({ ...f, other_rs: e.target.value }))} />
+            <Input aria-label="Other Allowances (Rs)" type="number" value={form.other_rs} onChange={e => setForm(f => ({ ...f, other_rs: e.target.value }))} />
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="pf" checked={form.pf_applicable} onChange={e => setForm(f => ({ ...f, pf_applicable: e.target.checked }))} />
@@ -436,7 +435,7 @@ export function AddEmployeeModal({
               <label htmlFor="esi-disability-relief-from" className="block text-xs font-medium text-ps-body mb-1">
                 Employer&apos;s ESI share not payable from (optional)
               </label>
-              <DateInput id="esi-disability-relief-from" className="w-full border rounded-lg px-3 py-2 text-sm"
+              <DateInput id="esi-disability-relief-from"
                 value={form.esi_disability_relief_from}
                 onChange={v => setForm(f => ({ ...f, esi_disability_relief_from: v }))}
                 onStateChange={dates.watch("esiDisabilityFrom", "Employer's ESI share not payable from")} />
@@ -448,9 +447,9 @@ export function AddEmployeeModal({
           )}
           <div className="col-span-2 max-sm:col-span-1">
             <label className="block text-xs font-medium text-ps-body mb-1">Professional Tax (state)</label>
-            <select aria-label="Professional Tax (state)" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.pt_state} onChange={e => setForm(f => ({ ...f, pt_state: e.target.value }))}>
+            <Select aria-label="Professional Tax (state)" value={form.pt_state} onChange={e => setForm(f => ({ ...f, pt_state: e.target.value }))}>
               {PT_STATES.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-            </select>
+            </Select>
           </div>
           {form.pt_state === TAMIL_NADU && <GreaterChennaiFields value={chennai} onChange={setChennai} />}
           <WelfareFundField state={form.pt_state} value={leftOut} onChange={setLeftOut} />
@@ -527,7 +526,7 @@ export function AddEmployeeModal({
                 <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
                   <div>
                     <label htmlFor="pf-actual-from" className="block text-xs font-medium text-ps-body mb-1">Takes effect from</label>
-                    <DateInput id="pf-actual-from" className="w-full border rounded-lg px-3 py-2 text-sm"
+                    <DateInput id="pf-actual-from"
                       value={form.pf_on_actual_wages_from}
                       onChange={v => setForm(f => ({ ...f, pf_on_actual_wages_from: v }))}
                       onStateChange={dates.watch("pfFrom", "PF on actual wages takes effect from")} />
@@ -537,7 +536,7 @@ export function AddEmployeeModal({
                   </div>
                   <div>
                     <label htmlFor="pf-actual-ref" className="block text-xs font-medium text-ps-body mb-1">Reference for the joint request</label>
-                    <input id="pf-actual-ref" maxLength={200} className="w-full border rounded-lg px-3 py-2 text-sm"
+                    <Input id="pf-actual-ref" maxLength={200}
                       value={form.pf_on_actual_wages_reference}
                       onChange={e => setForm(f => ({ ...f, pf_on_actual_wages_reference: e.target.value }))} />
                     <p className="text-3xs text-ps-hint mt-0.5">
@@ -590,7 +589,7 @@ export function AddEmployeeModal({
           {form.fixed_term_employment && (
             <div className="col-span-2 max-sm:col-span-1">
               <label htmlFor="fixed-term-end" className="block text-xs font-medium text-ps-body mb-1">Contract ends on (optional)</label>
-              <DateInput id="fixed-term-end" className="w-full border rounded-lg px-3 py-2 text-sm"
+              <DateInput id="fixed-term-end"
                 value={form.fixed_term_end_date}
                 onChange={v => setForm(f => ({ ...f, fixed_term_end_date: v }))}
                 anchor={form.joining_date || null} notBefore={form.joining_date || null}
@@ -610,14 +609,14 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">UAN</label>
-            <input aria-label="UAN" aria-invalid={removedAt("uan") ? true : undefined} className={boxClass("uan")} value={form.uan}
+            <Input aria-label="UAN" invalid={!!removedAt("uan")} value={form.uan}
                    onChange={e => setForm(f => ({ ...f, uan: e.target.value }))} maxLength={12} inputMode="numeric" />
             {removedAt("uan") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("uan")}</p>}
             <p className="text-3xs text-ps-hint mt-0.5">12 digits. Without it this member cannot go in the EPFO ECR.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">ESIC IP number</label>
-            <input aria-label="ESIC IP number" aria-invalid={removedAt("esi_number") ? true : undefined} className={boxClass("esi_number")} value={form.esi_number}
+            <Input aria-label="ESIC IP number" invalid={!!removedAt("esi_number")} value={form.esi_number}
                    onChange={e => setForm(f => ({ ...f, esi_number: e.target.value }))} />
             {removedAt("esi_number") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("esi_number")}</p>}
             {esiNumberNotice(form.esi_number) && <p role="status" className="text-3xs text-state-attention mt-0.5">{esiNumberNotice(form.esi_number)}</p>}
@@ -625,7 +624,7 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label htmlFor="employee-joining-date" className="block text-xs font-medium text-ps-body mb-1">Joining date</label>
-            <DateInput id="employee-joining-date" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.joining_date}
+            <DateInput id="employee-joining-date" value={form.joining_date}
                    onChange={v => setForm(f => ({ ...f, joining_date: v }))}
                    onStateChange={dates.watch("joining", "Joining date")} />
             <p className="text-3xs text-ps-hint mt-0.5">
@@ -634,25 +633,25 @@ export function AddEmployeeModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Department</label>
-            <input aria-label="Department" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.department}
+            <Input aria-label="Department" value={form.department}
                    onChange={e => setForm(f => ({ ...f, department: e.target.value }))} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Bank account number</label>
-            <input aria-label="Bank account number" aria-invalid={removedAt("bank_account_no") ? true : undefined} className={boxClass("bank_account_no")} value={form.bank_account_no}
+            <Input aria-label="Bank account number" invalid={!!removedAt("bank_account_no")} value={form.bank_account_no}
                    onChange={e => setForm(f => ({ ...f, bank_account_no: e.target.value }))} />
             {removedAt("bank_account_no") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("bank_account_no")}</p>}
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">IFSC</label>
-            <input aria-label="IFSC" aria-invalid={removedAt("bank_ifsc") ? true : undefined} className={boxClass("bank_ifsc", " uppercase")} value={form.bank_ifsc}
+            <Input aria-label="IFSC" invalid={!!removedAt("bank_ifsc")} className="uppercase" value={form.bank_ifsc}
                    onChange={e => setForm(f => ({ ...f, bank_ifsc: e.target.value }))} maxLength={11} />
             {removedAt("bank_ifsc") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("bank_ifsc")}</p>}
             <p className="text-3xs text-ps-hint mt-0.5">The account and IFSC are what a salary payment file is built from.</p>
           </div>
           <div className="col-span-2 max-sm:col-span-1">
             <label className="block text-xs font-medium text-ps-body mb-1">Bank name</label>
-            <input aria-label="Bank name" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.bank_name}
+            <Input aria-label="Bank name" value={form.bank_name}
                    onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} />
           </div>
         </div>

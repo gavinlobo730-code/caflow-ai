@@ -22,6 +22,7 @@ import type { WorkloadInsight, CapacityRiskPayload } from "@/lib/api";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 function UtilisationBar({ pct }: { pct: number }) {
@@ -95,20 +96,18 @@ function CapacityModal({ member, onClose, onSaved }: {
     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
       <div>
         <label className="block text-xs font-medium text-ps-body mb-1">Weekly Hours</label>
-        <input aria-label="Weekly Hours"
+        <Input aria-label="Weekly Hours"
           type="number" min="1" max="100"
           value={weeklyHours}
           onChange={e => setWeeklyHours(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
         />
       </div>
       <div>
         <label className="block text-xs font-medium text-ps-body mb-1">Max Concurrent Tasks</label>
-        <input aria-label="Max Concurrent Tasks"
+        <Input aria-label="Max Concurrent Tasks"
           type="number" min="1" max="100"
           value={maxTasks}
           onChange={e => setMaxTasks(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
         />
       </div>
     </div>

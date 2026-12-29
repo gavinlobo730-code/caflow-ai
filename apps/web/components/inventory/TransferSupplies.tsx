@@ -14,6 +14,7 @@ import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { api, type TransferSupplies as Listing, type TransferSupply } from "@/lib/api";
@@ -25,8 +26,6 @@ import { formatDate } from "@/lib/dates/format";
 import { gstRateOptions, gstRateToPercent } from "@/lib/invoices/gst";
 import { formatPaise } from "@/lib/money/format";
 import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
-
-const INPUT = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs bg-white";
 
 /** The answer as this panel can draw it, or null: an answer without its lists is one that was not read, never an empty one. */
 function readable(res: { success: boolean; data: Listing | null }): Listing | null {
@@ -161,19 +160,19 @@ function PrepareInvoice({ clientId, supply, listing, onClose, onPrepared }: {
           {way?.asks && (
             <label className="block">
               <span className="block text-ps-label mb-1">{way.asks} (₹)</span>
-              <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className={`${INPUT} text-right tabular-nums`} />
+              <Input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} size="sm" className="text-right tabular-nums" />
             </label>
           )}
           <label className="block">
             <span className="block text-ps-label mb-1">GST rate</span>
-            <select value={rate} onChange={(e) => setRate(e.target.value)} className={INPUT}>
+            <Select value={rate} onChange={(e) => setRate(e.target.value)} size="sm">
               <option value="">Choose the rate</option>
               {gstRateOptions(rate === "" ? null : Number(rate)).map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            </Select>
           </label>
           <label className="block">
             <span className="block text-ps-label mb-1">Invoice date</span>
-            <DateInput aria-label="Invoice date" value={on} onChange={setOn} onStateChange={dates.watch("on", "Invoice date")} className={INPUT} />
+            <DateInput aria-label="Invoice date" value={on} onChange={setOn} onStateChange={dates.watch("on", "Invoice date")} size="sm" />
           </label>
           <div>
             <span className="block text-ps-label mb-1">Sales ledger (optional)</span>

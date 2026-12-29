@@ -9,6 +9,7 @@ import { formatPaise } from "@/lib/money/format";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { PlainFailure, doingOf, errorPageSentence, fetchBounded, looksLikeMarkup, notOursSentence, plainFailure } from "@/lib/api/failureSentence";
 import type { UntypedJson } from "@/lib/api/failureSentence";
+import { Input } from "@/components/ui/field";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -218,8 +219,8 @@ export function PayrollTextField({ label, value, onChange, placeholder, type = "
   return (
     <div>
       <label className="block text-2xs text-ps-label mb-0.5">{label}</label>
-      <input aria-label={label} type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand" />
+      <Input aria-label={label} type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        size="sm" />
     </div>
   );
 }

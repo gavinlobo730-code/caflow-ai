@@ -14,6 +14,7 @@ import { api, request } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Textarea } from "@/components/ui/field";
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
 import { PutInTheBooks } from "@/components/migration/PutInTheBooks";
@@ -621,13 +622,13 @@ export default function MigrationPage() {
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Job Name</label>
-                  <input aria-label="Job Name" value={name} onChange={e => setName(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="e.g. Tally FY2025 Import" />
+                  <Input aria-label="Job Name" value={name} onChange={e => setName(e.target.value)}
+                    size="sm" placeholder="e.g. Tally FY2025 Import" />
                 </div>
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Source File Name</label>
-                  <input aria-label="Source File Name" value={fileName} onChange={e => setFileName(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="export.xml" />
+                  <Input aria-label="Source File Name" value={fileName} onChange={e => setFileName(e.target.value)}
+                    size="sm" placeholder="export.xml" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
@@ -688,8 +689,8 @@ export default function MigrationPage() {
                   <button type="button" onClick={() => { setChosenFile(null); setXmlContent(""); }} className="text-brand hover:underline">Paste text instead</button>
                 </p>
               ) : (
-                <textarea aria-label="Tally XML export" value={xmlContent} onChange={e => setXmlContent(e.target.value)} rows={12}
-                  className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
+                <Textarea aria-label="Tally XML export" value={xmlContent} onChange={e => setXmlContent(e.target.value)} rows={12}
+                  size="sm" className="font-mono px-3 py-2"
                   placeholder='<?xml version="1.0"?><ENVELOPE>...</ENVELOPE>' />
               )}
               <button onClick={handleParse} disabled={working || !xmlContent.trim()}

@@ -25,6 +25,7 @@ import { obligationNote } from "@/lib/compliance/obligationNote";
 import { lossRecordAnswer, lossRecordNote } from "@/lib/tax/lossRecordNote";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { RETURN_YEAR_LABEL, returnYearText, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -724,10 +725,10 @@ export default function ITRFilingPage() {
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-3xs text-ps-label mb-1 block">Form</label>
-              <select aria-label="Form" value={form} onChange={e => setForm(e.target.value)}
-                className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+              <Select aria-label="Form" value={form} onChange={e => setForm(e.target.value)}
+                size="sm">
                 {forms.map(f => <option key={f}>{f}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-3xs text-ps-label mb-1 block">Financial Year</label>
@@ -742,27 +743,27 @@ export default function ITRFilingPage() {
           </div>
           <div>
             <label className="text-3xs text-ps-label mb-1 block">Kind of return</label>
-            <select aria-label="Kind of return" value={kind} onChange={e => setKind(e.target.value)}
-              className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+            <Select aria-label="Kind of return" value={kind} onChange={e => setKind(e.target.value)}
+              size="sm">
               {kinds.map(k => (
                 <option key={k.return_type} value={k.return_type}>
                   {KIND_LABEL[k.return_type] ?? k.return_type} — {k.section}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
             <label htmlFor="itr-computation" className="text-3xs text-ps-label mb-1 block">Computation this return is built on</label>
-            <select id="itr-computation" value={snapshotId} onChange={e => setSnapshotId(e.target.value)}
-              className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+            <Select id="itr-computation" value={snapshotId} onChange={e => setSnapshotId(e.target.value)}
+              size="sm">
               <option value="">None: computed outside this product</option>
               {snapshots.map(x => (
                 <option key={x.id} value={x.id}>
                   {`Version ${x.version} · ${x.is_reviewed ? "reviewed" : "not yet reviewed"}`}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="text-3xs text-ps-hint mt-1">
               Only a return built on a saved computation can record, when it is filed, how much of each brought-forward loss it used. A
               computation that is not yet reviewed holds the return at the review step until it is.
@@ -808,8 +809,8 @@ export default function ITRFilingPage() {
                 <label className="text-3xs text-ps-label mb-1 block">
                   Earlier return&apos;s acknowledgement number
                 </label>
-                <input aria-label={"Earlier return's acknowledgement number"} value={originalAck} onChange={e => setOriginalAck(e.target.value)}
-                  className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg font-mono"
+                <Input aria-label={"Earlier return's acknowledgement number"} value={originalAck} onChange={e => setOriginalAck(e.target.value)}
+                  size="sm" className="font-mono"
                   placeholder="e.g. 123456789012345" />
               </div>
               <div>
@@ -820,7 +821,7 @@ export default function ITRFilingPage() {
                   notAfter={todayIstISO()}
                   onChange={setOriginalAckDate}
                   onStateChange={createDates.watch("original", "Earlier return's filing date", { afterMax: true })}
-                  className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" />
+                  size="sm" />
               </div>
               <p className="col-span-2 max-sm:col-span-1 text-3xs text-ps-hint">
                 Both are fields on the form itself, not bookkeeping: a revised
@@ -966,13 +967,13 @@ export default function ITRFilingPage() {
                   {mayApprove && (
                     <>
                       <label htmlFor="itr-pin-computation" className="text-3xs text-ps-label block">Saved computation this return is built on</label>
-                      <select id="itr-pin-computation" value={pinChoice} onChange={e => setPinChoice(e.target.value)}
-                        className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                      <Select id="itr-pin-computation" value={pinChoice} onChange={e => setPinChoice(e.target.value)}
+                        size="sm">
                         <option value="">Choose a saved computation</option>
                         {pinChoices.map(x => (
                           <option key={x.id} value={x.id}>{`Version ${x.version} · ${x.is_reviewed ? "reviewed" : "not yet reviewed"}`}</option>
                         ))}
-                      </select>
+                      </Select>
                     </>
                   )}
                   <p className="text-3xs text-ps-hint">
@@ -1096,14 +1097,14 @@ export default function ITRFilingPage() {
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Acknowledgement Number</label>
-                  <input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" />
+                  <Input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}
+                    size="sm" />
                 </div>
                 <div>
                   <label htmlFor="itr-ack-filing-date" className="text-3xs text-ps-label mb-1 block">Filing Date</label>
                   <DateInput key={ackKey} id="itr-ack-filing-date" value={ackDate} notAfter={todayIstISO()} onChange={setAckDate}
                     onStateChange={ackDates.watch("filing", "Filing date", { afterMax: true })}
-                    className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" />
+                    size="sm" />
                 </div>
               </div>
               <div className="flex gap-2">

@@ -80,7 +80,7 @@ export function ValueChangeDrawer({ clientId, held, onClose, onRecorded }: {
             </Select>
           </Field>
           <label className="block text-xs font-medium text-ps-label">As on
-            <DateInput id="value-change-on" notAfter={todayIstISO()} value={form.on} onChange={(on) => change({ on })} onStateChange={dates.watch("on", "As on", { afterMax: true })} />
+            <DateInput className="py-1.5 w-auto" id="value-change-on" notAfter={todayIstISO()} value={form.on} onChange={(on) => change({ on })} onStateChange={dates.watch("on", "As on", { afterMax: true })} />
             <span className="mt-1 block text-2xs font-normal text-ps-hint">The last or the first day of a month, because depreciation is charged by the month.</span>
           </label>
         </div>
@@ -94,7 +94,7 @@ export function ValueChangeDrawer({ clientId, held, onClose, onRecorded }: {
         </div>
         {leavesSomeOut(form, held) && (
           <label className="block text-xs font-medium text-ps-label">The rest of the class will have been revalued by
-            <DateInput id="value-change-rest-by" anchor={form.on || todayIstISO()} notBefore={form.on || todayIstISO()} value={form.restBy} onChange={(restBy) => change({ restBy })}
+            <DateInput className="py-1.5 w-auto" id="value-change-rest-by" anchor={form.on || todayIstISO()} notBefore={form.on || todayIstISO()} value={form.restBy} onChange={(restBy) => change({ restBy })}
               onStateChange={dates.watch("rest_by", "The rest will have been revalued by")} />
             <span className="mt-1 block text-2xs font-normal text-ps-hint">Every asset of a class is revalued together. Part of it can be left for a short time.</span>
           </label>

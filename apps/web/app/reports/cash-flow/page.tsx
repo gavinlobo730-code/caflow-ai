@@ -28,6 +28,7 @@ import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatWhole } from "@/lib/money/format";
 import { Callout, StatutoryNotes } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadingRegion } from "@/components/ui/skeleton";
@@ -131,13 +132,13 @@ export default function CashFlowForecastPage() {
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Months</label>
-          <select aria-label="Months"
+          <Select aria-label="Months"
             value={months}
             onChange={(e) => setMonths(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+            className="border-ps-border-strong w-auto"
           >
             {["3", "6", "12"].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
+          </Select>
         </div>
         <button
           onClick={handleGenerate}
