@@ -144,6 +144,11 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         "/api/gst-workspace/itc/rule-42",
         "/api/gst-workspace/itc/rule-42/year",
         "/api/banking/reconciliations/{recon_id}/preview",
+        # Which return each line of a pasted list of reference numbers is about (POST-B-328): a body because it carries the list. It reads the page's own rows and
+        # records nothing, which test_the_returns_desk_lists_one_return_for_every_client.py holds; a filing is recorded through its module's own door, one at a time.
+        "/api/returns-desk/gst/references",
+        "/api/returns-desk/tds/references",
+        "/api/returns-desk/mca/references",
         # Goods received and not billed as at a day (POST-B-210): a body because it carries the prices and rates typed so far. `goods_accrual_service.view` reads and
         # writes nothing; recording is `POST /received-not-billed`, which asks for the write.
         "/api/purchase-cycle/received-not-billed/working",

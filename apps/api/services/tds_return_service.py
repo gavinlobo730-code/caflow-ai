@@ -1375,3 +1375,9 @@ def tds_24q_from_books(
     }
     result["keying_sheet"] = _keying_sheet.build(result)
     return result
+
+
+def statement_from_books(db, firm_id: str, client_id: str, return_type: str, fy: str, quarter: str, who) -> dict:
+    """One quarter's statement of one kind from the posted books, filed under `who` (a `domain.tds.deductor.Deductor`)."""
+    build = {"24Q": tds_24q_from_books, "26Q": tds_26q_from_books, "27Q": tds_27q_from_books}[return_type]
+    return build(db, firm_id, client_id, fy, quarter, who.tan, who.name, who.pan, who.address)

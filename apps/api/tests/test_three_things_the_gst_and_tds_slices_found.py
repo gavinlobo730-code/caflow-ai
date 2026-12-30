@@ -135,8 +135,13 @@ def test_both_readers_share_one_source_function():
     a screen can pre-fill something the build then refuses."""
     import inspect
     import routers.tds as t
-    for fn in (t.deductor_block, t._deductor_for):
-        assert "_deductor_sources(" in inspect.getsource(fn)
+    import routers.tds_workspace as w
+    from services import tds_deductor_service as s
+    for fn in (t.deductor_block, s.deductor_for):
+        assert "deductor_sources(" in inspect.getsource(fn)
+    # Both doors that build a statement ask that one function (the second keeps it, POST-B-328).
+    for fn in (t._deductor_for, w.build_and_keep_return):
+        assert "tds_deductor_service.deductor_for(" in inspect.getsource(fn)
 
 
 def test_the_screen_prefills_instead_of_asking():

@@ -39,6 +39,7 @@ import { openClaimsTab } from "./expenseClaims.mjs";
 import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
 import { openNotBilled, openTheDelivery } from "./goodsNotBilled.mjs";
 import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
+import { atTheDesk, deskRow } from "./returnsDesk.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -1813,15 +1814,14 @@ export async function openClientGstr3bCompute(env) {
 
 const TDS_BEFORE_QUARTER_SENTENCE = "A statement for Q2 FY 2026-27 cannot have been filed before the quarter ended on 30 Sep 2026. Check the date on the receipt.";
 
-/** TDS > Returns with the client chosen on Q2 and its compute, save, approval and filing answered: nothing pressed yet. */
+/** TDS > Returns with the client chosen on Q2 and its compute (built and kept in one request), approval and filing answered: nothing pressed yet. */
 export async function atTdsReturns(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { tds: ["read", "write", "approve", "compute"] } }) });
-  stub.route({ method: "POST", re: /api\/tds\/26q\/from-books$/, reply: (_req, raw) => ok({
+  stub.route({ method: "POST", re: /api\/tds-workspace\/returns\/build$/, reply: (_req, raw) => ok({
     form: "26Q", tan: "MUMA12345B", deductor_name: "Acme Traders Pvt Ltd", financial_year: JSON.parse(raw).financial_year, quarter: JSON.parse(raw).quarter,
     quarter_end_date: "2026-09-30", total_tds_deducted_paise: 1000000, total_tds_deposited_paise: 1000000, deductee_count: 1,
-    deductees: [], challans: [], validation_errors: [], warnings: [] }) });
-  stub.route({ method: "POST", re: /api\/tds-workspace\/returns$/, reply: () => ok({ id: "tr-1" }) });
+    deductees: [], challans: [], validation_errors: [], warnings: [], saved: { id: "tr-1", status: "pending" } }) });
   // The route's own refusal of a date earlier than the end of the quarter the statement reports on (routers/tds_workspace.py).
   stub.route({ method: "PATCH", re: /api\/tds-workspace\/returns\/tr-1\/status$/, reply: (_req, raw) => {
     const b = JSON.parse(raw);
@@ -2328,6 +2328,16 @@ async function openMarkFiled(env) {
   await modalOf(page).getByRole("button", { name: "Confirm Filed", exact: true }).waitFor();
 }
 
+/** Prepare returns with one client's GSTR-1 approved, and the box that records its filing open (POST-B-328). */
+async function openReturnsDeskRecord(env) {
+  const { page, stub } = env;
+  stub.route({ method: "PATCH", re: /api\/gst-workspace\/gstr1\/r1\/status$/, ...answersAnEarlyFilingDate({
+    door: "422", dateKey: "filed_date", endOf: () => "2026-09-30", sentence: (e) => GSTR_BEFORE_PERIOD_SENTENCE(e.filed, e.end), okBody: ok({ id: "r1", status: "submitted" }) }) });
+  await atTheDesk(env, () => [deskRow(1, "Asha Traders", "approved")]);
+  await page.getByRole("button", { name: "Record the return of Asha Traders as filed" }).click();
+  await page.locator("#desk-filed-on").waitFor();
+}
+
 /** The expiring e-way bills panel on Deadlines: the one date box that records a fact the CA took on the NIC portal (an extension). */
 async function openEwayExtension(env) {
   const { page, stub } = env;
@@ -2829,6 +2839,11 @@ const EDITORS = [
     id: "mark-as-filed", shortForm: "15/01/2026", title: "Mark as Filed prompt (Deadlines)", open: openMarkFiled, heldWhileUnreadable: true,
     fields: [{ box: (p) => modalOf(p).locator("#mark-filed-date"), label: "Filed on", key: "filed_date", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => modalOf(p).getByRole("button", { name: "Confirm Filed", exact: true }), write: /compliance\/obligations\/ob-1\/mark-filed$/,
+  },
+  {
+    id: "returns-desk-record-filed", shortForm: "15/01/2026", title: "Prepare returns > Record as filed: the day one client's return was filed", open: openReturnsDeskRecord, heldWhileUnreadable: true,
+    fields: [{ box: (p) => p.locator("#desk-filed-on"), label: "Filed on", key: "filed_date", full: "07/10/2026", iso: "2026-10-07" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Record as filed", exact: true }), write: /api\/gst-workspace\/gstr1\/r1\/status$/,
   },
   // THE TWO FEE FORMS ARE NOT DRIVEN SINCE 21-11-2026. The fee engagement and fee receipt forms were on the earlier Fee Billing
   // screen, which became a record that day (POST-B-193: the firm bills from My practice, and every control that writes on the

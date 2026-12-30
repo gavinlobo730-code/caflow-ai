@@ -146,6 +146,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   costCentresApi: "lib/api/costCentres.ts",
   chartGroupsApi: "lib/api/chartGroups.ts",
   suppliersComparedApi: "lib/api/suppliersCompared.ts",
+  returnsDeskApi: "lib/api/returnsDesk.ts",
 };
 
 /** Client methods that send a POST and WRITE NOTHING — each with why. Keyed `<client>.<path>`.
@@ -169,6 +170,9 @@ export const READS_BY_POST: Readonly<Record<string, string>> = {
   "api.payroll.arrearsRelief": "s.89(1) relief worked out; computes only",
   "api.payroll.esicMappedIpCheck": "compares a pasted list of numbers with the run; documented as storing nothing",
   "api.gstReturns.gstr1WithAmendments": "builds the GSTR-1 and the amendments it owes for the period; files and stores nothing",
+  "returnsDeskApi.readGstReferences": "says which return each line of a pasted list is about; recording is one return at a time, by its own press",
+  "returnsDeskApi.readTdsReferences": "the same for a quarter's statements; stores nothing",
+  "returnsDeskApi.readMcaReferences": "the same for a year's company forms; stores nothing",
 };
 
 let clientWritesCache: ReadonlySet<string> | null = null;

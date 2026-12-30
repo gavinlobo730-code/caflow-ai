@@ -299,6 +299,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/AdvanceTaxTracker.tsx": ["[Instalment ${n} paid on]", "#sa-deposit-date", "#at-furnished-on"],
   // The second slice (4-11-2026).
   "components/compliance/MarkFiledModal.tsx": ["#mark-filed-date"],
+  "components/deadlines/RecordFiled.tsx": ["#desk-filed-on"],
   "components/fixed-assets/FixedAssetsWorkspace.tsx": ["[Purchase date]"],
   "components/fixed-assets/DisposalTab.tsx": ["[Disposal date]"],
   "app/accounting/retainer/page.tsx": ["#retainer-next"],

@@ -46,6 +46,7 @@ export const IN_FIRM: readonly Place[] = [
   { key: "h", label: "Home", path: "/" },
   { key: "c", label: "Clients", path: "/clients" },
   { key: "d", label: "Compliance calendar", path: "/deadlines" },
+  { key: "f", label: "Prepare returns", path: "/deadlines/returns" },
   { key: "t", label: "Tasks", path: "/tasks" },
   { key: "w", label: "My work", path: "/work" },
   { key: "v", label: "Approvals", path: "/approvals" },

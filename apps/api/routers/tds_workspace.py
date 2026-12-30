@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from domain.day_text import day_text
 from models.common import api_response
+from core.permission_words import refused_sentence
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids
 from domain.tds.tds_validator import TDSValidator
@@ -29,15 +30,17 @@ from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, PatchIsoDate, a_real_date
+from models.tds_from_books import FromBooksRequest
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.exceptions import ValidationError
 from core.ist_clock import fy_bounds, ist_today
 from core.query_day import query_day
 from domain.tds import deductor_26as as D26
 from services import tds_register_lists_service as lists
 from services import tds_challan_retraction_service as challan_retraction
 from services import tds_challan_ledger_service as challan_ledger
-from services import tds_filed_statement
+from services import tds_deductor_service, tds_filed_statement, tds_return_service
 from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
 from services import buyer_turnover_service
@@ -2197,6 +2200,43 @@ def create_return(
             f"Could not save {label} for {body.quarter} FY "
             f"{body.financial_year}. The cause has been logged; please try "
             f"again, and report it if it keeps failing.")) from e
+
+
+class BuildReturnRequest(FromBooksRequest):
+    """The quarter to build and, only where the CA types one, who the statement is filed under (`FromBooksRequest`: read from the client's
+    own record otherwise, and refused by name where it is not recorded)."""
+    #: The three the books can answer. A statement of tax COLLECTED (27EQ) is not built from them.
+    return_type: Literal["24Q", "26Q", "27Q"]
+
+
+@router.post("/returns/build")
+def build_and_keep_return(req: BuildReturnRequest, current_user: dict = Depends(rbac("tds", "compute"))):
+    """Build the quarter's statement from the books and keep it, in one request (POST-B-328), as the GST returns have been since POST-A-619: nothing
+    the browser sends becomes a figure. The build is the one `/api/tds/{form}/from-books` answers and the save is `create_return` itself, so a statement
+    recorded as filed is refused and an approval of earlier figures is taken back by the same rules. The answer is the build, plus `saved`.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
+    """
+    # Asked here as well as inside both doors, so this one states its own client scope.
+    assert_client_access(current_user, req.client_id)
+    if req.return_type == "24Q":
+        # The salary statement reads payroll, so it asks payroll's permission as its own door does: without it the statement would be built from no rows.
+        if not can_user(current_user, "payroll", "read"):
+            raise HTTPException(status_code=403, detail=f"The salary statement lists every employee's pay. {refused_sentence('payroll', 'read')}")
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    try:
+        who = tds_deductor_service.deductor_for(db, current_user["firm_id"], req.client_id, tan=req.tan, name=req.deductor_name, pan=req.deductor_pan, address=req.deductor_address)
+        data = tds_return_service.statement_from_books(db, current_user["firm_id"], req.client_id, req.return_type, req.financial_year, req.quarter, who)
+    except ValidationError as refusal:
+        raise HTTPException(status_code=422, detail=refusal.message) from None
+    except ValueError as refusal:
+        raise HTTPException(status_code=422, detail=str(refusal)) from None
+    kept = create_return(CreateReturnRequest(
+        client_id=req.client_id, return_type=req.return_type, quarter=req.quarter, financial_year=req.financial_year, deductee_details=data.get("deductees") or [],
+        total_deductions_paise=int(data.get("total_tds_deducted_paise") or 0), total_deposits_paise=int(data.get("total_tds_deposited_paise") or 0),
+        deductee_count=int(data.get("deductee_count") or 0), validation_errors=data.get("validation_errors") or []), current_user)["data"]
+    return api_response(True, {**data, "saved": {"id": kept.get("id"), "status": kept.get("status")}})
 
 
 def _the_filing_date(body: UpdateReturnStatusRequest) -> tuple[Optional[str], Optional[str]]:

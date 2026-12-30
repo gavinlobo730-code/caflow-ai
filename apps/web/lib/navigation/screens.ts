@@ -64,6 +64,7 @@ export const SCREENS: Screen[] = [
   // ── Home and cross-cutting ────────────────────────────────────────────────
   firm("/", "Home", "General", ["dashboard", "hub", "start"]),
   firm("/deadlines", "Compliance calendar", "General", ["due dates", "deadlines", "whats due", "calendar"]),
+  firm("/deadlines/returns", "Prepare returns", "General", ["bulk gstr-1", "bulk gstr-3b", "all clients returns", "paste arn", "tds statements of every client", "company forms"]),
   firm("/calendar", "Calendar", "General", ["schedule", "diary"]),
   firm("/tasks", "Tasks", "General", ["to do", "work items"]),
   firm("/tasks/recurring", "Recurring tasks", "General", ["repeating tasks", "task schedule", "every month"]),

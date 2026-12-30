@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test lib/dates/periods.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fyRangeFor, shiftFY, resolvePeriodRange, periodOptionLabel, splitPeriodColumns, periodSplitNotice, formatRangeLabel, financialYearChoices, financialYearOfMonth, financialYearChoicesAround, encodePeriodChoice, decodePeriodChoice, periodChoices, FY_CHOICE_COUNT, yearBeforeColumn } from "./periods.ts";
+import { fyRangeFor, shiftFY, resolvePeriodRange, periodOptionLabel, splitPeriodColumns, periodSplitNotice, formatRangeLabel, financialYearChoices, financialYearOfMonth, financialYearChoicesAround, encodePeriodChoice, decodePeriodChoice, periodChoices, FY_CHOICE_COUNT, yearBeforeColumn, quartersPassed } from "./periods.ts";
 
 const FY = "2026-27";
 const TODAY = "2026-07-12"; // a Sunday
@@ -341,4 +341,13 @@ test("yearBeforeColumn: no window where there is none to ask for", () => {
   assert.equal(yearBeforeColumn("all_time", FY, { from: "", to: "" }, TODAY), null);
   assert.equal(yearBeforeColumn("custom", FY, { from: "2026-04-01", to: "" }, TODAY), null);
   assert.equal(yearBeforeColumn("custom", FY, { from: "2026-05-01", to: "2026-04-01" }, TODAY), null);
+});
+
+test("the quarters offered are the ones that have ended, newest first, each in the financial year it belongs to", () => {
+  const seen = (y: number, m: number, d: number, count = 5) => quartersPassed(count, new Date(y, m - 1, d)).map((q) => `${q.quarter} ${q.financialYear} ${q.end}`);
+  assert.deepEqual(seen(2026, 10, 8), ["Q2 2026-27 2026-09-30", "Q1 2026-27 2026-06-30", "Q4 2025-26 2026-03-31", "Q3 2025-26 2025-12-31", "Q2 2025-26 2025-09-30"]);
+  assert.equal(seen(2026, 9, 30)[0], "Q2 2026-27 2026-09-30", "a quarter has ended on its last day");
+  assert.equal(seen(2026, 9, 29)[0], "Q1 2026-27 2026-06-30", "a quarter still running was offered");
+  assert.equal(seen(2027, 1, 15)[0], "Q3 2026-27 2026-12-31");
+  for (const month of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) assert.equal(seen(2026, month, 15, 12).length, 12, `${month}: fewer quarters than were asked for`);
 });

@@ -234,7 +234,7 @@ const ROW_ACTIONS = [
 const FORM_SAVES = [
   { id: "a-new-tds-return", what: "A client's TDS > Returns > + New Return", open: openTdsNewReturn, reopen: reopenTdsNewReturn, press: "Save", write: /api\/tds-workspace\/returns$/, refusal: TDS_COULD_NOT_SAVE_SENTENCE,
     stillOpen: (p) => p.getByText("New TDS Return", { exact: true }).count(), keeps: async (p) => assert.equal(await p.getByLabel("Financial year (for example 2025-26)", { exact: true }).inputValue(), "2025-26", "the year typed was lost") },
-  { id: "a-tds-statement-computed-from-the-books", what: "A client's TDS > Returns > Compute from Books > Save as Draft", open: openTdsCompute, reopen: reopenTdsCompute, press: "Save as Draft", write: /api\/tds-workspace\/returns$/, refusal: TDS_COULD_NOT_SAVE_SENTENCE,
+  { id: "a-tds-statement-computed-from-the-books", what: "A client's TDS > Returns > Compute from Books > Save as Draft", open: openTdsCompute, reopen: reopenTdsCompute, press: "Save as Draft", write: /api\/tds-workspace\/returns\/build$/, refusal: TDS_COULD_NOT_SAVE_SENTENCE,
     stillOpen: (p) => p.getByRole("button", { name: "Save as Draft", exact: true }).count(), keeps: async (p) => assert.equal(await p.getByLabel("TAN (10 characters)", { exact: true }).inputValue(), "MUMA12345B", "the computed statement's form lost the TAN") },
   { id: "a-new-gstr1", what: "A client's GST > GSTR-1 > + New GSTR-1", open: (env) => openGstNew(env, "GSTR-1", "New GSTR-1", "New GSTR-1 return period (MMYYYY)"), reopen: (env) => reopenGstNew(env, "GSTR-1", "New GSTR-1 return period (MMYYYY)"), press: "Save Draft", write: /api\/gst-workspace\/gstr1$/, refusal: GST_COULD_NOT_SENTENCE,
     stillOpen: (p) => p.getByLabel("New GSTR-1 return period (MMYYYY)", { exact: true }).count(), keeps: async (p) => assert.equal(await p.getByLabel("New GSTR-1 return period (MMYYYY)", { exact: true }).inputValue(), "092026", "the period typed was lost") },
@@ -282,7 +282,7 @@ const COMPUTE_CHOICE = {
     await until(async () => (await save.count()) === 0, "the computed 26Q statement to go when the Return type was changed to 24Q");
     await quarter.selectOption("Q3");
     assert.equal(await save.count(), 0, "a statement was offered for saving after the form was changed");
-    assert.equal(stub.writesTo(/api\/tds-workspace\/returns$/).length, 0, "a request to save went out for a statement that was computed for another form");
+    assert.equal(stub.writesTo(/api\/tds-workspace\/returns(\/build)?$/).length, 0, "a request to save went out for a statement that was computed for another form");
   },
 };
 
