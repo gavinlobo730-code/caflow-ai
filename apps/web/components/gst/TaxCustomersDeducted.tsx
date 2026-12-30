@@ -92,7 +92,7 @@ export function TaxCustomersDeducted({ clientId, registrations, open: asked }: {
             <>
               <p className="text-xs text-ps-body">Accepted on the portal: {formatPaise(held.accepted_paise)}. Not accepted yet: {formatPaise(held.waiting_paise)}.</p>
               <div className="overflow-x-auto rounded-lg border border-ps-border">
-                <ListSearch list={list} label="Search the tax customers deducted" />
+                <ListSearch list={list} label="Search the tax customers deducted" of={clientId} />
                 <table className="w-full text-xs">
                   <thead><tr className="bg-ps-bg text-left text-ps-label">
                     <SortTh list={list} by="on" className="px-3 py-2 text-left font-semibold">Taken on</SortTh><SortTh list={list} by="customer" className="px-3 py-2 text-left font-semibold">Customer</SortTh>

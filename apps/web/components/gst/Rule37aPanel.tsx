@@ -72,7 +72,7 @@ export function Rule37aPanel({ clientId, report: rule37a, error, onRecorded, onP
           {problem && <Callout tone="problem">{problem}</Callout>}
           {rule37a.suppliers.length > 0 && (
             <>
-              <ListSearch list={list} label="Search the suppliers" className="px-0 pt-0" />
+              <ListSearch list={list} label="Search the suppliers with credit at risk" of={clientId} className="px-0 pt-0" />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead className="text-left text-xs text-ps-label">

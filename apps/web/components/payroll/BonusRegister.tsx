@@ -279,7 +279,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
 
           <GapList gaps={data.gaps} tone="attention" />
 
-          <ListSearch list={list} label="Search the employees" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the employees on the bonus register" of={clientId} className="px-0 pt-0" />
           <div className="border border-ps-border rounded-lg bg-white overflow-x-auto">
             <table className="w-full text-2xs">
               <thead className="bg-ps-bg text-ps-label">

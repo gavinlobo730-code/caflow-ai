@@ -488,7 +488,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <ListSearch list={list} label="Search the notices" />
+            <ListSearch list={list} label="Search the notices" of={fixedClientId ?? "the practice"} />
             <table className="w-full text-sm min-w-[1000px]">
               <thead>
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">

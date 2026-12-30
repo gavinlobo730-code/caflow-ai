@@ -207,7 +207,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
               <TableSkeleton cols={8} bare />
             ) : (
               <>
-                <ListSearch list={list} label="Search the bills" />
+                <ListSearch list={list} label="Search the bills of micro and small suppliers" of={clientId} file={false} />
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm min-w-[980px]">
                     <thead>

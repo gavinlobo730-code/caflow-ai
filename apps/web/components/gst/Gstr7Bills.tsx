@@ -55,7 +55,7 @@ export function Gstr7Bills(part: Gstr7Part) {
       <p className="max-w-prose text-xs text-ps-label">Tax is due where the contract is worth more than {limit} without the tax. A bill does not say what its contract is worth, so you say it: deduct, or say none is due.</p>
       {rows.length === 0 ? <p className="text-xs text-ps-body">No bill up to {formatDate(month.last_day)} waits for an answer.</p> : (
         <div className="overflow-x-auto rounded-lg border border-ps-border">
-          <ListSearch list={list} label="Search the bills" />
+          <ListSearch list={list} label="Search the bills with no answer" of={clientId} />
           <table className="w-full text-xs">
             <thead><tr className="bg-ps-bg text-left text-ps-label">
               {mayWrite && <th scope="col" className="w-8 px-3 py-2"><input type="checkbox" aria-label="Choose every bill shown" checked={list.rows.length > 0 && chosen.length === list.rows.length}

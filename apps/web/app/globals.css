@@ -239,7 +239,30 @@ body {
       table that fits draws the message where it drew it. Rows of data, a total
       or a heading row among others, are not touched: the rule asks for the
       only row of the body. `an-empty-message-stays-in-view-in-a-wide-table`
-      `.test.ts` holds the rule and the plain-text messages that needed a box. */
+      `.test.ts` holds the rule and the plain-text messages that needed a box.
+
+   8. THE HEADINGS OF A LONG LIST STAY IN VIEW (POST-A-153). They stay at the top
+      of what scrolls them, and a table's own box, which only ever scrolls
+      sideways, counts as that: so on every screen they went away with the first
+      rows. `lib/table/headingsStay.ts` marks the boxes of a table that fits,
+      which has nothing to scroll sideways to, and a marked box only cuts its
+      corners off. The line under the headings is drawn by the headings, because a
+      collapsed border is the table's and stays behind with the first row. Not on
+      a phone, where the height is worth more and a wide table slides, and not on
+      paper. `--ps-headings-at` is where they stop, measured there: under a bar
+      that already stays at the top, and past the margin inside a panel. */
+/* On a laptop a row of tabs too long for the page goes on under itself, each
+   name whole: the tabs were squeezed until "GSTR-1" stood on two lines. */
+@media screen and (min-width: 1024px) {
+  .ps-tabs { flex-wrap: wrap; }
+  .ps-tabs > * { white-space: nowrap; }
+}
+@media screen and (min-width: 640px) {
+  [data-headings-box][data-headings-box] { overflow: clip; }
+  table[data-headings-stay] > thead { position: sticky; top: var(--ps-headings-at, 0px); z-index: 11; }
+  table[data-headings-stay] > thead::after { content: ""; position: absolute; inset: auto 0 0 0; height: 1px; @apply bg-ps-border; }
+  :where(table[data-headings-stay] > thead) { @apply bg-ps-surface; }
+}
 @media screen and (max-width: 1023.98px) {
   .ps-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
   .ps-tabs > * { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }

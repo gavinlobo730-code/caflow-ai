@@ -355,7 +355,7 @@ export default function OverdueInterestPanel({
         ) : null
       ) : (
         <>
-          <ListSearch list={partyList} label="Search the customers" className="px-0 pt-0" />
+          <ListSearch list={partyList} label="Search the customers with overdue invoices" of={clientId} className="px-0 pt-0" />
         <div className="overflow-x-auto rounded border border-ps-border">
           <table className="w-full text-sm">
             <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">

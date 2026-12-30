@@ -74,7 +74,7 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
         </p>
       ) : report ? (
         <>
-          <ListSearch list={list} label="Search the bills" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the bills unpaid for 180 days" of={clientId} className="px-0 pt-0" />
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-ps-label">

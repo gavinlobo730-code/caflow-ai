@@ -160,7 +160,7 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
         />
       ) : (
         <>
-          <ListSearch list={list} label="Search the recipes" />
+          <ListSearch list={list} label="Search the recipes" of={clientId} />
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">

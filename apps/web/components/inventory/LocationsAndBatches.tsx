@@ -339,7 +339,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           <p className="px-5 py-6 text-xs text-ps-hint">No stock movements yet.</p>
         ) : (
           <>
-            <ListSearch list={detailList} label="Search the stock by godown and lot" className="px-0 pt-0" />
+            <ListSearch list={detailList} label="Search the stock by godown and lot" of={clientId} className="px-0 pt-0" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
@@ -402,7 +402,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           />
         ) : (
           <>
-            <ListSearch list={lotList} label="Search the lots" className="px-0 pt-0" />
+            <ListSearch list={lotList} label="Search the lots" of={clientId} className="px-0 pt-0" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

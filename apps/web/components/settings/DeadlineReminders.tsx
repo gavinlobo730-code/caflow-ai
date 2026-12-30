@@ -84,7 +84,7 @@ export function ComingDeadlines({ deadlines, ruleOn }: { deadlines: DeadlineStan
         <p className="text-xs text-ps-hint">The open deadlines of the kinds you ticked, due in the next 45 days, are listed here once the rule is saved.</p>
       ) : (
         <>
-          <ListSearch list={list} label="Search the coming deadlines" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the coming deadlines" of="the practice" className="px-0 pt-0" />
         <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
           <table className="w-full text-xs">
             <thead>

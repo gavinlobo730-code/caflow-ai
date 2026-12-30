@@ -353,7 +353,7 @@ export default function PriceListsPanel({
                 />
               ) : (
                 <>
-                  <ListSearch list={itemList} label="Search the items of this list" className="px-0 pt-0" />
+                  <ListSearch list={itemList} label="Search the items of this list" of={selected.id} className="px-0 pt-0" />
                   <div className="overflow-x-auto rounded border border-ps-border">
                     <table className="w-full text-sm">
                       <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
@@ -434,7 +434,7 @@ export default function PriceListsPanel({
               />
             ) : (
               <>
-                <ListSearch list={customerList} label="Search the customers" className="px-0 pt-0" />
+                <ListSearch list={customerList} label="Search the customers and their price lists" of={clientId} className="px-0 pt-0" />
                 <div className="mt-2 overflow-x-auto rounded border border-ps-border">
                   <table className="w-full text-sm">
                     <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">

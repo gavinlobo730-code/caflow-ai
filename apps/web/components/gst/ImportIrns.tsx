@@ -146,7 +146,7 @@ export function ImportIrns({ clientId, onRecorded }: { clientId: string; onRecor
           <p className="text-xs text-ps-body">{importSummary(preview.rows)}</p>
           <div className="max-h-96 overflow-auto rounded border border-ps-border">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-ps-bg text-left text-ps-label">
+              <thead className="bg-ps-bg text-left text-ps-label">
                 <tr>
                   <th className="px-3 py-2 font-medium">Document</th>
                   <th className="px-3 py-2 font-medium max-sm:hidden">IRN</th>

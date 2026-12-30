@@ -199,7 +199,7 @@ function WorkingTable({ working }: { working: GratuityWorking }) {
   });
   return (
     <div className="space-y-2">
-      <ListSearch list={list} label="Search the employees" />
+      <ListSearch list={list} label="Search the employees with gratuity earned" of="this page's client" />
       <div className="overflow-x-auto">
         <table className="w-full text-2xs">
           <thead>

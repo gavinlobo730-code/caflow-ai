@@ -337,7 +337,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the recurring bills" />
+          <ListSearch list={list} label="Search the recurring bills" of={clientId} />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-3xs uppercase tracking-wide text-ps-label">

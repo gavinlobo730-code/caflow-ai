@@ -20,7 +20,7 @@ export function CycleTable<T>({ head, rows, empty, onRow, list, label = "" }: {
   const cell = "px-3 py-2";
   return (
     <div className="overflow-x-auto rounded border border-ps-border">
-      {list && <ListSearch list={list} label={label} />}
+      {list && <ListSearch list={list} label={label} of="this page's client" />}
       <table className="w-full text-sm">
         <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
           <tr>

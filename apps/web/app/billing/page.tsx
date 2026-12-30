@@ -440,7 +440,7 @@ export default function BillingPage() {
             <TableSkeleton cols={7} rows={3} />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-              <ListSearch list={engagementList} label="Search the billing engagements" />
+              <ListSearch list={engagementList} label="Search the billing engagements" of="the practice" />
               <table className="w-full text-sm min-w-[850px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
@@ -501,7 +501,7 @@ export default function BillingPage() {
             <TableSkeleton cols={8} rows={3} />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-              <ListSearch list={invoiceList} label="Search the earlier fee invoices" />
+              <ListSearch list={invoiceList} label="Search the earlier fee invoices" of="the practice" />
               <table className="w-full text-sm min-w-[800px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
@@ -561,7 +561,7 @@ export default function BillingPage() {
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-ps-body">Aged Debtors Report</h2>
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-            <ListSearch list={debtorList} label="Search the clients who owe fees" />
+            <ListSearch list={debtorList} label="Search the clients who owe fees" of="the practice" />
             <table className="w-full text-sm min-w-[800px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>
@@ -613,7 +613,7 @@ export default function BillingPage() {
       {tab === "receipts" && (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-            <ListSearch list={receiptList} label="Search the receipts" />
+            <ListSearch list={receiptList} label="Search the receipts" of="the practice" />
             <table className="w-full text-sm min-w-[700px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>

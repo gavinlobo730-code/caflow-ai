@@ -796,7 +796,7 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <ListSearch list={list} label="Search the tax audits" />
+            <ListSearch list={list} label="Search the tax audits" of={fixedClientId ?? "the practice"} />
             <table className="w-full text-sm min-w-[900px]">
               <thead>
                 <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">

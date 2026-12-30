@@ -98,13 +98,17 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
             <p className="text-xs font-semibold text-ps-ink">Salary Register — {formatMonthYear(month)}</p>
             <span className="text-2xs text-ps-hint">{data!.slips.length} employees</span>
           </div>
-          <ListSearch list={list} label="Search the register" />
+          <ListSearch list={list} label="Search the register" of={clientId} file={false} />
           <table className="w-full text-2xs">
             <thead>
               <tr className="bg-ps-bg border-b border-ps-border">
-                {["Employee", "PAN", "Gross", "PF", "ESI", "PT", "TDS", "Other", "Net"].map(h => (
+                <SortTh list={list} by="employee" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">Employee</SortTh>
+                <SortTh list={list} by="pan" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">PAN</SortTh>
+                <SortTh list={list} by="gross" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">Gross</SortTh>
+                {["PF", "ESI", "PT", "TDS", "Other"].map(h => (
                   <th key={h} className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
                 ))}
+                <SortTh list={list} by="net" className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">Net</SortTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">

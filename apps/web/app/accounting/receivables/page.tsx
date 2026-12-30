@@ -327,7 +327,7 @@ export default function ReceivablesAgingPage() {
             <CardTitle className="text-sm">Fee Invoice Aging Detail</CardTitle>
           </CardHeader>
           <div className="overflow-x-auto">
-            <ListSearch list={list} label="Search the unpaid fee invoices" />
+            <ListSearch list={list} label="Search the unpaid fee invoices" of="the practice" file={false} />
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">

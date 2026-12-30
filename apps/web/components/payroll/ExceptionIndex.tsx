@@ -120,7 +120,7 @@ export function ExceptionIndexTab() {
           </p>
         ) : (
           <>
-            <ListSearch list={list} label="Search the employees" />
+            <ListSearch list={list} label="Search the employees with something missing" of="the practice" />
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

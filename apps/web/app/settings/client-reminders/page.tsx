@@ -167,7 +167,7 @@ export default function ClientRemindersPage() {
               <p className="text-xs text-ps-hint">Documents you ask clients for on their portal are listed here while they are open.</p>
             ) : (
               <>
-              <ListSearch list={list} label="Search the open requests" className="px-0 pt-0" />
+              <ListSearch list={list} label="Search the open requests" of="the practice" className="px-0 pt-0" />
               {/* A phone gets one card per request; the table starts at a tablet's width. */}
               <ul className="space-y-2 sm:hidden">
                 {list.rows.map((r) => (

@@ -335,7 +335,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
                     description="Record each Form 15G, 15H or 121 and each transporter's declaration the client receives, so the payments go on the quarter's statement with their reason." />
       ) : (
         <>
-          <ListSearch list={list} label="Search the declarations" />
+          <ListSearch list={list} label="Search the declarations" of={clientId} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

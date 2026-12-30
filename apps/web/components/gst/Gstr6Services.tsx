@@ -48,7 +48,7 @@ export function Gstr6Services(part: Gstr6Part) {
         <p className="text-xs text-ps-label">No service is billed to {month.gstin} in {month.month}. A bill is this registration&apos;s when it is chosen as &ldquo;Received under&rdquo; on the bill.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-ps-border">
-          <ListSearch list={list} label="Search the services" />
+          <ListSearch list={list} label="Search the services" of={clientId} />
           <table className="w-full text-xs">
             <thead><tr className="bg-ps-bg text-left text-ps-label">
               <SortTh list={list} by="document" className="px-3 py-2 text-left font-semibold">Document</SortTh><SortTh list={list} by="credit" className="px-3 py-2 text-right font-semibold">Credit</SortTh>

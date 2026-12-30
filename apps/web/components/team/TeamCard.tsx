@@ -59,7 +59,7 @@ export function TeamCard({ team, clients, onChange, onChanged }: { team: StaffTe
         </div>
       </div>
       {error && <p role="alert" className="px-4 pt-3 text-xs text-state-problem">{error}</p>}
-      <ListSearch list={list} label="Search the clients of this team" />
+      <ListSearch list={list} label="Search the clients of this team" of={team.id} />
       {team.clients.length === 0 ? (
         <p className="px-4 py-5 text-xs text-ps-hint">{team.more_clients > 0 ? "None of its clients is on your own list." : "It has no client yet."}</p>
       ) : (

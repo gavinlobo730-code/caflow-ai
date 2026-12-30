@@ -240,7 +240,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the assets to dispose of" />
+          <ListSearch list={list} label="Search the assets to dispose of" of={clientId} />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">

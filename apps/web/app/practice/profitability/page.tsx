@@ -494,7 +494,7 @@ export default function ProfitabilityPage() {
 
       {!loading && !error && clients.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the clients" />
+          <ListSearch list={list} label="Search the clients" of="the practice" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

@@ -89,7 +89,7 @@ export default function StockPositionReport({ clientId }: { clientId: string }) 
         </p>
       ) : (
         <>
-          <ListSearch list={list} label="Search the items" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the items in stock" of={clientId} className="px-0 pt-0" />
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead>

@@ -40,7 +40,7 @@ export function Gstr7Deducted(part: Gstr7Part) {
       <h4 className="text-xs font-semibold text-ps-ink">2. What was deducted in {month.month}</h4>
       {month.deductions.length === 0 ? <p className="text-xs text-ps-label">Nothing yet.</p> : (
         <div className="overflow-x-auto rounded-lg border border-ps-border">
-          <ListSearch list={list} label="Search the deductions" />
+          <ListSearch list={list} label="Search the deductions" of={clientId} />
           <table className="w-full text-xs">
             <thead><tr className="bg-ps-bg text-left text-ps-label">
               <SortTh list={list} by="on" className="px-3 py-2 text-left font-semibold">Deducted on</SortTh><SortTh list={list} by="supplier" className="px-3 py-2 text-left font-semibold">Supplier</SortTh>

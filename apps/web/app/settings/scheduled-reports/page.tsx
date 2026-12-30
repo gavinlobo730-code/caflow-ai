@@ -326,7 +326,7 @@ export default function ScheduledReportsPage() {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the schedules" />
+          <ListSearch list={list} label="Search the schedules" of="the practice" />
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">

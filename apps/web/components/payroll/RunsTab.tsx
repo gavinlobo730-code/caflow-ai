@@ -488,7 +488,7 @@ export function RunsTab({ clientId, openDoc }:
                     {slipPdfError && (
                       <p className="text-2xs text-state-problem font-medium mb-2" role="alert">{slipPdfError}</p>
                     )}
-                    <ListSearch list={list} label="Search the employees of this run" />
+                    <ListSearch list={list} label="Search the employees of this run" of={selectedRun ?? ""} />
                     <div className="ps-table-scroll"><table className="w-full text-2xs">
                       <thead>
                         <tr className="border-b border-ps-border bg-ps-bg">

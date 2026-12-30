@@ -173,7 +173,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
           description="Upload the PDF files you downloaded from TRACES for this year; each employee sees theirs once you show it." />
       ) : rows.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
-          <ListSearch list={shown} label="Search the certificates" className="px-0 pt-0" />
+          <ListSearch list={shown} label="Search the salary certificates" of={clientId} className="px-0 pt-0" />
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">

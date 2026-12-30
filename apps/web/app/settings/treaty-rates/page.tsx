@@ -326,7 +326,7 @@ export default function TreatyRatesPage() {
           </div>
         ) : (
           <div className="border border-ps-border rounded-xl overflow-hidden bg-white shadow-sm">
-            <ListSearch list={list} label="Search the treaty rates" />
+            <ListSearch list={list} label="Search the treaty rates" of="the practice" />
             <table className="w-full text-sm">
               <thead className="bg-ps-bg text-xs text-ps-label">
                 <tr>

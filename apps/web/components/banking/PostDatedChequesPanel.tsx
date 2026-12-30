@@ -559,7 +559,7 @@ export default function PostDatedChequesPanel({
         </p>
       ) : (
         <>
-          <ListSearch list={list} label="Search the post-dated cheques" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the post-dated cheques" of={`${clientId} ${direction}`} className="px-0 pt-0" />
           <div className="overflow-x-auto rounded border border-ps-border">
             <table className="w-full text-sm">
               <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">

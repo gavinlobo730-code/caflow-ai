@@ -360,7 +360,7 @@ export default function DocumentsPage() {
         </div>
       ) : (
         <Card>
-          <ListSearch list={list} label="Search the documents" />
+          <ListSearch list={list} label="Search the documents" of={clientId} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

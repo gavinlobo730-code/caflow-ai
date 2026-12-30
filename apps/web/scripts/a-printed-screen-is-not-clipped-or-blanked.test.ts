@@ -228,6 +228,7 @@ const NOT_CHROME: Record<string, string> = {
   ClientNavProvider: "context provider, draws nothing",
   MonitoringInit: "starts error reporting, renders nothing",
   KeyboardRoom: "watches a phone's keyboard and writes two CSS variables, renders nothing (11-12-2026)",
+  HeadingsStay: "measures where a list's headings stop and writes CSS variables, renders nothing (POST-A-153)",
   AppShell: "chooses a shell",
   WorkspaceShell: "the frame: held by the class-list rule above",
   ClientShell: "the frame: held by the class-list rule above",

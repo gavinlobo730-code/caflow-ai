@@ -379,7 +379,7 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
           {!txnsLoading && stmtTxns.length > 0 && (
             <div className="overflow-x-auto max-h-72 overflow-y-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-ps-bg"><tr className="border-b border-ps-border text-ps-label"><th className="px-4 py-2 text-left font-semibold">Date</th><th className="px-3 py-2 text-left font-semibold">Description</th><th className="px-3 py-2 text-right font-semibold">Debit</th><th className="px-3 py-2 text-right font-semibold">Credit</th><th className="px-3 py-2 text-left font-semibold">Status</th></tr></thead>
+                <thead className="bg-ps-bg"><tr className="border-b border-ps-border text-ps-label"><th className="px-4 py-2 text-left font-semibold">Date</th><th className="px-3 py-2 text-left font-semibold">Description</th><th className="px-3 py-2 text-right font-semibold">Debit</th><th className="px-3 py-2 text-right font-semibold">Credit</th><th className="px-3 py-2 text-left font-semibold">Status</th></tr></thead>
                 <tbody className="divide-y divide-ps-border">
                   {stmtTxns.map((t) => (
                     <tr key={t.id} className="hover:bg-ps-bg">

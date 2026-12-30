@@ -17,7 +17,7 @@ const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
 test("the root layout mounts the keyboard watch, outside every provider, and asks Android to shrink the page", () => {
   const layout = read("app/layout.tsx");
   assert.match(layout, /import \{ KeyboardRoom \} from "@\/components\/KeyboardRoom";/);
-  assert.match(layout, /<MonitoringInit \/>\s*<KeyboardRoom \/>\s*<AuthProvider>/);
+  assert.match(layout, /<MonitoringInit \/>\s*<KeyboardRoom \/>\s*<HeadingsStay \/>\s*<AuthProvider>/);
   assert.match(layout, /interactiveWidget: "resizes-content"/);
 });
 

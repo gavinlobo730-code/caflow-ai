@@ -352,7 +352,7 @@ export function RegisterTab({ clientId, openDoc }:
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the asset register" />
+          <ListSearch list={list} label="Search the asset register" of={clientId} />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">

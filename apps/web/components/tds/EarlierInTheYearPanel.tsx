@@ -211,7 +211,7 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
       )}
       {rows.length > 0 && (
         <>
-          <ListSearch list={list} label="Search the suppliers" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the suppliers credited before the books came here" of={clientId} className="px-0 pt-0" />
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <caption className="sr-only">Credited to each supplier in {fy} before the books came here</caption>

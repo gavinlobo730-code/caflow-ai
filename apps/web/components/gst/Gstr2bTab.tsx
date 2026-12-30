@@ -400,7 +400,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
             {RECON_2B_BUCKETS.find((b) => b.status === bucket)?.hint}
           </p>
 
-          <ListSearch list={list} label="Search the documents of this bucket" />
+          <ListSearch list={list} label="Search the documents of this bucket" of={clientId} />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-ps-label border-b">

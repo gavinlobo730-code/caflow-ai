@@ -93,7 +93,7 @@ export function ReturnHeads({ filingId, answer, mayChange, onSaved }: {
       </p>
       {problem && <Callout tone="problem">{problem}</Callout>}
       {!mayChange && <Callout tone="note">You can read these. Changing one needs permission to edit the books, which your access does not include.</Callout>}
-      <ListSearch list={list} label="Search the accounts" className="px-0 pt-0" />
+      <ListSearch list={list} label="Search the accounts" of={filingId} className="px-0 pt-0" />
       <div className="overflow-x-auto">
         <table className="w-full text-2xs">
           <thead>

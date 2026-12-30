@@ -141,7 +141,7 @@ function SavedGstr2bReconciliation({ clientId }: { clientId: string }) {
             Reconciled {formatDateTime(saved.reconciled_at ?? null)}: {saved.record_count ?? records.length} document(s)
             {savedReconciliationBreakdown(saved.by_status) ? ` — ${savedReconciliationBreakdown(saved.by_status)}` : ""}.
           </p>
-          <ListSearch list={list} label="Search the documents" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the documents of this reconciliation" of={clientId} className="px-0 pt-0" />
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-ps-label">

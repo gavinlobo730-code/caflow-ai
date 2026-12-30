@@ -141,7 +141,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
 
       {!loading && !error && data && rows.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-          <ListSearch list={list} label="Search the clients" />
+          <ListSearch list={list} label="Search the clients on this worklist" of="the practice" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg">

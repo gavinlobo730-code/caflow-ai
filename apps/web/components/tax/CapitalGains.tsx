@@ -977,7 +977,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <TableSkeleton cols={11} bare />
             ) : (
               <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                <ListSearch list={list} label="Search the sales of this register" />
+                <ListSearch list={list} label="Search the sales of this register" of={selectedClientId} />
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">

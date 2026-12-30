@@ -178,7 +178,7 @@ export function StockCountSheetPanel({
             </p>
           ))}
 
-          <ListSearch list={list} label="Search the items of this count" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the items of this count" of={sessionId} className="px-0 pt-0" />
           <div className="overflow-x-auto border border-ps-border rounded-lg">
             <table className="w-full text-xs">
               <thead>

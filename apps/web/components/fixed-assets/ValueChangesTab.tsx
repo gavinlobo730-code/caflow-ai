@@ -88,7 +88,7 @@ export function ValueChangesTab({ clientId, openDoc }: { clientId: string; openD
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-          <ListSearch list={list} label="Search the value changes" />
+          <ListSearch list={list} label="Search the value changes" of={clientId} />
           <table className="w-full text-xs">
             <thead><tr className="border-b border-ps-border bg-ps-bg text-ps-label">
               <th scope="col" className="w-5 px-4 py-3"><span className="sr-only">Open</span></th>

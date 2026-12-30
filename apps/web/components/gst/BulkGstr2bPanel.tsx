@@ -297,7 +297,7 @@ function ResultTable({ rows }: { rows: Row[] }) {
   });
   return (
     <div className="overflow-x-auto">
-      <ListSearch list={list} label="Search the files of this drop" className="px-0 pt-0" />
+      <ListSearch list={list} label="Search the files of this drop" of="the practice" className="px-0 pt-0" />
       <table className="w-full text-xs">
         <thead className="text-ps-label border-b">
           <tr className="bg-ps-bg">

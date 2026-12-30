@@ -402,7 +402,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
         />
       ) : (
         <>
-          <ListSearch list={list} label="Search the opening documents" />
+          <ListSearch list={list} label="Search the opening documents" of={clientId} />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

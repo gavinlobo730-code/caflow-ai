@@ -301,7 +301,7 @@ function Billing() {
       )}
 
       <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
-        <ListSearch list={list} label="Search the billing schedules" />
+        <ListSearch list={list} label="Search the billing schedules" of="the practice" />
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-2xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">

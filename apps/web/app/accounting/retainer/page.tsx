@@ -491,7 +491,7 @@ function Retainers() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <ListSearch list={list} label="Search the clients" />
+            <ListSearch list={list} label="Search the clients" of="the practice" />
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ps-border bg-ps-bg">
