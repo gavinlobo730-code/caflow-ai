@@ -125,7 +125,7 @@ def test_re_allocating_a_rupee_receipt_onto_a_foreign_invoice_is_refused_with_th
 
 def test_re_allocating_a_receipt_that_is_itself_in_a_foreign_currency_is_refused_in_words(world):
     from routers.receipts import ReceiptAllocationsUpdateIn
-    db, rc, _rs, customer, invoice = world
+    db, rc, rs, customer, invoice = world
     usd = invoice("USD-576-4", 100_000, "USD", "80.0")
     made = _receipt(rc, customer, 100_000, [(usd["id"], 60_000)], currency="USD", exchange_rate="83.0")
     assert made["success"] is True, made
@@ -135,7 +135,7 @@ def test_re_allocating_a_receipt_that_is_itself_in_a_foreign_currency_is_refused
         rc.update_allocations(made["data"]["id"], ReceiptAllocationsUpdateIn(
             allocations=[{"sales_invoice_id": usd["id"], "allocated_paise": 100_000}]), CALLER)
     assert refused.value.status_code == 422
-    assert refused.value.detail == rc.FOREIGN_RECEIPT_IS_NOT_REALLOCATED.format(currency="USD")
+    assert refused.value.detail == rs.FOREIGN_RECEIPT_IS_NOT_REALLOCATED.format(currency="USD")
     assert "use Apply on the receipt" in refused.value.detail and "reverse the receipt and record it again" in refused.value.detail and "Nothing was changed" in refused.value.detail
     assert _row(db, "client_sales_invoices", usd["id"]) == before and db._tables["receipt_allocations"] == allocations
 

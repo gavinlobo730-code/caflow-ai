@@ -128,7 +128,7 @@ def test_a_cheque_is_returned_once_and_a_reversed_receipt_is_not_a_returned_one(
         crs.return_document(db, FIRM, crs.RECEIPT, r["id"], returned_on="2025-06-13", reason=None, actor=ACTOR)
     assert "already recorded as a returned cheque" in e.value.detail
     r2 = _receipt(db)
-    revs.reverse_receipt(db, FIRM, r2["id"], "2025-06-12", actor=ACTOR)
+    revs.reverse_receipt(db, FIRM, r2["id"], "2025-06-12")
     assert _row(db, "receipts", r2["id"])["cheque_returned_on"] is None
     with pytest.raises(HTTPException) as e:
         crs.return_document(db, FIRM, crs.RECEIPT, r2["id"], returned_on="2025-06-13", reason=None, actor=ACTOR)
@@ -240,7 +240,7 @@ def test_both_lines_can_be_tied_after_the_fact_and_a_receipt_reversed_as_a_mista
 
 def test_the_entries_of_a_receipt_reversed_as_a_mistake_are_still_not_the_banks(db):
     r = _receipt(db)
-    out = revs.reverse_receipt(db, FIRM, r["id"], "2025-06-12", actor=ACTOR)
+    out = revs.reverse_receipt(db, FIRM, r["id"], "2025-06-12")
     _line(db, "OUT", out=90_000_00)
     assert ties.candidates(db, FIRM, "OUT")["entries"] == []
     with pytest.raises(HTTPException) as e:
@@ -254,7 +254,7 @@ def test_a_line_whose_receipt_was_reversed_goes_back_to_the_queue(db):
     bps.bank_posting_service.match_and_settle_multi(db, FIRM, "IN", entity_type="sales_invoice",
                                                     allocations=[{"entity_id": "INV", "allocated_paise": 90_000_00}], actor=ACTOR)
     receipt = _row(db, "bank_transactions", "IN")["matched_entity_id"]
-    revs.reverse_receipt(db, FIRM, receipt, "2025-06-10", actor=ACTOR)
+    revs.reverse_receipt(db, FIRM, receipt, "2025-06-10")
     entries = len(db.rows("journal_entries"))
     out = bps.bank_posting_service.undo(db, FIRM, "IN", actor_id="u-int")
     assert out["match_status"] == "unmatched" and len(db.rows("journal_entries")) == entries

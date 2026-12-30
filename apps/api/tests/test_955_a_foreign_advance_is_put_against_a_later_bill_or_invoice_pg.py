@@ -33,8 +33,8 @@ LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
 LAST = next(p for p in MIGRATIONS.glob("1007_*.sql") if not p.name.endswith("_rollback.sql"))
 LAST_ROLLBACK = next(MIGRATIONS.glob("1007_*_rollback.sql"))
 #: What was built on top of 1007 and is taken off before it, the newest first.
-NEWER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1008,)]
-NEWER = [next(p for p in MIGRATIONS.glob(f"{n}_*.sql") if not p.name.endswith("_rollback.sql")) for n in (1008,)]
+NEWER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1009, 1008)]
+NEWER = [next(p for p in MIGRATIONS.glob(f"{n}_*.sql") if not p.name.endswith("_rollback.sql")) for n in (1008, 1009)]
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
 
 ACTOR = {"id": book.USER, "auth_user_id": book.AUTH, "email": "p784@test.in", "firm_id": book.FIRM, "role": "Partner"}
@@ -47,7 +47,8 @@ ARGUMENTS = {"settle_payment_atomic": ("p_payment", "p_journal_entry", "p_journa
              "settle_receipt_atomic": ("p_receipt", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "apply_foreign_advance_atomic": ("p_apply", "p_journal_entry", "p_journal_lines"), "post_journal_atomic": ("p_entry", "p_lines"),
              "issue_note_atomic": ("p_note", "p_entry", "p_lines"), "refund_party_credit_atomic": ("p_refund", "p_journal_entry", "p_journal_lines"),
-             "reverse_party_refund_atomic": ("p_undo", "p_journal_entry", "p_journal_lines"), "take_back_application_atomic": ("p_undo", "p_journal_entry", "p_journal_lines")}
+             "reverse_party_refund_atomic": ("p_undo", "p_journal_entry", "p_journal_lines"), "take_back_application_atomic": ("p_undo", "p_journal_entry", "p_journal_lines"),
+             "reverse_settlement_atomic": ("p_undo", "p_journal_entry", "p_journal_lines", "p_exchange"), "reallocate_settlement_atomic": ("p_move", "p_allocations")}
 
 
 class Refused(Exception):
@@ -89,7 +90,7 @@ class _Live:
 @pytest.fixture
 def live(db, monkeypatch):  # noqa: F811
     from core import db_provider
-    from services import foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service, reversal_service, tds_register_service
+    from services import foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service, reversal_service, settlement_door, tds_register_service
     from services import phase2_journal_service as phase2_journal
     from services.phase2_journal_service import phase2_journal_service
     from services.period_validation_service import period_validation_service
@@ -125,7 +126,7 @@ def live(db, monkeypatch):  # noqa: F811
         def execute(self):
             return self
     rpc = lambda _db, fn, params, *, firm_id, client_id: _Answer(it.call(fn, params))          # noqa: E731
-    for module in (foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service):
+    for module in (foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service, settlement_door):
         monkeypatch.setattr(module, "ledger_rpc", rpc)
     monkeypatch.setattr(purchase_payment_service, "_assert_the_clients_year_is_open", lambda *a: None)
     monkeypatch.setattr(period_validation_service, "validate_posting_date", lambda *a, **k: None)
@@ -229,12 +230,12 @@ def test_reversing_it_undoes_the_application_and_its_exchange_difference(live, k
     _apply(live, kind, paid["id"], [(to, 700_00)], "2026-05-02")
     twin = live.fresh().twin
     undo = live.reversal.reverse_payment if kind == "payment" else live.reversal.reverse_receipt
-    undo(twin, book.FIRM, paid["id"], "2026-05-20", created_by=book.USER, actor=ACTOR)
+    undo(twin, book.FIRM, paid["id"], "2026-05-20", created_by=book.USER)
     entries = book._json(live.dsn, "SELECT json_agg(json_build_object('ref', reference_no, 'on', entry_date, 'undone', is_reversed) ORDER BY entry_date, reference_no)::text "
                                    f"FROM journal_entries WHERE source_id = '{paid['id']}'")
     assert [e["on"] for e in entries] == [entries[0]["on"], "2026-05-02", "2026-05-20", "2026-05-20"] and [e["undone"] for e in entries[:2]] == [True, True]
-    # What the reversal wrote to the documents went to the copy; the ledger is the real one, and the party stands where they stood without the payment.
-    header = next(r for r in twin.rows("purchase_bills" if kind == "payment" else "client_sales_invoices") if r["id"] == to)
+    # The document is owed again, and the party stands where they stood without the payment.
+    header = next(r for r in live.fresh().twin.rows("purchase_bills" if kind == "payment" else "client_sales_invoices") if r["id"] == to)
     assert (header["paid_paise"], header["paid_txn"]) == (0, 0)
     account, sign = (book.AP_ACC, -1) if kind == "payment" else (AR_ACC, 1)
     left = book._scalar(live.dsn, f"SELECT sum(debit_paise - credit_paise) FROM journal_lines WHERE account_id = '{account}'")

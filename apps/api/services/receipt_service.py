@@ -27,6 +27,7 @@ from domain.day_text import day_text
 from services.audit_service import log_event
 from services.document_header_writer import update_header
 from services.ledger_door import ledger_rpc, stored_answer
+from services.settlement_door import RECEIPT, through_the_door
 from services.period_validation_service import period_validation_service
 from services import named_row_ownership
 from services import document_registration
@@ -1158,3 +1159,99 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     receipt["journal_entry_id"] = journal_id
     receipt["allocations"]      = alloc_payloads
     return _with_allocated_total(receipt, alloc_payloads)
+
+
+# ── moving a receipt to other invoices ──────────────────────────────────────
+
+#: What a person reads when they try to re-allocate a receipt in a foreign currency (POST-A-576): re-allocation moves rupees only.
+FOREIGN_RECEIPT_IS_NOT_REALLOCATED = (
+    "This receipt is in {currency}. What is left of it is put against an invoice in {currency}, not in rupees: use Apply on the receipt. To take it "
+    "off an invoice it already settled, reverse the receipt and record it again. Nothing was changed.")
+#: What a person reads when they re-allocate a receipt that has been reversed: until POST-A-971 it was not refused, and settled invoices with money that had gone back.
+REVERSED_RECEIPT_IS_NOT_REALLOCATED = (
+    "This receipt has been reversed, so there is nothing of it left to allocate. Record a new receipt instead. Nothing was changed.")
+#: A receipt that wrote part of an invoice off (POST-B-172) wrote off the rest of THOSE invoices; moving its allocations would move the write-off onto invoices it was never about, or
+#: leave it as a credit the customer holds. It is reversed and recorded again.
+RECEIPT_THAT_WROTE_OFF_IS_NOT_REALLOCATED = (
+    "This receipt wrote part of an invoice off, so its allocations are not moved: the write-off belongs to the invoices it "
+    "settled. Reverse the receipt and record it again to apply it differently.")
+
+
+def _currency_of(row: dict) -> str:
+    return (str(row.get("txn_currency") or "").strip() or "INR").upper()
+
+
+def _refuse_a_receipt_that_is_not_moved(receipt: dict) -> None:
+    if receipt.get("is_reversed"):
+        raise HTTPException(status_code=409, detail=REVERSED_RECEIPT_IS_NOT_REALLOCATED)
+    if _currency_of(receipt) != "INR":
+        raise HTTPException(status_code=422, detail=FOREIGN_RECEIPT_IS_NOT_REALLOCATED.format(currency=_currency_of(receipt)))
+    if int(receipt.get("writeoff_paise") or 0):
+        raise HTTPException(status_code=422, detail=RECEIPT_THAT_WROTE_OFF_IS_NOT_REALLOCATED)
+
+
+def _invoices_a_receipt_may_be_moved_to(db, firm_id: str, client_id: str, receipt: dict, wanted: dict, has: dict) -> None:
+    """Every invoice asked for is in THIS receipt's firm and client, is the customer's own (POST-A-580), is billed in rupees (POST-A-576), has been issued and not cancelled, and has that
+    much left: total + debit notes (CGST Act §34(3)) − credited − paid, plus whatever this receipt already has on it. Without the last a ₹1,00,000 receipt moved to a ₹50,000 invoice
+    drove what was paid to double the invoice."""
+    for inv_id, paise in wanted.items():
+        found = (db.table("client_sales_invoices")
+                 .select("id, status, total_paise, paid_paise, credited_paise, debit_note_paise, txn_currency, invoice_no, customer_id")
+                 .eq("id", inv_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute()).data or []
+        if not found:
+            raise HTTPException(status_code=422, detail=f"Invoice {inv_id} is not part of this client's books.")
+        inv = found[0]
+        number = inv.get("invoice_no") or inv_id
+        if receipt.get("customer_id") and inv.get("customer_id") != receipt.get("customer_id"):
+            raise HTTPException(status_code=422, detail=invoice_of_another_customer(number, "changed"))
+        if inv.get("status") in ("draft", "cancelled"):
+            raise HTTPException(status_code=422, detail=f"Invoice {number} is {inv.get('status')} and cannot receive a payment.")
+        if _currency_of(inv) != "INR":
+            raise HTTPException(status_code=422, detail=rupee_receipt_against_a_foreign_invoice(number, _currency_of(inv)))
+        outstanding = (int(inv.get("total_paise") or 0) + int(inv.get("debit_note_paise") or 0) - int(inv.get("paid_paise") or 0)
+                       - int(inv.get("credited_paise") or 0) + has.get(inv_id, 0))
+        if paise > outstanding:
+            raise HTTPException(status_code=422, detail=f"Allocation ({rupee_text(paise)}) exceeds the invoice's outstanding ({rupee_text(max(outstanding, 0))}).")
+
+
+def _asked_for(receipt: dict, wanted: dict) -> None:
+    """What is asked for is no more than the receipt settles: the cash and the tax the customer withheld, less what was paid back (POST-A-969)."""
+    settles, refunded, asked = int(receipt["amount_paise"]) + int(receipt.get("tds_paise") or 0), int(receipt.get("refunded_paise") or 0), sum(wanted.values())
+    if asked > settles:
+        raise HTTPException(status_code=422, detail="Allocated amount exceeds receipt amount")
+    if asked > settles - refunded:
+        raise HTTPException(status_code=422, detail=(
+            f"{rupee_text(refunded)} of this receipt has been paid back to the customer, so {rupee_text(settles - refunded)} of it can go to invoices, and these "
+            f"come to {rupee_text(asked)}. Nothing was changed."))
+
+
+def update_allocations_core(firm_id: str, receipt_id: str, allocations: list, actor: dict, db) -> dict:
+    """Say which invoices a rupee receipt settles, and by how much each. What is asked for replaces what it is on now, in ONE database transaction (`reallocate_settlement_atomic`,
+    migration 1009): it used to be a write for each invoice given back, a delete, a write for each invoice settled, an insert and a write of what is left, and a request that died between
+    two of them left an invoice paid by nothing. The mirror of `purchase_payment_service.update_allocations_core`. The caller's access to the receipt is asked by the route."""
+    wanted: dict = {}
+    for a in allocations:
+        if a.get("sales_invoice_id") and int(a.get("allocated_paise") or 0) > 0:
+            wanted[a["sales_invoice_id"]] = wanted.get(a["sales_invoice_id"], 0) + int(a["allocated_paise"])
+
+    def build() -> tuple[str, dict]:
+        rows = db.table("receipts").select("*").eq("id", receipt_id).eq("firm_id", firm_id).limit(1).execute().data or []
+        if not rows:
+            raise HTTPException(status_code=404, detail=f"Receipt {receipt_id} not found")
+        receipt = rows[0]
+        _refuse_a_receipt_that_is_not_moved(receipt)
+        _asked_for(receipt, wanted)
+        has: dict = {}
+        for old in db.table("receipt_allocations").select("*").eq("receipt_id", receipt_id).execute().data or []:
+            if not old.get("is_voided"):
+                has[old.get("sales_invoice_id")] = has.get(old.get("sales_invoice_id"), 0) + int(old.get("allocated_paise") or 0)
+        _invoices_a_receipt_may_be_moved_to(db, firm_id, receipt["client_id"], receipt, wanted, has)
+        return receipt["client_id"], {
+            "p_move": {"kind": RECEIPT, "id": receipt_id, "firm_id": firm_id, "client_id": receipt["client_id"], "created_by": (actor or {}).get("id")},
+            "p_allocations": [{"document_id": k, "allocated_paise": v} for k, v in wanted.items()]}
+
+    done = through_the_door(db, "reallocate_settlement_atomic", build, firm_id=firm_id, what=RECEIPT)
+    now_on = [{"receipt_id": receipt_id, "sales_invoice_id": k, "allocated_paise": v} for k, v in wanted.items()]
+    log_event(firm_id or "", "receipt", receipt_id, "update", actor_id=(actor or {}).get("auth_user_id"), actor_email=(actor or {}).get("email"),
+              new_data={"allocations": now_on, "unallocated_paise": done.get("unallocated_paise")})
+    return {"receipt_id": receipt_id, "allocations": now_on, "unallocated_paise": done.get("unallocated_paise")}

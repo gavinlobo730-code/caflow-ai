@@ -27,6 +27,9 @@ writes the ledger itself, is the server's alone, and carries the person the same
 A FIFTH NAME, `apply_foreign_advance_atomic` (migration 955, POST-A-957), puts what is left of a foreign-currency payment or receipt against
 bills or invoices recorded since. Its exchange difference is posted by `post_journal_atomic` inside it, so it writes no ledger row itself.
 
+TWO MORE, `reverse_settlement_atomic` and `reallocate_settlement_atomic` (migration 1009, POST-A-971), undo a receipt or a payment and move a rupee one to other documents. The first
+posts its entries by `post_journal_atomic` inside it; the second moves what documents have been paid and posts nothing.
+
 THREE MORE, `refund_party_credit_atomic`, `reverse_party_refund_atomic` and `take_back_application_atomic` (migration 1007, POST-A-969), pay a party's credit back, undo that,
 and take an application of a credit off the document it was put against. Each posts its entry by `post_journal_atomic` inside it, and writes no ledger row itself.
 
@@ -78,7 +81,8 @@ log = logging.getLogger("caflow.ledger_door")
 #: the payload each function reads the posting person from, and where the reserved key goes
 _ENTRY_KEY = {"post_journal_atomic": "p_entry", "settle_receipt_atomic": "p_journal_entry", "issue_sales_invoice_atomic": "p_entry",
               "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply", "issue_note_atomic": "p_entry",
-              "refund_party_credit_atomic": "p_refund", "reverse_party_refund_atomic": "p_undo", "take_back_application_atomic": "p_undo"}
+              "refund_party_credit_atomic": "p_refund", "reverse_party_refund_atomic": "p_undo", "take_back_application_atomic": "p_undo",
+              "reverse_settlement_atomic": "p_undo", "reallocate_settlement_atomic": "p_move"}
 AUDIT_ACTOR_KEY = "audit_actor"
 
 
@@ -134,6 +138,10 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
         return client.rpc("reverse_party_refund_atomic", params)
     if fn == "take_back_application_atomic":
         return client.rpc("take_back_application_atomic", params)
+    if fn == "reverse_settlement_atomic":
+        return client.rpc("reverse_settlement_atomic", params)
+    if fn == "reallocate_settlement_atomic":
+        return client.rpc("reallocate_settlement_atomic", params)
     return client.rpc("settle_receipt_atomic", params)
 
 

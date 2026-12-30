@@ -463,9 +463,10 @@ def test_each_of_the_two_call_sites_is_a_ledger_rpc_call_naming_its_firm_and_its
     # POST-A-585: a credit or a debit note is issued by one function of its own, called from the kernel beside the invoice's.
     # POST-A-957: an advance abroad is applied from one place, whichever side it is on.
     # POST-A-969: a credit is paid back, that is undone, and an application is taken back, each by one function.
+    # POST-A-971: a receipt or a payment is undone, and a rupee one is moved, through one helper that tries again when a figure moved; its callers name the function (below).
     assert sorted(r for r, _n in sites) == ["services/foreign_advance_service.py", *["services/party_refund_service.py"] * 3, "services/phase2_journal_service.py", "services/phase2_journal_service.py",
                                             "services/phase2_journal_service.py", "services/purchase_payment_service.py",
-                                            "services/receipt_service.py", "services/receipt_service.py"], [(r, n.lineno) for r, n in sites]
+                                            "services/receipt_service.py", "services/receipt_service.py", "services/settlement_door.py"], [(r, n.lineno) for r, n in sites]
     names = sorted((r, n.args[1].value) for r, n in sites if len(n.args) > 1 and isinstance(n.args[1], ast.Constant))
     assert names == [("services/foreign_advance_service.py", "apply_foreign_advance_atomic"), ("services/party_refund_service.py", "refund_party_credit_atomic"),
                      ("services/party_refund_service.py", "reverse_party_refund_atomic"), ("services/party_refund_service.py", "take_back_application_atomic"),
@@ -477,6 +478,11 @@ def test_each_of_the_two_call_sites_is_a_ledger_rpc_call_naming_its_firm_and_its
                      ("services/receipt_service.py", "settle_receipt_atomic")], names
     for rel, node in sites:
         assert {k.arg for k in node.keywords} >= {"firm_id", "client_id"}, f"{rel}:{node.lineno} does not name its firm and its client"
+    assert [r for r, n in sites if not isinstance(n.args[1], ast.Constant)] == ["services/settlement_door.py"]
+    through = sorted((rel, ast.unparse(node.args[1])) for rel, tree in _parsed() for node in ast.walk(tree)
+                     if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) == "through_the_door")
+    assert through == [("services/purchase_payment_service.py", "'reallocate_settlement_atomic'"), ("services/receipt_service.py", "'reallocate_settlement_atomic'"),
+                       ("services/reversal_service.py", "'reverse_settlement_atomic'")]
 
 
 def test_negative_control_the_old_shape_is_what_the_rules_catch():
