@@ -4,7 +4,7 @@
  */
 import {
   Calculator, FileText, RefreshCw, Landmark, TrendingUp, Percent, Layers, ArrowLeftRight, ShieldCheck,
-  ClipboardList, FileSearch, Bell,
+  ClipboardList, FileSearch, Bell, ListChecks,
 } from "lucide-react";
 
 export const MODULES = [
@@ -35,6 +35,15 @@ export const MODULES = [
     icon: RefreshCw,
     href: "tax/26as",
     badge: "IT Act §285BB",
+  },
+  {
+    // Drawn on the landing page itself (`tax?tool=answers`), as the firm tools are: no route of its own.
+    id: "answers",
+    title: "Client\u2019s answers",
+    desc: "What the client answered for the income-tax season, and the work each answer makes",
+    icon: ListChecks,
+    href: "tax?tool=answers",
+    badge: "Client portal",
   },
 ];
 

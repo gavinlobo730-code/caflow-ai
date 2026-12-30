@@ -62,6 +62,9 @@ const GSTR2BTab = dynamic(() => import("@/components/gst/Gstr2bTab"), {
 const FilingHistoryTab = dynamic(() => import("@/components/gst/FilingHistoryTab"), {
   loading: () => <LoadingRegion label="Loading the filing history"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const ClientAnswers = dynamic(() => import("@/components/client-portal/ClientAnswers").then((m) => m.ClientAnswers), {
+  loading: () => <LoadingRegion label="Opening the client's answers"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const GSTR9Tab = dynamic(() => import("@/components/gst/Gstr9Tab"), {
   loading: () => <LoadingRegion label="Loading the GSTR-9"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -1691,6 +1694,8 @@ const TABS: { id: GSTTab; label: string; requires?: readonly [string, string] }[
   { id: "gstr9", label: "GSTR-9", requires: ["gst", "compute"] },
   { id: "gstr2b", label: "GSTR-2B Recon" },
   { id: "history", label: "Filing History" },
+  // POST-A-207: what the client answered about the month, beside the work it is for.
+  { id: "answers", label: "Client\u2019s answers", requires: ["portal", "read"] },
   // GST-20. Last, because most clients hold one registration and never open
   // it — but it is on THIS screen rather than the client record, because what
   // it decides is which return is filed under which number.
@@ -1760,6 +1765,7 @@ export default function GSTWorkspacePage() {
         {tab === "gstr3b" && <GSTR3BTab clientId={clientId} />}
         {tab === "gstr2b" && <GSTR2BTab clientId={clientId} />}
         {tab === "history" && <FilingHistoryTab clientId={clientId} />}
+        {tab === "answers" && <ClientAnswers clientId={clientId} purpose="gst" />}
         {tab === "gstr9" && <GSTR9Tab clientId={clientId} />}
         {tab === "registrations" && <RegistrationsTab clientId={clientId} />}
       </div>

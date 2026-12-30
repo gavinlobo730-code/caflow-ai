@@ -50,6 +50,8 @@ client_portal_sessions
 client_profile_history
 client_profiles
 client_pt_registrations
+client_questionnaire_answers
+client_questionnaires
 client_reminder_settings
 client_sales_invoice_lines
 client_statutory_identity
@@ -221,6 +223,7 @@ purchase_credit_notes
 purchase_order_lines
 purchase_orders
 purchase_payment_allocations
+questionnaire_lists
 rcm_documents
 receipt_allocations
 reconciliation_findings

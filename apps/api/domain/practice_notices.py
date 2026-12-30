@@ -89,6 +89,9 @@ CLIENT_NOTICE_EVENTS: tuple[str, ...] = (
     "deadline_reminder",
     # POST-A-204: a workflow's own step, in the firm's own words.
     "workflow_client_mail",
+    # POST-A-207: a list of questions sent to the client, and the practice asking for the answers again.
+    "questionnaire_sent",
+    "questionnaire_asked_again",
 )
 
 #: The one mail to a client's EMPLOYEE (POST-B-158): a payslip is ready, with a link and no figure. The employee's own choice lives on

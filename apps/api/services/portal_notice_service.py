@@ -309,6 +309,44 @@ def client_sent_document(firm_id: str, client_id: str, request: dict, document: 
     return result
 
 
+def questions_sent(firm_id: str, client_id: str, row: dict, *, again: bool = False) -> dict:
+    """Tell the client's portal contacts that questions are waiting for them, or that the practice asks for the answers again (POST-A-207). The answers are typed on the
+    portal and nowhere else: the mail holds a link and no question."""
+    try:
+        def send(contact, firm_name, practice_name, practice_email) -> bool:
+            return email_service.send_questions_notice(
+                contact["email"], contact.get("name") or "", firm_name, str(row.get("title") or "Some questions"),
+                mail.pretty_date(row["due_date"]) if row.get("due_date") else None, row.get("asked_again") if again else None, portal_login_url(), again=again,
+                sender_name=practice_name, reply_to=practice_email)
+        return _notify_contacts(firm_id, client_id, "questionnaire_asked_again" if again else "questionnaire_sent", Ref("client_questionnaire", str(row["id"])), send,
+                                still=" The questions are saved and visible on the client's portal.")
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: questions notice failed", exc_info=True)
+        return {"contacts": 0, "emailed": 0, "reason": "The client could not be notified right now."}
+
+
+def client_answered(firm_id: str, client_id: str, row: dict, version: int, sender_name: Optional[str] = None) -> dict:
+    """The client sent their answers: an in-app notification to the person who prepares the work and to the staff on the client. No answer is quoted. Never raises."""
+    result = {"notified": 0}
+    try:
+        client_name = mail.client_names(firm_id, [client_id]).get(str(client_id), "A client")
+        people = {str(p["id"]) for p in mail.staff_for_client(firm_id, client_id)} | ({str(row["assigned_to"])} if row.get("assigned_to") else set())
+        for person in sorted(people):
+            try:
+                _create_notification({
+                    "firm_id": firm_id, "user_id": person, "client_id": client_id, "type": rules.PORTAL_MESSAGE_NOTIFICATION_TYPE,
+                    "title": f"{client_name} {'answered again' if version > 1 else 'answered'}: {row.get('title')}",
+                    "body": f"{sender_name or client_name} sent the answers{'. What changed is marked on each line' if version > 1 else ''}.",
+                    "severity": "medium", "action_url": f"/client-portal?client={client_id}&tab=questions",
+                    "metadata": {"client_id": str(client_id), "questionnaire_id": str(row.get("id") or "")}, "is_read": False, "is_archived": False})
+                result["notified"] += 1
+            except Exception:                                   # noqa: BLE001
+                _logger.warning("caflow.portal_notice: answers notification for user %s failed", person, exc_info=True)
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: client_answered failed", exc_info=True)
+    return result
+
+
 # ── (c) the firm-wide unread count ───────────────────────────────────────────
 
 def unread_summary(firm_id: str, allowed_client_ids: Optional[set]) -> dict:

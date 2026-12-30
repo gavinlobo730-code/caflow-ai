@@ -569,6 +569,18 @@ def send_workflow_mail(to: str, contact_name: str, firm_name: str, subject: str,
     return _send(to, _oneline(subject), html, sender_name=sender_name, reply_to=reply_to)
 
 
+def send_questions_notice(to: str, contact_name: str, firm_name: str, title: str, due_date: Optional[str], words: Optional[str], login_url: str, *, again: bool = False,
+                          sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> bool:
+    """Tell a client's portal contact that their accountant has questions for them (POST-A-207). THE PRACTICE IS THE SENDER. The questions and the answers stay on the portal:
+    mail is not a place for a person's income."""
+    lead = "has asked for your answers again" if again else "has some questions for you"
+    html = (f"<p>Dear {_esc(contact_name or 'Client')},</p>"
+            f"<p>{_esc(firm_name)} {lead}: <strong>{_esc(title)}</strong>.{f' Please answer by {_esc(due_date)}.' if due_date else ''}</p>"
+            + (f"<p>{_esc(words)}</p>" if words else "")
+            + f'<p><a href="{_esc(login_url)}">Sign in to the portal</a> to answer. You can save what you have and finish later.</p><p>{_esc(firm_name)}</p>')
+    return _send(to, _oneline(f"{firm_name}: {title}"), html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_payslip_ready(to: str, employee_name: Optional[str], employer_name: str, month_label: str, login_url: str, *,
                        sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> bool:
     """Tell an employee their payslip is on the employee portal (POST-B-158).

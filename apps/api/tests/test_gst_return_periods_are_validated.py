@@ -38,6 +38,7 @@ EXEMPT = {
     ("routers/fixed_assets.py", "reverse_depreciation"): "a depreciation month, YYYY-MM",
     ("routers/time_tracking.py", "my_summary"): "a relative window ('week')",
     ("routers/gst_portal.py", "ManualSnapshotRequest"): "free-form: a portal snapshot's own label, not read as a month",
+    ("routers/questionnaires.py", "SendQuestionsIn"): "the month a question list is about, YYYY-MM",
     ("routers/mca_workspace.py", "CreateFilingRequest"): "an MCA form's period, whatever the form calls it",
     ("models/accounting.py", "DepreciationIn"): "a depreciation month, YYYY-MM",
     ("models/accounting.py", "DepreciationRunIn"): "depreciation months, YYYY-MM",
@@ -170,7 +171,7 @@ def _period_operations():
 
 
 def _is_exempt_operation(path: str, where: str) -> bool:
-    exempt_models = {"ManualSnapshotRequest", "CreateFilingRequest", "DepreciationIn", "DepreciationRunIn"}
+    exempt_models = {"ManualSnapshotRequest", "CreateFilingRequest", "DepreciationIn", "DepreciationRunIn", "SendQuestionsIn"}
     if where.startswith("body:") and where.split(":", 1)[1].split("__")[-1] in exempt_models:
         return True
     return any(path.startswith(p) for p in ("/api/analytics", "/api/billing", "/api/fixed-assets", "/api/time"))

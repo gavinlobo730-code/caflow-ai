@@ -1,0 +1,16 @@
+{
+  "note": "Which questions of a list are asked, given the answers. Read by apps/api/tests/test_a_client_answers_the_questions_their_accountant_sent.py and apps/web/lib/questions/answers.test.ts.",
+  "questions": [
+    { "key": "a", "kind": "yes_no", "words": "A?" },
+    { "key": "b", "kind": "choice", "words": "B?", "choices": ["x", "y"], "only_if": { "key": "a", "is": "yes" } },
+    { "key": "c", "kind": "words", "words": "C?", "only_if": { "key": "b", "is": "y" } },
+    { "key": "d", "kind": "amount", "words": "D?" }
+  ],
+  "cases": [
+    { "answers": {}, "asked": ["a", "d"] },
+    { "answers": { "a": "no", "b": "y" }, "asked": ["a", "d"] },
+    { "answers": { "a": "yes" }, "asked": ["a", "b", "d"] },
+    { "answers": { "a": "yes", "b": "x", "c": "left over" }, "asked": ["a", "b", "d"] },
+    { "answers": { "a": "yes", "b": "y" }, "asked": ["a", "b", "c", "d"] }
+  ]
+}

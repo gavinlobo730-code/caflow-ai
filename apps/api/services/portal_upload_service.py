@@ -127,38 +127,45 @@ ACCEPT = {"max_bytes": PORTAL_MAX_BYTES, "allowed": PORTAL_UPLOAD_TYPES,
           "message": f"That file is larger than {PORTAL_MAX_BYTES // MB} MB. Send a smaller copy, or split it into parts."}
 
 
-def receive(portal: dict, req: dict, accepted) -> dict:
-    """Store one file a portal client sent against one of their own requests (`open_request`), read by `accept_upload`, and record it."""
+def store_document(portal: dict, accepted, *, description: str, tags: list[str]) -> dict:
+    """Store one file a portal client sent (read by `accept_upload`) in their own folder with the practice, and record it. The one way in for a file against a
+    document request and for a file that answers a question (POST-A-207)."""
     firm_id, client_id = str(portal["firm_id"]), str(portal["client_id"])
-    request_id = str(req["id"])
-    db = _db()
     path = f"{firm_id}/{client_id}/{uuid.uuid4()}_{accepted.storage_name}"
     _store(firm_id, client_id, path, accepted.content, accepted.content_type)
-    title = str(req.get("title") or "").strip() or "a document request"
     try:
-        written = db_provider.privileged_for(db).table("client_documents").insert({
+        written = db_provider.privileged_for(_db()).table("client_documents").insert({
             "firm_id": firm_id,
             "client_id": client_id,
             "file_name": accepted.display_name,
-            "description": f"Sent through the portal for: {title}",
+            "description": description,
             "doc_type": "Other",
             "file_path": path,
             "file_size": len(accepted.content),
             "mime_type": accepted.content_type,
             "version": 1,
-            # A portal contact is not a member of staff, so no `users` row names them; the audit row below does.
+            # A portal contact is not a member of staff, so no `users` row names them; the audit row does.
             "uploaded_by": None,
-            "tags": ["portal", _tag(request_id)],
+            "tags": tags,
             "content_sha256": fingerprint(accepted.content),
         }).execute().data or []
     except Exception:
         _unstore(firm_id, client_id, path)
         raise
-    doc = written[0] if written else {}
+    return written[0] if written else {"file_name": accepted.display_name, "file_path": path}
+
+
+def receive(portal: dict, req: dict, accepted) -> dict:
+    """Store one file a portal client sent against one of their own requests (`open_request`), read by `accept_upload`, and record it."""
+    firm_id, client_id = str(portal["firm_id"]), str(portal["client_id"])
+    request_id = str(req["id"])
+    db = _db()
+    title = str(req.get("title") or "").strip() or "a document request"
+    doc = store_document(portal, accepted, description=f"Sent through the portal for: {title}", tags=["portal", _tag(request_id)])
     now = ist_now().isoformat()
     fulfilled_at = req.get("fulfilled_at") or now
     db_provider.privileged_for(db).table("document_requests").update({
-        "status": "fulfilled", "fulfilled_at": fulfilled_at, "storage_path": path, "file_name": accepted.display_name,
+        "status": "fulfilled", "fulfilled_at": fulfilled_at, "storage_path": doc["file_path"], "file_name": accepted.display_name,
     }).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", request_id).execute()
     _audit(portal, doc.get("id"), request_id, accepted.display_name)
     _notify(firm_id, client_id, req, doc, portal.get("name"))

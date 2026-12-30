@@ -66,3 +66,24 @@ POST-A-212, migration 671. Migration 452 gave a task its own whole-minute estima
   **DAYS** are the workflow's own (`trigger_config`: month, week or day, the hour, the clients); the `workflow_schedules` row follows it and holds only when the next occurrence is. "Every client" is asked on the day, and only somebody who works on every client may choose it. A run is keyed on the time it was due and the client, so an occurrence taken over half way starts the rest and none twice.
   NOT BUILT: a queue for the runs. An event's run is carried out where the event happened, one after another; that moves with the background jobs when the paid server comes (February or March 2027).
   Tests: `test_a_workflow_asks_checks_writes_to_the_client_and_runs_on_chosen_days.py`, `test_the_workflow_builder_offers_only_what_runs.py`, `lib/workflows/builderSteps.test.ts`.
+
+- **A CLIENT IS ASKED ITS QUESTIONS ON THE PORTAL, KEEPS WHAT IT HAS HALF WRITTEN, AND EVERY SENDING IS A VERSION** (POST-A-207, migration 998, 29-12-2026).
+  A document could be asked for on the portal and a question could not: what a practice needs to know each season was asked by phone and kept nowhere.
+  `domain/practice/questionnaires.py` is the grammar (seven kinds of answer, a question asked only where an earlier one was answered so, what may be sent, the
+  answers in words, the work they make) and `questionnaire_lists.py` holds the two lists the product comes with, the income-tax season and the month's GST.
+  `services/questionnaire_service.py` sends, saves part-way, takes the answers and gives them back; staff use `/api/questionnaires` (the portal's own pair), the
+  client `/api/portal/self/questions` on their own sign-in. The screens are the Questions tab of the staff client-portal page, a section of the client's portal, and
+  the answers read-only beside the client's Income Tax and GST work.
+  - **The list sent is a copy.** Changing or putting away the firm's list never changes what a client was asked. The product's two lists are copied to be changed.
+  - **The two lists state no law.** No rate, limit, section or due date is in them, because each would go stale in a text nobody re-reads; a test holds it.
+  - **What is not answered is said**, never shown as a nil or a no, and a question that was not asked is not shown as unanswered. An answer left over from a branch
+    the client then closed is not sent.
+  - **What a client has typed and not sent is theirs**: the staff side says "started", and shows none of it.
+  - **A version is never written over**: the server role holds no UPDATE on the answers, and two sendings at once are two versions or one refusal.
+  - **A tick is held against the answer it was made for.** A question may name the work its answer makes; sending raises ONE task (however often it is sent) and the
+    pieces are ticked on the answers. If the client changes that answer, the piece opens again and says why.
+  - **A file is an ordinary document of the client**, tagged with the list and the question; only a file this client sent for this list answers.
+  - **The condition is decided twice and written twice**: `lib/questions/answers.askedQuestions` hides a question while somebody types, and the server decides again.
+    `shared/questionnaire-vectors.json` is read by both suites.
+  - ⚠️ **NOT DONE**: nobody is reminded by itself of a list they have not answered (staff press Remind); an answer fills no box of a return, because a person reads it
+    first; the list a workflow sends by itself is not a step yet.
