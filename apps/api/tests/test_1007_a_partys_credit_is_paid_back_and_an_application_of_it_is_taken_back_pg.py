@@ -346,6 +346,8 @@ def test_only_the_server_may_call_them_or_write_the_tables(live):  # noqa: F811
 
 
 def test_the_two_files_run_twice_and_the_rollback_keeps_what_was_recorded(live):  # noqa: F811
+    # Migration 1008 stands on this one, so it is taken off first.
+    assert book._file(live.dsn, next(MIGRATIONS.glob("1008_*_rollback.sql"))).returncode == 0
     assert book._file(live.dsn, ROLLBACK).returncode == 0 and book._file(live.dsn, ROLLBACK).returncode == 0
     assert book._scalar(live.dsn, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND column_name IN ('refunded_paise', 'refunded_txn', 'taken_back_on')") == "0"
     assert book._file(live.dsn, MIGRATION).returncode == 0 and book._file(live.dsn, MIGRATION).returncode == 0

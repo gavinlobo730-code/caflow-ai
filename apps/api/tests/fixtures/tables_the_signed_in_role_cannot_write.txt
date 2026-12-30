@@ -209,8 +209,6 @@ login_events
 manufacturing_ledgers
 mca_filings
 nightly_exception_results
-party_credit_balances
-party_credit_ledger
 pattern_anomalies
 payroll_employees
 payroll_it_declaration_items

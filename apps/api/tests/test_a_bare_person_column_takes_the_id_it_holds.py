@@ -135,7 +135,6 @@ DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     ("journal_entries", "rate_selected_by"): ("users", "beside posted_by, which holds users.id on every row read"),
     ("knowledge_article_versions", "changed_by"): ("users", "the knowledge base writes the caller's users.id"),
     ("knowledge_articles", "created_by"): ("users", "the knowledge base writes the caller's users.id"),
-    ("party_credit_ledger", "created_by"): ("users", "written beside the journal it books, whose posted_by holds users.id"),
     ("personal_data_access_log", "read_by"): ("users", "services/personal_data_access writes the reader's users.id (POST-B-008)"),
     ("purchase_bills", "rate_selected_by"): ("users", "copied onto journal_entries.rate_selected_by, beside posted_by (users.id)"),
     ("purchase_payments", "rate_selected_by"): ("users", "copied onto journal_entries.rate_selected_by, beside posted_by (users.id)"),
@@ -227,9 +226,7 @@ TYPED_AND_CHECKED: dict[tuple[str, str], list[tuple[str, str, str]]] = {
 }
 
 #: Mapped columns with no direct writer the scan can see: proven through their builders, or through the check on the typed body.
-NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED) | {
-    ("party_credit_ledger", "created_by"),      # its writer went with POST-A-972; the table goes with the migration after it
-}
+NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED)
 
 #: A value that is another mapped column READ OFF ITS ROW carries that column's kind: an obligation generated for an engagement is staffed by
 #: the engagement's own people. (file, function, the value as written) -> (table, column) it is read from.
@@ -867,7 +864,7 @@ def test_the_map_names_the_twenty_columns_that_were_read():
 
 
 def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_is_in_two_lists():
-    assert len(DECIDED_FROM_CODE) == 66, len(DECIDED_FROM_CODE)
+    assert len(DECIDED_FROM_CODE) == 65, len(DECIDED_FROM_CODE)
     for key, (kind, why) in DECIDED_FROM_CODE.items():
         assert kind in ("auth", "users") and len(why) > 20, key
     lists = [set(READ_FROM_ROWS), set(DECIDED_FROM_CODE), set(OTHER_PRINCIPALS), NO_PERSON_WRITTEN_YET]

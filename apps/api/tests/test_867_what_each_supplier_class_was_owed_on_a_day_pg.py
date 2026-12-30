@@ -20,6 +20,7 @@ import uuid
 
 import pytest
 
+from tests._tables_before_879 import put_the_party_credit_tables_back
 from tests.test_591_an_assets_place_and_keeper_have_a_dated_history_pg import (  # noqa: F401  (dsn is the fixture)
     API_ROOT, CLIENT_A, CLIENT_B, FIRM, FOREIGN, OTHER_FIRM, _ok, _psql, _refused_as, _run, _val, dsn, pytestmark)
 
@@ -117,18 +118,15 @@ def test_a_foreign_payment_relieved_the_bill_at_the_rate_it_was_booked_at(books)
     assert books.owed(END)[END]["msme_paise"] == 1000
 
 
-def test_notes_and_a_suppliers_credit_move_the_bill_on_their_own_dates(books):
+def test_notes_move_the_bill_on_their_own_dates(books):
     small = books.supplier("small")
-    bill = books.bill(small, 1000, "2025-02-01", debited=300, added=70, paid=50)
+    bill = books.bill(small, 1000, "2025-02-01", debited=300, added=70)
     debit = books._mine("debit_notes", vendor_id=small, debit_note_no="D1", debit_note_date="2025-04-10", status="issued", total_paise=300)
     books._insert("debit_note_allocations", firm_id=FIRM, debit_note_id=debit, purchase_bill_id=bill, allocated_paise=300)
     credit = books._mine("purchase_credit_notes", vendor_id=small, credit_note_no="C1", credit_note_date="2025-05-10", status="issued", total_paise=70)
     books._insert("purchase_credit_note_allocations", firm_id=FIRM, credit_note_id=credit, purchase_bill_id=bill, allocated_paise=70)
-    # 20:00 UTC on 31 March 2026 is 1 April in India, so the year end does not have it yet.
-    books._mine("party_credit_ledger", party_type="vendor", party_id=small, amount_paise=-50, kind="application",
-                applied_to_type="purchase_bill", applied_to_id=bill, created_at="2026-03-31 20:00:00+00")
-    out = books.owed(BEFORE, "2025-04-10", "2025-05-10", END, "2026-04-01")
-    assert [out[d]["msme_paise"] for d in (BEFORE, "2025-04-10", "2025-05-10", END, "2026-04-01")] == [1000, 700, 770, 770, 720]
+    out = books.owed(BEFORE, "2025-04-10", "2025-05-10", END)
+    assert [out[d]["msme_paise"] for d in (BEFORE, "2025-04-10", "2025-05-10", END)] == [1000, 700, 770, 770]
 
 
 def test_what_is_not_a_payable_is_not_counted(books):
@@ -168,6 +166,7 @@ def test_the_mapping_check_takes_the_three_captions_and_the_migration_runs_twice
         r = _account(dsn, caption)
         assert r.returncode == 0, r.stderr
     assert _account(dsn, "Share money").returncode != 0
+    put_the_party_credit_tables_back(dsn)   # 867's own body reads one of the two tables 1008 dropped
     _run(dsn, MIGRATION)
     _run(dsn, ROLLBACK)
     assert _val(dsn, f"SELECT to_regprocedure('{FN}') IS NULL") == "t"

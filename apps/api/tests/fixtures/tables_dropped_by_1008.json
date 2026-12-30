@@ -1,0 +1,28 @@
+{
+ "party_credit_balances": {
+  "balance_paise": "bigint",
+  "client_id": "uuid",
+  "created_at": "timestamp with time zone",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "party_id": "uuid",
+  "party_type": "text",
+  "updated_at": "timestamp with time zone"
+ },
+ "party_credit_ledger": {
+  "amount_paise": "bigint",
+  "applied_to_id": "uuid",
+  "applied_to_type": "text",
+  "client_id": "uuid",
+  "created_at": "timestamp with time zone",
+  "created_by": "uuid",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "kind": "text",
+  "notes": "text",
+  "party_id": "uuid",
+  "party_type": "text",
+  "source_id": "uuid",
+  "source_type": "text"
+ }
+}

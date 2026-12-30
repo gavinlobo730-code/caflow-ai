@@ -48,7 +48,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._tables_before_879 import put_the_dropped_tables_back
+from tests._tables_before_879 import put_the_dropped_tables_back, put_the_party_credit_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -186,6 +186,7 @@ def dsn(pg_template):
         pytest.skip("could not create throwaway db")
     d = f"{admin} dbname={name}"
     try:
+        put_the_party_credit_tables_back(d)  # 1008 dropped the two this file writes about; the newest rollback goes first
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r, _f) in PEOPLE.items()) + f", ('{STRANGER}', 'employee@t.in')"
         members = ", ".join(
             f"('{i}', '{f}', '{a}', '{n}@t.in', '{n}', '{r}', {'false' if n == 'suspended' else 'true'})"

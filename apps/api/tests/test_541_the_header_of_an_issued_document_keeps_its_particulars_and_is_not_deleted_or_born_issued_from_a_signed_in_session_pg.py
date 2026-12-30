@@ -992,9 +992,9 @@ def test_there_are_six_triggers_and_one_function(world):
 
 
 def test_a_second_run_of_the_migration_changes_nothing(world):
-    # Migration 1006 widened the function to the notes' new columns, so it is taken off first, and 1007, which stands on it, before it. This test and the next are the last of the
+    # Migration 1006 widened the function to the notes' new columns, so it is taken off first, and 1007 and 1008, which stand on it, before it. This test and the next are the last of the
     # file: nothing after them reads those columns.
-    for number in (1007, 1006):
+    for number in (1008, 1007, 1006):
         later = _psql_file(world.dsn, next(MIGRATIONS.glob(f"{number}_*_rollback.sql")))
         assert later.returncode == 0, later.stderr
     before = _catalogue(world.dsn)

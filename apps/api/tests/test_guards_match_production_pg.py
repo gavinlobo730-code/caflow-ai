@@ -145,13 +145,15 @@ _IN_FLIGHT_PATTERN = re.compile(r"^--\s*guards in flight: policies named like\s+
 
 def _names_in_migrations_after_the_snapshot() -> set:
     """Every object CREATED by a migration numbered above the fixture's
-    high-water mark — not every identifier those migrations mention."""
+    high-water mark — not every identifier those migrations mention. A rollback is
+    not read: production never runs one forward, so a table it would put back
+    (1008's two) is a table production still has, and nothing about it is in flight."""
     meta_path = _FIXTURE.with_suffix(".meta.json")
     if not meta_path.exists():
         return set()
     through = json.loads(meta_path.read_text(encoding="utf-8"))["applied_through_migration"]
     names: set = set()
-    for sql in in_order(_ROOT / "migrations", rollbacks=True):
+    for sql in in_order(_ROOT / "migrations"):
         head = sql.name.split("_", 1)[0]
         if not head.isdigit() or int(head) <= through:
             continue

@@ -218,17 +218,22 @@ def test_the_annual_return_reads_a_foreign_debit_notes_lines_in_rupees(notes):
 
 
 def test_the_two_files_run_twice_and_the_way_back_refuses_once_a_note_abroad_is_on_record(notes):
-    assert book._file(notes.dsn, MIGRATION).returncode == 0
+    # Migrations 1007 and 1008 stand on this one, so they are taken off first, the newest first, and put back last.
+    def later(number, way):
+        return next(p for p in MIGRATIONS.glob(f"{number}_*.sql") if p.name.endswith("_rollback.sql") is way)
+
+    def run(*paths):
+        for path in paths:
+            done = book._file(notes.dsn, path)
+            assert done.returncode == 0, done.stderr[:400]
+    off, back = (later(1008, True), later(1007, True)), (later(1007, False), later(1008, False))
+    run(*off, MIGRATION, *back)
     _issue(notes, "credit_note", 100_00, "2026-05-10", against=INVOICE, rate=82)
     kept = book._file(notes.dsn, ROLLBACK)
     assert kept.returncode != 0 and "foreign currency" in kept.stderr
     book._run(notes.dsn, "DELETE FROM credit_note_allocations; UPDATE client_sales_invoices SET credited_paise = 0, credited_txn = 0, status = 'issued'")
     book._run(notes.dsn, "ALTER TABLE credit_notes DISABLE TRIGGER USER; DELETE FROM credit_notes; ALTER TABLE credit_notes ENABLE TRIGGER USER")
-    # Migration 1007 stands on this one, so it is taken off first and put back last.
-    last, off = (next(p for p in MIGRATIONS.glob("1007_*.sql") if p.name.endswith("_rollback.sql") is way) for way in (False, True))
-    for path in (off, ROLLBACK, ROLLBACK, MIGRATION, MIGRATION, last):
-        done = book._file(notes.dsn, path)
-        assert done.returncode == 0, done.stderr[:400]
+    run(*off, ROLLBACK, ROLLBACK, MIGRATION, MIGRATION, *back)
     assert _receive(notes) and _owed(notes, "receipt", "2026-05-31") is not None
 
 

@@ -69,7 +69,7 @@ MIGRATION = MIGRATIONS / f"{_STEM}.sql"
 ROLLBACK = MIGRATIONS / f"{_STEM}_rollback.sql"
 #: Migration 1006 (POST-A-585) gave the notes and their documents a currency and widened these triggers to its amounts: its own test holds that. This file measures what 544
 #: wrote, so 1006 is taken off the copy it works on.
-LATER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1007, 1006)]
+LATER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1008, 1007, 1006)]
 GUARD_TEST = API_ROOT / "tests" / "test_the_document_header_writers_use_the_privileged_client_and_name_the_firm_and_client.py"
 
 FIRM = "54400000-0000-0000-0000-000000000001"

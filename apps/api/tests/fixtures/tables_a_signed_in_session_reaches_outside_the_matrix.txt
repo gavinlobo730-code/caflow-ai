@@ -119,8 +119,6 @@ notifications	read
 onboarding_checklist_steps	read
 onboarding_checklists	read
 onboarding_tasks	read
-party_credit_balances	read
-party_credit_ledger	read
 pattern_anomalies	read
 portal_messages	read
 post_dated_cheques	read
