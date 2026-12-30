@@ -147,7 +147,7 @@ def test_creating_an_assignment_looks_for_the_pair_in_the_callers_firm_only(monk
     monkeypatch.setattr(repo, "_server_db", lambda: rec)  # the existence check reads as the server since migration 811
     repo.assignment_repo.create(FIRM, "u-1", "c-1")
     assert ("firm_id", FIRM) in rec.eqs and ("user_id", "u-1") in rec.eqs and ("client_id", "c-1") in rec.eqs, rec.eqs
-    assert rec.inserted == [{"firm_id": FIRM, "user_id": "u-1", "client_id": "c-1"}], rec.inserted
+    assert rec.inserted == [{"firm_id": FIRM, "user_id": "u-1", "client_id": "c-1", "ends_on": None}], rec.inserted
 
 
 # ── a reader that cannot name the firm answers "none" and never "from every firm" ───────────────────────────────────

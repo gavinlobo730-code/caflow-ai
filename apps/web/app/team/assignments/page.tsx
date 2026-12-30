@@ -3,10 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useCallback } from "react";
 import { Link2, Search, Check, Loader2, ShieldAlert } from "lucide-react";
-import { api, type ApiResp } from "@/lib/api";
+import { api, type ApiResp, type EndedAssignment } from "@/lib/api";
 import type { ClientSummary } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { formatDate } from "@/lib/dates/format";
+import { EndedAssignments, LastDayDialog } from "@/components/team/ClientTerm";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 
@@ -33,6 +35,10 @@ export default function AssignmentsPage() {
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
   // The assigned clients a Partner has made read-only for this member (POST-B-345): they read these and change nothing in them.
   const [readOnly, setReadOnly] = useState<Set<string>>(new Set());
+  // The last day of each assigned client that has one, the ones that have ended, and the client whose last day is being written (POST-B-043).
+  const [lastDays, setLastDays] = useState<Record<string, string>>({});
+  const [ended, setEnded] = useState<EndedAssignment[]>([]);
+  const [termOf, setTermOf] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -64,29 +70,46 @@ export default function AssignmentsPage() {
     setSelectedUser(userId);
     setAssigned(new Set());
     setReadOnly(new Set());
+    setLastDays({});
+    setEnded([]);
     try {
       const r = await api.assignments.listForUser(userId);
       setAssigned(new Set(r.data?.client_ids ?? []));
       setReadOnly(new Set(r.data?.read_only_client_ids ?? []));
+      setLastDays(r.data?.last_days ?? {});
+      setEnded(arrayOrEmpty<EndedAssignment>(r.data?.ended));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load assignments");
     }
   }, []);
+
+  /** The client is the member's until that day, or for good: what was given again is what it was, view only included. */
+  function given(clientId: string, lastDay: string | null) {
+    const was = ended.find((e) => e.client_id === clientId);
+    setEnded((prev) => prev.filter((e) => e.client_id !== clientId));
+    setAssigned((prev) => new Set(prev).add(clientId));
+    if (was?.access === "read_only") setReadOnly((prev) => new Set(prev).add(clientId));
+    setLastDays((prev) => {
+      const next = { ...prev };
+      if (lastDay) next[clientId] = lastDay; else delete next[clientId];
+      return next;
+    });
+  }
 
   async function toggle(clientId: string) {
     if (!selectedUser || !canAssign) return;
     setBusy(clientId); setError(null);
     const isAssigned = assigned.has(clientId);
     try {
-      if (isAssigned) await api.assignments.remove(selectedUser, clientId);
-      else await api.assignments.create(selectedUser, clientId);
-      setAssigned((prev) => {
-        const next = new Set(prev);
-        if (isAssigned) next.delete(clientId); else next.add(clientId);
-        return next;
-      });
-      // Removing the assignment removes its access setting with it; a new assignment is full.
-      if (isAssigned) setReadOnly((prev) => { const next = new Set(prev); next.delete(clientId); return next; });
+      if (!isAssigned) {
+        await api.assignments.create(selectedUser, clientId);
+        given(clientId, null);
+        return;
+      }
+      await api.assignments.remove(selectedUser, clientId);
+      // Removing the assignment removes its access setting and its last day with it; a new assignment is full and has no end.
+      for (const set of [setAssigned, setReadOnly]) set((prev) => { const next = new Set(prev); next.delete(clientId); return next; });
+      setLastDays((prev) => { const next = { ...prev }; delete next[clientId]; return next; });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Update failed");
     } finally {
@@ -112,6 +135,10 @@ export default function AssignmentsPage() {
       setBusy(null);
     }
   }
+
+  const nameOf = (id: string) => clients.find((c) => c.id === id)?.client_name ?? "A client that is no longer on the list";
+  const selected = members.find((m) => m.id === selectedUser);
+  const endedTerm = ended.find((e) => e.client_id === termOf);
 
   const shownClients = clients.filter((c) =>
     !filter || (c.client_name ?? "").toLowerCase().includes(filter.toLowerCase()));
@@ -172,16 +199,17 @@ export default function AssignmentsPage() {
                   />
                   <span className="text-2xs text-ps-hint">{assigned.size} assigned</span>
                 </div>
+                <EndedAssignments rows={ended} nameOf={nameOf} canAssign={canAssign} onGive={(row) => setTermOf(row.client_id)} />
                 <div className="max-h-[60vh] overflow-y-auto">
                   {shownClients.map((c) => {
                     const on = assigned.has(c.id);
                     const ro = on && readOnly.has(c.id);
                     return (
-                      <div key={c.id} className="flex items-center border-b border-ps-border">
+                      <div key={c.id} className="flex flex-wrap items-center border-b border-ps-border">
                         <Button variant="plain" size="none" spinner={false}
                           disabled={!canAssign || busy === c.id}
                           onClick={() => toggle(c.id)}
-                          className="flex flex-1 items-center justify-between px-4 py-2.5 hover:bg-ps-bg disabled:opacity-60"
+                          className="flex min-w-[12rem] flex-1 items-center justify-between px-4 py-2.5 hover:bg-ps-bg disabled:opacity-60"
                         >
                           <div className="text-left">
                             <p className="text-sm text-brand">{c.client_name}</p>
@@ -194,13 +222,23 @@ export default function AssignmentsPage() {
                           </span>
                         </Button>
                         {on && (
+                          <Button variant="plain" size="none" spinner={false}
+                            disabled={!canAssign || busy === c.id}
+                            onClick={() => setTermOf(c.id)}
+                            aria-label={`${c.client_name}: ${lastDays[c.id] ? `until ${formatDate(lastDays[c.id])}` : "no last day"}, change`}
+                            className="mb-2 ml-3 shrink-0 rounded-lg border border-ps-border px-2.5 py-1 text-2xs text-ps-label hover:bg-ps-bg disabled:opacity-60 sm:mb-0"
+                          >
+                            {lastDays[c.id] ? `Until ${formatDate(lastDays[c.id])}` : "No last day"}
+                          </Button>
+                        )}
+                        {on && (
                           // Read-only: the member reads this client and changes nothing in it (POST-B-345); the server refuses every change.
                           <Button variant="plain" size="none" spinner={false}
                             disabled={!canAssign || busy === c.id}
                             onClick={() => toggleReadOnly(c.id)}
                             aria-pressed={ro}
                             aria-label={`${c.client_name}: ${ro ? "read only, make full access" : "full access, make read only"}`}
-                            className={`mx-3 shrink-0 rounded-lg border px-2.5 py-1 text-2xs disabled:opacity-60 ${
+                            className={`mx-3 mb-2 shrink-0 rounded-lg sm:mb-0 border px-2.5 py-1 text-2xs disabled:opacity-60 ${
                               ro ? "border-state-attention-border bg-state-attention-surface text-state-attention" : "border-ps-border text-ps-label hover:bg-ps-bg"
                             }`}
                           >
@@ -216,6 +254,11 @@ export default function AssignmentsPage() {
             )}
           </div>
         </div>
+      )}
+      {selected && termOf && (
+        <LastDayDialog memberId={selected.id} memberName={selected.full_name || selected.email || "This member"} clientId={termOf} clientName={nameOf(termOf)}
+          lastDay={endedTerm?.ends_on ?? lastDays[termOf] ?? null} ended={!!endedTerm} onClose={() => setTermOf(null)}
+          onSaved={(lastDay) => { given(termOf, lastDay); setTermOf(null); }} />
       )}
     </div>
   );

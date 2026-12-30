@@ -364,6 +364,9 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/ForeignAssetsWorksheet.tsx": ["[${f.label}]"],
   "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date", "#itc04-invoice-date"],
   "components/team/Appraisals.tsx": ["#appraisal-increment-from"],
+  "components/team/ClientTerm.tsx": ["#assignment-last-day"],
+  "components/clients/AskForClient.tsx": ["#ask-client-until"],
+  "components/approvals/GiveClient.tsx": ["#give-client-until"],
   "components/gst/Rule42Panel.tsx": ["#rule42-paid-on"],
   // POST-A-600: GSTR-9C Table 17, the day the 9C was furnished (the late fee runs to it where it came after the GSTR-9).
   "components/gst/Gstr9cWorking.tsx": ["#gstr9c-furnished-on"],

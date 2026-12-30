@@ -30,6 +30,8 @@ from fastapi import HTTPException
 
 from core.permissions import Role, _to_role
 from core import db_provider
+from core.ist_clock import ist_today
+from domain.identity.assignment_term import live_rows
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -107,14 +109,15 @@ def assigned_client_ids(user: dict) -> set[str]:
     # the routes that resolve a row by its own id and are outside the router guard) inherits it, in the guard's own 404.
     # The client's own `is_internal` is read IN THE SAME STATEMENT (the assignment's foreign key to `clients`), so the rule
     # costs no extra round trip: this set is asked once per row by the bulk imports and the knowledge search.
+    # An assignment past its last day grants nothing (POST-B-043, migration 1000), by the rule the database's own functions ask.
     res = (
         _db().table("user_client_assignments")
-        .select("client_id, clients(is_internal)")
+        .select("client_id, ends_on, clients(is_internal)")
         .eq("user_id", uid)
         .eq("firm_id", firm_id)
         .execute()
     )
-    return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id") and not _names_the_practice(r)}
+    return {str(r["client_id"]) for r in live_rows(res.data or [], ist_today()) if r.get("client_id") and not _names_the_practice(r)}
 
 
 def _names_the_practice(row: dict) -> bool:
@@ -137,7 +140,7 @@ def is_client_assigned(user_id: Optional[str], client_id: Optional[str], firm_id
         return True
     res = (
         _db().table("user_client_assignments")
-        .select("id, clients(is_internal)")
+        .select("id, ends_on, clients(is_internal)")
         .eq("user_id", user_id)
         .eq("client_id", client_id)
         .eq("firm_id", firm_id)
@@ -145,7 +148,7 @@ def is_client_assigned(user_id: Optional[str], client_id: Optional[str], firm_id
         .execute()
     )
     # G1, as in `assigned_client_ids` and read in the same statement: an assignment to the practice assigns nothing (POST-A-433).
-    return any(not _names_the_practice(r) for r in (res.data or []))
+    return any(not _names_the_practice(r) for r in live_rows(res.data or [], ist_today()))
 
 
 def member_reaches_client(member: dict, client_id: Optional[str], firm_id: Optional[str]) -> bool:
@@ -244,13 +247,13 @@ def read_only_client_ids(user: dict) -> set[str]:
         return set()
     res = (
         _db().table("user_client_assignments")
-        .select("client_id")
+        .select("client_id, ends_on")
         .eq("user_id", uid)
         .eq("firm_id", firm_id)
         .eq("access", "read_only")
         .execute()
     )
-    return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
+    return {str(r["client_id"]) for r in live_rows(res.data or [], ist_today()) if r.get("client_id")}
 
 
 def change_refusal(user: dict, client_id: Optional[str]) -> Optional[str]:

@@ -24,12 +24,13 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { forgetReads, readAtText } from "@/lib/cache/readCache";
 import { getLatestHealthScores } from "@/lib/services/health-score-compute";
 import { HealthBadgeLight } from "@/components/HealthBadge";
-import { usePermissions } from "@/lib/auth/AuthContext";
+import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { api } from "@/lib/api";
 import { gstinProblem } from "@/lib/gst/gstin";
 import { panProblem } from "@/lib/identifiers/pan";
 import { PageHeader } from "@/components/ui/page-header";
 import { wantsToAddClient } from "@/lib/clients/addClient";
+import AskForClient from "@/components/clients/AskForClient";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -191,6 +192,8 @@ export default function ClientsPage() {
   // archive/delete are rbac("client","write") and rbac("client","delete"), and a
   // second copy of who holds those is a copy that can drift out of step.
   const { can, resolved: permissionsResolved } = usePermissions();
+  // A Partner has every client, so an empty list means the firm has none; anybody else sees the ones assigned to them (POST-B-043).
+  const seesEveryClient = useAuth().userRole === "Partner";
   const canArchive = can("client", "write");
   // Adding (and importing) a client is the same permission: `rbac("client","write")` on the route and the same pair in the
   // database's policy. The button used to be drawn for every role and ended, for one without it, in a refusal (POST-A-488).
@@ -570,6 +573,7 @@ export default function ClientsPage() {
               <Download size={15} />
               Export
             </button>
+            {clients.length > 0 && <AskForClient />}
             {canAdd && (
               <button
                 onClick={openCreate}
@@ -657,8 +661,10 @@ export default function ClientsPage() {
             {filter === "archived" ? "No archived clients" : "No clients yet"}
           </h3>
           <p className="text-sm text-ps-label mb-4">
-            {filter === "archived" ? "Archived clients will appear here" : "Add your first client to get started"}
+            {filter === "archived" ? "Archived clients will appear here"
+              : seesEveryClient ? "Add your first client to get started" : "No client is assigned to you yet. Ask your firm's Partners for the ones you work on."}
           </p>
+          {filter === "active" && !seesEveryClient && <span className="mr-2 inline-block"><AskForClient prominent /></span>}
           {filter === "active" && canAdd && (
             <button
               onClick={openCreate}

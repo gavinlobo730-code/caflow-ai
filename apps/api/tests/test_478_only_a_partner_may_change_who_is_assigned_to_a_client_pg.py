@@ -160,7 +160,7 @@ class _Query:
             sql = f"SELECT coalesce(json_agg(q), '[]'::json) FROM ({inner}) q"
         elif self._op == "insert":
             cols = ", ".join(self._row)
-            vals = ", ".join(f"'{v}'" for v in self._row.values())
+            vals = ", ".join("NULL" if v is None else f"'{v}'" for v in self._row.values())
             sql = (f"WITH i AS (INSERT INTO {t} ({cols}) VALUES ({vals}) RETURNING *) "
                    f"SELECT coalesce(json_agg(i), '[]'::json) FROM i")
         else:

@@ -70,6 +70,7 @@ KNOWN_JOBS = [
     "compliance_escalations",
     "workflow_deadlines",
     "obligation_tasks",
+    "assignment_ends",
     "client_document_reminders",
     "balance_cache_audit",
     "reconciliation_audit",
@@ -451,7 +452,8 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         # 7b. Workflow deadline triggers (POST-A-204) — start each active "when an obligation comes due" workflow once per open
         #     obligation that falls inside its window (jobs/workflow_deadline_job.py says why it is once). After the obligations
         #     are generated, so a new period's obligation can start its workflow the night it appears. Sends nothing by itself:
-        #     what a run does is its steps'. And the task that works an obligation, where the firm asked for it to be made (POST-A-206).
+        #     what a run does is its steps'. And the task that works an obligation, where the firm asked for it to be made (POST-A-206). And who is
+        #     told that a client given to them for a time is about to be taken away by itself (POST-B-043).
         _sweep_what_a_coming_deadline_starts(fid, firm_result, force)
 
         # 7c. Automatic reminders to clients about open document requests (POST-B-322). A firm whose own rule is off is skipped
@@ -658,9 +660,24 @@ def _sweep_client_document_reminders(fid: str, firm_result: dict) -> None:
 
 
 def _sweep_what_a_coming_deadline_starts(fid: str, firm_result: dict, force: bool) -> None:
-    """Step 7b: two jobs of their own, each claimed and logged by its name."""
+    """Step 7b: three jobs of their own, each claimed and logged by its name."""
     _claimed_step(_begin("workflow_deadlines", fid, force), "workflow_deadlines", fid, firm_result, _sweep_workflow_deadlines)
     _claimed_step(_begin("obligation_tasks", fid, force), "obligation_tasks", fid, firm_result, _sweep_obligation_tasks)
+    _claimed_step(_begin("assignment_ends", fid, force), "assignment_ends", fid, firm_result, _sweep_assignment_ends)
+
+
+def _sweep_assignment_ends(fid: str, firm_result: dict) -> None:
+    """Step 7b of the sweep, run once `_begin` has claimed it: log the run and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from jobs.assignment_end_job import run_for_firm
+        outcome = run_for_firm(fid)
+        firm_result["assignment_ends"] = outcome
+        _log_run("assignment_ends", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Telling who an assignment ends for failed for firm {fid}: {e}", exc_info=True)
+        firm_result["assignment_ends"] = {"error": str(e)}
+        _log_run("assignment_ends", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def _sweep_obligation_tasks(fid: str, firm_result: dict) -> None:

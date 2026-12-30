@@ -46,7 +46,8 @@ test("the Approvals page says the request in a person's words, asks before givin
   assert.match(page, /`\$\{r\.payload\.user_name\} asks to: \$\{accessWords\(r\)\}`/);
   assert.match(page, /title: "Give this access\?"/);
   // The reason sent on a decline is what the Partner typed, or nothing: never the stock phrase.
-  assert.match(page, /if \(action === "reject" && request\?\.request_type === ACCESS_REQUEST\) \{/);
+  // A request for a client is declined the same way (POST-B-043).
+  assert.match(page, /if \(action === "reject" && \(request\?\.request_type === ACCESS_REQUEST \|\| request\?\.request_type === CLIENT_REQUEST\)\) \{/);
   assert.match(page, /declineReason = typed\.trim\(\) \|\| undefined;/);
   assert.match(page, /if \(typed === null\) return;/, "closing the question still declines the request");
   // The type's name is the server's.

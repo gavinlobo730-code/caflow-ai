@@ -14,8 +14,11 @@ from typing import Literal
 from pydantic import BaseModel
 
 from models.common import api_response
+from models.iso_date import OptionalIsoDate
 from core.permissions import rbac
 from core.authz import assert_client_access, effective_client_ids
+from core.ist_clock import ist_today
+from domain.identity import assignment_term
 from repositories.assignment_repository import assignment_repo
 from repositories.client_repository import client_repo
 from repositories.user_repository import user_repo
@@ -29,6 +32,15 @@ _USE_MOCK = not os.environ.get("SUPABASE_URL")
 class AssignmentBody(BaseModel):
     user_id: str
     client_id: str
+    #: The last day the member has the client, included; left out or null, there is no end (POST-B-043, migration 1000).
+    ends_on: OptionalIsoDate = None
+
+
+class LastDayBody(BaseModel):
+    user_id: str
+    client_id: str
+    #: The new last day, or null for no end. Named every time: a request that forgot it would clear the end by accident.
+    ends_on: OptionalIsoDate
 
 
 class AccessBody(BaseModel):
@@ -41,6 +53,13 @@ class AccessBody(BaseModel):
 class BulkAssignmentBody(BaseModel):
     user_id: str
     client_ids: list[str]
+    ends_on: OptionalIsoDate = None
+
+
+def _refuse_a_day_that_has_gone(ends_on: "str | None") -> None:
+    problem = assignment_term.problem_with(ends_on, ist_today())
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
 
 
 def _validate_user_in_firm(user_id: str, firm_id: str) -> None:
@@ -76,6 +95,7 @@ def _validate_client_in_firm(client_id: str, firm_id: str) -> None:
 @router.post("")
 def create_assignment(body: AssignmentBody, current_user: dict = Depends(rbac("assignment", "write"))):
     firm_id = current_user.get("firm_id")
+    _refuse_a_day_that_has_gone(body.ends_on)
     _validate_user_in_firm(body.user_id, firm_id)
     _validate_client_in_firm(body.client_id, firm_id)
     # assignment:write is Partner-only (core/permissions.py) and the Partner is
@@ -85,25 +105,26 @@ def create_assignment(body: AssignmentBody, current_user: dict = Depends(rbac("a
     # escalation Module 9 exists to prevent. Same convention as billing.py's
     # Partner-only routes and clients.py's delete_client.
     assert_client_access(current_user, body.client_id)
-    row = assignment_repo.create(firm_id, body.user_id, body.client_id)
+    row = assignment_repo.create(firm_id, body.user_id, body.client_id, body.ends_on)
     log_event(firm_id, "user_client_assignment", body.client_id, "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              new_data={"user_id": body.user_id, "client_id": body.client_id})
+              new_data={"user_id": body.user_id, "client_id": body.client_id, "ends_on": row.get("ends_on")})
     return api_response(True, row)
 
 
 @router.post("/bulk")
 def create_bulk(body: BulkAssignmentBody, current_user: dict = Depends(rbac("assignment", "write"))):
     firm_id = current_user.get("firm_id")
+    _refuse_a_day_that_has_gone(body.ends_on)
     _validate_user_in_firm(body.user_id, firm_id)
     created = []
     for cid in body.client_ids:
         _validate_client_in_firm(cid, firm_id)
         assert_client_access(current_user, cid)
-        created.append(assignment_repo.create(firm_id, body.user_id, cid))
+        created.append(assignment_repo.create(firm_id, body.user_id, cid, body.ends_on))
     log_event(firm_id, "user_client_assignment", body.user_id, "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              new_data={"user_id": body.user_id, "client_ids": body.client_ids})
+              new_data={"user_id": body.user_id, "client_ids": body.client_ids, "ends_on": body.ends_on})
     return api_response(True, {"created": created, "count": len(created)})
 
 
@@ -149,6 +170,30 @@ def set_assignment_access(body: AccessBody, current_user: dict = Depends(rbac("a
     return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "access": body.access})
 
 
+@router.patch("/last-day")
+def set_assignment_last_day(body: LastDayBody, current_user: dict = Depends(rbac("assignment", "write"))):
+    """Write, move or clear the last day a member has a client (POST-B-043, the owner's decision of 1-12-2026). The day is included, and from the day
+    after the client is not theirs, with nobody having to remember. An assignment that has already ended is given again by a later day or none.
+    A Partner sees every client, so there is nothing to end."""
+    firm_id = current_user.get("firm_id")
+    _refuse_a_day_that_has_gone(body.ends_on)
+    _validate_user_in_firm(body.user_id, firm_id)
+    _validate_client_in_firm(body.client_id, firm_id)
+    assert_client_access(current_user, body.client_id)
+    member = None if _USE_MOCK else user_repo.find_by_id(body.user_id, firm_id=firm_id)
+    if member and str(member.get("role") or "") == "Partner":
+        raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access has no last day.")
+    was = next((t.get("ends_on") for t in assignment_repo.terms_for_user(firm_id, body.user_id) if t.get("client_id") == body.client_id), None)
+    row = assignment_repo.set_last_day(firm_id, body.user_id, body.client_id, body.ends_on)
+    if row is None:
+        raise HTTPException(status_code=404, detail="This member is not assigned to this client. Assign the client to them first; "
+                                                    "then a last day can be set.")
+    log_event(firm_id, "user_client_assignment", body.client_id, "last_day",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"user_id": body.user_id, "ends_on": was}, new_data={"user_id": body.user_id, "ends_on": body.ends_on})
+    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "ends_on": body.ends_on})
+
+
 @router.get("/clients/{client_id}")
 def list_client_assignments(client_id: str, current_user: dict = Depends(rbac("assignment", "read"))):
     """User ids assigned to a client.
@@ -174,10 +219,14 @@ def list_user_assignments(user_id: str, current_user: dict = Depends(rbac("assig
     effective_client_ids returns None for the Partner, who still sees the
     full list."""
     firm_id = current_user.get("firm_id")
-    client_ids = assignment_repo.list_for_user(firm_id, user_id)
     eff = effective_client_ids(current_user)
-    if eff is not None:
-        client_ids = [cid for cid in client_ids if str(cid) in eff]
-    read_only = set(assignment_repo.read_only_for_user(firm_id, user_id))
-    return api_response(True, {"user_id": user_id, "client_ids": client_ids,
-                               "read_only_client_ids": [cid for cid in client_ids if cid in read_only]})
+    terms = [t for t in assignment_repo.terms_for_user(firm_id, user_id) if eff is None or str(t["client_id"]) in eff]
+    live = assignment_term.live_rows(terms, ist_today())
+    ended = sorted((t for t in terms if t not in live), key=lambda t: (str(t["ends_on"]), str(t["client_id"])), reverse=True)
+    return api_response(True, {
+        "user_id": user_id, "client_ids": [t["client_id"] for t in live],
+        "read_only_client_ids": [t["client_id"] for t in live if t.get("access") == "read_only"],
+        # The last day of each one that has one, and the ones that have ended, the latest first.
+        "last_days": {t["client_id"]: str(t["ends_on"])[:10] for t in live if t.get("ends_on")},
+        "ended": [{"client_id": t["client_id"], "ends_on": str(t["ends_on"])[:10], "access": t.get("access") or "full"} for t in ended],
+    })

@@ -5,16 +5,19 @@ Makers (Executive+) submit requests; Partners (checker) approve/reject; Manager+
 read the inbox. Approving executes the real action via services.approval_service
 handlers; every transition is audited.
 """
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from models.common import api_response
+from models.iso_date import OptionalIsoDate
+from core.authz import assert_client_access
 from core.permissions import rbac
 from core.auth import mfa_guard
 import services.approval_service as approvals
 import services.access_request_service as access_requests
+import services.client_access_request_service as client_requests
 
 router = APIRouter(prefix="/api/approvals", tags=["approvals"])
 
@@ -36,6 +39,22 @@ class AccessRequestBody(BaseModel):
     note: Optional[str] = None
 
 
+class ClientAccessBody(BaseModel):
+    """A member of staff asks for a client (POST-B-043). The name is their own words: the answer never says whether the firm has such a client."""
+    client_name: str
+    access: Literal["full", "read_only"] = "full"
+    until: OptionalIsoDate = None
+    note: Optional[str] = None
+
+
+class ApproveBody(BaseModel):
+    """What the approver chooses, for a kind of request that asks them to: which client is given, the last day of it (none: for good), and whether
+    the member may change things in it or only look. Every other kind of request is approved with no body."""
+    client_id: Optional[str] = None
+    ends_on: OptionalIsoDate = None
+    access: Optional[Literal["full", "read_only"]] = None
+
+
 # A REQUEST FOR ACCESS HAS ITS OWN DOOR (POST-A-543), declared before the `/{request_id}` routes. The general door below
 # asks `approval` `request`, which a Reviewer does not hold, and the person who presses "Request access" is by definition
 # somebody who holds less than they need. `identity` `write` is every member of staff's (their own profile); what may be
@@ -53,9 +72,23 @@ def my_access_requests(current_user: dict = Depends(rbac("identity", "read"))):
     return api_response(True, {"requests": access_requests.mine(current_user["firm_id"], current_user)})
 
 
+# A REQUEST FOR A CLIENT (POST-B-043) has the same kind of door for the same reason: any member of staff may ask, and a Reviewer asks here too.
+@router.post("/client-requests", dependencies=[Depends(mfa_guard)])
+def request_client(body: ClientAccessBody, current_user: dict = Depends(rbac("identity", "write"))):
+    row = approvals.create_request(current_user["firm_id"], client_requests.REQUEST_TYPE, body.model_dump(), current_user)
+    return api_response(True, {"id": row.get("id"), "status": row.get("status"), "asked_at": row.get("created_at")})
+
+
+@router.get("/client-requests/mine", dependencies=[Depends(mfa_guard)])
+def my_client_requests(current_user: dict = Depends(rbac("identity", "read"))):
+    """The caller's OWN requests for a client and what became of each."""
+    return api_response(True, {"requests": client_requests.mine(current_user["firm_id"], current_user)})
+
+
 @router.get("", dependencies=[Depends(mfa_guard)])
 def list_approvals(status: Optional[str] = Query(None), current_user: dict = Depends(rbac("approval", "read"))):
-    return api_response(True, {"requests": approvals.list_requests(current_user["firm_id"], status=status)})
+    rows = approvals.list_requests(current_user["firm_id"], status=status)
+    return api_response(True, {"requests": client_requests.shown_to(rows, current_user)})
 
 
 @router.get("/types", dependencies=[Depends(mfa_guard)])
@@ -79,10 +112,13 @@ def create_approval(body: RequestBody, current_user: dict = Depends(rbac("approv
 @router.post("/{request_id}/approve")
 def approve_request(
     request_id: str,
+    body: Optional[ApproveBody] = None,
     current_user: dict = Depends(rbac("approval", "approve")),
     _mfa: dict = Depends(mfa_guard),  # Approve executes the real privileged action — MFA required
 ):
-    return api_response(True, approvals.approve(current_user["firm_id"], request_id, current_user))
+    if body and body.client_id:
+        assert_client_access(current_user, body.client_id, detail="Client not found")
+    return api_response(True, approvals.approve(current_user["firm_id"], request_id, current_user, body.model_dump() if body else None))
 
 
 @router.post("/{request_id}/reject")

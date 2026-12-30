@@ -9,6 +9,7 @@ transition is mirrored to the immutable audit_log.
 Request types (handlers execute against existing server paths):
   mfa_reset       -> services.mfa_reset_service (a lost authenticator, POST-A-006)
   access_request  -> services.access_request_service (a member of staff asks for a permission, POST-A-543)
+  client_access   -> services.client_access_request_service (a member of staff asks for a client, POST-B-043)
 
 Two sets of types were RETIRED, each because its handler reported a success it had not earned:
 
@@ -31,7 +32,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from repositories.approval_repository import approval_repo
-from services import access_request_service, mfa_reset_service
+from services import access_request_service, client_access_request_service, mfa_reset_service
 from services.audit_service import log_event
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,8 @@ logger = logging.getLogger(__name__)
 # type -> required payload keys, summary builder, handler, and optional hooks:
 #   prepare(firm_id, payload, actor) -> payload   validates when the request is MADE and returns what is stored
 #   check_decider(firm_id, req, decider)          refuses a decision BEFORE it is claimed (raises HTTPException)
+#   choose(firm_id, req, choice, decider) -> dict  what the decider picks (which client, until when), judged BEFORE the claim;
+#                                                 the handler gets it as payload["given"], beside what was asked
 #   audit_extra(req, result, decider) -> dict     extra metadata on the "approved" audit entry
 #   after_approval(firm_id, req, result, decider) a second record the type owes once its action has run
 #   handler_takes_decider: True                   the handler is called (firm_id, payload, decider): its act records who
@@ -65,6 +68,18 @@ _SPECS: dict[str, dict] = {
                            "after_create": access_request_service.after_create,
                            "after_approval": access_request_service.after_approval,
                            "after_rejection": access_request_service.after_rejection},
+    client_access_request_service.REQUEST_TYPE: {
+                           "required": ["client_name"],
+                           "summary": client_access_request_service.summary,
+                           "handler": client_access_request_service.execute,
+                           "handler_takes_decider": True,
+                           "prepare": client_access_request_service.prepare,
+                           "check_decider": client_access_request_service.check_decider,
+                           "choose": client_access_request_service.choose,
+                           "audit_extra": client_access_request_service.audit_extra,
+                           "after_create": client_access_request_service.after_create,
+                           "after_approval": client_access_request_service.after_approval,
+                           "after_rejection": client_access_request_service.after_rejection},
 }
 
 REQUEST_TYPES = tuple(_SPECS.keys())
@@ -145,7 +160,7 @@ def _lost_the_race() -> HTTPException:
 # archived) ran twice, and in which a rejection could overwrite an approval whose action had
 # already run (POST-A-007).
 
-def approve(firm_id: str, request_id: str, approver: dict) -> dict:
+def approve(firm_id: str, request_id: str, approver: dict, choice: Optional[dict] = None) -> dict:
     req = _load_pending(firm_id, request_id)
     spec = _SPECS.get(req["request_type"])
     if spec is None:
@@ -154,6 +169,9 @@ def approve(firm_id: str, request_id: str, approver: dict) -> dict:
     if spec.get("check_decider"):
         # Refused before the claim, like an unknown type: the request stays pending and the right person can decide it.
         spec["check_decider"](firm_id, req, approver)
+    payload = req["payload"]
+    if spec.get("choose"):
+        payload = {**payload, "given": spec["choose"](firm_id, req, choice or {}, approver)}
     claimed = approval_repo.decide_if_pending(firm_id, request_id, {
         "status": "approved", "decided_by": approver.get("id"),
         "decided_by_email": approver.get("email"), "decided_at": _now(),
@@ -163,9 +181,9 @@ def approve(firm_id: str, request_id: str, approver: dict) -> dict:
     try:
         # executes the real mutation
         if spec.get("handler_takes_decider"):
-            result = spec["handler"](firm_id, req["payload"], approver)
+            result = spec["handler"](firm_id, payload, approver)
         else:
-            result = spec["handler"](firm_id, req["payload"])
+            result = spec["handler"](firm_id, payload)
     except Exception:
         # The action raised, so the request is not decided: put it back for the next try. A handler is one repository
         # call or two (the same as before the claim existed, when a failure also left the request pending), so the

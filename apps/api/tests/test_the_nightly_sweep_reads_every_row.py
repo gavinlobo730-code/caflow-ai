@@ -76,7 +76,8 @@ def _code(p: Path) -> str:
     return "".join(out)
 
 
-_PAGERS = ("fetch_all", "_paginate_all", "_page_all")
+# `fetch_all_in` is `core.db_paging`'s own pager for "the rows of these ids": it asks for the ids in parts and pages each part.
+_PAGERS = ("fetch_all", "fetch_all_in", "_paginate_all", "_page_all")
 _BOUNDED = (".limit(", ".single(", ".maybe_single(")
 
 
