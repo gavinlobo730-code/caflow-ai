@@ -5,6 +5,7 @@ here (POST-B-159).
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Literal, Mapping, Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -66,8 +67,8 @@ def record_lwf(body: LwfRegistrationIn, current_user: dict = Depends(rbac("payro
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     firm_id = current_user["firm_id"]
     assert_payroll_enabled(db, firm_id, body.client_id)
-    lwf_service.record(db, firm_id=firm_id, client_id=body.client_id, state=body.state, reached=body.reached, since=body.since, number=body.number,
-                       user_id=current_user.get("id"))
+    lwf_service.record(db, firm_id=firm_id, client_id=body.client_id, state=body.state, reached=body.reached,
+                       since=date.fromisoformat(body.since) if body.since else None, number=body.number, user_id=current_user.get("id"))
     return api_response(True, _answer(lwf_service.registrations(db, firm_id, body.client_id), lwf_service.staff_by_state(db, firm_id, body.client_id)))
 
 
