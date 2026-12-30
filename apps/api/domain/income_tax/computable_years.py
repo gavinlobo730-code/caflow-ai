@@ -28,6 +28,11 @@ def is_verified(fy: str) -> bool:
                 and presumptive.LIMITS_BY_FY[fy].verified and minimum_tax.RATES_BY_FY[fy].verified)
 
 
+def default_regime(fy: str) -> str:
+    """The regime of a person who chose nothing: "new" from FY 2023-24, "old" in the years whose new regime was an option."""
+    return "new" if statutory_rates.new_regime_is_the_default(fy) else "old"
+
+
 def capital_gains_split_on(fy: str) -> Optional[str]:
     """The ISO day inside the year on which its capital-gains rates changed, or None (only FY 2024-25 has one: 2024-07-23)."""
     split = statutory_rates.RATES_BY_FY[fy].capital_gains_before_split

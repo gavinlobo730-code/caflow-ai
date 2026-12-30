@@ -110,7 +110,7 @@ test("the years offered, what each is called and whether the form is used for it
 
 test("the panel sits with the regime picker on the computation screen", () => {
   assert.match(PAGE, /<RegimeElectionPanel[\s/>]/, "the panel must be mounted");
-  const picker = PAGE.indexOf('<option value="old">Old Regime</option>');
+  const picker = PAGE.indexOf('<option value="old">Old Regime');
   const panel = PAGE.indexOf("<RegimeElectionPanel");
   assert.ok(picker > 0 && panel > picker,
     "the consequences of the choice belong beside the control that makes it");

@@ -21,7 +21,7 @@ from typing import Optional
 from core.ist_clock import assessment_year_for
 from domain.income_tax.statutory_rates import (
     FYTaxRates, apply_surcharge_with_marginal_relief,
-    cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
+    cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise, surcharge_printed_otherwise,
     surcharge_where_dividend_is_capped, surcharge_where_gains_are_capped,
 )
 from domain.income_tax import aop_boi, trust_basis
@@ -917,6 +917,10 @@ def _credit_of(c) -> MatCreditBroughtForward:
     return MatCreditBroughtForward(amount_paise=int(c.get("amount_paise") or 0), last_tax_year=str(c.get("last_tax_year") or ""))
 
 
+#: The assessees taxed by `_compute_entity`; everybody else is on the slabs.
+_ENTITY_PATH = ("firm", "llp", "domestic_company", "cooperative_society")
+
+
 class ITREngine:
     """
     Compute ITR tax liability from income and deduction inputs.
@@ -929,7 +933,7 @@ class ITREngine:
         # basis from an individual and from each other. Running them through the
         # slabs below charged nil to ₹4 lakh with a ₹60,000 §87A rebate on a
         # company that owes 22%/25%/30% from the first rupee.
-        if req.assessee_kind in ("firm", "llp", "domestic_company", "cooperative_society"):
+        if req.assessee_kind in _ENTITY_PATH:
             return self._compute_entity(req)
 
         rates = rates_for(req.fy)
@@ -966,7 +970,7 @@ class ITREngine:
                                           is_very_senior_citizen=False)
         req = self._apply_residence(req, result, gets_87a)
         # A year with two capital-gains rates refuses a gain not split by the day of transfer, before anything is worked out.
-        self._refuse_gains_that_cannot_be_charged(req, rates, result)
+        self._refuse_what_the_year_cannot_charge(req, rates, result)
         if result.validation_errors:
             return result
         gets_87a = result.rebate_87a_applies
@@ -1335,9 +1339,10 @@ class ITREngine:
         #      25% and 37% steps.
         #      Dividend is limited the same way and is on the slabs, so its share of the slab tax is taken in proportion: the slab
         #      tax times the dividend over the income on the slabs, never more dividend than the head kept after losses.
+        #      In FY 2021-22 the limit did not name s.112, so that section's gains and their tax are left out of the capped part.
         surcharge = self._surcharge(req, rates, result, slabs[-1].rate_percent, tax_on, taxable_income, stcg + ltcg + ltcg_other,
                                     ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains, heads["other_sources"], ordinary_taxable,
-                                    result.tax_at_30_paise)
+                                    result.tax_at_30_paise, (0, 0) if rates.s112_gains_are_capped else (ltcg_other, ltcg_other_tax))
         result.surcharge_paise = surcharge
 
         # 8. Health and Education Cess @ 4% on (tax + surcharge)
@@ -1428,13 +1433,24 @@ class ITREngine:
     @staticmethod
     def _surcharge(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult", top_rate_percent: int, tax_on,
                    taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int, other_sources: int, on_the_slabs: int,
-                   tax_at_30: int = 0) -> int:
-        """The surcharge on the slab path, naming on the result what it could not settle (POST-A-732)."""
+                   tax_at_30: int = 0, uncapped_gains: tuple[int, int] = (0, 0)) -> int:
+        """The surcharge on the slab path, naming on the result what it could not settle (POST-A-732). `uncapped_gains` is the gain among
+        `gains` whose surcharge the year does not limit (s.112's in FY 2021-22), and its tax: like a trust's 30%, a rate of its own with no
+        limit on its surcharge."""
+        gains, gains_tax, tax_at_its_own_rate = gains - uncapped_gains[0], gains_tax - uncapped_gains[1], tax_at_30 + uncapped_gains[1]
+        own_rate_words = "capital gains" if uncapped_gains[0] else "income taxed at 30%"
         dividend = min(max(0, req.dividend_income_paise or 0), other_sources, on_the_slabs)
         dividend_tax = ordinary_tax * dividend // on_the_slabs if dividend > 0 else 0
         new_cap = rates.new_regime_surcharge_cap_percent if req.use_new_regime else None
         rate, step = resolve_surcharge_bracket(taxable_income, rates.surcharge_brackets, new_cap, capped_income_paise=gains + dividend)
         capped = rates.capital_gains_surcharge_cap_percent
+        printed = surcharge_printed_otherwise(rates.fy, taxable_income, gains + dividend)
+        if printed:
+            result.warnings.append(printed)
+        if rate > capped and req.assessee_kind == "aop" and rates.aop_of_companies_is_capped:
+            result.warnings.append(
+                f"If every member of this association is a company, the Finance Act stops the surcharge at {capped}%. Who the members are is not "
+                f"asked here, so {rate}% is charged and may be too high.")
         if rate > capped and req.other_income_paise > 0 and req.dividend_income_paise is None:
             result.warnings.append(
                 f"If any of the other income is dividend, the surcharge on the tax on it is limited to {capped}%, and dividend does "
@@ -1445,19 +1461,53 @@ class ITREngine:
                 f"{rupee_whole_text(dividend_tax)} of the slab tax is on the dividend of {rupee_whole_text(dividend)}, in proportion to "
                 f"the income taxed on the slabs. The surcharge on it stops at {capped}%, and the dividend is left out when the "
                 "income is measured against the ₹2 crore and ₹5 crore steps.")
-        if not gains and not dividend and not tax_at_30:
+        if not gains and not dividend and not tax_at_its_own_rate:
             return apply_surcharge_with_marginal_relief(taxable_income, ordinary_tax, rates.surcharge_brackets, new_cap, tax_on)
-        if not gains and not tax_at_30:
+        if not gains and not tax_at_its_own_rate:
             surcharge, may_be_less_by = surcharge_where_dividend_is_capped(
                 taxable_income, dividend, ordinary_tax, dividend_tax, rates.surcharge_brackets, new_cap, capped, tax_on)
         else:
             surcharge, may_be_less_by = surcharge_where_gains_are_capped(
-                taxable_income, gains + dividend, ordinary_tax - dividend_tax + tax_at_30, gains_tax + dividend_tax, rates.surcharge_brackets,
-                new_cap, capped, max(top_rate_percent, SPECIFIED_INCOME_RATE_PERCENT), part_at_a_fixed_rate=bool(tax_at_30))
+                taxable_income, gains + dividend, ordinary_tax - dividend_tax + tax_at_its_own_rate, gains_tax + dividend_tax, rates.surcharge_brackets,
+                new_cap, capped, max(top_rate_percent, SPECIFIED_INCOME_RATE_PERCENT), part_at_a_fixed_rate=bool(tax_at_its_own_rate))
         if may_be_less_by:
             result.warnings.append(ITREngine._what_the_step_leaves_open(
-                step, "capital gains" if gains else "income taxed at 30%" if tax_at_30 else "dividend", may_be_less_by))
+                step, "capital gains" if gains else own_rate_words if tax_at_its_own_rate else "dividend", may_be_less_by))
         return surcharge
+
+    def _refuse_what_the_year_cannot_charge(self, req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult") -> None:
+        self._refuse_gains_that_cannot_be_charged(req, rates, result)
+        self._ask_what_the_year_had(req, rates, result)
+
+    @staticmethod
+    def _ask_what_the_year_had(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult") -> None:
+        """What a year before FY 2023-24 did not have, refused in words, and the one thing its new regime rested on, said (POST-A-959).
+
+        Asked of the year the rates are FOR: a year the registry does not hold is answered with the latest one's rates, and the sentence
+        about that (`_stamp_rate_provenance`) is the one that matters there."""
+        if not rates.new_regime_is_an_option:
+            return
+        year = f"FY {rates.fy}"
+        if req.assessee_kind == "cooperative_society" and req.society_regime == "115BAE":
+            result.validation_errors.append(
+                f"Section 115BAE did not exist in {year}: the Finance Act 2023 inserted it for assessment years beginning on or after 1 April 2024. "
+                "Choose the society's ordinary rates or section 115BAD.")
+        if req.assessee_kind == "trust" and req.trust_nature == "charitable":
+            result.validation_errors.append(
+                f"The rules held here for a charitable or religious trust's income are those of FY 2023-24 and later, and the Finance Acts 2022 and "
+                f"2023 changed them, so nothing is worked out for {year}.")
+        if req.assessee_kind in _ENTITY_PATH or not req.use_new_regime:
+            return
+        if req.assessee_kind not in ("individual", "huf"):
+            result.validation_errors.append(
+                f"In {year} the new regime was open to an individual or a Hindu undivided family and to nobody else (section 115BAC(1)). Work this "
+                "client out in the old regime.")
+            return
+        result.warnings.append(
+            f"In {year} the new regime was the taxpayer's own choice, made in Form 10-IE, and the old regime applied without it. It had to be "
+            "made by the due date of the return under section 139(1) where there was income from business or profession, and otherwise with the "
+            "return given under that section (section 115BAC(5)). Check that it was, before using this figure: on those words a later return "
+            "cannot make it for the first time.")
 
     @staticmethod
     def _what_the_step_leaves_open(step: int, what: str, may_be_less_by: int) -> str:
@@ -1723,7 +1773,7 @@ class ITREngine:
         result.regime = chosen
 
         self._screen_entity(req, result)
-        self._refuse_gains_that_cannot_be_charged(req, rates, result)
+        self._refuse_what_the_year_cannot_charge(req, rates, result)
         if result.validation_errors:
             return result
 

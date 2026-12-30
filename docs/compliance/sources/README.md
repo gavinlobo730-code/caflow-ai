@@ -228,6 +228,8 @@ checksum and size of each original PDF.
 | `form-3ca-3cd-efiling-schema-v2.5.json`, `form-3cb-3cd-efiling-schema-v2.5.json`, `form-3ca-3cd-efiling-schema-change-document-v2.5.txt`, `form-3cb-3cd-efiling-schema-change-document-v2.5.txt` | added 14-12-2026 (IST), fetched by Claude from `www.incometax.gov.in` (Downloads, Income Tax Forms, the common offline utility for Form 3CA-3CD and 3CB-3CD): the e-filing JSON schema of the tax-audit report, version 2.5 of 31-03-2026, and its change documents; recorded in `SHA256SUMS-2026-12-14.txt` (POST-C-094) |
 | `income-tax-rules-2026-form-*.txt`, `income-tax-rules-2026-rule-215.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 (the whole Rules were added on 14-12-2026, below) |
 | `itr2-utilities-rebate-87a-ay-2024-25-and-2025-26.txt` | how the Department's ITR-2 workbooks of both years work the section 87A rebate: formulas and code extracted 26-12-2026, the workbooks themselves not stored (POST-A-871) |
+| `itr-utilities-ay-2022-23-and-2023-24.txt` | how the Department's ITR-2 workbooks of AY 2022-23 and AY 2023-24 work the surcharge, and what its ITR-3 and ITR-4 rules of both years say of the standard deduction, Form 10-IE and the presumptive limit: extracted 31-12-2026, the workbooks not stored (POST-A-959) |
+| `finance-acts-2020-and-2021-s2-12-cess.txt` | section 2(12) of both Acts, the 4% cess and who is outside it, for tax deducted from a non-resident (POST-A-959) |
 | `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
 
 **Added on the night of 6 to 7 December 2026 (IST)**, fetched by the owner from the e-Gazette and the
@@ -1115,7 +1117,7 @@ Fetched and stored, NOT yet read against the code: no rate and no rule rests on 
 
 | File | What it is for |
 |---|---|
-| `income-tax/finance-act-2022.txt` | the Finance Act 2022 in full, for the rates of FY 2021-22 and FY 2022-23 that an updated return needs (POST-A-959): the First Schedule, section 29 (section 115JC's rates) and Chapter III |
+| `income-tax/finance-act-2022.txt` | the Finance Act 2022 in full, for the rates of FY 2021-22 that an updated return needs, read 31-12-2026 (POST-A-959): the First Schedule, section 29 (section 115JC's rates) and Chapter III |
 | `gst-notifications/form-gstr-5-as-on-2019-04-23.txt` | FORM GSTR-5 and its instructions as on 23-04-2019, for the return of a non-resident taxable person (POST-A-966) |
 
 `SHA256SUMS-2026-12-30.txt` in each folder records the original PDF and the text.

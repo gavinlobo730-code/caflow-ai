@@ -84,6 +84,7 @@ REFUSED_NO_PE_DECLARATION = "section_195_no_pe_declaration_missing"
 REFUSED_TREATY_RATE_UNKNOWN = "section_195_treaty_rate_not_recorded"
 REFUSED_TREATY_RATE_NOT_CHOSEN = "section_195_treaty_rate_not_chosen"
 REFUSED_UNKNOWN_NATURE = "section_195_nature_not_priced"
+REFUSED_NATURE_HAS_TWO_RATES = "section_195_nature_has_two_rates"
 REFUSED_PAYEE_CLASS_UNKNOWN = "section_195_payee_class_not_established"
 
 
@@ -269,6 +270,14 @@ def _no_pan_citation(nature: str, fy: str) -> str:
     return citation
 
 
+def _not_priced(rates: FY195Rates, nature: str) -> tuple[str, str]:
+    """Why the year has no one rate for this nature, as (code, sentence): it charges two (POST-A-959), or the table does not know it."""
+    if nature in rates.two_rates:
+        return REFUSED_NATURE_HAS_TWO_RATES, rates.two_rates[nature]
+    return REFUSED_UNKNOWN_NATURE, (f"'{nature}' is not a nature of income this rate table prices. "
+                                    f"Determine the rate in force and withhold outside this bill.")
+
+
 def _treaty_rate_refusal(choice_needed: str, beneficial: str) -> tuple[str, str]:
     """Why no treaty rate can be used, as (code, sentence): the article has two and nobody said which, or none is recorded."""
     if choice_needed:
@@ -327,11 +336,8 @@ def resolve_section_195(
 
     rule = rates.natures.get(key)
     if rule is None:
-        return Section195Resolution(
-            applies=False, refusal=REFUSED_UNKNOWN_NATURE, nature=key, **meta,
-            refusal_detail=(
-                f"'{key}' is not a nature of income this rate table prices. "
-                f"Determine the rate in force and withhold outside this bill."))
+        refusal, detail = _not_priced(rates, key)
+        return Section195Resolution(applies=False, refusal=refusal, nature=key, refusal_detail=detail, **meta)
 
     # 1. Chargeability. The nil is the largest claim here, so it needs its
     #    evidence: a no-PE declaration from the payee.

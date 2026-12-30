@@ -1511,7 +1511,7 @@ export interface RegimeElectionRecord {
 export interface RegimeElectionAnswer extends Partial<RegimeElectionRecord> {
   financial_year: string;
   regime: "old" | "new";
-  route: "form_10iea" | "in_the_return" | "in_the_return_by_due_date";
+  route: "form_10ie" | "form_10iea" | "in_the_return" | "in_the_return_by_due_date";
   headline: string;
   form_10iea_required: boolean;
   due_date: string | null;

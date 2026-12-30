@@ -18,7 +18,9 @@ than re-implement slabs (CLAUDE.md: zero business logic in the frontend).
 All monetary values in integer paise. Never float.
 
 VERIFICATION STATUS — read before relying on this for a real filing or a real
-payroll run. FY 2023-24 to FY 2026-27 are each read off the stored primary texts. FY 2023-24 and FY 2024-25 (added 25-12-2026,
+payroll run. FY 2021-22 to FY 2026-27 are each read off the stored primary texts. FY 2021-22 and FY 2022-23 (added 31-12-2026,
+POST-A-959, for an updated return): the Finance Acts 2022 and 2023, as each entry's own comment lists and
+`tests/test_the_rates_of_fy_2021_22_and_2022_23_are_their_finance_acts.py` holds. FY 2023-24 and FY 2024-25 (added 25-12-2026,
 POST-A-721): the Finance Act 2023, the Finance (No. 2) Act 2024 and the Finance Act 2025, as each entry's own comment lists and
 `tests/test_the_rates_of_fy_2023_24_and_2024_25_are_their_finance_acts.py` holds; FY 2024-25 carries the capital-gains rates
 of both sides of 23-07-2024 (`capital_gains_before_split`). FY 2025-26: the new-regime table
@@ -33,10 +35,11 @@ is a pure data change.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from core.ist_clock import ist_fy_label
+from domain.money_sentence import rupee_whole_text
 
 
 # ── Data model ────────────────────────────────────────────────────────────────
@@ -142,11 +145,25 @@ class FYTaxRates:
     # year. A reader of the three rates above must ask this first: in such a year they are the rates from that day on.
     capital_gains_before_split: CapitalGainsBeforeSplit | None = None
 
+    # FACTS OF THE YEARS BEFORE FY 2023-24 (POST-A-959), each at the value every later year has.
+    # The new regime was a person's own OPTION and the old one applied without it: s.115BAC(1), "a person, being an individual or a
+    # Hindu undivided family ... at the option of such person", for the assessment years beginning 1-4-2021 to 1-4-2023.
+    new_regime_is_an_option: bool = False
+    # Whether the gains of s.112 are among those whose surcharge stops at 15% and which the 25% and 37% steps leave out. The Finance
+    # Act 2022's Part I (AY 2022-23) names dividend, s.111A and s.112A alone; the Finance Act 2023's (AY 2023-24) added s.112.
+    s112_gains_are_capped: bool = True
+    # Whether an association of persons with only companies as its members stops at 15% on the whole of its tax: in every First Schedule
+    # from the Finance Act 2023's (AY 2023-24), and not in the Finance Act 2022's Part I.
+    aop_of_companies_is_capped: bool = True
+    # The surcharge ladder as the Act PRINTS it, where that is not the one charged here (FY 2021-22, `surcharge_printed_otherwise`).
+    surcharge_brackets_as_printed: tuple[SurchargeBracket, ...] | None = None
 
-# ── The old-regime slabs, unchanged across the four years held ────────────────
-# Read in each year's own Finance Act, First Schedule, Part I, Paragraph A, items (I), (II) and (III): the Finance (No. 2) Act
+
+# ── The old-regime slabs, unchanged across the six years held ─────────────────
+# Read in each year's own Finance Act, First Schedule, Part I, Paragraph A, items (I), (II) and (III): the Finance Act 2022 for AY
+# 2022-23 (finance-act-2022.txt), the Finance Act 2023 for AY 2023-24 (finance-act-2023.txt), the Finance (No. 2) Act
 # 2024 for AY 2024-25 (finance-no-2-act-2024.txt), the Finance Act 2025 for AY 2025-26 and its Part III for FY 2025-26
-# (finance-act-2025.txt), and the Finance Act 2026's Part I-B for 2026-27. One tuple each, so the four entries cannot drift.
+# (finance-act-2025.txt), and the Finance Act 2026's Part I-B for 2026-27. One tuple each, so the six entries cannot drift.
 _OLD_SLABS_GENERAL = (
     SlabBracket(250_000_00, 0),
     SlabBracket(500_000_00, 5),
@@ -164,7 +181,7 @@ _OLD_SLABS_VERY_SENIOR = (
     SlabBracket(1_000_000_00, 20),
     SlabBracket(None, 30),
 )
-# The surcharge ladder of Paragraph A, the same words in each of the four Acts: 10% above Rs 50 lakh, 15% above Rs 1 crore, and
+# The surcharge ladder of Paragraph A, the same words in each of the Acts from the Finance Act 2023 on: 10% above Rs 50 lakh, 15% above Rs 1 crore, and
 # 25% above Rs 2 crore and 37% above Rs 5 crore on a total income "excluding the income by way of dividend or income under the
 # provisions of section 111A, section 112 and section 112A".
 _SURCHARGE_PARAGRAPH_A = (
@@ -173,7 +190,12 @@ _SURCHARGE_PARAGRAPH_A = (
     SurchargeBracket(20_000_000_00, 25, leaves_out_capped_income=True),
     SurchargeBracket(50_000_000_00, 37, leaves_out_capped_income=True),
 )
-# s.87A's main limb, the old regime's: Rs 5 lakh, Rs 12,500, no proviso (ita-1961-s87A.txt).
+# s.115BAC(1), the Table: from FY 2020-21 until sub-section (1A) took its place from FY 2023-24 (ita-1961-s115BAC.txt).
+_NEW_SLABS_115BAC_1 = (
+    SlabBracket(250_000_00, 0), SlabBracket(500_000_00, 5), SlabBracket(750_000_00, 10), SlabBracket(1_000_000_00, 15),
+    SlabBracket(1_250_000_00, 20), SlabBracket(1_500_000_00, 25), SlabBracket(None, 30))
+# s.87A's main limb: Rs 5 lakh, Rs 12,500, no proviso (ita-1961-s87A.txt). It is the old regime's from FY 2023-24 and both regimes'
+# before, because the proviso for the new one was inserted only with effect from 1-4-2024.
 _OLD_REBATE = RebateRule(threshold_paise=500_000_00, max_rebate_paise=12_500_00, marginal_relief=False)
 # The first proviso as the Finance Act 2023 (s.44) inserted it with effect from 1-4-2024: Rs 7 lakh, Rs 25,000, and clause (b)'s
 # marginal relief. It stood so for AY 2024-25 and AY 2025-26; the Finance Act 2025 put "twelve" and "sixty" in its place, and
@@ -181,6 +203,57 @@ _OLD_REBATE = RebateRule(threshold_paise=500_000_00, max_rebate_paise=12_500_00,
 # these two years is the Department's return form's (see `RebateRule.capped_at_slab_tax`).
 _NEW_REBATE_FA_2023 = RebateRule(threshold_paise=700_000_00, max_rebate_paise=25_000_00, marginal_relief=True,
                                  capped_at_slab_tax=True, slab_tax_cap_is_the_departments=True)
+
+
+# ── FY 2021-22 (AY 2022-23) and FY 2022-23 (AY 2023-24) — VERIFIED 31-12-2026 (POST-A-959) ──
+# Held for an UPDATED RETURN: s.139(8A) allows one for forty-eight months from the end of the assessment year, so of FY 2021-22 to
+# 31-03-2027 and of FY 2022-23 to 31-03-2028. Each figure in the provision that charges it (docs/compliance/sources/income-tax/):
+#   old-regime slabs ........ Finance Act 2022 s.2(1) ("for the assessment year commencing on the 1st day of April, 2022") and Finance
+#                             Act 2023 s.2(1) ("... 2023"), each with First Schedule Part I Paragraph A
+#   new-regime slabs ........ s.115BAC(1), the Table, "beginning on or after the 1st day of April, 2021 but before the 1st day of April,
+#                             2024", at the person's option (ita-1961-s115BAC.txt)
+#   standard deduction ...... Rs 50,000 in the old regime (s.16(ia)). NIL in the new: until sub-section (2) was rewritten from
+#                             1-4-2024 (Finance Act 2023 s.52(C)) it gave up the whole of section 16, and the Department's own rules
+#                             for the ITR-3 and ITR-4 of both years say so ("If opted for tax regime u/s 115BAC, following allowances
+#                             cannot be claimed: (I) Standard allowance u/s 16(ia)";
+#                             itr-utilities-ay-2022-23-and-2023-24.txt)
+#   rebate .................. s.87A's main limb in both regimes; its proviso begins on 1-4-2024 (Finance Act 2023 s.44)
+#   surcharge ............... Paragraph A, for income under s.115BAC too (a proviso to s.2(3) of each Act: "as provided in Paragraph A"),
+#                             so the new regime had no 25% top. AY 2023-24 is the ladder of the later years. AY 2022-23 differs twice:
+#                             it limits the surcharge on dividend and on s.111A and s.112A gains, NOT s.112's; and see below.
+#   capital gains ........... s.111A 15%, s.112A 10% above Rs 1 lakh, s.112 20%: the limbs for a transfer before 23-07-2024
+#   cess .................... 4% (s.2(11) of each Act)
+# THE 37% OF FY 2021-22. Part I of the Finance Act 2022 prints "exceeding five crore rupees, at the rate of thirty-five per cent."
+# (the Gazette copy, the Department's and the Bill's alike). The same Act's s.2(3) gives thirty-seven for the same persons' income
+# taxed at special rates, Part III of the Finance Act 2021 gives thirty-seven for the tax deducted and paid in advance in that very
+# year, and the Department's ITR-2 workbook for AY 2022-23 (V1.13, June 2026) charges 0.37 (itr-utilities-ay-2022-23-and-2023-24.txt).
+# The rate the Department charges is used, and the answer says what the printed one would take off (`surcharge_printed_otherwise`).
+
+_FY_2022_23 = FYTaxRates(
+    fy="2022-23",
+    verified=True,
+    new_regime_slabs=_NEW_SLABS_115BAC_1,
+    old_regime_slabs_general=_OLD_SLABS_GENERAL,
+    old_regime_slabs_senior=_OLD_SLABS_SENIOR,
+    old_regime_slabs_very_senior=_OLD_SLABS_VERY_SENIOR,
+    new_regime_standard_deduction_paise=0,
+    old_regime_standard_deduction_paise=50_000_00,
+    new_regime_rebate=_OLD_REBATE,
+    old_regime_rebate=_OLD_REBATE,
+    surcharge_brackets=_SURCHARGE_PARAGRAPH_A,
+    new_regime_surcharge_cap_percent=37,
+    capital_gains_surcharge_cap_percent=15,
+    stcg_111a_rate_bps=1500,
+    ltcg_112a_rate_bps=1000,
+    ltcg_112a_exemption_paise=100_000_00,
+    ltcg_112_other_rate_bps=2000,
+    cess_percent=4,
+    new_regime_is_an_option=True,
+)
+_FY_2021_22 = replace(
+    _FY_2022_23, fy="2021-22", s112_gains_are_capped=False, aop_of_companies_is_capped=False,
+    surcharge_brackets_as_printed=(*_SURCHARGE_PARAGRAPH_A[:-1],
+                                   SurchargeBracket(50_000_000_00, 35, leaves_out_capped_income=True)))
 
 
 # ── FY 2023-24 (AY 2024-25) — VERIFIED 25-12-2026 ───────────────────────────────
@@ -363,6 +436,8 @@ _FY_2026_27 = FYTaxRates(
 )
 
 RATES_BY_FY: dict[str, FYTaxRates] = {
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
     "2023-24": _FY_2023_24,
     "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
@@ -421,6 +496,26 @@ def fy_rate_gap(fy: str | None = None) -> str | None:
             f"move by Finance Act, so treat every figure as indicative until FY "
             f"{key} is verified.")
     return None
+
+
+def new_regime_is_the_default(fy: str | None = None) -> bool:
+    """Whether a person who chose nothing is on the new regime in this year: true from FY 2023-24 (s.115BAC(1A)), false in the two
+    earlier years held, whose new regime was an option (s.115BAC(1); Circular 24/2022 para 3.1 on an employer told nothing)."""
+    return not rates_for(fy).new_regime_is_an_option
+
+
+def surcharge_printed_otherwise(fy: str | None, total_income_paise: int, capped_income_paise: int = 0) -> str | None:
+    """The sentence for an income whose surcharge rate the year's Act prints differently from the one charged here, or None."""
+    rates = rates_for(fy)
+    if rates.surcharge_brackets_as_printed is None:
+        return None
+    charged, step = resolve_surcharge_bracket(total_income_paise, rates.surcharge_brackets, None, capped_income_paise=capped_income_paise)
+    printed, _ = resolve_surcharge_bracket(total_income_paise, rates.surcharge_brackets_as_printed, None, capped_income_paise=capped_income_paise)
+    if charged == printed:
+        return None
+    return (f"FY {rates.fy}: the surcharge on an income above {rupee_whole_text(step)} is charged at {charged}%, the rate the Income Tax "
+            f"Department's own return for the year charges. Part I of the First Schedule to the Finance Act 2022 prints "
+            f"{printed}% for it. Check which one the return is to take before filing.")
 
 
 # ── Pure computation helpers (paise in, paise out; never float) ─────────────

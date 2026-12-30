@@ -176,16 +176,16 @@ def test_a_year_not_held_says_its_figures_are_another_years():
     in words; a held year says nothing (POST-A-732)."""
     for call, body in (
         (it.compute_presumptive_44ad, it.Compute44ADRequest(
-            fy="2022-23", assessee_kind="individual", turnover_paise=50_00_000_00)),
+            fy="2020-21", assessee_kind="individual", turnover_paise=50_00_000_00)),
         (it.compute_presumptive_44ada, it.Compute44ADARequest(
-            fy="2022-23", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
+            fy="2020-21", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
         (it.compute_presumptive_44ae, it.Compute44AERequest(
-            fy="2022-23", vehicles=[it.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
+            fy="2020-21", vehicles=[it.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
                                                           months_owned=12)])),
     ):
         data = call(body, CALLER)["data"]
-        assert data["rates_verified"] is False and data["fy"] != "2022-23"
-        assert "2022-23" in data["rate_gap"] and "No section 44AD" in data["rate_gap"]
+        assert data["rates_verified"] is False and data["fy"] != "2020-21"
+        assert "2020-21" in data["rate_gap"] and "No section 44AD" in data["rate_gap"]
     held = it.compute_presumptive_44ada(it.Compute44ADARequest(
         fy="2025-26", assessee_kind="individual", gross_receipts_paise=40_00_000_00), CALLER)["data"]
     assert held["rates_verified"] is True and held["rate_gap"] is None and held["fy"] == "2025-26"

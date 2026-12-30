@@ -777,7 +777,9 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
         "financial_years": [
             # `capital_gains_split_on`: the day inside the year on which its capital-gains rates changed (FY 2024-25:
             # 2024-07-23), so the screen asks how much of each gain arose before it. None for every other year.
-            {"fy": fy, "verified": cy.is_verified(fy), "capital_gains_split_on": cy.capital_gains_split_on(fy)}
+            # `default_regime`: the one a person is on who chose nothing, which was the old one before FY 2023-24.
+            {"fy": fy, "verified": cy.is_verified(fy), "capital_gains_split_on": cy.capital_gains_split_on(fy),
+             "default_regime": cy.default_regime(fy)}
             for fy in years
         ],
         "current_fy": fy_now,

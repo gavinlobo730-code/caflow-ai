@@ -21,7 +21,8 @@ VERIFICATION STATUS — read before withholding real tax on this
     2025's Part II on 17-12-2026 (POST-A-722). `RATES_BY_FY[fy].verified` is
     False for any entry carried forward on the standard "no change announced"
     assumption. A firm withholding on a verified=False year MUST confirm the
-    figures against that year's Finance Act first.
+    figures against that year's Finance Act first. FY 2020-21 to FY 2024-25
+    were read on 31-12-2026, each in its own Finance Act (POST-A-959).
 
     These rates move more often than the resident-section rates do. s.115A's
     royalty and fees-for-technical-services rate was 10% and became 20%; the
@@ -74,7 +75,7 @@ All rates are integer BASIS POINTS (2000 = 20.00%). Never float.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from domain.income_tax.statutory_rates import current_fy
@@ -202,7 +203,7 @@ class FY195Rates:
     # at all. A class with NO ENTRY here is refused rather than defaulted: a
     # ladder nobody has read is not invented, because a wrong figure is
     # remitted to the Government and discovered by the supplier. Both years
-    # held today carry every class but "unknown" (POST-A-722).
+    # held in December 2026, and the five added since, carry every class but "unknown".
     #
     # Adding a ladder later is a pure data change of the same kind as flipping
     # `verified`.
@@ -213,13 +214,16 @@ class FY195Rates:
     cess_percent: int
     section_206aa_floor_bps: int
     # The natures whose surcharge stops at `capital_gains_surcharge_cap_percent`.
-    # The default is the three capital-gains natures. Both years held add
+    # The default is the three capital-gains natures. Every year held adds
     # dividend: Part II of the Finance Act 2026 caps "dividend income or capital
     # gains under sections 196, 197 and 198" at 15% (its surcharge table, Sl.
     # No. 1(vi) and 2(v)), and the Finance Act 2025's first proviso to (i)(a)
     # caps "dividend or income under ... sections 111A, 112 and 112A".
     surcharge_capped_natures: frozenset[str] = frozenset(
         {"stcg_111a", "ltcg_112", "ltcg_112a"})
+    # The natures the year's Part II charges at MORE THAN ONE rate, turning on a fact no bill records (what was sold, or the day of the
+    # transfer), and the sentence that names them. Such a nature is in no `natures` of the year: the caller refuses with the sentence.
+    two_rates: dict[str, str] = field(default_factory=dict)
 
 
 # ── FY 2025-26 — VERIFIED against the Finance Act 2025 (POST-A-722) ─────────
@@ -447,13 +451,105 @@ _FY_2026_27 = FY195Rates(
         {NATURE_STCG_111A, NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_DIVIDEND}),
 )
 
+# ── FY 2020-21 TO FY 2024-25 — each read against its own Finance Act on 31-12-2026 (POST-A-959) ──
+#
+# WHO STILL ASKS. A payer who did not deduct can be held in default for a payment until six years from the end of its year (s.201(3), "any person",
+# as the Finance (No. 2) Act 2024 s.69 left it), so for a payment of FY 2020-21 until 31 March 2027. Until these entries a bill of any of these years
+# was worked at FY 2026-27's rates: 20% on a royalty that bore 10%.
+#
+# Part II of the First Schedule to the Finance Acts 2020, 2021, 2022 and 2023 and to the Finance (No. 2) Act 2024 (in force from 1 April 2024 by its
+# s.1(2)(a), in place of the interim Act's), stored in docs/compliance/sources/income-tax. What moved:
+#
+#   royalty and fees for technical services: 10% to FY 2022-23, 20% from FY 2023-24 (the Finance Act 2023, which moved s.115A with it). An agreement
+#   made before 1 April 1976 is at 50% and is not a nature here
+#   short-term gains under s.111A: 15%, and 20% on a transfer on or after 23 July 2024; long-term gains under s.112A: 10%, and 12.5% from that day
+#   long-term gains under s.112: 10% where s.112(1)(c)(iii) applies (unlisted securities) and 20% on any other, and 12.5% on both from that day
+#   any other income of a foreign company: 40% to FY 2023-24, 35% from FY 2024-25; 30% for everyone else throughout
+#   interest on foreign-currency borrowing and dividend 20%, and s.194LC's 5%, throughout; the cess 4% throughout (s.2(12) of each Act, whose proviso
+#   lifts it only where the payee is resident)
+#
+# THE LADDERS. An individual, a HUF, an AOP and a BOI: 10, 15, 25 and 37% in every year. The 25% limit of a person taxed under s.115BAC(1A) is the
+# second proviso from FY 2023-24: before it that sub-section did not exist, so such a payee is on the whole ladder. An AOP of companies alone has its
+# own row, 15% at most, only from FY 2024-25: until then (i)(a) reaches "association of persons" without exception. A co-operative society: 12% above
+# Rs 1 crore to FY 2021-22 ((i)(b), "every co-operative society or firm"), then 7 and 12%. A firm 12% and a foreign company 2 and 5% throughout.
+# Dividend and the capital gains stop at 15% in every year (sub-clause V of (i)(a) with its first proviso; FY 2022-23's proviso leaves the word
+# "dividend" out, and sub-clauses III to V, which exclude it from the 25 and 37% steps and put it at 15%, do not).
+_GAINS_BY_DAY = ("FY 2024-25 has two rates for this gain, by the day of the transfer: {0} before 23 July 2024 and {1} from that day. The day of the transfer is not "
+                 "recorded on a bill, so the tax is not worked out here. Deduct at the rate of that day, with the surcharge and cess, outside this bill.")
+_GAINS_BY_ASSET = ("FY {0} has two rates for a long-term gain under section 112: 10% on unlisted securities (section 112(1)(c)(iii)) and 20% on anything else. What was "
+                   "sold is not recorded on a bill, so the tax is not worked out here. Deduct at the rate that fits, with the surcharge and cess, outside this bill.")
+
+
+def _earlier_year(fy: str, act: str, *, royalty_fts_bps: int, other_company_bps: int, society: tuple[SurchargeBand, ...], refs: tuple[str, ...],
+                  gains: dict[str, NatureRule], two_rates: dict[str, str], s115bac_1a: bool = False, aop_of_companies: bool = False) -> FY195Rates:
+    """One year's Part II. `refs` are its item numbers for interest, royalty, fees, dividend and any other income, as the Act prints them."""
+    interest, royalty, fees, dividend, other = (f"{act} First Schedule Part II {r}" for r in refs)
+    company_percent = other_company_bps // 100
+    whole = _FY_2025_26.surcharge_by_class[PAYEE_INDIVIDUAL_HUF]
+    capped = _FY_2025_26.surcharge_by_class[PAYEE_INDIVIDUAL_HUF_S202] if s115bac_1a else whole
+    return FY195Rates(
+        fy=fy, verified=True,
+        natures={
+            NATURE_ROYALTY: NatureRule(royalty_fts_bps, f"{royalty} — royalty"),
+            NATURE_FTS: NatureRule(royalty_fts_bps, f"{fees} — fees for technical services"),
+            NATURE_INTEREST: NatureRule(2000, f"{interest} — interest on foreign-currency borrowing"),
+            NATURE_INTEREST_194LC: _FY_2025_26.natures[NATURE_INTEREST_194LC],
+            NATURE_DIVIDEND: NatureRule(2000, f"{dividend} — dividend"),
+            **gains,
+            NATURE_BUSINESS_PROFITS_NO_PE: _FY_2025_26.natures[NATURE_BUSINESS_PROFITS_NO_PE],
+            NATURE_OTHER_SUMS: NatureRule(3000, f"{other} — any other income, {company_percent}% for a foreign company",
+                                          company_rate_bps=other_company_bps),
+        },
+        surcharge_by_class={
+            **_FY_2025_26.surcharge_by_class,
+            PAYEE_INDIVIDUAL_HUF_S202: capped,
+            PAYEE_AOP_BOI_S202: capped,
+            PAYEE_AOP_OF_COMPANIES: _FY_2025_26.surcharge_by_class[PAYEE_AOP_OF_COMPANIES] if aop_of_companies else whole,
+            PAYEE_CO_OPERATIVE: society,
+        },
+        capital_gains_surcharge_cap_percent=15, cess_percent=4, section_206aa_floor_bps=2000,
+        surcharge_capped_natures=_FY_2025_26.surcharge_capped_natures, two_rates=two_rates)
+
+
+_REFS_TO_2022 = ("1(b)(ii)(A), 2(b)(iii)", "1(b)(ii)(B)-(C), 2(b)(iv)-(v)(B)", "1(b)(ii)(D), 2(b)(vi)(B)", "1(b)(ii)(K), 2(b)(xi)", "1(b)(ii)(L), 2(b)(xii)")
+_REFS_FROM_2023 = ("1(b)(ii)(A), 2(b)(iv)", "1(b)(ii)(B)-(C), 2(b)(v)-(vi)(B)", "1(b)(ii)(D), 2(b)(vii)(B)", "1(b)(ii)(M), 2(b)(xiii)", "1(b)(ii)(N), 2(b)(xiv)")
+_ONE_STEP = (SurchargeBand(1_00_00_000_00, 12),)
+_TWO_STEPS = _FY_2025_26.surcharge_by_class[PAYEE_CO_OPERATIVE]
+
+
+def _gains_before_july_2024(act: str, stcg_ref: str, ltcg_ref: str) -> dict[str, NatureRule]:
+    return {NATURE_LTCG_112A: NatureRule(1000, f"{act} First Schedule Part II {ltcg_ref} — long-term capital gains under s.112A exceeding Rs 1,00,000"),
+            NATURE_STCG_111A: NatureRule(1500, f"{act} First Schedule Part II {stcg_ref} — short-term capital gains under s.111A")}
+
+
+_FY_2020_21, _FY_2021_22, _FY_2022_23 = (
+    _earlier_year(fy, act, royalty_fts_bps=1000, other_company_bps=4000, society=society, refs=_REFS_TO_2022,
+                  gains=_gains_before_july_2024(act, "1(b)(ii)(G), 2(b)(vii)", "1(b)(ii)(I), 2(b)(ix)"),
+                  two_rates={NATURE_LTCG_112: _GAINS_BY_ASSET.format(fy)})
+    for fy, act, society in (("2020-21", "Finance Act 2020", _ONE_STEP), ("2021-22", "Finance Act 2021", _ONE_STEP),
+                             ("2022-23", "Finance Act 2022", _TWO_STEPS)))
+_FY_2023_24 = _earlier_year(
+    "2023-24", "Finance Act 2023", royalty_fts_bps=2000, other_company_bps=4000, society=_TWO_STEPS, refs=_REFS_FROM_2023, s115bac_1a=True,
+    gains=_gains_before_july_2024("Finance Act 2023", "1(b)(ii)(H), 2(b)(viii)", "1(b)(ii)(J), 2(b)(x)"),
+    two_rates={NATURE_LTCG_112: _GAINS_BY_ASSET.format("2023-24")})
+_FY_2024_25 = _earlier_year(
+    "2024-25", "Finance (No. 2) Act 2024", royalty_fts_bps=2000, other_company_bps=3500, society=_TWO_STEPS, refs=_REFS_FROM_2023, s115bac_1a=True,
+    aop_of_companies=True, gains={},
+    two_rates={NATURE_LTCG_112: _GAINS_BY_DAY.format("10% on unlisted securities and 20% on anything else", "12.5%"),
+               NATURE_LTCG_112A: _GAINS_BY_DAY.format("10%", "12.5%"), NATURE_STCG_111A: _GAINS_BY_DAY.format("15%", "20%")})
+
 RATES_BY_FY: dict[str, FY195Rates] = {
+    "2020-21": _FY_2020_21,
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
+    "2023-24": _FY_2023_24,
+    "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-# Both years are read against their primary text (see each entry): FY 2026-27 on
-# 06-12-2026, FY 2025-26 on 17-12-2026 (POST-A-722).
+# Every year held is read against its primary text (see each entry): FY 2026-27 on
+# 06-12-2026, FY 2025-26 on 17-12-2026 (POST-A-722), the five before on 31-12-2026.
 LATEST_VERIFIED_FY = "2026-27"
 
 # Every nature the registry can price. The migration's CHECK constraint and the
@@ -464,7 +560,7 @@ ALL_NATURES = tuple(_FY_2025_26.natures)
 
 def rates_are_verified(fy: str | None = None) -> bool:
     """Whether somebody has confirmed this year's figures against the Finance
-    Act. True for FY 2025-26 and FY 2026-27, both read (POST-A-722).
+    Act. True for FY 2020-21 to FY 2026-27, all read (POST-A-722, POST-A-959).
 
     Exists so callers do not each reach into `.verified` and so a caller CANNOT
     accidentally ask about the year it fell back to: rates_for() substitutes

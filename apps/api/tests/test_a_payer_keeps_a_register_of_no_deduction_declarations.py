@@ -123,9 +123,8 @@ def test_exactly_the_limit_is_within_it():
 
 
 def test_a_year_the_registry_does_not_hold_is_not_compared():
-    # FY 2022-23: FY 2023-24 and FY 2024-25 are held since POST-A-721, each from its own Finance Act.
-    r = _read(fy="2022-23", regime="new", total=1)
-    assert r.applies is None and "No new-regime exemption limit is held for tax year 2022-23" in r.sentence
+    r = _read(fy="2020-21", regime="new", total=1)
+    assert r.applies is None and "No new-regime exemption limit is held for tax year 2020-21" in r.sentence
 
 
 def test_sixty_or_more_is_outside_the_test():

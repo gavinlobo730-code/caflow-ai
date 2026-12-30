@@ -138,6 +138,8 @@ class MinimumTaxRates:
     amt_society_rate_percent_x10: int = 150
     amt_society_cite: str = "§115JC(4)(ii)"
     amt_society_option_cite: str = "§115JC(5)(i)"
+    # Whether the new regime was chosen rather than the default (FY 2021-22 and FY 2022-23).
+    new_regime_is_an_option: bool = False
 
 
 _FY_2025_26 = MinimumTaxRates(
@@ -198,7 +200,16 @@ _FY_2026_27 = MinimumTaxRates(
 _FY_2023_24 = replace(_FY_2025_26, fy="2023-24")
 _FY_2024_25 = replace(_FY_2025_26, fy="2024-25")
 
+# FY 2021-22 AND FY 2022-23 (read 31-12-2026, POST-A-959). The same fifteen, eighteen and one-half, twenty lakh rupees and fifteen assessment years. A
+# co-operative society's fifteen per cent. begins with AY 2023-24: the Finance Act 2022 (ss.29 and 30, "with effect from the 1st day of April, 2023") put it into
+# ss.115JC(4) and 115JF(b), so in FY 2021-22 a society bears the section's own eighteen and one-half. s.115JC(5) took out a person who had "exercised the option
+# referred to in sub-section (5) of section 115BAC", the limb the Finance Act 2023 s.57 kept as clause (i).
+_FY_2022_23 = replace(_FY_2023_24, fy="2022-23", amt_new_regime_cite="§115JC(5)(i)", new_regime_cite="§115BAC(1)", new_regime_is_an_option=True)
+_FY_2021_22 = replace(_FY_2022_23, fy="2021-22", amt_society_rate_percent_x10=185, amt_society_cite="§115JC(1)")
+
 RATES_BY_FY: dict[str, MinimumTaxRates] = {
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
     "2023-24": _FY_2023_24,
     "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
@@ -363,9 +374,10 @@ def compute_amt(
             "115JC",
             f"{rates.amt_new_regime_cite[0].upper()}{rates.amt_new_regime_cite[1:]} disapplies the alternate minimum tax for an "
             f"assessee taxed under {rates.new_regime_cite}: such an assessee pays no alternate minimum tax, and carries forward no "
-            f"{rates.amt_credit_cite} credit for the year either. Since AY 2024-25 that regime "
-            "is the DEFAULT, so this is the ordinary case and the old regime "
-            f"is what has to be elected. A firm or LLP is unaffected — {rates.new_regime_cite} "
+            f"{rates.amt_credit_cite} credit for the year either. "
+            + ("That regime was the person's own option in this year. " if rates.new_regime_is_an_option else
+               "Since AY 2024-25 that regime is the DEFAULT, so this is the ordinary case and the old regime is what has to be elected. ")
+            + f"A firm or LLP is unaffected — {rates.new_regime_cite} "
             f"does not reach them, and AMT applies to one that claims a deduction under {rates.amt_added_back}.",
             base,
         )
@@ -420,7 +432,9 @@ def compute_amt(
     pct = f"{rate_x10 / 10:g}"
     reasons = [f"{rates.amt_cite} charges {pct}% of adjusted total income — total income "
                f"with the deductions under {rates.amt_added_back} added back."]
-    if is_society:
+    if is_society and rate_x10 == rates.amt_rate_percent_x10:
+        reasons.append(f"A co-operative society had no lower rate in FY {rates.fy}, and the limit under {rates.amt_threshold_cite} is not for one.")
+    elif is_society:
         reasons.append(f"{pct}% is a co-operative society's own rate ({rates.amt_society_cite}), and the limit under {rates.amt_threshold_cite} is not for one.")
     if assessee in ("firm", "llp"):
         reasons.append(

@@ -51,12 +51,12 @@ class PresumptiveLimits:
     # The turnover ceiling, and the higher one available under the proviso to
     # §44AD(1) when cash receipts are within a small fraction of turnover.
     s44ad_turnover_limit_paise: int
-    s44ad_enhanced_turnover_limit_paise: int
+    s44ad_enhanced_turnover_limit_paise: Optional[int]   # None before FY 2023-24, when the proviso began
 
     # ── §44ADA — specified profession under §44AA(1) ─────────────────────────
     s44ada_rate_percent: int
     s44ada_receipts_limit_paise: int
-    s44ada_enhanced_receipts_limit_paise: int
+    s44ada_enhanced_receipts_limit_paise: Optional[int]
 
     # ── The cash test that unlocks both enhanced limits ─────────────────────
     # Expressed as a percentage of turnover / gross receipts.
@@ -111,7 +111,16 @@ _FY_2026_27 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2026-27",
 _FY_2023_24 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2023-24", "verified": True})
 _FY_2024_25 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2024-25", "verified": True})
 
+# FY 2021-22 AND FY 2022-23 (read 31-12-2026, POST-A-959): the same three sections before the Finance Act 2023's two provisos, so one limit each, Rs 2 crore
+# and Rs 50 lakh, whatever was received in cash. The Finance Act 2022, stored whole, amends none of the three, and the Department's rules for the ITR-4 of
+# both years hold to them ("receipt/income U/S 44AD is more than Rs. 2 crores"; itr-utilities-ay-2022-23-and-2023-24.txt).
+_FY_2022_23 = PresumptiveLimits(**{**_FY_2023_24.__dict__, "fy": "2022-23", "s44ad_enhanced_turnover_limit_paise": None,
+                                   "s44ada_enhanced_receipts_limit_paise": None})
+_FY_2021_22 = PresumptiveLimits(**{**_FY_2022_23.__dict__, "fy": "2021-22"})
+
 LIMITS_BY_FY: dict[str, PresumptiveLimits] = {
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
     "2023-24": _FY_2023_24,
     "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
@@ -312,10 +321,10 @@ def compute_44ad(
     digital = max(0, min(digital_turnover_paise, turnover_paise))
     other = turnover_paise - digital
 
-    enhanced = _cash_within_threshold(
+    higher = lim.s44ad_enhanced_turnover_limit_paise
+    enhanced = higher is not None and _cash_within_threshold(
         cash_receipts_paise, turnover_paise, lim.enhanced_limit_cash_receipts_percent)
-    ceiling = (lim.s44ad_enhanced_turnover_limit_paise if enhanced
-               else lim.s44ad_turnover_limit_paise)
+    ceiling = higher if higher is not None and enhanced else lim.s44ad_turnover_limit_paise
     if enhanced:
         workings.append(
             f"Cash receipts are within {lim.enhanced_limit_cash_receipts_percent}% "
@@ -411,11 +420,11 @@ def compute_44ada(
     reasons: list[str] = []
     workings: list[str] = []
 
-    enhanced = _cash_within_threshold(
+    higher = lim.s44ada_enhanced_receipts_limit_paise
+    enhanced = higher is not None and _cash_within_threshold(
         cash_receipts_paise, gross_receipts_paise,
         lim.enhanced_limit_cash_receipts_percent)
-    ceiling = (lim.s44ada_enhanced_receipts_limit_paise if enhanced
-               else lim.s44ada_receipts_limit_paise)
+    ceiling = higher if higher is not None and enhanced else lim.s44ada_receipts_limit_paise
     if enhanced:
         workings.append(
             f"Cash receipts are within {lim.enhanced_limit_cash_receipts_percent}% "

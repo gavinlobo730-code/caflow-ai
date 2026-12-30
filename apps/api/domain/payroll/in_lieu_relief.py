@@ -38,6 +38,7 @@ from typing import Optional
 
 from core.ist_clock import preceding_fy
 from domain.income_tax import earlier_year_rates
+from domain.income_tax.statutory_rates import surcharge_printed_otherwise
 from domain.payroll import arrears
 from domain.tds import vocabulary
 
@@ -125,7 +126,7 @@ def compute(*, kind: str, amount_in_income_paise: int, receipt_fy: str, total_in
     if not arrears.rates_exist_for(receipt_fy):
         out.blocked_reason = f"The product holds no tax rates for {receipt_fy}, the year of receipt. They have to be added from that year's Finance Act first."
         return out
-    refused = arrears.year_refusal(receipt_fy, total_income_receipt_year_paise, use_new_regime)
+    refused = arrears.year_refusal(receipt_fy, use_new_regime)
     if refused:
         out.blocked_reason = refused
         return out
@@ -165,10 +166,13 @@ def _earlier_rates(out: AveragedRelief, given: dict[str, EarlierYear], amount_pa
                 out.notes.append(f"{fy}: the regime of that year was not stated, so its tax is worked under the {'new' if regime else 'old'} regime, the one given "
                                  f"for {receipt_fy}. State it if that year's return was on the other: the relief changes with it.")
         income = max(0, year.total_income_paise) + part
-        refused = arrears.year_refusal(fy, income, regime)
+        refused = arrears.year_refusal(fy, regime)
         if refused:
             out.gaps.append(refused)
             continue
+        printed = surcharge_printed_otherwise(fy, income)
+        if printed:
+            out.notes.append(printed)
         tax = arrears.tax_of_a_year(income, fy, regime)
         rate = Fraction(tax, income) if income else Fraction(0)
         rates.append(rate)

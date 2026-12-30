@@ -62,6 +62,8 @@ STAYS = {
     "112(1)(c)(iii)": "said of a transfer before 23 July 2024 only", "115JAA": "the credit of the 1961 Act, by its own name", "115JD": "the credit of the 1961 Act, by its own name",
     "115JEE(2)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(4)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
     "115JC(4)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "115JC(5)(i)": "the 1961 half of a pair chosen by year (minimum_tax)",
+    "115BAC(1)": "the option of FY 2021-22 and FY 2022-23, said of those years only", "115BAC(5)": "the same", "115BAC(5)(i)": "the same",
+    "115BAC(5)(ii)": "the same", "115JC(1)": "a society's rate of FY 2021-22, said of that year only",
     "115JC(5)(ii)": "the 1961 half of a pair chosen by year (minimum_tax)", "271B": "the penalty that ended with the 1961 Act",
 }
 #: Modules that print or read a RETURN of the 1961 Act, or speak by year already.

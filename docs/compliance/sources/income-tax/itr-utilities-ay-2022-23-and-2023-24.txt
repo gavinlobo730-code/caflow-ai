@@ -1,0 +1,85 @@
+HOW THE INCOME TAX DEPARTMENT'S OWN RETURN SOFTWARE WORKS THE TAX OF ASSESSMENT YEARS 2022-23 AND 2023-24 (FY 2021-22 AND FY 2022-23)
+Extracted by Claude on 31-12-2026 (IST) from the two ITR-2 Excel workbooks, which are not stored (6 MB and 8 MB, with macros), and from four of the published
+validation-rule documents. Formulas and rules are copied as they stand; what is in square brackets was added.
+
+SOURCES (https://www.incometax.gov.in/iec/foportal/sites/default/files/ and then)
+  ITR-2 workbook, AY 2022-23: 2026-06/ITR2_AY%202022_23_V1.13.zip
+      zip sha256       834990096d8c83c6e2fe03449ba9b197db5a0ac853bc1effc19edfdd14b96bee
+      workbook sha256  3836a7c59ee48bb9e9a1d8c8d1f67570262074761fdf93a57641bb21e31fd172  (ITR2_AY 2022_23_V1.13.xlsm)
+  ITR-2 workbook, AY 2023-24: 2026-08/ITR%202_AY%202023-24_V1.9.zip
+      zip sha256       73387de903b96009bc4f39b61492b6185181a3fe335ebb1e9451426a25fcaa2e
+      workbook sha256  b432ab82a1b81c83ee866b6ee96ac87acaed0374eaa35999f4946f8e747a6aa8  (ITR 2_AY 2023-24_V1.9.xlsm)
+  ITR-3 validation rules, AY 2022-23: 2022-05/CBDT_e-filing_ITR-3_Validation%20Rules%20-%20V2.0.pdf
+      sha256           7264d896c695a81cef77fa4a0ff1f631aee79438c5c6c3b2e090031996d3c6ab
+  ITR-3 validation rules, AY 2023-24: 2023-05/CBDT_e-Filing_ITR%203_Validation%20Rules_V%201.0.pdf
+      sha256           e67d6456cfd970a323143bf415986ad6a4288e05133931ecd13c01a0885c0c0b
+  ITR-4 validation rules, AY 2022-23: 2022-04/CBDT_e-Filing_ITR%204_Validation%20Rules.pdf
+      sha256           1c93a77daba8ca1b2d802dd348fcd2aa16ed270f820aa78fdb2e1322f162ce59
+  ITR-4 validation rules, AY 2023-24: 2023-05/CBDT__e-Filing_ITR-4_Validation%20Rules_Version%201.0.pdf
+      sha256           88b11cf05d566cd36780c8bf0a64e78713fba31717c5d2c93267501bf622c8dc
+
+1. THE SURCHARGE, ITR-2 WORKBOOK OF AY 2022-23, sheet "Tax Calculated"
+   [Q281 is the name Surcharge_Rate and B284 the total income. Q296 is the tax whose surcharge stops at 15%: rows 287 to 295. Row 293 is the pass-through s.112A
+   gain, row 294 the s.111A gain, row 295 the s.112A gain ('SPI - SI' row 23, the name SI_112A_Tax). No s.112 gain is among them.]
+  Q281  = IF(B284>50000000,0.37,IF(B284>20000000,0.25,IF(B284>10000000,0.15,0.1)))
+  Q283  = MIN(0.15,Surcharge_Rate)
+  B284  = Sheet8b.TotalIncome
+  P293  = 'SPI - SI'!H62
+  Q293  = 'SPI - SI'!I62
+  P294  = taxableInc1A
+  Q294  = 'SPI - SI'!I20
+  P295  = 'SPI - SI'!H23
+  Q295  = SI_112A_Tax
+  P296  = Temp_PTI_112A+Temp_111A+Temp_112A+P292+P291+P290+P288+P289+Surcharge_IncomeEH
+  Q296  = SUM(Q287:Q295)
+  P297  = Sheet8b.TotalIncome-Temp_111A_112A
+  P298  = Temp_111A_112A+temp_Otherthan112A
+  E319  = MAX(0,ROUND(IF(Temp_111A_Number=1,0.15*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE),IF(Temp_111A_Number=2,0.25*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-Q296)+0.15*Q296,0)),0))
+  E340  = MAX(0,ROUND(IF(Temp_111A_Number=3,0.15*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE),IF(Temp_111A_Number=4,0.25*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-Q296)+0.15*Q296,IF(Temp_111A_Number=5,0.37*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-Q296)+0.15*Q296,0))),0))
+
+2. THE SAME CELLS, ITR-2 WORKBOOK OF AY 2023-24
+   [Of this sheet's formulas only eight differ from AY 2022-23: P293, Q293, P295 and Q295, and four that also leave out income taxed at a treaty rate (E246,
+   E295, E319 and E340). Row 295 now adds 'SPI - SI' row 21 (the name taxableInc21), the s.112 gain at 20%, and the other long-term rows: s.112 joined the limit.]
+  Q281  = IF(B284>50000000,0.37,IF(B284>20000000,0.25,IF(B284>10000000,0.15,0.1)))
+  Q283  = MIN(0.15,Surcharge_Rate)
+  P293  = 'SPI - SI'!H62+'SPI - SI'!H63
+  Q293  = 'SPI - SI'!I62+'SPI - SI'!I63
+  P295  = 'SPI - SI'!H23+taxableInc21+'SPI - SI'!H64+'SPI - SI'!H24+'SPI - SI'!H40+'SPI - SI'!H57+taxableInc22+'SPI - SI'!H42+'SPI - SI'!H56
+  Q295  = SI_112A_Tax+'SPI - SI'!I21+'SPI - SI'!I64+'SPI - SI'!I24+'SPI - SI'!I40+'SPI - SI'!I57+'SPI - SI'!I22+'SPI - SI'!I42++'SPI - SI'!I56
+  P296  = Temp_PTI_112A+Temp_111A+Temp_112A+P292+P291+P290+P288+P289+Surcharge_IncomeEH
+  Q296  = SUM(Q287:Q295)
+  E340  = MAX(0,ROUND(IF(Temp_111A_Number=3,0.15*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-DTAA_TAX_OS-DTAA_TAX_OS_1-DTAA_TAX_OS_2),IF(Temp_111A_Number=4,0.25*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-Q296-DTAA_TAX_OS-DTAA_TAX_OS_1-DTAA_TAX_OS_2)+0.15*Q296,IF(Temp_111A_Number=5,0.37*((sheet9.TaxPayableOnTotInc)-SI_115BBE-SI_PTI115BBE-Q296-DTAA_TAX_OS-DTAA_TAX_OS_1-DTAA_TAX_OS_2)+0.15*Q296,0))),0))
+
+3. WHAT THE NEW REGIME GIVES UP, ITR-3 VALIDATION RULES
+   AY 2022-23:
+     150.   If opted for tax regime u/s 115BAC, following allowances cannot be claimed
+               (I)     Standard allowance u/s 16(ia)
+               (II)    Entertainment allowance u/s 16(ii)
+               (III)   Professional allowance u/s 16(iii)
+               (IV)    Sec 10(5)-Leave Travel concession/assistance"
+   AY 2023-24:
+     162.   If opted for tax regime u/s 115BAC, following allowances cannot be claimed.
+                (I)    Standard allowance u/s 16(ia)
+                (II)   Entertainment allowance u/s 16(ii)
+                (III) Professional allowance u/s 16(iii)
+                (IV)   Sec 10(5)-Leave Travel concession/assistance"
+
+4. THE NEW REGIME IS CHOSEN IN FORM 10-IE, AND THE PRESUMPTIVE LIMIT, ITR-4 VALIDATION RULES
+   AY 2022-23:
+     7.    The assessee cannot opt for new tax regime or opt out of new tax regime
+           u/s 115BAC without furnishing of Form 10IE.
+           Details of Acknowledgement number and date to be correct.
+     60.   If option Opting in Now or Continue to opt is selected for "Option for
+           current assessment year”, then Standard deduction u/s 16ia should
+           not be more than zero.
+     79.   In the return of income, the taxpayer has filed ITR-4 but the gross
+           receipt/income U/S 44AD is more than Rs. 2 crores
+   AY 2023-24:
+     7.    The assessee cannot opt for new tax regime or opt out of new tax regime u/s
+           115BAC without furnishing of Form 10IE.
+           Details of Acknowledgement number and date to be correct.
+     60.   If option Opting in Now or Continue to opt is selected for "Option for
+           current assessment year”, then Standard deduction u/s 16ia should not be
+           more than zero.
+     79.   In the return of income, if the taxpayer has filed ITR-4 then the gross
+           receipt/income U/S 44AD cannot be more than Rs. 2 crores

@@ -403,9 +403,10 @@ def test_withholding_never_exceeds_the_payment():
 def test_only_the_year_read_against_its_finance_act_claims_to_be_verified():
     """Flipping a year to verified=True is a claim a human makes after reading
     the primary text. FY 2026-27 was read on 06-12-2026 (POST-A-626) and FY
-    2025-26 against the Finance Act 2025's Part II on 17-12-2026 (POST-A-722)."""
+    2025-26 against the Finance Act 2025's Part II on 17-12-2026 (POST-A-722);
+    the five years before on 31-12-2026 (POST-A-959: the file named for them)."""
     assert {fy: r.verified for fy, r in RATES_BY_FY.items()} == {
-        "2025-26": True, "2026-27": True}
+        fy: True for fy in ("2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27")}
 
 
 def _finance_act_2026_part_ii() -> str:
@@ -510,9 +511,9 @@ def test_the_resolution_reports_which_year_it_priced_on():
     # A year the registry does not hold is priced on another year's figures,
     # and `.fy` names that other year rather than the one asked about (the
     # 27Q warning asks rates_are_verified(fy) for the year itself; see below).
-    r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2024-25",
+    r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2019-20",
                             payee_class="foreign_company")
-    assert r.fy == LATEST_VERIFIED_FY != "2024-25"
+    assert r.fy == LATEST_VERIFIED_FY != "2019-20"
     # ... and it does not call those figures verified: the flag is asked of the
     # year requested, never of the year whose table was used (POST-A-732).
     assert r.rates_verified is False
@@ -548,14 +549,15 @@ def test_coverage_lists_every_year_and_its_status():
     got = coverage()
     assert [y["fy"] for y in got] == sorted(RATES_BY_FY)
     assert {y["fy"]: y["verified"] for y in got} == {fy: r.verified for fy, r in RATES_BY_FY.items()}
-    assert all(y["natures"] == len(ALL_NATURES) for y in got)
+    # A nature a year charges at two rates is priced by neither, and is named instead.
+    assert all(y["natures"] + len(RATES_BY_FY[y["fy"]].two_rates) == len(ALL_NATURES) for y in got)
 
 
 def test_a_195_deduction_reports_that_its_rates_were_never_confirmed():
     """A CA about to pay a challan should be told the rate was not read for the
     year. Not a refusal — refusing every foreign payment until somebody reads
-    Part II would stop the work rather than inform it. Both years held are read
-    (POST-A-722), so the case is a year the registry does not hold."""
+    Part II would stop the work rather than inform it. Every year held is read
+    (POST-A-722, POST-A-959), so the case is a year the registry does not hold."""
     from domain.tds.residency import GAP_195_RATES_UNVERIFIED
     from services.tds_register_service import sync_for_bill
 
@@ -568,7 +570,7 @@ def test_a_195_deduction_reports_that_its_rates_were_never_confirmed():
 
     out = sync_for_bill(_DB(), "f1", "c1", {
         "id": "b1", "client_id": "c1", "status": "received",
-        "bill_date": "2024-10-25", "taxable_amount_paise": 10_00_000_00,
+        "bill_date": "2019-10-25", "taxable_amount_paise": 10_00_000_00,
         "tds_paise": 2_08_000_00, "tds_rate_bps": 2000, "tds_section": "195",
     }, {"id": "v1", "name": "Helvetica AG", "residential_status": "non_resident",
         "country_of_residence": "CH", "tax_identification_number": "T1"})
@@ -602,7 +604,7 @@ def test_the_coverage_endpoint_reports_both_registries():
     from routers.tds import tds_rate_coverage
     data = tds_rate_coverage(user={"firm_id": "f1"})["data"]
     assert data["section_195"]["any_verified"] is True
-    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]} == {"2025-26": True, "2026-27": True}
+    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]} == {fy: True for fy in RATES_BY_FY}
     assert data["section_195"]["years"]
     assert data["resident_sections"]["years"]
 

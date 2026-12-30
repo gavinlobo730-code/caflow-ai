@@ -396,12 +396,12 @@ def test_an_earlier_years_return_is_placed_on_that_years_own_form_or_on_none():
 # ── What a screen is offered ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_a_year_is_offered_only_when_every_registry_holds_it(monkeypatch):
-    assert computable_years.computable_years() == ["2026-27", "2025-26", "2024-25", "2023-24"]
+    assert computable_years.computable_years() == ["2026-27", "2025-26", "2024-25", "2023-24", "2022-23", "2021-22"]
     assert computable_years.capital_gains_split_on("2024-25") == "2024-07-23"
     assert all(computable_years.capital_gains_split_on(y) is None for y in ("2023-24", "2025-26", "2026-27"))
     # A year one registry lacks is not offered, however many of the others hold it.
-    monkeypatch.setitem(sr.RATES_BY_FY, "2022-23", R23)
-    assert "2022-23" not in computable_years.computable_years()
+    monkeypatch.setitem(sr.RATES_BY_FY, "2020-21", R23)
+    assert "2020-21" not in computable_years.computable_years()
 
 
 def test_the_latest_verified_year_has_not_moved():

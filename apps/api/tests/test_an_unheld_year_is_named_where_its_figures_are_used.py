@@ -9,7 +9,7 @@ presumptive calculators, the TDS calculator and the s.195 resolution say so; thr
 - P2-10, payroll. The PF, pension, EDLI, administration-charge and ESI rates of an unheld year were FY 2026-27's, with no word in
   the run's gaps (the income-tax half was already named).
 - P2-5, the tax audit's presumptive exclusion. The tax-audit module holds years the presumptive one does not (FY 2019-20 to
-  2022-23 today; FY 2023-24 and 2024-25 too until POST-A-721 added them), so the exclusion read FY 2026-27's limits for them
+  2020-21 today; FY 2021-22 to 2024-25 too until POST-A-721 and 959 added them), so the exclusion read FY 2026-27's limits for them
   without a word.
 
 What is NOT asserted: any rate or credit rule of an unheld year. Those are that year's Finance Act's, which is not held, and the
@@ -23,7 +23,7 @@ from domain.income_tax import tax_audit as ta
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.payroll import statutory
 
-UNHELD = "2022-23"   # FY 2023-24 and 2024-25 are held since POST-A-721
+UNHELD = "2020-21"   # FY 2021-22 and later are held since POST-A-959
 HELD = "2026-27"
 LAKH = ta.LAKH_PAISE
 CRORE = ta.CRORE_PAISE

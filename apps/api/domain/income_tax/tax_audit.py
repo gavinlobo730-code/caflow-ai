@@ -680,6 +680,8 @@ def _presumptive_exclusion(nature: str, turnover_paise: int, fy: str, declares: 
     section = "44ADA(1)" if nature == PROFESSION else "44AD(1)"
     base = lim.s44ada_receipts_limit_paise if nature == PROFESSION else lim.s44ad_turnover_limit_paise
     higher = lim.s44ada_enhanced_receipts_limit_paise if nature == PROFESSION else lim.s44ad_enhanced_turnover_limit_paise
+    if higher is None:
+        higher = base   # one limit, whatever the cash: `_exclusion_of_2017` answers the years this is true of
     if turnover_paise > higher:
         caveats.append(
             f"A declaration under §{section} was stated, but §{section[:-3]} does not reach receipts above {_rupees(higher)}, so "
