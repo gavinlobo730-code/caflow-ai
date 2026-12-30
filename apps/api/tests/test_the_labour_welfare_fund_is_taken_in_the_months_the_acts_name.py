@@ -213,6 +213,22 @@ def test_the_answer_is_kept_and_a_released_month_is_not_contradicted(monkeypatch
     assert refused.value.status_code == 422
 
 
+def test_the_day_the_act_began_to_reach_the_client_is_kept_as_the_screen_sends_it(monkeypatch):
+    """Through the route: a request carries the day as text, and the tests above hand the service a date (31-12-2026). Every save that named a day was a 500."""
+    import routers.payroll_lwf as route
+    db = _db(reached=())
+    monkeypatch.setattr(lwf_service, "service_db_or_503", lambda what: db)
+    monkeypatch.setattr(route, "_db", lambda: db)
+    monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr(route, "assert_payroll_enabled", lambda *a, **k: None)
+    monkeypatch.setattr(route, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    who = {"id": "u", "firm_id": FIRM, "role": "Partner"}
+    for typed, kept in (("2026-07-01", "2026-07-01"), (None, None)):
+        body = route.LwfRegistrationIn(client_id=CLIENT, state="MH", reached=True, since=typed, number="B-9")
+        states = route.record_lwf.__wrapped__(body, who)["data"]["states"]
+        assert next(s for s in states if s["state"] == "MH")["recorded"] == {"reached": True, "since": kept, "number": "B-9"}
+
+
 # ── paying it ──────────────────────────────────────────────────
 
 def test_the_hand_off_pays_both_shares_to_the_board_on_the_acts_day():
