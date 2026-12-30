@@ -50,17 +50,21 @@ export function singleFlight<T>(key: string, fetcher: () => Promise<T>): Promise
   const existing = inFlight.get(key);
   if (existing) return existing as Promise<T>;
   const bornIn = epoch;
-  const promise = (async () => {
-    try {
-      const data = await fetcher();
-      if (bornIn === epoch) storeRead(key, data);
-      return data;
-    } finally {
-      inFlight.delete(key);
-    }
-  })();
+  let answer: Promise<T>;
+  try { answer = fetcher(); } catch (error) { answer = Promise.reject(error); }
+  // An answer that was asked for again while it was out is neither kept over the later one nor allowed to clear its place.
+  const promise: Promise<T> = answer.then((data) => {
+    if (bornIn === epoch && inFlight.get(key) === promise) storeRead(key, data);
+    return data;
+  }).finally(() => { if (inFlight.get(key) === promise) inFlight.delete(key); });
   inFlight.set(key, promise);
   return promise;
+}
+
+/** The next question for `key` goes to the server though an earlier one is still out: a person who presses Retry on a stuck read is not
+ *  handed the read that is stuck. What was last read is kept. */
+export function askAgain(key: string): void {
+  inFlight.delete(key);
 }
 
 /**

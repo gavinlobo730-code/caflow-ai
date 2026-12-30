@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, type ClientRemindersOverview } from "@/lib/api";
-import { arrayOrEmpty } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,8 @@ export default function ClientRemindersPage() {
     setLoadError(null);
     try {
       const res = await api.clientReminders.overview();
-      if (!res?.success || !res.data) throw new Error(res?.error || "The reminder settings could not be read.");
+      // The rule is what every part of this screen reads: an answer without one is not an answer to draw.
+      if (!res?.success || !objectOrNull(res.data?.rule)) throw new Error(res?.error || "The reminder settings could not be read.");
       const body = res.data;
       setData({ ...body, open_requests: arrayOrEmpty(body.open_requests), log: arrayOrEmpty(body.log), deadlines: arrayOrEmpty(body.deadlines),
                 deadlines_offered: arrayOrEmpty(body.deadlines_offered) });

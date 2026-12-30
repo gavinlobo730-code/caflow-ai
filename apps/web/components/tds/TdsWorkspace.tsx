@@ -221,7 +221,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
     {/* The next deposit and statement of each kind, from the calendar's own records (POST-A-688): the four counts below say
         nothing about November's deposit falling due on 7 December. */}
     <NextDuePanel clientId={clientId} area="tds" />
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
       <div className="rounded border p-4 bg-brand-surface">
         <p className="text-xs text-ps-label">Total Challans</p>
         <p className="text-2xl font-bold">{summary.total_challans}</p>

@@ -78,3 +78,23 @@ test("a listener that has been taken off hears nothing more", () => {
   announceRequest("POST", "/api/a");
   assert.equal(heard, 1);
 });
+
+test("a screen that asks again while its first question is stuck asks the server again, and the stuck answer is kept nowhere", async () => {
+  forgetReads();
+  const r = new PaintedReader();
+  let asked = 0;
+  const drawn: string[] = [];
+  const ask = (answer: string, ms: number) => r.read(["tasks"], () => { asked += 1; return later(answer, ms); }, (d) => { drawn.push(d); });
+  const stuck = ask("from the stuck request", 60);
+  const again = ask("from the retry", 5);
+  assert.equal(asked, 2, "Retry waited on the request that was stuck");
+  assert.equal((await again).latest, true);
+  assert.equal((await stuck).latest, false);
+  assert.deepEqual(drawn, ["from the retry"]);
+  assert.equal(peekRead("tasks")?.data, "from the retry", "the late answer was kept over the newer one");
+  // Two screens that ask together still share one request.
+  let shared = 0;
+  const one = () => new PaintedReader().read(["clients"], () => { shared += 1; return later("list", 5); }, () => {});
+  await Promise.all([one(), one()]);
+  assert.equal(shared, 1);
+});
