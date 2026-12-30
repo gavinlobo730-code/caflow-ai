@@ -140,8 +140,9 @@ export default function TasksPage() {
                   {tasks.map((t) => {
                     const next = NEXT_STATUS[t.status];
                     return (
-                      <div key={t.id} className="flex items-center gap-4 py-3">
-                        <div className="flex-1 min-w-0">
+                      // On a phone the words have the width to themselves and the date, the stage and the button stand under them.
+                      <div key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3 sm:flex-nowrap">
+                        <div className="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                           <p className="text-sm font-medium text-ps-ink">{t.title}</p>
                           {t.description && (
                             <p className="text-xs text-ps-label mt-0.5">{t.description}</p>
