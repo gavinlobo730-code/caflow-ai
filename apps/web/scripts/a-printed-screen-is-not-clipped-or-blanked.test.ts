@@ -232,6 +232,7 @@ const NOT_CHROME: Record<string, string> = {
   WorkspaceShell: "the frame: held by the class-list rule above",
   ClientShell: "the frame: held by the class-list rule above",
   PrintHeader: "print-only on purpose: held by the PrintHeader test below",
+  HelpProvider: "holds the help panel (POST-A-001): it draws nothing while closed, and open it is the shared Modal every dialog is",
   WhereIsGuide: "a dialog the person opens (POST-A-538): it draws nothing while closed, and open it is the shared Modal every dialog is",
   SearchModal: "a dialog the person opens (POST-A-130): it draws nothing while closed, and open it is the shared Modal every dialog is",
   ScreenAccessGate: "the page itself or, for somebody who holds no tick for it, the sentence that stands in the page's place (POST-A-543): content, so it prints",

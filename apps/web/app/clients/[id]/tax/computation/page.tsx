@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { GoodsCarriagesEditor, type Carriage } from "@/components/tax/GoodsCarriagesEditor";
+import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { PartnerPaymentsEditor } from "@/components/tax/PartnerPaymentsEditor";
 import { partnerPaymentsBody, type PartnerRow } from "@/lib/tax/partnerPayments";
 import type { DonationRow } from "@/lib/tax/donations";
@@ -20,7 +22,6 @@ import { SocietyRegimePicker, TrustAndSocietyQuestions, useTrustAndSociety } fro
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save } from "lucide-react";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
-import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
 import { LossAssessment } from "@/components/tax/LossAssessmentModal";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { LossPeriods, RecordLossForm, lossLabel, type LossTypeRule } from "@/components/tax/RecordLossForm";
@@ -51,6 +52,13 @@ import { ComputationResult } from "@/components/tax/ComputationResult";
 import { DisallowancesSection } from "@/components/tax/DisallowancesSection";
 import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss, type ComputeResult, type Disallowance, type Snapshot } from "@/components/tax/computationShared";
 import { actWords } from "@/lib/incomeTax/actWords";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { Modal } from "@/components/ui/modal";
+
+// Loaded when it is opened (POST-A-133), in the shared dialog's own frame: this page is at the ceiling of what a page may load before it can be used.
+const LossHandEntryModal = dynamic(() => import("@/components/tax/LossHandEntryModal").then((m) => m.LossHandEntryModal), {
+  ssr: false, loading: () => <Modal title="Correct the record by hand" onClose={() => {}}><LoadingRegion label="Opening the form"><SkeletonText lines={4} /></LoadingRegion></Modal>,
+});
 
 export default function TaxComputationPage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
@@ -902,7 +910,10 @@ export default function TaxComputationPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ps-ink">Tax Computation Workspace</h2>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 className="text-sm font-semibold text-ps-ink">Tax Computation Workspace</h2>
+            <HowThisScreenWorks />
+          </div>
           <p className="text-xs text-ps-hint mt-0.5">{say("IT Act §40A, §43B and §80C to §80JJAA")}</p>
         </div>
         <select aria-label="Financial year"
