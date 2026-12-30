@@ -121,6 +121,19 @@ def test_nothing_is_said_to_be_shared_that_no_record_shows(db):
     assert "1 monthly provident fund return" in lines["Employees' Provident Fund Organisation"]["evidence"] and lines["Income Tax Department"]["ticked"] is False
 
 
+def test_a_supplier_gst_was_deducted_from_is_told_of_it_and_of_the_return_it_is_in(db):
+    """POST-B-102: a GSTR-7 names the supplier and each of its invoices, so the tax department has them once one is filed, and not before."""
+    db.seed("vendors", {"id": "v1", "firm_id": FIRM, "client_id": CO, "name": "Asha Rao", "gstin": "27ABCPR1234K1Z5"})
+    db.seed("gst_tds_deductions", {"id": "d1", "firm_id": FIRM, "client_id": CO, "vendor_id": "v1"})
+    before = _build(("supplier", "v1"))
+    assert "1 deductions of GST" in before["records"][0]["also"]
+    line = next(x for x in before["shared"] if "GST deducted" in x["what"])
+    assert line["evidence"] is None and not line["ticked"], "nothing is said to be shared before a return is filed"
+    db.seed("gst_tds_returns", {"id": "g1", "firm_id": FIRM, "client_id": CO, "period": "092026"})
+    after = next(x for x in _build(("supplier", "v1"))["shared"] if "GST deducted" in x["what"])
+    assert after["evidence"] == "1 GSTR-7 of this client is recorded as filed." and after["ticked"]
+
+
 def test_the_same_organisation_reached_from_two_records_is_one_line(db):
     db.seed("itr_filings", {"id": "i1", "firm_id": FIRM, "client_id": ASHA_CLIENT, "acknowledgement_number": "123"})
     tax = [s for s in _build(("employee", "e1"), ("client", ASHA_CLIENT))["shared"] if s["who"] == "Income Tax Department"]

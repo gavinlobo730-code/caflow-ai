@@ -49,7 +49,7 @@ from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
 from domain.money_sentence import rupee_text
 from services import carried_over_voucher_service, journal_party_service
-from services.bill_payments import iso_day, paid_by_bill
+from services.bill_payments import iso_day, paid_or_deducted_by_bill
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
 
@@ -197,7 +197,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
     rows = _bills(db, firm_id, client_id)
     vendors = _vendors(db, firm_id, client_id)
     carried_over = _carried_over_bills(db, firm_id, client_id, vendors)
-    pays = paid_by_bill(db, firm_id, [*(str(r.get("id")) for r in rows), *(r["bill_id"] for r in carried_over if r["disallowed_paise"])])
+    pays = paid_or_deducted_by_bill(db, firm_id, client_id, [*(str(r.get("id")) for r in rows), *(r["bill_id"] for r in carried_over if r["disallowed_paise"])])
     capitalised = _capitalised(db, firm_id, client_id)
     # THE DAY MSMED §15 ACTUALLY RUNS FROM, where the books hold one (PUR-25,
     # migration 393). §2(b)'s Explanation makes the day of acceptance the day

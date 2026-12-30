@@ -216,4 +216,4 @@ def test_a_party_a_journal_names_is_not_deleted_for_good(db):
     _bill_settled(db)
     assert _customer_dependencies(db, CUST_2, 0)["counts"]["journals"] == 1
     assert _vendor_dependencies(db, VEND, 0)["counts"]["journals"] == 1
-    assert "lines of manual journals" in imported_parties_with_records(db, FIRM, "customers", [CUST, CUST_2])[CUST_2]
+    assert "lines of journal entries" in imported_parties_with_records(db, FIRM, "customers", [CUST, CUST_2])[CUST_2]

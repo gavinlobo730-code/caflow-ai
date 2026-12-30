@@ -87,6 +87,8 @@ _COUNTS: dict[tuple[str, str], Callable[[Any, str, str], Any]] = {
     ("goods_receipt_notes", "vendor_id"): lambda db, f, i: db.table("goods_receipt_notes").select("id", count="exact").eq("firm_id", f).eq("vendor_id", i).limit(1),
     ("delivery_challans", "vendor_id"): lambda db, f, i: db.table("delivery_challans").select("id", count="exact").eq("firm_id", f).eq("vendor_id", i).limit(1),
     ("post_dated_cheques", "vendor_id"): lambda db, f, i: db.table("post_dated_cheques").select("id", count="exact").eq("firm_id", f).eq("vendor_id", i).limit(1),
+    ("gst_tds_credits", "customer_id"): lambda db, f, i: db_provider.privileged_for(db).table("gst_tds_credits").select("id", count="exact").eq("firm_id", f).eq("customer_id", i).limit(1),
+    ("gst_tds_deductions", "vendor_id"): lambda db, f, i: db_provider.privileged_for(db).table("gst_tds_deductions").select("id", count="exact").eq("firm_id", f).eq("vendor_id", i).limit(1),
     ("entity_client_links", "entity_id"): lambda db, f, i: db_provider.privileged_for(db).table("entity_client_links").select("id", count="exact").eq("firm_id", f).eq("entity_id", i).limit(1),
     ("entity_roles", "entity_id"): lambda db, f, i: db_provider.privileged_for(db).table("entity_roles").select("id", count="exact").eq("firm_id", f).eq("entity_id", i).limit(1),
     ("related_party_loans", "entity_id"): lambda db, f, i: db_provider.privileged_for(db).table("related_party_loans").select("id", count="exact").eq("firm_id", f).eq("entity_id", i).limit(1),
@@ -253,6 +255,9 @@ def _seen(db: Any, firm_id: str, kind: record.Kind, row: dict, counts: dict[str,
         forms = {"salary_statement": ["24Q"], "deduction_statement": ["26Q", "27Q"]}.get(seen)
         return _filed(_count((q.in_("return_type", forms) if forms else q).limit(1)), "quarterly statement of this client is recorded as filed.",
                       "quarterly statements of this client are recorded as filed.")
+    if seen == "gst_deduction_return" and counts.get("gst_tds_deductions"):
+        return _filed(_count(db_provider.privileged_for(db).table("gst_tds_returns").select("id", count="exact").eq("firm_id", firm_id).eq("client_id", client).limit(1)),
+                      "GSTR-7 of this client is recorded as filed.", "GSTR-7 returns of this client are recorded as filed.")
     if seen == "return_of_income":
         return _filed(_count(db.table("itr_filings").select("id", count="exact").eq("firm_id", firm_id).eq("client_id", client).not_.is_("acknowledgement_number", "null").limit(1)),
                       "return is recorded as filed.", "returns are recorded as filed.")

@@ -9,7 +9,9 @@ from datetime import date
 from typing import Optional
 
 from core.db_paging import fetch_all_in
+from domain.gst.gst_tds import tax_deducted_from_bills
 from domain.income_tax.section_43b_h import Payment
+from services.gst_tds_books_service import deductions_of
 
 
 def iso_day(value) -> Optional[date]:
@@ -88,4 +90,17 @@ def paid_by_bill(db, firm_id: str, bill_ids: list) -> dict:
         out.setdefault(str(p.get("purchase_bill_id")), []).append(
             Payment(paid_on=iso_day(p.get("payment_date")),
                          amount_paise=int(p.get("amount_paise") or 0)))
+    return out
+
+
+def paid_or_deducted_by_bill(db, firm_id: str, client_id: str, bill_ids: list) -> dict:
+    """`paid_by_bill`, with GST deducted at source from a bill counted as paid on the day it was deducted (CGST Act section 51, POST-B-102).
+
+    The supplier has that money: section 51(5) lets it claim the credit in its own electronic cash ledger, so what the client then pays the supplier is short by exactly it and the bill
+    would otherwise read as part unpaid for ever. The time of supply on reverse charge (`rcm_timing_service`) goes on asking `paid_by_bill`: section 13(3) speaks of the day of a payment,
+    and tax can be deducted on the day a sum is only credited."""
+    out, asked = paid_by_bill(db, firm_id, bill_ids), {str(b) for b in bill_ids}
+    for bill_id, day, tax in tax_deducted_from_bills(deductions_of(db, firm_id, client_id)[0]) if asked else ():
+        if bill_id in asked:
+            out.setdefault(bill_id, []).append(Payment(paid_on=iso_day(day), amount_paise=tax))
     return out

@@ -1,2 +1,8 @@
 894642dc4a9e513ba55e3a37ca36be87645fb43fd26fe3531bedb5b6803412cc      26033  circular-260-06-2026-gst.txt  (from circular PDF, a third party's copy)
 29718a1cf5341e84e042f60c2eca698391780a7494d3d0c60bc8a52402bccf0e       9243  form-gstr-6-as-on-2019-10-09.txt  (from an extract of the CGST Rules, Part B)
+1b242fcc3bf34956edd5da17f4276974af363681ff7d80a4be0fb4b46d2e7f83       2578  50-2018-central-tax.txt  (from 50-2018.pdf, gstcouncil.gov.in)
+1411a830410f20fc0f294e08d58f3d3a91539b9f75fc0ff53d262db1477fd611       5182  57-2018-central-tax.txt  (from 57-2018.pdf, gstcouncil.gov.in)
+be9296a4d3ab87cdcabd49647b9c10d041beb05d0bc75b23150b312d69a52873       2489  61-2018-central-tax.txt  (from 61-2018.pdf, gstcouncil.gov.in)
+9e61d32cd65aad0e536b6ca46e9a0cbec2f6c6fc1984c4dc72acd4f94d62239f       2560  73-2018-central-tax.txt  (from 73-2018.pdf, gstcouncil.gov.in)
+4d780460e56af93456346e3953f3a2e8cacd46161e0a19cf1ed5fde26e9e0808       3159  25-2024-central-tax.txt  (from 25-2024.pdf, gstcouncil.gov.in)
+4f27886a6652d9a383ea90e85dde8da263c0d833a2833db8ced0ed4dc76cf84c       1985  22-2021-central-tax.txt  (from 22-2021.pdf, gstcouncil.gov.in)

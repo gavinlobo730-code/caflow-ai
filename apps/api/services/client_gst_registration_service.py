@@ -76,7 +76,7 @@ def _read_rows(db, firm_id: str, client_id: str) -> list[dict]:
             "id, firm_id, client_id, gstin, state_code, registration_type, "
             "filing_frequency, trade_name, address_line1, address_line2, city, "
             "pincode, effective_from, effective_to, notes, created_at, "
-            "deleted_at, composition_category")
+            "deleted_at, composition_category, deducts_on")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .is_("deleted_at", "null"),
         key="id", label="client_gst_registrations")
@@ -109,6 +109,7 @@ def listing(db, firm_id: str, client_id: str) -> list[dict]:
             # a "tcs_collector" string comparison in the browser (GST-25).
             "files_gstr8": r.files_gstr8,
             "files_gstr6": r.files_gstr6,
+            "files_gstr7": r.files_gstr7,
             # Same shape again — GSTR-4 Annual, filed by the same COMPOSITION
             # registrations that file CMP-08 (GST-25, migration 422).
             "files_gstr4_annual": r.files_gstr4_annual,
@@ -313,6 +314,8 @@ def _refuse_withdraw_if_documents_name_it(db, firm_id: str, client_id: str, gsti
         named.append("debit notes to suppliers")
     if _an_isd_document_names(db, firm_id, client_id, gstin):
         named.append("documents of an Input Service Distributor")
+    if _tax_was_deducted_under(db, firm_id, client_id, gstin):
+        named.append("GST deducted at source")
     if named:
         raise HTTPException(
             status_code=409,
@@ -327,6 +330,13 @@ def _an_isd_document_names(db, firm_id: str, client_id: str, gstin) -> bool:
         or db.table("isd_documents").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("recipient", gstin).limit(1).execute().data
         or db.table("isd_transfers").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("isd_gstin", gstin).limit(1).execute().data
         or db.table("isd_transfers").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("from_gstin", gstin).limit(1).execute().data)
+
+
+def _tax_was_deducted_under(db, firm_id: str, client_id: str, gstin) -> bool:
+    """Whether tax was deducted under this registration, or a customer deducted it from this registration's sales (CGST Act sections 51 and 52, POST-B-102)."""
+    return bool(
+        db.table("gst_tds_deductions").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("deductor_gstin", gstin).limit(1).execute().data
+        or db.table("gst_tds_credits").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("gstin", gstin).limit(1).execute().data)
 
 
 def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
@@ -367,6 +377,8 @@ def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
         _refuse_withdraw("GSTR-3B", gstin)
     if db.table("isd_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("isd_gstin", gstin).limit(1).execute().data:
         _refuse_withdraw("GSTR-6", gstin)
+    if db.table("gst_tds_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("deductor_gstin", gstin).limit(1).execute().data:
+        _refuse_withdraw("GSTR-7", gstin)
     _refuse_withdraw_if_documents_name_it(db, firm_id, client_id, gstin)
 
     rows = (db.table("client_gst_registrations")

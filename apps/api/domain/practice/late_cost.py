@@ -37,13 +37,14 @@ _ESIC = "ESIC works out the interest and damages on a late contribution and asks
 _STATE = "What the State charges for a late payment is not recorded here."
 
 #: The obligations no figure is worked for, each with why.
+_BY_ITS_TAX = "What a late return of this kind costs goes by the tax in it, which is not kept with the obligation."
 NO_FIGURE: dict[str, str] = {
     "ADVANCE_TAX": "Interest on a late or short instalment is charged in the year's return, on the year's own tax, so it is not counted against the instalment.",
     "PMT06": "The interest on a late monthly payment of a quarterly filer goes by the tax of that month, which is not kept with the payment.",
     "CMP08": "The interest on a late quarterly payment goes by the tax of that quarter, which is not kept with the obligation.",
-    "GSTR4": "The late fee of this return is not held here.", "GSTR5": "The late fee of this return is not held here.",
-    "GSTR6": "The late fee of this return is not held here.", "GSTR7": "The late fee of this return is not held here.",
-    "GSTR8": "The late fee of this return is not held here.",
+    "GSTR4": _BY_ITS_TAX, "GSTR5": "The late fee of this return is not held here.",
+    "GSTR6": "The late fee of this return is not held here.", "GSTR7": _BY_ITS_TAX,
+    "GSTR8": _BY_ITS_TAX,
     "ITR_E_VERIFICATION": "A return verified late counts as furnished on the day it is verified. The cost of that is the return's.",
     "MCA_ADT1": "The additional fee on Form ADT-1 goes by the company's share capital and the number of days, which is not worked out here.",
     "EPF_DEPOSIT": _EPFO, "ESI_DEPOSIT": _ESIC, "ESI_FORM_8B": _ESIC,

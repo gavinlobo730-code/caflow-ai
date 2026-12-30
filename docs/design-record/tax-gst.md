@@ -1918,3 +1918,23 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   **THE LISTS THAT COMPARE BILLS WITH GSTR-2B LEAVE A DISTRIBUTOR'S BILLS OUT AND SAY HOW MANY**: it has none (its statement is GSTR-6A). Rule 37 keeps them and says each office gives back its own part (the circular's point 2).
   **NOT DONE**: no upload file is written (no description of the portal's file has been read), so the form's tables are keyed; GSTR-6A is not read; the late fee of a GSTR-6 is not worked out; and a distributor recorded as the client's MAIN
   registration would own every bill that names none, so it is recorded beside the main one (section 24(viii)).
+
+- **A CONTRACT'S WORTH IS ASKED AND A FILED ROW IS SAID AGAIN WHOLE: GST DEDUCTED AT SOURCE** (POST-B-102, 30-12-2026, migration 1004; `domain/gst/gst_tds.py`, `services/gst_tds_books_service.py`, `services/gst_tds_service.py`,
+  `services/gst_tds_credit_service.py`, `routers/gst_tds.py`). GST, Registrations: a registration that deducts carries its months there, and "GST customers deducted from this client" is under every client's list. Section 51, the
+  proviso to section 39(3), Notifications 50, 57, 61 and 73/2018, 25/2024, 17/2024 and 23/2024-Central Tax, rules 12 and 66, FORM GSTR-7 and GSTN's questions and manual were read and are stored.
+  **WHO DEDUCTS IS ONE OF TWO, ASKED FIRST** (`deducts_on`): a Government body, from every taxable supply since 1-10-2018, or a registered buyer of metal scrap, from the scrap alone since 10-10-2024. What is scrap is the tariff's own
+  headings; a sub-heading that holds powders and scrap together is asked about with that said, and a line with no code is counted apart.
+  **WHETHER TAX IS DUE IS A PERSON'S ANSWER**, because the limit of Rs 2,50,000 is the CONTRACT's and no bill holds that. A bill over it by itself says so. Each bill is deducted from, in whole or as it is paid, or somebody says none is
+  due and why, from a list of the reasons the texts give. What the bill answers itself is not asked: no GST on it, or a supply made in another State than the deductor's. A bill on reverse charge is asked with what is known: the section is
+  silent.
+  **THE ENTRY** debits the supplier and credits GST Deducted at Source Payable, so the bill owes less by the tax. It counts as paid to a small supplier on that day (section 43B(h)), and not as a payment for section 13(3), whose words are
+  about the payment for the supply.
+  **THE RETURN** is one row for each supplier's invoice from September 2025 and one for each supplier before it. **NO GSTR-7 LEAVES A MONTH OUT**: since November 2024 it is owed with nothing in it, by the Act, though two of GSTN's answers
+  still say otherwise. Recording it filed closes the calendar's GSTR-7 and shuts the month to a new deduction. It writes no `filings` row, for the GSTR-6's reason: it is no return of the registrations whose documents that would lock.
+  **AFTER THAT A ROW IS SAID AGAIN WHOLE IN A LATER MONTH** (Table 4), never as a difference, and the books move by the difference: the entry of the month said before is what it is measured against. The portal takes it only while the
+  supplier has not accepted the row. What a correction adds bears interest from the first month's due date; what it takes away is said and set against nothing, because the manual does not say what the portal does with it.
+  **A CUSTOMER'S DEDUCTION IS MONEY AND NOT CREDIT**: it debits GST Deducted by Customers, an asset, and settles the invoice. It is waiting until the client accepts it on the portal. A marketplace's collection under section 52 is the
+  same row with another name.
+  **A NUMBER IS JUDGED BY ITS KIND.** The fourteenth place of a deductor's or a collector's GSTIN is not a Z, so neither could be recorded, and an operator's GSTR-8 could not be prepared for a real one. `gstin.problem_with_a_number_of`
+  asks the shape of the kind, `lib/gst/gstin.gstinProblemOf` mirrors it, and `tests/fixtures/gstin.json` holds the two together.
+  **NOT DONE**: no upload file is written, because no description of it has been read; the certificate GSTR-7A is the portal's own; and paying output tax from what customers deducted is a journal the CA makes.

@@ -116,7 +116,7 @@ _RECORD_WORDS = {
     "recurring_templates": "recurring templates", "bills": "bills", "payments": "payments",
     "cheques": "post-dated cheques", "certificates": "lower-deduction certificates", "tds_register": "TDS deductions typed on the TDS screen",
     "old_books": "vouchers of the client's old books",
-    "journals": "lines of manual journals",
+    "journals": "lines of journal entries", "gst_deducted": "GST deducted at source",
 }
 
 

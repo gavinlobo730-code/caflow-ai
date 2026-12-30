@@ -24,7 +24,7 @@ SQL = (Path(__file__).resolve().parents[1] / "migrations" / "944_a_voucher_of_th
 #: A key to an entry that is not asked, and why: the entry a document of ours posted carries that document's own source, so it is never one of these.
 OWN_POSTING = {
     "bills_of_entry", "capital_work_in_progress", "client_sales_invoices", "credit_notes", "customs_duty_refunds", "cwip_additions", "debit_notes", "fixed_assets", "fx_adjustments",
-    "fixed_asset_valuations", "goods_accruals", "isd_documents",
+    "fixed_asset_valuations", "goods_accruals", "gst_tds_credits", "gst_tds_deductions", "isd_documents",
     "fx_revaluations", "inventory_stock_ledger", "payroll_runs", "payroll_settlements", "production_vouchers", "purchase_bills", "purchase_credit_notes",
     "purchase_payments", "receipts", "recurring_journal_runs", "sales_debit_notes", "year_end_adjustments",
 }

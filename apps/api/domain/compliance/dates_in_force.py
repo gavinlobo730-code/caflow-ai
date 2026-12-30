@@ -53,6 +53,11 @@ def pmt06(period_year: int, period_month: int, state_code: Optional[str] = None,
     return None if rule is None else in_force("PMT06", date(period_year, period_month, 1), rule, state_code, clock=clock)
 
 
+def other_gst_return(form: str, period_year: int, period_month: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
+    """GSTR-5, 6, 7 or 8 (`form` is the calendar's own key, GSTR7), each for one calendar month."""
+    return in_force(form, date(period_year, period_month, 1), ce.other_gst_return_due_date(form, period_year, period_month), state_code, clock=clock)
+
+
 def gstr9(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
     return in_force("GSTR9", date(financial_year_end - 1, 4, 1), ce.gstr9_due_date(financial_year_end), state_code, clock=clock)
 

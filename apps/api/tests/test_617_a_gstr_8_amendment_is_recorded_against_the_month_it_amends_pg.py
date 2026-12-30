@@ -38,7 +38,7 @@ pytestmark = pytest.mark.skipif(
 
 T4, T41 = "ecommerce_operator_supply_amendments", "ecommerce_operator_unregistered_supply_amendments"
 FIRM, CLIENT = str(uuid.uuid4()), str(uuid.uuid4())
-OPERATOR, SELLER, OTHER = "27AAACA1234C1ZG", "29AABCU9603R1ZJ", "07AAACN2345C1ZZ"
+OPERATOR, SELLER, OTHER = "27AAACA1234C1CR", "29AABCU9603R1ZJ", "07AAACN2345C1ZZ"
 # Foreign keys and guards are set aside so a row needs no firm, client or member; CHECK constraints and unique indexes are not.
 SET_ASIDE = "SET session_replication_role = replica; "
 
@@ -154,7 +154,7 @@ def test_one_live_row_per_amended_row_per_statement_and_a_missing_place_of_suppl
     assert _t4(db, original_supplier_gstin=OTHER).returncode == 0
     assert _t4(db, original_period="052026").returncode == 0
     assert _t4(db, period="072026").returncode == 0
-    assert _t4(db, gstin="29AABCU9603R1ZJ").returncode == 0
+    assert _t4(db, gstin="29AAACA1234C1CN").returncode == 0
     assert _t4(db, client_id=str(uuid.uuid4())).returncode == 0
     # the original place of supply is part of the key from FY 2025-26; before it the field is NULL and NULL is a value of the key
     assert _t4(db, original_place_of_supply="07").returncode == 0

@@ -1,5 +1,5 @@
 import re
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 from typing import Optional
 from enum import Enum
 
@@ -96,6 +96,22 @@ def validate_gstin(gstin: str) -> str:
     return gstin
 
 
+#: The two kinds of registration whose number is shaped differently from every other (POST-B-102; CGST Rule 10(1)).
+_NUMBERED_DIFFERENTLY = ("tds_deductor", "tcs_collector")
+
+
+def _refuse_a_wrong_number(kinds: tuple[Optional[str], ...], gstin: Optional[str]) -> None:
+    """Refuse a number that is none of these kinds' (`None` is every ordinary kind), in the words of the first."""
+    if not gstin:
+        return
+    from domain.gst.registrations import number_problem
+    if any(number_problem(kind, gstin) is None for kind in kinds):
+        return
+    if kinds[0] in _NUMBERED_DIFFERENTLY:
+        raise ValueError(number_problem(kinds[0], gstin))
+    validate_gstin(gstin)
+
+
 def _state_code_or_refuse(v: Optional[str]) -> Optional[str]:
     """A client's registration state, refused when it is not a state this product holds (core.validators); blank is
     not recorded."""
@@ -160,15 +176,19 @@ class ClientCreate(BaseModel):
 
     @field_validator("gstin")
     @classmethod
-    def gstin_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
-        if v:
-            return validate_gstin(v.upper())
-        return v
+    def gstin_is_upper_case(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip().upper() if v else v
 
     @field_validator("gst_registration_type")
     @classmethod
     def registration_type_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
         return validate_gst_registration_type(v)
+
+    @model_validator(mode="after")
+    def gstin_must_be_valid(self):
+        """By the shape of its own kind (POST-B-102): an office that deducts tax or an operator that collects it holds a number shaped differently from an ordinary one."""
+        _refuse_a_wrong_number((self.gst_registration_type,), self.gstin)
+        return self
 
     @field_validator("composition_category")
     @classmethod
@@ -258,8 +278,14 @@ class ClientUpdate(BaseModel):
 
     @field_validator("gstin")
     @classmethod
-    def gstin_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
-        return validate_gstin(v.strip().upper()) if v and v.strip() else None
+    def gstin_is_upper_case(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip().upper() if v and v.strip() else None
+
+    @model_validator(mode="after")
+    def gstin_must_be_valid(self):
+        """Where the edit says what kind of registration it is, by that kind's shape. Where it does not, the route asks with the stored kind, and what is refused here is a number that is none."""
+        _refuse_a_wrong_number((self.gst_registration_type,) if self.gst_registration_type else (None, *_NUMBERED_DIFFERENTLY), self.gstin)
+        return self
 
     @field_validator("state_code")
     @classmethod

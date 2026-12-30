@@ -30,7 +30,6 @@ BEFORE THE FORMS HAD THE ROWS
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Optional
 
@@ -57,7 +56,7 @@ TABLES_14_AND_15_FROM = "2022-12-01"
 
 #: GSTN's own test of the operator's number in Table 14(a): its fourteenth character is C, the registration of a person who collects tax at
 #: source. The portal takes no other there, and any GSTIN in Table 14(b) (GSTR-1 manual, the note to Table 14; the offline tool, `supeco`).
-_TCS_SHAPE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]C[0-9A-Z]$")
+_TCS_SHAPE = _gstin.COLLECTOR_SHAPE
 
 
 @dataclass(frozen=True)
@@ -115,7 +114,7 @@ def gstin_problem(kind: Optional[str], gstin: Optional[str]) -> Optional[str]:
 
 
 def _is_a_tcs_number(g: str) -> bool:
-    return bool(_TCS_SHAPE.match(g)) and g[:2] in _gstin.VALID_STATE_CODES and _gstin.checksum_char(g[:14]) == g[14]
+    return bool(g) and _gstin.problem_with_a_number_of(_gstin.COLLECTOR, g) is None
 
 
 def problem(*, kind: Optional[str], gstin: Optional[str], supply_type: Optional[str] = None, invoice_type: Optional[str] = None,

@@ -182,9 +182,9 @@ def _old_books_parties(db, firm_id: str, client_id: str, lines: list[dict]) -> d
 
 
 def _named_on_the_line(db, firm_id: str, lines: list[dict]) -> dict:
-    """line id -> (party_id, kind, name), for a manual journal's line that names its own party (migration 983)."""
+    """line id -> (party_id, kind, name), for a line that names its own party: a manual journal's (migration 983), or tax deducted under GST (1004)."""
     found = {str(ln["id"]): ((str(ln["customer_id"]), rule.CUSTOMER) if ln.get("customer_id") else (str(ln["vendor_id"]), rule.VENDOR))
-             for ln in lines if (ln.get("journal_entries") or {}).get("source_type") == JS.MANUAL and (ln.get("customer_id") or ln.get("vendor_id"))}
+             for ln in lines if (ln.get("journal_entries") or {}).get("source_type") in JS.NAMES_ITS_PARTY and (ln.get("customer_id") or ln.get("vendor_id"))}
     names = _names(db, firm_id, {p for p, kind in found.values() if kind == rule.CUSTOMER}, {p for p, kind in found.values() if kind == rule.VENDOR})
     return {at: (party, kind, names.get(party, "(unnamed)")) for at, (party, kind) in found.items()}
 

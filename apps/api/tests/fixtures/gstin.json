@@ -22,5 +22,21 @@
     { "gstin": "51AAPFU0939F1Z4", "fragment": "not a GST state code",
     "note": "carries its OWN correct check digit, so the state code is the only thing wrong" },
     { "gstin": "00AAPFU0939F1ZB", "fragment": "not a GST state code" }
+  ],
+  "of_a_kind": [
+    { "kind": "tds_deductor", "gstin": "27AAAAA0000A1DB", "fragment": null },
+    { "kind": "tds_deductor", "gstin": "27MUMA12345B1D5", "fragment": null },
+    { "kind": "tds_deductor", "gstin": "27aaaaa0000a1db", "fragment": null },
+    { "kind": "tds_deductor", "gstin": "", "fragment": null },
+    { "kind": "tds_deductor", "gstin": "27AAAAA0000A1DC", "fragment": "this number ends in C, and the first 14 characters compute to B" },
+    { "kind": "tds_deductor", "gstin": "27AAAA00000A1DB", "fragment": "check digit does not match" },
+    { "kind": "tds_deductor", "gstin": "27AAA000000A1DB", "fragment": "who deducts tax at source" },
+    { "kind": "tds_deductor", "gstin": "27AAAAA0000A1D", "fragment": "this one is 14" },
+    { "kind": "tcs_collector", "gstin": "27AAAAA0000A1CD", "fragment": null },
+    { "kind": "tcs_collector", "gstin": "27AAAAA0000A1Z2", "fragment": "Its fourteenth character is C" },
+    { "kind": "tcs_collector", "gstin": "77AAAAA0000A1C3", "fragment": "77 is not a GST state code" },
+    { "kind": "regular", "gstin": "27AAPFU0939F1ZV", "fragment": null },
+    { "kind": "regular", "gstin": "27AAAAA0000A1DB", "fragment": "Not a GSTIN pattern" },
+    { "kind": null, "gstin": "27AAAAA0000A1CD", "fragment": "Not a GSTIN pattern" }
   ]
 }

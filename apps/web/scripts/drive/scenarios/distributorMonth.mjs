@@ -271,7 +271,7 @@ export const scenarios = [
       assert.equal(reads.at(-1), "082026");
       stub.route({ method: "GET", re: /\/api\/isd\/runs\/run-2\?client_id=/, ...refuse("Document not found.", 404) });
       await page.goto(env.at("/compliance/gst/?tab=registrations&doc=run-2"), { waitUntil: "networkidle" });
-      await page.getByText("The month this entry belongs to could not be found. Choose it on the distributor's panel below.").waitFor();
+      await page.getByText("The month this entry belongs to could not be found. Choose it on the registration's panel below.").waitFor();
     },
   },
   {

@@ -126,6 +126,10 @@ gst_portal_snapshots
 gst_portal_statement_openings
 gst_rate_list
 gst_sync_jobs
+gst_tds_credits
+gst_tds_deductions
+gst_tds_not_due
+gst_tds_returns
 gstr1a_statements
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops

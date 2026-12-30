@@ -2015,6 +2015,16 @@ class Phase2JournalService:
         return self._create_journal(db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=dated, reference_no=reference_no, narration=narration, entry_type="Journal",
                                     lines=lines, created_by=created_by, source_type=JS.ISD_DISTRIBUTION, source_id=run_id)
 
+    def journal_for_gst_tds(self, source_id: str, reference_no: str, dated: str, lines: list[dict], narration: str, firm_id: str, client_id: str,
+                            *, created_by: Optional[str] = None) -> Optional[str]:
+        """The entry for tax deducted at source under GST (CGST Act section 51): what a supplier is owed falls by it and the government is owed it, or, on a customer's side, what the
+        customer owes falls and the client's cash ledger has it. The party's line names the party and the document it settles."""
+        if _USE_MOCK:
+            return None
+        from core.supabase_client import get_supabase
+        return self._create_journal(db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=dated, reference_no=reference_no, narration=narration, entry_type="Journal",
+                                    lines=lines, created_by=created_by, source_type=JS.GST_TDS, source_id=source_id)
+
     # ── Capital work-in-progress (FA-11a, migration 397) ────────────────────
     #
     # TWO ENTRIES, AND NEITHER IS AN ACQUISITION. Schedule III Division I puts

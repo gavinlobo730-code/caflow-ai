@@ -45,6 +45,14 @@ def test_shared_fixture_invalid_cases(case):
     assert case["fragment"] in problem, problem
 
 
+@pytest.mark.parametrize("case", SHARED["of_a_kind"], ids=[f"{c['kind']}-{c['gstin']}" for c in SHARED["of_a_kind"]])
+def test_a_number_to_deduct_or_to_collect_tax_under_is_judged_by_its_own_shape(case):
+    """POST-B-102: `lib/gst/gstin.gstinProblemOf` reads the same cases."""
+    from domain.gst.registrations import number_problem
+    problem = number_problem(case["kind"], case["gstin"])
+    assert problem is None if case["fragment"] is None else case["fragment"] in (problem or ""), problem
+
+
 def test_the_state_code_fixtures_isolate_the_state_rule():
     """Each carries its OWN correct check digit, so the state code is the only
     thing wrong with it. Without that they would pass on the check-digit branch

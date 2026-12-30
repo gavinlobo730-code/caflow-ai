@@ -13,7 +13,7 @@ from domain.gst import isd
 from domain.gst import itc_time_bar as bar
 from domain.gst import paid_without_credit as rule
 from services import itc_time_bar_service
-from services.bill_payments import paid_by_bill
+from services.bill_payments import paid_or_deducted_by_bill
 
 
 def for_year(db, firm_id: str, client_id: str, financial_year: str, *, as_of: date) -> dict:
@@ -25,7 +25,7 @@ def for_year(db, firm_id: str, client_id: str, financial_year: str, *, as_of: da
     months = itc_time_bar_service.judge_the_months(db, firm_id, client_id, window)
     bills = {b["id"]: b for b in months.judged.bills}
     withheld = [v for v in months.verdicts if v.verdict in rule.WHY and v.document_id in bills]
-    payments = paid_by_bill(db, firm_id, [v.document_id for v in withheld])
+    payments = paid_or_deducted_by_bill(db, firm_id, client_id, [v.document_id for v in withheld])
     rows, unpaid = [], dict(nothing)
     for v in withheld:
         bill = bills[v.document_id]

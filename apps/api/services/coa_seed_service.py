@@ -74,6 +74,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("1401", "TDS Receivable",               "Asset", "Tax"),
     ("1402", "Advance Tax Paid",             "Asset", "Tax"),
     ("1403", "Prepaid Expenses",             "Asset", "Current Asset"),
+    ("1404", "GST Deducted by Customers",    "Asset", "Tax"),           # gst_deducted_by_customers (POST-B-102)
     ("1501", "Plant & Machinery",            "Asset", "Fixed Asset"),   # %Plant & Machinery%
     ("1502", "Furniture & Fixtures",         "Asset", "Fixed Asset"),   # %Furniture & Fixtures%
     ("1503", "Computers & Software",         "Asset", "Fixed Asset"),   # %Computers & Software%
@@ -120,6 +121,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("2013", "NPS Payable",                  "Liability", "Current Liability"),  # payroll_nps_payable
     ("2014", "Provision for Gratuity",       "Liability", "Long-term Provisions"),  # payroll_gratuity_provision
     ("2015", "Goods Received Not Invoiced",  "Liability", "Payable"),            # goods_not_invoiced (POST-B-210)
+    ("2016", "GST Deducted at Source Payable", "Liability", "Current Liability"),  # gst_deducted_payable (POST-B-102)
     ("2010", "Compensation Cess Payable",    "Liability", "Current Liability"),  # gst_cess_output
     ("2003", "TDS Payable",                  "Liability", "Current Liability"),  # %TDS Payable%
     ("2004", "TDS Payable - Salary",         "Liability", "Current Liability"),  # %TDS Payable - Salary%

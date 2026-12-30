@@ -329,6 +329,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/gst/Gstr1aPanel.tsx": ["[Filed on]"],
   "components/gst/Gstr6Issue.tsx": ["[Date of the documents]"], "components/gst/Gstr6HandOver.tsx": ["[Date of the document]"], "components/gst/Gstr6PutRight.tsx": ["[Date of the correction]"],
   "components/gst/Gstr6Return.tsx": ["[Filed on]"], "components/gst/IsdReceived.tsx": ["[Date on it]"],
+  "components/gst/Gstr7Bills.tsx": ["[Deducted on]"], "components/gst/Gstr7Document.tsx": ["[Document date]", "[${verb} on]"], "components/gst/Gstr7Return.tsx": ["[Filed on]"],
+  "components/gst/TaxCustomersDeducted.tsx": ["#gst-taken-on", "#gst-taken-accepted-new", "[Day ${row.voucher_no} was accepted]"],
   "components/purchases/BookedOnField.tsx": ["#bill-booked-on"],
   "components/purchases/TdsRateFields.tsx": ["#pb-tds-rate-day"],
   "app/practice/profitability/page.tsx": ["#profitability-from", "#profitability-to"],

@@ -129,9 +129,9 @@ def test_the_kind_check_accepts_exactly_the_modules_vocabulary(db):
         SELECT pg_get_constraintdef(oid) FROM pg_constraint
          WHERE conrelid = 'public.client_gst_registrations'::regclass
            AND contype = 'c'
-           AND pg_get_constraintdef(oid) LIKE '%registration_type%';
+           AND pg_get_constraintdef(oid) LIKE '%registration_type = ANY%';
     """)
-    assert defn
+    assert len(defn) == 1, "the check of the kind alone: another that names the kind says what a number or a deductor may be"
     assert set(re.findall(r"'([a-z_]+)'", defn[0])) == set(reg.REGISTRATION_TYPES)
 
 

@@ -219,11 +219,13 @@ class _AgingQ:
         self.gtf: list[tuple] = []      # .gt(col, val)
         self.notin: list[tuple] = []    # .not_.in_(col, vals)
         self.rangef: list[tuple] = []   # .gte / .lte (col, op, val)
+        self.inf: list[tuple] = []      # .in_(col, vals)
     def select(self, *_a, **_k): return self
     def order(self, *_a, **_k): return self        # the currency master is read ordered by code
     def eq(self, k, v): self.f.append((k, v)); return self
     def neq(self, k, v): self.nf.append((k, v)); return self
     def is_(self, k, _v): self.f.append((k, None)); return self
+    def in_(self, k, vals): self.inf.append((k, set(vals))); return self
     def gt(self, k, v): self.gtf.append((k, v)); return self
     # The rate audit now date-bounds its document fetch in the query rather than
     # calling _within() on every document the client ever raised, so the double
@@ -244,6 +246,7 @@ class _AgingQ:
                and all(r.get(k) != v for k, v in self.nf)
                and all((r.get(k) or 0) > v for k, v in self.gtf)
                and all(r.get(k) not in vals for k, vals in self.notin)
+               and all(r.get(k) in vals for k, vals in self.inf)
                and all(r.get(k) is not None and (r.get(k) >= v if op == "gte" else r.get(k) <= v)
                        for k, op, v in self.rangef)]
         return type("R", (), {"data": out})()
