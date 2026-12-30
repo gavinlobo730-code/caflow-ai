@@ -63,6 +63,8 @@
 :where(th:has(.sr-only), td:has(.sr-only)) { position: relative; }
 html { color-scheme: light; }
 body {
+  /* English letters, every other script, and the stand-in until they arrive: typefaces/typefaces.css. */
+  font-family: var(--font-inter), "Inter Other Scripts", "Inter Stand-in";
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-feature-settings: "rlig" 1, "calt" 1, "tnum" 1;

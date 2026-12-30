@@ -44,12 +44,12 @@ const config: Config = {
       // so they were a palette the site declared and never wore. Removed for
       // T3-a's reason rather than a new one.
       // Home-page-only typefaces (cinematic rebuild). The CSS vars only get
-      // a real value where app/(site)/page.tsx's next/font/google loaders
-      // are actually mounted — everywhere else these fall back to the
+      // a real value where the loaders of lib/fonts.ts are actually
+      // mounted — everywhere else these fall back to the
       // generic keyword, matching the site-wide Inter body font untouched.
       fontFamily: {
-        display: ["var(--font-instrument-serif)", "serif"],
-        manrope: ["var(--font-manrope)", "sans-serif"],
+        display: ["var(--font-instrument-serif)", '"Instrument Serif Other Scripts"', '"Instrument Serif Stand-in"', "serif"],
+        manrope: ["var(--font-manrope)", '"Manrope Other Scripts"', '"Manrope Stand-in"', "sans-serif"],
       },
       maxWidth: {
         // Matches the homepage reference's panel content width exactly
