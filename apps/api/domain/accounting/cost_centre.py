@@ -27,25 +27,11 @@ IT IS A DIMENSION, NOT A SECOND SET OF BOOKS
     payroll side for the same reason: a table that silently omits rows cannot
     be checked against the ledger it came from.
 
-WHAT IS DELIBERATELY NOT HERE
+WHAT IS NEXT DOOR
 
-    * **No balance sheet by cost centre.** A cost centre divides what a
-      business SPENDS and EARNS. Splitting Trade Receivables or a bank balance
-      across departments needs an allocation basis — by revenue? by headcount?
-      by floor area? — that nothing in this product records, and inventing one
-      would produce a departmental balance sheet that balances and means
-      nothing. Named, not half-built.
-    * **No hierarchy.** Tally nests cost centres under cost CATEGORIES. A tree
-      is a second set of rollup rules and a second place for a total to
-      disagree with itself; a flat list answers the question a practice asks
-      first, and a parent column can be added when somebody needs one.
-    * **No allocation of a shared cost.** Splitting one rent invoice across
-      three departments by a percentage is a real feature and a different one:
-      it is a rule about how a LINE is divided, and this is a label on a line
-      that already exists. A CA who needs it enters the rent as three lines,
-      which the manual journal already allows.
-    * **No budget per cost centre.** `account_budgets` (migration 376) is keyed
-      on the ACCOUNT, and widening it is a migration of its own.
+    `cost_centre_split` has what is worked out FROM these labels and never
+    written back to them: a centre under another, a shared cost split by a
+    rule, a budget for a centre, and a centre's balance sheet (POST-B-182).
 """
 from __future__ import annotations
 
@@ -71,11 +57,10 @@ A_DIMENSION_NOT_A_LEDGER = (
     "financial statements and every return are unaffected."
 )
 
-NO_BALANCE_SHEET_BY_COST_CENTRE = (
-    "Only income and expenditure are divided by cost centre. Splitting a bank "
-    "balance or a receivable across departments needs an allocation basis "
-    "nothing here records, and a departmental balance sheet built on an "
-    "invented one would balance and mean nothing."
+INCOME_AND_EXPENDITURE_ONLY = (
+    "This table is income and expenditure. What a centre owns and owes is its "
+    "balance sheet, which is made of the lines tagged with it and is not "
+    "shared out by a rule."
 )
 
 #: Migration 418's CHECK, restated so the door can answer in a sentence rather
@@ -126,6 +111,9 @@ class AllocatedLine:
     account_kind: str
     debit_paise: int
     credit_paise: int
+    #: "YYYY-MM". A rule that shares a cost starts from a month; nothing else
+    #: here asks.
+    month: str = ""
 
 
 @dataclass(frozen=True)
@@ -168,6 +156,8 @@ class Allocation:
     #: Centres this client has defined that no line reached in the period.
     #: Reported so an empty department reads as empty rather than as absent.
     centres_with_no_activity: tuple[str, ...] = ()
+    #: What it was worked out from, for whatever is worked out from it.
+    lines: tuple[AllocatedLine, ...] = ()
 
 
 def income_and_expenditure_only(lines: list[AllocatedLine]) -> list[AllocatedLine]:
@@ -176,7 +166,7 @@ def income_and_expenditure_only(lines: list[AllocatedLine]) -> list[AllocatedLin
     An asset or liability line legitimately carries a cost centre — the CA may
     have tagged the bank leg of a departmental payment — and including it would
     put a bank balance in a departmental result. Filtering here, once, rather
-    than asking each caller: see NO_BALANCE_SHEET_BY_COST_CENTRE.
+    than asking each caller: see INCOME_AND_EXPENDITURE_ONLY.
     """
     return [l for l in lines if l.account_kind in ("income", "expense")]
 
@@ -234,9 +224,10 @@ def allocate(lines: list[AllocatedLine],
         quiet = tuple(sorted(
             name for cid, name in defined_centres.items() if cid not in seen))
 
-    notes = [A_DIMENSION_NOT_A_LEDGER, NO_BALANCE_SHEET_BY_COST_CENTRE]
+    notes = [A_DIMENSION_NOT_A_LEDGER, INCOME_AND_EXPENDITURE_ONLY]
     if unallocated is not None:
         notes.append(UNALLOCATED_IS_EXPECTED)
 
     return Allocation(centres=centres, unallocated=unallocated,
-                      notes=tuple(notes), centres_with_no_activity=quiet)
+                      notes=tuple(notes), centres_with_no_activity=quiet,
+                      lines=tuple(lines))

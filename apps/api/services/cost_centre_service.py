@@ -1,8 +1,9 @@
 """The cost-centre master, and the departmental result (ACC-13, migration 418).
 
 This module FETCHES and WRITES; `domain/accounting/cost_centre.py` DECIDES. It
-does not know that most lines are unallocated, that an asset line is dropped,
-or that there is no balance sheet by cost centre.
+does not know that most lines are unallocated or that an asset line is dropped.
+Sub-centres, shared costs, budgets and balance sheets are
+`cost_centre_report_service` (POST-B-182).
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
@@ -244,6 +245,7 @@ def allocation(db, firm_id: str, client_id: str, financial_year: str) -> rule.Al
                 "account_id": r.get("account_id"),
                 "account_name": acc.get("account_name"),
                 "account_type": acc.get("account_type"),
+                "month": str((r.get("journal_entries") or {}).get("entry_date") or "")[:7],
                 "debit_paise": r.get("debit_paise"),
                 "credit_paise": r.get("credit_paise"),
             })
@@ -274,5 +276,6 @@ def allocation(db, firm_id: str, client_id: str, financial_year: str) -> rule.Al
             account_kind=kind,
             debit_paise=int(r.get("debit_paise") or 0),
             credit_paise=int(r.get("credit_paise") or 0),
+            month=str(r.get("month") or ""),
         ))
     return rule.allocate(lines, centres)

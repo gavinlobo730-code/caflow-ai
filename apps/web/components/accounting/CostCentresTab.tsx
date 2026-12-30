@@ -7,10 +7,13 @@ import { api } from "@/lib/api";
 import type {
   CostCentre,
   CostCentreAllocationPayload,
-  CostCentreResult,
 } from "@/lib/api";
+import { costCentresApi, type CentreTree, type SharedCosts } from "@/lib/api/costCentres";
+import { failureSentence } from "@/lib/api/failureSentence";
+import { CostCentreBalanceSheet } from "@/components/accounting/CostCentreBalanceSheet";
+import { CostCentreSharedCosts } from "@/components/accounting/CostCentreSharedCosts";
+import { CostCentreTree } from "@/components/accounting/CostCentreTree";
 import { objectWithLists, arrayOrEmpty } from "@/lib/api/shape";
-import { formatPaise } from "@/lib/services/formatting";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -39,6 +42,10 @@ import { usePermissions } from "@/lib/auth/AuthContext";
  * them up gives the allocated part only. The screen does not print a grand
  * total for exactly that reason — a total no reader could reconcile with the
  * P&L next door is worse than no total.
+ *
+ * ── SUB-CENTRES, SHARED COSTS, BUDGETS, BALANCE SHEETS (POST-B-182) ──────
+ *
+ * Each is a component of its own beside this one, over `lib/api/costCentres`.
  *
  * ── RETIRE, NEVER DELETE ─────────────────────────────────────────────────
  *
@@ -113,7 +120,25 @@ export function CostCentresTab({
   }, [clientId, financialYear]);
 
   useEffect(() => { void loadCentres(); }, [loadCentres]);
+  // Another client or another year starts from nothing; a read again after a saved budget keeps the table, and the row the person has open, where they are.
+  // Another client or year: the last one's figures are taken off before the new ones are asked for.
+  useEffect(() => { setReport(null); }, [clientId, financialYear]);
   useEffect(() => { void loadReport(); }, [loadReport]);
+
+  /** The rules that share a cost, and the accounts one or a budget can name. */
+  const [shared, setShared] = useState<SharedCosts | null>(null);
+  const [sharedError, setSharedError] = useState<string | null>(null);
+  const loadShared = useCallback(async () => {
+    setSharedError(null);
+    try {
+      const res = await costCentresApi.sharedCosts(clientId);
+      if (!res?.success || !res.data) throw new Error(res?.error || "The shared costs could not be read.");
+      setShared(objectWithLists<SharedCosts>(res.data, "rules", "accounts"));
+    } catch (e) {
+      setSharedError(failureSentence(e, "The shared costs could not be read.", "read"));
+    }
+  }, [clientId]);
+  useEffect(() => { void loadShared(); }, [loadShared]);
 
   async function add() {
     setSaveError(null);
@@ -156,9 +181,21 @@ export function CostCentresTab({
     await Promise.all([loadCentres(), loadReport()]);
   }
 
-  const rows: CostCentreResult[] = report
-    ? [...report.centres, ...(report.unallocated ? [report.unallocated] : [])]
-    : [];
+  // A screen ahead of its server gets no tree; the table is then not drawn and everything else is.
+  const tree = report?.tree ? objectWithLists<CentreTree>(report.tree, "rows", "said") : null;
+  const parentOf = (id: string) => (tree?.rows ?? []).find((r) => r.cost_centre_id === id)?.parent_id ?? "";
+
+  async function putUnder(centre: CostCentre, parentId: string) {
+    setStatusError(null);
+    try {
+      const res = await costCentresApi.putUnder(centre.id, clientId, parentId || null);
+      if (!res?.success) { setStatusError(res?.error || `${centre.name} was not moved.`); return; }
+    } catch (e) {
+      setStatusError(e instanceof Error && e.message ? e.message : `${centre.name} was not moved.`);
+      return;
+    }
+    await loadReport();
+  }
 
   return (
     <div className="space-y-4">
@@ -253,6 +290,7 @@ export function CostCentresTab({
                   <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
                     <th className="text-left font-medium py-2 px-4">Code</th>
                     <th className="text-left font-medium py-2 pr-4">Name</th>
+                    <th className="text-left font-medium py-2 pr-4">Under</th>
                     <th className="text-left font-medium py-2 pr-4">Status</th>
                     <th className="text-right font-medium py-2 pr-4"></th>
                   </tr>
@@ -262,6 +300,14 @@ export function CostCentresTab({
                     <tr key={c.id} className="border-t border-ps-border">
                       <td className="py-2 px-4 text-sm font-mono text-ps-body">{c.code}</td>
                       <td className="py-2 pr-4 text-sm text-ps-ink">{c.name}</td>
+                      <td className="py-2 pr-4 text-xs text-ps-body">
+                        {mayWrite && tree ? (
+                          <select value={parentOf(c.id)} aria-label={`The centre ${c.name} is under`} onChange={(e) => putUnder(c, e.target.value)} className="rounded-lg border border-ps-border bg-white px-2 py-1 text-xs">
+                            <option value="">Nothing: it is at the top</option>
+                            {centres.filter((o) => o.id !== c.id).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                          </select>
+                        ) : (centres.find((o) => o.id === parentOf(c.id))?.name ?? "—")}
+                      </td>
                       <td className="py-2 pr-4 text-3xs text-ps-hint">
                         {c.is_active ? "Active" : "Retired"}
                       </td>
@@ -290,47 +336,17 @@ export function CostCentresTab({
           {reportError && (
             <ErrorState message={reportError} onRetry={() => void loadReport()} />
           )}
-          {!reportError && reportLoading && (
+          {!reportError && reportLoading && !tree && (
             <LoadingRegion label="Loading the departmental result"><SkeletonText lines={3} /></LoadingRegion>
           )}
-          {!reportError && !reportLoading && rows.length > 0 && (
+          {!reportError && tree && (
             <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
               <h3 className="text-sm font-semibold text-ps-ink px-4 pt-4 pb-2">
                 Income and expenditure, FY {financialYear}
               </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px]">
-                  <thead>
-                    <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
-                      <th className="text-left font-medium py-2 px-4">Cost centre</th>
-                      <th className="text-right font-medium py-2 pr-4">Income</th>
-                      <th className="text-right font-medium py-2 pr-4">Expenditure</th>
-                      <th className="text-right font-medium py-2 pr-4">Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((c) => (
-                      <tr
-                        key={c.cost_centre_id ?? "unallocated"}
-                        className="border-t border-ps-border"
-                      >
-                        <td className="py-2 px-4 text-sm text-ps-ink">{c.name}</td>
-                        <td className="py-2 pr-4 text-sm text-ps-body tabular-nums text-right">
-                          {formatPaise(c.income_paise)}
-                        </td>
-                        <td className="py-2 pr-4 text-sm text-ps-body tabular-nums text-right">
-                          {formatPaise(c.expense_paise)}
-                        </td>
-                        <td className="py-2 pr-4 text-sm font-medium text-ps-ink tabular-nums text-right">
-                          {formatPaise(c.result_paise)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <CostCentreTree tree={tree} clientId={clientId} financialYear={financialYear} accounts={shared?.accounts ?? []} mayWrite={mayWrite} onChanged={loadReport} />
               <div className="px-4 py-3 border-t border-ps-border space-y-1">
-                {(report?.notes ?? []).map((n) => (
+                {[...tree.said, ...(report?.notes ?? [])].map((n) => (
                   <p key={n} className="text-3xs text-ps-hint">{n}</p>
                 ))}
                 {(report?.centres_with_no_activity ?? []).length > 0 && (
@@ -342,6 +358,11 @@ export function CostCentresTab({
               </div>
             </section>
           )}
+          {sharedError && <ErrorState message={sharedError} onRetry={() => void loadShared()} />}
+          {shared && centres.length > 1 && (
+            <CostCentreSharedCosts clientId={clientId} shared={shared} centres={centres} mayWrite={mayWrite} onChanged={() => Promise.all([loadShared(), loadReport()]).then(() => undefined)} />
+          )}
+          <CostCentreBalanceSheet clientId={clientId} parents={(tree?.rows ?? []).filter((r) => r.has_sub_centres).map((r) => ({ id: r.cost_centre_id, name: r.name }))} />
         </>
       )}
     </div>
