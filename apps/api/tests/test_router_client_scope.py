@@ -886,7 +886,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/currencies": ("assert_client_access",),
     # ── Final batch: everything left uncovered by the sweep ────────────────
     "/api/customer-statements": ("assert_client_access",),
-    "/api/party-credits": ("assert_client_access",),
     "/api/timeline": ("assert_client_access",),
     # search.py was already fully narrowed before this sweep reached it —
     # effective_client_ids plus a per-entity _in_scope helper across accounts,
@@ -1968,7 +1967,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/einvoice": 4, "/api/form-26as": 5, "/api/fixed-assets": 5,
               "/api/analytics": 4, "/api/intelligence": 6, "/api/hsn": 1,
               "/api/fx-reports": 5, "/api/currencies": 4,
-              "/api/customer-statements": 4, "/api/party-credits": 3,
+              "/api/customer-statements": 4,
               "/api/timeline": 1, "/api/search": 1,
               "/api/firm-hsn-rate-history": 4, "/api/assistant": 1,
               "/api/audit": 2, "/api/scheduler": 2, "/api/automation": 3,

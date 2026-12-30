@@ -270,7 +270,7 @@ _LIVE_INVOICE_STATUSES = ["issued", "partially_paid", "paid"]
 
 def _held_against_no_document(db, firm_id: str, client_id: str, *, is_bill: bool) -> int:
     """What stands in the parties' control account against no invoice or bill, as a sum that LOWERS it: money received or paid before its document, what is left of a note
-    worth more than its document still owed, what a bank line settled beyond its document, and what a manual journal put on a party's account. A note that raises a balance and names no document is the other way.
+    worth more than its document still owed, and what a manual journal put on a party's account. A note that raises a balance and names no document is the other way.
 
     Until POST-A-585 the check read documents alone, so a book holding one advance was reported as a critical difference."""
     if is_bill:
@@ -284,10 +284,7 @@ def _held_against_no_document(db, firm_id: str, client_id: str, *, is_bill: bool
         raised = fetch_all(lambda: db.table("sales_debit_notes").select("id, total_paise, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id)
                            .eq("status", "issued").is_("sales_invoice_id", "null"), label="reconciliation.debit_notes_on_account")
     journals = journal_party_service.on_account(db, firm_id, client_id, party_ledger.VENDOR if is_bill else party_ledger.CUSTOMER, ist_today().isoformat())
-    over = fetch_all(lambda: db.table("party_credit_balances").select("id, balance_paise").eq("firm_id", firm_id).eq("client_id", client_id)
-                     .eq("party_type", "vendor" if is_bill else "customer").gt("balance_paise", 0), label="reconciliation.credit_balances")
     return (sum(int(a.get("unallocated_paise") or 0) for a in advances if not a.get("is_reversed"))
-            + sum(int(b.get("balance_paise") or 0) for b in over)
             + sum(n["left_paise"] for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill))
             + sum(j["lowers_paise"] for j in journals)
             - sum(int(n.get("total_paise") or 0) for n in raised if not n.get("deleted_at")))

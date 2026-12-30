@@ -3,7 +3,8 @@
 WHAT WAS WRONG
     A foreign receipt or payment moves a document's rupee amount and its foreign amount together, and the receipt and payment
     functions refuse a rupee one in words (POST-A-576). Six other doors moved the rupees alone: a bank line matched one-to-one to
-    an invoice or a bill, a party's credit applied to one, and a credit or debit note issued against one, on both sides. The document
+    an invoice or a bill, a party's credit applied to one (that store of credit was removed by POST-A-972), and a credit or debit
+    note issued against one, on both sides. The document
     then read settled in rupees with its foreign amount outstanding, and the next foreign receipt refused it in words that blamed a
     rupee shortfall nobody could see.
 
@@ -12,8 +13,6 @@ WHAT THIS HOLDS (mock mode; the doors that write run on the e2e harness)
       names the document and its currency, and leaves the document, the ledger and the note as they were; against a rupee document it is
       issued as before. (A note drafted in the document's own currency is issued: POST-A-585,
       `test_a_note_is_in_the_currency_of_the_document_it_corrects.py`);
-    * a party's credit applied to a foreign invoice or bill is refused and the party keeps its credit (the balance taken first is put
-      back); applied to a rupee document it still works;
     * the bank door refuses a line matched one-to-one to a foreign invoice or bill, on the post and on the preview, before the line
       is claimed; a rupee document, a line matched to nothing and a category that settles no document are not touched;
     * `billed_in` reads the column the way the receipt and payment doors read it: blank is rupees, case does not matter.
@@ -34,7 +33,6 @@ import routers.sales_invoices as si
 import routers.vendors as ve
 from domain.accounting import foreign_documents as fd
 from models.invoices import InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, SalesInvoiceIn, SalesInvoiceLineIn
-from services import party_credit_service as pcs_module
 from services.bank_posting_service import BankPostingService
 from tests.e2e_harness import FakeDB, seed_standard_coa, trial_balance, wire_e2e
 
@@ -44,7 +42,7 @@ CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.tes
 
 def _world(monkeypatch) -> FakeDB:
     db = FakeDB()
-    wire_e2e(monkeypatch, db, [si, cn, dn, pb, pcn, sdn, ve, pcs_module])
+    wire_e2e(monkeypatch, db, [si, cn, dn, pb, pcn, sdn, ve])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27AAAAA0000A1Z2", "financial_year_start": "2025-04-01"})
     db.seed("customers", {"id": "CUST-CLI", "firm_id": FIRM, "client_id": "CLI", "name": "Acme", "is_active": True,
@@ -134,9 +132,8 @@ def test_billed_in_reads_blank_as_rupees_and_ignores_case_and_spaces():
 
 
 def test_each_sentence_names_the_document_its_currency_and_that_nothing_was_written():
-    for sentence, nothing in ((fd.refusal_for_a_bank_line("INV-7", "USD", is_bill=False), "Nothing was posted."),
-                              (fd.refusal_for_a_party_credit("INV-7", "USD", is_bill=False), "Nothing was applied.")):
-        assert "Invoice INV-7" in sentence and "USD" in sentence and sentence.endswith(nothing), sentence
+    sentence = fd.refusal_for_a_bank_line("INV-7", "USD", is_bill=False)
+    assert "Invoice INV-7" in sentence and "USD" in sentence and sentence.endswith("Nothing was posted."), sentence
     assert "Bill B-9" in fd.refusal_for_a_bank_line("B-9", "EUR", is_bill=True) and "payment" in fd.refusal_for_a_bank_line("B-9", "EUR", is_bill=True)
     assert "receipt" in fd.refusal_for_a_bank_line("INV-7", "USD", is_bill=False)
 
@@ -179,41 +176,6 @@ def test_the_same_note_against_a_rupee_document_is_issued_as_before(monkeypatch,
     assert int(_row(db, doc_table, doc_id).get(column) or 0) > 0
     tb = trial_balance(db, FIRM, "CLI")
     assert tb["total_debit_paise"] == tb["total_credit_paise"]
-
-
-# ── a party's credit ──────────────────────────────────────────────────────
-
-def _grant(db, party_type, party_id, amount):
-    pcs_module.party_credit_service.grant_credit(db, FIRM, "CLI", party_type, party_id, amount, source_type="test", source_id="seed", created_by="u")
-
-
-@pytest.mark.parametrize("party_type,party_id,doc_of,doc_type,doc_table", [
-    ("customer", "CUST-CLI", _invoice, "sales_invoice", "client_sales_invoices"),
-    ("vendor", "VEND-CLI", _bill, "purchase_bill", "purchase_bills"),
-])
-def test_a_party_credit_applied_to_a_foreign_document_is_refused_and_the_party_keeps_it(monkeypatch, party_type, party_id, doc_of, doc_type, doc_table):
-    db = _world(monkeypatch)
-    doc_id = doc_of(db, currency="USD")
-    _grant(db, party_type, party_id, 50_000)
-    before = pcs_module.party_credit_service.get_balance(db, FIRM, "CLI", party_type, party_id)
-    with pytest.raises(HTTPException) as refused:
-        pcs_module.party_credit_service.apply_credit(db, FIRM, "CLI", party_type, party_id, 20_000, doc_type, doc_id, created_by="u")
-    assert refused.value.status_code == 422 and "is billed in USD" in str(refused.value.detail) and "Nothing was applied." in str(refused.value.detail)
-    assert pcs_module.party_credit_service.get_balance(db, FIRM, "CLI", party_type, party_id) == before == 50_000
-    assert int(_row(db, doc_table, doc_id).get("paid_paise") or 0) == 0
-
-
-@pytest.mark.parametrize("party_type,party_id,doc_of,doc_type,doc_table", [
-    ("customer", "CUST-CLI", _invoice, "sales_invoice", "client_sales_invoices"),
-    ("vendor", "VEND-CLI", _bill, "purchase_bill", "purchase_bills"),
-])
-def test_a_party_credit_applied_to_a_rupee_document_still_works(monkeypatch, party_type, party_id, doc_of, doc_type, doc_table):
-    db = _world(monkeypatch)
-    doc_id = doc_of(db)
-    _grant(db, party_type, party_id, 50_000)
-    pcs_module.party_credit_service.apply_credit(db, FIRM, "CLI", party_type, party_id, 20_000, doc_type, doc_id, created_by="u")
-    assert pcs_module.party_credit_service.get_balance(db, FIRM, "CLI", party_type, party_id) == 30_000
-    assert int(_row(db, doc_table, doc_id).get("paid_paise") or 0) == 20_000
 
 
 # ── the bank door ─────────────────────────────────────────────────────────

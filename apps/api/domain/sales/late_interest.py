@@ -56,9 +56,9 @@ THE BALANCE IS READ, NEVER RE-SUBTRACTED
     overstated, which was the wrong way round); only a debit note that raised the balance during the period made it
     overstate, and an as-at date earlier than today used balances after payments that had not yet been made. Now a
     document carries the history of what moved its balance (`BalanceChange`): money the customer paid reduces the balance
-    from the date it arrived (a receipt allocated to it, a posted bank line matched to it); an amount credited by a credit
-    note or applied from the customer's credit is treated as never owed (`FROM_THE_START`, the reading that cannot
-    overstate, since nothing records why or when it was credited); and what a debit note adds bears no interest here
+    from the date it arrived (a receipt allocated to it, a posted bank line matched to it); an amount credited by its own
+    credit note is treated as never owed (`FROM_THE_START`, the reading that cannot overstate, since nothing records
+    why it was credited); and what a debit note adds bears no interest here
     (`OUTSIDE_THE_WINDOW`: it is a separate demand on its own terms). On the day a
     payment arrives the balance before it is still owed (the day it is received is a late day on the amount it pays, as
     the as-at date is), so the base for a late day is today's balance plus every change dated that day or later. An as-at
@@ -377,9 +377,9 @@ def convention(as_of: date) -> dict:
 CAVEAT_BALANCE_FOLLOWED = (
     "The base on each late day is the invoice's balance on that day. A receipt allocated to it, or a bank line settling it, "
     "reduces the balance from the date the money arrived, and the day it arrives is still a late day on the amount it pays. "
-    "An amount credited to it by a credit note, or applied from the customer's credit, is treated as never owed: whether it "
-    "corrected the price or recorded a later return, or when the credited money arrived, is not recorded, and this reading "
-    "cannot overstate. The amount a debit note adds bears no interest here; it is a separate demand with its own terms. An "
+    "An amount credited to it by its own credit note is treated as never owed: whether the note corrected the price or recorded "
+    "a later return is not recorded, and this reading cannot overstate. What was left of another invoice's credit note, put "
+    "against this one, reduces it from that note's date. The amount a debit note adds bears no interest here; it is a separate demand with its own terms. An "
     "as-at date earlier than today uses the balances as they were then. Only invoices still open today are listed.")
 
 

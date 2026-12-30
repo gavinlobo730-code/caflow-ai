@@ -265,14 +265,6 @@ export type ApplyIn = {
   allocations: AppliedTo[];
   applied_on?: string | null;
 };
-export type ApplyPartyCreditIn = {
-  client_id: string;
-  party_type: string;
-  party_id: string;
-  amount_paise: number;
-  applied_to_type: string;
-  applied_to_id: string;
-};
 export type ApplyStructureIn = {
   client_id: string;
   effective_from: string;
@@ -8339,7 +8331,6 @@ export interface RouteBodies {
   "POST /api/onboarding/firm": FirmCreate;
   "POST /api/opening-documents": OpeningDocumentIn;
   "POST /api/opening-documents/bulk": OpeningDocumentBulkIn;
-  "POST /api/party-credits/apply": ApplyPartyCreditIn;
   "POST /api/payments/links": CreateLinkBody;
   "POST /api/payroll/claims/flexible/{plan_id}/pay-what-is-left": ClaimMonthIn;
   "POST /api/payroll/claims/kinds": ClaimKindIn;

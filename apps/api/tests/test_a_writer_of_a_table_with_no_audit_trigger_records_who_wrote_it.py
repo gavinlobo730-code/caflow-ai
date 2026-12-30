@@ -22,7 +22,6 @@ API = Path(__file__).resolve().parents[1]
 ROUTES = {
     "fx_revaluation": ["run_revaluation"],
     "cwip": ["create_project", "add_cost", "set_status", "capitalise"],
-    "party_credits": ["apply_party_credit"],
     "cost_centres": ["create_cost_centre", "update_cost_centre"],
     "income_tax_worksheets": ["save_worksheet"],
     "ais": ["upload_statement", "save_working", "add_manual_record", "delete_record", "decide_computation_line"],

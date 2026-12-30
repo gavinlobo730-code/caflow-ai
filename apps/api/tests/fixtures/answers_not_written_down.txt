@@ -109,7 +109,6 @@ narration_templates 3
 notifications 9
 onboarding 4
 opening_documents 6
-party_credits 3
 payments 6
 payroll 109
 payroll_claims 13

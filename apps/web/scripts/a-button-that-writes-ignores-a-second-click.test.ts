@@ -213,7 +213,7 @@ test("a client method that sends a POST is a write whatever it is called, at any
     return <button onClick={s}>x</button>; }`).length, 1, "a verb nobody listed");
   assert.equal(raw(`function F(){ async function s(){ await yearEndApi.notes.generateAll(1); }
     return <button onClick={s}>x</button>; }`).length, 1, "a second client");
-  assert.equal(raw(`function F(){ async function s(){ await partyCreditsApi.apply({}); }
+  assert.equal(raw(`function F(){ async function s(){ await gstTdsApi.fromBill({}); }
     return <button onClick={s}>x</button>; }`).length, 1, "a third, one level deep");
   assert.equal(raw(`function F(){ async function s(){ await api.accounting.fxRevaluation.run("c", {}); }
     return <button onClick={s}>x</button>; }`).length, 1, "a namespace inside a namespace");
@@ -237,7 +237,7 @@ test("the writing methods are read from the client files, and each client is reg
   assert.ok(writers.size >= 330, `only ${writers.size} writing client methods found — the derivation has probably gone blind`);
   for (const must of [
     "api.billing.run", "api.banking.entries.pass", "api.accounting.fxRevaluation.run",
-    "api.clients.permanentDelete", "yearEndApi.notes.generateAll", "partyCreditsApi.apply",
+    "api.clients.permanentDelete", "yearEndApi.notes.generateAll", "gstTdsApi.fromBill",
   ]) assert.ok(writers.has(must), `${must} sends a mutating HTTP method and is not in the derived set`);
   for (const mustNot of ["api.invoices.downloadPdf", "api.accounting.fxRevaluation.preview"]) {
     assert.equal(writers.has(mustNot) && !(mustNot in READS_BY_POST), false, `${mustNot} reads`);

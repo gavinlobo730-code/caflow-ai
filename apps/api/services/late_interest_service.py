@@ -280,10 +280,8 @@ def _histories(db, firm_id: str, client_id: str, invoices: list[dict]) -> dict[s
 
     Money the customer paid reduces the balance from the date it arrived: a receipt allocated to the invoice from the receipt's
     date (an allocation of a reversed receipt is voided and does not count), and a posted bank line matched to it from the line's
-    date, as two events (its amount, and any overpayment the posting turned into the customer's credit taken back). An amount credited by an
-    issued credit note, or applied from the customer's credit, is dated FROM_THE_START (treated as never owed: the records do not
-    say whether a note corrected the price or recorded a later return, nor when the credited money arrived, and this reading cannot
-    overstate). The amount an issued debit note adds is dated OUTSIDE_THE_WINDOW (it bears no interest here; it is a separate demand).
+    date. An amount credited by an issued credit note that corrects this invoice is dated FROM_THE_START (treated as never owed: the
+    records do not say whether a note corrected the price or recorded a later return, and this reading cannot overstate). The amount an issued debit note adds is dated OUTSIDE_THE_WINDOW (it bears no interest here; it is a separate demand).
     The history is used only when it accounts for exactly what the invoice shows as settled (total less what is open today, which
     carries the s.34 note terms: migration 278), because one that missed a payment would understate; otherwise the invoice is on
     today's balance and the row says why. An invoice with nothing settled needs no history and never falls back.
@@ -330,15 +328,6 @@ def _read_history(db, firm_id: str, client_id: str, ids: list[str]) -> dict:
                                   .eq("matched_entity_type", "sales_invoice").eq("match_status", "posted")),
                          "matched_entity_id", ids, label="late_interest.bank_lines")
     lines = [ln for ln in lines if ln.get("category") in pmap.SETTLES_SALES_INVOICE]
-    overpaid: dict[str, int] = {}
-    for g in fetch_all_in(lambda: (pdb.table("party_credit_ledger").select("id, source_id, amount_paise")
-                                   .eq("firm_id", firm_id).eq("client_id", client_id).eq("source_type", "bank_overpayment")),
-                          "source_id", [ln["id"] for ln in lines], label="late_interest.bank_overpayments"):
-        overpaid[g["source_id"]] = overpaid.get(g["source_id"], 0) + int(g.get("amount_paise") or 0)
-    applied = fetch_all_in(lambda: (pdb.table("party_credit_ledger").select("id, applied_to_id, amount_paise")
-                                    .eq("firm_id", firm_id).eq("client_id", client_id).eq("kind", "application")
-                                    .eq("applied_to_type", "sales_invoice")),
-                           "applied_to_id", ids, label="late_interest.credit_applications")
     credits = fetch_all_in(lambda: (privileged_for(db).table("credit_note_allocations")
                                     .select("id, credit_note_id, sales_invoice_id, allocated_paise, applied_on, taken_back_on").eq("firm_id", firm_id)),
                            "sales_invoice_id", ids, label="late_interest.credit_allocations")
@@ -350,11 +339,11 @@ def _read_history(db, firm_id: str, client_id: str, ids: list[str]) -> dict:
                                    .select("id, sales_invoice_id, debit_note_date, applied_paise, status, deleted_at")
                                    .eq("firm_id", firm_id).eq("client_id", client_id)),
                           "sales_invoice_id", ids, label="late_interest.debit_notes")
-    return {"allocations": allocations, "receipts": receipts, "lines": lines, "overpaid": overpaid, "applied": applied,
+    return {"allocations": allocations, "receipts": receipts, "lines": lines,
             "credits": credits, "notes": notes, "debits": debits}
 
 
-def _balance_changes(ids, *, allocations, receipts, lines, overpaid, applied, credits, notes, debits) -> dict[str, list]:
+def _balance_changes(ids, *, allocations, receipts, lines, credits, notes, debits) -> dict[str, list]:
     """{invoice id: [BalanceChange]} from the rows `_read_history` read, dated as `_histories` says."""
     changes: dict[str, list[L.BalanceChange]] = {i: [] for i in ids}
     for a in allocations:
@@ -364,17 +353,11 @@ def _balance_changes(ids, *, allocations, receipts, lines, overpaid, applied, cr
             continue
         changes.setdefault(a["sales_invoice_id"], []).append(L.BalanceChange(on, int(a.get("allocated_paise") or 0)))
     for ln in lines:
-        # Two events on the line's date, as the bank posting recorded them: the line's whole amount put against the invoice, and
-        # whatever of it the posting turned into the customer's credit (net of any undo) taken back off it.
         on = L.as_date(ln.get("transaction_date"))
         if on is None:
             continue
-        into = changes.setdefault(ln["matched_entity_id"], [])
-        into.append(L.BalanceChange(on, max(int(ln.get("credit_paise") or 0), int(ln.get("debit_paise") or 0))))
-        if overpaid.get(ln["id"]):
-            into.append(L.BalanceChange(on, -overpaid[ln["id"]]))
-    for a in applied:
-        changes.setdefault(a["applied_to_id"], []).append(L.BalanceChange(L.FROM_THE_START, -int(a.get("amount_paise") or 0)))
+        changes.setdefault(ln["matched_entity_id"], []).append(
+            L.BalanceChange(on, max(int(ln.get("credit_paise") or 0), int(ln.get("debit_paise") or 0))))
     for c in credits:
         note = notes.get(c.get("credit_note_id"))
         if note is None or note.get("status") != "issued" or note.get("deleted_at") or c.get("taken_back_on"):

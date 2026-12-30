@@ -7,12 +7,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Send, Download } from "lucide-react";
 import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { CreditsHeldPanel } from "@/components/documents/CreditsHeldPanel";
 import { StatementDeliveryLog } from "@/components/sales/StatementDeliveryLog";
-import { API, apiCall, apiGet, getAuthToken, outstandingOf, HELD_DIALOG_MS } from "@/lib/invoices/shared";
-import { partyCreditsApi, type PartyCreditDetail } from "@/lib/api/partyCredits";
+import { API, apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { DrCr, sideOf } from "@/components/ui/drcr";
 import { formatPaiseBare } from "@/lib/money/format";
 import { Callout } from "@/components/ui/callout";
@@ -20,13 +18,13 @@ import { Modal } from "@/components/ui/modal";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
-import { Input, Select } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { typedDateText } from "@/lib/dates/typedDate";
 import { formatDate } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { fyRange } from "@/components/sales/salesShared";
-import type { Body, Data } from "@/lib/api/contract";
+import type { Body } from "@/lib/api/contract";
 
 // ── Customer Statements (Phase 4.1) — read-only account statement ────────────
 
@@ -88,66 +86,13 @@ export default function Statements({ clientId }: { clientId: string }) {
   const [deliveryRefresh, setDeliveryRefresh] = useState(0);
   const [emailMsg, setEmailMsg] = useState<string | null>(null);
 
-  // task #102 — party credit (e.g. from a bank overpayment) sitting against this customer.
-  const [credit, setCredit] = useState<PartyCreditDetail | null>(null);
-  const [applyModal, setApplyModal] = useState(false);
-  const [applyInvoices, setApplyInvoices] = useState<Data<"GET /api/sales-invoices/">>([]);
-  const [applyInvoiceId, setApplyInvoiceId] = useState("");
-  const [applyAmount, setApplyAmount] = useState("");
-  const [applying, setApplying] = useState(false);
   // One action at a time: every button that starts work waits for whichever
   // is already running. Guarding each on its own flag alone let two fire at
   // once, and the second could act on what the first was still changing.
   // Download had no loading state at all, so the button was never disabled and
   // a second click fetched the PDF again.
   const [downloading, setDownloading] = useState(false);
-  const actionInFlight = applying || downloading || emailing || loading;
-  const [applyError, setApplyError] = useState<string | null>(null);
-
-  const loadCredit = useCallback(async (custId: string) => {
-    if (!custId) { setCredit(null); return; }
-    try {
-      const res = await partyCreditsApi.get("customer", custId, clientId);
-      setCredit(res.success ? res.data : null);
-    } catch { setCredit(null); }
-  }, [clientId]);
-
-  async function openApplyModal() {
-    if (!customerId) return;
-    setApplyError(null); setApplyInvoiceId(""); setApplyAmount("");
-    setApplyModal(true);
-    const token = await getAuthToken();
-    const res = await apiGet<Data<"GET /api/sales-invoices/">>(`/api/sales-invoices/?client_id=${clientId}&customer_id=${customerId}`, token);
-    if (res.success) {
-      const open = res.data.filter(
-        (i) => !["draft", "cancelled", "paid"].includes(i.status) && outstandingOf(i) > 0
-      );
-      setApplyInvoices(open);
-    }
-  }
-
-  async function applyCredit() {
-    if (!customerId || !applyInvoiceId) return;
-    const amountPaise = paiseFromRupeeInput(applyAmount || "0");
-    if (amountPaise === null) {
-      setApplyError("Enter the amount in rupees, e.g. 12500 or 12500.50 (commas only where an amount is usually grouped, as in 1,25,000).");
-      return;
-    }
-    if (amountPaise <= 0) { setApplyError("Enter an amount to apply."); return; }
-    setApplying(true); setApplyError(null);
-    try {
-      const res = await partyCreditsApi.apply({
-        client_id: clientId, party_type: "customer", party_id: customerId,
-        amount_paise: amountPaise, applied_to_type: "sales_invoice", applied_to_id: applyInvoiceId,
-      });
-      if (res.success) {
-        setApplyModal(false);
-        await loadCredit(customerId);
-        if (stmt) await generate();
-      } else setApplyError(res.error ?? "Could not apply the credit.");
-    } catch (e) { setApplyError(e instanceof Error ? e.message : "Could not apply the credit."); }
-    finally { setApplying(false); }
-  }
+  const actionInFlight = downloading || emailing || loading;
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -182,7 +127,7 @@ export default function Statements({ clientId }: { clientId: string }) {
     try {
       const token = await getAuthToken();
       const res = await apiGet(`/api/customer-statements?client_id=${clientId}&customer_id=${customerId}&start_date=${start}&end_date=${end}`, token);
-      if (res.success) { setStmt(objectWithLists<StmtData>(res.data, "transactions")); syncUrl(customerId, start, end); await loadCredit(customerId); }
+      if (res.success) { setStmt(objectWithLists<StmtData>(res.data, "transactions")); syncUrl(customerId, start, end); }
       else setError(res.error ?? "Could not generate the statement.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not generate the statement."); }
     finally { setLoading(false); }
@@ -269,22 +214,12 @@ export default function Statements({ clientId }: { clientId: string }) {
               <p className="text-sm font-semibold text-ps-ink">{stmt.customer.name}</p>
               <p className="text-3xs text-ps-hint">{formatDate(stmt.period.start_date)} → {formatDate(stmt.period.end_date)}{stmt.customer.gstin ? ` · GSTIN ${stmt.customer.gstin}` : ""}</p>
             </div>
-            <div className="text-right space-y-1">
-              <div>
-                <p className="text-3xs text-ps-hint">Closing Outstanding</p>
-                <p className={`text-sm font-mono font-semibold ${
-                  sideOf(stmt.closing_balance_paise) === "debit" ? "text-ps-ink"
-                  : sideOf(stmt.closing_balance_paise) === "credit" ? "text-state-attention"
-                  : "text-ps-body"}`}>{stmtBal(stmt.closing_balance_paise)}</p>
-              </div>
-              {!!credit && credit.balance_paise > 0 && (
-                <div className="flex items-center justify-end gap-1.5">
-                  <span className="text-3xs px-1.5 py-0.5 rounded-full bg-state-ready-surface text-state-ready font-mono">
-                    Credit: ₹{stmtRupees(credit.balance_paise)}
-                  </span>
-                  <button onClick={openApplyModal} className="text-3xs text-link hover:text-link-hover underline">Apply</button>
-                </div>
-              )}
+            <div className="text-right">
+              <p className="text-3xs text-ps-hint">Closing Outstanding</p>
+              <p className={`text-sm font-mono font-semibold ${
+                sideOf(stmt.closing_balance_paise) === "debit" ? "text-ps-ink"
+                : sideOf(stmt.closing_balance_paise) === "credit" ? "text-state-attention"
+                : "text-ps-body"}`}>{stmtBal(stmt.closing_balance_paise)}</p>
             </div>
           </div>
           <table className="w-full text-xs">
@@ -340,40 +275,6 @@ export default function Statements({ clientId }: { clientId: string }) {
             <div className="flex justify-end gap-2">
               <button disabled={emailing} onClick={() => setEmailModal(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Cancel</button>
               <Button variant="plain" size="none" onClick={sendEmail} disabled={actionInFlight || !emailTo} className="text-xs px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">{emailing ? "Sending…" : "Send"}</Button>
-            </div>
-        </Modal>
-      )}
-
-      {applyModal && (
-        <Modal title="Apply credit to an invoice" onClose={() => { if (!applying) setApplyModal(false); }}>
-            <p className="text-xs text-ps-label">
-              Available credit: <span className="font-mono font-medium">₹{stmtRupees(credit?.balance_paise ?? 0)}</span>
-            </p>
-            <label className="block">
-              <span className="text-xs font-medium text-ps-label">Invoice</span>
-              <Select value={applyInvoiceId} onChange={(e) => setApplyInvoiceId(e.target.value)}
-                className="mt-1">
-                <option value="">Select an outstanding invoice…</option>
-                {applyInvoices.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.invoice_no} — outstanding ₹{stmtRupees(outstandingOf(i))}
-                  </option>
-                ))}
-              </Select>
-              {applyInvoices.length === 0 && <p className="mt-1 text-3xs text-ps-hint">No outstanding invoices for this customer.</p>}
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-ps-label">Amount to apply (₹)</span>
-              <Input type="number" min="0" step="0.01" value={applyAmount} onChange={(e) => setApplyAmount(e.target.value)}
-                className="mt-1" />
-            </label>
-            {applyError && <Callout tone="problem">{applyError}</Callout>}
-            <div className="flex justify-end gap-2">
-              <button disabled={applying} onClick={() => setApplyModal(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Cancel</button>
-              <Button variant="plain" size="none" onClick={applyCredit} disabled={actionInFlight || !applyInvoiceId || !applyAmount}
-                className="text-xs px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
-                {applying ? "Applying…" : "Apply"}
-              </Button>
             </div>
         </Modal>
       )}

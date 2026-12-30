@@ -95,21 +95,19 @@ MOVED = {
     ("services/reversal_service.py", "_rollback_invoice_paid"),
     ("services/reversal_service.py", "_rollback_bill_paid"),
     ("services/bank_posting_service.py", "_unsettle"),
-    ("services/party_credit_service.py", "apply_credit"),
 }
 
 #: The functions that hand the door a table held in a variable, because one body serves an invoice and a bill: every other call
 #: names a literal header table. The door refuses a table that is not one of the six.
 TABLE_IN_A_VARIABLE = {
     ("services/bank_posting_service.py", "_unsettle"),
-    ("services/party_credit_service.py", "apply_credit"),
 }
 
 #: Functions that take the signed-in person the way the door wants it and are called by others: every caller outside the tests passes
 #: it by name, so that the audit row of a settlement made by a reversal or a re-allocation is not written with no actor by omission.
 ACTOR_THREADED = {
     "_adjust_invoice_paid", "_adjust_bill_paid",
-    "_rollback_invoice_paid", "_rollback_bill_paid", "reverse_receipt", "reverse_payment", "apply_credit",
+    "_rollback_invoice_paid", "_rollback_bill_paid", "reverse_receipt", "reverse_payment",
 }
 
 #: Writers of a settlement or status column with a literal table that are still on the caller's client. SHRINK-ONLY, and EMPTY since the
@@ -221,7 +219,7 @@ def test_a_moved_function_goes_through_the_door_and_calls_it_for_every_move_it_m
         "_adjust_invoice_paid": 1, "_adjust_bill_paid": 1, "create_payment_core": 0, "create_foreign_payment_core": 0,
         "create_single_bill_payment": 0, "_record_foreign_payment": 0,
         "create_receipt_core": 1, "create_foreign_receipt": 0, "_rollback_invoice_paid": 1, "_rollback_bill_paid": 1,
-        "_unsettle": 1, "apply_credit": 1,
+        "_unsettle": 1,
     }
     for rel, fn in sorted(MOVED):
         tree = ast.parse((API_ROOT / rel).read_text(encoding="utf-8"))
@@ -252,9 +250,9 @@ def test_every_call_to_the_door_names_a_literal_header_table_the_firm_the_client
             actor = next(k.value for k in node.keywords if k.arg == "actor")
             assert isinstance(actor, ast.Name), f"{rel}:{node.lineno} actor is not the person the caller was handed: {ast.unparse(actor)}"
     # 7 in the invoice and bill lifecycle, 5 in the money paths (12 until the foreign receipt became one database transaction, POST-A-095; 11 until the four shapes of a
-    # supplier payment did, POST-A-575, and the bill's recomputing writer that nothing called went with them) and 3 in the bank and credit paths; the four notes had 16
-    # until their issue became one too (POST-A-585). A vacuous pass would find none.
-    assert seen >= 14, seen
+    # supplier payment did, POST-A-575, and the bill's recomputing writer that nothing called went with them) and 1 in the bank path (3 with the store of party credit,
+    # until POST-A-972); the four notes had 16 until their issue became one too (POST-A-585). A vacuous pass would find none.
+    assert seen >= 13, seen
 
 
 def test_every_caller_of_an_actor_threaded_function_passes_the_actor_by_name():
@@ -270,7 +268,7 @@ def test_every_caller_of_an_actor_threaded_function_passes_the_actor_by_name():
             keyword = next((k for k in node.keywords if k.arg == "actor"), None)
             assert keyword is not None, f"{rel}:{node.lineno} {name}(...) passes no actor"
             assert isinstance(keyword.value, ast.Name), f"{rel}:{node.lineno} {name}(...) passes {ast.unparse(keyword.value)}, not the person it was handed"
-    assert seen >= 10, seen                                           # twelve call sites at the time of the third slice; the two that reserved a bill and gave it back left with POST-A-575
+    assert seen >= 9, seen                                            # twelve call sites at the time of the third slice; the two that reserved a bill and gave it back left with POST-A-575
 
 
 #: Columns only the six header tables carry in this form: a literal payload naming one of them, written through a chain whose table is
@@ -1150,79 +1148,3 @@ def test_reversing_a_payment_that_settled_several_bills_gives_each_bill_its_mone
         (audit,) = _audited(audit_calls, "purchase_bill", bill["id"])
         assert audit["old_data"] == {"paid_paise": was[0], "paid_txn": 0, "status": was[1]}
         assert audit["actor_id"] == "auth-u1" and audit["metadata"]["reason"] == "a payment's allocation was undone"
-
-
-# ── bank settlement and its undo, and the application of a party's credit ──────────────────────────────────
-
-class _Spying:
-    """Wraps ANY fluent client: records every statement written to a header table with its filters, and, when `refuse`, raises
-    instead of writing (the way the signed-in role will once the migration lands)."""
-
-    def __init__(self, inner, label, log, attempts=None, refuse=False):
-        self.inner, self.label, self.log, self.attempts, self.refuse = inner, label, log, attempts, refuse
-
-    def table(self, name):
-        return _SpyingQuery(self.inner.table(name), name, self)
-
-    def __getattr__(self, attr):
-        return getattr(self.inner, attr)
-
-
-class _SpyingQuery:
-    def __init__(self, query, name, owner):
-        self.q, self.name, self.owner = query, name, owner
-        self.rec = {"label": owner.label, "table": name, "verb": "select", "payload": None, "filters": []}
-
-    def __getattr__(self, attr):
-        if attr in WRITE_VERBS and self.name in REFUSED_TABLES and self.owner.refuse:
-            self.owner.attempts.append((self.name, attr))
-            raise RuntimeError(f"permission denied for table {self.name}")
-
-        def call(*a, **k):
-            if attr in WRITE_VERBS:
-                self.rec["verb"], self.rec["payload"] = attr, (a[0] if a else None)
-            elif attr == "eq":
-                self.rec["filters"].append(("eq", a[0], a[1]))
-            elif attr == "execute" and self.rec["verb"] in WRITE_VERBS and self.name in HEADER_TABLES:
-                self.owner.log.append(self.rec)
-            res = getattr(self.q, attr)(*a, **k)
-            return self if res is self.q else res
-        return call
-
-
-@pytest.fixture
-def bank(monkeypatch):
-    """The bank-undo test double seen through a request client that refuses the header writes and a privileged client that records."""
-    import services.bank_posting_service as bps
-    import services.journal_posting_service as jpsmod
-    from tests import test_bank_undo as fx
-    db = fx._db()
-    statements, attempts, audit_calls = [], [], []
-    request = _Spying(db, "request", statements, attempts, refuse=True)
-    privileged = _Spying(db, "privileged", statements)
-    monkeypatch.setattr("core.db_provider.service_db_or_none", lambda: privileged)
-    monkeypatch.setattr(bps.timeline_service, "log", lambda *a, **k: None)
-    monkeypatch.setattr(jpsmod.timeline_service, "log", lambda *a, **k: None)
-    monkeypatch.setattr(bps.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    monkeypatch.setattr(jpsmod.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    monkeypatch.setattr(door.audit_service, "log_event", lambda *a, **k: audit_calls.append((a, k)))
-    return fx, db, request, statements, attempts, audit_calls
-
-
-def test_applying_a_party_credit_settles_the_invoice_as_the_api_and_audits_it(bank):
-    from services.party_credit_service import party_credit_service
-    fx, db, request, statements, attempts, audit_calls = bank
-    fx._invoice(db, total=100_000)
-    party_credit_service.grant_credit(db, fx.FIRM, fx.CLIENT, "customer", "cust-1", 30_000, source_type="manual")
-    statements.clear()
-    row = party_credit_service.apply_credit(
-        request, fx.FIRM, fx.CLIENT, "customer", "cust-1", 30_000, "sales_invoice", "inv-1", created_by="u1", actor=CALLER)
-    assert row and attempts == []
-    (write,) = _header_writes(statements, "client_sales_invoices")
-    assert write["label"] == "privileged"
-    assert {("id", "inv-1"), ("firm_id", fx.FIRM), ("client_id", fx.CLIENT)} <= _filters(write)
-    assert any(col == "paid_paise" for _kind, col, _v in write["filters"]), write
-    assert write["payload"]["paid_paise"] == 30_000 and write["payload"]["status"] == "partially_paid"
-    (audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert audit["old_data"] == {"paid_paise": 0, "status": "issued"} and audit["actor_id"] == "auth-u1"
-    assert audit["metadata"]["reason"] == "a party's credit was applied"
