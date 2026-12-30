@@ -109,7 +109,7 @@ def test_the_assistant_asks_for_the_model_groq_text_model_names(groq, client, mo
         "the assistant hardcoded its model, so GROQ_TEXT_MODEL could not move it")
     data = r.json()["data"]
     # The model's own "Source:" line is cut off the answer and not returned (POST-A-677).
-    assert data == {"answer": "GSTR-1 is due on the 11th."}
+    assert data["answer"] == "GSTR-1 is due on the 11th." and set(data) == {"answer", "law"}
 
 
 def test_with_nothing_configured_every_groq_text_caller_asks_for_one_default(groq, client):

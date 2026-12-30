@@ -1,4 +1,5 @@
 from core.brand import PRODUCT_NAME
+import asyncio
 import logging
 import os
 
@@ -9,6 +10,7 @@ from models.common import api_response
 from models.ai_chat import ChatTurn, MAX_QUESTION_CHARS, most_recent
 from core.permissions import rbac
 from domain.ai import groq_text
+from domain.law import quotation
 from middleware.rate_limit import ai_limit
 from domain.money_sentence import rupee_whole_text
 from services import ai_books_switch_service
@@ -487,6 +489,10 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     named = statutory_brief.section_brief(request.question)
     if named:
         messages.append({"role": "system", "content": named})
+    # A question of law is given the law's own words, found here in the texts kept in the product and never by the model (POST-C-025).
+    law_passages = await asyncio.to_thread(quotation.for_question, request.question)
+    if law_passages is not None:
+        messages.append({"role": "system", "content": quotation.as_prompt(law_passages)})
 
     if request.client_id:
         # The SECOND check. See the field's own note: the first is the mount
@@ -536,6 +542,8 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     # IST): one reply cited the Companies Act for a figure it never worked out, and a citation the product did not supply
     # is a claim nobody checked. Only a source the product supplies is shown; this route supplies none.
     answer, _model_citation = split_source(full_answer)
+    # What stands under the answer instead is the stored law itself, for the passages the answer rests on, or that there is none.
+    answer, law = quotation.read_reply(answer, law_passages)
 
     # A reply to a question about the books may state only the figures the books gave (POST-B-082): one that names another
     # rupee amount is withheld, and the figures read are shown instead.
@@ -545,10 +553,10 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
         stray = book_lookups.ungrounded(answer, facts, [m["content"] for m in messages if m["role"] == "system"])
         if stray:
             logger.warning("assistant: a reply named %d figure(s) not read from the books, withheld", len(stray))
-            answer, withheld = book_lookups.WITHHELD, True
+            answer, withheld, law = book_lookups.WITHHELD, True, None
 
     if not request.client_id:
-        return api_response(True, {"answer": answer})
+        return api_response(True, {"answer": answer, "law": law})
     # Both turns are kept once the model has answered, so a failed call leaves no question without its reply and no empty
     # chat; the first question names the chat (the repository's rule).
     from repositories.ai_copilot_repository import ai_copilot_repo
@@ -557,6 +565,6 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
             current_user["firm_id"], current_user.get("auth_user_id", "user-dev"),
             {"context_type": "client", "context_id": request.client_id})["id"]
     ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "user", request.question)
-    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer)
-    return api_response(True, {"answer": answer, "conversation_id": conversation_id,
+    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer, metadata={"law": law} if law else None)
+    return api_response(True, {"answer": answer, "conversation_id": conversation_id, "law": law,
                                "facts": [f.as_dict() for f in facts], "withheld": withheld})

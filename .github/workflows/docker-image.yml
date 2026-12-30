@@ -123,6 +123,15 @@ jobs:
           set -euo pipefail
           docker run --rm --entrypoint python practicesync-api:ci -c "import main; print('import main OK')"
 
+      - name: The stored law is indexed in the image
+        if: needs.scope.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python practicesync-api:ci -c "
+          from domain.law import search
+          assert search.BUILT.exists() and search._reads(search.BUILT), 'the image holds no index of the stored law'
+          print(len(search.find('What is the due date of GSTR-1?')), 'passages found')"
+
       - name: Nothing that can change the image changed
         if: needs.scope.outputs.build != 'true'
         run: echo "Nothing the image is built from changed — nothing to prove here."

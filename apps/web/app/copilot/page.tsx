@@ -11,6 +11,7 @@ import { BRAND } from "@/lib/design/tokens";
 import { formatDate } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReplyText } from "@/components/ai/ReplyText";
+import { LawQuoted } from "@/components/ai/LawQuoted";
 import { Button } from "@/components/ui/button";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, NewChatButton } from "@/components/ai/ChatLook";
@@ -47,6 +48,8 @@ interface Message {
     /** A change to one of the person's tasks the AI proposed, applied only by Confirm (POST-A-677), or why one was dropped. */
     proposed_update?: ProposedTaskChange | null;
     proposal_note?: string | null;
+    /** The stored law under an answer to a question of law (POST-C-025). */
+    law?: unknown;
   };
 }
 
@@ -138,6 +141,7 @@ function MessageBubble({ msg, onRate, clients, onTasksChanged, question }: {
         <div className={isUser ? BUBBLE_USER : BUBBLE_AI}>
           {/* A reply's light markdown is drawn, so its bold marks never show as typed (POST-A-677). */}
           {isUser ? <span className="whitespace-pre-wrap">{msg.content}</span> : <ReplyText text={msg.content} />}
+          {!isUser && <LawQuoted law={msg.metadata?.law} />}
         </div>
         {!isUser && msg.metadata?.proposed_update && (
           <ProposedTaskChangeCard change={msg.metadata.proposed_update} onApplied={onTasksChanged} />

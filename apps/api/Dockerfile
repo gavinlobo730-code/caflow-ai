@@ -22,6 +22,10 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 # Copy source (what .dockerignore leaves: no tests/, no .env, no dev requirements)
 COPY . .
 
+# The word index of the stored law, from the passages in domain/law/texts (POST-C-025). Built here so the first question
+# of law after the server wakes does not wait for it. A server without it builds one in its temporary folder.
+RUN python -m scripts.build_law_texts --index
+
 # Non-root user
 RUN adduser --disabled-password --gecos "" appuser && chown -R appuser /app
 USER appuser

@@ -63,6 +63,10 @@ DOMAIN = API / "domain"
 # module path (relative to apps/api) -> why nothing imports it.
 # Entries may be REMOVED as each is wired up. Adding one needs a reason.
 NO_READER_YET: dict[str, str] = {
+    "domain/law/passages.py":
+        "NOT A RULE THE PRODUCT APPLIES. It cuts the stored law texts into the passages the assistant quotes and holds each word by word to its source; "
+        "`scripts/build_law_texts.py` runs it by hand when a text is added, and what it wrote (`domain/law/texts/*.json.xz`) is what the product reads, "
+        "through `domain/law/search.py` (POST-C-025).",
     "domain/demo/year_estimate.py":
         "NOT A STATUTORY RULE, which is what this guard is for. It works a demo client's year out from the fictional "
         "practice in `domain/demo/fixture.py` (which it reads, so the fixture's own entry here was deleted when it "

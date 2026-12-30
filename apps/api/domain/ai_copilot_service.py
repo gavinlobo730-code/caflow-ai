@@ -17,6 +17,7 @@ firm-isolated context injection.
 from __future__ import annotations
 from core.brand import AI_NAME, PRODUCT_NAME
 
+import asyncio
 import logging
 import os
 from datetime import datetime, timedelta, timezone
@@ -25,6 +26,7 @@ from core.ist_clock import ist_now, ist_today
 from core.observability import capture_soft_failure
 from domain.ai import gateway, groq_text, untrusted
 from domain.health import scoring
+from domain.law import quotation
 from domain.practice import compliance_overdue
 
 _logger = logging.getLogger("caflow.ai_copilot")
@@ -297,10 +299,15 @@ class AICopilotService:
             user_message_sent = scrub(user_message)
         else:
             user_message_sent = user_message
+        # A question of law is given the law's own words, found in the texts kept in the product and never by the model (POST-C-025).
+        law_passages = await asyncio.to_thread(quotation.for_question, user_message_sent)
+        if law_passages is not None:
+            context += "\n\n" + quotation.as_prompt(law_passages)
         messages = self._build_messages(history[:-1], context, user_message_sent)
 
         # Call Groq
         reply_content, tokens_used = await self._call_groq(messages)
+        reply_content, law = quotation.read_reply(reply_content, law_passages)
         proposal = proposal_note = None
         if context_type != "client":
             if task_brief is not None:
@@ -321,7 +328,7 @@ class AICopilotService:
             reply_content,
             tokens_used=tokens_used,
             metadata={"context_type": context_type, "context_id": context_id, "links": links,
-                      "proposed_update": proposal, "proposal_note": proposal_note},
+                      "proposed_update": proposal, "proposal_note": proposal_note, **({"law": law} if law else {})},
         )
 
         suggestions = self._generate_suggestions(context_type, user_message, reply_content)
