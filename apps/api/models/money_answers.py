@@ -28,6 +28,7 @@ class SalesInvoiceRow(StoredRow):
 class SalesInvoiceLineRow(StoredRow):
     TABLE: ClassVar[str] = "client_sales_invoice_lines"
     charge_kind: Optional[ChargeKind] = None
+    cost_centre_id: Optional[str] = None                     # migration 1005 (POST-A-965), later than the snapshot the columns are read from
 
 
 class SalesInvoiceWithLines(SalesInvoiceRow):
@@ -109,6 +110,7 @@ class PurchaseBillRow(StoredRow):
 class PurchaseBillLineRow(StoredRow):
     TABLE: ClassVar[str] = "purchase_bill_lines"
     charge_kind: Optional[ChargeKind] = None
+    cost_centre_id: Optional[str] = None                     # migration 1005 (POST-A-965), later than the snapshot the columns are read from
 
 
 class PurchaseBillDetail(PurchaseBillRow):

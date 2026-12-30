@@ -705,12 +705,10 @@ class BankMatchingService:
         Depends on `is_split`, so it must run after _attach_splits.
         """
         for t in txns:
-            t["gst_allowed"] = pmap.gst_split_allowed(
-                t.get("category"),
-                settles_document=pmap.settles_document(
-                    t.get("category"), t.get("matched_entity_type"),
-                    t.get("matched_entity_id")),
-                is_split=bool(t.get("is_split")))
+            settles = pmap.settles_document(t.get("category"), t.get("matched_entity_type"), t.get("matched_entity_id"))
+            t["gst_allowed"] = pmap.gst_split_allowed(t.get("category"), settles_document=settles, is_split=bool(t.get("is_split")))
+            # Beside it for the same reason: whether the screen asks which cost centre the line is (POST-A-965). A line nobody has coded yet is what its draft says.
+            t["centre_allowed"] = pmap.belongs_to_a_department(t.get("category") or t.get("draft_category"), settles_document=settles)
 
     @staticmethod
     def _attach_splits(db, firm_id: str, txns: list[dict]) -> None:

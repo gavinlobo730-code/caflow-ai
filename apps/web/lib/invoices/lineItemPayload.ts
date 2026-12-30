@@ -33,6 +33,8 @@ export interface InvoiceLineInput {
   salesOrderLineId?: string | null;
   /** The sales ledger this line posts to (POST-B-177); empty leaves it to the server: the item's own ledger, else Sales. */
   incomeAccountId?: string | null;
+  /** The cost centre this line belongs to (POST-A-965). */
+  costCentreId?: string | null;
   /** Freight, packing, insurance or another charge made with the supply (POST-B-199): an amount, with no product of its own. */
   chargeKind?: ChargeKind | null;
   /**
@@ -82,6 +84,8 @@ export interface InvoiceLinePayload {
   sales_order_line_id?: string;
   /** The sales ledger this line posts to; omitted when none was chosen (POST-B-177). */
   income_account_id?: string;
+  /** Omitted when the line belongs to none (POST-A-965). */
+  cost_centre_id?: string;
   /** Present on a charge alone (POST-B-199). */
   charge_kind?: ChargeKind;
 }
@@ -100,6 +104,7 @@ export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload
     service_catalogue_id: line.serviceCatalogueId ?? undefined,
     ...(line.salesOrderLineId ? { sales_order_line_id: line.salesOrderLineId } : {}),
     ...(line.incomeAccountId ? { income_account_id: line.incomeAccountId } : {}),
+    ...(line.costCentreId ? { cost_centre_id: line.costCentreId } : {}),
     ...(line.chargeKind ? { charge_kind: line.chargeKind } : {}),
     // bpsFromPercentInput is the one parser (lib/money/rupeeInput.ts). It
     // REFUSES anything that is not a number rather than coercing it to 0 —

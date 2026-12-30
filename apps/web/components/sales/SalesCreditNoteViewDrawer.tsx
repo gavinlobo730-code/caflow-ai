@@ -12,6 +12,7 @@ import { Pencil, Trash2, CheckCircle, BookOpen, Clock, ChevronDown, ChevronUp, A
 import { Drawer } from "@/components/ui/drawer";
 import { RecordPapers } from "@/components/documents/RecordPapers";
 import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
+import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -83,6 +84,7 @@ export function SalesCreditNoteViewDrawer({
   onDuplicate: (cn: SalesCreditNoteDetail) => void;
 }) {
   const [cn, setCn] = useState<SalesCreditNoteDetail | null>(null);
+  const centres = useCentresOf(clientId, cn?.lines);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(ACTIVITY_NOT_YET_ASKED);
   const [loading, setLoading] = useState(true);
@@ -243,7 +245,7 @@ export function SalesCreditNoteViewDrawer({
                 <tbody className="divide-y divide-ps-border">
                   {cn.lines.map((l, i) => (
                     <tr key={l.id ?? i}>
-                      <td className="px-2 py-1.5 text-ps-body">{l.description}</td>
+                      <td className="px-2 py-1.5 text-ps-body">{l.description}<LineCentreName centres={centres} id={l.cost_centre_id} /></td>
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.charge_kind ? "—" : l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>

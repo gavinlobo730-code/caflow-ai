@@ -9,6 +9,7 @@
  * the existing receipts and credit-notes endpoints.
  */
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
 import { objectWithLists } from "@/lib/api/shape";
 import { errorMessage } from "@/lib/api";
 import { failureSentence, fetchBounded, plainFailure } from "@/lib/api/failureSentence";
@@ -115,6 +116,7 @@ export function InvoiceViewDrawer({
   onToast: (msg: string, type: "success" | "error") => void;
 }) {
   const [inv, setInv] = useState<InvoiceDetail | null>(null);
+  const centres = useCentresOf(clientId, inv?.lines);
   const [deliveries, setDeliveries] = useState<InvoiceDelivery[]>([]);
   const [einvoiceRecords, setEinvoiceRecords] = useState<EInvoiceRecord[]>([]);
   const [ewayRecords, setEwayRecords] = useState<EWayRecord[]>([]);
@@ -343,6 +345,7 @@ export function InvoiceViewDrawer({
                       <td className="px-2 py-1.5 text-ps-body">
                         {l.description}
                         {l.charge_kind && <span className="block text-3xs text-ps-hint">{chargeLabel(l.charge_kind)}, taxed as the line it goes with</span>}
+                        <LineCentreName centres={centres} id={l.cost_centre_id} />
                       </td>
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.charge_kind ? "—" : l.quantity}</td>

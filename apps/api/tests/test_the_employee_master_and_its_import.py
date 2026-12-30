@@ -505,3 +505,38 @@ def test_the_required_columns_agree():
         if req == "true"}
 
     assert browser_required == set(importer.REQUIRED)
+
+
+# ── the cost centre a person's pay is charged to (POST-A-965) ─────────────────
+
+CENTRES = importer.centre_index([{"id": "c-1", "code": "WORKS", "name": "Workshop"}, {"id": "c-2", "code": "HO", "name": "Head Office"}])
+
+
+@pytest.mark.parametrize("typed,centre", [("WORKS", "c-1"), ("works", "c-1"), ("Workshop", "c-1"), (" head office ", "c-2")])
+def test_a_cost_centre_is_found_by_its_code_or_its_name(typed, centre):
+    result = importer.validate([_row(cost_centre=typed)], existing_by_code={}, centres=CENTRES)
+    assert result.ok and result.to_create[0]["cost_centre_id"] == centre
+
+
+def test_a_cost_centre_the_client_does_not_have_refuses_the_file_by_row():
+    result = importer.validate([_row(), _row(name="Ravi Kumar", employee_code="E2", cost_centre="Paint")], existing_by_code={}, centres=CENTRES)
+    assert not result.ok and "Row 2: cost_centre 'Paint' is not one of this client's cost centres in use" in result.problems[0]
+
+
+def test_a_file_that_says_no_cost_centre_writes_none_and_a_blank_cell_takes_one_off():
+    assert "cost_centre_id" not in importer.validate([_row()], existing_by_code={}, centres=CENTRES).to_create[0]
+    kept = importer.validate([_row(employee_code="E1")], existing_by_code={"e1": "EMP-1"}, centres=CENTRES).to_update[0][1]
+    emptied = importer.validate([_row(employee_code="E1", cost_centre="")], existing_by_code={"e1": "EMP-1"}, centres=CENTRES).to_update[0][1]
+    assert "cost_centre_id" not in kept and emptied["cost_centre_id"] is None
+
+
+def test_a_code_wins_over_another_centres_name_spelt_the_same():
+    assert importer.centre_index([{"id": "a", "code": "X", "name": "HO"}, {"id": "b", "code": "HO", "name": "Head Office"}])["ho"] == "b"
+
+
+def test_a_name_two_cost_centres_have_is_asked_for_by_its_code():
+    """Only a centre's code is one centre's alone: of two called Sales the later took the person, and every payslip after that charged the wrong shop."""
+    two = importer.centre_index([{"id": "pune", "code": "PN", "name": "Sales"}, {"id": "nagpur", "code": "NG", "name": "sales"}])
+    refused = importer.validate([_row(cost_centre="Sales")], existing_by_code={}, centres=two)
+    assert not refused.ok and "cost_centre 'Sales' is the name of more than one of this client's cost centres: give the code of the one you mean" in refused.problems[0]
+    assert importer.validate([_row(cost_centre="pn")], existing_by_code={}, centres=two).to_create[0]["cost_centre_id"] == "pune"

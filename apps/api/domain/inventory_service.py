@@ -44,7 +44,9 @@ import uuid
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 import functools
-from typing import Iterable, Optional
+from collections import Counter
+from types import MappingProxyType
+from typing import Iterable, Mapping, Optional
 
 from fastapi import HTTPException
 
@@ -52,6 +54,7 @@ from core.db_paging import fetch_all_in, fetch_all_ordered
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today, ist_date_of
 from core.observability import capture_posting_failure
+from domain.accounting import centre_legs
 from domain.currency.lines_in_rupees import in_rupees
 from domain.inventory import costing
 from domain.inventory import landed_cost as landed
@@ -1029,10 +1032,12 @@ def post_cogs_journal_entry(
     db, *, firm_id: str, client_id: str, movement_date: str, item_name: str,
     value_paise: int, reference_no: str, source_type: Optional[str] = None,
     source_id: Optional[str] = None, created_by: Optional[str] = None, must_match: Optional[str] = None,
+    by_centre: Mapping[Optional[str], int] = MappingProxyType({}),
 ) -> Optional[str]:
     """Dr Cost of Goods Sold / Cr Inventory for one sale's worth of stock-out
     value. CGST Act is silent on COGS (a financial-statement concept, not a
-    GST one) — this only affects the P&L/Balance Sheet, never a GST return."""
+    GST one) — this only affects the P&L/Balance Sheet, never a GST return.
+    `by_centre` is what of it the lines of each cost centre sold (POST-A-965): what goods cost belongs to whoever sold them."""
     if value_paise <= 0:
         return None
     try:
@@ -1045,7 +1050,8 @@ def post_cogs_journal_entry(
             reference_no=f"{reference_no}-COGS", narration=f"Cost of goods sold — {item_name}",
             entry_type="Journal", source_type=source_type, source_id=source_id, created_by=created_by,
             lines=[
-                {"account_id": cogs_id, "debit_paise": value_paise, "credit_paise": 0, "narration": f"COGS — {item_name}"},
+                *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": f"COGS — {item_name}"}
+                  for leg, value in centre_legs.one_figure_by_centre(cogs_id, value_paise, by_centre).items()),
                 {"account_id": inventory_id, "debit_paise": 0, "credit_paise": value_paise, "narration": f"Inventory reduction — {item_name}"},
             ],
             must_match=must_match,
@@ -1081,8 +1087,9 @@ def post_inventory_receipt_journal_entry(
     journal_for_purchase_bill's own by_account grouping, so this always nets
     against whatever account(s) actually received the debit.
 
-    items: [{"value_paise": int, "expense_account_id": Optional[str]}, ...]
-    — one entry per qualifying stock-in line on this document."""
+    items: [{"value_paise": int, "expense_account_id": Optional[str], "cost_centre_id": Optional[str]}, ...]
+    — one entry per qualifying stock-in line on this document. The centre is the one the cost was booked under, so the cost comes out of the
+    department it went into (POST-A-965): left out, that department kept the cost of goods that are now stock."""
     total_value = sum(int(i["value_paise"]) for i in items if int(i["value_paise"]) > 0)
     if total_value <= 0:
         return None
@@ -1097,14 +1104,14 @@ def post_inventory_receipt_journal_entry(
             value_paise = int(i["value_paise"])
             if value_paise <= 0:
                 continue
-            acc = i.get("expense_account_id") or purchases_id
+            acc = centre_legs.Leg(i.get("expense_account_id") or purchases_id, i.get("cost_centre_id"))
             by_account[acc] = by_account.get(acc, 0) + value_paise
 
         lines = [
             {"account_id": inventory_id, "debit_paise": total_value, "credit_paise": 0, "narration": f"Inventory — {item_name}"},
         ]
         lines.extend(
-            {"account_id": acc, "debit_paise": 0, "credit_paise": amt, "narration": f"Reclassify from expense — {item_name}"}
+            {"account_id": acc.account, "cost_centre_id": acc.centre, "debit_paise": 0, "credit_paise": amt, "narration": f"Reclassify from expense — {item_name}"}
             for acc, amt in by_account.items()
         )
         return phase2_journal_service._create_journal(
@@ -1156,7 +1163,7 @@ def post_inventory_trueup_journal_entry(
             value_paise = int(i["value_paise"])
             if value_paise <= 0:
                 continue
-            acc = i.get("expense_account_id") or purchases_id
+            acc = centre_legs.Leg(i.get("expense_account_id") or purchases_id, i.get("cost_centre_id"))
             by_account[acc] = by_account.get(acc, 0) + value_paise
 
         lines = [
@@ -1164,7 +1171,7 @@ def post_inventory_trueup_journal_entry(
              "narration": f"Cost of goods sold — oversold true-up — {item_name}"},
         ]
         lines.extend(
-            {"account_id": acc, "debit_paise": 0, "credit_paise": amt,
+            {"account_id": acc.account, "cost_centre_id": acc.centre, "debit_paise": 0, "credit_paise": amt,
              "narration": f"Reclassify from expense — oversold true-up — {item_name}"}
             for acc, amt in by_account.items()
         )
@@ -1426,7 +1433,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
         policy = resolve_costing_policy(db, client_id)
         lines = (
             db.table("client_sales_invoice_lines")
-            .select("id, description, quantity, service_catalogue_id")
+            .select("id, description, quantity, service_catalogue_id, cost_centre_id")
             .eq("sales_invoice_id", invoice["id"])
             .order("id")  # the order a retry reads them in too (`stock_resume`), so a row is matched to the same line both times
             .execute().data
@@ -1457,6 +1464,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
             prior.rehearse([(l["service_catalogue_id"], l["quantity"]) for l in lines
                             if goods_by_id.get(l.get("service_catalogue_id")) and l.get("quantity") and float(l["quantity"]) > 0])
         total_value = 0
+        by_centre: Counter = Counter()
         movement_ids = []
         for line in lines:
             item = goods_by_id.get(line.get("service_catalogue_id"))
@@ -1474,6 +1482,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
             if journalled:
                 continue  # moved and journalled by an earlier run: nothing left to do for this line
             total_value += abs(int(movement["value_delta_paise"]))
+            by_centre[centre_legs.centre_of(line)] += abs(int(movement["value_delta_paise"]))
             if movement and movement.get("id"):
                 movement_ids.append(movement["id"])
         effect.lines_done = True
@@ -1491,7 +1500,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
                 item_name=f"invoice {invoice_no}", value_paise=total_value,
                 reference_no=invoice_no,
                 source_type="sales_invoice", source_id=invoice["id"], created_by=created_by,
-                must_match=_must_match(resume, f"invoice {invoice_no}"),
+                must_match=_must_match(resume, f"invoice {invoice_no}"), by_centre=by_centre,
             )
             effect.note_journal(bool(journal_id))
             for mid in movement_ids:
@@ -1583,7 +1592,7 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
     client against this bill, which no route has written since POST-A-338, is neither.
 
     Returns `(charges, plan)` where `plan` maps a line id to a list of
-    `(expense_account_id, paise)` — one entry per charge that reached it, so
+    `(Leg(expense_account_id, cost_centre_id), paise)` — one entry per charge that reached it, so
     the receipt journal can credit each charge's OWN account rather than
     folding them together.
 
@@ -1595,7 +1604,7 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
     try:
         charges = (
             db.table("purchase_bill_landed_costs")
-            .select("id, description, amount_paise, expense_account_id, source, applied_at, bill_of_entry_line_id")
+            .select("id, description, amount_paise, expense_account_id, source, applied_at, bill_of_entry_line_id, cost_centre_id")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("bill_id", bill["id"]).is_("applied_at", "null")
             .execute().data
@@ -1645,11 +1654,11 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
         [(str(c["id"]), int(c.get("amount_paise") or 0)) for c in charges],
         basis=basis, own_line=own_line,
     )
-    account_by_charge = {str(c["id"]): c.get("expense_account_id") for c in charges}
+    account_by_charge = {str(c["id"]): centre_legs.Leg(c.get("expense_account_id") or "", centre_legs.centre_of(c)) for c in charges}
     plan: dict = {}
     for charge_id, one in getattr(split, "per_charge", {}).items():
         for line_id, paise in one.by_line.items():
-            plan.setdefault(line_id, []).append((account_by_charge.get(charge_id), paise))
+            plan.setdefault(line_id, []).append((account_by_charge[charge_id], paise))
     if split.unapportioned_paise:
         _logger.warning(
             "_landed_costs_for: bill=%s %d paise of landed cost could not be "
@@ -1730,7 +1739,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
             db.table("purchase_bill_lines")
             .select("id, description, quantity, taxable_amount_paise, expense_account_id, "
                     "service_catalogue_id, itc_eligible, cgst_paise, sgst_paise, igst_paise, "
-                    "cess_paise")
+                    "cess_paise, cost_centre_id")
             .eq("bill_id", bill["id"])
             .order("id")  # the order a retry reads them in too (`stock_resume`), so a row is matched to the same line both times
             .execute().data
@@ -1798,7 +1807,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
             # which is every ordinary receipt; it only rounds where part of the
             # cost covered an oversold deficit, and then it is the defensible
             # split rather than charging one account the residue.
-            contributors = [(line.get("expense_account_id"), own_cost_paise)]
+            contributors = [(centre_legs.Leg(line.get("expense_account_id") or "", centre_legs.centre_of(line)), own_cost_paise)]
             contributors += [(acct, int(p)) for acct, p in share]
             for (acct, _w), got in zip(
                     contributors,
@@ -1806,7 +1815,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
                                           [w for _a, w in contributors]), strict=False):
                 if got:
                     receipt_items.append({
-                        "value_paise": got, "expense_account_id": acct,
+                        "value_paise": got, "expense_account_id": acct.account, "cost_centre_id": acct.centre,
                     })
             # task #103: a stock-in that (fully or partly) covers a prior
             # oversold deficit splits its cost between real on-hand value
@@ -1823,7 +1832,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
                                               [w for _a, w in contributors]), strict=False):
                     if got:
                         trueup_items.append({
-                            "value_paise": got, "expense_account_id": acct,
+                            "value_paise": got, "expense_account_id": acct.account, "cost_centre_id": acct.centre,
                         })
             if movement and movement.get("id"):
                 movement_ids.append(movement["id"])
@@ -1964,6 +1973,7 @@ def post_sale_return_journal_entry(
     db, *, firm_id: str, client_id: str, movement_date: str, item_name: str,
     value_paise: int, reference_no: str, source_type: Optional[str] = None,
     source_id: Optional[str] = None, created_by: Optional[str] = None, must_match: Optional[str] = None,
+    by_centre: Mapping[Optional[str], int] = MappingProxyType({}),
 ) -> Optional[str]:
     """Dr Inventory / Cr Cost of Goods Sold — the mirror of
     post_cogs_journal_entry, for the returned-goods value on a credit note.
@@ -1982,7 +1992,8 @@ def post_sale_return_journal_entry(
             entry_type="Journal", source_type=source_type, source_id=source_id, created_by=created_by,
             lines=[
                 {"account_id": inventory_id, "debit_paise": value_paise, "credit_paise": 0, "narration": f"Inventory — {item_name}"},
-                {"account_id": cogs_id, "debit_paise": 0, "credit_paise": value_paise, "narration": f"COGS reversed — {item_name}"},
+                *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": f"COGS reversed — {item_name}"}
+                  for leg, value in centre_legs.one_figure_by_centre(cogs_id, value_paise, by_centre).items()),
             ],
             must_match=must_match,
         )
@@ -1999,6 +2010,7 @@ def post_purchase_return_journal_entry(
     db, *, firm_id: str, client_id: str, movement_date: str, item_name: str,
     value_paise: int, reference_no: str, source_type: Optional[str] = None,
     source_id: Optional[str] = None, created_by: Optional[str] = None, must_match: Optional[str] = None,
+    by_centre: Mapping[Optional[str], int] = MappingProxyType({}),
 ) -> Optional[str]:
     """Dr [Purchases/Expense] / Cr Inventory — the mirror of
     post_inventory_receipt_journal_entry, for the returned-goods value on a
@@ -2017,7 +2029,8 @@ def post_purchase_return_journal_entry(
             reference_no=f"{reference_no}-INVRET", narration=f"Inventory reduced — purchase return {item_name}",
             entry_type="Journal", source_type=source_type, source_id=source_id, created_by=created_by,
             lines=[
-                {"account_id": expense_id, "debit_paise": value_paise, "credit_paise": 0, "narration": f"Reclassify to expense — {item_name}"},
+                *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": f"Reclassify to expense — {item_name}"}
+                  for leg, value in centre_legs.one_figure_by_centre(expense_id, value_paise, by_centre).items()),
                 {"account_id": inventory_id, "debit_paise": 0, "credit_paise": value_paise, "narration": f"Inventory — {item_name}"},
             ],
             must_match=must_match,
@@ -2079,7 +2092,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
         invoice_id = credit_note.get("sales_invoice_id")
         lines = (
             db.table("credit_note_lines")
-            .select("id, description, quantity, taxable_amount_paise, service_catalogue_id")
+            .select("id, description, quantity, taxable_amount_paise, service_catalogue_id, cost_centre_id")
             .eq("credit_note_id", cn_id)
             .order("id")  # the order a retry reads them in too (`stock_resume`), so a row is matched to the same line both times
             .execute().data
@@ -2102,6 +2115,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
                             if goods_by_id.get(l.get("service_catalogue_id")) and l.get("quantity") and float(l["quantity"]) > 0],
                            refuse=stock_resume.REFUSE_UNJOURNALLED_SHORT)
         total_value = 0
+        by_centre: Counter = Counter()
         movement_ids = []
         for line in lines:
             item = goods_by_id.get(line.get("service_catalogue_id"))
@@ -2131,6 +2145,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
                 )
                 effect.moved_lines += 1
             total_value += value
+            by_centre[centre_legs.centre_of(line)] += value
             if movement and movement.get("id"):
                 movement_ids.append(movement["id"])
         effect.lines_done = True
@@ -2139,7 +2154,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
                 db, firm_id=firm_id, client_id=client_id, movement_date=credit_note.get("credit_note_date"),
                 item_name=f"credit note {cn_no}", value_paise=total_value, reference_no=cn_no,
                 source_type="credit_note", source_id=cn_id, created_by=created_by,
-                must_match=(f"credit note {cn_no}" if resume else None),
+                must_match=(f"credit note {cn_no}" if resume else None), by_centre=by_centre,
             )
             effect.note_journal(bool(journal_id))
             for mid in movement_ids:
@@ -2176,7 +2191,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
         dn_no = debit_note.get("debit_note_no") or dn_id
         lines = (
             db.table("debit_note_lines")
-            .select("id, description, quantity, service_catalogue_id")
+            .select("id, description, quantity, service_catalogue_id, cost_centre_id")
             .eq("debit_note_id", dn_id)
             .order("id")  # the order a retry reads them in too (`stock_resume`), so a row is matched to the same line both times
             .execute().data
@@ -2198,6 +2213,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
             prior.rehearse([(l["service_catalogue_id"], l["quantity"]) for l in lines
                             if goods_by_id.get(l.get("service_catalogue_id")) and l.get("quantity") and float(l["quantity"]) > 0])
         total_value = 0
+        by_centre: Counter = Counter()
         movement_ids = []
         for line in lines:
             item = goods_by_id.get(line.get("service_catalogue_id"))
@@ -2214,6 +2230,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
             if journalled:
                 continue  # moved and journalled by an earlier run: nothing left to do for this line
             total_value += abs(int(movement["value_delta_paise"]))
+            by_centre[centre_legs.centre_of(line)] += abs(int(movement["value_delta_paise"]))
             if movement.get("id"):
                 movement_ids.append(movement["id"])
         effect.lines_done = True
@@ -2222,7 +2239,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
                 db, firm_id=firm_id, client_id=client_id, movement_date=debit_note.get("debit_note_date"),
                 item_name=f"debit note {dn_no}", value_paise=total_value, reference_no=dn_no,
                 source_type="debit_note", source_id=dn_id, created_by=created_by,
-                must_match=_must_match(resume, f"debit note {dn_no}"),
+                must_match=_must_match(resume, f"debit note {dn_no}"), by_centre=by_centre,
             )
             effect.note_journal(bool(journal_id))
             for mid in movement_ids:

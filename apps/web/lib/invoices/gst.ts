@@ -171,6 +171,8 @@ export interface InvoiceLine {
   /** The sales ledger this line posts to (POST-B-177). Empty is its item's own ledger, else Sales: the server settles it at save. Set by the
    *  sales invoice editor alone; a note's line follows the invoice it corrects. */
   incomeAccountId?: string | null;
+  /** The cost centre this line belongs to (POST-A-965). Empty is none. */
+  costCentreId?: string | null;
   /** Freight, packing, insurance or another charge (POST-B-199): an amount and no product. `goesWith` is the row it is taxed as, on the invoice
    *  editor alone, and is never sent. */
   chargeKind?: ChargeKind | null;
@@ -264,6 +266,8 @@ export interface ServerInvoiceLine {
   sales_order_line_id?: string | null;
   /** The sales ledger this line posts to, or null for the client's Sales ledger (POST-B-177, migration 864). */
   income_account_id?: string | null;
+  /** The cost centre this line belongs to (POST-A-965, migration 1005). */
+  cost_centre_id?: string | null;
   /** What this line charges with the supply (POST-B-199, migration 876), or null on an ordinary line. */
   charge_kind?: ChargeKind | null;
 }

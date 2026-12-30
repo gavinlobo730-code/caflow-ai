@@ -31,6 +31,7 @@ from typing import Mapping, Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from domain.accounting.centre_legs import Leg, by_ledger_and_centre, in_order
 from domain.currency.lines_in_rupees import in_proportion
 from domain.currency.policy import BASE_CURRENCY
 from domain.gst import other_charges
@@ -157,31 +158,36 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
     _charges_follow_their_lines(computed)
 
 
-def revenue_legs(line_rows: list, sales_id: str, taxable_paise: int, lines_taxable: Optional[int] = None) -> dict:
-    """ledger id -> the taxable value that moves it, for a document whose lines are `line_rows`, the Sales ledger first.
+def revenue_legs(line_rows: list, sales_id: str, taxable_paise: int, lines_taxable: Optional[int] = None) -> dict[Leg, int]:
+    """(ledger, cost centre) -> the taxable value that moves it, for a document whose lines are `line_rows`, the Sales ledger first.
 
     A line that names none moves Sales. `lines_taxable` is what the lines should add up to when they are not in rupees: a foreign invoice
     keeps its lines in the invoice's own currency and its header in rupees at the frozen rate, so the rupee value is shared out in
     proportion to the lines, to the paisa. Rows that do not add up to the document's own value
     (none read, or a header changed under them) are not split: the whole value moves Sales, because the document's figure is the one its
     receivable and its tax were built on."""
-    legs: dict = {}
-    for row in line_rows:
-        account = _text(row.get(COLUMN)) or sales_id
-        legs[account] = legs.get(account, 0) + int(row.get("taxable_amount_paise") or 0)
+    legs = by_ledger_and_centre(line_rows, lambda row: _text(row.get(COLUMN)) or sales_id, lambda row: int(row.get("taxable_amount_paise") or 0))
     expected = taxable_paise if lines_taxable is None else lines_taxable
-    if sum(legs.values()) != expected or any(v < 0 for v in legs.values()):
-        return {sales_id: taxable_paise}
-    legs = {account: value for account, value in legs.items() if value}
-    if lines_taxable is not None and legs:
-        legs = dict(zip(legs, in_proportion(taxable_paise, list(legs.values())), strict=True))
-    if not legs:
-        return {sales_id: taxable_paise}
-    return dict(sorted(legs.items(), key=lambda leg: (leg[0] != sales_id, leg[0])))
+    if not legs or sum(legs.values()) != expected or any(v < 0 for v in legs.values()):
+        return {Leg(sales_id, None): taxable_paise}
+    if lines_taxable is not None:
+        legs = in_the_header_s_rupees(legs, taxable_paise)
+    return in_order(legs, sales_id)
 
 
-def legs_of(document: Mapping, sales_id: str, lines_query) -> dict:
-    """`revenue_legs` of a stored sales document. `lines_query` is a function giving a fresh query of its lines' `id`, `income_account_id` and
+def in_the_header_s_rupees(legs: dict[Leg, int], taxable_paise: int) -> dict[Leg, int]:
+    """A foreign document's legs in rupees. The value is shared out among the ledgers first, and each ledger's own figure among its centres after: shared over both at
+    once, the paise left over by rounding fell differently, and naming a centre on a line moved a paisa between two ledgers."""
+    ledgers: dict[str, dict[Leg, int]] = {}
+    for leg, value in legs.items():
+        ledgers.setdefault(leg.account, {})[leg] = value
+    figures = in_proportion(taxable_paise, [sum(own.values()) for own in ledgers.values()])
+    return {leg: part for own, figure in zip(ledgers.values(), figures, strict=True)
+            for leg, part in zip(own, in_proportion(figure, list(own.values())), strict=True)}
+
+
+def legs_of(document: Mapping, sales_id: str, lines_query) -> dict[Leg, int]:
+    """`revenue_legs` of a stored sales document. `lines_query` is a function giving a fresh query of its lines' `id`, `income_account_id`, `cost_centre_id` and
     `taxable_amount_paise`, read to the end (a document cut at the first thousand lines would not add up, and would move Sales alone). One
     with no id has no lines to read."""
     rows = fetch_all(lines_query, label="income_ledger.document_lines") if document.get("id") else []

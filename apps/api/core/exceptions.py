@@ -130,11 +130,11 @@ _NOT_TRANSIENT = {
 
 #: THE DATABASE'S TENANT GUARDS, SAID ONCE FOR EVERY DOOR (POST-A-353).
 #:
-#: Migrations 360, 418, 565, 566, 570 and 573 make the database refuse a row that names a ledger account, a cost centre, a ledger entry,
+#: Migrations 360, 418, 565, 566, 570, 573 and 1005 make the database refuse a row that names a ledger account, a cost centre, a ledger entry,
 #: a client, a customer, a supplier or a member that belongs to another client or firm. Each raises a sentence written for a log: it
 #: names the table, the column and the OTHER client's id ("a row of recurring_invoices names customer 3f2a... that belongs to another
 #: client"), and four of the six (360, 418, 565 and 566) raise it as a permission fault (42501), which a caller is told is a server
-#: configuration problem; 570 and 573 raise P0001. All of that reached a person, because the failure surfaces wherever a row is written and
+#: configuration problem; 570, 573 and 1005 raise P0001. All of that reached a person, because the failure surfaces wherever a row is written and
 #: the 26-odd doors that store such a link had no question of their own. Asking at each door is the extra courtesy of POST-A-350; the
 #: database is the control. This says it ONCE: the same 404 sentence a per-door check gives a stranger ("That ledger account was not
 #: found."), and it repeats neither the table, the column nor the id. IT DOES NOT HIDE WHETHER A ROW EXISTS ELSEWHERE AT A DOOR THAT HAS NO
@@ -151,6 +151,7 @@ _TENANT_GUARDS = (
     (re.compile(r"^That engagement letter belongs to another client or firm\b"), "engagement letter"),
     (re.compile(r"^journal line account\(s\) .* do not belong to this entry's firm and client"), "ledger account"),
     (re.compile(r"^journal line cost centre\(s\) .* do not belong to this entry's firm and client"), "cost centre"),
+    (re.compile(r"^That cost centre belongs to another client\b"), "cost centre"),
     (re.compile(r"^a row of \S+ names client(?:\(s\))? .* belongs? to another firm$"), "client"),
     (re.compile(r"^a row of \S+ names customer(?:\(s\))? .* belongs? to another client$"), "customer"),
     (re.compile(r"^a row of \S+ names vendor(?:\(s\))? .* belongs? to another client$"), "vendor"),

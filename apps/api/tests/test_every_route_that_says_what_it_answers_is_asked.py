@@ -21,7 +21,7 @@ BOOKS = {"client_id": "CLI"}
 MONTH = {**BOOKS, "period": "092026", "gstin": "27AAACA1234A1ZK"}
 YEAR = {**BOOKS, "start_date": "2026-04-01", "end_date": "2027-03-31"}
 
-#: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment and journal.
+#: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment, journal and bank line.
 ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.sales_invoices.list_invoices": lambda c, at: c.get("/api/sales-invoices/", params=BOOKS),
     "routers.sales_invoices.get_invoice": lambda c, at: c.get(f"/api/sales-invoices/{at['invoice']}"),
@@ -38,6 +38,7 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.gst.gstr3b_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr3b/from-books", json=MONTH),
     "routers.gst_workspace.build_and_keep_gstr1": lambda c, at: c.post("/api/gst-workspace/gstr1/build", json=MONTH),
     "routers.gst_workspace.build_and_keep_gstr3b": lambda c, at: c.post("/api/gst-workspace/gstr3b/build", json=MONTH),
+    "routers.banking.set_bank_transaction_cost_centre": lambda c, at: c.put(f"/api/banking/transactions/{at['bank_line']}/cost-centre", json={"cost_centre_id": None}),
 }
 #: The statements are read off the product's own in-memory ledger: its database half is a set of SQL functions, which the double does not run and
 #: `tests/test_cash_flow_sql_parity_pg.py` and its neighbours hold to this one.
@@ -87,10 +88,10 @@ def of_the_seeds_firm():
 @pytest.fixture
 def books(monkeypatch) -> dict:
     """One invoice part received, one bill part paid, and the entries they made."""
-    from routers import accounting, gst_workspace, purchase_payments, receipts
+    from routers import accounting, banking, gst_workspace, purchase_payments, receipts
     monkeypatch.setattr(rec, "GSTIN", MONTH["gstin"])
     db = rec._setup(monkeypatch)
-    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting])
+    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking])
     invoice = rec._issue_invoice(db, "INV-0001", 1000000, 90000, 90000, date="2026-09-10")
     bill = rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")["id"]
     receipt = receipts.create_receipt(ReceiptIn(client_id="CLI", customer_id="CUST1", receipt_date="2026-09-20", amount_paise=500000,
@@ -101,7 +102,8 @@ def books(monkeypatch) -> dict:
     ledgers = {a["id"]: {"account_name": a["account_name"], "account_code": a.get("account_code")} for a in db.rows("chart_of_accounts")}
     # PostgREST hands an entry's lines over inside the entry; the double keeps the two tables apart.
     entry["lines"] = [{**line, "account": ledgers[line["account_id"]]} for line in db.rows("journal_lines") if line["journal_entry_id"] == entry["id"]]
-    return {"invoice": invoice, "bill": bill, "receipt": receipt, "payment": payment, "journal": entry["id"]}
+    bank_line = db.seed("bank_transactions", {"firm_id": rec.FIRM, "client_id": "CLI", "transaction_date": "2026-09-28", "description": "Rent", "debit_paise": 100000})["id"]
+    return {"invoice": invoice, "bill": bill, "receipt": receipt, "payment": payment, "journal": entry["id"], "bank_line": bank_line}
 
 
 def _lists(value: object) -> list[list]:

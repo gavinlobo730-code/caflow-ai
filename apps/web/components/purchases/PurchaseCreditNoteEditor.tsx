@@ -18,6 +18,8 @@ import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useIn
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import { Trash2, Plus, Loader2, AlertCircle, Upload } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
@@ -100,6 +102,7 @@ export interface PurchaseCreditNoteLineDetail {
   cess_rate_bps?: number | string | null;
   cess_specific_paise_per_unit?: number | string | null;
   service_catalogue_id?: string | null;
+  cost_centre_id?: string | null;
   /** CGST Act s.17(5) mark (migration 685): false = the line's credit is blocked, with its clause. Absent = eligible. */
   itc_eligible?: boolean | null;
   blocked_credit_reason?: string | null;
@@ -146,6 +149,7 @@ function detailLinesToEditorLines(lines: PurchaseCreditNoteDetail["lines"]): Edi
     ...blockedCreditFromStored(l),
     unit: l.unit ?? "",
     service_catalogue_id: l.service_catalogue_id ?? "",
+    costCentreId: l.cost_centre_id ?? undefined,
     _k: i,
   }));
 }
@@ -196,6 +200,7 @@ export function PurchaseCreditNoteEditor({
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
+  const costCentres = useCostCentres(clientId);
   const [showCess, setShowCess] = useState<boolean>(() => linesCarryCess(initialLines));
   const keyRef = useRef(initialLines.length);
   const nextKey = () => keyRef.current++;
@@ -372,6 +377,7 @@ export function PurchaseCreditNoteEditor({
         rate_paise: parseLineAmounts(l.qty, l.rate)!.ratePaise,
         gst_rate_percent: l.gst_rate,
         service_catalogue_id: l.service_catalogue_id || undefined,
+        ...(l.costCentreId ? { cost_centre_id: l.costCentreId } : {}),
         // The two cess limbs, through the one parser every editor uses (omitted when nothing was typed).
         ...cessPayload(l),
         // The s.17(5) mark (POST-A-459): nothing for an eligible line, the mark and its clause for a blocked one.
@@ -599,6 +605,7 @@ export function PurchaseCreditNoteEditor({
             )}
           </div>
           {inclusiveOn && <AmountsAreNote />}
+          <DocumentCostCentre centres={costCentres} lines={lines} posted={isLocked} onChange={(id) => setLines((prev) => withCentreOnEvery(prev, id))} />
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once issued — issue a fresh credit note to correct a quantity, rate, or item (CGST Act §34).
@@ -641,6 +648,7 @@ export function PurchaseCreditNoteEditor({
                         <Input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
                           size="sm" className="px-2 py-1" />
                         <NoteLineBlockedCredit index={idx} line={line} documentDate={cnDate} disabled={isLocked} onChange={(patch) => setLine(idx, patch)} />
+                        <LineCostCentre centres={costCentres} value={line.costCentreId ?? ""} disabled={isLocked} ariaLabel={`Line ${idx + 1} cost centre`} onChange={(id) => setLine(idx, { costCentreId: id || undefined })} />
                       </td>
                       <td data-label="HSN/SAC" className="py-1.5 px-1">
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}

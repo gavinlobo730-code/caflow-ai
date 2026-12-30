@@ -209,4 +209,21 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **No budget is not a budget of nil.** A row with no budget prints "No budget" and is in no total.
   **Found with it:** no screen let anybody choose a cost centre on a journal line, so the report could only ever show what an import or a hand-made request had tagged. The journal editor now
   offers the client's centres under each account; a retired one is offered only where the line already has it.
-  **What it does not do** (POST-A-965): a bill's, an invoice's or a bank line's entry carries no centre, so a department's sales and purchases reach it only through a journal or a sharing rule.
+  A bill's, an invoice's and a bank line's entry carry a centre since POST-A-965, the entry below.
+- **A LINE OF A DOCUMENT, A BANK LINE AND AN EMPLOYEE NAME A COST CENTRE, AND ONLY THE INCOME AND THE COST FOLLOW IT** (POST-A-965, migration 1005, 30-12-2026). Until then `journal_lines.cost_centre_id`
+  was filled by a journal typed by hand, so a department's sales and purchases reached its profit and loss only if somebody passed them again.
+  **One leg a ledger AND a centre** (`domain/accounting/centre_legs`): a bill for two shops debits one expense ledger twice, and the two are the ledger's one figure, so no ledger, tax or return moves by a paisa.
+  What the party owes, the tax, tax deducted and a round-off name none. A line may be given its own centre, and one choice puts every line of a document under one.
+  **Goods leave the ledger they were bought on, and the centre goes with the cost both ways.** Buying for stock debits Purchases and a second entry takes the cost out into Inventory. Left without the
+  centre, that entry would have kept the cost with the department and shown "no cost centre" the same amount less than nothing. The receipt, the entry that corrects goods sold before they were bought, and
+  goods sent back take it out of the department that bought them; the cost of goods sold belongs to whoever SOLD them, and comes back to them with a return. Freight names the ledger and the centre the
+  transporter's bill put it on.
+  **A bank line** is given its centre before it is passed, a split part by part; a line that settles an invoice or a bill gives it to nothing, because that income or cost has its own. **An employee's** centre is
+  copied onto each payslip, so a move changes no month before it; salaries and the employer's contributions are divided by it, and the administrative charge, which has one least figure for the establishment, is
+  nobody's department.
+  **It is asked twice.** The door refuses another client's centre in a sentence naming the lines (`services/document_centres`), and the database refuses it on every write (`guard_cost_centre`). A retired centre is
+  taken on a document, because an old one corrected today was that department's, and is not taken from a spreadsheet of employees. Nothing is inferred: a note does not take its invoice's.
+  **In the books it stays as it was posted**, and the screens say how an amount is moved: a journal between the two centres on the same ledger.
+  **Found with it:** a recurring bill's screen neither showed nor sent the expense account, so a template saved again lost it and its bills went to Purchases; and no screen asked which ledger a freight charge had been booked to, so the
+  receipt took it out of Purchases wherever it was, leaving Freight with a cost that was already in the stock.
+  **What it does not do:** the spreadsheet imports of invoices and bills and a stock adjustment take no centre.

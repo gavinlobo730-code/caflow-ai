@@ -180,6 +180,12 @@ class _PostingQuery:
     def or_(self, *a, **k): return self
     def is_(self, *a, **k): return self
     def in_(self, *a, **k): return self
+
+    @property
+    def not_(self):                                   # `.not_.is_("cost_centre_id", "null")`: the slips that name one
+        self.named_only = True
+        return self
+
     def order(self, *a, **k): return self
     def limit(self, n): self.page = n; return self
     def maybe_single(self): return self
@@ -195,7 +201,7 @@ class _PostingQuery:
                                                 "account_name": self.pattern.strip("%")}] if acc else []})()
             return type("R", (), {"data": []})()
         if self.table_name == "payroll_slips":
-            rows = self.db.slips
+            rows = [r for r in self.db.slips if r.get("cost_centre_id") or not getattr(self, "named_only", False)]
             if self.cursor is not None:
                 rows = [r for r in rows if r["id"] > self.cursor]
             rows = sorted(rows, key=lambda r: r["id"])[: getattr(self, "page", 1000)]

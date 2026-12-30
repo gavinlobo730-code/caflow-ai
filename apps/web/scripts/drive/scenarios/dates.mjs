@@ -102,7 +102,7 @@ export async function openInvoice(env) {
   await page.locator("[role=listbox] [role=option]", { hasText: "Consulting" }).first().click();
 }
 
-async function openBill(env) {
+export async function openBill(env) {
   const { page, stub } = env;
   stub.route({ method: "POST", re: /purchase-bills\/$/, reply: () => ok({ id: "b-new" }) });
   await page.goto(env.at("/purchases/bills/new/edit/"), { waitUntil: "networkidle" });
@@ -620,7 +620,7 @@ async function openCustomerReceipt(env) {
 }
 
 /** One of the four note editors, opened on a new note with the party and one line chosen so only the date is left. */
-function openNoteEditor({ path, party, write }) {
+export function openNoteEditor({ path, party, write }) {
   return async (env) => {
     const { page, stub } = env;
     stub.route({ method: "POST", re: write, reply: () => ok({ id: "note-new" }) });
@@ -751,7 +751,7 @@ function openStockForm(kind) {
 }
 
 /** The client's payroll Inputs tab with "Add Employee" open on a name and a basic salary, so only the dates are left. */
-async function openEmployeeForm(env) {
+export async function openEmployeeForm(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve"] } }) });
   stub.route({ method: "POST", re: /api\/payroll\/employees$/, reply: () => ok({ id: "emp-1" }) });
@@ -763,13 +763,13 @@ async function openEmployeeForm(env) {
 }
 
 /** An employee's drawer (Profile, Full & final, Salary revisions, Loans & advances) on the client's payroll screen, open at one tab, for a person who may finalise. */
-export function openEmployeeDrawer(tab, { status = "active" } = {}) {
+export function openEmployeeDrawer(tab, { status = "active", more = {} } = {}) {
   return async (env) => {
     const { page, stub } = env;
     stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
     stub.route({ method: "GET", re: /api\/payroll\/employees\?/, reply: () => ok([{
       id: "emp-1", name: "Asha Rao", designation: "Accountant", basic_paise: 40_000_00, hra_percent: 40, pf_applicable: true, esi_applicable: false,
-      pt_applicable: true, status }]) });   // no joining date recorded: a short date in a box that already holds one is read in THAT date's year (DateInput's anchor), so a stored one would change what 15/1 means
+      pt_applicable: true, status, ...more }]) });   // no joining date recorded: a short date in a box that already holds one is read in THAT date's year (DateInput's anchor), so a stored one would change what 15/1 means
     stub.route({ method: "GET", re: /employees\/emp-1\/salary-revisions\?/, reply: () => ok({ revisions: [] }) });
     stub.route({ method: "GET", re: /employees\/emp-1\/loans\?/, reply: () => ok({ loans: [] }) });
     stub.route({ method: "PATCH", re: /api\/payroll\/employees\/emp-1$/, reply: () => ok({ id: "emp-1" }) });
@@ -2006,10 +2006,10 @@ export const RECURRING_BILL = {
 };
 
 /** Purchases > Recurring bills with one template that stops on 31/10/2027, "Edit" open on it. */
-export async function openEditRecurringBill(env) {
+export async function openEditRecurringBill(env, onTheLine = {}) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { accounting: ["read", "write", "approve"] } }) });
-  stub.route({ method: "GET", re: /api\/recurring-purchase-bills\?/, reply: () => ok([RECURRING_BILL]) });
+  stub.route({ method: "GET", re: /api\/recurring-purchase-bills\?/, reply: () => ok([{ ...RECURRING_BILL, lines: RECURRING_BILL.lines.map((l) => ({ ...l, ...onTheLine })) }]) });
   stub.route({ method: "PUT", re: /api\/recurring-purchase-bills\/rb-1$/, reply: () => ok(RECURRING_BILL) });
   stub.setTable("service_catalogue", [{ ...ITEM, kind: "service" }]);
   await page.goto(env.at("/purchases/?tab=recurring"), { waitUntil: "networkidle" });

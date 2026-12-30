@@ -28,6 +28,8 @@ import { UQC_CODES } from "@/lib/constants/uqc";
 import { baseTotalOfHeads } from "@/lib/services/currencyPreview";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api, errorMessage, refusalData } from "@/lib/api";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import { useServerTdsPreview } from "@/lib/purchases/serverTdsPreview";
 import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
 import type { ExtractedInvoice, ExtractionSupplierCheck, ExtractionTotalsCheck, NearDuplicate } from "@/lib/purchases/billChecks";
@@ -144,6 +146,7 @@ function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLin
     blocked_credit_reason: l.blocked_credit_reason ?? "",
     untaxed_kind: l.untaxed_kind ?? "",
     purchaseOrderLineId: l.purchase_order_line_id ?? undefined,
+    costCentreId: l.cost_centre_id ?? undefined,
     lineId: l.id,
     // Compensation cess (migration 374). Rehydrated because update_purchase_bill
     // deletes and reinserts every line from whatever is sent back, so a cess
@@ -246,6 +249,7 @@ export function PurchaseBillEditor({
   // rather than always shown. ON from the start whenever the bill already
   // carries cess, so the fields can never be hidden from the document that
   // has them. Same shape as the sales InvoiceEditor.
+  const costCentres = useCostCentres(clientId);
   const [showCess, setShowCess] = useState<boolean>(
     () => initialLines.some((l) => l.cessPercent || l.cessPerUnit));
   const keyRef = useRef(initialLines.length);
@@ -1571,6 +1575,7 @@ export function PurchaseBillEditor({
             )}
           </div>
           {inclusiveOn && <AmountsAreNote />}
+          <DocumentCostCentre centres={costCentres} lines={lines} posted={isLocked} onChange={(id) => setLines((prev) => withCentreOnEvery(prev, id))} />
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once received — issue a Debit Note to correct a quantity, rate, or item (CGST Act §34).
@@ -1705,6 +1710,7 @@ export function PurchaseBillEditor({
                       </td>
                       <td data-label="Expense Account" className="py-1.5 px-1">
                         <AccountLookup accounts={accounts} recent={recentAccounts} value={line.expense_account_id} onChange={(id) => setLine(idx, { expense_account_id: id })} size="sm" placeholder="— Account —" ariaLabel="Expense account" />
+                        <LineCostCentre centres={costCentres} value={line.costCentreId ?? ""} disabled={isLocked} ariaLabel={`Line ${idx + 1} cost centre`} onChange={(id) => setLine(idx, { costCentreId: id || undefined })} />
                         {/* ai-23. A PROPOSAL from this supplier's earlier bills,
                             with its evidence, shown only while the account is
                             blank. The field is NOT filled in: a click is what

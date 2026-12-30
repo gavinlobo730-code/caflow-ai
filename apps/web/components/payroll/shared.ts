@@ -71,6 +71,8 @@ export type Employee = {
   esi_number?: string | null;
   joining_date?: string | null;
   department?: string | null;
+  /** The cost centre this person's pay is charged to (POST-A-965). */
+  cost_centre_id?: string | null;
   bank_account_no?: string | null;
   bank_ifsc?: string | null;
   bank_name?: string | null;

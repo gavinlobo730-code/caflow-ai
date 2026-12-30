@@ -73,7 +73,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional
+from types import MappingProxyType
+from typing import Iterable, Mapping, Optional
 
 from core.validators import validate_pan
 
@@ -97,6 +98,8 @@ COLUMNS: list[tuple[str, bool]] = [
     ("gender", False),
     ("designation", False),
     ("department", False),
+    # POST-A-965, migration 1005: the cost centre this person's pay is charged to, by its code or its name.
+    ("cost_centre", False),
     ("joining_date", False),
     ("basic", True),
     ("hra_percent", False),
@@ -145,6 +148,7 @@ REQUIRED = [c for c, req in COLUMNS if req]
 COLUMN_FIELDS: dict[str, tuple[str, ...]] = {
     "employee_code": ("employee_code",), "name": ("name",), "pan": ("pan",), "date_of_birth": ("date_of_birth",),
     "gender": ("gender",), "designation": ("designation",), "department": ("department",), "joining_date": ("joining_date",),
+    "cost_centre": ("cost_centre_id",),
     "basic": ("basic_paise",), "hra_percent": ("hra_percent",), "da_percent": ("da_percent",),
     "other_allowances": ("other_allowances_paise",), "lta": ("lta_paise",), "medical": ("medical_paise",),
     "special_allowance": ("special_allowance_paise",), "uan": ("uan",), "esi_number": ("esi_number",),
@@ -163,7 +167,7 @@ COLUMN_FIELDS: dict[str, tuple[str, ...]] = {
 #: The ESI disability relief date (POST-A-746) is clearable on an edit and has no column in the file today, so a blank never
 #: arrives for it here; it is named so the import's rule stays the edit's if a column is added. So is what the Labour Welfare Fund leaves a person out as.
 CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from", "pt_local_body",
-                                                "pt_half_yearly_income_paise", "pt_half_yearly_income_fy", "lwf_left_out_as"})
+                                                "pt_half_yearly_income_paise", "pt_half_yearly_income_fy", "lwf_left_out_as", "cost_centre_id"})
 #: ... refuses emptying these identifiers when one is on file (`models.payroll.EMPLOYEE_IDENTIFIERS`; the salary TDS statement, the ECR, the
 #: ESI return and the salary payment read them) ...
 IDENTIFIERS: tuple[str, ...] = ("pan", "uan", "esi_number", "bank_account_no", "bank_ifsc")
@@ -343,12 +347,37 @@ def _code_problems(code: str, n: int, seen_codes: dict, existing_by_code: dict) 
     return out
 
 
-def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
+def centre_index(centres: Iterable[Mapping]) -> dict[str, str]:
+    """{a cost centre's code or name, whatever its capitals: its id}. A code is one centre's alone and wins over another centre's name spelt the same. A name two centres
+    have is "" (`code_index` does the same for an employee code): the file has to give the code, because the later of the two would have taken the person."""
+    out: dict[str, str] = {}
+    for c in centres:
+        name = str(c.get("name") or "").strip().lower()
+        out[name] = "" if name in out else str(c["id"])
+    out |= {str(c.get("code") or "").strip().lower(): str(c["id"]) for c in centres}
+    out.pop("", None)
+    return out
+
+
+def _said_of(row: dict, centres: Mapping[str, str]) -> tuple[dict, list[str]]:
+    """(the fields a row writes only where it says something of them, what is wrong with them): Greater Chennai's tax, and the cost centre."""
+    out, problems = _greater_chennai(row)
+    named = _text(row, "cost_centre")
+    if named and named.lower() not in centres:
+        problems.append(f"cost_centre {named!r} is not one of this client's cost centres in use: give the code or the name of one, or create it first")
+    elif named and not centres[named.lower()]:
+        problems.append(f"cost_centre {named!r} is the name of more than one of this client's cost centres: give the code of the one you mean")
+    elif named:
+        out["cost_centre_id"] = centres[named.lower()]
+    return out, problems
+
+
+def validate(rows: list[dict], *, existing_by_code: dict, centres: Mapping[str, str] = MappingProxyType({})) -> ImportResult:
     """Read the whole file and decide once.
 
     `existing_by_code` maps an employee_code already on file for this client to
     its row id — the caller reads it in ONE query, which is what makes the
-    import idempotent without a lookup per row.
+    import idempotent without a lookup per row. `centres` is `centre_index` of the client's cost centres.
     """
     result = ImportResult()
     if not rows:
@@ -451,7 +480,7 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
             else:
                 flags[field_name] = bool(value)
 
-        chennai, found = _greater_chennai(row)
+        said, found = _said_of(row, centres)
         problems.extend(f"Row {n}: {p}" for p in found)
 
         if problems:
@@ -474,7 +503,7 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
             "esi_number": _text(row, "esi_number") or None,
             "aadhaar_last4": aadhaar_last4,
             "pt_state": _text(row, "pt_state").upper() or None,
-            **chennai,
+            **said,
             "bank_account_no": _text(row, "bank_account_no") or None,
             "bank_ifsc": ifsc,
             "bank_name": _text(row, "bank_name") or None,

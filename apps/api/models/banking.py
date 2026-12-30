@@ -12,6 +12,7 @@ from typing import ClassVar, FrozenSet, Literal, Optional
 from domain.banking import account_kind
 from domain.banking.register import OPENING_DATE_REQUIRED
 from decimal import Decimal
+from models.cost_centre import NamesACostCentre
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
 
 
@@ -311,7 +312,11 @@ class BankMemoIn(BaseModel):
     use_as_narration: bool = False
 
 
-class BankSplitLineIn(BaseModel):
+class BankCostCentreIn(NamesACostCentre):
+    """The cost centre of a bank line that is not in the books yet; None takes it off (POST-A-965)."""
+
+
+class BankSplitLineIn(NamesACostCentre):
     """One leg of a split bank line (Tier 1.2). Always a POSITIVE amount —
     direction comes from the bank transaction, not the split."""
     account_id: str

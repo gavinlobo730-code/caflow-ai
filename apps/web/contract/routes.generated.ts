@@ -489,6 +489,13 @@ export type BankAttachmentRemoveIn = {
 export type BankBatchIn = {
   transaction_ids: string[];
 };
+export type BankCostCentreIn = {
+  cost_centre_id?: string | null;
+};
+export type BankLineCostCentre = {
+  id: string;
+  cost_centre_id: string | null;
+};
 export type BankLinesOnReturn = {
   itc_paise: number;
   blocked_paise: number;
@@ -519,6 +526,7 @@ export type BankPayeeIn = {
   payee_id?: string | null;
 };
 export type BankSplitLineIn = {
+  cost_centre_id?: string | null;
   account_id: string;
   amount_paise: number;
   narration?: string | null;
@@ -2172,6 +2180,7 @@ export type EmployeeImportIn = {
   dry_run?: boolean;
 };
 export type EmployeeIn = {
+  cost_centre_id?: string | null;
   client_id: string;
   name: string;
   employee_code?: string | null;
@@ -2229,6 +2238,7 @@ export type EmployeePortalInviteIn = {
   email: string;
 };
 export type EmployeeUpdateIn = {
+  cost_centre_id?: string | null;
   name?: string | null;
   employee_code?: string | null;
   date_of_birth?: string | null;
@@ -3461,6 +3471,7 @@ export type LandedCostBasisIn = {
   bill_id?: string | null;
 };
 export type LandedCostIn = {
+  cost_centre_id?: string | null;
   client_id: string;
   description: string;
   amount_paise: number;
@@ -4779,6 +4790,7 @@ export type PurchaseBillIn = {
   printed?: PrintedFiguresIn | null;
 };
 export type PurchaseBillLineIn = {
+  cost_centre_id?: string | null;
   description: string;
   hsn_sac?: string | null;
   quantity?: number;
@@ -4822,6 +4834,7 @@ export type PurchaseBillLineRow = {
   unit: string | null;
   untaxed_kind: string | null;
   charge_kind?: "freight" | "packing" | "insurance" | "other" | null;
+  cost_centre_id: string | null;
 };
 export type PurchaseBillRow = {
   ai_extraction_data: unknown;
@@ -4968,6 +4981,7 @@ export type PurchaseNoteLineIn = {
   service_catalogue_id?: string | null;
   cess_rate_bps?: number | null;
   cess_specific_paise_per_unit?: number | null;
+  cost_centre_id?: string | null;
   itc_eligible?: boolean;
   blocked_credit_reason?: string | null;
 };
@@ -5427,7 +5441,8 @@ export type RecoverableAsset = {
   goodwill?: boolean | null;
 };
 export type RecurringBillLineIn = {
-  service_catalogue_id?: string | null;
+  cost_centre_id?: string | null;
+  service_catalogue_id: string;
   description: string;
   hsn_sac?: string | null;
   unit?: string | null;
@@ -5478,6 +5493,7 @@ export type RecurringCreate = {
   is_active?: boolean;
 };
 export type RecurringLineIn = {
+  cost_centre_id?: string | null;
   service_catalogue_id: string;
   description: string;
   hsn_sac?: string | null;
@@ -6101,6 +6117,7 @@ export type SalesInvoiceLineIn = {
   cess_rate_bps?: number | null;
   cess_specific_paise_per_unit?: number | null;
   income_account_id?: string | null;
+  cost_centre_id?: string | null;
   discount_percent_bps?: number | null;
   discount_paise?: number | null;
   sales_order_line_id?: string | null;
@@ -6131,6 +6148,7 @@ export type SalesInvoiceLineRow = {
   taxable_amount_paise: number;
   unit: string | null;
   charge_kind: "freight" | "packing" | "insurance" | "other" | null;
+  cost_centre_id: string | null;
 };
 export type SalesInvoiceUpdateIn = {
   attachments?: object[] | null;
@@ -6253,6 +6271,7 @@ export type SalesNoteLineIn = {
   cess_rate_bps?: number | null;
   cess_specific_paise_per_unit?: number | null;
   income_account_id?: string | null;
+  cost_centre_id?: string | null;
   charge_kind?: "freight" | "packing" | "insurance" | "other" | null;
 };
 export type SalesOrderIn = {
@@ -8376,6 +8395,7 @@ export interface RouteBodies {
   "PUT /api/ais/computation-lines/{line_key}/decision": ComputationDecisionRequest;
   "PUT /api/ais/records/{record_id}/working": WorkingRequest;
   "PUT /api/banking/reconciliations/{recon_id}/adjustment": ReconciliationAdjustmentIn;
+  "PUT /api/banking/transactions/{txn_id}/cost-centre": BankCostCentreIn;
   "PUT /api/banking/transactions/{txn_id}/memo": BankMemoIn;
   "PUT /api/banking/transactions/{txn_id}/payee": BankPayeeIn;
   "PUT /api/banking/transactions/{txn_id}/splits": BankSplitsIn;
@@ -8508,4 +8528,5 @@ export interface RouteAnswers {
   "POST /api/gst/gstr1/from-books": Gstr1FromBooks;
   "POST /api/gst/gstr1/with-amendments": Gstr1FromBooks;
   "POST /api/gst/gstr3b/from-books": Gstr3bFromBooks;
+  "PUT /api/banking/transactions/{txn_id}/cost-centre": BankLineCostCentre;
 }

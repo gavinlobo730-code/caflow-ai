@@ -44,6 +44,8 @@ import { WhereItGoes } from "@/components/invoices/WhereItGoes";
 import { documentsToSend, type KeptDocument } from "@/lib/documents/keptDocuments";
 import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 import { api } from "@/lib/api";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import {
   PAYMENT_TERM_PRESETS, CUSTOM_TERM, termLabelForDays, daysForTermLabel,
 } from "@/lib/sales/paymentTerms";
@@ -139,6 +141,7 @@ function detailLinesToEditorLines(lines: InvoiceDetail["lines"]): EditorLine[] {
     salesOrderLineId: l.sales_order_line_id ?? null,
     // The sales ledger it posts to (POST-B-177), rehydrated for the same reason: dropped, the next save would put the line back on its item's.
     incomeAccountId: l.income_account_id ?? null,
+    costCentreId: l.cost_centre_id ?? null,
     chargeKind: l.charge_kind ?? null,
     // §15(3)(a) — rehydrated for the same reason serviceCatalogueId is:
     // update_invoice deletes and reinserts every line from whatever is sent
@@ -366,6 +369,7 @@ export function InvoiceEditor({
   const linesNameALedger = lines.some((l) => l.incomeAccountId);
   const ledgerColumn = showLedger || linesNameALedger;
   const incomeLedgers = useIncomeLedgers(clientId, ledgerColumn);
+  const costCentres = useCostCentres(clientId);
   // Each revealed column adds its own room and the table scrolls: held at one width they squeezed the description, the unit and the GST rate until they could not be read.
   const lineTableWidth = showCess ? (ledgerColumn ? "min-w-[1260px]" : "min-w-[1092px]") : ledgerColumn ? "min-w-[1084px]" : "min-w-[916px]";
   const keyRef = useRef(initialLines.length); // next stable row key
@@ -1628,6 +1632,7 @@ export function InvoiceEditor({
             )}
           </div>
           {inclusiveOn && <AmountsAreNote />}
+          <DocumentCostCentre centres={costCentres} lines={lines} posted={isLocked} onChange={(id) => setLines((prev) => withCentreOnEvery(prev, id))} />
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once issued — issue a Credit Note to correct a quantity, rate, or item (CGST Act §34). Units stay editable.
@@ -1742,6 +1747,7 @@ export function InvoiceEditor({
                           disabled={isLocked}
                           placeholder={line.chargeKind ? chargeLabel(line.chargeKind) : "Description"} aria-label={`Line ${idx + 1} description`}
                           size="sm" className="px-2 py-1" />
+                        <LineCostCentre centres={costCentres} value={line.costCentreId ?? ""} disabled={isLocked} ariaLabel={`Line ${idx + 1} cost centre`} onChange={(id) => setLine(idx, { costCentreId: id || undefined })} />
                         {/* POST-A-104: a line raised from a sales order bills that order's line, and its quantity is checked against what
                             the order has left when it is saved and again when it is issued. Said on the line, with a way to stop. */}
                         {line.salesOrderLineId && (

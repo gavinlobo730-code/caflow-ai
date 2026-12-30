@@ -62,6 +62,7 @@ import { InLieuRelief } from "@/components/payroll/InLieuRelief";
 import { PaidAfterLeaving } from "@/components/payroll/PaidAfterLeaving";
 import { inLieuBoxes, inLieuPayload, type InLieuLine } from "@/lib/payroll/inLieu";
 import { EmployeePapersSection } from "@/components/payroll/EmployeePapers";
+import { LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
 
 export type DrawerEmployee = {
   id: string;
@@ -86,6 +87,7 @@ export type DrawerEmployee = {
   bank_ifsc?: string | null;
   hra_percent?: number | null;
   da_percent?: number | null;
+  cost_centre_id?: string | null;
   // Fixed-term employment (POST-A-526, migration 770): returned by the API with the rest of the row and read here only to decide whether
   // the settlement asks if the term has expired.
   fixed_term_employment?: boolean | null;
@@ -240,7 +242,7 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
 
         <div className="p-5">
           {section === "profile" && (
-            <ProfileSection employee={employee} onSaved={onChanged} onDirtyChange={setDirty} />
+            <ProfileSection employee={employee} clientId={clientId} onSaved={onChanged} onDirtyChange={setDirty} />
           )}
           {section === "settlement" && (
             <SettlementSection employee={employee} clientId={clientId}
@@ -283,8 +285,8 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
  *  invents, and the format checks (UAN twelve digits, IFSC's RBI shape,
  *  0-100% for HRA/DA, non-negative paise) live once, server-side — an error
  *  here is the server's own sentence, not a client-side guess at its rule. */
-function ProfileSection({ employee, onSaved, onDirtyChange }: {
-  employee: DrawerEmployee; onSaved: () => void; onDirtyChange: (dirty: boolean) => void;
+function ProfileSection({ employee, clientId, onSaved, onDirtyChange }: {
+  employee: DrawerEmployee; clientId: string; onSaved: () => void; onDirtyChange: (dirty: boolean) => void;
 }) {
   const [pan, setPan] = useState(employee.pan ?? "");
   const [uan, setUan] = useState(employee.uan ?? "");
@@ -307,6 +309,8 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
     employee.hra_percent != null ? String(employee.hra_percent) : "");
   const [daPercent, setDaPercent] = useState(
     employee.da_percent != null ? String(employee.da_percent) : "");
+  const costCentres = useCostCentres(clientId);
+  const [centre, setCentre] = useState(employee.cost_centre_id ?? "");
 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -314,7 +318,7 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
   // Text that is not a date reads as blank, and a blank joining date means "unchanged" (frontend_ux-19): the save is refused instead.
   const dates = useDateProblems();
   const { dirty, markSaved } = useDirtyFields({
-    pan, uan, esiNumber, bankAccountNo, bankIfsc, joiningDate, basic, hraPercent, daPercent,
+    pan, uan, esiNumber, bankAccountNo, bankIfsc, joiningDate, basic, hraPercent, daPercent, centre,
   });
   useReportDirty(onDirtyChange, dirty);
 
@@ -352,6 +356,8 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
         basic_paise: basicPaise,
         hra_percent: hraBps === null ? null : hraBps / 100,
         da_percent: daBps === null ? null : daBps / 100,
+        // Sent only where it was changed: an empty one takes the person off their centre (POST-A-965).
+        ...(centre !== (employee.cost_centre_id ?? "") ? { cost_centre_id: centre || null } : {}),
       });
       setDone(true);
       markSaved();
@@ -421,6 +427,12 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
           <Input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
             type="text" inputMode="decimal" size="sm" className="mt-1" />
         </label>
+        {costCentres.list.length > 0 && (
+          <div className={LABEL}>Cost centre
+            <LineCostCentre centres={costCentres} value={centre} disabled={busy} onChange={setCentre} inAForm="sm" />
+            <span className="text-3xs text-ps-hint">Pay and the employer&apos;s contributions are shown under it, from the next month worked out.</span>
+          </div>
+        )}
       </div>
 
       {err && <Callout tone="problem">{err}</Callout>}

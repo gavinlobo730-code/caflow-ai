@@ -87,6 +87,9 @@ ON_THE_SERVERS_CLIENT = {
 }
 #: The number an AI draft suggests follows the practice's numbering settings (POST-B-087); the premise is a test below.
 ON_THE_SERVERS_CLIENT["invoice_settings"] = ON_THE_SERVERS_CLIENT["invoice_settings"] | {"ai:read"}
+#: Whose centre a document, a bank line, an employee or a payroll run names is asked under the permission of that work (POST-A-965); the premise is a test below.
+ON_THE_SERVERS_CLIENT["cost_centres"] = {"accounting:approve", "banking:read", "banking:write", "billing:write", "compliance:write", "document:write", "income_tax:compute",
+                                         "income_tax:read", "invoice:write", "payroll:finalize", "payroll:read", "payroll:write"}
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
@@ -269,6 +272,16 @@ def test_an_ai_draft_reads_the_books_on_the_servers_client():
     assert asked and all("db=db_provider.service_db_or_none()" in a for a in asked), asked
     figures = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and "ai_draft_service.invoice_figures(" in ast.unparse(n))
     assert "db_provider.service_db_or_503(" in ast.unparse(figures), "the figures of a card are worked on the caller's own sign-in"
+
+
+def test_a_clients_cost_centres_are_read_on_the_servers_client():
+    """On a sign-in, somebody who may save a bill and not read the accounts would be told the centre they chose does not exist."""
+    text = (API_ROOT / "services" / "cost_centre_service.py").read_text(encoding="utf-8")
+    tables = re.findall(r"(\S+)\.table\(\"cost_centres\"\)", text)
+    assert len(tables) == 3 and all(t.endswith("privileged_for(db)") or t.endswith("(privileged_for(db)") for t in tables), tables
+    others = [f.name for d in ("services", "routers", "domain") for f in (API_ROOT / d).rglob("*.py")
+              if f.name not in ("cost_centre_service.py", "export_sections.py") and '.table("cost_centres")' in f.read_text(encoding="utf-8")]
+    assert not others, others
 
 
 def test_the_gratuity_service_looks_its_entry_up_on_the_servers_client():

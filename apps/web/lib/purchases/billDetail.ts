@@ -15,6 +15,8 @@ export interface PurchaseBillLineDetail {
   igst_paise?: number;
   line_total_paise?: number;
   expense_account_id?: string | null;
+  /** The cost centre this line belongs to (POST-A-965, migration 1005). */
+  cost_centre_id?: string | null;
   service_catalogue_id?: string | null;
   /** CGST Act §17(5), migration 240. Absent on a row written before the column
    *  existed — read as eligible, which is the column's own default. */

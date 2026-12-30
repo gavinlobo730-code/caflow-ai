@@ -19,6 +19,8 @@ from fastapi.responses import Response
 from typing import Annotated, Optional
 
 from models.clearable import patch_dict
+from models.answers import answers
+from models.banking_answers import BankLineCostCentre
 from models.common import api_response
 from services import bank_erasure
 from services.audit_service import audited, log_event
@@ -56,7 +58,7 @@ def _sync_opening_balances(db, firm_id: str, client_id: str, actor_id) -> bool:
 from models.banking import (
     BankAccountIn, BankAccountUpdateIn, StatementImportIn,
     TransactionAccountIn, PostBankTxnIn, MatchingRuleIn, MatchingRuleUpdateIn,
-    CategorizeIn, MatchIn, BankMatchMultiIn, BankMemoIn, BankSplitsIn, BankPayeeIn,
+    CategorizeIn, MatchIn, BankMatchMultiIn, BankCostCentreIn, BankMemoIn, BankSplitsIn, BankPayeeIn,
     ForeignBankEntryIn, ReturnedChequeIn,
     BankTransferPairIn, BankBatchIn, BankAttachmentIn, BankAttachmentRemoveIn,
     ReconciliationCreateIn, ReconciliationUpdateIn, ReconciliationAdjustmentIn,
@@ -71,7 +73,7 @@ from services.bank_reconciliation_service import bank_reconciliation_service
 from services.bank_register_service import bank_register_service
 from services.bank_split_service import bank_split_service
 from services.bank_payee_service import bank_payee_service
-from services import bank_memo_service, cheque_return_service, foreign_bank_entry_service
+from services import bank_cost_centre_service, bank_memo_service, cheque_return_service, foreign_bank_entry_service
 from services.bank_transfer_service import bank_transfer_service
 from services.bank_batch_service import bank_batch_service
 from services.bank_candidate_search_service import bank_candidate_search_service
@@ -2282,6 +2284,20 @@ def set_transaction_memo(
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_memo_service.set_memo(
         db, current_user["firm_id"], txn_id, memo=data.memo, use_as_narration=data.use_as_narration, actor=current_user))
+
+
+@router.put("/transactions/{txn_id}/cost-centre", responses=answers(BankLineCostCentre))
+def set_bank_transaction_cost_centre(
+    txn_id: str,
+    data: BankCostCentreIn,
+    current_user: dict = Depends(rbac("banking", "write")),
+):
+    """Say which cost centre the other side of a bank line belongs to, before the line is passed (POST-A-965)."""
+    db = _db()
+    if not db:
+        return api_response(True, {"id": txn_id, "cost_centre_id": data.cost_centre_id})
+    _assert_txn_scope(db, current_user, txn_id)
+    return api_response(True, bank_cost_centre_service.set_line_cost_centre(db, current_user["firm_id"], txn_id, data.cost_centre_id, actor=current_user))
 
 
 @router.get("/transactions/{txn_id}/splits")

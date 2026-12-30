@@ -672,6 +672,7 @@ export const EMPLOYEE_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "gender", label: "Gender", required: false, hint: "male / female / other (Maharashtra PT exemption)" },
   { key: "designation", label: "Designation", required: false, hint: "e.g. Manager (optional)" },
   { key: "department", label: "Department", required: false, hint: "e.g. Accounts (optional)" },
+  { key: "cost_centre", label: "Cost Centre", required: false, hint: "The code or name of one of the client's cost centres; this person's pay is then shown under it (optional)" },
   { key: "joining_date", label: "Joining Date", required: false, hint: "YYYY-MM-DD or DD/MM/YYYY" },
   { key: "basic", label: "Basic Salary (₹/month)", required: true, hint: "Monthly basic in rupees, e.g. 25000" },
   { key: "hra_percent", label: "HRA %", required: false, hint: "Defaults to 40 for a new employee if blank" },

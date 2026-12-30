@@ -25,6 +25,7 @@ from services.timeline_service import timeline_service
 from domain.banking import parse_narration
 from domain.banking import posting_map as pmap
 from domain.accounting import foreign_documents as _foreign
+from domain.accounting.centre_legs import on_the_ledger
 from domain.banking.charge_gst import split_inclusive_charge, build_inclusive_lines
 from domain.banking.memo import narrates, voucher_narration
 from domain.banking.tie import is_already_in_the_books
@@ -485,6 +486,9 @@ class BankPostingService:
                     lines = pmap.build_lines(amount, is_credit, bank_id, counter_id)
                 except ValueError as e:
                     raise HTTPException(status_code=422, detail=str(e)) from e
+            # What a party owes and the tax are no department's: where the line settles a document, the document's own lines have said (POST-A-965).
+            theirs = pmap.belongs_to_a_department(cat, settles_document=self._settles_a_document(txn))
+            lines = on_the_ledger(lines, counter_id, txn.get("cost_centre_id") if theirs else None)
         return pmap.entry_type_for(cat, is_credit), lines, bank_id
 
     def _refuse_a_rate_the_line_cannot_carry(self, txn: dict, cat) -> None:
