@@ -49,13 +49,13 @@ behaviour.
 """
 from __future__ import annotations
 
-import types
 from decimal import Decimal
 
 import pytest
 
 import domain.inventory_service as inv
 from tests.test_inventory_service import _FakeDB, _seed_catalogue_item
+from tests.e2e_harness import FakeDB as SharedDB
 
 OWN, THEIRS = "firm-1", "firm-2"
 
@@ -155,33 +155,6 @@ def test_a_line_naming_the_firms_own_item_still_moves_stock(kind, post):
 
 # ── the mapping's account name ───────────────────────────────────────────────
 
-class _Q:
-    def __init__(self, store, name):
-        self.store, self.name, self.f, self.patch, self.rows = store, name, [], None, None
-
-    def select(self, *_a, **_k): return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def order(self, *_a, **_k): return self
-    def maybe_single(self): self._single = True; return self
-    def insert(self, row): self.rows = row; return self
-    def update(self, patch): self.patch = patch; return self
-
-    def execute(self):
-        table = self.store.setdefault(self.name, [])
-        if self.rows is not None:
-            row = dict(self.rows)
-            table.append(row)
-            return types.SimpleNamespace(data=[row])
-        hit = [r for r in table if all(r.get(k) == v for k, v in self.f)]
-        if self.patch is not None:
-            for r in hit:
-                r.update(self.patch)
-            return types.SimpleNamespace(data=hit)
-        if getattr(self, "_single", False):
-            return types.SimpleNamespace(data=hit[0] if hit else None)
-        return types.SimpleNamespace(data=hit)
-
-
 class _DB:
     def __init__(self):
         self.store = {"accounts": [
@@ -189,7 +162,7 @@ class _DB:
             {"id": "acct-theirs", "firm_id": THEIRS, "account_name": "Their Secret Reserve"},
         ]}
 
-    def table(self, name): return _Q(self.store, name)
+    def table(self, name): return SharedDB.over(self.store).table(name)
 
 
 def _post_mapping(monkeypatch, account_id):

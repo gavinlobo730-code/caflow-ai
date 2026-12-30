@@ -25,6 +25,7 @@ import pdfplumber
 
 from services.invoice_pdf_service import build_invoice_pdf, get_sales_invoice_pdf
 from domain.reporting.pdf_money import rupees_paise
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = {"name": "Test & Co", "gstin": "27AAAAA9999A1Z5", "address": "Mumbai"}
 CLIENT = {"client_name": "Acme Pvt Ltd", "gstin": "27BBBBB8888B1Z3", "address": "Pune"}
@@ -136,56 +137,12 @@ def test_empty_lines_list_falls_back_to_legacy_single_row():
 
 # ── get_sales_invoice_pdf: must actually fetch and attach real line items ──
 
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.f = []
-        self.order_ = None
-        self.single_ = False
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    def in_(self, k, values):
-        self.f.append((k, set(values)))
-        return self
-
-    def order(self, col, **k):
-        self.order_ = col
-        return self
-
-    def maybe_single(self):
-        self.single_ = True
-        return self
-
-    def _match(self):
-        rows = self.s.setdefault(self.t, [])
-        return [r for r in rows if all(r.get(k) in v if isinstance(v, set) else r.get(k) == v for k, v in self.f)]
-
-    def execute(self):
-        m = self._match()
-        if self.order_:
-            m = sorted(m, key=lambda r: r.get(self.order_, 0))
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def test_get_sales_invoice_pdf_fetches_and_renders_the_real_line_items(monkeypatch):

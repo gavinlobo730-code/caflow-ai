@@ -76,13 +76,13 @@ def test_the_result_adds_both_up_across_blocks():
 def _db(*, assets, block_years, business=True):
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    db.table("clients").insert({"id": "C1", "firm_id": "F1", "client_name": "Acme", "section_32_1_iia_business": business}).execute()
+    db.table("clients").insert({"id": "C1", "firm_id": "F1", "client_name": "Acme", "entity_type": "Private Limited", "section_32_1_iia_business": business}).execute()
     for i, fy in enumerate(block_years):
         db.table("income_tax_asset_blocks").insert({
             "id": f"B{i}", "firm_id": "F1", "client_id": "C1", "financial_year": fy, "block_key": "plant",
             "rate_percent": 15, "opening_wdv_paise": 10 * L, "assets_remain": True}).execute()
     for i, (bought, used) in enumerate(assets):
-        db.table("fixed_assets").insert({
+        db.table("fixed_assets").insert({"asset_category": "Plant & Machinery",
             "id": f"A{i}", "firm_id": "F1", "client_id": "C1", "asset_code": f"M{i}", "asset_name": f"Machine {i}",
             "purchase_cost_paise": 10 * L, "purchase_date": bought, "put_to_use_date": used, "it_block_key": "plant",
             "additional_depreciation_eligible": True}).execute()
@@ -180,7 +180,7 @@ def test_itr_5_and_6_fill_last_years_balance_in_their_own_column_14():
 def _db_with_sale(*, sold_label_asset: bool, block_years):
     """Last year: a 10 lakh eligible machine put to use on 01-02-2025, and an older machine of the block sold for 12 lakh."""
     db = _db(assets=[("2025-01-10", "2025-02-01")], block_years=block_years)
-    db.table("fixed_assets").insert({
+    db.table("fixed_assets").insert({"asset_category": "Plant & Machinery",
         "id": "OLD", "firm_id": "F1", "client_id": "C1", "asset_code": "OLD", "asset_name": "Old machine",
         "purchase_cost_paise": 5 * L, "purchase_date": "2019-04-01", "put_to_use_date": "2019-04-01", "it_block_key": "plant",
         "is_disposed": True, "disposal_date": "2024-11-01", "disposal_value_paise": 12 * L}).execute()

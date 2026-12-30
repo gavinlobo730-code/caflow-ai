@@ -18,13 +18,13 @@ What these tests hold:
   5. The service reads §2(21) salary, RELEASED runs and days ACTUALLY worked —
      and each of those is a different column from the obvious wrong one.
 """
-import uuid
 
 import pytest
 
 from domain.payroll import bonus as bonus_domain
 from domain.payroll import bonus_register as br
 from services import bonus_register_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM = "firm-1"
@@ -232,85 +232,12 @@ def test_a_ground_the_act_does_not_name_is_refused_at_the_door():
 
 # ── 5. what the service reads ───────────────────────────────────────────────
 
-class _Res:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.store, self.t = store, table
-        self.f = []
-        self._limit = None
-        self._insert = None
-        self._update = None
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append(("eq", k, v)); return self
-
-    def gte(self, k, v):
-        self.f.append(("gte", k, v)); return self
-
-    def lte(self, k, v):
-        self.f.append(("lte", k, v)); return self
-
-    def in_(self, k, vals):
-        self.f.append(("in", k, set(str(x) for x in vals))); return self
-
-    def order(self, *a, **k):
-        return self
-
-    def limit(self, n):
-        self._limit = n; return self
-
-    def insert(self, rows):
-        self._insert = rows if isinstance(rows, list) else [rows]; return self
-
-    def update(self, patch):
-        self._update = patch; return self
-
-    def _match(self, r):
-        for op, k, v in self.f:
-            if op == "eq" and str(r.get(k)) != str(v):
-                return False
-            if op == "gte" and str(r.get(k)) < str(v):
-                return False
-            if op == "lte" and str(r.get(k)) > str(v):
-                return False
-            if op == "in" and str(r.get(k)) not in v:
-                return False
-        return True
-
-    def execute(self):
-        rows_table = self.store.setdefault(self.t, [])
-        if self._insert is not None:
-            out = []
-            for r in self._insert:
-                row = {"id": str(uuid.uuid4()), **r}
-                rows_table.append(row); out.append(row)
-            return _Res(out)
-        if self._update is not None:
-            updated = []
-            for r in rows_table:
-                if self._match(r):
-                    r.update(self._update); updated.append(r)
-            return _Res(updated)
-        rows = [dict(r) for r in rows_table if self._match(r)]
-        rows.sort(key=lambda r: str(r.get("id")))
-        if self._limit is not None:
-            rows = rows[: self._limit]
-        return _Res(rows)
-
-
 class _DB:
     def __init__(self, **tables):
         self.store = dict(tables)
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _service_db(**over):

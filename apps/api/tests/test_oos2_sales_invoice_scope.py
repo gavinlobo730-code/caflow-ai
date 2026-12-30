@@ -12,57 +12,12 @@ import pytest
 from fastapi import HTTPException
 
 from models.invoices import SalesInvoiceUpdateIn
-
-
-class _Result:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, db, table):
-        self.db, self.t = db, table
-        self.f = []; self.iss = []; self.within = []; self.op = "select"; self.payload = None; self._limit = None
-
-    def select(self, *a, **k): self.op = "select"; return self
-    def insert(self, p): self.op = "insert"; self.payload = p; return self
-    def update(self, p): self.op = "update"; self.payload = p; return self
-    def delete(self): self.op = "delete"; return self
-    def eq(self, c, v): self.f.append((c, v)); return self
-    def is_(self, c, v): self.iss.append((c, v)); return self
-    def in_(self, c, values): self.within.append((c, list(values))); return self
-    def order(self, *a, **k): return self
-    def limit(self, n): self._limit = n; return self
-
-    def _match(self, row):
-        if any(row.get(c) != v for c, v in self.f): return False
-        if any(row.get(c) not in vs for c, vs in self.within): return False
-        for c, v in self.iss:
-            if v in (None, "null") and row.get(c) is not None: return False
-        return True
-
-    def execute(self):
-        rows = self.db.data.setdefault(self.t, [])
-        if self.op == "select":
-            out = [dict(r) for r in rows if self._match(r)]
-            if self._limit is not None: out = out[:self._limit]
-            return _Result(out)
-        if self.op == "update":
-            up = [r for r in rows if self._match(r)]
-            for r in up: r.update(self.payload)
-            return _Result([dict(r) for r in up])
-        if self.op == "insert":
-            payload = self.payload if isinstance(self.payload, list) else [self.payload]
-            for p in payload: rows.append(dict(p))
-            return _Result(list(payload))
-        if self.op == "delete":
-            self.db.data[self.t] = [r for r in rows if not self._match(r)]
-            return _Result([])
-        return _Result([])
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 class FakeDB:
     def __init__(self): self.data = {}
-    def table(self, n): return _Q(self, n)
+    def table(self, n): return SharedDB.over(self.data).table(n)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 

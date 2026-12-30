@@ -242,8 +242,8 @@ def _create(**kw):
 def test_an_employee_created_without_a_fixed_term_never_names_the_new_columns(db):
     """A deploy that reaches production a few minutes before migration 770 must not break an ordinary create."""
     _create()
-    row = db.rows("payroll_employees")[0]
-    assert "fixed_term_employment" not in row and "fixed_term_end_date" not in row
+    written = db.inserted("payroll_employees")[0]
+    assert "fixed_term_employment" not in written and "fixed_term_end_date" not in written
 
 
 def test_a_fixed_term_employee_is_stored_with_both(db):

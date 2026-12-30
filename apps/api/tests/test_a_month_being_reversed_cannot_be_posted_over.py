@@ -43,6 +43,9 @@ def _asset(db, months=MONTHS, *, migrated=True):
     row = _create(db, name="Lathe", category="Plant & Machinery", life=15, method="WDV")
     if migrated:
         row.update({k: None for k in MARKER})          # `select("*")` after migration 587: the columns are there, NULL
+    else:
+        for k in MARKER:
+            row.pop(k, None)
     for period in months:
         assert fa.post_depreciation(row["id"], DepreciationIn(period=period), CALLER)["success"]
     return row

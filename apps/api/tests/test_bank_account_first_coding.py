@@ -62,98 +62,18 @@ from domain.banking.posting_map import (
     AUTO_COUNTER, EXPLICIT_COUNTER, TRANSFER, gst_split_allowed, settles_document)
 from services.banking_service import banking_service
 from services.bank_posting_service import bank_posting_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 
 
 # ── a fake Supabase that models the predicates _find_account actually uses ────
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    """Enough PostgREST to run phase2_journal_service._find_account for real.
-
-    eq / or_ / ilike / limit / select / update. `or_` handles only the one
-    expression this path builds (`client_id.eq.X,client_id.is.null`) and RAISES
-    on anything else — a double that quietly matched nothing would make every
-    resolution look like "no such account", which is indistinguishable from the
-    mismatch these tests exist to detect.
-    """
-
-    def __init__(self, store, table):
-        self.store, self.table = store, table
-        self._pred, self._op, self._payload, self._limit = [], "select", None, None
-        self._single = False
-
-    def select(self, *_a, **_k):
-        return self
-
-    def update(self, payload):
-        self._op, self._payload = "update", payload
-        return self
-
-    def insert(self, payload):
-        self._op, self._payload = "insert", payload
-        return self
-
-    def eq(self, k, v):
-        self._pred.append(lambda r, k=k, v=v: r.get(k) == v)
-        return self
-
-    def ilike(self, k, pattern):
-        needle = pattern.replace("%", "").lower()
-        self._pred.append(lambda r, k=k, n=needle: n in str(r.get(k) or "").lower())
-        return self
-
-    def or_(self, expr):
-        if expr != f"client_id.eq.{CLIENT},client_id.is.null":
-            raise AssertionError(f"the fake does not model or_({expr!r})")
-        self._pred.append(lambda r: r.get("client_id") in (None, CLIENT))
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def single(self):
-        self._single = True
-        return self
-
-    def maybe_single(self):
-        # What the code under test calls for a lookup that may find nothing: the same read, `data=None` when absent.
-        return self.single()
-
-    def _matches(self):
-        return [r for r in self.store.setdefault(self.table, [])
-                if all(p(r) for p in self._pred)]
-
-    def execute(self):
-        rows = self._matches()
-        if self._op == "update":
-            for r in rows:
-                r.update(self._payload)
-            return _Resp(rows)
-        if self._op == "insert":
-            items = self._payload if isinstance(self._payload, list) else [self._payload]
-            out = []
-            for p in items:
-                rec = dict(p)
-                self.store.setdefault(self.table, []).append(rec)
-                out.append(rec)
-            return _Resp(out)
-        if self._single:
-            return _Resp(rows[0] if rows else None)
-        return _Resp(rows[: self._limit] if self._limit is not None else rows)
-
-
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _account(db, id, name, type_, *, key=None, subtype=None,

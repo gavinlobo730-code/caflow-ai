@@ -277,7 +277,7 @@ def test_the_refusing_double_refuses_every_write_verb_on_an_fx_table_and_only_th
     request.table("currencies").insert({"code": "ZZZ"})                    # not protected: allowed
     assert len(request.refused) == before
     privileged = _Recording(inner, False)
-    privileged.table("fx_adjustments").insert({"id": "y", "firm_id": "F", "client_id": "C"}).execute()
+    privileged.table("fx_adjustments").insert({"id": "y", "firm_id": "F", "client_id": "C", "kind": "realized", "currency": "USD", "base_delta_paise": 1}).execute()
     assert privileged.refused == [] and [e["verb"] for e in privileged.log] == ["insert"]
 
 

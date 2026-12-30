@@ -7,62 +7,16 @@ entry (so TB/BS/P&L are correct) for a client with far more than 1000 entries â€
 where the old un-paged fetch silently truncated to 1000.
 """
 from domain.reporting import SupabaseLedgerSource, ReportingService
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
 CAP = 1000
 
 
-class _Res:
-    def __init__(self, data): self.data = data
-
-
-class _CapQuery:
-    """Simulates PostgREST: an un-ranged/un-limited select is hard-capped at CAP
-    rows; a .limit()/.range() select returns exactly that slice. Supports keyset
-    paging (.gt + .limit over an ascending .order)."""
-    def __init__(self, store, table):
-        self.store, self.t = store, table
-        self.f = []; self._range = None; self._cols = ""
-        self._order = None; self._limit = None
-    def select(self, cols="*", **k): self._cols = cols; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def is_(self, k, _v): self.f.append((k, "__null__")); return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", set(vals)))); return self
-    def gt(self, k, v): self.f.append((k, ("__gt__", v))); return self
-    def or_(self, *_a, **_k): return self
-    def ilike(self, *_a, **_k): return self
-    def order(self, col=None, *_a, **_k): self._order = col; return self
-    def range(self, a, b): self._range = (a, b); return self
-    def limit(self, n): self._limit = n; return self
-
-    def _match(self, r):
-        for k, v in self.f:
-            if v == "__null__":
-                if r.get(k) is not None: return False
-            elif isinstance(v, tuple) and v[0] == "__in__":
-                if r.get(k) not in v[1]: return False
-            elif isinstance(v, tuple) and v[0] == "__gt__":
-                if not (r.get(k) is not None and str(r.get(k)) > str(v[1])): return False
-            elif r.get(k) != v:
-                return False
-        return True
-
-    def execute(self):
-        rows = [dict(r) for r in self.store.get(self.t, []) if self._match(r)]
-        if self._order is not None:
-            rows.sort(key=lambda r: str(r.get(self._order)))
-        if self._range is not None:
-            a, b = self._range
-            return _Res(rows[a:b + 1])
-        if self._limit is not None:
-            return _Res(rows[:self._limit])
-        return _Res(rows[:CAP])          # the silent cap (un-limited select)
-
-
 class _CapDB:
     def __init__(self, store): self.store = store
-    def table(self, n): return _CapQuery(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _build_store(n_entries: int) -> dict:

@@ -73,6 +73,12 @@ def _record(run_id: str, **over):
     return out["data"]["filing"]
 
 
+def _named(db) -> dict:
+    """The columns the write named: a stored row has every column of the table."""
+    [sent] = [payload for op, table, payload in db.sent if (op, table) == ("insert", "epfo_ecr_filings")]
+    return sent
+
+
 def _epf_panel(run_id: str) -> dict:
     resp = pr.run_handoff(run_id=run_id, current_user=CALLER)
     assert resp["success"] is True
@@ -85,7 +91,7 @@ def test_the_return_file_id_is_stored_as_the_returns_own_reference(db):
     filing = _record(_finalised_run(db))
     stored = db.rows("epfo_ecr_filings")[0]
     assert stored["return_file_id"] == "250100001024"
-    assert "trrn" not in stored, "the challan's TRRN is not the return's reference and is not written unless it is given"
+    assert "trrn" not in _named(db), "the challan's TRRN is not the return's reference and is not written unless it is given"
     assert filing["return_file_id"] == "250100001024"
 
 
@@ -98,7 +104,7 @@ def test_a_challan_trrn_recorded_beside_it_is_kept_apart(db):
 @pytest.mark.parametrize("blank", [None, "", "   "])
 def test_a_blank_reference_writes_nothing(db, blank):
     _record(_finalised_run(db), return_file_id=blank)
-    assert "return_file_id" not in db.rows("epfo_ecr_filings")[0]
+    assert "return_file_id" not in _named(db)
 
 
 def test_the_reference_is_trimmed(db):

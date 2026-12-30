@@ -223,7 +223,7 @@ def test_the_owning_firm_still_writes_each_of_them(world):
     r.log_execution("I-A", FIRM_A, "e", {})
     r.log_failure(FIRM_A, "I-A", "S-A", "t", "m")
     r.create_approval(FIRM_A, "I-A", "S-A", "n", "Partner", "t", "d", {})
-    r._create_step("T-A", {"step_order": 1}, firm_id=FIRM_A)
+    r._create_step("T-A", {"step_order": 1, "name": "Ask", "step_type": "task"}, firm_id=FIRM_A)
     assert r._update_step("S-A", {"name": "renamed"}, firm_id=FIRM_A)["name"] == "renamed"
 
 

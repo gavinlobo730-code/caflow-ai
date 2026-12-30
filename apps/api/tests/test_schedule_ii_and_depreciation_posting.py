@@ -56,6 +56,7 @@ from routers.fixed_assets import (
 )
 from models.accounting import DepreciationIn, FixedAssetIn
 from tests.production_types import assert_write_fits_production_types
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"firm_id": FIRM, "id": "u1"}
@@ -74,94 +75,6 @@ USER = {"firm_id": FIRM, "id": "u1"}
 # the shared e2e harness, so every FakeDB write in the suite goes through it —
 # this file had the only copy, and two implementations of one rule drift. What
 # stays here is the local fake, which predates the shared harness.
-class _Resp:
-    def __init__(self, data, count=None):
-        self.data, self.count = data, count
-
-
-class _Q:
-    """Same shape and semantics as the fake in test_fixed_asset_depreciation_is_charged_from_the_years_opening_value
-    (the house pattern for this router), with the type check on every write."""
-
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op, self.payload, self.f = "select", None, []
-        self.single_ = False
-        self._count_mode = None
-
-    def insert(self, p):
-        self.op, self.payload = "insert", p
-        return self
-
-    def update(self, p):
-        self.op, self.payload = "update", p
-        return self
-
-    def select(self, *a, count=None, **k):
-        self.op, self._count_mode = "select", count
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    # migration 351 gave fixed_assets a deleted_at, so every read now excludes a
-    # soft-deleted asset. Modelled faithfully rather than as a no-op: a fake
-    # that ignored the filter would pass while a deleted asset still counted in
-    # the register.
-    def is_(self, col, _null="null"):
-        self.f.append((col, None))
-        return self
-
-    def limit(self, _n):
-        return self
-
-    # The asset code is read back as the highest in the series rather than a
-    # count of the rows (SALES-04's shape; a reused code would put a new
-    # asset's acquisition journal on the old asset's entry).
-    def like(self, col, pattern):
-        self._like = (col, pattern.rstrip("%"))
-        return self
-
-    def order(self, *a, **k):
-        return self
-
-    def single(self):
-        self.single_ = True
-        return self
-
-    def _match(self):
-        rows = [r for r in self.s.setdefault(self.t, []) if all(r.get(k) == v for k, v in self.f)]
-        col, prefix = getattr(self, "_like", (None, None))
-        if col:
-            rows = [r for r in rows if str(r.get(col) or "").startswith(prefix)]
-        return rows
-
-    def execute(self):
-        if self.op == "insert":
-            rows = self.s.setdefault(self.t, [])
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            out = []
-            for p in items:
-                assert_write_fits_production_types(self.t, p)
-                rec = dict(p)
-                rec.setdefault("id", f"{self.t}-{len(rows) + 1}")
-                rows.append(rec)
-                out.append(rec)
-            return _Resp(out)
-        m = self._match()
-        if self.op == "update":
-            assert_write_fits_production_types(self.t, self.payload)
-            for r in m:
-                r.update(self.payload)
-            return _Resp(m)
-        if self._count_mode:
-            return _Resp(m, count=len(m))
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class TypeCheckedFakeDB:
     def __init__(self):
         self.store = {}
@@ -170,7 +83,7 @@ class TypeCheckedFakeDB:
         self.lock_reason = None
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
     def rpc(self, fn, params=None):
         """`period_lock_service.lock_reason` asks the database, and FAILS CLOSED

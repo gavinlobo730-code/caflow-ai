@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 from services.bank_register_service import bank_register_service, SORTABLE, STATUS_FILTERS
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT, OTHER = "firm-1", "client-1", "client-2"
@@ -19,32 +20,9 @@ class _Resp:
     def __init__(self, data): self.data = data
 
 
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.eqs, self.ins = [], []
-        self.limit_ = None
-
-    def select(self, *_a, **_k): return self
-    def eq(self, k, v): self.eqs.append((k, v)); return self
-    def in_(self, k, vals): self.ins.append((k, set(vals))); return self
-    def limit(self, n): self.limit_ = n; return self
-    def order(self, *_a, **_k): return self
-
-    def execute(self):
-        rows = []
-        for r in self.s.get(self.t, []):
-            if any(r.get(k) != v for k, v in self.eqs):
-                continue
-            if any(r.get(k) not in vals for k, vals in self.ins):
-                continue
-            rows.append(r)
-        return _Resp(rows[:self.limit_] if self.limit_ else rows)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _db(*, opening=100000, opening_date="2026-04-01", client_id=CLIENT):

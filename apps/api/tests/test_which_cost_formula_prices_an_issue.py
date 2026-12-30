@@ -17,7 +17,6 @@ What these tests hold, in the order the module reasons:
     5. A change is PROSPECTIVE (AS-5 par. 29/32) and nothing is re-costed.
     6. Standard cost is refused and NAMED (AS-2 par. 18).
 """
-import uuid
 from decimal import Decimal
 
 import pytest
@@ -37,6 +36,7 @@ from domain.inventory_service import (
     seed_opening_balance,
 )
 from services import inventory_costing_policy_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM = "firm-1"
@@ -45,113 +45,6 @@ ITEM = "item-1"
 
 
 # ── the fake, deliberately the one the inventory suite already uses ─────────
-
-class _Res:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.store, self.t = store, table
-        self.f = []
-        self._order = []
-        self._limit = None
-        self._insert = None
-        self._update = None
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append(("eq", k, v))
-        return self
-
-    def gte(self, k, v):
-        self.f.append(("gte", k, v))
-        return self
-
-    def lte(self, k, v):
-        self.f.append(("lte", k, v))
-        return self
-
-    def in_(self, k, vals):
-        self.f.append(("in", k, set(vals)))
-        return self
-
-    def is_(self, k, v):
-        self.f.append(("is", k, v))
-        return self
-
-    def order(self, key, desc=False):
-        self._order.append((key, desc))
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def range(self, lo, hi):
-        self._range = (lo, hi)
-        return self
-
-    def insert(self, rows):
-        self._insert = rows if isinstance(rows, list) else [rows]
-        return self
-
-    def update(self, patch):
-        self._update = patch
-        return self
-
-    def _match(self, r):
-        for op, k, v in self.f:
-            if op == "eq" and r.get(k) != v:
-                return False
-            if op == "gte" and str(r.get(k)) < str(v):
-                return False
-            if op == "lte":
-                # NUMERIC in production; the double compares as a number where
-                # it can, so a running quantity of "10" is not "less than" "0"
-                # by string order on some other column's values.
-                try:
-                    if Decimal(str(r.get(k))) > Decimal(str(v)):
-                        return False
-                except Exception:
-                    if str(r.get(k)) > str(v):
-                        return False
-            if op == "in" and r.get(k) not in v:
-                return False
-            if op == "is":
-                is_null = v in (None, "null")
-                if is_null and r.get(k) is not None:
-                    return False
-        return True
-
-    def execute(self):
-        rows_table = self.store.setdefault(self.t, [])
-        if self._insert is not None:
-            out = []
-            for r in self._insert:
-                row = {"id": str(uuid.uuid4()), **r}
-                rows_table.append(row)
-                out.append(row)
-            return _Res(out)
-        if self._update is not None:
-            updated = []
-            for r in rows_table:
-                if self._match(r):
-                    r.update(self._update)
-                    updated.append(r)
-            return _Res(updated)
-        # Copies, matching PostgREST: a caller must not be able to mutate the
-        # store by holding on to a returned row.
-        rows = [dict(r) for r in rows_table if self._match(r)]
-        for key, desc in reversed(self._order):
-            rows.sort(key=lambda r: str(r.get(key)), reverse=desc)
-        if self._limit is not None:
-            rows = rows[: self._limit]
-        return _Res(rows)
-
 
 class _DB:
     def __init__(self, method=None):
@@ -164,7 +57,7 @@ class _DB:
         }
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _in(db, qty, total_paise, date="2026-04-01"):

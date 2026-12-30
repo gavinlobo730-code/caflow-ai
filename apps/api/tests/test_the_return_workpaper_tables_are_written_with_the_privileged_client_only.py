@@ -254,7 +254,7 @@ def test_the_refusing_double_refuses_every_write_verb_on_these_tables_and_only_t
         for verb in sorted(WRITE_VERBS):
             with pytest.raises(RuntimeError, match="permission denied"):
                 getattr(request.table(table), verb)({})
-    request.table("vendors").insert({"id": "v1", "firm_id": FIRM}).execute()          # not protected: allowed
+    request.table("vendors").insert({"id": "v1", "firm_id": FIRM, "client_id": "c1", "name": "V"}).execute()          # not protected: allowed
     assert [r["id"] for r in shared.rows("vendors")] == ["v1"]
     for table in UNREADABLE_TO_A_SIGNED_IN_SESSION:                                   # migration 617: not even a read
         with pytest.raises(RuntimeError, match="permission denied"):

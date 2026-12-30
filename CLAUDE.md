@@ -221,7 +221,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (24 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (27 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -247,6 +247,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
 - AN ENGINE IS HELD TO THE PUBLISHER'S OWN WORKED EXAMPLE, AND A RULE WITH NONE IS LISTED AS UNCHECKED
 - A COLUMN THE CODE OR A SCREEN READS IS WRITTEN BY SOMETHING, AND WHAT RIGHTLY HAS NO WRITER IS ON A LIST
+- THE TYPE CHECKER READS THE WHOLE SERVER AND FINDS NOTHING, AND THERE IS NO LIST TO ADD TO
+- NO FUNCTION IS OVER 300 LINES, AND A LONG ONE IS SPLIT BY MOVING STATEMENTS WORD FOR WORD AND PROVING IT
+- THE TESTS' DATABASE DOUBLE IS HELD TO A REAL POSTGREST QUESTION BY QUESTION, AND THE SERVER'S OWN CODE RUNS AGAINST ONE
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -1939,6 +1942,9 @@ self-skip unless `HARNESS_PG` is set and `psql` is on PATH:
 HARNESS_PG="host=127.0.0.1 port=5432 user=postgres password=postgres" \
   pytest tests/test_migrations_apply.py tests/test_*_pg.py -v
 ```
+
+Two of them put the server's own client to a real PostgREST and need its program: `export HARNESS_POSTGREST="$(python3 scripts/ci/postgrest.py)"`
+fetches it, `none` leaves them out. A test that needs a database in memory takes `tests/e2e_harness.FakeDB`, never a query class of its own.
 
 Frontend, from `apps/web`: `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`,
 `pnpm build`.

@@ -211,7 +211,7 @@ def instantiate(monkeypatch):
                             lambda tid, firm_id=None, **k: {"id": tid, "firm_id": FIRM, **template})
         res = _app(tt).post("/api/task-templates/tpl-1/instantiate", json={"client_id": CLIENT})
         assert res.status_code == 200, res.text
-        return db.rows("tasks")[-1]
+        return db.inserted("tasks")[-1]
 
     return run
 
@@ -254,7 +254,7 @@ def test_a_recurring_task_with_no_template_adds_no_estimate(monkeypatch):
         "is_active": True, "frequency": "monthly", "next_due_date": MONDAY.isoformat(),
         "last_generated_at": None, "assignee_id": None})
     made = rec.generate_due_recurring_tasks(firm_id=FIRM)
-    assert len(made) == 1 and "estimated_minutes" not in made[0]
+    assert len(made) == 1 and "estimated_minutes" not in db.inserted("tasks")[0]
 
 
 def test_a_workflow_create_task_action_hands_its_estimate_to_the_task(monkeypatch):

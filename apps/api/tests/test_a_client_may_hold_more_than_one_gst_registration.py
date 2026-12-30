@@ -15,6 +15,7 @@ import re
 import pytest
 
 from domain.gst import registrations as reg
+from tests.e2e_harness import FakeDB as SharedDB
 
 API = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = API / "migrations" / "390_a_client_may_hold_more_than_one_gst_registration.sql"
@@ -491,51 +492,12 @@ def test_there_is_NO_backfill():
 # a save path so it dropped the registration, left every assertion above green.
 
 
-class _Q:
-    """Just enough PostgREST to run these two paths, including `fetch_all`'s
-    own `.gt()/.order()/.limit()` keyset walk."""
-
-    def __init__(self, store, table):
-        self._rows = list(store.get(table, []))
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, col, val):
-        self._rows = [r for r in self._rows if r.get(col) == val]
-        return self
-
-    def is_(self, col, _null):
-        self._rows = [r for r in self._rows if r.get(col) is None]
-        return self
-
-    def gt(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col)) > str(val)]
-        return self
-
-    def order(self, col, **k):
-        self._rows.sort(key=lambda r: str(r.get(col)))
-        return self
-
-    def limit(self, n):
-        self._rows = self._rows[:n]
-        return self
-
-    def update(self, patch):
-        for r in self._rows:
-            r.update(patch)
-        return self
-
-    def execute(self):
-        return type("R", (), {"data": self._rows})()
-
-
 class _FakeDB:
     def __init__(self, **tables):
         self.store = tables
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def test_the_service_REFUSES_a_gstin_the_client_does_not_hold():

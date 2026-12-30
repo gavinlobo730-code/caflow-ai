@@ -36,6 +36,7 @@ pytestmark = pytest.mark.skipif(
 
 from domain.reporting import party_totals as rule  # noqa: E402
 from services import report_transactions_service as svc  # noqa: E402
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "f7450000-0000-0000-0000-000000000001"
 OTHER_FIRM = "f7450000-0000-0000-0000-0000000000ff"
@@ -183,84 +184,18 @@ def _sql(dsn, client_ids=None, date_from=None, date_to=None, firm=FIRM) -> dict:
     return json.loads(r.stdout.strip())
 
 
-class _PgQuery:
-    """Just enough of a PostgREST builder to run the service's own paged reads against the seeded database."""
-
-    def __init__(self, dsn, table):
-        self.dsn, self.table, self.cols, self.where, self.order_by, self.lim = dsn, table, "*", [], None, None
-
-    def select(self, cols, *_a, **_k):
-        self.cols = cols
-        return self
-
-    def _q(self, v):
-        return "'" + str(v).replace("'", "''") + "'"
-
-    def eq(self, k, v):
-        self.where.append(f"{k} = {self._q(v)}")
-        return self
-
-    def is_(self, k, v):
-        self.where.append(f"{k} IS NULL" if v == "null" else f"{k} IS NOT NULL")
-        return self
-
-    def in_(self, k, vs):
-        vs = list(vs)
-        self.where.append(f"{k}::text IN ({','.join(self._q(v) for v in vs)})" if vs else "false")
-        return self
-
-    def gte(self, k, v):
-        self.where.append(f"{k} >= {self._q(v)}")
-        return self
-
-    def gt(self, k, v):
-        self.where.append(f"{k} > {self._q(v)}")
-        return self
-
-    def lte(self, k, v):
-        self.where.append(f"{k} <= {self._q(v)}")
-        return self
-
-    def order(self, k, *_a, desc=False, **_k):
-        self.order_by = f"{k} {'DESC' if desc else 'ASC'}"
-        return self
-
-    def limit(self, n):
-        self.lim = n
-        return self
-
-    def range(self, a, b):
-        self.lim = b - a + 1
-        self.where_offset = a
-        return self
-
-    def execute(self):
-        sql = f"SELECT coalesce(json_agg(t), '[]') FROM (SELECT {self.cols} FROM {self.table}"
-        if self.where:
-            sql += " WHERE " + " AND ".join(self.where)
-        if self.order_by:
-            sql += f" ORDER BY {self.order_by}"
-        if self.lim is not None:
-            sql += f" LIMIT {self.lim}"
-        if getattr(self, "where_offset", None):
-            sql += f" OFFSET {self.where_offset}"
-        sql += ") t;"
-        r = _psql(self.dsn, sql, tuples=True)
-        assert r.returncode == 0, r.stderr
-
-        class _R:
-            data = json.loads(r.stdout.strip())
-        return _R()
-
-
 class _PgDb:
-    """No `rpc`, so the service answers through its Python rule."""
+    """The shared double over the rows the seeded database holds. It has no `rpc`, so the service answers through its Python rule."""
 
     def __init__(self, dsn):
-        self.dsn = dsn
+        self.dsn, self.held = dsn, SharedDB()
 
     def table(self, name):
-        return _PgQuery(self.dsn, name)
+        if name not in self.held._tables:
+            read = _psql(self.dsn, f"SELECT coalesce(json_agg(t), '[]') FROM public.{name} t;", tuples=True)
+            assert read.returncode == 0, read.stderr
+            self.held._tables[name] = json.loads(read.stdout.strip())
+        return self.held.table(name)
 
 
 def _py(dsn, client_ids=None, date_from=None, date_to=None, firm=FIRM) -> dict:

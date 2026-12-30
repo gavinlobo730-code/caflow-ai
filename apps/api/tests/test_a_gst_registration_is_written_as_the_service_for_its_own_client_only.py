@@ -31,6 +31,7 @@ import core.supabase_client as sc
 import services.audit_service as audit
 from routers import client_gst_registrations as router
 from services import client_gst_registration_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1",
           "email": "ca@f.test", "role": "Partner"}
@@ -38,49 +39,12 @@ CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1",
 
 # ── A fake that applies filters to writes as well as reads ─────────────────
 
-class _Q:
-    def __init__(self, store, table):
-        self._store, self._table = store, table
-        self._filters: list = []
-        self._patch = None
-        self._limit = None
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, col, val):
-        self._filters.append(lambda r, c=col, v=val: r.get(c) == v)
-        return self
-
-    def is_(self, col, _null):
-        self._filters.append(lambda r, c=col: r.get(c) is None)
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def update(self, patch):
-        self._patch = patch
-        return self
-
-    def execute(self):
-        rows = [r for r in self._store.get(self._table, [])
-                if all(f(r) for f in self._filters)]
-        if self._patch is not None:
-            for r in rows:
-                r.update(self._patch)
-        if self._limit is not None:
-            rows = rows[:self._limit]
-        return type("R", (), {"data": [dict(r) for r in rows]})()
-
-
 class _DB:
     def __init__(self, **tables):
         self.store = tables
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _reg(reg_id, client_id):

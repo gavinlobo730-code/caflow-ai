@@ -39,6 +39,7 @@ from fastapi import HTTPException
 
 from domain.accounting import voucher_import as vi
 from services import voucher_import_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -294,21 +295,6 @@ def test_a_reversed_voucher_still_holds_its_number():
 
 # ── the service ──────────────────────────────────────────────────────────────
 
-class _Q:
-    def __init__(self, db, table):
-        self._db, self._table = db, table
-        self._rows = list(db.store.get(table, []))
-
-    def select(self, *a, **k): return self
-    def eq(self, c, v): self._rows = [r for r in self._rows if r.get(c) == v]; return self
-    def is_(self, c, _n): self._rows = [r for r in self._rows if r.get(c) is None]; return self
-    def in_(self, c, vs): self._rows = [r for r in self._rows if r.get(c) in list(vs)]; return self
-    def gt(self, c, v): self._rows = [r for r in self._rows if str(r.get(c)) > str(v)]; return self
-    def order(self, c, **k): self._rows.sort(key=lambda r: str(r.get(c))); return self
-    def limit(self, n): self._rows = self._rows[:n]; return self
-    def execute(self): return type("R", (), {"data": self._rows})()
-
-
 class _DB:
     def __init__(self, chart=None):
         self.store = {"chart_of_accounts": [dict(c, firm_id="F1") for c in (chart or CHART)]
@@ -317,7 +303,7 @@ class _DB:
                           "is_active": True}],
                       "journal_entries": [], "journal_lines": []}
 
-    def table(self, name): return _Q(self, name)
+    def table(self, name): return SharedDB.over(self.store).table(name)
 
 
 class Kernel:

@@ -257,7 +257,7 @@ def _goods_client(recorded=None, db=None, with_client_row=True):
 
 def _moved(d, method, date, client=CLIENT, firm=FIRM):
     d.seed("inventory_stock_ledger", {"firm_id": firm, "client_id": client, "costing_method": method,
-                                      "movement_date": date})
+                                      "movement_type": "purchase", "movement_date": date})
 
 
 def _year(d, fy_start=FY_START):
@@ -609,9 +609,9 @@ def test_a_legacy_transfer_does_not_move_the_dates_of_a_change_that_really_happe
                       "first_movement_on_later_formula": "2025-10-01", "interleaved": False}
 
 
-def test_only_movements_no_formula_priced_are_left_out_and_a_row_without_a_type_still_counts():
-    """The skip is by movement type and not by anything looser: a row that lacks the key (every `_moved`
-    fixture, and any legacy shape) is read as priced, the direction that cannot hide a real change."""
+def test_only_the_movements_no_formula_priced_are_left_out():
+    """The skip is by movement type and not by anything looser: every other type is read as priced, the direction that cannot hide a real
+    change. A row always has a type: the column is NOT NULL."""
     assert costing.MOVEMENT_TYPES_THAT_PRICE_NOTHING == ("transfer",)
     d = _goods_client(None)
     _moved(d, costing.MOVING_AVERAGE, "2025-09-01")

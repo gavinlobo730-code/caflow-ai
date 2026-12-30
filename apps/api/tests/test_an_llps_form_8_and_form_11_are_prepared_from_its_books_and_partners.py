@@ -230,10 +230,10 @@ def test_an_llp_is_given_its_own_two_dates_and_not_a_companys():
 def test_the_same_number_is_not_recorded_for_two_partners(world):
     _seed(world, partner("1", "Asha"))
     with pytest.raises(HTTPException) as e:
-        service.add_partner(world, FIRM, LLP, {"name": "Again", "identifier": "00001", "identifier_kind": "DPIN"}, None)
+        service.add_partner(world, FIRM, LLP, {"kind": "individual", "name": "Again", "identifier": "00001", "identifier_kind": "DPIN"}, None)
     assert e.value.status_code == 409 and "Asha is already recorded" in e.value.detail
     service.remove_partner(world, FIRM, LLP, "1", None)
-    assert service.llp_partners(world, FIRM, LLP) == [] and service.add_partner(world, FIRM, LLP, {"name": "Again", "identifier": "00001", "identifier_kind": "DPIN"}, None)["name"] == "Again"
+    assert service.llp_partners(world, FIRM, LLP) == [] and service.add_partner(world, FIRM, LLP, {"kind": "individual", "name": "Again", "identifier": "00001", "identifier_kind": "DPIN"}, None)["name"] == "Again"
 
 
 @pytest.mark.parametrize("values, words", [

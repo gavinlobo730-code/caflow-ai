@@ -9,39 +9,12 @@ id ⇒ 404; a same-firm id ⇒ returned.
 """
 import pytest
 from fastapi import HTTPException
-
-
-class _Result:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, db, table):
-        self.db, self.t = db, table
-        self.f = []; self.iss = []; self.op = "select"; self._limit = None
-
-    def select(self, *a, **k): return self
-    def eq(self, c, v): self.f.append((c, v)); return self
-    def is_(self, c, v): self.iss.append((c, v)); return self
-    def order(self, *a, **k): return self
-    def limit(self, n): self._limit = n; return self
-
-    def _match(self, row):
-        if any(row.get(c) != v for c, v in self.f): return False
-        for c, v in self.iss:
-            if v in (None, "null") and row.get(c) is not None: return False
-        return True
-
-    def execute(self):
-        rows = self.db.data.setdefault(self.t, [])
-        out = [dict(r) for r in rows if self._match(r)]
-        if self._limit is not None: out = out[:self._limit]
-        return _Result(out)
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 class FakeDB:
     def __init__(self): self.data = {}
-    def table(self, n): return _Q(self, n)
+    def table(self, n): return SharedDB.over(self.data).table(n)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 

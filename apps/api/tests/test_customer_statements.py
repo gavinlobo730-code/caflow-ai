@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 from services.customer_statement_service import build_statement, customer_statement_service as SVC
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT, CUST = "firm-1", "client-1", "cust-1"
 START, END = "2025-04-01", "2026-03-31"
@@ -87,61 +88,9 @@ def test_statement_pdf_renders_bytes():
 
 # ── Service (FakeDB): scoping + draft/cancelled exclusion + deliveries ─────────
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op = "select"; self.payload = None; self.f = []; self.order_ = None; self.desc = False
-
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def select(self, *a, **k): self.op = "select"; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def is_(self, k, _v): self.f.append((k, ("__null__",))); return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", list(vals)))); return self
-    def neq(self, k, v): self.f.append((k, ("__not__", v))); return self
-    def limit(self, _n): return self
-    def order(self, c, desc=False): self.order_, self.desc = c, desc; return self
-
-    def _match(self):
-        out = []
-        for r in self.s.setdefault(self.t, []):
-            ok = True
-            for k, v in self.f:
-                if isinstance(v, tuple) and v and v[0] == "__null__":
-                    if r.get(k) is not None: ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__in__":
-                    if r.get(k) not in v[1]: ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__not__":
-                    if r.get(k) is None or r.get(k) == v[1]: ok = False; break        # a NULL is not different from anything, as in Postgres
-                elif r.get(k) != v: ok = False; break
-            if ok: out.append(r)
-        return out
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p); rec.setdefault("id", f"{self.t}-{len(rows)+1}")
-                rows.append(rec); ins.append(dict(rec))
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m: r.update(self.payload)
-            return _Resp([dict(r) for r in m])
-        if self.order_:
-            m = sorted(m, key=lambda r: str(r.get(self.order_)), reverse=self.desc)
-        return _Resp([dict(r) for r in m])
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _seed_db():

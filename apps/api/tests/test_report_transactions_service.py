@@ -20,84 +20,12 @@ from services import report_transactions_service as svc
 FIRM = "firm-1"
 
 
-class _Query:
-    """Minimal stand-in for the supabase query builder: records filters and
-    returns the rows the fake table was seeded with, filtered accordingly."""
-
-    def __init__(self, rows):
-        self._rows = rows
-        self._eq, self._in, self._gte, self._lte, self._is = {}, {}, {}, {}, {}
-        self._gt, self._order, self._limit = {}, None, None
-        self.executed = 0
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, k, v):
-        self._eq[k] = v
-        return self
-
-    def in_(self, k, v):
-        self._in[k] = list(v)
-        return self
-
-    def gte(self, k, v):
-        self._gte[k] = v
-        return self
-
-    def lte(self, k, v):
-        self._lte[k] = v
-        return self
-
-    def is_(self, k, v):
-        self._is[k] = v
-        return self
-
-    # The three calls core.db_paging.fetch_all adds to every page. Honoured,
-    # not ignored, so a test can hold more rows than one page and see paging.
-    def gt(self, k, v):
-        self._gt[k] = v
-        return self
-
-    def order(self, k, *_a, **_k):
-        self._order = k
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def execute(self):
-        rows = []
-        for r in self._rows:
-            if any(str(r.get(k)) <= str(v) for k, v in self._gt.items()):
-                continue
-            if any(r.get(k) != v for k, v in self._eq.items()):
-                continue
-            if any(r.get(k) not in v for k, v in self._in.items()):
-                continue
-            if any((r.get(k) or "") < v for k, v in self._gte.items()):
-                continue
-            if any((r.get(k) or "") > v for k, v in self._lte.items()):
-                continue
-            if "deleted_at" in self._is and r.get("deleted_at") is not None:
-                continue
-            rows.append(dict(r))
-        if self._order:
-            rows.sort(key=lambda r: str(r.get(self._order)))
-        if self._limit is not None:
-            # PostgREST's own cap — a response is never longer than this.
-            rows = rows[: self._limit]
-        rows = rows[:1000]
-        return type("R", (), {"data": rows})()
-
-
 class FakeDB:
     def __init__(self, **tables):
         self.tables = tables
 
     def table(self, name):
-        return _Query(self.tables.get(name, []))
+        return SharedDB.over(self.tables).table(name)
 
 
 def _sale(**over):
@@ -370,6 +298,7 @@ def test_a_party_from_another_firm_does_not_resolve_to_a_name():
 
 import tests.test_gstr3b_itc_reversal_from_books as E   # noqa: E402
 from _pytest.monkeypatch import MonkeyPatch              # noqa: E402
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 @pytest.fixture()

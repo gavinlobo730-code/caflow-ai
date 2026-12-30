@@ -820,8 +820,8 @@ def test_a_patch_that_touches_nothing_of_the_election_never_reads_the_row():
 def test_create_without_an_election_never_names_the_election_columns(db):
     out = pr.create_employee(_create(), CALLER)
     assert out["success"] is True
-    row = db.rows("payroll_employees")[0]
-    assert not any(k in row for k in election.ALL_KEYS)
+    [named] = [payload for op, table, payload in db.sent if (op, table) == ("insert", "payroll_employees")]
+    assert not any(k in named for k in election.ALL_KEYS)
 
 
 def test_create_with_an_election_writes_it_and_logs_who_recorded_it(db):

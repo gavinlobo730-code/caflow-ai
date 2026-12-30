@@ -51,6 +51,7 @@ from pathlib import Path
 import pytest
 
 from services import period_lock_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -217,30 +218,6 @@ SCENARIOS = [
 
 # ── The Python side's source ─────────────────────────────────────────────────
 
-class _Q:
-    def __init__(self, rows):
-        self._rows = rows
-        self._eq: list[tuple[str, object]] = []
-        self._limit = None
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, col, val):
-        self._eq.append((col, val))
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def execute(self):
-        rows = [r for r in self._rows if all(r.get(c) == v for c, v in self._eq)]
-        if self._limit is not None:
-            rows = rows[: self._limit]
-        return type("R", (), {"data": rows})()
-
-
 class _Src:
     """The in-memory shape `reason_from_tables` is written against — no .rpc,
     because having one is what routes a caller to the SQL instead."""
@@ -249,7 +226,7 @@ class _Src:
         self._t = tables
 
     def table(self, name):
-        return _Q(self._t.get(name, []))
+        return SharedDB.over(self._t).table(name)
 
 
 def _python_source(locked_fys, client_locks, filings) -> _Src:

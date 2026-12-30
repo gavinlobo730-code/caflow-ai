@@ -16,88 +16,16 @@ import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service as BP
 from core.permissions import can
 from domain.reporting import SupabaseLedgerSource, ReportingService
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 
 
 # ── Fake Supabase (stores tables; embeds journal_lines on select) ─────────────
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op = "select"; self.cols = ""; self.payload = None
-        self.f = []; self.single_ = False; self.order_ = None; self.desc = False
-
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def select(self, *a, **k): self.op = "select"; self.cols = " ".join(str(x) for x in a); return self
-    def eq(self, k, v):
-        if "." not in k:            # ignore embedded-resource filters (journal_lines.account_id)
-            self.f.append((k, v))
-        return self
-    def or_(self, *_a, **_k): return self
-    def ilike(self, *_a, **_k): return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", list(vals)))); return self
-    def is_(self, k, _v): self.f.append((k, ("__null__",))); return self
-    def limit(self, _n): return self
-    def order(self, c, desc=False): self.order_, self.desc = c, desc; return self
-    def range(self, *_a, **_k): return self
-    def single(self): self.single_ = True; return self
-    def maybe_single(self): self.single_ = True; return self
-
-    def _match(self):
-        out = []
-        for r in self.s.setdefault(self.t, []):
-            ok = True
-            for k, v in self.f:
-                if isinstance(v, tuple) and v and v[0] == "__in__":
-                    if r.get(k) not in v[1]: ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__null__":
-                    if r.get(k) is not None: ok = False; break
-                elif r.get(k) != v: ok = False; break
-            if ok: out.append(r)
-        return out
-
-    def _embed(self, rows):
-        if self.t == "journal_entries" and "journal_lines" in self.cols:
-            for r in rows:
-                sep = [dict(l) for l in self.s.get("journal_lines", [])
-                       if l.get("journal_entry_id") == r["id"]]
-                if sep:
-                    r["journal_lines"] = sep            # lines stored in the separate table
-                elif "journal_lines" not in r:
-                    r["journal_lines"] = []             # no inline lines either
-                # else: keep the row's inline journal_lines (report fixtures)
-        return rows
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p); rec.setdefault("id", f"{self.t}-{len(rows)+1}")
-                rows.append(rec); ins.append(dict(rec))
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m: r.update(self.payload)
-            return _Resp([dict(r) for r in m])
-        m = self._embed(m)
-        if self.order_:
-            m = sorted(m, key=lambda r: str(r.get(self.order_)), reverse=self.desc)
-        if self.single_:
-            return _Resp(dict(m[0]) if m else None)
-        return _Resp([dict(r) for r in m])
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
     # Deliberately NO .rpc: phase2_journal_service branches on hasattr(db,
     # "rpc") and takes the atomic post_journal_atomic path when it exists.
     # post_draft's period lock is silenced in the fixture instead — see there.
@@ -320,7 +248,7 @@ class _ReportFakeDB:
             {"id": "acc-rev", "account_code": "4000", "account_name": "Fees", "account_type": "Revenue", "account_subtype": None, "system_account_key": None},
         ], "journal_entries": rows, "client_sales_invoices": [], "receipts": [],
             "receipt_allocations": [], "credit_notes": [], "purchase_bills": [], "purchase_payments": []}
-    def table(self, n): return _Q(self.t, n)
+    def table(self, n): return SharedDB.over(self.t).table(n)
 
 
 def test_drafts_excluded_from_ledger_and_trial_balance(monkeypatch):

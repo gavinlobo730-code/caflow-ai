@@ -41,6 +41,7 @@ from services.invoice_pdf_service import (
     build_sales_invoice_pdf,
     get_sales_invoice_pdf,
 )
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 def _pdf_text(pdf_bytes: bytes) -> str:
@@ -89,53 +90,12 @@ def _invoice(**overrides):
 
 # ── A fake PostgREST, matching the shape services/invoice_pdf_service uses ────
 
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.f = []
-        self.order_ = None
-        self.single_ = False
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    def in_(self, k, values):
-        self.f.append((k, set(values)))
-        return self
-
-    def order(self, col, **k):
-        self.order_ = col
-        return self
-
-    def maybe_single(self):
-        self.single_ = True
-        return self
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        m = [r for r in rows if all(r.get(k) in v if isinstance(v, set) else r.get(k) == v for k, v in self.f)]
-        if self.order_:
-            m = sorted(m, key=lambda r: r.get(self.order_, 0))
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _db_with(monkeypatch, *, clients=(CLIENT,), invoice_overrides=None, lines=None):

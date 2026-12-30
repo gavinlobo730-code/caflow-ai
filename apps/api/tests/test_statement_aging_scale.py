@@ -13,91 +13,16 @@ truncated to 1000.
 """
 from services.customer_statement_service import customer_statement_service
 from services.vendor_statement_service import vendor_statement_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
 CAP = 1000
 
 
-class _Res:
-    def __init__(self, data): self.data = data
-
-
-class _CapQuery:
-    """Simulates PostgREST: an un-ranged/un-limited select is hard-capped at
-    CAP rows; a .limit()/.range() select returns exactly that slice. Supports
-    keyset paging (.gt + .limit over an ascending .order). Mirrors
-    test_scale_ledger_pagination.py's double."""
-    def __init__(self, store, table):
-        self.store, self.t = store, table
-        self.f = []; self._range = None; self._cols = ""
-        self._order = None; self._limit = None
-    def select(self, cols="*", **k): self._cols = cols; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def is_(self, k, _v): self.f.append((k, "__null__")); return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", set(vals)))); return self
-    def gt(self, k, v): self.f.append((k, ("__gt__", v))); return self
-    def lte(self, k, v): self.f.append((k, ("__lte__", v))); return self
-
-    @property
-    def not_(self):
-        """PostgREST's negation: .not_.in_(col, vals). Aging excludes draft and
-        cancelled documents IN THE QUERY now, so the double has to understand
-        the filter or it returns rows the database never would."""
-        return _CapNot(self)
-    def order(self, col=None, *_a, **_k): self._order = col; return self
-    def range(self, a, b): self._range = (a, b); return self
-    def limit(self, n): self._limit = n; return self
-
-    def _match(self, r):
-        for k, v in self.f:
-            if v == "__null__":
-                if r.get(k) is not None: return False
-            elif isinstance(v, tuple) and v[0] == "__in__":
-                if r.get(k) not in v[1]: return False
-            elif isinstance(v, tuple) and v[0] == "__lte__":
-                if r.get(k) is None or str(r.get(k)) > str(v[1]): return False
-            elif isinstance(v, tuple) and v[0] == "__gt__":
-                rv = r.get(k)
-                # Numeric columns compare numerically — outstanding_paise > 0
-                # must not be a string comparison, where "10000" > "0" is true
-                # by luck and "-500" > "0" is true by accident.
-                if rv is None: return False
-                if isinstance(rv, (int, float)) and isinstance(v[1], (int, float)):
-                    if not rv > v[1]: return False
-                elif not str(rv) > str(v[1]): return False
-            elif isinstance(v, tuple) and v[0] == "__not_in__":
-                if r.get(k) in v[1]: return False
-            elif r.get(k) != v:
-                return False
-        return True
-
-    def execute(self):
-        rows = [dict(r) for r in self.store.get(self.t, []) if self._match(r)]
-        if self._order is not None:
-            rows.sort(key=lambda r: str(r.get(self._order)))
-        if self._range is not None:
-            a, b = self._range
-            return _Res(rows[a:b + 1])
-        if self._limit is not None:
-            return _Res(rows[:self._limit])
-        return _Res(rows[:CAP])          # the silent cap (un-limited select)
-
-
-class _CapNot:
-    def __init__(self, q): self.q = q
-    def in_(self, k, vals):
-        self.q.f.append((k, ("__not_in__", set(vals))))
-        return self.q
-
-    def is_(self, k, _v):
-        self.q.f.append((k, ("__not_in__", {None})))
-        return self.q
-
-
 class _CapDB:
     def __init__(self, store): self.store = store
-    def table(self, n): return _CapQuery(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _invoice_row(i: int) -> dict:

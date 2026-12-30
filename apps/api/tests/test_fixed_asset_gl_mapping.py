@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import services.phase2_journal_service as pjs
 from services.phase2_journal_service import Phase2JournalService
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 
@@ -32,80 +33,12 @@ def _ilike_match(value, pattern):
     return re.match(regex, value, re.IGNORECASE) is not None
 
 
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op = "select"
-        self.payload = None
-        self.f = []
-        self.ilike_ = None
-        self.single_ = False
-
-    def insert(self, p):
-        self.op, self.payload = "insert", p
-        return self
-
-    def select(self, *a, **k):
-        self.op = "select"
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    def or_(self, *_a, **_k):
-        return self
-
-    def ilike(self, k, pattern):
-        self.ilike_ = (k, pattern)
-        return self
-
-    def limit(self, _n):
-        return self
-
-    def single(self):
-        self.single_ = True
-        return self
-
-    def _match(self):
-        rows = self.s.setdefault(self.t, [])
-        out = []
-        for r in rows:
-            if not all(r.get(k) == v for k, v in self.f):
-                continue
-            if self.ilike_ and not _ilike_match(r.get(self.ilike_[0]), self.ilike_[1]):
-                continue
-            out.append(r)
-        return out
-
-    def execute(self):
-        if self.op == "insert":
-            rows = self.s.setdefault(self.t, [])
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p)
-                rec.setdefault("id", f"{self.t}-{len(rows) + 1}")
-                rows.append(rec)
-                ins.append(rec)
-            return _Resp(ins)
-        m = self._match()
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 ACCOUNTS = [

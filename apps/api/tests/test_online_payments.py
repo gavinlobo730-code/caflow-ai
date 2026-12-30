@@ -14,12 +14,12 @@ AT MOST ONCE per payment. These tests cover:
     AR reduced once, receipt_id seals idempotency
   • security — firm isolation, portal Pay-Now ownership gate
 """
-from uuid import uuid4
 
 import pytest
 
 import services.payment_service as ps
 from services.payments.mock import MockProvider
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "F1"
 OTHER_FIRM = "F2"
@@ -30,110 +30,12 @@ INVOICE = "INV-1"
 
 # ── Minimal in-memory Supabase double ─────────────────────────────────────────
 
-class _Result:
-    def __init__(self, data, count=None):
-        self.data = data
-        self.count = count
-
-
-class _Query:
-    def __init__(self, db, table):
-        self._db, self._table = db, table
-        self._filters: list[tuple] = []
-        self._neq: list[tuple] = []
-        self._is: list[tuple] = []
-        self._like: list[tuple] = []
-        self._in = None
-        self._op = "select"
-        self._payload = None
-        self._limit = None
-        self._order = None
-        self._count = None
-
-    def select(self, *a, count=None):
-        self._op, self._count = "select", count
-        return self
-
-    def insert(self, payload):
-        self._op, self._payload = "insert", payload
-        return self
-
-    def update(self, payload):
-        self._op, self._payload = "update", payload
-        return self
-
-    def eq(self, col, val):
-        self._filters.append((col, val)); return self
-
-    def neq(self, col, val):
-        self._neq.append((col, val)); return self
-
-    def is_(self, col, val):
-        self._is.append((col, val)); return self
-
-    def like(self, col, pattern):
-        self._like.append((col, pattern)); return self
-
-    def in_(self, col, vals):
-        self._in = (col, list(vals)); return self
-
-    def limit(self, n):
-        self._limit = n; return self
-
-    def order(self, col, desc=False):
-        self._order = (col, desc); return self
-
-    def _match(self, row) -> bool:
-        if any(row.get(c) != v for c, v in self._filters):
-            return False
-        if any(row.get(c) == v for c, v in self._neq):
-            return False
-        for col, val in self._is:
-            if val == "null" and row.get(col) is not None:
-                return False
-        for col, pattern in self._like:
-            prefix = pattern.split("%")[0]
-            if not str(row.get(col, "")).startswith(prefix):
-                return False
-        if self._in and row.get(self._in[0]) not in self._in[1]:
-            return False
-        return True
-
-    def execute(self):
-        rows = self._db.data.setdefault(self._table, [])
-        if self._op == "select":
-            out = [dict(r) for r in rows if self._match(r)]
-            if self._order:
-                col, desc = self._order
-                out.sort(key=lambda r: r.get(col) or "", reverse=desc)
-            if self._limit is not None:
-                out = out[: self._limit]
-            return _Result(out, count=len(out) if self._count else None)
-        if self._op == "insert":
-            payload = self._payload if isinstance(self._payload, list) else [self._payload]
-            inserted = []
-            for p in payload:
-                r = dict(p)
-                r.setdefault("id", f"{self._table[:4]}-{uuid4().hex[:8]}")
-                rows.append(r)
-                inserted.append(dict(r))
-            return _Result(inserted)
-        if self._op == "update":
-            updated = []
-            for r in rows:
-                if self._match(r):
-                    r.update(self._payload)
-                    updated.append(dict(r))
-            return _Result(updated)
-        return _Result([])
-
-
 class FakeDB:
     def __init__(self):
         self.data: dict[str, list] = {}
 
     def table(self, name):
-        return _Query(self, name)
+        return SharedDB.over(self.data).table(name)
 
     def seed(self, table, row):
         self.data.setdefault(table, []).append(dict(row))

@@ -14,6 +14,7 @@ from domain.banking.transfers import detect, describe, DEFAULT_WINDOW_DAYS
 import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service
 from services.bank_transfer_service import bank_transfer_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT = "firm-1", "client-1"
@@ -175,42 +176,6 @@ class _Resp:
     def __init__(self, data): self.data = data
 
 
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op, self.payload = "select", None
-        self.eqs = []
-        self.limit_, self.single_ = None, False
-
-    def select(self, *_a, **_k): self.op = "select"; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def eq(self, k, v): self.eqs.append((k, v)); return self
-    def in_(self, *_a, **_k): return self
-    def or_(self, *_a, **_k): return self
-    def is_(self, k, _v): self.eqs.append((k, None)); return self
-    def limit(self, n): self.limit_ = n; return self
-    def order(self, *_a, **_k): return self
-    def single(self): self.single_ = True; return self
-    def maybe_single(self): self.single_ = True; return self
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            for p in items:
-                rows.append(dict(p))
-            return _Resp(items)
-        m = [r for r in rows if not any(r.get(k) != v for k, v in self.eqs)]
-        if self.op == "update":
-            for r in m:
-                r.update(self.payload)
-            return _Resp(m)
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m[:self.limit_] if self.limit_ else m)
-
-
 class _Rpc:
     def __init__(self, db, name, params): self.db, self.name, self.params = db, name, params
 
@@ -256,7 +221,7 @@ class _Rpc:
 
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
     def rpc(self, name, params): return _Rpc(self, name, params)
 
 
