@@ -43,6 +43,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
 import { UNTAXED_KINDS } from "@/lib/purchases/untaxedKinds";
 import { statusWords } from "@/lib/text/statusWords";
+import { mainAction } from "@/lib/keys/onScreen";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "The end date cannot be before the start date.";
@@ -593,7 +594,7 @@ function RecurringBillEditor({
         <button disabled={saving} onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">
           Cancel
         </button>
-        <Button variant="plain" size="none" onClick={save} disabled={saving}
+        <Button variant="plain" size="none" {...mainAction()} onClick={save} disabled={saving}
           className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
           {saving ? "Saving…" : existing ? "Save changes" : "Create template"}
         </Button>

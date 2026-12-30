@@ -46,6 +46,7 @@ import { welfareFundFields } from "@/lib/payroll/welfareFund";
 import { chennaiFields, TAMIL_NADU, type ChennaiForm, type LocalBody } from "@/lib/payroll/greaterChennai";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
+import { mainAction } from "@/lib/keys/onScreen";
 
 export function AddEmployeeModal({
   clients,
@@ -309,7 +310,7 @@ export function AddEmployeeModal({
       footer={(
         <div className="flex gap-2 justify-end">
           <Button disabled={saving} variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving..." : isEdit ? "Update Employee" : "Add Employee"}</Button>
+          <Button {...mainAction()} onClick={save} disabled={saving}>{saving ? "Saving..." : isEdit ? "Update Employee" : "Add Employee"}</Button>
         </div>
       )}
     >

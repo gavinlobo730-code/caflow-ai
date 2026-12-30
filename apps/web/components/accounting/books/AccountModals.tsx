@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Drawer } from "@/components/ui/drawer";
 import { type Account } from "@/components/accounting/books/shared";
+import { mainAction } from "@/lib/keys/onScreen";
 
 /** Adding and editing one of the client's ledger accounts. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
 
@@ -109,7 +110,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
 
         <div className="sticky bottom-0 bg-white px-4 sm:px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
           <button disabled={saving} onClick={onClose} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
+          <Button variant="plain" size="none" {...mainAction()} onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Account"}
           </Button>
         </div>
@@ -165,7 +166,7 @@ export function EditAccountModal({ account, onClose, onSaved }: {
     <Modal title="Edit Account" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button disabled={saving} onClick={onClose} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
-        <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
+        <Button variant="plain" size="none" {...mainAction()} onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
           {saving ? "Saving…" : "Save Changes"}
         </Button>
       </>}>

@@ -32,6 +32,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { Toast } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import { mainAction } from "@/lib/keys/onScreen";
 
 // ── Recurring Invoices (Phase 4.3) — draft generation from templates ─────────
 // Templates generate DRAFT invoices via the existing invoice engine. Never
@@ -622,7 +623,7 @@ function RecurringEditor({
           {(error || refusal.shown) && <Callout tone="problem">{error || refusal.shown}</Callout>}
           <div className="flex gap-3 justify-end">
             <button disabled={saving} type="button" onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-            <button type="submit" disabled={saving}
+            <button type="submit" disabled={saving} {...mainAction()}
               className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
               {saving ? "Saving…" : existing ? "Save changes" : "Create template"}
             </button>

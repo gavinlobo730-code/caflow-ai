@@ -34,6 +34,7 @@ import { PossibleDuplicatesNotice, type PossibleDuplicate } from "@/components/p
 import {
   PAYMENT_TERM_PRESETS, CUSTOM_TERM, termLabelForDays, daysForTermLabel,
 } from "@/lib/sales/paymentTerms";
+import { mainAction } from "@/lib/keys/onScreen";
 
 /** Validate GSTIN format: 2-digit state + PAN(10) + entity# + Z + check (CGST Act §25) */
 // Re-exported from lib/gst/gstin so the shape test and the CHECK DIGIT travel
@@ -403,7 +404,7 @@ export function CustomerFormModal({
       {localError && !onError && <p className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{localError}</p>}
       <div className="flex gap-3 justify-end">
         <button onClick={onClose} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" spinner={false} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
+        <Button variant="plain" size="none" spinner={false} {...mainAction()} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
           {saving && <Loader2 size={13} className="animate-spin" />} {saving ? "Saving…" : existing ? "Update Customer" : "Add Customer"}
         </Button>
       </div>

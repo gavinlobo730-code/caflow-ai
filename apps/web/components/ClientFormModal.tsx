@@ -13,6 +13,7 @@ import { panProblem } from "@/lib/identifiers/pan";
 import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
 import { MainGstRegistrationFields } from "@/components/MainGstRegistrationFields";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { mainAction } from "@/lib/keys/onScreen";
 
 // THE CANONICAL LIST, not a fifth copy. This held 31 of the 36 live codes —
 // Dadra & Nagar Haveli and Daman & Diu (26), Lakshadweep (31), Puducherry (34),
@@ -327,7 +328,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               Cancel
             </button>
             <button
-              type="submit" disabled={saving}
+              type="submit" disabled={saving} {...mainAction()}
               className="flex-1 rounded-lg bg-gold px-4 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {saving ? "Saving…" : editClient ? "Save Changes" : "Add Client"}

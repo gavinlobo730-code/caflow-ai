@@ -16,6 +16,9 @@ export interface ShortcutGroup { where: string; keys: Shortcut[] }
 export const SHORTCUTS: readonly ShortcutGroup[] = [
   { where: "Anywhere", keys: [
     { keys: ["mod", "K"], does: "Search for a client, a screen or a record", held: ["components/AppShell.tsx", '(e.metaKey || e.ctrlKey) && e.key === "k"'] },
+    { keys: ["g"], does: "Go somewhere: the letters it waits for are shown", held: ["components/keys/KeyLayer.tsx", 'letter !== "g" && letter !== "n"'] },
+    { keys: ["n"], does: "Start something new, in the same way", held: ["components/keys/KeyLayer.tsx", 'letter !== "g" && letter !== "n"'] },
+    { keys: ["mod", "Enter"], does: "Save, post or record the entry you are typing, where its button says so when you point at it", held: ["components/keys/KeyLayer.tsx", "isMainKey(e)"] },
     { keys: ["?"], does: "Open this help", held: ["components/help/HelpProvider.tsx", 'e.key !== "?"'] },
     { keys: ["Esc"], does: "Close the dialog or the menu that is open", held: ["components/ui/modal.tsx", '"Escape"'] },
   ] },

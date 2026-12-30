@@ -10,6 +10,7 @@ import { HelpCircle } from "lucide-react";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
 import { asksForHelp } from "@/lib/help/asksForHelp";
+import { lettersOn } from "@/lib/keys/letterKeys";
 
 /** What is written is loaded when it is asked for: every screen has the "?", and few people press it. */
 const HelpPanel = dynamic(() => import("@/components/help/HelpPanel").then((m) => m.HelpPanel), {
@@ -25,7 +26,7 @@ export function HelpProvider({ onOpenGuide, children }: { onOpenGuide: () => voi
   const show = useCallback(() => setOpen(true), []);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "?") return;
+      if (e.key !== "?" || !lettersOn()) return;
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (!asksForHelp(e, { tag: at?.tagName, editable: at?.isContentEditable, dialogOpen: !!document.querySelector('[role="dialog"]') })) return;
       e.preventDefault();

@@ -48,6 +48,8 @@ import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistra
 import { useSaveKey } from "@/lib/api/saveKey";
 import { Toast, fyRange, Receipt } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import { mainAction } from "@/lib/keys/onScreen";
+import { useAsksForNew } from "@/lib/keys/useAsksForNew";
 
 /** A receipt in a currency other than the rupee (POST-A-752). A receipt with no currency recorded is a rupee one, as the server writes it. */
 function isForeignReceipt(r: Receipt): boolean {
@@ -79,6 +81,7 @@ export default function Receipts({
   // receipts — otherwise a failed load reads identically to an empty FY (M17).
   const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  useAsksForNew(() => setShowForm(true));
   const [showImport, setShowImport] = useState(false);
   // SALES-14. PATCH /api/receipts/{id}/allocate has existed and been correct
   // since task H3 and no screen called it — so this table showed an
@@ -1065,7 +1068,7 @@ function ReceiptForm({
       {error && <Callout tone="problem">{error}</Callout>}
       <div className="flex gap-3 justify-end">
         <button onClick={onCancel} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-        <Button variant="plain" size="none"
+        <Button variant="plain" size="none" {...mainAction()}
           onClick={handleSave}
           disabled={saving}
           className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50"

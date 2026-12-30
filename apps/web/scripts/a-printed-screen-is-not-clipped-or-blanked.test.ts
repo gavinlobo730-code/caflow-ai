@@ -247,6 +247,8 @@ const CHROME: Record<string, { file: string; anchor: string }> = {
   // The navy bar and the side menu of the new look (POST-A-679), drawn by both shells.
   TopBar: { file: "components/shell/TopBar.tsx", anchor: "relative z-30 flex h-12" },
   SideMenu: { file: "components/shell/SideMenu.tsx", anchor: "hidden shrink-0 flex-col border-t" },
+  // The panel a letter key opens while it waits for the next letter (POST-A-139).
+  KeyLayer: { file: "components/keys/KeyPanel.tsx", anchor: "fixed bottom-4 left-1/2 z-[45]" },
   // Phone and tablet only: the line under the bar naming the open client. The printed sheet is headed by PrintHeader instead.
   ClientNameLine: { file: "components/shell/ClientMenu.tsx", anchor: "flex min-w-0 items-center gap-2 border-b border-ps-border" },
   SecureAccountBanner: { file: "components/shell/SecureAccountBanner.tsx", anchor: "px-4 pt-3" },

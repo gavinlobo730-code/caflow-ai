@@ -21,7 +21,7 @@ import { formatDateTime } from "@/lib/services/formatting";
 import { termLabelForDays } from "@/lib/sales/paymentTerms";
 import { diffDaysISO } from "@/lib/sales/dateMath";
 import { invoiceDay } from "@/lib/purchases/lateBill";
-import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
 import { RateListNotes } from "@/components/gst/RateListNotes";
 import { FormSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";

@@ -10,7 +10,7 @@
  * number, and pre-filling the old one would invite a silent duplicate; the
  * CA types the new bill's number like any other manual entry.
  */
-import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import { objectWithLists } from "../api/shape.ts";
 
 const KEY = "practicesync_purchase_bill_duplicate_seed_v1";

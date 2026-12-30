@@ -48,7 +48,6 @@ import { statusWords } from "@/lib/text/statusWords";
 import { RETURN_YEAR_LABEL, returnYearText } from "@/lib/income-tax/assessmentYear";
 import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/gainsBeforeSplit"; // the years offered are the server's
 import { ClaimableCreditPanel } from "@/components/tax/ClaimableCreditPanel";
-import { ComputationResult } from "@/components/tax/ComputationResult";
 import { DisallowancesSection } from "@/components/tax/DisallowancesSection";
 import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss, type ComputeResult, type Disallowance, type Snapshot } from "@/components/tax/computationShared";
 import { actWords } from "@/lib/incomeTax/actWords";
@@ -58,6 +57,9 @@ import { Modal } from "@/components/ui/modal";
 // Loaded when it is opened (POST-A-133), in the shared dialog's own frame: this page is at the ceiling of what a page may load before it can be used.
 const LossHandEntryModal = dynamic(() => import("@/components/tax/LossHandEntryModal").then((m) => m.LossHandEntryModal), {
   ssr: false, loading: () => <Modal title="Correct the record by hand" onClose={() => {}}><LoadingRegion label="Opening the form"><SkeletonText lines={4} /></LoadingRegion></Modal>,
+});
+const ComputationResult = dynamic(() => import("@/components/tax/ComputationResult").then((m) => m.ComputationResult), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the computation"><SkeletonText lines={6} /></LoadingRegion>,
 });
 
 export default function TaxComputationPage() {

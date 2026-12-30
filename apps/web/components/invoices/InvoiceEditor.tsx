@@ -86,6 +86,7 @@ import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { useSaveKey } from "@/lib/api/saveKey";
+import { mainAction } from "@/lib/keys/onScreen";
 
 type SaveAction = "draft" | "issue" | "send";
 
@@ -1148,7 +1149,7 @@ export function InvoiceEditor({
       >
         Cancel
       </button>
-      <Button variant="plain" size="none" flight={flight}
+      <Button variant="plain" size="none" flight={flight} {...mainAction()}
         onClick={() => save("draft")}
         disabled={busy}
         className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5"
@@ -1187,7 +1188,7 @@ export function InvoiceEditor({
       <Button variant="plain" size="none" flight={flight} icon={<CheckCircle size={12} />}
         onClick={() => save("issue")}
         disabled={busy || issueHeld}
-        title={heldTitle}
+        {...mainAction(heldTitle)}
         className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5"
       >
         Save &amp; Issue

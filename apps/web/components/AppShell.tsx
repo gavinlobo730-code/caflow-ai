@@ -17,6 +17,7 @@ import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
 import ScreenAccessGate from "@/components/auth/ScreenAccessGate";
 import { WhereIsGuide } from "@/components/guide/WhereIsGuide";
 import { HelpProvider } from "@/components/help/HelpProvider";
+import { KeyLayer } from "@/components/keys/KeyLayer";
 
 // usePathname() reflects the App Router's FlightRouterState, which under
 // `output: export` + Cloudflare's rewrite-to-_placeholder hosting is
@@ -165,6 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <HelpProvider onOpenGuide={openGuide}>
         {/* A tab opened before the site was republished is told, and loads the new build at its next move (POST-A-529). */}
         <NewVersionNotice pathname={realPathname} />
+        <KeyLayer />
         {isClientWorkspace || isPractice ? (
           <ClientShell onOpenSearch={() => setSearchOpen(true)} onOpenGuide={() => setGuideOpen(true)} practicePath={isPractice}>{content}</ClientShell>
         ) : (
