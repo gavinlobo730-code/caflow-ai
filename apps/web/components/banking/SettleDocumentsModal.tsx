@@ -18,6 +18,7 @@ import { fmt, rsToP, QueueTxn } from "@/components/banking/shared";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { topLevelNotesFrom } from "@/lib/purchases/registerNotes";
 import { formatDate } from "@/lib/dates/format";
 
@@ -314,10 +315,10 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
                     <p className="text-3xs text-ps-hint">{formatDate(d.date)} · Outstanding {fmt(d.outstanding_paise)} {d.currency !== "INR" ? d.currency : ""}</p>
                   </div>
                   {checked.has(d.id) && (
-                    <input aria-label={`Amount to settle on ${d.no}`}
+                    <Input aria-label={`Amount to settle on ${d.no}`}
                       type="number" min="0" step="0.01" value={amounts[d.id] ?? ""}
                       onChange={(e) => setAmounts((a) => ({ ...a, [d.id]: e.target.value }))}
-                      className="w-24 border rounded px-2 py-1 text-xs text-right font-mono"
+                      size="sm" className="w-24 text-right font-mono px-2 py-1"
                     />
                   )}
                 </div>
@@ -333,10 +334,10 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
             <label className="block text-xs font-medium text-ps-label mb-1">
               TDS withheld by the customer (₹)
             </label>
-            <input aria-label="TDS withheld by the customer (₹)"
+            <Input aria-label="TDS withheld by the customer (₹)"
               type="number" min="0" step="0.01" value={tds}
               onChange={(e) => setTds(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm font-mono" placeholder="0.00" />
+              className="font-mono" placeholder="0.00" />
             <p className="text-3xs text-ps-hint mt-1">
               {tdsPaise > 0
                 ? `Invoices totalling ${fmt(settlementCap)} can be settled from this ${fmt(txnAmount)} receipt — the ${fmt(tdsPaise)} withheld clears the receivable too.`
@@ -348,8 +349,7 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
         {isForeign && (
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Exchange rate ({currency} → INR) *</label>
-            <input aria-label={`Exchange rate (${currency} to INR)`} type="number" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. 83.25" />
+            <Input aria-label={`Exchange rate (${currency} to INR)`} type="number" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 83.25" />
           </div>
         )}
 

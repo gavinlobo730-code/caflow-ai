@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
@@ -108,11 +109,11 @@ export default function RelationshipExplorerPage() {
         <div className="md:col-span-1 space-y-3">
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint" />
-            <input aria-label="Search entities"
+            <Input aria-label="Search entities"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search entities…"
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-ps-border-strong rounded-lg text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+              className="border-ps-border-strong pl-9"
             />
           </div>
           {loading ? (

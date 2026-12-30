@@ -69,7 +69,7 @@ export function Gstr6Issue({ clientId, month, mayWrite, also, onDone, onProblem 
           {mayWrite && (
             <div className="flex flex-wrap items-end gap-2">
               <Field label="Date of the documents" size="sm" className="w-44">
-                <DateInput id={`isd-issue-dated-${month.gstin}`} aria-label="Date of the documents" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the documents", { afterMax: true })} className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" />
+                <DateInput id={`isd-issue-dated-${month.gstin}`} aria-label="Date of the documents" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date of the documents", { afterMax: true })} size="sm" />
               </Field>
               <Button size="sm" flight={flight} onClick={issue}>Issue the documents</Button>
             </div>

@@ -30,6 +30,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Select } from "@/components/ui/field";
 import { request } from "@/lib/api";
 import { formatDate } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -52,8 +53,6 @@ function sentence(body: { detail?: unknown; error?: unknown } | null | undefined
 function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }
-
-const INPUT = "w-full px-3 py-2 border border-ps-border rounded-lg text-xs bg-white";
 
 export function AmortisationReclassification({ clientId, onChanged }: {
   clientId: string;
@@ -247,7 +246,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
         <div className="space-y-3">
           <label className="block space-y-1 max-w-sm">
             <span className="text-2xs font-medium text-ps-body">Reclassify as at</span>
-            <DateInput className={INPUT} value={asAt} onChange={(v) => { setAsAt(v); discardPreview(); }}
+            <DateInput size="sm" className="px-3 py-2" value={asAt} onChange={(v) => { setAsAt(v); discardPreview(); }}
                        onStateChange={dates.watch("asAt", "As-at date")} aria-label="Reclassify as at"
                        aria-describedby={dateHint} />
             <span id={dateHint} className="block text-3xs text-ps-hint">
@@ -279,7 +278,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
               <label htmlFor={`${ids}-carried-select`} className="block text-2xs font-medium text-ps-body">
                 Depreciation the assets brought over with them sits in
               </label>
-              <select id={`${ids}-carried-select`} className={INPUT} value={carriedId} aria-describedby={`${ids}-carried`}
+              <Select id={`${ids}-carried-select`} size="sm" className="pl-3 py-2" value={carriedId} aria-describedby={`${ids}-carried`}
                       onChange={(e) => { setCarriedId(e.target.value); void prepare(e.target.value, true); }}>
                 <option value="">Choose the ledger…</option>
                 {preview.shared_ledger && (
@@ -288,7 +287,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
                 {preview.carried_over_candidates.map((l) => (
                   <option key={l.id} value={l.id}>{`${l.code ?? ""} ${l.name ?? ""}`.trim()} — credit {formatPaise(l.credit_paise)}</option>
                 ))}
-              </select>
+              </Select>
               <span id={`${ids}-carried`} className="block text-3xs text-ps-hint">
                 Some assets came over from other books with depreciation already on them, and this product cannot tell which ledger holds
                 it. The ledgers offered are those that hold a credit for this client and look like an accumulated depreciation ledger;

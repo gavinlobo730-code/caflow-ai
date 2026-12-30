@@ -25,13 +25,12 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
 export interface RecipeGood { id: string; name: string; unit: string | null; is_active?: boolean | null }
-
-const INPUT = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs";
 const PAGE = 100;
 
 interface Line { key: number; itemId: string; quantity: string; notes: string }
@@ -309,10 +308,10 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Makes</span>
-            <select value={finished} onChange={(e) => setFinished(e.target.value)} disabled={Boolean(recipe)} className={INPUT}>
+            <Select value={finished} onChange={(e) => setFinished(e.target.value)} disabled={Boolean(recipe)} size="sm">
               <option value="">Choose a finished good…</option>
               {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
             {recipe && !readOnly && (
               <span className="block text-3xs text-ps-hint mt-1">
                 What a recipe makes does not change. For another item, make a new recipe.
@@ -321,13 +320,13 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
           </label>
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Recipe name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} disabled={readOnly} className={INPUT} />
+            <Input value={name} onChange={(e) => setName(e.target.value)} disabled={readOnly} size="sm" />
           </label>
         </div>
         <label className="block text-xs">
           <span className="block text-ps-hint mb-1">Quantity the recipe makes, in the item&apos;s own unit</span>
-          <input value={made} onChange={(e) => setMade(e.target.value)} disabled={readOnly} inputMode="decimal"
-            className={`${INPUT} max-w-[10rem] font-mono`} />
+          <Input value={made} onChange={(e) => setMade(e.target.value)} disabled={readOnly} inputMode="decimal"
+            size="sm" className="max-w-[10rem] font-mono" />
         </label>
 
         <div>
@@ -350,19 +349,19 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
                   <tr key={l.key}>
                     <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
                     <td className="py-1 pr-2">
-                      <select value={l.itemId} onChange={(e) => setLine(l.key, { itemId: e.target.value })} disabled={readOnly}
-                        aria-label={`Line ${i + 1} item`} className={INPUT}>
+                      <Select value={l.itemId} onChange={(e) => setLine(l.key, { itemId: e.target.value })} disabled={readOnly}
+                        aria-label={`Line ${i + 1} item`} size="sm">
                         <option value="">Choose…</option>
                         {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="py-1 pr-2">
-                      <input value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} disabled={readOnly}
-                        inputMode="decimal" aria-label={`Line ${i + 1} quantity`} className={`${INPUT} font-mono`} />
+                      <Input value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} disabled={readOnly}
+                        inputMode="decimal" aria-label={`Line ${i + 1} quantity`} size="sm" className="font-mono" />
                     </td>
                     <td className="py-1 pr-2">
-                      <input value={l.notes} onChange={(e) => setLine(l.key, { notes: e.target.value })} disabled={readOnly}
-                        aria-label={`Line ${i + 1} note`} className={INPUT} />
+                      <Input value={l.notes} onChange={(e) => setLine(l.key, { notes: e.target.value })} disabled={readOnly}
+                        aria-label={`Line ${i + 1} note`} size="sm" />
                     </td>
                     <td className="py-1">
                       {!readOnly && lines.length > 1 && (
@@ -387,7 +386,7 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
 
         <label className="block text-xs">
           <span className="block text-ps-hint mb-1">Notes (optional)</span>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={readOnly} rows={2} className={INPUT} />
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={readOnly} rows={2} size="sm" />
         </label>
       </div>
     </Modal>

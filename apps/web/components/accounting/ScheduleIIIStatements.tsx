@@ -34,6 +34,7 @@ import { getFirmId } from "@/lib/data/getFirmId";
 import { api } from "@/lib/api";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -371,15 +372,15 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
       <div className="flex flex-wrap gap-4 items-end print:hidden">
         <div>
           <label className="block text-xs text-ps-label mb-1">Financial Year</label>
-          <select aria-label="Financial Year"
+          <Select aria-label="Financial Year"
             value={fyIndex}
             onChange={(e) => setFyIndex(Number(e.target.value))}
-            className="px-3 py-1.5 text-sm border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand"
+            className="py-1.5 w-auto"
           >
             {fyOptions().map((f, i) => (
               <option key={f.label} value={i}>{f.label}</option>
             ))}
-          </select>
+          </Select>
         </div>
         {!inClient && (<div>
           <label className="block text-xs text-ps-label mb-1">Client</label>

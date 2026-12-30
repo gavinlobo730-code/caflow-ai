@@ -11,6 +11,7 @@ import { request } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -106,7 +107,6 @@ export function AssetGstUse({ assetId }: { assetId: string }) {
     setOpen(true);
   }
 
-  const box = "border border-ps-border rounded px-2 py-1 bg-white";
   return (
     <div className="mt-3 border-t border-ps-border pt-3 text-xs" data-testid={`asset-gst-use-${assetId}`}>
       <div className="flex items-center justify-between mb-2">
@@ -145,33 +145,33 @@ export function AssetGstUse({ assetId }: { assetId: string }) {
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Changed on</span>
             <DateInput id={`asset-gst-use-on-${assetId}`} value={form.changed_on} max={todayIstISO()} notAfter={todayIstISO()}
-              onChange={(v) => setForm((f) => ({ ...f, changed_on: v }))} onStateChange={dates.watch("gstUseChangedOn", "Changed on", { afterMax: true })} className="w-full" />
+              onChange={(v) => setForm((f) => ({ ...f, changed_on: v }))} onStateChange={dates.watch("gstUseChangedOn", "Changed on", { afterMax: true })} className="py-1.5" />
           </label>
           {uses.use === null && (
             <label className="flex flex-col gap-1">
               <span className="text-ps-label">Until then used for</span>
-              <select aria-label="Until then used for" value={form.from_use} onChange={(e) => setForm((f) => ({ ...f, from_use: e.target.value as Use | "" }))} className={box}>
+              <Select aria-label="Until then used for" value={form.from_use} onChange={(e) => setForm((f) => ({ ...f, from_use: e.target.value as Use | "" }))} size="sm" className="pl-2 py-1 w-auto">
                 <option value="">Choose</option>{USES.map((u) => <option key={u} value={u}>{WORDS[u]}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Since then used for</span>
-            <select aria-label="Since then used for" value={form.to_use} onChange={(e) => setForm((f) => ({ ...f, to_use: e.target.value as Use | "" }))} className={box}>
+            <Select aria-label="Since then used for" value={form.to_use} onChange={(e) => setForm((f) => ({ ...f, to_use: e.target.value as Use | "" }))} size="sm" className="pl-2 py-1 w-auto">
               <option value="">Choose</option>{USES.filter((u) => u !== from).map((u) => <option key={u} value={u}>{WORDS[u]}</option>)}
-            </select>
+            </Select>
           </label>
           {asksClaim && (
             <label className="flex flex-col gap-1">
               <span className="text-ps-label">Is its credit claimed now?</span>
-              <select aria-label="Is its credit claimed now?" value={form.claimed} onChange={(e) => setForm((f) => ({ ...f, claimed: e.target.value as typeof f.claimed }))} className={box}>
+              <Select aria-label="Is its credit claimed now?" value={form.claimed} onChange={(e) => setForm((f) => ({ ...f, claimed: e.target.value as typeof f.claimed }))} size="sm" className="pl-2 py-1 w-auto">
                 <option value="">Choose</option><option value="yes">Yes, claimed in that month&apos;s return</option><option value="no">No, or it is blocked under section 17(5)</option>
-              </select>
+              </Select>
             </label>
           )}
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Note (optional)</span>
-            <input aria-label="Note on the change of use (optional)" maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} className={box} />
+            <Input aria-label="Note on the change of use (optional)" maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} size="sm" className="px-2 py-1 w-auto" />
           </label>
           {error && <p role="alert" className="col-span-2 max-sm:col-span-1 text-2xs text-state-problem">{error}</p>}
           <div className="col-span-2 max-sm:col-span-1 flex gap-2">

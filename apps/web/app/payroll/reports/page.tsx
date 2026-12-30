@@ -51,6 +51,7 @@ import { MY_PRACTICE, openedForChoice, type PickerClient } from "@/lib/payroll/o
 import { useOpenedFor } from "@/lib/payroll/useOpenedFor";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Select } from "@/components/ui/field";
 import { SectionPlaceholder, PagePlaceholder } from "@/components/ui/page-frame";
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -328,8 +329,8 @@ function PayslipSummaryTab({
             <p className="text-xs text-ps-label mt-0.5">One client, one month — the month-end pack</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap max-sm:min-w-0 max-sm:max-w-full">
-            <select aria-label="Payroll run"
-              className="border rounded-lg px-3 py-2 text-sm max-w-full"
+            <Select aria-label="Payroll run"
+              className="max-w-full w-auto"
               value={selectedRunId}
               onChange={e => { setSelectedRunId(e.target.value); setNote(null); }}
             >
@@ -339,7 +340,7 @@ function PayslipSummaryTab({
                   {(clientNames[r.client_id] ?? "Client")} — {formatMonthYear(r.month)}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button
               size="sm" variant="outline" onClick={downloadRegister}
               disabled={!run || busy !== ""}
@@ -446,15 +447,15 @@ function MonthlyReviewTab({ runs, clientNames }: {
       <div className="flex items-end gap-3 flex-wrap">
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Payroll run</label>
-          <select aria-label="Payroll run" value={selectedRunId} onChange={e => setSelectedRunId(e.target.value)}
-            className="px-3 py-1.5 border border-ps-border rounded-lg text-xs min-w-[16rem]">
+          <Select aria-label="Payroll run" value={selectedRunId} onChange={e => setSelectedRunId(e.target.value)}
+            size="sm" className="min-w-[16rem] w-auto">
             {runOptions.length === 0 && <option value="">No payroll runs</option>}
             {runOptions.map(r => (
               <option key={r.id} value={r.id}>
                 {(clientNames[r.client_id] ?? "Client")} — {formatMonthYear(r.month)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -559,20 +560,20 @@ function YtdTab({ employees, runs, fyOptions }: {
           <p className="text-xs text-ps-label mt-0.5">Month-by-month breakdown — used for Form 16 preparation (IT Act Section 203; Form 130, section 395(4) of the Income-tax Act 2025, from FY 2026-27)</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <select aria-label="Financial year"
-            className="border rounded-lg px-3 py-2 text-sm"
+          <Select aria-label="Financial year"
+            className="w-auto"
             value={selectedFy}
             onChange={e => setSelectedFy(e.target.value)}
           >
             {fyOptions.map(fy => <option key={fy} value={fy}>FY {fy}</option>)}
-          </select>
-          <select aria-label="Employee"
-            className="border rounded-lg px-3 py-2 text-sm"
+          </Select>
+          <Select aria-label="Employee"
+            className="w-auto"
             value={selectedEmpId}
             onChange={e => setSelectedEmpId(e.target.value)}
           >
             {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-          </select>
+          </Select>
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={!selectedEmpId || slipsLoading || !!slipsError} className="flex items-center gap-1.5">
             <Download size={13} />Export CSV
           </Button>
@@ -783,13 +784,13 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
           </p>
         </div>
         <div className="flex items-center gap-3 max-sm:flex-wrap">
-          <select aria-label="Month"
-            className="border rounded-lg px-3 py-2 text-sm"
+          <Select aria-label="Month"
+            className="w-auto"
             value={selectedMonth}
             onChange={e => setSelectedMonth(e.target.value)}
           >
             {availableMonths.map(m => <option key={m} value={m}>{formatMonthYear(m)}</option>)}
-          </select>
+          </Select>
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={ctcRows.length === 0 || slipsLoading || !!slipsError} className="flex items-center gap-1.5">
             <Download size={13} />Export CSV
           </Button>
@@ -963,20 +964,20 @@ function TdsProjectionTab({ employees, fyOptions }: {
             <p className="text-xs text-ps-label mt-0.5">Plan TDS deductions to avoid IT Act Section 234B/234C interest</p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <select aria-label="Financial year"
-              className="border rounded-lg px-3 py-2 text-sm"
+            <Select aria-label="Financial year"
+              className="w-auto"
               value={selectedFy}
               onChange={e => setSelectedFy(e.target.value)}
             >
               {fyOptions.map(fy => <option key={fy} value={fy}>FY {fy}</option>)}
-            </select>
-            <select aria-label="Employee"
-              className="border rounded-lg px-3 py-2 text-sm"
+            </Select>
+            <Select aria-label="Employee"
+              className="w-auto"
               value={selectedEmpId}
               onChange={e => setSelectedEmpId(e.target.value)}
             >
               {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
+            </Select>
           </div>
         </CardHeader>
         <CardContent>
@@ -1196,13 +1197,13 @@ function YearEndSummaryTab({ fyOptions, clientId }: { fyOptions: string[]; clien
           <p className="text-xs text-ps-label mt-0.5">Annual totals per employee — for the year&apos;s salary detail in the TDS statement (Form 24Q; Form 138 from FY 2026-27) &amp; employer reconciliation (IT Act Section 192)</p>
         </div>
         <div className="flex items-center gap-3 max-sm:flex-wrap">
-          <select aria-label="Financial year"
-            className="border rounded-lg px-3 py-2 text-sm"
+          <Select aria-label="Financial year"
+            className="w-auto"
             value={selectedFy}
             onChange={e => setSelectedFy(e.target.value)}
           >
             {fyOptions.map(fy => <option key={fy} value={fy}>FY {fy}</option>)}
-          </select>
+          </Select>
           <Button size="sm" variant="outline" onClick={exportCsv} disabled={empRows.length === 0} className="flex items-center gap-1.5">
             <Download size={13} />Export CSV
           </Button>
@@ -1349,15 +1350,15 @@ function StatutoryDuesCalendarTab() {
             ))}
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <select aria-label="Financial year"
-              className="border rounded-lg px-3 py-2 text-sm"
+            <Select aria-label="Financial year"
+              className="w-auto"
               value={selectedFy}
               onChange={e => setSelectedFy(e.target.value)}
             >
               {fyOptions.map(fy => <option key={fy} value={fy}>FY {fy}</option>)}
-            </select>
-            <select aria-label="Category"
-              className="border rounded-lg px-3 py-2 text-sm"
+            </Select>
+            <Select aria-label="Category"
+              className="w-auto"
               value={filterCategory}
               onChange={e => setFilterCategory(e.target.value as CategoryFilter)}
             >
@@ -1366,7 +1367,7 @@ function StatutoryDuesCalendarTab() {
               <option value="ESI">ESI Only</option>
               <option value="PT">PT Only</option>
               <option value="TDS">TDS Only</option>
-            </select>
+            </Select>
           </div>
         </CardHeader>
         <CardContent className="p-0">

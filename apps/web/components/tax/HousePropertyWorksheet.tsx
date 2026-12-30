@@ -13,6 +13,7 @@ import { Callout } from "@/components/ui/callout";
 
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { actWords } from "@/lib/incomeTax/actWords";
 // The redeploy-window FALLBACK for the vocabularies `domain/income_tax/
@@ -242,7 +243,6 @@ export function HousePropertyWorksheet({
 
   const set = (key: string, patch: Partial<Row>) =>
     setRows(rs => rs.map(r => (r.key === key ? { ...r, ...patch } : r)));
-  const input = "w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg";
   const lines = arrayOrEmpty<HousePropertyResult["properties"][number]>(result?.properties);
 
   return (
@@ -258,18 +258,18 @@ export function HousePropertyWorksheet({
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[10rem]">
                 <label className="text-3xs text-ps-label block mb-1">Property</label>
-                <input aria-label="Property" className={input} value={r.name} placeholder="e.g. Shop, Andheri"
+                <Input aria-label="Property" size="sm" value={r.name} placeholder="e.g. Shop, Andheri"
                   onChange={e => set(r.key, { name: e.target.value })} />
               </div>
               <div>
                 <label className="text-3xs text-ps-label block mb-1">Use</label>
-                <select aria-label="Use" className={input} value={r.use} onChange={e => set(r.key, { use: e.target.value })}>
+                <Select aria-label="Use" size="sm" value={r.use} onChange={e => set(r.key, { use: e.target.value })}>
                   {USE_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="w-24">
                 <label className="text-3xs text-ps-label block mb-1">Your share %</label>
-                <input aria-label="Your share %" className={input} inputMode="decimal" value={r.sharePct}
+                <Input aria-label="Your share %" size="sm" inputMode="decimal" value={r.sharePct}
                   onChange={e => set(r.key, { sharePct: e.target.value })} />
               </div>
               <button type="button" aria-label="Remove this property"
@@ -284,14 +284,14 @@ export function HousePropertyWorksheet({
                 {boxesFor(r.use).map(([label, field]) => (
                   <div key={field}>
                     <label className="text-3xs text-ps-label block mb-1">{label}</label>
-                    <input aria-label={label} className={input} inputMode="decimal" value={r[field]}
+                    <Input aria-label={label} size="sm" inputMode="decimal" value={r[field]}
                       onChange={e => set(r.key, { [field]: e.target.value } as Partial<Row>)} />
                   </div>
                 ))}
                 {r.use === "stock_in_trade" && (
                   <div>
                     <label className="text-3xs text-ps-label block mb-1">Completion certificate obtained on</label>
-                    <DateInput key={`${loadSeq}:cert:${r.key}`} className={input} value={r.certificateOn} aria-label="Completion certificate obtained on"
+                    <DateInput key={`${loadSeq}:cert:${r.key}`} size="sm" value={r.certificateOn} aria-label="Completion certificate obtained on"
                       onChange={v => set(r.key, { certificateOn: v })}
                       onStateChange={dates.watch(`cert-${r.key}`, "Completion certificate obtained on")} />
                   </div>
@@ -313,12 +313,12 @@ export function HousePropertyWorksheet({
                 {r.unrealised.trim() !== "" && r.unrealised.trim() !== "0" && (
                   <label className="flex items-center gap-1.5 text-2xs text-ps-body">
                     Rule 4&apos;s conditions for the unrealised rent are met:
-                    <select className="text-2xs border border-ps-border rounded px-1 py-0.5" value={r.rule4}
+                    <Select size="sm" className="pl-1 py-0.5 text-2xs w-auto" value={r.rule4}
                       onChange={e => set(r.key, { rule4: e.target.value as Row["rule4"] })}>
                       <option value="">Not stated</option>
                       <option value="yes">Yes</option>
                       <option value="no">No</option>
-                    </select>
+                    </Select>
                   </label>
                 )}
               </div>
@@ -327,55 +327,55 @@ export function HousePropertyWorksheet({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
               {takesInterest(r.use) && <div>
                 <label className="text-3xs text-ps-label block mb-1">Interest — your own share (₹)</label>
-                <input aria-label="Interest — your own share (₹)" className={input} inputMode="decimal" value={r.interest}
+                <Input aria-label="Interest — your own share (₹)" size="sm" inputMode="decimal" value={r.interest}
                   onChange={e => set(r.key, { interest: e.target.value })} />
               </div>}
               {takesInstalments(r.use) && <><div>
                 <label className="text-3xs text-ps-label block mb-1">Interest before completion — total (₹)</label>
-                <input aria-label="Interest before completion — total (₹)" className={input} inputMode="decimal" value={r.preConstruction}
+                <Input aria-label="Interest before completion — total (₹)" size="sm" inputMode="decimal" value={r.preConstruction}
                   onChange={e => set(r.key, { preConstruction: e.target.value })} />
               </div>
               <div>
                 <label className="text-3xs text-ps-label block mb-1">Year of completion (e.g. 2023-24)</label>
-                <input aria-label="Year of completion (e.g. 2023-24)" className={input} value={r.completionFy} placeholder="2023-24"
+                <Input aria-label="Year of completion (e.g. 2023-24)" size="sm" value={r.completionFy} placeholder="2023-24"
                   onChange={e => set(r.key, { completionFy: e.target.value })} />
               </div></>}
               {own && (
                 <>
                   <div>
                     <label className="text-3xs text-ps-label block mb-1">The loan was taken</label>
-                    <select aria-label="The loan was taken" className={input} value={r.loanPurpose}
+                    <Select aria-label="The loan was taken" size="sm" value={r.loanPurpose}
                       onChange={e => set(r.key, { loanPurpose: e.target.value })}>
                       {PURPOSE_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="text-3xs text-ps-label block mb-1">Loan taken on</label>
-                    <DateInput key={`${loadSeq}:loan:${r.key}`} className={input} value={r.loanTakenOn} aria-label="Loan taken on"
+                    <DateInput key={`${loadSeq}:loan:${r.key}`} size="sm" value={r.loanTakenOn} aria-label="Loan taken on"
                       onChange={v => set(r.key, { loanTakenOn: v })}
                       onStateChange={dates.watch(`loan-${r.key}`, "Loan taken on")} />
                   </div>
                   <div>
                     <label className="text-3xs text-ps-label block mb-1">House completed on</label>
-                    <DateInput key={`${loadSeq}:done:${r.key}`} className={input} value={r.completedOn} aria-label="House completed on"
+                    <DateInput key={`${loadSeq}:done:${r.key}`} size="sm" value={r.completedOn} aria-label="House completed on"
                       onChange={v => set(r.key, { completedOn: v })}
                       onStateChange={dates.watch(`done-${r.key}`, "House completed on")} />
                   </div>
                   <div>
                     <label className="text-3xs text-ps-label block mb-1">Lender&apos;s interest certificate held</label>
-                    <select aria-label="Lender's interest certificate held" className={input} value={r.lenderCertificate}
+                    <Select aria-label="Lender's interest certificate held" size="sm" value={r.lenderCertificate}
                       onChange={e => set(r.key, { lenderCertificate: e.target.value as Row["lenderCertificate"] })}>
                       <option value="">Not stated</option>
                       <option value="yes">Yes</option>
                       <option value="no">No</option>
-                    </select>
+                    </Select>
                   </div>
                 </>
               )}
               {([["Arrears of rent received — your own (₹)", "arrears"], ["Unrealised rent recovered — your own (₹)", "recovered"]] as [string, "arrears" | "recovered"][]).map(([label, field]) => (
                 <div key={field}>
                   <label className="text-3xs text-ps-label block mb-1">{label}</label>
-                  <input aria-label={label} className={input} inputMode="decimal" value={r[field]}
+                  <Input aria-label={label} size="sm" inputMode="decimal" value={r[field]}
                     onChange={e => set(r.key, { [field]: e.target.value } as Partial<Row>)} />
                 </div>
               ))}

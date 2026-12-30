@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Callout, GapList } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { api, type NotBilledAsked, type NotBilledRead, type NotBilledRow } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -133,7 +134,7 @@ export function GoodsNotBilled({ clientId, canRecord, openRun }: { clientId: str
         <label className="text-sm">
           <span className="mb-1 block text-ps-label">As at</span>
           <DateInput id="gnb-as-at" value={day} onChange={chooseDay} notAfter={todayIstISO()} onStateChange={dates.watch("as_at", "As at", { afterMax: true })}
-            className="w-full rounded border border-ps-border px-2 py-1.5" />
+            className="px-2 py-1.5" />
         </label>
         {(read?.days ?? []).length > 0 && (
           <p className="text-xs text-ps-label">Recorded before:{" "}
@@ -158,8 +159,8 @@ export function GoodsNotBilled({ clientId, canRecord, openRun }: { clientId: str
               {read.currencies.map((c) => (
                 <label key={c} className="text-sm">
                   <span className="mb-1 block text-ps-label">Rupees for one {c} on {formatDate(read.as_at)}</span>
-                  <input aria-label={`Rupees for one ${c}`} inputMode="decimal" value={typed.rates[c] ?? ""} onChange={(e) => edit({ rates: { ...typed.rates, [c]: e.target.value } })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5" />
+                  <Input aria-label={`Rupees for one ${c}`} inputMode="decimal" value={typed.rates[c] ?? ""} onChange={(e) => edit({ rates: { ...typed.rates, [c]: e.target.value } })}
+                    className="px-2 py-1.5" />
                 </label>
               ))}
             </div>
@@ -220,8 +221,8 @@ function Row({ row, price, account, ledgers, onPrice, onAccount }: {
       <td className="px-3 py-2 text-right tabular-nums">{row.unbilled}{row.unit ? ` ${row.unit}` : ""}</td>
       <td className="px-3 py-2 text-right tabular-nums">
         {row.ordered ? <>{row.currency === "INR" ? formatPaise(row.rate_paise ?? 0) : `${row.currency} at the order's price`}</>
-          : <input aria-label={`Price of one ${row.description}, before GST (₹)`} inputMode="decimal" value={price} placeholder="₹ before GST" onChange={(e) => onPrice(e.target.value)}
-              className="w-28 rounded border border-ps-border px-2 py-1 text-right" />}
+          : <Input aria-label={`Price of one ${row.description}, before GST (₹)`} inputMode="decimal" value={price} placeholder="₹ before GST" onChange={(e) => onPrice(e.target.value)}
+              className="w-28 px-2 py-1 text-right" />}
       </td>
       <td className="px-3 py-2">
         {row.parts.map((p) => (

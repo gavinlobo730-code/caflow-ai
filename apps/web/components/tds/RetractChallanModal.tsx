@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 
 export function RetractChallanModal({
   intro,
@@ -53,13 +54,13 @@ export function RetractChallanModal({
           <label htmlFor="retract-challan-reason" className="text-xs font-medium text-ps-body block mb-1">
             Why is it being retracted?
           </label>
-          <textarea
+          <Textarea
             id="retract-challan-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="For example: keyed against the wrong quarter"
-            className="w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+            className="border-state-working-border py-1.5"
           />
           <p className="text-3xs text-ps-hint mt-1">Kept with the challan in the audit log.</p>
         </div>

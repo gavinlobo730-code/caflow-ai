@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { Modal as ModalShell } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, type InputProps, Select, Textarea } from "@/components/ui/field";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
 import { todayIstISO } from "@/lib/dates/format";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
@@ -21,8 +22,6 @@ const TREATMENTS: GstTreatment[] = [
   "sez_with_payment", "sez_without_payment", "deemed_export",
 ];
 const WITHOUT_PAYMENT = new Set<GstTreatment>(["export_without_payment", "sez_without_payment"]);
-
-const inputCls = "w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
 function Actions({ onClose, onSubmit, busy, label, disabled }: { onClose: () => void; onSubmit: () => unknown; busy: boolean; label: string; disabled?: boolean }) {
   return (
@@ -55,13 +54,13 @@ export function PrepareIrnModal({ busy, derived, onClose, onSubmit }: { busy: bo
             </p>
           </>
         ) : (
-          <select value={t} onChange={(e) => setT(e.target.value as GstTreatment)} className={inputCls}>
+          <Select value={t} onChange={(e) => setT(e.target.value as GstTreatment)} size="sm">
             {TREATMENTS.map((x) => <option key={x} value={x}>{treatmentLabel(x)}</option>)}
-          </select>
+          </Select>
         )}
       </Field>
       {WITHOUT_PAYMENT.has(t) && (
-        <Field label="LUT / Bond number"><input value={lut} onChange={(e) => setLut(e.target.value)} placeholder="LUT/2026/001" className={inputCls} /></Field>
+        <Field label="LUT / Bond number"><Input value={lut} onChange={(e) => setLut(e.target.value)} placeholder="LUT/2026/001" size="sm" /></Field>
       )}
       <Actions onClose={onClose} onSubmit={() => onSubmit(t, lut)} busy={busy} label="Prepare record" />
     </ModalShell>
@@ -82,10 +81,10 @@ export function RecordIrnModal({ busy, onClose, onSubmit }: { busy: boolean; onC
   const refusal = useDateRefusal(problem);
   return (
     <ModalShell title="Record IRN" note="Enter the IRN details from the IRP portal (# CA REVIEW REQUIRED — recorded, not submitted)." onClose={onClose}>
-      <Field label="IRN"><input value={irn} onChange={(e) => setIrn(e.target.value)} placeholder="64-char IRN" className={inputCls} /></Field>
-      <Field label="Acknowledgement no."><input value={ack} onChange={(e) => setAck(e.target.value)} className={inputCls} /></Field>
-      <Field label="Acknowledgement date"><DateInput aria-label="Acknowledgement date" notAfter={todayIstISO()} value={date} onChange={setDate} onStateChange={dates.watch("ack", "Acknowledgement date", { afterMax: true })} className={inputCls} /></Field>
-      <Field label="Signed QR payload (optional)"><textarea value={qr} onChange={(e) => setQr(e.target.value)} rows={2} className={inputCls} /></Field>
+      <Field label="IRN"><Input value={irn} onChange={(e) => setIrn(e.target.value)} placeholder="64-char IRN" size="sm" /></Field>
+      <Field label="Acknowledgement no."><Input value={ack} onChange={(e) => setAck(e.target.value)} size="sm" /></Field>
+      <Field label="Acknowledgement date"><DateInput aria-label="Acknowledgement date" notAfter={todayIstISO()} value={date} onChange={setDate} onStateChange={dates.watch("ack", "Acknowledgement date", { afterMax: true })} size="sm" /></Field>
+      <Field label="Signed QR payload (optional)"><Textarea value={qr} onChange={(e) => setQr(e.target.value)} rows={2} size="sm" /></Field>
       {refusal.shown && <p role="alert" className="text-xs text-state-problem">{refusal.shown}</p>}
       {/* The write's promise is handed back so the shared Button holds a second click while it runs. */}
       <Actions onClose={onClose} onSubmit={() => {
@@ -107,8 +106,8 @@ export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Pre
 }) {
   const [f, setF] = useState<EwayMovement>(start);
   const set = (key: keyof EwayMovement) => (e: { target: { value: string } }) => setF((was) => ({ ...was, [key]: e.target.value }));
-  const box = (key: keyof EwayMovement, name: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <Field label={name}><input value={f[key]} onChange={set(key)} className={inputCls} {...extra} /></Field>
+  const box = (key: keyof EwayMovement, name: string, extra: Omit<InputProps, "size"> = {}) => (
+    <Field label={name}><Input size="sm" value={f[key]} onChange={set(key)} {...extra} /></Field>
   );
   const [elsewhere, setElsewhere] = useState(Boolean(start.dispatch_address || start.dispatch_place || start.dispatch_pincode
     || start.ship_to_address || start.ship_to_place || start.ship_to_pincode));
@@ -126,22 +125,22 @@ export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Pre
       {box("hsn_code", "HSN (optional)")}
       <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
         <Field label="Distance (km)">
-          <input value={f.distance_km} inputMode="numeric" placeholder="e.g. 480" className={inputCls}
+          <Input value={f.distance_km} inputMode="numeric" placeholder="e.g. 480" size="sm"
             onChange={(e) => setF((was) => ({ ...was, distance_km: e.target.value.replace(/[^0-9]/g, "") }))} />
         </Field>
         <Field label="Vehicle type">
-          <select value={f.vehicle_type} onChange={set("vehicle_type")} className={inputCls}>
+          <Select value={f.vehicle_type} onChange={set("vehicle_type")} size="sm">
             <option value="regular">Regular</option>
             <option value="over_dimensional">Over Dimensional Cargo</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Transport mode">
-          <select value={f.transport_mode} onChange={set("transport_mode")} className={inputCls}>
+          <Select value={f.transport_mode} onChange={set("transport_mode")} size="sm">
             <option value="road">Road</option>
             <option value="rail">Rail</option>
             <option value="air">Air</option>
             <option value="ship">Ship</option>
-          </select>
+          </Select>
         </Field>
       </div>
       <p className="text-3xs text-ps-hint">
@@ -154,7 +153,7 @@ export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Pre
         <Field label="Transport date">
           <DateInput aria-label="Transport date" notAfter={todayIstISO()} value={f.transport_doc_date}
             onChange={(v) => setF((was) => ({ ...was, transport_doc_date: v }))}
-            onStateChange={dates.watch("transport", "Transport date", { afterMax: true })} className={inputCls} />
+            onStateChange={dates.watch("transport", "Transport date", { afterMax: true })} size="sm" />
         </Field>
         {box("transport_doc_no", "Transport document no.", { placeholder: "Lorry, railway or airway receipt" })}
         {box("transporter_name", "Transporter's name")}
@@ -162,10 +161,10 @@ export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Pre
       </div>
       {what === "challan" && (
         <Field label="Why the goods move, in the portal's list">
-          <select value={f.sub_supply_type} onChange={set("sub_supply_type")} className={inputCls}>
+          <Select value={f.sub_supply_type} onChange={set("sub_supply_type")} size="sm">
             <option value="">As the challan&apos;s own reason</option>
             {CHALLAN_SUB_TYPES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
       {what === "challan" && f.sub_supply_type === OTHERS && box("sub_supply_desc", "The reason, in words", { maxLength: 100 })}
@@ -243,14 +242,14 @@ export function RecordEwayModal({ busy, recordId, onClose, onSubmit }: { busy: b
   const disagrees = Boolean(computed?.valid_upto && valid && computed.valid_upto !== valid);
   return (
     <ModalShell title="Record E-Way Bill" note="Enter the EWB details from the NIC portal." onClose={onClose}>
-      <Field label="E-Way Bill number"><input value={num} onChange={(e) => setNum(e.target.value)} placeholder="EWB no. (12 digits; 14 from 1 Jan 2027)" className={inputCls} /></Field>
+      <Field label="E-Way Bill number"><Input value={num} onChange={(e) => setNum(e.target.value)} placeholder="EWB no. (12 digits; 14 from 1 Jan 2027)" size="sm" /></Field>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-        <Field label="EWB date"><DateInput aria-label="EWB date" notAfter={todayIstISO()} value={date} onChange={setDate} onStateChange={dates.watch("ewb", "EWB date", { afterMax: true })} className={inputCls} /></Field>
+        <Field label="EWB date"><DateInput aria-label="EWB date" notAfter={todayIstISO()} value={date} onChange={setDate} onStateChange={dates.watch("ewb", "EWB date", { afterMax: true })} size="sm" /></Field>
         <Field label="Valid upto">
           <DateInput aria-label="Valid upto" anchor={date || null} notBefore={date || null} value={valid}
             onChange={(v) => { setValidTouched(true); setValid(v); }}
             onStateChange={dates.watch("valid", "Valid upto")}
-            className={inputCls} />
+            size="sm" />
         </Field>
       </div>
       {computed?.gap && <p className="text-3xs text-state-attention">{computed.gap}</p>}
@@ -283,7 +282,7 @@ export function CancelModal({ title, note, busy, onClose, onSubmit }: { title: s
   const [reason, setReason] = useState("");
   return (
     <ModalShell title={title} note={note} onClose={onClose}>
-      <Field label="Cancellation reason"><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" className={inputCls} /></Field>
+      <Field label="Cancellation reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" size="sm" /></Field>
       <Actions onClose={onClose} onSubmit={() => reason.trim() && onSubmit(reason)} busy={busy} disabled={!reason.trim()} label={title} />
     </ModalShell>
   );

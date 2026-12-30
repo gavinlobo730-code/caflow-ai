@@ -10,6 +10,7 @@ import { offeredPeople } from "@/lib/team/people";
 import type { CreateTaskInput } from "@/lib/data/tasks";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 
 const PRIORITIES = ["low", "medium", "high", "critical"] as const;
@@ -157,12 +158,12 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
           {customTitle && (
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Task Title *</label>
-              <input aria-label="Task Title"
+              <Input aria-label="Task Title"
                 required
                 value={form.title}
                 onChange={e => set("title", e.target.value)}
                 placeholder="Describe the task…"
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
           )}
@@ -171,15 +172,15 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Priority</label>
-              <select aria-label="Priority"
+              <Select aria-label="Priority"
                 value={form.priority}
                 onChange={e => set("priority", e.target.value)}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               >
                 {PRIORITIES.map(p => (
                   <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Due Date</label>
@@ -188,7 +189,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
                 value={form.due_date ?? ""}
                 onChange={v => set("due_date", v)}
                 onStateChange={dates.watch("due", "Due date")}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
           </div>
@@ -196,12 +197,12 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
           {/* Description */}
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Notes</label>
-            <textarea aria-label="Notes"
+            <Textarea aria-label="Notes"
               value={form.description}
               onChange={e => set("description", e.target.value)}
               rows={2}
               placeholder="Any additional notes…"
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+              className="border-ps-border-strong resize-none"
             />
           </div>
 

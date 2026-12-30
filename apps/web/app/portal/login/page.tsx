@@ -19,6 +19,7 @@ import { ArrowRight } from "lucide-react";
 import { FrontDoor } from "@/components/FrontDoor";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { Input } from "@/components/ui/field";
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -59,11 +60,11 @@ export default function PortalLoginPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-1.5">
           <label htmlFor="portal-login-email" className="block text-sm font-semibold text-ps-ink">Email address</label>
-          <input
+          <Input
             id="portal-login-email" name="email" autoComplete="username"
             autoFocus type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
-            className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+            className="px-4 py-3"
           />
         </div>
         <div className="space-y-1.5">
@@ -77,7 +78,7 @@ export default function PortalLoginPage() {
             id="portal-login-password" name="password" label="password" autoComplete="current-password"
             required value={password} onChange={setPassword}
             placeholder="••••••••"
-            inputClassName="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+            inputClassName="px-4 py-3"
           />
         </div>
 

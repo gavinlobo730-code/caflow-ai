@@ -29,6 +29,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -340,78 +341,72 @@ export default function TaskTemplatesPage() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Name *</label>
-                <input aria-label="Name"
+                <Input aria-label="Name"
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder="e.g. Monthly GST Filing"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Description</label>
-                <textarea aria-label="Description"
+                <Textarea aria-label="Description"
                   value={form.description}
                   onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                   rows={2}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 resize-none"
+                  className="resize-none"
                   placeholder="Brief description of this template"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Default Priority</label>
-                  <select aria-label="Default Priority"
+                  <Select aria-label="Default Priority"
                     value={form.default_priority}
                     onChange={e => setForm(f => ({ ...f, default_priority: e.target.value }))}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   >
                     {["low", "medium", "high", "critical"].map(p => (
                       <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Est. Hours</label>
-                  <input aria-label="Est. Hours"
+                  <Input aria-label="Est. Hours"
                     type="number"
                     min="0"
                     value={form.estimated_hours}
                     onChange={e => setForm(f => ({ ...f, estimated_hours: e.target.value }))}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     placeholder="e.g. 3"
                   />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Tags (comma-separated)</label>
-                <input aria-label="Tags (comma-separated)"
+                <Input aria-label="Tags (comma-separated)"
                   value={form.tags}
                   onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder="e.g. gst, monthly, filing"
                 />
               </div>
               <div>
                 <label htmlFor="template-checklist" className="block text-xs font-medium text-ps-body mb-1">Checklist, one step a line</label>
-                <textarea id="template-checklist"
+                <Textarea id="template-checklist"
                   value={form.checklist}
                   onChange={e => setForm(f => ({ ...f, checklist: e.target.value }))}
                   rows={4}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   placeholder={"Collect the bank statement\nReconcile it\nSend the draft to the client"}
                 />
                 <p className="mt-1 text-2xs text-ps-hint">Each task made from this template begins with these steps. Tasks already made do not change.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1">Default Assignee Role</label>
-                <select aria-label="Default Assignee Role"
+                <Select aria-label="Default Assignee Role"
                   value={form.default_assignee_role}
                   onChange={e => setForm(f => ({ ...f, default_assignee_role: e.target.value }))}
-                  className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                 >
                   <option value="">None</option>
                   {ROLE_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -449,7 +444,6 @@ export default function TaskTemplatesPage() {
                     value={instDueDate}
                     onChange={setInstDueDate}
                     onStateChange={instDates.watch("due", "Due date")}
-                    className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
                 {instError && (

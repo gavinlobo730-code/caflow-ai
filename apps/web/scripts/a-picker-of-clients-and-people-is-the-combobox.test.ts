@@ -8,7 +8,7 @@
 // entity picker and the reassign-to-member picker stayed native, so a firm with a hundred clients
 // scrolled a flat list that cannot be searched.
 //
-// THE RULE, not a list of spellings: a `<select>` whose options are mapped from a list of the
+// THE RULE, not a list of spellings: a `<select>` (or the shared `<Select>`, which draws one) whose options are mapped from a list of the
 // firm's own records (clients, team members, entities, tasks, TDS sections) fails. A short fixed
 // vocabulary (priority, status, period, minor head) stays native on purpose, and so do the
 // name-based state selects of Settings and onboarding, which persist a state NAME and not a code.
@@ -31,7 +31,7 @@ function walk(dir: string, out: string[] = []): string[] {
 const RECORDS = /\{\s*(?:clients|teamMembers|members|entities|candidates|choices\.(?:deductible|challan))\s*\.map\(/;
 
 export function nativePickersOfRecords(src: string): number {
-  return [...src.matchAll(/<select\b[\s\S]*?<\/select>/g)].filter((m) => RECORDS.test(m[0])).length;
+  return [...src.matchAll(/<([sS]elect)\b[\s\S]*?<\/\1>/g)].filter((m) => RECORDS.test(m[0])).length;
 }
 
 test("the detector finds a native select over the firm's records and nothing else", () => {
@@ -39,6 +39,8 @@ test("the detector finds a native select over the firm's records and nothing els
   assert.equal(nativePickersOfRecords(`<select>{choices.deductible.map(k => <option key={k}>{k}</option>)}</select>`), 1);
   assert.equal(nativePickersOfRecords(`<select><option value="a">A</option><option value="b">B</option></select>`), 0);
   assert.equal(nativePickersOfRecords(`<EntityLookup items={clients.map(c => c)} />`), 0);
+  // the shared Select draws a native list too, so it is the same flat list that cannot be searched
+  assert.equal(nativePickersOfRecords(`<Select size="sm">{teamMembers.map(m => <option key={m.id}>{m.name}</option>)}</Select>`), 1);
 });
 
 test("no screen picks a client, a team member, an entity, a task or a TDS section with a native select", () => {

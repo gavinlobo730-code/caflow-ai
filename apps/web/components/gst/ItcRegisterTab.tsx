@@ -41,6 +41,7 @@ import { Callout } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -53,9 +54,6 @@ function money(paise?: number | null) {
   // carry paise and some do not cannot be added up by eye.
   return formatPaise(p);
 }
-
-const FIELD =
-  "border border-ps-border rounded-lg px-2 py-1.5 text-sm outline-none focus:border-brand";
 
 /** Kept in step with services/itc_register_service.ALL_REASONS — a reason this list offers that the server rejects is a form that fails
  *  on submit. `permanent` says which box it is declared in, and that it can never be reclaimed. */
@@ -242,9 +240,9 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
       <div className="flex items-end gap-2 flex-wrap">
         <label className="text-2xs text-ps-label">
           Period
-          <input value={period} placeholder="062026"
+          <Input value={period} placeholder="062026"
             onChange={(e) => setPeriod(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-            inputMode="numeric" className={`${FIELD} block mt-1 w-32`} />
+            inputMode="numeric" className="block mt-1 w-32 px-2 py-1.5" />
         </label>
         <button onClick={() => load(period)}
           disabled={busy !== null || !isGstPeriod(period)}
@@ -314,20 +312,20 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-2xs text-ps-label">
               Journal entry id
-              <input value={journalId} onChange={(e) => setJournalId(e.target.value)}
+              <Input value={journalId} onChange={(e) => setJournalId(e.target.value)}
                 placeholder="the posted journal this classifies"
-                className={`${FIELD} w-full mt-1`} />
+                className="mt-1 px-2 py-1.5" />
             </label>
 
             {kind === "reversal" ? (
               <label className="text-2xs text-ps-label">
                 Reason
-                <select value={reason} onChange={(e) => setReason(e.target.value)}
-                  className={`${FIELD} w-full mt-1`}>
+                <Select value={reason} onChange={(e) => setReason(e.target.value)}
+                  className="mt-1 pl-2 py-1.5">
                   {REASONS.map((r) => (
                     <option key={r.code} value={r.code}>{r.label}</option>
                   ))}
-                </select>
+                </Select>
                 <span className="block text-3xs text-ps-hint mt-0.5">
                   {REASONS.find((r) => r.code === reason)?.note}
                 </span>
@@ -335,8 +333,8 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             ) : (
               <label className="text-2xs text-ps-label">
                 Reverses which register row?
-                <select value={reverses} onChange={(e) => setReverses(e.target.value)}
-                  className={`${FIELD} w-full mt-1`}>
+                <Select value={reverses} onChange={(e) => setReverses(e.target.value)}
+                  className="mt-1 pl-2 py-1.5">
                   <option value="">— pick the reversal —</option>
                   {(register?.reversals ?? []).map((r) => (
                     <option key={r.id} value={r.id}>
@@ -345,7 +343,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
                                     + (r.sgst_paise ?? 0) + (r.cess_paise ?? 0))}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {!register?.reversals?.length && (
                   <span className="block text-3xs text-state-attention mt-0.5">
                     Load a period that has a reversal first — a reclaim has to name one.
@@ -357,15 +355,15 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             {kind === "reversal" && (
               <label className="text-2xs text-ps-label">
                 Purchase bill (optional)
-                <input value={purchaseBillId} onChange={(e) => setPurchaseBillId(e.target.value)}
-                  className={`${FIELD} w-full mt-1`} />
+                <Input value={purchaseBillId} onChange={(e) => setPurchaseBillId(e.target.value)}
+                  className="mt-1 px-2 py-1.5" />
               </label>
             )}
 
             <label className="text-2xs text-ps-label">
               Note
-              <input value={notes} onChange={(e) => setNotes(e.target.value)}
-                className={`${FIELD} w-full mt-1`} />
+              <Input value={notes} onChange={(e) => setNotes(e.target.value)}
+                className="mt-1 px-2 py-1.5" />
             </label>
           </div>
 
@@ -376,9 +374,9 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
               return (
                 <label key={h.key} className="text-2xs text-ps-label">
                   {h.label}
-                  <input value={amounts[h.key] ?? ""} type="text" inputMode="decimal"
+                  <Input value={amounts[h.key] ?? ""} type="text" inputMode="decimal"
                     onChange={(e) => setAmounts((a) => ({ ...a, [h.key]: e.target.value }))}
-                    className={`${FIELD} w-full mt-1 text-right ${bad ? "border-state-problem" : ""}`} />
+                    invalid={bad} className="mt-1 text-right px-2 py-1.5" />
                   {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
                 </label>
               );

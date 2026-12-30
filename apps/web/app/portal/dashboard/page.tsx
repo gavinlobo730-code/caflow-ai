@@ -34,6 +34,7 @@ import {
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { DateInput } from "@/components/ui/date-input";
+import { Select, Textarea } from "@/components/ui/field";
 import { OnlinePaymentNotice, PayOnlineControl } from "@/components/portal/PayOnlineControl";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -452,16 +453,16 @@ export default function PortalDashboardPage() {
       actions={memberships.length > 1 ? (
         <label className="text-xs text-ps-label">
           <span className="sr-only">Company</span>
-          <select
+          <Select
             value={activeClient ?? ""}
             onChange={(e) => { setActiveClient(e.target.value || null); }}
             // A company's name and its firm make a long option, and a select is as wide as its longest one: held to
             // what a 360-pixel phone's top bar has room for, the chosen name clipped inside the box, and the empty choice short
             // enough to read there in full; the line under the bar says what it is a choice of (POST-B-280).
-            className="max-w-[11rem] rounded-lg border border-ps-border px-2 py-1 text-xs text-ps-ink sm:max-w-xs">
+            size="sm" className="max-w-[11rem] sm:max-w-xs pl-2 py-1 w-auto">
             <option value="">Choose one…</option>
             {memberships.map((m) => <option key={m.client_id} value={m.client_id}>{membershipLabel(m)}</option>)}
-          </select>
+          </Select>
         </label>
       ) : undefined}
     >
@@ -544,11 +545,11 @@ export default function PortalDashboardPage() {
               <div className="flex flex-wrap items-end gap-2 mb-3">
                 <label className="text-xs text-ps-label">From
                   <DateInput aria-label="Statement from" value={stmtStart} onChange={(v) => setStmtStart(v)}
-                    className="ml-1 block sm:inline border border-ps-border rounded px-2 py-1 text-xs" />
+                    size="sm" className="ml-1 block sm:inline px-2 py-1 w-auto" />
                 </label>
                 <label className="text-xs text-ps-label">To
                   <DateInput aria-label="Statement to" anchor={stmtStart || null} notBefore={stmtStart || null} value={stmtEnd} onChange={(v) => setStmtEnd(v)}
-                    className="ml-1 block sm:inline border border-ps-border rounded px-2 py-1 text-xs" />
+                    size="sm" className="ml-1 block sm:inline px-2 py-1 w-auto" />
                 </label>
                 <button disabled={busy} onClick={reloadStatement}
                   className="rounded-lg border border-ps-border px-3 py-1 text-xs text-ps-ink hover:border-ps-hint disabled:opacity-40">Apply</button>
@@ -757,13 +758,12 @@ export default function PortalDashboardPage() {
                   >
                     <label className="flex-1">
                       <span className="sr-only">Your message</span>
-                      <textarea
+                      <Textarea
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         rows={2}
                         maxLength={4000}
                         placeholder="Write to your accountant…"
-                        className="w-full resize-y rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-1 focus:ring-brand-dark"
                       />
                     </label>
                     <Button type="submit" size="sm" disabled={busy || !draft.trim()} className="gap-1.5">

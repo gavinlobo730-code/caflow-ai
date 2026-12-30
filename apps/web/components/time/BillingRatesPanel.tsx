@@ -21,6 +21,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { api, type FeeEngagement, type StaffBillableRate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { readRateInput } from "@/lib/time/rateInput";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
@@ -92,14 +93,14 @@ export function BillingRatesPanel({ clients, canEdit }: { clients: Client[]; can
   const rateBox = (key: string, stored: number | null | undefined, label: string,
                    run: (paise: number | null) => Promise<{ success: boolean; error?: string | null }>) => (
     <div className="flex items-center gap-2">
-      <input
+      <Input
         aria-label={label}
         inputMode="decimal"
         disabled={!canEdit}
         value={valueOf(key, stored)}
         onChange={(ev) => setDrafts((d) => ({ ...d, [key]: ev.target.value }))}
         placeholder="none"
-        className="w-28 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-ps-bg"
+        className="w-28 py-1.5"
       />
       {canEdit && (
         <Button

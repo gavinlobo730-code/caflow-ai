@@ -6,6 +6,7 @@
  */
 import type { AgeingDocument, AgeingTable } from "@/lib/api";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { formatPaise } from "@/lib/services/formatting";
 
 export type CreditRisk = { key: string; label: string };
@@ -15,13 +16,13 @@ export type CreditRiskMark = { credit_risk: string } | { considered_doubtful: bo
 export function CreditRiskSelect({ d, risks, busy, onMark }: { d: AgeingDocument; risks: CreditRisk[]; busy: boolean; onMark: (mark: CreditRiskMark) => unknown }) {
   const at = !d.considered_doubtful ? "good" : d.credit_risk ?? "unsaid";
   return (
-    <select aria-label={`Credit risk of invoice ${d.invoice_no || "with no number"}`} value={at} disabled={busy}
+    <Select aria-label={`Credit risk of invoice ${d.invoice_no || "with no number"}`} value={at} disabled={busy}
       onChange={(e) => void onMark(e.target.value === "good" ? { considered_doubtful: false } : { credit_risk: e.target.value })}
-      className="rounded-md border border-ps-border bg-white px-2 py-1 text-2xs text-ps-body disabled:opacity-50">
+      size="sm" className="text-ps-body pl-2 py-1 text-2xs w-auto">
       <option value="good">Considered good</option>
       {at === "unsaid" && <option value="unsaid" disabled>Doubtful, kind not said</option>}
       {risks.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-    </select>
+    </Select>
   );
 }
 

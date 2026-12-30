@@ -9,14 +9,13 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { termsToSend } from "@/lib/loans/fdMaturity";
 import { formatPaise } from "@/lib/money/format";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 
 export interface DepositTermsForm {
   interest_terms: string;
   compounding_months: string;
   days_left_terms: string;
 }
-
-const selectCls = "w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand bg-white";
 const DAYS: Array<[string, string]> = [
   ["simple_365", "Simple interest, on a 365-day year"],
   ["simple_actual", "Simple interest, on the actual days of the year (366 in a leap year)"],
@@ -26,7 +25,7 @@ function Pick({ id, label, value, onChange, children }: { id: string; label: str
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-ps-label mb-1">{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>{children}</select>
+      <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{children}</Select>
     </div>
   );
 }

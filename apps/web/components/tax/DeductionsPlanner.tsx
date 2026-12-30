@@ -31,6 +31,7 @@ import type { Client } from "@/lib/types";
 import { PageHeader } from "@/components/ui/page-header";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { actWords } from "@/lib/incomeTax/actWords";
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -157,7 +158,7 @@ function PaiseInput({ label, valuePaise, onChange, note }: {
       </div>
       <div className="flex items-center gap-1 shrink-0">
         <span className="text-sm text-ps-hint">₹</span>
-        <input aria-label={label}
+        <Input aria-label={label}
           type="text" inputMode="decimal" value={raw}
           onChange={e => {
             setRaw(e.target.value);
@@ -165,7 +166,8 @@ function PaiseInput({ label, valuePaise, onChange, note }: {
             setBad(p === null);
             if (p !== null) onChange(p);
           }}
-          className={`w-28 border rounded px-2 py-1 text-sm text-right outline-none ${bad ? "border-state-problem" : "border-ps-border focus:border-brand"}`}
+          invalid={bad}
+          className="w-28 text-right px-2 py-1"
           placeholder="0"
         />
       </div>
@@ -629,11 +631,11 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
             // A phone wraps a donation over several lines and lets a long choice shrink to the card: in one line the five
             // boxes ran about 600 pixels past a phone's edge (POST-B-280).
             <div key={i} className="flex gap-2 items-center max-lg:flex-wrap">
-              <input aria-label={`Fund or trust name, donation ${i + 1}`} type="text" value={d.description}
+              <Input aria-label={`Fund or trust name, donation ${i + 1}`} type="text" value={d.description}
                 onChange={e => { const ds = [...state.donations]; ds[i].description = e.target.value; upd({ donations: ds }); }}
                 placeholder="Fund/Trust name"
-                className="flex-1 border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:min-w-[12rem]" />
-              <input aria-label={`Donation amount (₹), donation ${i + 1}`} type="number" min="0" value={d.amountPaise / 100}
+                className="flex-1 max-lg:min-w-[12rem] px-2 py-1 w-auto" />
+              <Input aria-label={`Donation amount (₹), donation ${i + 1}`} type="number" min="0" value={d.amountPaise / 100}
                 onChange={e => {
                   // A s.80G donation deducted at 100% or 50% of a mis-read
                   // amount is a deduction claimed on a number nobody entered.
@@ -644,34 +646,34 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
                   const ds = [...state.donations]; ds[i].amountPaise = paise; upd({ donations: ds });
                 }}
                 placeholder="₹"
-                className="w-24 border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand" />
-              <select value={d.deductionPct}
+                className="w-24 px-2 py-1" />
+              <Select value={d.deductionPct}
                 onChange={e => { const ds = [...state.donations]; ds[i].deductionPct = parseInt(e.target.value) as 100 | 50; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} deduction percentage`}
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
+                className="max-lg:max-w-full pl-2 py-1 w-auto">
                 <option value={100}>100%</option>
                 <option value={50}>50%</option>
-              </select>
+              </Select>
               {/* The other half of s.80G, which the form never asked for. The
                   percentage and the qualifying limit are independent facts
                   about the DONEE, and the section's four categories are their
                   product. Without this every donation was deducted at its
                   percentage uncapped: Rs 9,00,000 at 50% gave a Rs 4,50,000
                   deduction against a Rs 10,00,000 salary. */}
-              <select value={d.subjectToLimit ? "limited" : "unlimited"}
+              <Select value={d.subjectToLimit ? "limited" : "unlimited"}
                 onChange={e => { const ds = [...state.donations]; ds[i].subjectToLimit = e.target.value === "limited"; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} qualifying limit`}
                 title={say("Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. A donee that section does not name, such as the PM National Relief Fund, is not capped.")}
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
+                className="max-lg:max-w-full pl-2 py-1 w-auto">
                 <option value="limited">Subject to 10% limit</option>
                 <option value="unlimited">No qualifying limit</option>
-              </select>
+              </Select>
               {/* s.80G(5D): no deduction for a cash donation over Rs 2,000.
                   THREE options, not a checkbox. An unticked box said "not paid
                   in cash" about a donation nobody had asked the mode of, and
                   the engine's "no mode of payment is recorded" warning could
                   never fire from this screen. */}
-              <select value={d.paidInCash === null ? "unstated" : d.paidInCash ? "cash" : "not-cash"}
+              <Select value={d.paidInCash === null ? "unstated" : d.paidInCash ? "cash" : "not-cash"}
                 onChange={e => {
                   const v = e.target.value;
                   const ds = [...state.donations];
@@ -680,11 +682,11 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
                 }}
                 aria-label={`Donation ${i + 1} mode of payment`}
                 title={say("Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning.")}
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
+                className="max-lg:max-w-full pl-2 py-1 w-auto">
                 <option value="unstated">Mode not stated</option>
                 <option value="not-cash">Not paid in cash</option>
                 <option value="cash">Paid in cash</option>
-              </select>
+              </Select>
               <button onClick={() => upd({ donations: state.donations.filter((_, j) => j !== i) })}
                 aria-label={`Remove donation ${i + 1}`}
                 className="text-ps-hint hover:text-state-problem text-xs max-lg:p-2">✕</button>
@@ -777,8 +779,8 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
         <div>
           <label className="text-xs font-medium text-ps-body block mb-1">Notes</label>
-          <textarea aria-label="Notes" rows={2} value={notes} onChange={e => setNotes(e.target.value)}
-            className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+          <Textarea aria-label="Notes" rows={2} value={notes} onChange={e => setNotes(e.target.value)}
+            className="resize-none"
             placeholder="Planning notes…" />
         </div>
 

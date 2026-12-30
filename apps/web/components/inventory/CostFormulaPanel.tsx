@@ -25,6 +25,7 @@ import { Callout } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -148,12 +149,12 @@ export function CostFormulaPanel({ clientId }: { clientId: string }) {
             <label htmlFor="cost-formula" className="block text-3xs font-medium text-ps-hint mb-1">
               Cost formula (AS-2 paragraph 16)
             </label>
-            <select id="cost-formula" value={method} onChange={(e) => setMethod(e.target.value)}
-                    className="w-full px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+            <Select id="cost-formula" value={method} onChange={(e) => setMethod(e.target.value)}
+                    size="sm">
               {policy.methods.map((m) => (
                 <option key={m.value} value={m.value}>{m.label}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label htmlFor="cost-formula-from" className="block text-3xs font-medium text-ps-hint mb-1">
@@ -162,7 +163,7 @@ export function CostFormulaPanel({ clientId }: { clientId: string }) {
             <DateInput id="cost-formula-from" value={effectiveFrom}
                    onChange={setEffectiveFrom}
                    onStateChange={dates.watch("from", "Takes effect from")}
-                   className="w-full px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                   size="sm" />
             <p className="text-2xs text-ps-label mt-1 leading-relaxed">
               A change is prospective. Nothing already priced is re-costed, so
               the date has to be after the last recorded movement — the start

@@ -41,6 +41,7 @@ import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { INDIAN_STATES } from "@/lib/constants/indianStates";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { istToday } from "@/lib/dateMath";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -384,9 +385,9 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
 
       <label className="text-2xs block w-fit">
         <span className="block text-ps-body font-medium mb-1">Month</span>
-        <input value={period} inputMode="numeric" placeholder="MMYYYY"
+        <Input value={period} inputMode="numeric" placeholder="MMYYYY"
           onChange={(e) => setPeriod(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="px-2 py-1 border border-ps-border rounded w-24 font-mono" />
+          size="sm" className="w-24 font-mono px-2 py-1 text-2xs" />
       </label>
 
       {rowsError && <Callout tone="problem" title="Couldn't load recorded supplies">{rowsError}</Callout>}
@@ -442,29 +443,29 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           <div className="flex flex-wrap gap-2">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Supplier GSTIN</span>
-              <input value={supplyForm.supplier_gstin}
+              <Input value={supplyForm.supplier_gstin}
                 onChange={(e) => setSupplyForm((f) => ({ ...f, supplier_gstin: e.target.value.toUpperCase() }))}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" maxLength={15} />
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" maxLength={15} />
             </label>
             {statement?.pos_required && (
               <label className="text-2xs">
                 <span className="block text-ps-body font-medium mb-1">Place of supply</span>
-                <select value={supplyForm.place_of_supply}
+                <Select value={supplyForm.place_of_supply}
                   onChange={(e) => setSupplyForm((f) => ({ ...f, place_of_supply: e.target.value }))}
-                  className="px-2 py-1 border border-ps-border rounded w-40">
+                  size="sm" className="w-40 pl-2 py-1 text-2xs">
                   <option value="">—</option>
                   {INDIAN_STATES.map((s) => (
                     <option key={s.code} value={s.code}>{s.code} · {s.name}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             {RUPEE_FIELDS.map(([key, label]) => (
               <label key={key} className="text-2xs">
                 <span className="block text-ps-body font-medium mb-1">{label} (₹)</span>
-                <input value={supplyForm[key]} inputMode="decimal" placeholder="0"
+                <Input value={supplyForm[key]} inputMode="decimal" placeholder="0"
                   onChange={(e) => setSupplyForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="px-2 py-1 border border-ps-border rounded w-24" />
+                  size="sm" className="w-24 px-2 py-1 text-2xs" />
               </label>
             ))}
           </div>
@@ -515,20 +516,20 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           <div className="flex flex-wrap gap-2">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Enrolment ID</span>
-              <input value={enrolmentId} onChange={(e) => setEnrolmentId(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" />
+              <Input value={enrolmentId} onChange={(e) => setEnrolmentId(e.target.value)}
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Gross value (₹)</span>
-              <input value={unregGross} inputMode="decimal" placeholder="0"
+              <Input value={unregGross} inputMode="decimal" placeholder="0"
                 onChange={(e) => setUnregGross(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-28" />
+                size="sm" className="w-28 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Returns (₹)</span>
-              <input value={unregReturns} inputMode="decimal" placeholder="0"
+              <Input value={unregReturns} inputMode="decimal" placeholder="0"
                 onChange={(e) => setUnregReturns(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-28" />
+                size="sm" className="w-28 px-2 py-1 text-2xs" />
             </label>
           </div>
           {unregFormError && <Callout tone="problem">{unregFormError}</Callout>}
@@ -588,60 +589,60 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           <div className="flex flex-wrap gap-2">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Month amended</span>
-              <input value={amendForm.original_period} inputMode="numeric" placeholder="MMYYYY"
+              <Input value={amendForm.original_period} inputMode="numeric" placeholder="MMYYYY"
                 onChange={(e) => setAmendForm((f) => ({ ...f, original_period: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
-                className="px-2 py-1 border border-ps-border rounded w-24 font-mono" />
+                size="sm" className="w-24 font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Supplier GSTIN amended</span>
-              <input value={amendForm.original_supplier_gstin}
+              <Input value={amendForm.original_supplier_gstin}
                 onChange={(e) => setAmendForm((f) => ({ ...f, original_supplier_gstin: e.target.value.toUpperCase() }))}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" maxLength={15} />
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" maxLength={15} />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Original place of supply (from FY 2025-26)</span>
-              <select value={amendForm.original_place_of_supply}
+              <Select value={amendForm.original_place_of_supply}
                 onChange={(e) => setAmendForm((f) => ({ ...f, original_place_of_supply: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-44">
+                size="sm" className="w-44 pl-2 py-1 text-2xs">
                 <option value="">—</option>
                 {INDIAN_STATES.map((st) => (
                   <option key={st.code} value={st.code}>{st.code} · {st.name}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Revised supplier GSTIN (blank = unchanged)</span>
-              <input value={amendForm.supplier_gstin}
+              <Input value={amendForm.supplier_gstin}
                 onChange={(e) => setAmendForm((f) => ({ ...f, supplier_gstin: e.target.value.toUpperCase() }))}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" maxLength={15} />
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" maxLength={15} />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Revised place of supply (blank = unchanged)</span>
-              <select value={amendForm.place_of_supply}
+              <Select value={amendForm.place_of_supply}
                 onChange={(e) => setAmendForm((f) => ({ ...f, place_of_supply: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-44">
+                size="sm" className="w-44 pl-2 py-1 text-2xs">
                 <option value="">—</option>
                 {INDIAN_STATES.map((st) => (
                   <option key={st.code} value={st.code}>{st.code} · {st.name}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             {RUPEE_FIELDS.map(([key, label]) => (
               <label key={key} className="text-2xs">
                 <span className="block text-ps-body font-medium mb-1">{label}, revised (₹)</span>
-                <input value={amendForm[key]} inputMode="decimal" placeholder="0"
+                <Input value={amendForm[key]} inputMode="decimal" placeholder="0"
                   onChange={(e) => setAmendForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="px-2 py-1 border border-ps-border rounded w-24" />
+                  size="sm" className="w-24 px-2 py-1 text-2xs" />
               </label>
             ))}
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Action</span>
-              <select value={amendForm.action}
+              <Select value={amendForm.action}
                 onChange={(e) => setAmendForm((f) => ({ ...f, action: e.target.value as AmendAction }))}
-                className="px-2 py-1 border border-ps-border rounded w-24">
+                size="sm" className="w-24 pl-2 py-1 text-2xs">
                 <option value="add">Add</option>
                 <option value="delete">Delete</option>
-              </select>
+              </Select>
             </label>
           </div>
           {amendFormError && <Callout tone="problem">{amendFormError}</Callout>}
@@ -695,42 +696,42 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           <div className="flex flex-wrap gap-2">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Month amended</span>
-              <input value={unregAmendForm.original_period} inputMode="numeric" placeholder="MMYYYY"
+              <Input value={unregAmendForm.original_period} inputMode="numeric" placeholder="MMYYYY"
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, original_period: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
-                className="px-2 py-1 border border-ps-border rounded w-24 font-mono" />
+                size="sm" className="w-24 font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Enrolment ID amended</span>
-              <input value={unregAmendForm.original_enrolment_id}
+              <Input value={unregAmendForm.original_enrolment_id}
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, original_enrolment_id: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" />
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Revised Enrolment ID (blank = unchanged)</span>
-              <input value={unregAmendForm.enrolment_id}
+              <Input value={unregAmendForm.enrolment_id}
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, enrolment_id: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-40 font-mono" />
+                size="sm" className="w-40 font-mono px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Gross value, revised (₹)</span>
-              <input value={unregAmendForm.gross} inputMode="decimal" placeholder="0"
+              <Input value={unregAmendForm.gross} inputMode="decimal" placeholder="0"
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, gross: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-28" />
+                size="sm" className="w-28 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Returns, revised (₹)</span>
-              <input value={unregAmendForm.returns} inputMode="decimal" placeholder="0"
+              <Input value={unregAmendForm.returns} inputMode="decimal" placeholder="0"
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, returns: e.target.value }))}
-                className="px-2 py-1 border border-ps-border rounded w-28" />
+                size="sm" className="w-28 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Action</span>
-              <select value={unregAmendForm.action}
+              <Select value={unregAmendForm.action}
                 onChange={(e) => setUnregAmendForm((f) => ({ ...f, action: e.target.value as AmendAction }))}
-                className="px-2 py-1 border border-ps-border rounded w-24">
+                size="sm" className="w-24 pl-2 py-1 text-2xs">
                 <option value="add">Add</option>
                 <option value="delete">Delete</option>
-              </select>
+              </Select>
             </label>
           </div>
           {unregAmendFormError && <Callout tone="problem">{unregAmendFormError}</Callout>}

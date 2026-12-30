@@ -19,6 +19,7 @@ import type { Client } from "@/lib/types/index";
 import { formatDateTime } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { Input, Textarea } from "@/components/ui/field";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -196,19 +197,18 @@ function VariableForm({
             {LABELS[v] ?? v.replaceAll("_", " ")}
           </label>
           {v === "document_list" ? (
-            <textarea aria-label={LABELS[v] ?? v.replaceAll("_", " ")}
+            <Textarea aria-label={LABELS[v] ?? v.replaceAll("_", " ")}
               value={values[v] ?? ""}
               onChange={(e) => onChange(v, e.target.value)}
               rows={3}
               placeholder="e.g. • Bank statements\n• Purchase bills\n• Salary slips"
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light resize-none"
+              className="resize-none"
             />
           ) : (
-            <input aria-label={LABELS[v] ?? v.replaceAll("_", " ")}
+            <Input aria-label={LABELS[v] ?? v.replaceAll("_", " ")}
               value={values[v] ?? ""}
               onChange={(e) => onChange(v, e.target.value)}
               placeholder={`Enter ${LABELS[v] ?? v}`}
-              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
             />
           )}
         </div>
@@ -605,11 +605,11 @@ export default function WhatsAppPage() {
               <label className="block text-xs font-semibold text-ps-body mb-1">
                 Edit Message (optional)
               </label>
-              <textarea aria-label="Edit Message (optional)"
+              <Textarea aria-label="Edit Message (optional)"
                 value={composedMessage}
                 onChange={(e) => setComposedMessage(e.target.value)}
                 rows={8}
-                className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light resize-none font-mono"
+                className="resize-none font-mono"
               />
             </div>
 

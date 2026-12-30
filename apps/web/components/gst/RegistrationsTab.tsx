@@ -36,6 +36,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { YearPicker } from "@/components/ui/year-picker";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 import { Cmp08Panel } from "@/components/gst/Cmp08Panel";
@@ -367,19 +368,19 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
           </label>
           <label className="text-xs">
             <span className="block text-ps-body font-medium mb-1">Aggregate turnover (₹)</span>
-            <input value={tvForm.amount} inputMode="decimal"
+            <Input value={tvForm.amount} inputMode="decimal"
               onChange={(e) => setTvForm(f => ({ ...f, amount: e.target.value }))}
               aria-label="Aggregate turnover in rupees"
               placeholder="e.g. 6,50,00,000"
-              className="px-2.5 py-1.5 border border-ps-border rounded-lg w-44" />
+              size="sm" className="w-44" />
           </label>
           <label className="text-xs flex-1 min-w-[12rem]">
             <span className="block text-ps-body font-medium mb-1">Where it came from</span>
-            <input value={tvForm.note}
+            <Input value={tvForm.note}
               onChange={(e) => setTvForm(f => ({ ...f, note: e.target.value }))}
               aria-label="Source of the turnover figure"
               placeholder="GSTR-9 Table 5N, audited accounts, …"
-              className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
+              size="sm" />
           </label>
           <Button variant="plain" size="none" spinner={false} onClick={saveTurnover} disabled={busy || !tvForm.fy || !tvForm.amount.trim()}
             className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
@@ -485,7 +486,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                               aria-label={`Date ${r.gstin} was cancelled or surrendered`}
                               onChange={(v) => setClosing({ id: r.id as string, on: v })}
                               onStateChange={closeDates.watch("closing", "Date cancelled or surrendered")}
-                              className="px-1.5 py-1 text-2xs border border-ps-border rounded" />
+                              size="sm" className="px-1.5 py-1 text-2xs w-auto" />
                             <Button variant="plain" size="none" spinner={false} onClick={() => handleClose(r, closing.on)}
                               disabled={busy}
                               className="px-2 py-1 text-2xs bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-40">
@@ -560,10 +561,10 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
             <div className="flex-1 px-5 py-4 space-y-4">
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">GSTIN *</span>
-                <input value={form.gstin} maxLength={15}
+                <Input value={form.gstin} maxLength={15}
                   onChange={(e) => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
                   placeholder="29AABCU9603R1ZJ"
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono" />
+                  size="sm" className="font-mono" />
                 <span className="block text-3xs text-ps-hint mt-1 leading-tight">
                   The state is the GSTIN&apos;s own first two characters and is not asked
                   for separately — a registration is state-wise.
@@ -572,14 +573,14 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Registration type</span>
-                <select value={form.registration_type}
+                <Select value={form.registration_type}
                   onChange={(e) => setForm(f => ({ ...f, registration_type: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
+                  size="sm">
                   {(kinds?.registration_types ?? [{ value: form.registration_type, files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr7: false, files_gstr4_annual: false, other_return_form: null }])
                     .map((t) => (
                       <option key={t.value} value={t.value}>{pretty(t.value)}</option>
                     ))}
-                </select>
+                </Select>
                 {(() => {
                   const chosen = kinds?.registration_types?.find(t => t.value === form.registration_type);
                   if (!chosen?.other_return_form) return null;
@@ -605,9 +606,9 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                   <span className="block text-ps-body font-medium mb-1">
                     Which s.10 rate applies
                   </span>
-                  <select value={form.composition_category}
+                  <Select value={form.composition_category}
                     onChange={(e) => setForm(f => ({ ...f, composition_category: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
+                    size="sm">
                     <option value="">Not recorded yet</option>
                     {/* The server says which categories are offered: the old single manufacturer-or-trader value is
                         still read on a stored row and never chosen afresh (POST-A-742). */}
@@ -618,7 +619,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                           {c.label ?? pretty(c.value)} ({(c.rate_bps / 100).toFixed(0)}%)
                         </option>
                       ))}
-                  </select>
+                  </Select>
                   <span className="block text-3xs text-ps-hint mt-1 leading-tight">
                     Rule 7 of the CGST Rules charges a manufacturer on its whole
                     turnover, any other supplier (such as a trader) on its taxable
@@ -635,21 +636,21 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Filing frequency</span>
-                <select value={form.filing_frequency}
+                <Select value={form.filing_frequency}
                   onChange={(e) => setForm(f => ({ ...f, filing_frequency: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
+                  size="sm">
                   {(kinds?.filing_frequencies ?? [form.filing_frequency]).map((v) => (
                     <option key={v} value={v}>{pretty(v)}</option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Trade name</span>
-                <input value={form.trade_name}
+                <Input value={form.trade_name}
                   onChange={(e) => setForm(f => ({ ...f, trade_name: e.target.value }))}
                   placeholder="Bengaluru depot"
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
+                  size="sm" />
                 <span className="block text-3xs text-ps-hint mt-1 leading-tight">
                   Two registrations in one state are told apart only by this.
                 </span>
@@ -660,7 +661,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                 <DateInput id="gst-reg-registered-from" value={form.effective_from}
                   onChange={(v) => setForm(f => ({ ...f, effective_from: v }))}
                   onStateChange={regDates.watch("from", "Registered from")}
-                  className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
+                  className="px-2.5 py-1.5" />
               </label>
               {regRefusal.shown && (
                 <p role="alert" className="text-xs text-state-problem">{regRefusal.shown}</p>

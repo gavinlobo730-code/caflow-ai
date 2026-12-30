@@ -9,6 +9,7 @@ import { formatWhole } from "@/lib/money/format";
 import { returnYearEnding } from "@/lib/income-tax/assessmentYear";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import { Input } from "@/components/ui/field";
 
 /** §115JB / §115JC as the server answers it, with the §115JAA credit brought forward and set off by s. 206(3). */
 export interface MinimumTaxAnswerData {
@@ -39,7 +40,6 @@ export function matCreditPayload(rows: MatCreditRow[]) {
 }
 
 export function MatCreditRows({ rows, onChange }: { rows: MatCreditRow[]; onChange: (rows: MatCreditRow[]) => void }) {
-  const box = "w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
   const set = (i: number, patch: Partial<MatCreditRow>) => onChange(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <div className="col-span-2 max-sm:col-span-1" data-mat-credit="">
@@ -49,10 +49,10 @@ export function MatCreditRows({ rows, onChange }: { rows: MatCreditRow[]; onChan
       </p>
       {rows.map((c, i) => (
         <div key={i} className="mb-1 grid grid-cols-[1fr_1fr_auto] gap-2 max-sm:grid-cols-1">
-          <input aria-label={`§115JAA credit, row ${i + 1} (₹)`} type="text" inputMode="decimal" value={c.amount}
-            onChange={(e) => set(i, { amount: e.target.value })} className={box} placeholder="Amount (₹)" />
-          <input aria-label={`Last tax year it may be set off in, row ${i + 1}`} type="text" value={c.lastYear}
-            onChange={(e) => set(i, { lastYear: e.target.value })} className={box} placeholder="Last tax year, e.g. 2035-36" />
+          <Input aria-label={`§115JAA credit, row ${i + 1} (₹)`} type="text" inputMode="decimal" value={c.amount}
+            onChange={(e) => set(i, { amount: e.target.value })} size="sm" placeholder="Amount (₹)" />
+          <Input aria-label={`Last tax year it may be set off in, row ${i + 1}`} type="text" value={c.lastYear}
+            onChange={(e) => set(i, { lastYear: e.target.value })} size="sm" placeholder="Last tax year, e.g. 2035-36" />
           <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))}
             className="text-2xs text-ps-label hover:text-ps-ink">Remove</button>
         </div>

@@ -9,8 +9,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { monthLabel } from "@/lib/purchases/rentMonths";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white";
+import { Input, Select } from "@/components/ui/field";
 const LABEL = "text-2xs text-ps-label block";
 
 /** Whether this client pays provident fund at 12% or is one of the few who pay 10% (POST-A-933). The list of who is, and every sentence about it, is the
@@ -82,18 +81,18 @@ export function PfRateCard({ clientId }: { clientId: string }) {
           <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-3" disabled={busy || !mayWrite}>
             <legend className="sr-only">{data.question}</legend>
             <label className={`${LABEL} sm:col-span-3`}>What this client is
-              <select value={kind} onChange={e => { setKind(e.target.value); setSaved(false); }} className={FIELD}>
+              <Select value={kind} onChange={e => { setKind(e.target.value); setSaved(false); }} size="sm" className="mt-1">
                 <option value="">None of these: 12%</option>
                 {data.kinds.map(k => <option key={k.value} value={k.value}>{k.label}: 10%</option>)}
-              </select>
+              </Select>
             </label>
             {kind && (
               <>
                 <label className={LABEL}>First salary month at 10%
-                  <input type="month" value={first} min={data.from_month} onChange={e => { setFirst(e.target.value); setSaved(false); }} className={FIELD} />
+                  <Input type="month" value={first} min={data.from_month} onChange={e => { setFirst(e.target.value); setSaved(false); }} size="sm" className="mt-1" />
                 </label>
                 <label className={LABEL}>Last salary month at 10% (blank if it goes on)
-                  <input type="month" value={last} min={first || data.from_month} onChange={e => { setLast(e.target.value); setSaved(false); }} className={FIELD} />
+                  <Input type="month" value={last} min={first || data.from_month} onChange={e => { setLast(e.target.value); setSaved(false); }} size="sm" className="mt-1" />
                 </label>
               </>
             )}

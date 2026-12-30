@@ -16,10 +16,11 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { downloadCsv } from "@/lib/export/csv";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { ClaimForm, claimInWords, claimState, DecideClaim, OpenBill, openBill, readTheParts, PlanInWords, PlanParts } from "@/components/payroll/claimShared";
-import { FIELD, LABEL, LINK } from "@/components/payroll/leaveShared";
+import { LABEL, LINK } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
@@ -104,9 +105,9 @@ export function ClientClaimsTab({ clientId }: { clientId: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>Year the money was spent in
-          <select value={fy} onChange={(e) => { setData(null); setFy(e.target.value); }} className={FIELD}>
+          <Select value={fy} onChange={(e) => { setData(null); setFy(e.target.value); }} size="sm" className="mt-1">
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
         </label>
         {mayWrite && active.length > 0 && open !== "claim" && <Button size="sm" onClick={() => setOpen("claim")}>Record a claim</Button>}
         {mayWrite && flexible.length > 0 && open !== "plan" && <Button size="sm" variant="outline" onClick={() => setOpen("plan")}>Give a flexible benefit</Button>}
@@ -170,10 +171,10 @@ function RecordClaim({ people, kinds, busy, onSend, onCancel }: {
     <ClaimForm kinds={kinds} busy={busy} action="Record the claim" ready={who !== ""} onCancel={onCancel} onSend={(form, onProgress) => { form.set("employee_id", who); return onSend(form, onProgress); }}
       before={(
         <label className={LABEL}>Employee
-          <select value={who} onChange={(e) => setWho(e.target.value)} className={FIELD}>
+          <Select value={who} onChange={(e) => setWho(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </Select>
         </label>
       )} />
   );
@@ -203,8 +204,8 @@ function Decided({ row, busy, mayWrite, onOpenBill, onCancel, onMonth }: {
       {doing && (
         <div className="mt-1 flex flex-wrap items-end gap-3">
           {doing === "month"
-            ? <label className={LABEL}>Salary month that pays it (empty: the next one)<input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={FIELD} /></label>
-            : <label className={LABEL}>Why it is cancelled<input value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} className={FIELD} /></label>}
+            ? <label className={LABEL}>Salary month that pays it (empty: the next one)<Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} size="sm" className="mt-1" /></label>
+            : <label className={LABEL}>Why it is cancelled<Input value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} size="sm" className="mt-1" /></label>}
           <Button size="sm" variant="secondary" flight={flight} disabled={busy || (doing === "cancel" && !why.trim())} onClick={() => (doing === "month" ? onMonth(month || null) : onCancel(why.trim()))}>
             {doing === "month" ? "Move it" : "Cancel the claim"}
           </Button>
@@ -245,18 +246,18 @@ function PlanForm({ fy, people, plan, kinds, busy, rule, onSave, onCancel }: {
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         {people && (
           <label className={LABEL}>Employee
-            <select value={who} onChange={(e) => setWho(e.target.value)} className={FIELD}>
+            <Select value={who} onChange={(e) => setWho(e.target.value)} size="sm" className="mt-1">
               <option value="">Choose</option>
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <label className={LABEL}>For the whole year (₹)
-          <input type="text" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} className={FIELD} />
+          <Input type="text" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} size="sm" className="mt-1" />
         </label>
         <PlanParts kinds={kinds} start={chosen} onChange={setParts} />
         <label className={LABEL}>Last day they may divide it themselves in the portal (empty: only here)
-          <DateInput id="flexible-choose-by" value={by} onChange={setBy} onStateChange={dates.watch("flexible-choose-by", "Last day they may divide it")} className={FIELD} />
+          <DateInput id="flexible-choose-by" value={by} onChange={setBy} onStateChange={dates.watch("flexible-choose-by", "Last day they may divide it")} size="sm" className="mt-1" />
         </label>
       </div>
       <div className="flex items-center gap-3">
@@ -285,7 +286,7 @@ function Plan({ plan, kinds, busy, mayWrite, open, onOpen, onSave, onPay }: {
       {open && !plan.payout_month && plan.left_paise > 0 && (
         <div className="flex flex-wrap items-end gap-3">
           <label className={LABEL}>Salary month that pays what is left
-            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={FIELD} />
+            <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} size="sm" className="mt-1" />
           </label>
           <Button size="sm" variant="secondary" flight={flight} disabled={busy || !month} onClick={() => onPay(month)}>Pay what is left</Button>
         </div>

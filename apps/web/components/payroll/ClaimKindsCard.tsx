@@ -12,10 +12,11 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-import { FIELD, LABEL, LINK } from "@/components/payroll/leaveShared";
+import { LABEL, LINK } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
@@ -148,28 +149,28 @@ function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
       {problem && <Callout tone="problem">{problem}</Callout>}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Name on the payslip
-          <input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} className={FIELD} />
+          <Input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>What it is
-          <select value={d.nature} onChange={(e) => choose(e.target.value)} className={FIELD}>
+          <Select value={d.nature} onChange={(e) => choose(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {setup.natures.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={LABEL}>Most for a month (₹, empty for no limit)
-          <input type="text" inputMode="decimal" value={month} onChange={(e) => setMonth(e.target.value)} className={FIELD} />
+          <Input type="text" inputMode="decimal" value={month} onChange={(e) => setMonth(e.target.value)} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>Most for a year (₹, empty for no limit)
-          <input type="text" inputMode="decimal" value={year} onChange={(e) => setYear(e.target.value)} className={FIELD} />
+          <Input type="text" inputMode="decimal" value={year} onChange={(e) => setYear(e.target.value)} size="sm" className="mt-1" />
         </label>
       </div>
       {chosen && (
         <div className="space-y-1.5">
           <p className="text-2xs text-ps-label">{chosen.rule}</p>
           <label className={LABEL}>Income tax
-            <select value={d.tax_free} onChange={(e) => set({ tax_free: e.target.value as TaxFree })} className={`${FIELD} max-w-md`}>
+            <Select value={d.tax_free} onChange={(e) => set({ tax_free: e.target.value as TaxFree })} size="sm" className="mt-1 max-w-md">
               {taxChoices.map((t) => <option key={t} value={t}>{setup.tax_words[t]}</option>)}
-            </select>
+            </Select>
           </label>
           {tick("It is wages for provident fund", "pf_wages")}
           {tick("It is wages for ESI", "esi_wages")}

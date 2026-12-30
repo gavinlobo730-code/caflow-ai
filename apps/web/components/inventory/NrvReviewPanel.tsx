@@ -29,6 +29,7 @@ import { Callout } from "@/components/ui/callout";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { DateInput } from "@/components/ui/date-input";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
@@ -238,11 +239,11 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
                   <td className="px-3 py-2 text-right font-mono">{formatPaise(r.carrying_value_paise)}</td>
                   <td className="px-3 py-2 text-right font-mono text-ps-label">{formatPaise(r.average_cost_paise)}</td>
                   <td className="px-3 py-2 text-right">
-                    <input
+                    <Input
                       type="text" inputMode="decimal"
                       aria-label={`Net realisable value per unit for ${r.name}`}
                       aria-invalid={box?.kind === "bad" ? true : undefined}
-                      className="w-28 border border-ps-border rounded px-2 py-1 text-right font-mono"
+                      size="sm" className="w-28 text-right font-mono px-2 py-1"
                       value={typed[r.service_catalogue_id] ?? ""}
                       onChange={(e) => setTyped((t) => ({ ...t, [r.service_catalogue_id]: e.target.value }))}
                       disabled={posting} />
@@ -273,17 +274,17 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
           <div>
             <label htmlFor="nrv-review-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
             <DateInput id="nrv-review-date" value={date} onChange={setDate} onStateChange={dates.watch("nrvReviewDate", "Date")}
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" />
           </div>
           <div>
             <label htmlFor="nrv-review-reference" className="block text-xs font-medium text-ps-label mb-1">Reference</label>
-            <input id="nrv-review-reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`NRV-${date}`}
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Input id="nrv-review-reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`NRV-${date}`}
+              size="sm" />
           </div>
           <div>
             <label htmlFor="nrv-review-notes" className="block text-xs font-medium text-ps-label mb-1">Basis for the estimates</label>
-            <input id="nrv-review-notes" value={notes} onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Input id="nrv-review-notes" value={notes} onChange={(e) => setNotes(e.target.value)}
+              size="sm" />
           </div>
         </div>
       )}

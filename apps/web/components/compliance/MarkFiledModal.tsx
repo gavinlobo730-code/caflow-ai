@@ -24,6 +24,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 
@@ -73,7 +74,7 @@ export function MarkFiledModal({
             notAfter={todayIstISO()}
             onChange={setFiledDate}
             onStateChange={dates.watch("filedDate", "Filed on", { afterMax: true })}
-            className="w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+            className="border-state-working-border py-1.5"
           />
           <p className="text-3xs text-ps-hint mt-1">
             The date it was filed on the portal. Recording a GSTR-1 or GSTR-3B as filed
@@ -87,12 +88,12 @@ export function MarkFiledModal({
             <label htmlFor="mark-filed-arn" className="text-xs font-medium text-ps-body block mb-1">
               ARN / acknowledgement number
             </label>
-            <input
+            <Input
               id="mark-filed-arn"
               value={arn}
               onChange={(e) => setArn(e.target.value)}
               placeholder="Optional"
-              className="w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+              className="border-state-working-border py-1.5"
             />
           </div>
         )}

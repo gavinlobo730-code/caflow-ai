@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Input } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 
 /**
  * A password box that can show what was typed, drawn the same way on every screen that asks for a password (POST-A-513).
@@ -11,7 +13,7 @@ import { Eye, EyeOff } from "lucide-react";
  * screenshot showed the current password in clear text with no eye beside it. Each box now owns its own "shown" setting, so an
  * eye hides and shows its own box and no other, and the eye is a real button with a name and a pressed state.
  *
- * WHAT IT KEEPS. The input is a plain controlled input with the `id`, `name` and `autoComplete` the screen gives it, so the
+ * WHAT IT KEEPS. The input is a plain controlled input (the shared `Input`) with the `id`, `name` and `autoComplete` the screen gives it, so the
  * browser's saved-password fill still finds the sign-in box (the type flips between "password" and "text" only when the person
  * asks, and an input that is not shown is exactly the input the screens had before).
  */
@@ -39,8 +41,8 @@ export function PasswordField({
   /** The box's own name for a person who cannot see it: "password", "current password", "new password". The eye is named from it. */
   label: string;
   autoComplete: "current-password" | "new-password";
-  /** The classes the screen already gave its input; the right padding that makes room for the eye is added here. */
-  inputClassName: string;
+  /** What this screen's box adds to the shared one (a taller box on the sign-in pages); the right padding that makes room for the eye is added here. */
+  inputClassName?: string;
   id?: string;
   name?: string;
   required?: boolean;
@@ -58,7 +60,7 @@ export function PasswordField({
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
-      <input
+      <Input
         id={id}
         name={name}
         type={shown ? "text" : "password"}
@@ -74,7 +76,7 @@ export function PasswordField({
         aria-invalid={ariaInvalid}
         spellCheck={spellCheck}
         onKeyDown={onKeyDown}
-        className={`${inputClassName} pr-10`}
+        className={cn(inputClassName, "pr-10")}
       />
       <button
         type="button"

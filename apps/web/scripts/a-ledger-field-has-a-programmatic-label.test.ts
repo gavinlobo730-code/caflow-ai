@@ -44,13 +44,13 @@ assert.ok(dialogStart >= 0 && dialogEnd > dialogStart,
   `LedgerDialog was not found in ${PATH}`);
 const dialog = src.slice(dialogStart, dialogEnd);
 
-// Self-closing `<input … />`. None of this file's attribute values contain a
+// Self-closing `<Input … />` (or `<input … />`). None of this file's attribute values contain a
 // literal "/>", so the first one found is the tag's own close.
-const INPUT_TAGS = () => [...dialog.matchAll(/<input\b([\s\S]*?)\/>/g)];
-// `<select … >` is not self-closing (it wraps `<option>` children), so its
+const INPUT_TAGS = () => [...dialog.matchAll(/<[iI]nput\b([\s\S]*?)\/>/g)];
+// `<Select … >` is not self-closing (it wraps `<option>` children), so its
 // close is the first `>` NOT immediately preceded by `=` — every arrow
 // function's `>` is, and a real tag close never is.
-const SELECT_TAGS = () => [...dialog.matchAll(/<select\b([\s\S]*?)(?<!=)>/g)];
+const SELECT_TAGS = () => [...dialog.matchAll(/<[sS]elect\b([\s\S]*?)(?<!=)>/g)];
 const LABEL_TAGS = () => [...dialog.matchAll(/<label\b([^>]*)>/g)];
 
 test("every input and select in the ledger dialog carries an id and a name", () => {

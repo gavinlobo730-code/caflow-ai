@@ -14,14 +14,13 @@ import { readSacOptions, type SacOption } from "@/lib/billing/practiceSac";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { HOW_OFTEN, readOffer, type OfferRow } from "@/lib/practice/proposalOffer";
 
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 const EMPTY: OfferRow = { name: "", detail: "", fee: "", howOften: "" };
 
 export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: string; label: string }[]; onClose: () => void; onSaved: () => void }) {
@@ -93,10 +92,10 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="For which lead">
-            <select className={BOX} value={leadId} onChange={(e) => setLeadId(e.target.value)}>
+            <Select value={leadId} onChange={(e) => setLeadId(e.target.value)}>
               <option value="">No lead: for a client</option>
               {leads.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-            </select>
+            </Select>
           </Field>
           {!leadId && (
             <Field label="For which client">
@@ -104,8 +103,8 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
             </Field>
           )}
         </div>
-        <Field label="Title" required><input className={BOX} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
-        <Field label="What the work covers"><textarea className={BOX} rows={3} value={scope} onChange={(e) => setScope(e.target.value)} /></Field>
+        <Field label="Title" required><Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
+        <Field label="What the work covers"><Textarea rows={3} value={scope} onChange={(e) => setScope(e.target.value)} /></Field>
 
         <fieldset className="grid gap-3">
           <legend className="mb-1 text-xs font-semibold text-ps-body">{several ? "The prices the client chooses from" : "The fee"}</legend>
@@ -113,23 +112,23 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
             <div key={i} className={several ? "grid gap-2 rounded-lg border border-ps-border bg-ps-bg p-3" : "grid gap-2"}>
               {several && (
                 <div className="flex items-end gap-2">
-                  <Field label={`Option ${i + 1}`} className="flex-1" size="sm"><input className={BOX} value={r.name} maxLength={120} onChange={(e) => change(i, { name: e.target.value })} /></Field>
+                  <Field label={`Option ${i + 1}`} className="flex-1" size="sm"><Input value={r.name} maxLength={120} onChange={(e) => change(i, { name: e.target.value })} /></Field>
                   <button type="button" onClick={() => setRows((all) => all.filter((_, at) => at !== i))} aria-label={`Take out option ${i + 1}`}
                     className="mb-1 rounded p-1.5 text-ps-label hover:bg-white"><X size={14} /></button>
                 </div>
               )}
               <div className="grid gap-2 sm:grid-cols-2">
                 <Field label="Fee before GST, ₹" size="sm" required>
-                  <input className={BOX} inputMode="decimal" value={r.fee} onChange={(e) => change(i, { fee: e.target.value })} />
+                  <Input inputMode="decimal" value={r.fee} onChange={(e) => change(i, { fee: e.target.value })} />
                 </Field>
                 <Field label="Charged" size="sm" required>
-                  <select className={BOX} value={r.howOften} onChange={(e) => change(i, { howOften: e.target.value })}>
+                  <Select value={r.howOften} onChange={(e) => change(i, { howOften: e.target.value })}>
                     <option value="">How often?</option>
                     {HOW_OFTEN.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
-                  </select>
+                  </Select>
                 </Field>
               </div>
-              {several && <Field label="What this one covers" size="sm"><textarea className={BOX} rows={2} value={r.detail} maxLength={2000} onChange={(e) => change(i, { detail: e.target.value })} /></Field>}
+              {several && <Field label="What this one covers" size="sm"><Textarea rows={2} value={r.detail} maxLength={2000} onChange={(e) => change(i, { detail: e.target.value })} /></Field>}
             </div>
           ))}
           {rows.length < 6 && (
@@ -141,15 +140,15 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Valid for">
-            <select className={BOX} value={days} onChange={(e) => setDays(e.target.value)}>
+            <Select value={days} onChange={(e) => setDays(e.target.value)}>
               {["15", "30", "45", "60", "90"].map((d) => <option key={d} value={d}>{d} days</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="Engagement letter from" hint="Drafted when it is accepted, for you to read and send.">
-            <select className={BOX} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+            <Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               <option value="">A plain letter</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            </Select>
           </Field>
         </div>
 
@@ -162,16 +161,16 @@ export function NewProposalDialog({ leads, onClose, onSaved }: { leads: { id: st
             {bill && (
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Service" size="sm" required>
-                  <select className={BOX} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+                  <Select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                     <option value="">Choose a service</option>
                     {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  </Select>
                 </Field>
                 <div>
                   <label htmlFor="proposal-sac" className="mb-1 block text-3xs font-medium text-ps-label">Service code (SAC)</label>
-                  <PracticeSacSelect id="proposal-sac" options={codes} value={sac} onChange={setSac} className={BOX} />
+                  <PracticeSacSelect id="proposal-sac" options={codes} value={sac} onChange={setSac} />
                 </div>
-                <Field label="GST rate, %" size="sm" required><input className={BOX} inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value)} /></Field>
+                <Field label="GST rate, %" size="sm" required><Input inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value)} /></Field>
               </div>
             )}
           </div>

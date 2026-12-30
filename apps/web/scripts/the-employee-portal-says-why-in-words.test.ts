@@ -33,7 +33,7 @@ test("the declaration's text boxes stop at the lengths the server accepts", () =
   assert.equal(box("Lender's name").exec(src)?.[1], "200");
   assert.equal(box("Landlord's PAN").exec(src)?.[1], "10");
   assert.equal(box("Lender's PAN").exec(src)?.[1], "10");
-  assert.match(src, /<input value=\{value\} disabled=\{disabled\} maxLength=\{maxLength\}/);
+  assert.match(src, /<Input value=\{value\} disabled=\{disabled\} maxLength=\{maxLength\}/);
 });
 
 test("the limits are the server's: the model names the same two numbers", () => {

@@ -13,6 +13,7 @@ import type { GSTR9FigureRow, GSTR9Figures, GSTR9Heads } from "@/lib/api";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaiseBare } from "@/lib/money/format";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 
 const HEADS: { key: keyof GSTR9Heads; label: string }[] = [
   { key: "igst_paise", label: "IGST" },
@@ -89,7 +90,6 @@ export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyC
   const dirty = unreadable.length > 0 || !sameFigures(rows, toSend, figures);
   useReportDirty(onDirtyChange ?? nobody, dirty);
   const columns = rows.some((r) => headsOf(r).some((h) => DEMAND_HEADS.includes(h))) ? ALL_HEADS : HEADS;
-  const box = "w-full px-2 py-1 text-xs text-right border border-ps-border rounded-md bg-white text-ps-body";
 
   return (
     <div className="space-y-2 rounded-lg border border-ps-border p-3">
@@ -117,7 +117,7 @@ export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyC
                 <td className="py-1.5 text-ps-ink pr-2">{row.label}{row.books_say && <span className="block text-2xs text-ps-label">{row.books_say}</span>}</td>
                 {columns.map((h) => (
                   <td key={h.key} className="py-1 pl-1">
-                    {headsOf(row).includes(h) && <input inputMode="decimal" className={box} aria-label={`${row.code} ${h.label}`}
+                    {headsOf(row).includes(h) && <Input inputMode="decimal" size="sm" className="text-right text-ps-body px-2 py-1" aria-label={`${row.code} ${h.label}`}
                            aria-invalid={unreadable.includes(`${row.code} ${h.label}`)}
                            value={typed[row.key]?.[h.key] ?? ""}
                            onChange={(e) => setTyped({ ...typed, [row.key]: { ...(typed[row.key] ?? {}), [h.key]: e.target.value } })} />}

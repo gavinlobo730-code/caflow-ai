@@ -34,6 +34,7 @@ import { isOverdue } from "@/lib/compliance/overdue";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -804,11 +805,11 @@ function ReportViewer({ reportId, onClose }: ReportViewerProps) {
           {reportId === "gst_summary" && (
             <div className="flex flex-col gap-1">
               <label className="text-xs text-ps-label font-medium">Month</label>
-              <input aria-label="Month"
+              <Input aria-label="Month"
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="text-sm border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                className="w-auto"
               />
             </div>
           )}
@@ -822,7 +823,7 @@ function ReportViewer({ reportId, onClose }: ReportViewerProps) {
                   value={fromDate}
                   onChange={(v) => setFromDate(v)}
                   onStateChange={dates.watch("from", "From")}
-                  className="text-sm border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                  className="w-auto"
                 />
               </div>
               <div className="flex flex-col gap-1">
@@ -832,7 +833,7 @@ function ReportViewer({ reportId, onClose }: ReportViewerProps) {
                   value={toDate}
                   onChange={(v) => setToDate(v)}
                   onStateChange={dates.watch("to", "To")}
-                  className="text-sm border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                  className="w-auto"
                 />
               </div>
             </>

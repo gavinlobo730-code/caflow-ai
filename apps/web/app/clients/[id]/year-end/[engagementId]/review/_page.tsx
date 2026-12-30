@@ -8,6 +8,7 @@ import { useEngagementId } from "../_engagementId";
 import { useRefreshEngagement } from "../_engagementRefresh";
 import { formatDate } from "@/lib/dates/format";
 import { Can } from "@/components/Can";
+import { Textarea } from "@/components/ui/field";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -207,12 +208,12 @@ export default function ReviewPage() {
 
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Comment (optional)</label>
-          <textarea aria-label="Comment (optional)"
+          <Textarea aria-label="Comment (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             placeholder="Add a comment for the reviewer…"
-            className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
+            size="sm" className="resize-none px-3 py-2"
           />
         </div>
 

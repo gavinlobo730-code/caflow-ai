@@ -32,6 +32,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import {
   addMyReport, myReportHref, myReportsKey, nameProblem, readMyReports, removeMyReport, shapeQuery, type MyReport,
 } from "@/lib/reports/myReports";
+import { Input } from "@/components/ui/field";
 
 export const GROUP_ICONS: Record<string, typeof BarChart3> = {
   financial: Scale, books: ClipboardList, receivables: Users, payables: Truck, gst: Receipt, tds: Landmark,
@@ -258,9 +259,9 @@ function SaveUnderMyReports({ report, shape }: { report: string; shape: string }
   return (
     <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div>
-        <input aria-label="Name for this report" autoFocus value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }}
-          placeholder="Name it" aria-invalid={problem ? true : undefined}
-          className={`w-48 rounded border px-2 py-1 text-xs ${problem ? "border-state-problem" : "border-ps-border"}`} />
+        <Input aria-label="Name for this report" autoFocus value={name} onChange={(e) => { setName(e.target.value); setProblem(null); }}
+          placeholder="Name it"
+          size="sm" invalid={!!problem} className="w-48 px-2 py-1" />
         {problem && <p role="alert" className="mt-1 text-3xs text-state-problem">{problem}</p>}
         <p className="mt-1 text-3xs text-ps-hint">Kept in this browser, for you. It opens on the year you are looking at.</p>
       </div>

@@ -26,6 +26,7 @@ import {
   type Choice,
 } from "@/lib/gst/registrationChoice";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { Select } from "@/components/ui/field";
 
 export interface RegistrationChoiceState {
   list: ClientGstRegistration[];
@@ -124,19 +125,19 @@ export function RegistrationPicker({
         Registration (GSTIN)
       </label>
       {several ? (
-        <select
+        <Select
           id={id}
           value={selected ?? ""}
           disabled={disabled}
           onChange={(e) => { state.setSelected(e.target.value); onChange?.(e.target.value); }}
-          className="w-full border rounded px-3 py-1.5 text-sm bg-white"
+          className="py-1.5"
         >
           {list.map((r) => (
             <option key={r.gstin} value={r.gstin} disabled={!r.files_gstr1_and_3b}>
               {optionLabel(r)}
             </option>
           ))}
-        </select>
+        </Select>
       ) : (
         <p id={id} className="text-sm font-mono">
           {choice.gstin ?? list[0]?.gstin}

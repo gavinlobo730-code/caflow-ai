@@ -15,9 +15,8 @@ import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeI
 import { yearsBefore } from "@/lib/payroll/inLieu";
 import { Button } from "@/components/ui/button";
 import { Callout, GapList } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 type Regime = "" | "new" | "old";
 type Year = { income: string; regime: Regime };
@@ -26,7 +25,7 @@ const BLANK: Year = { income: "", regime: "" };
 function Box({ label, value, onChange, hint, whole }: { label: string; value: string; onChange: (v: string) => void; hint?: string; whole?: boolean }) {
   return (
     <label className={LABEL}>{label}
-      <input type="text" inputMode={whole ? "numeric" : "decimal"} value={value} onChange={(e) => onChange(whole ? e.target.value.replace(/[^0-9]/g, "") : e.target.value)} className={FIELD} />
+      <Input type="text" inputMode={whole ? "numeric" : "decimal"} value={value} onChange={(e) => onChange(whole ? e.target.value.replace(/[^0-9]/g, "") : e.target.value)} size="sm" className="mt-1" />
       {hint && <span className="text-3xs text-ps-hint">{hint}</span>}
     </label>
   );
@@ -80,12 +79,12 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
       </div>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>What was paid
-          <select value={kind} onChange={(e) => setKind(e.target.value)} className={FIELD}>
+          <Select value={kind} onChange={(e) => setKind(e.target.value)} size="sm" className="mt-1">
             <option value="compensation">Compensation for ending the employment</option>
             <option value="gratuity">Gratuity</option>
             <option value="commuted_pension">Commuted pension</option>
             <option value="other">Anything else in lieu of salary</option>
-          </select>
+          </Select>
         </label>
         <label className={LABEL}>Year of receipt<YearPicker className="mt-1" value={fy} onChange={setFy} /></label>
         <Box label="The payment in the total income" value={amount} onChange={setAmount} hint="Leave out any part that is exempt." />
@@ -107,9 +106,9 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
         <div key={y} className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Box label={`Total income of ${y}`} value={years[y]?.income ?? ""} onChange={(v) => set(y, { income: v })} />
           <label className={LABEL}>{`Regime in ${y}`}
-            <select value={years[y]?.regime ?? ""} onChange={(e) => set(y, { regime: e.target.value as Regime })} className={FIELD}>
+            <Select value={years[y]?.regime ?? ""} onChange={(e) => set(y, { regime: e.target.value as Regime })} size="sm" className="mt-1">
               <option value="">Not stated</option><option value="new">New regime</option><option value="old">Old regime</option>
-            </select>
+            </Select>
           </label>
         </div>
       ))}

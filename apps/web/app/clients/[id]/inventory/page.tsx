@@ -39,6 +39,7 @@ import { stockItemHref, usePanelAddress } from "@/lib/navigation/panelAddress";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import type { StockPosition } from "@/lib/inventory/stockPosition";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
@@ -494,7 +495,7 @@ export default function InventoryPage() {
               As at
             </label>
             <DateInput id="stock-as-at" value={asAt} onChange={(v) => setAsAt(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           {asAt ? (
             <button onClick={() => setAsAt("")} className="text-xs text-link hover:underline pb-2 max-sm:order-2">
@@ -754,12 +755,12 @@ function StockLedgerDrillDown({
           <div>
             <label className="block text-3xs font-medium text-ps-hint mb-1">From</label>
             <DateInput aria-label="Stock ledger from" value={startDate} onChange={(v) => setStartDate(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           <div>
             <label className="block text-3xs font-medium text-ps-hint mb-1">To</label>
             <DateInput aria-label="Stock ledger to" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={(v) => setEndDate(v)}
-              className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              size="sm" className="w-auto" />
           </div>
           <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-link hover:underline pb-1.5">
             Reset to FY {financialYear}
@@ -957,25 +958,25 @@ function AdjustStockModal({
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Direction</label>
-              <select aria-label="Direction" value={direction} onChange={(e) => onDirectionChange(e.target.value as "increase" | "decrease")}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select aria-label="Direction" value={direction} onChange={(e) => onDirectionChange(e.target.value as "increase" | "decrease")}
+                size="sm">
                 <option value="decrease">Decrease (loss / write-off)</option>
                 <option value="increase">Increase (surplus found)</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Quantity *</label>
-              <input aria-label="Quantity" type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)}
-                placeholder="0" className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Quantity" type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)}
+                placeholder="0" size="sm" />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
-            <select aria-label="Reason" value={reason} onChange={(e) => onReasonChange(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+            <Select aria-label="Reason" value={reason} onChange={(e) => onReasonChange(e.target.value)}
+              size="sm">
               {reasonOptions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
+            </Select>
           </div>
 
           {direction === "decrease" && (
@@ -992,19 +993,19 @@ function AdjustStockModal({
             <div>
               <label htmlFor="stock-adjust-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
               <DateInput id="stock-adjust-date" value={adjustmentDate} onChange={setAdjustmentDate} onStateChange={dates.watch("adjustmentDate", "Date")}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                size="sm" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Reference</label>
-              <input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="e.g. count sheet #"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="e.g. count sheet #"
+                size="sm" />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-            <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
-              placeholder="Details for the audit trail" className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+              placeholder="Details for the audit trail" size="sm" />
           </div>
 
           {error && <Callout tone="problem">{error}</Callout>}
@@ -1111,13 +1112,13 @@ function NrvWritedownModal({
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Net realisable value / unit (₹) *</label>
-              <input aria-label="Net realisable value / unit (₹)" type="text" inputMode="decimal" value={nrvPerUnit} onChange={(e) => setNrvPerUnit(e.target.value)}
-                placeholder="0.00" className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Net realisable value / unit (₹)" type="text" inputMode="decimal" value={nrvPerUnit} onChange={(e) => setNrvPerUnit(e.target.value)}
+                placeholder="0.00" size="sm" />
             </div>
             <div>
               <label htmlFor="writedown-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
               <DateInput id="writedown-date" value={writedownDate} onChange={setWritedownDate} onStateChange={dates.watch("writedownDate", "Date")}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                size="sm" />
             </div>
           </div>
 
@@ -1153,14 +1154,14 @@ function NrvWritedownModal({
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Reference</label>
-            <input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="e.g. valuation note #"
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Input aria-label="Reference" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="e.g. valuation note #"
+              size="sm" />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-            <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
-              placeholder="Basis for the NRV estimate" className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+              placeholder="Basis for the NRV estimate" size="sm" />
           </div>
 
           {error && <Callout tone="problem">{error}</Callout>}

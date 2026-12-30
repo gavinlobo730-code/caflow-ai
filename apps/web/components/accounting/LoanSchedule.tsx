@@ -178,7 +178,7 @@ export function LoanScheduleDialog({ loan, mayWrite, onClose, onChanged }: { loa
                   <Field label="Still owed (₹)" required><Input value={form.balance} inputMode="decimal" onChange={(e) => setForm({ ...form, balance: e.target.value })} /></Field>
                   <Field label="Interest a year (%)" required><Input value={form.rate} inputMode="decimal" onChange={(e) => setForm({ ...form, rate: e.target.value })} /></Field>
                   <Field label="Next instalment due" required>
-                    <DateInput aria-label="Next instalment due" value={form.first} onChange={(v) => setForm({ ...form, first: v })} onStateChange={dates.watch("loan-first-due", "Next instalment due")} />
+                    <DateInput className="py-1.5 w-auto" aria-label="Next instalment due" value={form.first} onChange={(v) => setForm({ ...form, first: v })} onStateChange={dates.watch("loan-first-due", "Next instalment due")} />
                   </Field>
                   <Field label="Instalment (₹)"><Input value={form.instalment} inputMode="decimal" onChange={(e) => setForm({ ...form, instalment: e.target.value })} /></Field>
                   <Field label="Instalments left"><Input value={form.months} inputMode="numeric" onChange={(e) => setForm({ ...form, months: e.target.value })} /></Field>

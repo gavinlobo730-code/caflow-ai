@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/modal";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { typedDateText } from "@/lib/dates/typedDate";
 import { formatDate } from "@/lib/dates/format";
@@ -236,13 +237,11 @@ export default function Statements({ clientId }: { clientId: string }) {
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">From</label>
-            <DateInput aria-label="Statement from" id="statement-from" value={start} onChange={(v) => setStart(v)} onStateChange={dates.watch("start", "Statement from")}
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <DateInput aria-label="Statement from" id="statement-from" value={start} onChange={(v) => setStart(v)} onStateChange={dates.watch("start", "Statement from")} />
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">To</label>
-            <DateInput aria-label="Statement to" id="statement-to" anchor={start || null} notBefore={start || null} value={end} onChange={(v) => setEnd(v)} onStateChange={dates.watch("end", "Statement to")}
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <DateInput aria-label="Statement to" id="statement-to" anchor={start || null} notBefore={start || null} value={end} onChange={(v) => setEnd(v)} onStateChange={dates.watch("end", "Statement to")} />
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -329,8 +328,8 @@ export default function Statements({ clientId }: { clientId: string }) {
         <Modal title="Email statement to customer" onClose={() => { if (!emailing) setEmailModal(false); }}>
             <label className="block">
               <span className="text-xs font-medium text-ps-label">Recipient email</span>
-              <input value={emailTo} onChange={(e) => setEmailTo(e.target.value)} placeholder="customer@example.com"
-                className="mt-1 w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input value={emailTo} onChange={(e) => setEmailTo(e.target.value)} placeholder="customer@example.com"
+                className="mt-1" />
             </label>
             {emailMsg && <Callout tone="problem">{emailMsg}</Callout>}
             <div className="flex justify-end gap-2">
@@ -347,21 +346,21 @@ export default function Statements({ clientId }: { clientId: string }) {
             </p>
             <label className="block">
               <span className="text-xs font-medium text-ps-label">Invoice</span>
-              <select value={applyInvoiceId} onChange={(e) => setApplyInvoiceId(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select value={applyInvoiceId} onChange={(e) => setApplyInvoiceId(e.target.value)}
+                className="mt-1">
                 <option value="">Select an outstanding invoice…</option>
                 {applyInvoices.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.invoice_no} — outstanding ₹{stmtRupees(outstandingOf(i))}
                   </option>
                 ))}
-              </select>
+              </Select>
               {applyInvoices.length === 0 && <p className="mt-1 text-3xs text-ps-hint">No outstanding invoices for this customer.</p>}
             </label>
             <label className="block">
               <span className="text-xs font-medium text-ps-label">Amount to apply (₹)</span>
-              <input type="number" min="0" step="0.01" value={applyAmount} onChange={(e) => setApplyAmount(e.target.value)}
-                className="mt-1 w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input type="number" min="0" step="0.01" value={applyAmount} onChange={(e) => setApplyAmount(e.target.value)}
+                className="mt-1" />
             </label>
             {applyError && <Callout tone="problem">{applyError}</Callout>}
             <div className="flex justify-end gap-2">

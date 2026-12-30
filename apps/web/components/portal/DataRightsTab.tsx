@@ -16,6 +16,7 @@ import type { ApiResp, DataPrincipalRequestKind, PortalDataRequestBody, PortalDa
 import { objectOrNull } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
+import { Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 export const PORTAL_REQUEST_KINDS: { kind: DataPrincipalRequestKind; label: string }[] = [
@@ -120,14 +121,14 @@ export function DataRightsTab({ load, send }: {
             <h3 className="text-sm font-semibold text-ps-ink">Send your firm a request</h3>
             {view.goes_to && <p className="text-xs text-ps-body">{view.goes_to}</p>}
             <label className="block text-xs text-ps-label">What you are asking for
-              <select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
-                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5">
+              <Select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
+                      className="mt-1 block pl-2 py-1.5">
                 {PORTAL_REQUEST_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="block text-xs text-ps-label">Tell your firm what it is about
-              <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={2000} rows={3}
-                        className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+              <Textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={2000} rows={3}
+                        className="mt-1 block px-2 py-1.5" />
             </label>
             {!view.goes_to && <p className="text-2xs text-ps-hint">Your firm answers at the email address you sign in with.</p>}
             <Button type="button" disabled={sending} onClick={() => submit()}>

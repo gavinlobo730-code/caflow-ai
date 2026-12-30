@@ -2,6 +2,7 @@
 
 import { periodChoices, encodePeriodChoice, decodePeriodChoice, GRANULARITY_OPTIONS, type PeriodMode, type Granularity } from "@/lib/dates/periods";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 
 /**
  * Period dropdown: Today / Yesterday / This Week / Last 3 Months / each of
@@ -47,7 +48,7 @@ export default function PeriodPicker({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
+      <Select
         value={encodePeriodChoice(mode, financialYear)}
         onChange={(e) => {
           const next = decodePeriodChoice(e.target.value, financialYear);
@@ -58,19 +59,19 @@ export default function PeriodPicker({
           onModeChange(next.mode);
         }}
         aria-label={ariaLabel}
-        className="px-2.5 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-ps-label"
+        size="sm" className="text-ps-label w-auto"
       >
         {periodChoices().map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </Select>
       {mode === "custom" && (
         <>
           <DateInput
             value={customFrom}
             onChange={onCustomFromChange}
             aria-label="From date"
-            className="px-2 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-ps-label"
+            size="sm" className="text-ps-label w-auto"
           />
           <span className="text-xs text-ps-hint">to</span>
           <DateInput
@@ -78,21 +79,21 @@ export default function PeriodPicker({
             value={customTo}
             onChange={onCustomToChange}
             aria-label="To date"
-            className="px-2 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-ps-label"
+            size="sm" className="text-ps-label w-auto"
           />
         </>
       )}
       {granularity && onGranularityChange && (
-        <select
+        <Select
           value={granularity}
           onChange={(e) => onGranularityChange(e.target.value as Granularity)}
           aria-label="Display columns by"
-          className="px-2.5 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-ps-label"
+          size="sm" className="text-ps-label w-auto"
         >
           {GRANULARITY_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>Display: {o.label}</option>
           ))}
-        </select>
+        </Select>
       )}
     </div>
   );

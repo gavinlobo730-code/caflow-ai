@@ -29,6 +29,7 @@ import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { PageHeader } from "@/components/ui/page-header";
@@ -351,7 +352,6 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       cashReceiptsPaise, cashPaymentsPaise, totalPaymentsPaise, isCompany, say]);
 
   function upd(patch: Partial<AuditFormState>) { setForm(f => ({ ...f, ...patch })); }
-  const inputCls = "w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
   const lbl = "text-xs font-medium text-ps-body block mb-1";
 
   async function handleSave() {
@@ -442,16 +442,16 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
             </div>
             <div>
               <label className={lbl}>Form Type</label>
-              <select aria-label="Form Type" value={form.formType} onChange={e => upd({ formType: e.target.value as FormType })} className={inputCls}>
+              <Select aria-label="Form Type" value={form.formType} onChange={e => upd({ formType: e.target.value as FormType })}>
                 <option value="3CB-3CD">Form 3CB-3CD: no audit under another law (Form No. 26 Part B from FY 2026-27)</option>
                 <option value="3CA-3CD">Form 3CA-3CD: audited under another law (Form No. 26 Part A from FY 2026-27)</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>Turnover / Gross Receipts (₹)</label>
-              <input aria-label="Turnover / Gross Receipts (₹)" type="number" min="0" step="0.01" value={form.turnoverRs} onChange={e => upd({ turnoverRs: e.target.value })} className={inputCls} placeholder="Enter turnover for threshold check" />
+              <Input aria-label="Turnover / Gross Receipts (₹)" type="number" min="0" step="0.01" value={form.turnoverRs} onChange={e => upd({ turnoverRs: e.target.value })} placeholder="Enter turnover for threshold check" />
             </div>
             <div>
               {/* §44AB(a) and (b) are different clauses. Which applies is a
@@ -459,10 +459,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   to infer it from the amount, which is how a ₹60 lakh trader
                   was told a profession's threshold applied to them. */}
               <label className={lbl}>{say("Nature of activity (§44AB)")}</label>
-              <select aria-label={say("Nature of activity (§44AB)")} value={form.nature} onChange={e => upd({ nature: e.target.value as "business" | "profession" })} className={inputCls}>
+              <Select aria-label={say("Nature of activity (§44AB)")} value={form.nature} onChange={e => upd({ nature: e.target.value as "business" | "profession" })}>
                 <option value="business">{say("Business — §44AB(a)")}</option>
                 <option value="profession">{say("Profession — §44AB(b)")}</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div>
@@ -470,11 +470,11 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                 declares on the presumptive basis out of the section altogether. A fact about the client the app does not hold,
                 so the CA says; left unstated, an answer that requires an audit says what it would change (POST-A-720). */}
             <label className={lbl} htmlFor="tax-audit-presumptive">Profits declared on the presumptive basis?</label>
-            <select id="tax-audit-presumptive" value={form.declaresPresumptive} onChange={e => upd({ declaresPresumptive: e.target.value as "" | "yes" | "no" })} className={inputCls}>
+            <Select id="tax-audit-presumptive" value={form.declaresPresumptive} onChange={e => upd({ declaresPresumptive: e.target.value as "" | "yes" | "no" })}>
               <option value="">Not stated</option>
               <option value="yes">Yes — presumptive scheme</option>
               <option value="no">No</option>
-            </select>
+            </Select>
             <p className="text-xs text-ps-label mt-1">
               Under §44AD(1) or §44ADA(1); from FY 2026-27, as per s.58(2) or s.61(2) of the Income-tax Act 2025. From FY 2023-24 a person who declares this way is outside the tax audit section.
             </p>
@@ -484,15 +484,15 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               {/* §44AB(c), (d) and (e) of the 1961 Act, ss.58(3), 58(8) and 63(1) Table Sl. No. 2 of the 2025 Act: a person under a
                   presumptive regime who does not declare the deemed figure (POST-A-611). The facts are the CA's; the server decides. */}
               <label className={lbl} htmlFor="tax-audit-regime">Under a presumptive regime but not declaring its figure?</label>
-              <select id="tax-audit-regime" value={form.presumptiveRegime}
-                onChange={e => upd({ presumptiveRegime: e.target.value as AuditFormState["presumptiveRegime"] })} className={inputCls}>
+              <Select id="tax-audit-regime" value={form.presumptiveRegime}
+                onChange={e => upd({ presumptiveRegime: e.target.value as AuditFormState["presumptiveRegime"] })}>
                 <option value="">No, or not stated</option>
                 <option value="44AD">§44AD (s.58(2) Table Sl. No. 1)</option>
                 <option value="44ADA">§44ADA (s.58(2) Table Sl. No. 3)</option>
                 <option value="44AE">§44AE (s.58(2) Table Sl. No. 2)</option>
                 <option value="44BB">§44BB (s.61(2) Table Sl. No. 5)</option>
                 <option value="44BBB">§44BBB (s.61(2) Table Sl. No. 4)</option>
-              </select>
+              </Select>
               {form.presumptiveRegime && (
                 <div className="grid gap-2 sm:grid-cols-3">
                   {([
@@ -502,12 +502,11 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   ] as const).filter(([key]) => key !== "optedOut" || form.presumptiveRegime === "44AD").map(([key, id, text]) => (
                     <div key={key}>
                       <label className={lbl} htmlFor={id}>{text}</label>
-                      <select id={id} value={form[key]} onChange={e => upd({ [key]: e.target.value as "" | "yes" | "no" })}
-                        className={inputCls}>
+                      <Select id={id} value={form[key]} onChange={e => upd({ [key]: e.target.value as "" | "yes" | "no" })}>
                         <option value="">Not stated</option>
                         <option value="yes">Yes</option>
                         <option value="no">No</option>
-                      </select>
+                      </Select>
                     </div>
                   ))}
                 </div>
@@ -519,7 +518,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               {/* §44ADA's higher receipts limit applies only where cash receipts are within the share the Finance Act 2023's
                   s.17 sets; the served answer states the figures. */}
               <label className={lbl} htmlFor="tax-audit-profession-cash">Cash receipts (₹)</label>
-              <input id="tax-audit-profession-cash" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} className={inputCls} />
+              <Input id="tax-audit-profession-cash" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} />
               <p className="text-xs text-ps-label mt-1">
                 Needed only where gross receipts are above the presumptive scheme&apos;s base limit: the higher limit applies
                 only where cash receipts are a small enough share. A cheque or bank draft that is not account payee counts as cash.
@@ -557,15 +556,15 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label className={lbl}>Cash receipts (₹)</label>
-                      <input aria-label="Cash receipts (₹)" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} className={inputCls} />
+                      <Input aria-label="Cash receipts (₹)" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} />
                     </div>
                     <div>
                       <label className={lbl}>Cash payments (₹)</label>
-                      <input aria-label="Cash payments (₹)" type="number" min="0" step="0.01" value={form.cashPaymentsRs} onChange={e => upd({ cashPaymentsRs: e.target.value })} className={inputCls} />
+                      <Input aria-label="Cash payments (₹)" type="number" min="0" step="0.01" value={form.cashPaymentsRs} onChange={e => upd({ cashPaymentsRs: e.target.value })} />
                     </div>
                     <div>
                       <label className={lbl}>Total payments (₹)</label>
-                      <input aria-label="Total payments (₹)" type="number" min="0" step="0.01" value={form.totalPaymentsRs} onChange={e => upd({ totalPaymentsRs: e.target.value })} className={inputCls} />
+                      <Input aria-label="Total payments (₹)" type="number" min="0" step="0.01" value={form.totalPaymentsRs} onChange={e => upd({ totalPaymentsRs: e.target.value })} />
                     </div>
                   </div>
                 </div>
@@ -614,36 +613,36 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
           )}
           <div>
             <label className={lbl} htmlFor="tax-audit-status">Status</label>
-            <select id="tax-audit-status" value={form.status} disabled={lockedForYou}
-              onChange={e => upd({ status: e.target.value as AuditStatus })} className={inputCls}>
+            <Select id="tax-audit-status" value={form.status} disabled={lockedForYou}
+              onChange={e => upd({ status: e.target.value as AuditStatus })}>
               {statusChoices.map(s => <option key={s} value={s}>{statusBadge(s).label}</option>)}
-            </select>
+            </Select>
             {!mayClose && (
               <p className="mt-1 text-xs text-ps-label" role="note">{APPROVER_ONLY}</p>
             )}
           </div>
           <div>
             <label className={lbl}>Auditor Name</label>
-            <input aria-label="Auditor Name" type="text" value={form.auditorName} onChange={e => upd({ auditorName: e.target.value })} className={inputCls} placeholder="CA firm / individual name" />
+            <Input aria-label="Auditor Name" type="text" value={form.auditorName} onChange={e => upd({ auditorName: e.target.value })} placeholder="CA firm / individual name" />
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="tax-audit-date" className={lbl}>Audit Date</label>
-              <DateInput id="tax-audit-date" notAfter={auditBound} value={form.auditDate} onChange={v => upd({ auditDate: v })} onStateChange={dates.watch("audit", "Audit date", { afterMax: auditBound !== null })} className={inputCls} />
+              <DateInput id="tax-audit-date" notAfter={auditBound} value={form.auditDate} onChange={v => upd({ auditDate: v })} onStateChange={dates.watch("audit", "Audit date", { afterMax: auditBound !== null })} />
             </div>
             <div>
               <label htmlFor="tax-audit-filing-date" className={lbl}>Filing Date</label>
-              <DateInput id="tax-audit-filing-date" anchor={form.auditDate || null} notBefore={form.auditDate || null} notAfter={filingBound} value={form.filingDate} onChange={v => upd({ filingDate: v })} onStateChange={dates.watch("filing", "Filing date", { afterMax: filingBound !== null })} className={inputCls} />
+              <DateInput id="tax-audit-filing-date" anchor={form.auditDate || null} notBefore={form.auditDate || null} notAfter={filingBound} value={form.filingDate} onChange={v => upd({ filingDate: v })} onStateChange={dates.watch("filing", "Filing date", { afterMax: filingBound !== null })} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>UDIN</label>
-              <input aria-label="UDIN" type="text" value={form.udin} onChange={e => upd({ udin: e.target.value })} className={inputCls} placeholder="ICAI UDIN" />
+              <Input aria-label="UDIN" type="text" value={form.udin} onChange={e => upd({ udin: e.target.value })} placeholder="ICAI UDIN" />
             </div>
             <div>
               <label className={lbl}>Acknowledgement Number</label>
-              <input aria-label="Acknowledgement Number" type="text" value={form.ackNumber} onChange={e => upd({ ackNumber: e.target.value })} className={inputCls} placeholder="ITD ack number" />
+              <Input aria-label="Acknowledgement Number" type="text" value={form.ackNumber} onChange={e => upd({ ackNumber: e.target.value })} placeholder="ITD ack number" />
             </div>
           </div>
         </div>

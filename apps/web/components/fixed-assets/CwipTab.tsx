@@ -31,6 +31,7 @@ import { Callout } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 interface Project {
@@ -64,8 +65,6 @@ interface Schedules {
   };
   does_not_depreciate: string;
 }
-
-const INPUT = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -422,14 +421,14 @@ function ProjectModal({ clientId, onClose, onSaved }: {
     <Shell title="New project under construction" onClose={onClose} onSave={save}
       saving={saving} error={error} cta="Create">
       <Field label="Project name">
-        <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+        <Input value={name} onChange={(e) => setName(e.target.value)} size="sm" />
       </Field>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Reference (optional)">
-          <input value={code} onChange={(e) => setCode(e.target.value)} className={INPUT} />
+          <Input value={code} onChange={(e) => setCode(e.target.value)} size="sm" />
         </Field>
         <Field label="Started on">
-          <DateInput aria-label="Started on" value={started} onChange={setStarted} onStateChange={dates.watch("started", "Started on")} className={INPUT} />
+          <DateInput aria-label="Started on" value={started} onChange={setStarted} onStateChange={dates.watch("started", "Started on")} size="sm" />
         </Field>
       </div>
       {/* Both OPTIONAL and never defaulted here. The completion schedule
@@ -438,16 +437,16 @@ function ProjectModal({ clientId, onClose, onSaved }: {
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Approved completion date" hint="As originally approved — blank if there is none">
           <DateInput aria-label="Approved completion date" anchor={started || null} notBefore={started || null} value={approvedDate} onChange={setApprovedDate}
-            onStateChange={dates.watch("approved", "Approved completion date")} className={INPUT} />
+            onStateChange={dates.watch("approved", "Approved completion date")} size="sm" />
         </Field>
         <Field label="Approved cost (₹)" hint="As originally approved">
-          <input value={approvedCost} inputMode="decimal"
+          <Input value={approvedCost} inputMode="decimal"
             onChange={(e) => setApprovedCost(e.target.value)}
-            className={`${INPUT} text-right tabular-nums`} />
+            size="sm" className="text-right tabular-nums" />
         </Field>
       </div>
       <Field label="Now expected to complete on" hint="A fresh judgement, not the original promise">
-        <DateInput aria-label="Now expected to complete on" anchor={started || null} notBefore={started || null} value={expected} onChange={setExpected} onStateChange={dates.watch("expected", "Now expected to complete on")} className={INPUT} />
+        <DateInput aria-label="Now expected to complete on" anchor={started || null} notBefore={started || null} value={expected} onChange={setExpected} onStateChange={dates.watch("expected", "Now expected to complete on")} size="sm" />
       </Field>
     </Shell>
   );
@@ -490,19 +489,19 @@ function CostModal({ clientId, project, onClose, onSaved }: {
     <Shell title={`Cost on ${project.project_name}`} onClose={onClose} onSave={save}
       saving={saving} error={error} cta="Record">
       <Field label="What it is">
-        <input value={description} onChange={(e) => setDescription(e.target.value)}
-          placeholder="Contractor running bill" className={INPUT} />
+        <Input value={description} onChange={(e) => setDescription(e.target.value)}
+          placeholder="Contractor running bill" size="sm" />
       </Field>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Amount (₹)">
-          <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)}
-            className={`${INPUT} text-right tabular-nums`} />
+          <Input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)}
+            size="sm" className="text-right tabular-nums" />
         </Field>
         {/* The date the ageing schedule ages from — the note ages the MONEY,
             so a build begun three years ago whose last bill arrived last month
             has amounts in three bands at once. */}
         <Field label="Incurred on" hint="What the ageing schedule measures from">
-          <DateInput aria-label="Incurred on" value={incurred} onChange={setIncurred} onStateChange={dates.watch("incurred", "Incurred on")} className={INPUT} />
+          <DateInput aria-label="Incurred on" value={incurred} onChange={setIncurred} onStateChange={dates.watch("incurred", "Incurred on")} size="sm" />
         </Field>
       </div>
     </Shell>
@@ -544,10 +543,10 @@ function CapitaliseModal({ clientId, project, onClose, onSaved }: {
         fixed asset. Depreciation starts from the date it became ready for use.
       </p>
       <Field label="Ready for use on" hint="The date depreciation starts — not the date the build began">
-        <DateInput aria-label="Ready for use on" value={readyOn} onChange={setReadyOn} onStateChange={dates.watch("ready", "Ready for use on")} className={INPUT} />
+        <DateInput aria-label="Ready for use on" value={readyOn} onChange={setReadyOn} onStateChange={dates.watch("ready", "Ready for use on")} size="sm" />
       </Field>
       <Field label="Useful life (years, optional)">
-        <input value={life} inputMode="numeric" onChange={(e) => setLife(e.target.value)} className={INPUT} />
+        <Input value={life} inputMode="numeric" onChange={(e) => setLife(e.target.value)} size="sm" />
       </Field>
       <p className="text-2xs text-state-attention">
         This cannot be undone from here — it creates the asset and posts a journal entry.

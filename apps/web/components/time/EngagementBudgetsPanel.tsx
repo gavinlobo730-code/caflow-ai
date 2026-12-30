@@ -9,6 +9,7 @@ import { readRateInput } from "@/lib/time/rateInput";
 import type { Client } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 function hoursText(minutes: number): string {
@@ -114,13 +115,13 @@ export function EngagementBudgetsPanel({ clients, canEdit }: { clients: Client[]
               {canEdit && (
                 <div className="flex flex-wrap items-end gap-2 text-xs">
                   <label className="flex flex-col gap-1 text-ps-label">Budget hours
-                    <input inputMode="decimal" value={t.hours} onChange={set("hours")} className="w-24 rounded border border-ps-border px-2 py-1 text-right" />
+                    <Input inputMode="decimal" value={t.hours} onChange={set("hours")} size="sm" className="w-24 text-right px-2 py-1" />
                   </label>
                   <label className="flex flex-col gap-1 text-ps-label">Budget fee (₹)
-                    <input inputMode="decimal" value={t.fee} onChange={set("fee")} className="w-32 rounded border border-ps-border px-2 py-1 text-right" />
+                    <Input inputMode="decimal" value={t.fee} onChange={set("fee")} size="sm" className="w-32 text-right px-2 py-1" />
                   </label>
                   <label className="flex flex-col gap-1 text-ps-label">Alert at (%)
-                    <input inputMode="numeric" value={t.alert} onChange={set("alert")} className="w-20 rounded border border-ps-border px-2 py-1 text-right" />
+                    <Input inputMode="numeric" value={t.alert} onChange={set("alert")} size="sm" className="w-20 text-right px-2 py-1" />
                   </label>
                   <Button variant="plain" size="none" disabled={saving === b.engagement_id} onClick={() => save(b)}
                     className="rounded-lg border border-brand-light bg-white px-3 py-1.5 font-medium text-brand hover:bg-brand-surface disabled:opacity-50">

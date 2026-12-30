@@ -21,8 +21,7 @@ import { PAPER_KINDS, type PaperKind } from "@/lib/documents/recordPapers";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-
-const box = "flex-1 max-sm:basis-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
+import { Input } from "@/components/ui/field";
 /** `domain/attachments.MAX_ATTACHMENTS`, and the database's own limit. */
 export const MOST_DOCUMENTS = 20;
 
@@ -168,8 +167,8 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
       )}
       {!readOnly && !full && (
         <div className="flex flex-wrap items-center gap-2">
-          <input value={name} aria-label="Document name" placeholder={say.example} onChange={(e) => typed(e.target.value, url)} className={box} />
-          <input value={url} aria-label="Document link" placeholder="https://…" onChange={(e) => typed(name, e.target.value)} className={box} />
+          <Input value={name} aria-label="Document name" placeholder={say.example} onChange={(e) => typed(e.target.value, url)} size="sm" className="flex-1 max-sm:basis-full w-auto" />
+          <Input value={url} aria-label="Document link" placeholder="https://…" onChange={(e) => typed(name, e.target.value)} size="sm" className="flex-1 max-sm:basis-full w-auto" />
           <Button variant="outline" size="sm" className="text-xs" disabled={!name.trim() || !url.trim() || !!kept?.saving}
             onClick={() => { onChange([...value, { name: name.trim(), url: url.trim() }]); typed("", ""); }}>
             Add link

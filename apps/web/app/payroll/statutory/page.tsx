@@ -36,6 +36,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { api, type StatutoryRow, type StatutorySummary } from "@/lib/api";
 import { GapList } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatPaise } from "@/lib/money/format";
@@ -188,14 +189,14 @@ export default function StatutoryPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Month</label>
-                  <select aria-label="Month" className="border rounded-lg px-3 py-2 text-sm" value={selMonth}
+                  <Select aria-label="Month" className="w-auto" value={selMonth}
                     onChange={(e) => setSelMonth(Number(e.target.value))}>
                     {MONTHS.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Year</label>
-                  <input aria-label="Year" type="number" className="border rounded-lg px-3 py-2 text-sm w-24"
+                  <Input aria-label="Year" type="number" className="w-24"
                     value={selYear} onChange={(e) => setSelYear(Number(e.target.value))}
                     min={2020} max={2099} />
                 </div>

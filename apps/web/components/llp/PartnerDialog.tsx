@@ -11,8 +11,6 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { BODY_KINDS, boxOf, LLP, NUMBER_KINDS, saidFrom, saidText, saveLlp, type LlpPartner } from "@/lib/llp/llpAnnual";
 
-const DATE_BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand";
-
 function starting(p: LlpPartner | null) {
   return {
     kind: (p?.kind ?? "individual") as LlpPartner["kind"], body_type: p?.body_type ?? "", name: p?.name ?? "", designated: saidText(p ? p.designated : null), identifier_kind: p?.identifier_kind ?? "",
@@ -94,11 +92,11 @@ export function PartnerDialog({ clientId, partner, onClose, onSaved }: { clientI
         <Field label="Contribution received (₹)"><Input inputMode="decimal" value={f.received} onChange={put("received")} /></Field>
         <div>
           <label htmlFor="llp-partner-appointed" className="mb-1 block text-xs font-medium text-ps-label">Became a partner on</label>
-          <DateInput id="llp-partner-appointed" value={f.appointed_on} onChange={day("appointed_on")} onStateChange={dates.watch("appointed", "Became a partner on")} className={DATE_BOX} />
+          <DateInput id="llp-partner-appointed" value={f.appointed_on} onChange={day("appointed_on")} onStateChange={dates.watch("appointed", "Became a partner on")} />
         </div>
         <div>
           <label htmlFor="llp-partner-ceased" className="mb-1 block text-xs font-medium text-ps-label">Left on</label>
-          <DateInput id="llp-partner-ceased" value={f.ceased_on} onChange={day("ceased_on")} onStateChange={dates.watch("ceased", "Left on")} className={DATE_BOX} />
+          <DateInput id="llp-partner-ceased" value={f.ceased_on} onChange={day("ceased_on")} onStateChange={dates.watch("ceased", "Left on")} />
         </div>
         {!person && text("Nominee's name", "nominee_name")}
         {!person && text("Nominee's DPIN or PAN", "nominee_identifier")}
@@ -111,7 +109,7 @@ export function PartnerDialog({ clientId, partner, onClose, onSaved }: { clientI
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="llp-partner-changed" className="mb-1 block text-xs font-medium text-ps-label">Designation changed on</label>
-            <DateInput id="llp-partner-changed" value={f.designation_changed_on} onChange={day("designation_changed_on")} onStateChange={dates.watch("changed", "Designation changed on")} className={DATE_BOX} />
+            <DateInput id="llp-partner-changed" value={f.designation_changed_on} onChange={day("designation_changed_on")} onStateChange={dates.watch("changed", "Designation changed on")} />
           </div>
           {text("Designation before", "previous_designation")}
           {text("Name before", "previous_name")}

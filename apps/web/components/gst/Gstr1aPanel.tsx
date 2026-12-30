@@ -260,7 +260,7 @@ export function Gstr1aPanel({ clientId, period, gstin }: { clientId: string; per
                 <Field size="sm" label="ARN of the GSTR-1A"><Input size="sm" value={arn} maxLength={40} disabled={busy} onChange={(e) => setArn(e.target.value)} /></Field>
                 <div>
                   <label htmlFor={`gstr1a-filed-on-${period}`} className="block text-xs text-ps-label mb-1">Filed on</label>
-                  <DateInput id={`gstr1a-filed-on-${period}`} aria-label="Filed on" value={on} onChange={setOn} disabled={busy} notAfter={todayIstISO()}
+                  <DateInput className="py-1.5 w-auto" id={`gstr1a-filed-on-${period}`} aria-label="Filed on" value={on} onChange={setOn} disabled={busy} notAfter={todayIstISO()}
                     onStateChange={dates.watch("gstr1a-filed-on", "Filed on", { afterMax: true })} />
                 </div>
               </div>

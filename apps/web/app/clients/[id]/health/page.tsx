@@ -21,6 +21,7 @@ import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } f
 import { errorMessage } from "@/lib/api";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import {
   HEALTH_DIMENSIONS, dimensionLabel, gradeBadgeClass, gradeOf, scoreBarClass, scoreTextClass, weightLabel,
   type HealthDimensionKey,
@@ -631,33 +632,33 @@ export default function ClientHealthPage() {
         <div className="space-y-3">
           <div>
             <label className="text-xs text-ps-label">Dimension</label>
-            <select aria-label="Dimension"
+            <Select aria-label="Dimension"
               value={overrideForm.dimension}
               onChange={(e) => setOverrideForm({ ...overrideForm, dimension: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
             >
               {DIMENSIONS.map((d) => (
                 <option key={d.key} value={d.key}>{d.label} ({weightLabel(d.weightBp)})</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-xs text-ps-label">Override Score (0–100) *</label>
-            <input aria-label="Override Score (0–100)"
+            <Input aria-label="Override Score (0–100)"
               type="number" min="0" max="100"
               value={overrideForm.override_score}
               onChange={(e) => setOverrideForm({ ...overrideForm, override_score: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
               placeholder="0–100"
             />
           </div>
           <div>
             <label className="text-xs text-ps-label">Reason *</label>
-            <textarea aria-label="Reason"
+            <Textarea aria-label="Reason"
               rows={3}
               value={overrideForm.reason}
               onChange={(e) => setOverrideForm({ ...overrideForm, reason: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong resize-none"
               placeholder="Explain why…"
             />
           </div>
@@ -668,7 +669,7 @@ export default function ClientHealthPage() {
               value={overrideForm.expires_at}
               onChange={(v) => setOverrideForm({ ...overrideForm, expires_at: v })}
               onStateChange={overrideDates.watch("expires", "Expires at")}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
             />
           </div>
         </div>

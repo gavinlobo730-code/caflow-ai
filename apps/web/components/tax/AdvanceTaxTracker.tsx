@@ -44,6 +44,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { actWords } from "@/lib/incomeTax/actWords";
 
@@ -555,9 +556,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         </div>
         <div>
           <label className="text-xs text-ps-label" title="The tax on the year's income before TDS, TCS and reliefs, which are entered under Interest.">Estimated Annual Tax (₹)</label>
-          <input aria-label="Estimated Annual Tax (₹)" type="number" min="0" step="0.01" value={estimatedTaxRs}
+          <Input aria-label="Estimated Annual Tax (₹)" type="number" min="0" step="0.01" value={estimatedTaxRs}
             onChange={e => setEstimatedTaxRs(e.target.value)}
-            className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-48"
+            className="block mt-1 w-48"
             placeholder="Enter tax amount" />
         </div>
         <label className="flex items-center gap-1.5 text-xs text-ps-label pb-2"
@@ -694,11 +695,11 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                         )}
                       </td>
                       <td className="px-3 py-3">
-                        <input type="number" min="0" step="0.01"
+                        <Input type="number" min="0" step="0.01"
                           aria-label={`Instalment ${n} amount paid (₹)`}
                           value={editPaidRs[n] ?? ""}
                           onChange={e => setEditPaidRs(prev => ({ ...prev, [n]: e.target.value }))}
-                          className="w-28 border border-ps-border rounded px-2 py-1 text-sm text-right outline-none focus:border-brand" />
+                          className="w-28 text-right px-2 py-1" />
                       </td>
                       <td className="px-3 py-3">
                         <DateInput
@@ -709,14 +710,14 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                           value={editPaidDate[n] ?? ""}
                           onChange={v => setEditPaidDate(prev => ({ ...prev, [n]: v }))}
                           onStateChange={advDates.watch(`paid${n}`, `Instalment ${n} paid on`, { afterMax: true })}
-                          className="border border-ps-border rounded px-2 py-1 text-xs outline-none focus:border-brand" />
+                          size="sm" className="px-2 py-1 w-auto" />
                       </td>
                       <td className="px-3 py-3">
-                        <input aria-label={`BSR code or challan number, instalment ${n}`} type="text"
+                        <Input aria-label={`BSR code or challan number, instalment ${n}`} type="text"
                           value={editChallan[n] ?? ""}
                           onChange={e => setEditChallan(prev => ({ ...prev, [n]: e.target.value }))}
                           placeholder="BSR/challan"
-                          className="w-32 border border-ps-border rounded px-2 py-1 text-xs outline-none focus:border-brand" />
+                          size="sm" className="w-32 px-2 py-1" />
                       </td>
                       <td className={`px-3 py-3 text-sm text-right tabular-nums ${interest > 0 ? "text-state-problem font-semibold" : "text-ps-hint"}`}>
                         {interest > 0 ? formatPaise(interest) : "—"}
@@ -775,9 +776,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
           <div className="flex flex-wrap items-end gap-4">
             <div>
               <label className="text-xs text-ps-label">TDS / TCS credit (₹)</label>
-              <input aria-label="TDS / TCS credit (₹)" type="text" inputMode="decimal" value={tdsTcsRs}
+              <Input aria-label="TDS / TCS credit (₹)" type="text" inputMode="decimal" value={tdsTcsRs}
                 onChange={e => setTdsTcsRs(e.target.value)}
-                className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-40"
+                className="block mt-1 w-40"
                 placeholder="0.00" />
               <p className="text-3xs text-ps-hint mt-1 max-w-[14rem]">
                 Saved with the register, and so is the relief.
@@ -785,9 +786,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
             </div>
             <div>
               <label className="text-xs text-ps-label">{say("Relief under §89, §90 or §91 (₹)")}</label>
-              <input aria-label={say("Relief under §89, §90 or §91 (₹)")} type="text" inputMode="decimal" value={reliefRs}
+              <Input aria-label={say("Relief under §89, §90 or §91 (₹)")} type="text" inputMode="decimal" value={reliefRs}
                 onChange={e => setReliefRs(e.target.value)}
-                className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-40"
+                className="block mt-1 w-40"
                 placeholder="0.00" />
             </div>
             <div>
@@ -795,7 +796,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               <DateInput id="at-furnished-on" value={furnishedOn}
                 onChange={setFurnishedOn}
                 onStateChange={lateDates.watch("furnished", "Return furnished on")}
-                className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" />
+                className="block mt-1 w-auto" />
               <p className="text-3xs text-ps-hint mt-1 max-w-[16rem]">
                 {say("Leave blank if it has not been filed — the §234A period then runs to today and keeps running.")}
               </p>
@@ -907,27 +908,27 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               counterfoil carries. */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
             <label className="text-xs text-ps-label">BSR code
-              <input type="text" inputMode="numeric" value={saForm.bsr_code}
+              <Input type="text" inputMode="numeric" value={saForm.bsr_code}
                 onChange={e => setSaForm({ ...saForm, bsr_code: e.target.value })}
-                className="block mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                className="block mt-1"
                 placeholder="7 digits" />
             </label>
             <label className="text-xs text-ps-label">Deposited on
               <DateInput id="sa-deposit-date" value={saForm.deposit_date} notAfter={todayIstISO()}
                 onChange={v => setSaForm({ ...saForm, deposit_date: v })}
                 onStateChange={saDates.watch("deposit", "Deposited on", { afterMax: true })}
-                className="block mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand" />
+                className="block mt-1" />
             </label>
             <label className="text-xs text-ps-label">Challan serial no.
-              <input type="text" value={saForm.challan_serial_no}
+              <Input type="text" value={saForm.challan_serial_no}
                 onChange={e => setSaForm({ ...saForm, challan_serial_no: e.target.value })}
-                className="block mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                className="block mt-1"
                 placeholder="e.g. 00123" />
             </label>
             <label className="text-xs text-ps-label">Bank
-              <input type="text" value={saForm.bank_name}
+              <Input type="text" value={saForm.bank_name}
                 onChange={e => setSaForm({ ...saForm, bank_name: e.target.value })}
-                className="block mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                className="block mt-1"
                 placeholder="Optional" />
             </label>
           </div>
@@ -939,9 +940,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
               ["fee_rs", say("Fee §234F (₹)")], ["total_rs", "Total paid (₹)"],
             ] as const).map(([key, label]) => (
               <label key={key} className="text-xs text-ps-label">{label}
-                <input type="text" inputMode="decimal" value={saForm[key]}
+                <Input type="text" inputMode="decimal" value={saForm[key]}
                   onChange={e => handleSaAmountChange(key, e.target.value)}
-                  className="block mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="block mt-1"
                   placeholder="0.00" />
                 {key === "total_rs" && !saTotalEdited && (
                   <span className="block mt-1 text-2xs text-ps-hint">
@@ -955,21 +956,21 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
 
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-xs text-ps-label">Major head
-              <select value={saForm.major_head}
+              <Select value={saForm.major_head}
                 onChange={e => setSaForm({ ...saForm, major_head: e.target.value })}
-                className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand">
+                className="block mt-1 w-auto">
                 <option value="0021">0021 — other than companies</option>
                 <option value="0020">0020 — companies</option>
-              </select>
+              </Select>
             </label>
             <label className="text-xs text-ps-label">Minor head
-              <select value={saForm.minor_head}
+              <Select value={saForm.minor_head}
                 onChange={e => setSaForm({ ...saForm, minor_head: e.target.value })}
-                className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand">
+                className="block mt-1 w-auto">
                 <option value="300">300 — self-assessment tax</option>
                 <option value="100">100 — advance tax</option>
                 <option value="400">400 — tax on regular assessment</option>
-              </select>
+              </Select>
             </label>
             <Button onClick={handleAddChallan} disabled={saBusy || !clientId}>
               <Plus size={14} className="mr-1" /> {saBusy ? "Saving…" : "Record challan"}

@@ -23,6 +23,7 @@ import { useShownSelection } from "@/lib/table/useList";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -139,8 +140,8 @@ export function ReturnsDesk({ kind, at, onBusy }: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Search the returns by client or number" placeholder="Search by client or number"
-          className="w-56 max-w-full rounded-lg border border-ps-border bg-white px-3 py-1.5 text-sm" />
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Search the returns by client or number" placeholder="Search by client or number"
+          className="w-56 max-w-full py-1.5" />
         {mayPrepare && !run && (
           <>
             <Button type="button" size="sm" disabled={chosen.size === 0} onClick={() => prepare(preparable.filter((r) => chosen.has(r.key)))}>

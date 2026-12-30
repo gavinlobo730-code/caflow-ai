@@ -9,6 +9,7 @@ import { useEngagementId } from "../_engagementId";
 import { useRefreshEngagement } from "../_engagementRefresh";
 import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { GoodsNotBilledAtYearEnd } from "@/components/year-end/GoodsNotBilledAtYearEnd";
 import { GratuityProvision } from "@/components/year-end/GratuityProvision";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -269,11 +270,11 @@ export default function ChecklistPage() {
                       {/* Notes */}
                       {isEditing ? (
                         <div className="mt-1.5 flex gap-2">
-                          <input aria-label={`Note on ${item.item_label}`}
+                          <Input aria-label={`Note on ${item.item_label}`}
                             value={editingNotes[item.id]}
                             onChange={(e) => setEditingNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === "Enter") saveNotes(item); if (e.key === "Escape") setEditingNotes((prev) => { const n = { ...prev }; delete n[item.id]; return n; }); }}
-                            className="flex-1 text-xs px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand"
+                            size="sm" className="flex-1 px-2 py-1 w-auto"
                             placeholder="Add notes…"
                             autoFocus
                           />

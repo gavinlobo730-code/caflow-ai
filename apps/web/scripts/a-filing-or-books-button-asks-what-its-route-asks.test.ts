@@ -181,7 +181,7 @@ const ROWS: Row[] = [
     server: () => routePair(router("inventory.py"), "post", "/stock-effects/retry") },
   { what: "Reopen a godown", file: ["components", "inventory", "LocationsAndBatches.tsx"], anchor: "onClick={() => reopenGodown(g)}", gate: "mayWriteBooks",
     server: () => routePair(router("inventory.py"), "post", "/godowns/{godown_id}/reopen") },
-  { what: "bank reconciliation Adjustment", file: ["components", "banking", "ReconcileTab.tsx"], anchor: `<input aria-label="Adjustment (₹)"`, gate: "mayAdjust",
+  { what: "bank reconciliation Adjustment", file: ["components", "banking", "ReconcileTab.tsx"], anchor: `<Input aria-label="Adjustment (₹)"`, gate: "mayAdjust",
     server: () => routePair(router("banking.py"), "put", "/reconciliations/{recon_id}/adjustment") },
   { what: "Record the cost formula", file: ["components", "inventory", "CostFormulaPanel.tsx"], anchor: "onClick={begin}", gate: "mayWriteBooks",
     server: () => routePair(router("inventory.py"), "put", "/costing-policy") },

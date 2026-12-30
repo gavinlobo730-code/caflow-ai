@@ -67,7 +67,7 @@ export default function GiveClient({ request, onClose, onGiven }: { request: App
         </div>
         <AccessChoice name="give-access" value={access} onChange={setAccess} />
         <label className="block text-xs font-medium text-ps-label">Last day (leave empty for no end)
-          <DateInput id="give-client-until" aria-label="Last day" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Last day")} />
+          <DateInput className="py-1.5 w-auto" id="give-client-until" aria-label="Last day" value={until} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setUntil(v)} onStateChange={dates.watch("until", "Last day")} />
         </label>
         <p className="text-xs text-ps-hint">They are told at once. You can change or end this at any time from Team, under Client Assignments.</p>
         {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}

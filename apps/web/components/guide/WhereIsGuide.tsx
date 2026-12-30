@@ -25,6 +25,7 @@ import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { sectionsOffered, useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -104,7 +105,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
           What are you looking for?
         </label>
         <div className="flex gap-2">
-          <input
+          <Input
             id={inputId}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -112,7 +113,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
             placeholder="For example: where do I record a TDS challan?"
             aria-describedby={noticeId}
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink placeholder:text-ps-hint focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="min-w-0 flex-1 w-auto"
           />
           <Button type="submit" disabled={asking || !question.trim()} className="gap-1.5">
             <Compass size={14} />

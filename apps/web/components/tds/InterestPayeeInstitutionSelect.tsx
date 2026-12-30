@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { listTdsSections, type TDSSection } from "@/lib/data/tds";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { Select } from "@/components/ui/field";
 
 /**
  * Whether the payee is an institution interest paid to bears no TDS (POST-A-737): a bank, a financial corporation, LIC, the Unit
@@ -40,9 +41,9 @@ export function InterestPayeeInstitutionSelect({
       <label className="block text-xs font-medium text-ps-label mb-1" htmlFor="interest-payee-institution">
         Is the payee an institution interest paid to bears no TDS?
       </label>
-      <select
+      <Select
         id="interest-payee-institution"
-        className="w-full text-xs border border-ps-border rounded-lg px-3 py-2 bg-white disabled:opacity-40"
+        size="sm" className="pl-3 py-2"
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
@@ -51,7 +52,7 @@ export function InterestPayeeInstitutionSelect({
         {choices.map((c) => (
           <option key={c.key} value={c.key}>{c.clause ? `${c.label} (${c.clause})` : c.label}</option>
         ))}
-      </select>
+      </Select>
       <p className="text-xs text-ps-label mt-1">
         Each bill says what the choice means for it. A payee recorded here bears no deduction on its interest.
       </p>

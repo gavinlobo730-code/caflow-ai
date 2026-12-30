@@ -104,12 +104,12 @@ export function WorthALookTab({ clientId }: { clientId: string }) {
         <div>
           <label htmlFor="wal-from" className="block text-2xs font-medium text-ps-label mb-1">From</label>
           <DateInput id="wal-from" value={from} onChange={setFrom}
-            className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+            size="sm" className="w-auto" />
         </div>
         <div>
           <label htmlFor="wal-to" className="block text-2xs font-medium text-ps-label mb-1">To</label>
           <DateInput id="wal-to" value={to} onChange={setTo} anchor={from || null} notBefore={from || null}
-            className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+            size="sm" className="w-auto" />
         </div>
         <p className="text-2xs text-ps-hint pb-1.5">
           Posted lines only. Nothing here changes an entry — it is what to test,

@@ -25,7 +25,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { DeletedDocuments } from "@/components/documents/DeletedDocuments";
 import { DocumentDetailsDialog } from "@/components/documents/DocumentDetailsDialog";
 import { DocumentTypesDialog } from "@/components/documents/DocumentTypesDialog";
-import { Select } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import type { ClientDocumentType } from "@/lib/api";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
@@ -483,12 +483,11 @@ export default function DocumentsPage() {
         <div className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Label *</label>
-            <input aria-label="Label"
+            <Input aria-label="Label"
               type="text"
               value={uploadLabel}
               onChange={(e) => setUploadLabel(e.target.value)}
               placeholder="e.g. GSTR-9 FY 2024-25, ITR AY 2024-25"
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
           <div>
@@ -506,9 +505,8 @@ export default function DocumentsPage() {
           </div>
           <div>
             <label htmlFor="upload-folder" className="block text-xs font-medium text-ps-body mb-1">Folder</label>
-            <input id="upload-folder" type="text" list="upload-folders" value={uploadFolder} maxLength={200}
-              onChange={(e) => setUploadFolder(e.target.value)} placeholder="Top level, or e.g. Audit 2025-26/Bank"
-              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <Input id="upload-folder" type="text" list="upload-folders" value={uploadFolder} maxLength={200}
+              onChange={(e) => setUploadFolder(e.target.value)} placeholder="Top level, or e.g. Audit 2025-26/Bank" />
             <datalist id="upload-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

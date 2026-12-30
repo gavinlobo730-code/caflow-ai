@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { journalEntryHref } from "@/lib/accounting/sourceDocument";
@@ -695,10 +696,9 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
 
             <div>
               <label htmlFor="rj-name" className="text-xs font-medium text-ps-body block mb-1">Name</label>
-              <input
+              <Input
                 id="rj-name"
                 type="text"
-                className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 placeholder="Monthly office rent"
                 value={form.name}
                 onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setFormError(null); }}
@@ -713,38 +713,35 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-dr" className="text-xs font-medium text-ps-body block mb-1">Debit account</label>
-                <select
+                <Select
                   id="rj-dr"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.debit_account_id}
                   onChange={e => setForm(f => ({ ...f, debit_account_id: e.target.value }))}
                 >
                   <option value="">Select…</option>
                   {formAccounts.map(a => <option key={a.id} value={a.id}>{a.account_code} — {a.account_name}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="rj-cr" className="text-xs font-medium text-ps-body block mb-1">Credit account</label>
-                <select
+                <Select
                   id="rj-cr"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.credit_account_id}
                   onChange={e => setForm(f => ({ ...f, credit_account_id: e.target.value }))}
                 >
                   <option value="">Select…</option>
                   {formAccounts.map(a => <option key={a.id} value={a.id}>{a.account_code} — {a.account_name}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-amount" className="text-xs font-medium text-ps-body block mb-1">Amount (₹)</label>
-                <input
+                <Input
                   id="rj-amount"
                   type="text"
                   inputMode="decimal"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   placeholder="125000"
                   value={form.amount_rupees}
                   onChange={e => { setForm(f => ({ ...f, amount_rupees: e.target.value })); setFormError(null); }}
@@ -752,23 +749,21 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
               </div>
               <div>
                 <label htmlFor="rj-freq" className="text-xs font-medium text-ps-body block mb-1">Frequency</label>
-                <select
+                <Select
                   id="rj-freq"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.frequency}
                   onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
                 >
                   {FREQUENCIES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-day" className="text-xs font-medium text-ps-body block mb-1">Day of month</label>
-                <select
+                <Select
                   id="rj-day"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.day_of_month}
                   onChange={e => setForm(f => ({ ...f, day_of_month: parseInt(e.target.value, 10) }))}
                 >
@@ -779,13 +774,12 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                   {Array.from({ length: 28 }, (_, i) => i + 1).map(d => (
                     <option key={d} value={d}>{d}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="rj-start" className="text-xs font-medium text-ps-body block mb-1">Starts</label>
                 <DateInput
                   id="rj-start"
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.start_date}
                   onChange={v => setForm(f => ({ ...f, start_date: v }))}
                   onStateChange={dates.watch("start", "Start date")}
@@ -796,7 +790,6 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                 <DateInput
                   id="rj-end"
                   anchor={form.start_date || null} notBefore={form.start_date || null}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                   value={form.end_date}
                   onChange={v => setForm(f => ({ ...f, end_date: v }))}
                   onStateChange={dates.watch("end", "End date")}
@@ -806,10 +799,9 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
 
             <div>
               <label htmlFor="rj-narr" className="text-xs font-medium text-ps-body block mb-1">Narration</label>
-              <input
+              <Input
                 id="rj-narr"
                 type="text"
-                className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 placeholder="Office rent for the month"
                 value={form.narration}
                 onChange={e => setForm(f => ({ ...f, narration: e.target.value }))}

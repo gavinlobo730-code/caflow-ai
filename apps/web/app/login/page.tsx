@@ -14,6 +14,7 @@ import { Shield, Zap, TrendingUp, ArrowRight } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FrontDoorWordmark } from "@/components/FrontDoor";
 import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
+import { Input, Select } from "@/components/ui/field";
 
 // What the left half says the product does, and nothing it does not (POST-A-446). "All compliance in one place"
 // was the first line here and overstated it: the CA files every return on the portal, and the product does not hold
@@ -190,13 +191,13 @@ export default function LoginPage() {
                 {authenticators.length > 1 && (
                   <div className="space-y-1.5">
                     <label htmlFor="login-mfa-app" className="block text-sm font-semibold text-ps-ink">Authenticator app</label>
-                    <select
+                    <Select
                       id="login-mfa-app" value={mfaFactorId}
                       onChange={(e) => { setMfaFactorId(e.target.value); setError(null); }}
-                      className="w-full bg-white border border-ps-border rounded-lg px-3 py-2.5 text-sm text-ps-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08]"
+                      className="py-2.5"
                     >
                       {authenticators.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </select>
+                    </Select>
                     <p className="text-xs text-ps-label">You have more than one. Choose the app you will read the code from; this browser remembers it.</p>
                   </div>
                 )}
@@ -207,12 +208,12 @@ export default function LoginPage() {
                       what puts the digit pad up. Without a label tied to the box by
                       `htmlFor`/`id`, neither a screen reader nor an autofill
                       extension can tell which box is the code. */}
-                  <input
+                  <Input
                     id="login-mfa-code" name="code" autoComplete="one-time-code"
                     autoFocus inputMode="numeric" pattern="[0-9]*" value={mfaCode} maxLength={6}
                     onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="123456"
-                    className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-lg tracking-[0.3em] text-center font-mono text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                    className="tracking-[0.3em] text-center font-mono px-4 py-3 text-lg"
                   />
                 </div>
                 {mfaFactorLoadFailed && (
@@ -281,11 +282,11 @@ export default function LoginPage() {
                 {/* `username`, not `email`: the email IS the account name here, and
                     `username` is the token a password manager pairs with the
                     `current-password` box below to offer a saved credential. */}
-                <input
+                <Input
                   id="login-email" name="email" autoComplete="username"
                   type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="ca@yourfirm.com"
-                  className="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                  className="px-4 py-3"
                 />
               </div>
               <div className="space-y-1.5">
@@ -299,7 +300,7 @@ export default function LoginPage() {
                   id="login-password" name="password" label="password" autoComplete="current-password"
                   required value={password} onChange={setPassword}
                   placeholder="••••••••"
-                  inputClassName="w-full bg-white border border-ps-border rounded-lg px-4 py-3 text-sm text-ps-ink placeholder:text-ps-hint outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08] transition-all"
+                  inputClassName="px-4 py-3"
                 />
               </div>
 

@@ -17,11 +17,11 @@ import { monthLabel } from "@/lib/purchases/rentMonths";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { AmountOrFormula } from "@/components/payroll/PayHeadFormula";
 
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 
 export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { employeeId: string; clientId: string; onDirtyChange: (dirty: boolean) => void }) {
@@ -95,19 +95,19 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
           <legend className="px-1 text-2xs font-semibold text-ps-ink">Give a pay head</legend>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <label className={LABEL}>Pay head
-              <select value={head} onChange={(e) => { setHead(e.target.value); setByFormula(false); }} className={FIELD}>
+              <Select value={head} onChange={(e) => { setHead(e.target.value); setByFormula(false); }} size="sm" className="mt-1">
                 <option value="">Choose</option>
                 {offered.map((h) => <option key={h.id} value={h.id}>{h.name} ({h.side === "earning" ? "allowance" : "deduction"})</option>)}
-              </select>
+              </Select>
             </label>
-            {(named(head)?.formulas ?? []).length > 0 && <label className={LABEL}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} className={FIELD} /></label>}
+            {(named(head)?.formulas ?? []).length > 0 && <label className={LABEL}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} /></label>}
             {!byFormula && (
               <label className={LABEL}>Amount a month (₹)
-                <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
+                <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} size="sm" className="mt-1" />
               </label>
             )}
             <label className={LABEL}>First salary month
-              <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
+              <Input type="month" value={from} onChange={(e) => setFrom(e.target.value)} size="sm" className="mt-1" />
             </label>
           </div>
           <p className="mt-2 text-2xs text-ps-label">To change an amount, give the same pay head again from the month it changes.</p>
@@ -133,7 +133,7 @@ export function OwnPayHeadsSection({ employeeId, clientId, onDirtyChange }: { em
           {mayWrite && ending?.id === r.id ? (
             <div className="mt-2 flex items-end gap-2">
               <label className={LABEL}>Last salary month it applies to
-                <input type="month" value={ending.on} min={r.from_month} onChange={(e) => setEnding({ id: r.id, on: e.target.value })} className={FIELD} />
+                <Input type="month" value={ending.on} min={r.from_month} onChange={(e) => setEnding({ id: r.id, on: e.target.value })} size="sm" className="mt-1" />
               </label>
               <Button size="sm" flight={flight} disabled={busy || !ending.on}
                 onClick={() => write(() => api.payroll.endPayHeadAmount(clientId, r.id, ending.on), () => setEnding(null))}>End it</Button>

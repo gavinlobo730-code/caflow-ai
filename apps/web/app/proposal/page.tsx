@@ -5,6 +5,7 @@
 // imported here. What the server keeps on acceptance (name, time, address, browser) is said beside the button.
 
 import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, FileText, Loader2, XCircle } from "lucide-react";
 import { formatDate, formatDateTime } from "@/lib/dates/format";
@@ -196,8 +197,8 @@ export default function ProposalPage() {
                   <>
                     <div>
                       <label htmlFor="proposal-name" className="mb-1 block text-sm font-medium text-ps-body">Your full name</label>
-                      <input id="proposal-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
-                        className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light" />
+                      <Input id="proposal-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
+                        className="border-ps-border-strong" />
                     </div>
                     <label className="flex items-start gap-2 text-sm text-ps-body">
                       <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}
@@ -227,8 +228,8 @@ export default function ProposalPage() {
                 ) : (
                   <div className="space-y-3">
                     <label htmlFor="proposal-reason" className="block text-sm font-medium text-ps-body">Reason (optional)</label>
-                    <textarea id="proposal-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000}
-                      className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand" />
+                    <Textarea id="proposal-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000}
+                      className="border-ps-border-strong" />
                     {actionErr && <p role="alert" className="text-sm text-state-problem">{actionErr}</p>}
                     <div className="flex flex-wrap gap-2">
                       <Button variant="plain" size="none" spinner={false} disabled={submitting}

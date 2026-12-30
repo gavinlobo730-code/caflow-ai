@@ -18,6 +18,7 @@ import { Callout } from "@/components/ui/callout";
 import { Can } from "@/components/Can";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
@@ -154,7 +155,6 @@ function RenewDSCModal({ record, onClose, onRenewed }: {
     } finally { setSaving(false); }
   }
 
-  const field = "w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-sm outline-none focus:border-brand";
   return (
     // The shared dialog (POST-A-130): named, modal, Tab kept inside, focus given back. Its close is held while the renewal is being saved.
     <Modal title="Renew this DSC" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
@@ -176,7 +176,7 @@ function RenewDSCModal({ record, onClose, onRenewed }: {
           </label>
           <DateInput aria-label="New expiry date" anchor={newIssued || todayIstISO()} notBefore={newIssued || todayIstISO()} value={newExpiry} onChange={setNewExpiry}
             onStateChange={dates.watch("newExpiry", "New expiry date")}
-            className={field} />
+            className="px-2.5 py-1.5" />
         </div>
         <div>
           <label className="block text-2xs text-ps-label mb-0.5">
@@ -184,14 +184,14 @@ function RenewDSCModal({ record, onClose, onRenewed }: {
           </label>
           <DateInput aria-label="New issue date" value={newIssued} onChange={setNewIssued}
             onStateChange={dates.watch("newIssued", "New issue date")}
-            className={field} />
+            className="px-2.5 py-1.5" />
         </div>
         <div>
           <label className="block text-2xs text-ps-label mb-0.5">
             Token serial <span className="text-ps-hint">(only if the device changed)</span>
           </label>
-          <input aria-label="Token serial (only if the device changed)" value={tokenNo} onChange={(e) => setTokenNo(e.target.value)}
-            placeholder="leave blank to keep the current one" className={field} />
+          <Input aria-label="Token serial (only if the device changed)" value={tokenNo} onChange={(e) => setTokenNo(e.target.value)}
+            placeholder="leave blank to keep the current one" className="px-2.5 py-1.5" />
         </div>
 
         {/* CORRECTING A TYPO IS NOT A RENEWAL, and the server keeps them apart:
@@ -265,7 +265,6 @@ function CorrectDSCModal({ record, onClose, onSaved }: {
     } finally { setSaving(false); }
   }
 
-  const field = "w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-sm outline-none focus:border-brand";
   return (
     // The shared dialog (POST-A-130). Its close is held while the correction is being saved.
     <Modal title="Correct this record" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
@@ -286,25 +285,25 @@ function CorrectDSCModal({ record, onClose, onSaved }: {
 
         <div>
           <label className="block text-2xs text-ps-label mb-0.5">Holder name</label>
-          <input aria-label="Holder name" value={holderName} onChange={(e) => setHolderName(e.target.value)} className={field} />
+          <Input aria-label="Holder name" value={holderName} onChange={(e) => setHolderName(e.target.value)} className="px-2.5 py-1.5" />
         </div>
         <div>
           <label className="block text-2xs text-ps-label mb-0.5">PAN</label>
-          <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value)} className={field} />
+          <Input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value)} className="px-2.5 py-1.5" />
         </div>
         <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
           <div>
             <label className="block text-2xs text-ps-label mb-0.5">Issue date</label>
-            <DateInput aria-label="Issue date" value={issuedDate} onChange={setIssuedDate} onStateChange={dates.watch("issued", "Issue date")} className={field} />
+            <DateInput aria-label="Issue date" value={issuedDate} onChange={setIssuedDate} onStateChange={dates.watch("issued", "Issue date")} className="px-2.5 py-1.5" />
           </div>
           <div>
             <label className="block text-2xs text-ps-label mb-0.5">Expiry date</label>
-            <DateInput aria-label="Expiry date" anchor={issuedDate || null} notBefore={issuedDate || null} value={expiryDate} onChange={setExpiryDate} onStateChange={dates.watch("expiry", "Expiry date")} className={field} />
+            <DateInput aria-label="Expiry date" anchor={issuedDate || null} notBefore={issuedDate || null} value={expiryDate} onChange={setExpiryDate} onStateChange={dates.watch("expiry", "Expiry date")} className="px-2.5 py-1.5" />
           </div>
         </div>
         <div>
           <label className="block text-2xs text-ps-label mb-0.5">Notes</label>
-          <input aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+          <Input aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="px-2.5 py-1.5" />
         </div>
 
         {err && <Callout tone="problem">{err}</Callout>}
@@ -378,41 +377,41 @@ function AddDSCModal({ onClose, onAdded }: {
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Full Name</label>
-            <input aria-label="Full Name" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={holderName} onChange={e => setHolderName(e.target.value)} placeholder="CA / Director name" />
+            <Input aria-label="Full Name" value={holderName} onChange={e => setHolderName(e.target.value)} placeholder="CA / Director name" />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">PAN</label>
-            <input aria-label="PAN" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand" value={pan} onChange={e => setPan(e.target.value.toUpperCase())} placeholder="ABCPE1234F" maxLength={10} />
+            <Input aria-label="PAN" className="font-mono uppercase" value={pan} onChange={e => setPan(e.target.value.toUpperCase())} placeholder="ABCPE1234F" maxLength={10} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Type</label>
-            <select aria-label="Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={dscType} onChange={e => setDscType(e.target.value as "Class 2" | "Class 3")}>
+            <Select aria-label="Type" value={dscType} onChange={e => setDscType(e.target.value as "Class 2" | "Class 3")}>
               {DSC_TYPES.map(t => <option key={t}>{t}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Purpose</label>
-            <select aria-label="Purpose" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={purpose} onChange={e => setPurpose(e.target.value)}>
+            <Select aria-label="Purpose" value={purpose} onChange={e => setPurpose(e.target.value)}>
               {DSC_PURPOSES.map(p => <option key={p}>{p}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Issuing CA</label>
-            <select aria-label="Issuing CA" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={issuingCA} onChange={e => setIssuingCA(e.target.value)}>
+            <Select aria-label="Issuing CA" value={issuingCA} onChange={e => setIssuingCA(e.target.value)}>
               {ISSUING_CAS.map(c => <option key={c}>{c}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Issue Date</label>
-            <DateInput aria-label="Issue date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={issueDate} onChange={setIssueDate} onStateChange={dates.watch("issued", "Issue date")} />
+            <DateInput aria-label="Issue date" value={issueDate} onChange={setIssueDate} onStateChange={dates.watch("issued", "Issue date")} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Expiry Date</label>
-            <DateInput aria-label="Expiry date" anchor={issueDate || null} notBefore={issueDate || null} className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={expiryDate} onChange={setExpiryDate} onStateChange={dates.watch("expiry", "Expiry date")} />
+            <DateInput aria-label="Expiry date" anchor={issueDate || null} notBefore={issueDate || null} value={expiryDate} onChange={setExpiryDate} onStateChange={dates.watch("expiry", "Expiry date")} />
           </div>
           <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Notes</label>
-            <input aria-label="Notes" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" />
+            <Input aria-label="Notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" />
           </div>
         </div>
     </Modal>

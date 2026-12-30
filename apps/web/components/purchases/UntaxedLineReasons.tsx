@@ -5,6 +5,7 @@
  * gives it. It sits outside the lines' own fieldset because a RECEIVED bill takes it too: it moves no amount and no tax.
  */
 import { UNTAXED_KINDS, asksWhyUntaxed } from "@/lib/purchases/untaxedKinds";
+import { Select } from "@/components/ui/field";
 
 interface Line { gst_rate: number; description: string; untaxed_kind?: string; unread?: readonly string[] }
 
@@ -23,12 +24,12 @@ export function UntaxedLineReasons({ lines, onChange }: {
       {asked.map(({ line, index }) => (
         <label key={index} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 text-2xs text-ps-body">
           <span className="min-w-0 break-words">Line {index + 1} · {line.description}</span>
-          <select value={line.untaxed_kind ?? ""} aria-label={`Why line ${index + 1} bears no GST`}
+          <Select value={line.untaxed_kind ?? ""} aria-label={`Why line ${index + 1} bears no GST`}
             onChange={(e) => onChange(index, e.target.value)}
-            className="w-full sm:w-72 shrink-0 px-2 py-1 border border-ps-border rounded text-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            size="sm" className="sm:w-72 shrink-0 pl-2 py-1 text-2xs">
             <option value="">Not said</option>
             {UNTAXED_KINDS.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}
-          </select>
+          </Select>
         </label>
       ))}
     </div>

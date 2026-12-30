@@ -158,8 +158,6 @@ export function fmt(paise: number) {
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-export const INPUT = "w-full border border-ps-border rounded-lg px-3 py-1.5 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand-light bg-white";
-
 // A label that WRAPS its control names it. This one used to draw the label BESIDE the control (no htmlFor, no id), so none of the 28 controls it
 // held had a name. A group of radio buttons is labelled one by one and a label may not contain another label, so those three are named as a
 // group instead (`group`).

@@ -180,7 +180,7 @@ export function Gstr7Return(part: Gstr7Part & { mayFile: boolean }) {
         <div className="space-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <Field label="ARN" size="sm" className="w-52"><Input size="sm" value={arn} maxLength={40} onChange={(e) => setArn(e.target.value.toUpperCase())} /></Field>
-            <Field label="Filed on" size="sm" className="w-44"><DateInput id={`gstr7-filed-on-${month.gstin}`} aria-label="Filed on" className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Filed on", { afterMax: true })} /></Field>
+            <Field label="Filed on" size="sm" className="w-44"><DateInput id={`gstr7-filed-on-${month.gstin}`} aria-label="Filed on" size="sm" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("on", "Filed on", { afterMax: true })} /></Field>
             <Button size="sm" flight={flight} onClick={record}>Record as filed</Button>
           </div>
           {refusal && <Callout tone="problem">{refusal}</Callout>}

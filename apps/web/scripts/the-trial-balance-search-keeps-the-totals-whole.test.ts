@@ -72,8 +72,8 @@ test("while a filter is on, the screen says what the totals are totals of", () =
 
 test("the two controls are named, an empty result says so, and a search does not follow the CA to the next client", () => {
   const tb = trialBalance();
-  assert.ok(/<label htmlFor="tb-search"[^>]*>Search accounts by code or name<\/label>/.test(tb) && /<input id="tb-search" type="search"/.test(tb), "the search box has no name");
-  assert.ok(/<label htmlFor="tb-type"[^>]*>Account type<\/label>/.test(tb) && /<select id="tb-type"/.test(tb), "the type filter has no name");
+  assert.ok(/<label htmlFor="tb-search"[^>]*>Search accounts by code or name<\/label>/.test(tb) && /<Input id="tb-search" type="search"/.test(tb), "the search box has no name");
+  assert.ok(/<label htmlFor="tb-type"[^>]*>Account type<\/label>/.test(tb) && /<Select id="tb-type"/.test(tb), "the type filter has no name");
   assert.ok(/No account matches\./.test(tb) && /Clear the search/.test(tb), "an empty result is not said, or cannot be cleared");
   assert.ok(/useEffect\(\(\) => \{ setFilter\(NO_FILTER\); \}, \[clientId\]\)/.test(tb), "a search is carried to the next client");
 });

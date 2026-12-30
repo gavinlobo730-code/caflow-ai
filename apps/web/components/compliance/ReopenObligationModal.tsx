@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 
 export function ReopenObligationModal({
   intro,
@@ -51,14 +52,14 @@ export function ReopenObligationModal({
           <label htmlFor="reopen-reason" className="text-xs font-medium text-ps-body block mb-1">
             Why is it being reopened?
           </label>
-          <textarea
+          <Textarea
             id="reopen-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={maxReasonChars}
             rows={3}
             placeholder="For example: entered against the wrong month"
-            className="w-full px-3 py-1.5 text-sm border border-state-working-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+            className="border-state-working-border py-1.5"
           />
           <p className="text-3xs text-ps-hint mt-1">Kept on the obligation and in the audit log. Up to {maxReasonChars} characters.</p>
         </div>

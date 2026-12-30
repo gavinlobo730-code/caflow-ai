@@ -43,7 +43,7 @@ test("the control takes MANY files, chosen or dropped, and has nowhere to name a
   assert.match(PANEL, /aria-label="GSTR-2B JSON files"/);
   assert.match(PANEL, /onDrop=/);
   assert.match(PANEL, /Array\.from\(e\.dataTransfer\.files \?\? \[\]\)/);
-  assert.doesNotMatch(PANEL, /<select|<textarea|ClientLookup|setClient|setPeriod|type="month"/);
+  assert.doesNotMatch(PANEL, /<[sS]elect\b|<[tT]extarea\b|ClientLookup|setClient|setPeriod|type="month"/);
   assert.doesNotMatch(PANEL, /Period \(MMYYYY/);
 });
 

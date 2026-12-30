@@ -49,7 +49,7 @@ test("the tab takes a FILE, chosen or dropped", () => {
 
 test("there is nowhere to type a month or paste a file", () => {
   const t = tab();
-  assert.doesNotMatch(t, /<textarea/);
+  assert.doesNotMatch(t, /<[tT]extarea/);
   assert.doesNotMatch(t, /Period \(MMYYYY/);
   assert.doesNotMatch(t, /Paste the GSTR-2B JSON/);
   assert.doesNotMatch(t, /const \[period, setPeriod\]/);

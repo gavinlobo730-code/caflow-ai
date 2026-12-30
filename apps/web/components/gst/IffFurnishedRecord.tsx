@@ -12,6 +12,7 @@ import { api, type IffDocument, type IffFurnishedMonth, type IffQuarterFile } fr
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -104,8 +105,8 @@ export function IffFurnishedRecord({
             <label htmlFor={`iff-take-back-${period}`} className="block text-2xs text-ps-label">
               Why is it taken back? What was furnished on the portal is not changed by this.
             </label>
-            <input id={`iff-take-back-${period}`} name={`iff-take-back-${period}`} autoComplete="off" maxLength={500} value={reason}
-                   onChange={(e) => setReason(e.target.value)} className="w-full rounded border border-ps-border px-2 py-1 text-sm" />
+            <Input id={`iff-take-back-${period}`} name={`iff-take-back-${period}`} autoComplete="off" maxLength={500} value={reason}
+                   onChange={(e) => setReason(e.target.value)} className="px-2 py-1" />
             {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
             <div className="flex items-center gap-3">
               <Button variant="plain" size="none" spinner={false} flight={flight} type="button" onClick={() => takeBack()} disabled={busy}
@@ -139,12 +140,12 @@ export function IffFurnishedRecord({
           <label htmlFor={`iff-furnished-on-${period}`} className="block text-2xs text-ps-label">Furnished on</label>
           <DateInput id={`iff-furnished-on-${period}`} aria-label="Furnished on" value={on} onChange={setOn} notAfter={todayIstISO()}
                      onStateChange={dates.watch("furnished-on", "Furnished on", { afterMax: true })}
-                     className="mt-0.5 w-full rounded border border-ps-border px-2 py-1 text-sm" />
+                     className="mt-0.5 px-2 py-1" />
         </div>
         <div>
           <label htmlFor={`iff-arn-${period}`} className="block text-2xs text-ps-label">Portal reference (optional)</label>
-          <input id={`iff-arn-${period}`} name={`iff-arn-${period}`} autoComplete="off" maxLength={50} value={arn} onChange={(e) => setArn(e.target.value)}
-                 className="mt-0.5 w-full rounded border border-ps-border px-2 py-1 text-sm" />
+          <Input id={`iff-arn-${period}`} name={`iff-arn-${period}`} autoComplete="off" maxLength={50} value={arn} onChange={(e) => setArn(e.target.value)}
+                 className="mt-0.5 px-2 py-1" />
         </div>
       </div>
       <fieldset className="max-h-56 space-y-1 overflow-y-auto rounded border border-ps-border bg-white p-2">

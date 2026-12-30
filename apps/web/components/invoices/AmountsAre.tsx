@@ -9,16 +9,17 @@ import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import type { AmountsAre, InclusiveLineState } from "@/components/invoices/useInclusivePrices";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import { Input, Select } from "@/components/ui/field";
 
 export function AmountsAreSwitch({ id, value, onChange }: { id: string; value: AmountsAre; onChange: (v: AmountsAre) => void }) {
   return (
     <label htmlFor={id} className="flex items-center gap-1.5 text-2xs text-ps-label">
       Amounts are
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as AmountsAre)} data-amounts-are=""
-        className="rounded border border-ps-border bg-white px-1.5 py-1 text-2xs text-ps-ink focus:outline-none focus:ring-1 focus:ring-brand">
+      <Select id={id} value={value} onChange={(e) => onChange(e.target.value as AmountsAre)} data-amounts-are=""
+        size="sm" className="pl-1.5 py-1 text-2xs w-auto">
         <option value="excluding">Before GST</option>
         <option value="including">Including GST</option>
-      </select>
+      </Select>
     </label>
   );
 }
@@ -47,9 +48,9 @@ export function InclusivePriceCell({ lineNumber, typed, state, rateText, disable
   const rateBefore = paiseFromRupeeInput(rateText);
   return (
     <div className="min-w-0" data-inclusive-price="">
-      <input type="text" inputMode="decimal" value={typed} onChange={(e) => onType(e.target.value)} onKeyDown={onKeyDown}
+      <Input type="text" inputMode="decimal" value={typed} onChange={(e) => onType(e.target.value)} onKeyDown={onKeyDown}
         disabled={disabled} placeholder="incl. GST" aria-label={`Line ${lineNumber} price including GST`}
-        className="w-full min-w-0 px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+        size="sm" className="min-w-0 text-right px-2 py-1" />
       <div className="mt-0.5 text-right text-3xs leading-tight" aria-live="polite">
         {state?.pending ? (
           <span className="text-ps-hint">Working out…</span>

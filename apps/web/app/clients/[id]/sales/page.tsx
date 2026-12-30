@@ -42,6 +42,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { readOnlinePayment } from "@/lib/payments/onlinePayment";
 import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import dynamic from "next/dynamic";
 import { Toast, type SalesTab } from "@/components/sales/salesShared";
@@ -1496,12 +1497,12 @@ function SendInvoiceModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Recipient Email</label>
-            <input aria-label="Recipient Email"
+            <Input aria-label="Recipient Email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="customer@example.com"
-              className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand"
+              size="sm" className="px-3 py-2"
               autoFocus
             />
             {!defaultEmail && (

@@ -20,6 +20,7 @@ import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
 import { type Employee } from "@/components/payroll/shared";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 
 export function PortalAccessModal({ employee, onClose, onChanged }: {
   employee: Employee;
@@ -112,9 +113,9 @@ export function PortalAccessModal({ employee, onClose, onChanged }: {
             <label className="block text-xs font-medium text-ps-label mb-1">
               Their email address *
             </label>
-            <input aria-label="Their email address" value={email} onChange={(e) => setEmail(e.target.value)}
+            <Input aria-label="Their email address" value={email} onChange={(e) => setEmail(e.target.value)}
                    placeholder="name@example.com" type="email"
-                   className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm mb-1" />
+                   className="mb-1" />
             {status?.invite_pending && (
               <p className="text-xs text-state-attention mb-2">
                 An invitation is already pending. Sending again replaces it —

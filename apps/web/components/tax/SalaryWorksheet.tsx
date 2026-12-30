@@ -12,6 +12,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { Callout } from "@/components/ui/callout";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { RetirementBenefitLines, benefitPayload, benefitRowsFrom, type BenefitKind, type BenefitRow } from "@/components/tax/RetirementBenefitLines";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
@@ -223,7 +224,6 @@ export function SalaryWorksheet({
 
   const upd = (key: string, patch: Partial<Emp>) =>
     setEmps(es => es.map(e => (e.key === key ? { ...e, ...patch } : e)));
-  const input = "w-full text-xs px-2 py-1.5 border border-ps-border rounded-lg";
   const blocks = arrayOrEmpty<SalaryResult["employers"][number]>(result?.employers);
 
   return (
@@ -238,11 +238,11 @@ export function SalaryWorksheet({
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex-1 min-w-[10rem]">
               <label className="text-3xs text-ps-label block mb-1">Employer</label>
-              <input aria-label="Employer" className={input} value={e.name} onChange={ev => upd(e.key, { name: ev.target.value })} />
+              <Input aria-label="Employer" size="sm" value={e.name} onChange={ev => upd(e.key, { name: ev.target.value })} />
             </div>
             <div className="w-32">
               <label className="text-3xs text-ps-label block mb-1">TAN</label>
-              <input aria-label="TAN" className={input} value={e.tan} maxLength={10}
+              <Input aria-label="TAN" size="sm" value={e.tan} maxLength={10}
                 onChange={ev => upd(e.key, { tan: ev.target.value.toUpperCase() })} />
             </div>
             <label className="flex items-center gap-1.5 text-2xs text-ps-body pb-1.5">
@@ -261,7 +261,7 @@ export function SalaryWorksheet({
                ["Professional tax (₹)", "professionalTax"]] as [string, keyof Emp][]).map(([label, field]) => (
               <div key={field}>
                 <label className="text-3xs text-ps-label block mb-1">{label}</label>
-                <input aria-label={label} className={input} inputMode="decimal" value={e[field] as string}
+                <Input aria-label={label} size="sm" inputMode="decimal" value={e[field] as string}
                   onChange={ev => upd(e.key, { [field]: ev.target.value } as Partial<Emp>)} />
               </div>
             ))}
@@ -271,11 +271,11 @@ export function SalaryWorksheet({
             <p className="text-3xs text-ps-label">{say("Perquisites — §17(2), as valued in Form 16")}</p>
             {e.perqs.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
-                <select aria-label={`Kind of perquisite ${i + 1}`} className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={x.kind}
+                <Select aria-label={`Kind of perquisite ${i + 1}`} size="sm" className="w-auto" value={x.kind}
                   onChange={ev => upd(e.key, { perqs: e.perqs.map((y, j) => j === i ? { ...y, kind: ev.target.value } : y) })}>
                   {PERQUISITE_OPTIONS.map(o => <option key={o.key} value={o.key}>{say(o.label)}</option>)}
-                </select>
-                <input aria-label={`Perquisite amount (₹), perquisite ${i + 1}`} className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
+                </Select>
+                <Input aria-label={`Perquisite amount (₹), perquisite ${i + 1}`} size="sm" className="w-32 text-right" inputMode="decimal"
                   placeholder="₹" value={x.amount}
                   onChange={ev => upd(e.key, { perqs: e.perqs.map((y, j) => j === i ? { ...y, amount: ev.target.value } : y) })} />
                 <button type="button" aria-label="Remove this perquisite" className="p-1 text-ps-hint hover:text-state-problem"
@@ -294,16 +294,16 @@ export function SalaryWorksheet({
             <p className="text-3xs text-ps-label">{say("ESOP and RSU exercised — §17(2)(vi)")}</p>
             {e.esop.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2 items-center">
-                <input aria-label={`ESOP or RSU grant ${i + 1}`} className="w-40 text-xs px-2 py-1.5 border border-ps-border rounded-lg" placeholder="Grant"
+                <Input aria-label={`ESOP or RSU grant ${i + 1}`} size="sm" className="w-40" placeholder="Grant"
                   value={x.description}
                   onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, description: ev.target.value } : y) })} />
-                <input aria-label={`Shares exercised, grant ${i + 1}`} className="w-20 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="numeric"
+                <Input aria-label={`Shares exercised, grant ${i + 1}`} size="sm" className="w-20 text-right" inputMode="numeric"
                   placeholder="Shares" value={x.shares}
                   onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, shares: ev.target.value } : y) })} />
-                <input aria-label={`Fair market value per share (₹), grant ${i + 1}`} className="w-28 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
+                <Input aria-label={`Fair market value per share (₹), grant ${i + 1}`} size="sm" className="w-28 text-right" inputMode="decimal"
                   placeholder="FMV per share ₹" value={x.fmv}
                   onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, fmv: ev.target.value } : y) })} />
-                <input aria-label={`Price paid per share (₹, 0 for an RSU), grant ${i + 1}`} className="w-28 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
+                <Input aria-label={`Price paid per share (₹, 0 for an RSU), grant ${i + 1}`} size="sm" className="w-28 text-right" inputMode="decimal"
                   placeholder="Price paid ₹ (0 for RSU)" value={x.price}
                   onChange={ev => upd(e.key, { esop: e.esop.map((y, j) => j === i ? { ...y, price: ev.target.value } : y) })} />
                 <label className="flex items-center gap-1.5 text-2xs text-ps-body">
@@ -327,11 +327,11 @@ export function SalaryWorksheet({
             <p className="text-3xs text-ps-label">{say("Exemptions under §10 — the EXEMPT amount, as Form 16 states it")}</p>
             {e.exempts.map((x, i) => (
               <div key={i} className="flex flex-wrap gap-2">
-                <select aria-label={`Kind of exemption ${i + 1}`} className="text-xs px-2 py-1.5 border border-ps-border rounded-lg" value={x.kind}
+                <Select aria-label={`Kind of exemption ${i + 1}`} size="sm" className="w-auto" value={x.kind}
                   onChange={ev => upd(e.key, { exempts: e.exempts.map((y, j) => j === i ? { ...y, kind: ev.target.value } : y) })}>
                   {EXEMPTION_OPTIONS.map(o => <option key={o.key} value={o.key}>{say(o.label)}</option>)}
-                </select>
-                <input aria-label={`Exempt amount (₹), exemption ${i + 1}`} className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg text-right" inputMode="decimal"
+                </Select>
+                <Input aria-label={`Exempt amount (₹), exemption ${i + 1}`} size="sm" className="w-32 text-right" inputMode="decimal"
                   placeholder="₹" value={x.amount}
                   onChange={ev => upd(e.key, { exempts: e.exempts.map((y, j) => j === i ? { ...y, amount: ev.target.value } : y) })} />
                 <button type="button" aria-label="Remove this exemption" className="p-1 text-ps-hint hover:text-state-problem"
@@ -357,7 +357,7 @@ export function SalaryWorksheet({
             {e.government && ([["Entertainment allowance (₹)", "entertainment"], ["Salary without any allowance or perquisite (₹)", "plainSalary"]] as [string, "entertainment" | "plainSalary"][]).map(([label, field]) => (
               <div key={field} className="w-56">
                 <label className="text-3xs text-ps-label block mb-1">{label}</label>
-                <input aria-label={label} className={input} inputMode="decimal" value={e[field]} onChange={ev => upd(e.key, { [field]: ev.target.value } as Partial<Emp>)} />
+                <Input aria-label={label} size="sm" inputMode="decimal" value={e[field]} onChange={ev => upd(e.key, { [field]: ev.target.value } as Partial<Emp>)} />
               </div>
             ))}
           </div>
@@ -371,7 +371,7 @@ export function SalaryWorksheet({
              ["Rent paid (₹)", "rent"]] as [string, "basic" | "received" | "rent"][]).map(([label, field]) => (
             <div key={field}>
               <label className="text-3xs text-ps-label block mb-1">{label}</label>
-              <input aria-label={label} className={input} inputMode="decimal" value={hra[field]}
+              <Input aria-label={label} size="sm" inputMode="decimal" value={hra[field]}
                 onChange={ev => setHra(h => ({ ...h, [field]: ev.target.value }))} />
             </div>
           ))}

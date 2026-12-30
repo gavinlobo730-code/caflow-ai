@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
@@ -231,34 +232,34 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           {saveError && <Callout tone="problem">{saveError}</Callout>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-xs font-medium text-ps-body">Declarant
-              <input aria-label="Declarant" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.declarant_name}
+              <Input aria-label="Declarant" className="mt-1 px-2 py-1.5" value={form.declarant_name}
                      onChange={(e) => setForm({ ...form, declarant_name: e.target.value })} />
             </label>
             <label className="text-xs font-medium text-ps-body">Declarant&apos;s PAN
-              <input aria-label="Declarant's PAN" className="mt-1 w-full border rounded px-2 py-1.5 text-sm uppercase" maxLength={10}
+              <Input aria-label="Declarant's PAN" className="mt-1 uppercase px-2 py-1.5" maxLength={10}
                      value={form.declarant_pan} onChange={(e) => setForm({ ...form, declarant_pan: e.target.value })} />
             </label>
             <label className="text-xs font-medium text-ps-body">Form
-              <select aria-label="Form" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.form}
+              <Select aria-label="Form" className="mt-1 pl-2 py-1.5" value={form.form}
                       onChange={(e) => setForm({ ...form, form: e.target.value })}>
                 {answer.forms.map((f) => <option key={f} value={f}>{formName(f)}</option>)}
-              </select>
+              </Select>
             </label>
             <div className="text-xs font-medium text-ps-body">
               <label htmlFor="ndd-received">Received on</label>
-              <DateInput id="ndd-received" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.received_on}
+              <DateInput id="ndd-received" className="mt-1 px-2 py-1.5" value={form.received_on}
                          onChange={(v) => setForm({ ...form, received_on: v })} onStateChange={dates.watch("received", "Received on")} />
             </div>
             <label className="text-xs font-medium text-ps-body">How it came
-              <select aria-label="How it came" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.manner}
+              <Select aria-label="How it came" className="mt-1 pl-2 py-1.5" value={form.manner}
                       onChange={(e) => setForm({ ...form, manner: e.target.value as "paper" | "electronic" })}>
                 <option value="paper">On paper</option>
                 <option value="electronic">Electronically</option>
-              </select>
+              </Select>
             </label>
             {form.form !== "TRANSPORTER" && <>
             <label className="text-xs font-medium text-ps-body">Identification number
-              <input aria-label="Identification number" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" maxLength={40}
+              <Input aria-label="Identification number" className="mt-1 px-2 py-1.5" maxLength={40}
                      value={form.identification_number} onChange={(e) => setForm({ ...form, identification_number: e.target.value })} />
               {!editing && answer.next_number && !form.identification_number && (
                 <Button size="sm" variant="outline" className="mt-1 max-w-full h-auto whitespace-normal break-all text-left font-normal"
@@ -268,41 +269,41 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
               )}
             </label>
             <label className="text-xs font-medium text-ps-body">Kind of income
-              <input aria-label="Kind of income" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" placeholder="e.g. interest on deposits"
+              <Input aria-label="Kind of income" className="mt-1 px-2 py-1.5" placeholder="e.g. interest on deposits"
                      value={form.income_nature} onChange={(e) => setForm({ ...form, income_nature: e.target.value })} />
             </label>
             <label className="text-xs font-medium text-ps-body">Income this declaration is for{form.form === "121" ? ", row 10" : ""} (₹)
-              <input aria-label="Income this declaration is for" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+              <Input aria-label="Income this declaration is for" inputMode="decimal" className="mt-1 px-2 py-1.5"
                      value={form.declared_rupees} onChange={(e) => setForm({ ...form, declared_rupees: e.target.value })} />
             </label>
             <label className="text-xs font-medium text-ps-body">All income declared for in the year{form.form === "121" ? ", row 12" : ""} (₹)
-              <input aria-label="All income declared for in the year" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+              <Input aria-label="All income declared for in the year" inputMode="decimal" className="mt-1 px-2 py-1.5"
                      value={form.total_rupees} onChange={(e) => setForm({ ...form, total_rupees: e.target.value })} />
               <span className="mt-1 block text-2xs font-normal text-ps-label">This declaration and every other one given in the year, to any payer. The limit is tested on this.</span>
             </label>
             <label className="text-xs font-medium text-ps-body">Estimated total income (₹)
-              <input aria-label="Estimated total income" inputMode="decimal" className="mt-1 w-full border rounded px-2 py-1.5 text-sm"
+              <Input aria-label="Estimated total income" inputMode="decimal" className="mt-1 px-2 py-1.5"
                      value={form.estimated_rupees} onChange={(e) => setForm({ ...form, estimated_rupees: e.target.value })} />
             </label>
             <label className="text-xs font-medium text-ps-body">Sixty or older in the year?
-              <select aria-label="Sixty or older in the year" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.aged}
+              <Select aria-label="Sixty or older in the year" className="mt-1 pl-2 py-1.5" value={form.aged}
                       onChange={(e) => setForm({ ...form, aged: e.target.value as "" | "yes" | "no" })}>
                 <option value="">Not recorded</option>
                 <option value="yes">Yes</option>
                 <option value="no">No</option>
-              </select>
+              </Select>
             </label>
             <label className="text-xs font-medium text-ps-body">Regime the declarant follows
-              <select aria-label="Regime the declarant follows" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.regime}
+              <Select aria-label="Regime the declarant follows" className="mt-1 pl-2 py-1.5" value={form.regime}
                       onChange={(e) => setForm({ ...form, regime: e.target.value as "" | "old" | "new" })}>
                 <option value="">Not recorded</option>
                 <option value="old">Old regime</option>
                 <option value="new">New regime</option>
-              </select>
+              </Select>
             </label>
             <div className="text-xs font-medium text-ps-body">
               <label htmlFor="ndd-copy">Copy delivered to the Commissioner on</label>
-              <DateInput id="ndd-copy" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" value={form.copy_delivered_on}
+              <DateInput id="ndd-copy" className="mt-1 px-2 py-1.5" value={form.copy_delivered_on}
                          onChange={(v) => setForm({ ...form, copy_delivered_on: v })} onStateChange={dates.watch("copy", "Copy delivered on")} />
             </div>
             </>}

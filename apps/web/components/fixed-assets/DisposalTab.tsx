@@ -17,10 +17,11 @@ import { Callout } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
-import { INPUT, fmt, grossOf, standsAt } from "@/components/fixed-assets/fixedAssetsShared";
+import { fmt, grossOf, standsAt } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
@@ -283,30 +284,30 @@ export function DisposalTab({ clientId }: { clientId: string }) {
           {error && <Callout tone="problem">{error}</Callout>}
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <Field label="Disposal Date">
-              <DateInput className={INPUT} value={disposalDate} onChange={setDisposalDate} onStateChange={dates.watch("disposalDate", "Disposal date")} aria-label="Disposal date" />
+              <DateInput size="sm" value={disposalDate} onChange={setDisposalDate} onStateChange={dates.watch("disposalDate", "Disposal date")} aria-label="Disposal date" />
             </Field>
             <Field label="Sale Proceeds (₹)">
-              <input type="number" className={INPUT} value={proceeds} onChange={e => setProceeds(e.target.value)} placeholder="0" />
+              <Input type="number" size="sm" value={proceeds} onChange={e => setProceeds(e.target.value)} placeholder="0" />
             </Field>
           </div>
           {/* THE GST TREATMENT. All three are STATED — see the state above for
               why none of them can be inferred from the register. */}
           <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <Field label="Is this a supply?">
-              <select className={INPUT} value={isSupply}
+              <Select size="sm" value={isSupply}
                       onChange={e => setIsSupply(e.target.value as "" | "yes" | "no")}>
                 <option value="">Not stated</option>
                 <option value="yes">Yes — sold for consideration</option>
                 <option value="no">No — scrapped / written off</option>
-              </select>
+              </Select>
             </Field>
             <Field label="GST on the sale">
-              <select className={INPUT} value={gstRateBps} disabled={isSupply === "no"}
+              <Select size="sm" value={gstRateBps} disabled={isSupply === "no"}
                       onChange={e => setGstRateBps(e.target.value)}>
                 <option value="">Not stated</option>
                 <option value="0">No GST</option>
                 {[["300", "3%"], ["500", "5%"], ["1200", "12%"], ["1800", "18%"], ["2800", "28%"], ["4000", "40%"]].map(([bps, label]) => <option key={bps} value={bps}>{label}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Head" group>
               <label className="flex items-center gap-2 text-xs text-ps-body h-[38px]">

@@ -124,10 +124,10 @@ test("the bill grid's Enter is delegated and opt-in per cell", () => {
 test("the cells that take part are the five plain inputs, and no picker, select or checkbox", () => {
   const cells = [...bill.matchAll(/data-cell="([A-Za-z]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(cells, ["cessPerUnit", "cessPercent", "description", "qty", "rate"]);
-  // A `data-cell` on anything that is not an <input> would be ignored by the
+  // A `data-cell` on anything that does not draw an <input> would be ignored by the
   // handler's own instanceof check, but it would still read as taking part.
   for (const m of bill.matchAll(/<(\w+)[^>]*data-cell=/g)) {
-    assert.equal(m[1], "input", `data-cell on <${m[1]}>`);
+    assert.equal(m[1], "Input", `data-cell on <${m[1]}>`);
   }
 });
 

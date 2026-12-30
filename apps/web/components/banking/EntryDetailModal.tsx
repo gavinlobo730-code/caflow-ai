@@ -46,6 +46,7 @@ import {
 } from "@/components/banking/shared";
 import type { Entry } from "@/components/banking/EntriesTab";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -399,12 +400,12 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
             <label className="block text-2xs font-medium text-ps-label mb-1">GST inside this amount</label>
             {t.gst_allowed ? (
               <div className="flex items-center gap-3 flex-wrap">
-                <select value={gstRateBps} disabled={busy} onChange={(e) => setGstRateBps(e.target.value)}
+                <Select value={gstRateBps} disabled={busy} onChange={(e) => setGstRateBps(e.target.value)}
                   aria-label={t.credit_paise > 0 ? "Output GST on this receipt" : "Input GST on this payment"}
-                  className="px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white">
+                  size="sm" className="w-auto">
                   <option value="">No GST split</option>
                   {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                </Select>
                 {gstRateBps !== "" && gstRateBps !== "0" && (
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" disabled={busy} checked={interstate} onChange={(e) => setInterstate(e.target.checked)} className="h-3.5 w-3.5 rounded border-ps-disabled" />

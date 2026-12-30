@@ -53,6 +53,7 @@ import { BLANK_LOT, LOT_KINDS, clockText, clockTone, lotBody, type LotForm } fro
 import { StateLookup } from "@/components/lookups/StateLookup";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -445,8 +446,8 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                       </p>
                       <label className="block space-y-1">
                         <span className="text-ps-label">Why is it being retracted?</span>
-                        <input value={retractReason} maxLength={500} onChange={(e) => setRetractReason(e.target.value)}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                        <Input value={retractReason} maxLength={500} onChange={(e) => setRetractReason(e.target.value)}
+                               size="sm" className="block px-2 py-1" />
                       </label>
                       {retractError && <p role="alert" className="text-state-problem">{retractError}</p>}
                       <div className="flex gap-3">
@@ -593,25 +594,25 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                     <div key={l.challan_line_id} className="mt-3 grid gap-2 sm:grid-cols-3 text-xs">
                       <label className="space-y-1 sm:col-span-3">
                         <span className="text-ps-label">What happened to the goods</span>
-                        <select value={lot.lot_kind}
+                        <Select value={lot.lot_kind}
                                 onChange={(e) => setLot({ ...lot, lot_kind: e.target.value as LotForm["lot_kind"] })}
-                                className="block w-full rounded border border-ps-border px-2 py-1 sm:w-auto">
+                                size="sm" className="block sm:w-auto pl-2 py-1">
                           {LOT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       {lot.lot_kind === "back_from_another_worker" && (
                         <>
                           <label className="space-y-1">
                             <span className="text-ps-label">Other job worker&apos;s name</span>
-                            <input value={lot.other_worker_name} maxLength={200}
+                            <Input value={lot.other_worker_name} maxLength={200}
                                    onChange={(e) => setLot({ ...lot, other_worker_name: e.target.value })}
-                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                                   size="sm" className="block px-2 py-1" />
                           </label>
                           <label className="space-y-1">
                             <span className="text-ps-label">Their GSTIN</span>
-                            <input value={lot.other_worker_gstin} maxLength={15}
+                            <Input value={lot.other_worker_gstin} maxLength={15}
                                    onChange={(e) => setLot({ ...lot, other_worker_gstin: e.target.value.toUpperCase() })}
-                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                                   size="sm" className="block px-2 py-1" />
                           </label>
                           <div className="space-y-1">
                             <span className="block text-ps-label">Their State, if they have no GSTIN</span>
@@ -624,16 +625,16 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                         <>
                           <label className="space-y-1">
                             <span className="text-ps-label">Client&apos;s invoice no.</span>
-                            <input value={lot.supply_invoice_no} maxLength={40}
+                            <Input value={lot.supply_invoice_no} maxLength={40}
                                    onChange={(e) => setLot({ ...lot, supply_invoice_no: e.target.value })}
-                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                                   size="sm" className="block px-2 py-1" />
                           </label>
                           <label className="space-y-1">
                             <span className="text-ps-label">Client&apos;s invoice date</span>
                             <DateInput id="itc04-invoice-date" financialYear={year} notAfter={todayIstISO()} value={lot.supply_invoice_date}
                                    onChange={(v) => setLot({ ...lot, supply_invoice_date: v })}
                                    onStateChange={lotDates.watch("invoice", "Client's invoice date", { afterMax: true })}
-                                   className="block w-full rounded border border-ps-border px-2 py-1" />
+                                   className="block px-2 py-1" />
                           </label>
                         </>
                       )}
@@ -642,27 +643,27 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                         <DateInput id="itc04-came-back-on" financialYear={year} notAfter={todayIstISO()} value={lot.returned_on}
                                onChange={(v) => setLot({ ...lot, returned_on: v })}
                                onStateChange={lotDates.watch("returned", soldLot ? "Sold on" : "Came back on", { afterMax: true })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               className="block px-2 py-1" />
                       </label>
                       <label className="space-y-1">
                         <span className="text-ps-label">{soldLot ? "Quantity sold" : "Quantity returned"}</span>
-                        <input inputMode="decimal" value={lot.returned}
+                        <Input inputMode="decimal" value={lot.returned}
                                onChange={(e) => setLot({ ...lot, returned: e.target.value })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               size="sm" className="block px-2 py-1" />
                       </label>
                       <label className="space-y-1">
                         <span className="text-ps-label">Lost or wasted</span>
-                        <input inputMode="decimal" value={lot.wasted}
+                        <Input inputMode="decimal" value={lot.wasted}
                                onChange={(e) => setLot({ ...lot, wasted: e.target.value })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               size="sm" className="block px-2 py-1" />
                       </label>
                       {!soldLot && (
                         <>
                       <label className="space-y-1">
                         <span className="text-ps-label">Job worker&apos;s challan no.</span>
-                        <input value={lot.job_worker_challan_no}
+                        <Input value={lot.job_worker_challan_no}
                                onChange={(e) => setLot({ ...lot, job_worker_challan_no: e.target.value })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               size="sm" className="block px-2 py-1" />
                       </label>
                       <label className="space-y-1">
                         <span className="text-ps-label">Job worker&apos;s challan date</span>
@@ -672,15 +673,15 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                         <DateInput id="itc04-challan-date" financialYear={lot.returned_on ? undefined : year} anchor={lot.returned_on || null} notAfter={lot.returned_on || null} value={lot.job_worker_challan_date}
                                onChange={(v) => setLot({ ...lot, job_worker_challan_date: v })}
                                onStateChange={lotDates.watch("challan-date", "Job worker's challan date", { afterMax: true })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               className="block px-2 py-1" />
                       </label>
                         </>
                       )}
                       <label className="space-y-1">
                         <span className="text-ps-label">Nature of the job work</span>
-                        <input value={lot.nature_of_job_work}
+                        <Input value={lot.nature_of_job_work}
                                onChange={(e) => setLot({ ...lot, nature_of_job_work: e.target.value })}
-                               className="block w-full rounded border border-ps-border px-2 py-1" />
+                               size="sm" className="block px-2 py-1" />
                       </label>
                       {/* The newest answer is shown: the server's answer to a press clears with the next press, so one that is here came after the boxes' sentence. */}
                       {(lotAnswer || lotRefusal.shown) && (

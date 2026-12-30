@@ -11,6 +11,7 @@ import { formatPaise } from "@/lib/services/formatting";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { objectOrNull } from "@/lib/api/shape";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { istToday } from "@/lib/dateMath";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
@@ -130,21 +131,21 @@ export default function ClientTrendPage() {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">Years</label>
-          <select aria-label="Years"
+          <Select aria-label="Years"
             value={years}
             onChange={(e) => setYears(Number(e.target.value))}
-            className="text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body bg-white"
+            size="sm" className="text-ps-body text-2xs w-auto"
           >
             {YEAR_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
+          </Select>
           <label className="text-2xs text-ps-label">to</label>
-          <select aria-label="to"
+          <Select aria-label="to"
             value={toFy}
             onChange={(e) => setToFy(e.target.value)}
-            className="text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body bg-white"
+            size="sm" className="text-ps-body text-2xs w-auto"
           >
             {fyChoices.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          </Select>
           <button
             onClick={load}
             className="flex items-center gap-1.5 text-2xs text-ps-label hover:text-ps-body border border-ps-border rounded-lg px-2.5 py-1.5"

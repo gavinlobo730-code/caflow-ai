@@ -43,6 +43,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { JobWorkerStateBox } from "@/components/sales/JobWorkerStateBox";
 import { jobWorkerHasNoGstin, owesItsBackDay } from "@/lib/sales/challanOffers";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useRouter } from "next/navigation";
@@ -588,15 +589,15 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
             {tab === "quotations" && (
               <label className="text-sm">
                 <span className="mb-1 block text-ps-label">Document</span>
-                <select
+                <Select
                   value={form.kind}
                   onChange={(e) => setForm({ ...form, kind: e.target.value })}
-                  className="w-full rounded border border-ps-border px-2 py-1.5"
+                  className="pl-2 py-1.5"
                 >
                   {vocab.quote_kinds.map((k) => (
                     <option key={k.value} value={k.value}>{k.label}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 
@@ -605,7 +606,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                 <span className="mb-1 block text-ps-label">
                   Why the goods are moving (CGST Rule 55)
                 </span>
-                <select
+                <Select
                   value={form.reason}
                   onChange={(e) => {
                     const reason = e.target.value;
@@ -613,12 +614,12 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                     // An order chosen for another reason is not sent with this one: the server says which movements can deliver one.
                     if (form.order_id && !canDeliverAnOrder(vocab, reason)) pickOrder("");
                   }}
-                  className="w-full rounded border border-ps-border px-2 py-1.5"
+                  className="pl-2 py-1.5"
                 >
                   {vocab.challan_reasons.map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 
@@ -627,16 +628,16 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                 <span className="mb-1 block text-ps-label">
                   What is being sent (CGST s.143)
                 </span>
-                <select
+                <Select
                   value={form.goods_kind}
                   onChange={(e) => setForm({ ...form, goods_kind: e.target.value })}
-                  className="w-full rounded border border-ps-border px-2 py-1.5"
+                  className="pl-2 py-1.5"
                 >
                   <option value="">Not recorded</option>
                   {vocab.goods_kinds.map((g) => (
                     <option key={g.value} value={g.value}>{g.label}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 
@@ -644,10 +645,10 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               <span className="mb-1 block text-ps-label">
                 {tab === "challans" ? "Consignee (customer)" : "Customer"}
               </span>
-              <select
+              <Select
                 value={form.customer_id}
                 onChange={(e) => setForm({ ...form, customer_id: e.target.value })}
-                className="w-full rounded border border-ps-border px-2 py-1.5"
+                className="pl-2 py-1.5"
               >
                 <option value="">Select…</option>
                 {customers.map((c) => (
@@ -655,33 +656,33 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                     {c.name || c.customer_name || c.id}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             {tab === "challans" && canDeliverAnOrder(vocab, form.reason) && (
               <label className="text-sm">
                 <span className="mb-1 block text-ps-label">Against a sales order (optional)</span>
-                <select
+                <Select
                   value={form.order_id}
                   onChange={(e) => pickOrder(e.target.value)}
-                  className="w-full rounded border border-ps-border px-2 py-1.5"
+                  className="pl-2 py-1.5"
                 >
                   <option value="">Not against an order</option>
                   {openOrders.map((o) => (
                     <option key={o.id} value={o.id}>{o.document_no}</option>
                   ))}
-                </select>
+                </Select>
                 {orderPickProblem && <span role="alert" className="mt-1 block text-xs text-state-problem">{orderPickProblem}</span>}
               </label>
             )}
 
             <label className="text-sm">
               <span className="mb-1 block text-ps-label">Number</span>
-              <input
+              <Input
                 value={form.document_no}
                 onChange={(e) => setForm({ ...form, document_no: e.target.value })}
                 placeholder="QT/2026-27/0001"
-                className="w-full rounded border border-ps-border px-2 py-1.5"
+                className="px-2 py-1.5"
               />
             </label>
 
@@ -692,7 +693,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                 value={form.document_date}
                 onChange={(v) => setForm({ ...form, document_date: v })}
                 onStateChange={dates.watch("document_date", "Date")}
-                className="w-full rounded border border-ps-border px-2 py-1.5"
+                className="px-2 py-1.5"
               />
             </label>
 
@@ -705,7 +706,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   value={form.valid_until}
                   onChange={(v) => setForm({ ...form, valid_until: v })}
                   onStateChange={dates.watch("valid_until", "Valid until")}
-                  className="w-full rounded border border-ps-border px-2 py-1.5"
+                  className="px-2 py-1.5"
                 />
               </label>
             )}
@@ -716,10 +717,10 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   <span className="mb-1 block text-ps-label">
                     Customer&apos;s PO number
                   </span>
-                  <input
+                  <Input
                     value={form.customer_po_no}
                     onChange={(e) => setForm({ ...form, customer_po_no: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
@@ -730,7 +731,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                     value={form.expected_delivery_date}
                     onChange={(v) => setForm({ ...form, expected_delivery_date: v })}
                     onStateChange={dates.watch("expected_delivery_date", "Expected delivery")}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
               </>
@@ -740,44 +741,44 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               <>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">Consignee name</span>
-                  <input
+                  <Input
                     value={form.consignee_name}
                     onChange={(e) => setForm({ ...form, consignee_name: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">
                     Consignee GSTIN (if registered)
                   </span>
-                  <input
+                  <Input
                     value={form.consignee_gstin}
                     onChange={(e) => setForm({ ...form, consignee_gstin: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5 font-mono"
+                    className="font-mono px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm sm:col-span-2">
                   <span className="mb-1 block text-ps-label">Consignee address</span>
-                  <input
+                  <Input
                     value={form.consignee_address}
                     onChange={(e) => setForm({ ...form, consignee_address: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">Transporter</span>
-                  <input
+                  <Input
                     value={form.transporter_name}
                     onChange={(e) => setForm({ ...form, transporter_name: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">Vehicle number</span>
-                  <input
+                  <Input
                     value={form.vehicle_no}
                     onChange={(e) => setForm({ ...form, vehicle_no: e.target.value })}
-                    className="w-full rounded border border-ps-border px-2 py-1.5"
+                    className="px-2 py-1.5"
                   />
                 </label>
               </>
@@ -831,7 +832,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                     }}
                     ariaLabel={`Line ${i + 1} product or service`}
                   />
-                  <input aria-label={`Line ${i + 1} description`}
+                  <Input aria-label={`Line ${i + 1} description`}
                     value={l.description}
                     placeholder="Description"
                     onChange={(e) => {
@@ -839,9 +840,9 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, description: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm sm:col-span-2"
+                    className="sm:col-span-2 px-2 py-1.5 w-auto"
                   />
-                  <input aria-label={`Line ${i + 1} HSN or SAC code`}
+                  <Input aria-label={`Line ${i + 1} HSN or SAC code`}
                     value={l.hsn_sac}
                     placeholder="HSN"
                     onChange={(e) => {
@@ -849,9 +850,9 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, hsn_sac: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm font-mono"
+                    className="font-mono px-2 py-1.5 w-auto"
                   />
-                  <input aria-label={`Line ${i + 1} quantity`}
+                  <Input aria-label={`Line ${i + 1} quantity`}
                     value={l.quantity}
                     placeholder="Qty"
                     onChange={(e) => {
@@ -859,13 +860,13 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, quantity: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                   {inclusiveOn && gstPercentOf(l.gst_rate_percent) !== null ? (
                     <InclusivePriceCell lineNumber={i + 1} typed={inclusive.typed[l._k] ?? ""} state={inclusive.states[l._k]}
                       rateText={l.rate} onType={(t) => inclusive.type(l._k, t)} />
                   ) : (
-                  <input aria-label={`Line ${i + 1} rate (₹)`}
+                  <Input aria-label={`Line ${i + 1} rate (₹)`}
                     value={l.rate}
                     placeholder="Rate ₹"
                     onChange={(e) => {
@@ -873,10 +874,10 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, rate: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                   )}
-                  <input aria-label={`Line ${i + 1} GST rate (%)`}
+                  <Input aria-label={`Line ${i + 1} GST rate (%)`}
                     value={l.gst_rate_percent}
                     placeholder="GST %"
                     onChange={(e) => {
@@ -884,17 +885,17 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       next[i] = { ...l, gst_rate_percent: e.target.value };
                       setLines(next);
                     }}
-                    className="rounded border border-ps-border px-2 py-1.5 text-sm"
+                    className="px-2 py-1.5 w-auto"
                   />
                   {tab === "challans" && orderPick && (
-                    <select aria-label={`Line ${i + 1} order line`}
+                    <Select aria-label={`Line ${i + 1} order line`}
                       value={l.order_line_id ?? ""}
                       onChange={(e) => {
                         const next = [...lines];
                         next[i] = { ...l, order_line_id: e.target.value || null };
                         setLines(next);
                       }}
-                      className="rounded border border-ps-border px-2 py-1.5 text-sm sm:col-span-2"
+                      className="sm:col-span-2 pl-2 py-1.5 w-auto"
                     >
                       <option value="">Not an order line</option>
                       {orderPick.lines.map((ol) => (
@@ -902,7 +903,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                           {ol.description} — {ol.undelivered_qty} undelivered
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </div>
               ))}
@@ -1140,7 +1141,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                         anchor={c.document_date}
                         notBefore={c.document_date}
                         notAfter={todayIstISO()}
-                        className="rounded border border-ps-border px-2 py-1"
+                        className="px-2 py-1 w-auto"
                       />
                       <Button variant="plain" size="none"
                         onClick={() => markBack(c)}

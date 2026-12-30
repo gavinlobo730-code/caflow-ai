@@ -20,6 +20,7 @@ import { useId, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { formatPaise } from "@/lib/money/format";
 import {
@@ -91,7 +92,7 @@ export function InclusivePriceDialog({
         </p>
         <div>
           <label htmlFor={priceId} className="block text-xs font-medium text-ps-ink">Price including GST (₹)</label>
-          <input
+          <Input
             id={priceId}
             inputMode="decimal"
             autoComplete="off"
@@ -99,7 +100,7 @@ export function InclusivePriceDialog({
             onChange={(e) => { setPrice(e.target.value); setAnswer(null); }}
             placeholder="11800.00"
             aria-invalid={problem ? true : undefined}
-            className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-right text-sm text-ps-ink placeholder:text-ps-hint focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="mt-1 text-right"
           />
         </div>
         <fieldset>

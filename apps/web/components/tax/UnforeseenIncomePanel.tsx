@@ -11,6 +11,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
 import { Callout } from "@/components/ui/callout";
 import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import type { DateFieldState } from "@/lib/dates/typedDate";
 import { offerSequence, readTotalIncome } from "@/lib/tax/unforeseenTotalIncome";
 import { actWords } from "@/lib/incomeTax/actWords";
@@ -127,10 +128,10 @@ export function UnforeseenIncomePanel({
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-ps-label">
           <span className="block mb-1">Total income for the year (₹), optional</span>
-          <input type="text" inputMode="decimal" value={totalIncomeRs} id="unforeseen-total-income"
+          <Input type="text" inputMode="decimal" value={totalIncomeRs} id="unforeseen-total-income"
             onChange={e => { offers.current.supersede(); setTotalIncomeRs(e.target.value); setCandidates(null); setBusy(false); }}
             placeholder="Leave blank if not known"
-            className="w-44 border border-ps-border rounded px-2 py-1.5 text-xs text-right" />
+            size="sm" className="w-44 text-right" />
         </label>
         <button type="button" onClick={offer} disabled={busy}
           className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">
@@ -184,23 +185,23 @@ export function UnforeseenIncomePanel({
         <div className="space-y-2">
           {rows.map(r => (
             <div key={r.key} className="flex flex-wrap items-end gap-2">
-              <select value={r.kind} onChange={e => set(r.key, { kind: e.target.value })}
+              <Select value={r.kind} onChange={e => set(r.key, { kind: e.target.value })}
                 aria-label="Kind of income"
-                className="border border-ps-border rounded px-2 py-1.5 text-xs bg-white">
+                size="sm" className="w-auto">
                 {kinds.map(k => <option key={k.key} value={k.key}>{k.label}</option>)}
-              </select>
+              </Select>
               <DateInput value={r.arose_on} aria-label="Date the income arose" financialYear={fy}
                 onChange={v => set(r.key, { arose_on: v })}
                 onStateChange={watchDate?.(`arose-${r.key}`, "Date the income arose")}
-                className="border border-ps-border rounded px-2 py-1.5 text-xs" />
-              <input type="text" inputMode="decimal" value={r.tax_rs} aria-label="Tax on the income (₹)"
+                size="sm" className="w-auto" />
+              <Input type="text" inputMode="decimal" value={r.tax_rs} aria-label="Tax on the income (₹)"
                 onChange={e => set(r.key, { tax_rs: e.target.value })}
                 placeholder="Tax it adds (₹)"
-                className="w-32 border border-ps-border rounded px-2 py-1.5 text-xs text-right" />
-              <input type="text" value={r.description} aria-label="Description"
+                size="sm" className="w-32 text-right" />
+              <Input type="text" value={r.description} aria-label="Description"
                 onChange={e => set(r.key, { description: e.target.value })}
                 placeholder="Description"
-                className="w-48 border border-ps-border rounded px-2 py-1.5 text-xs" />
+                size="sm" className="w-48" />
               <button type="button" aria-label="Remove this income"
                 onClick={() => onChange(rows.filter(x => x.key !== r.key))}
                 className="p-1.5 text-ps-hint hover:text-state-problem">

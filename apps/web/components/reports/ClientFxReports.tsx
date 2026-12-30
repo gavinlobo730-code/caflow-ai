@@ -14,6 +14,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise, formatMoney } from "@/lib/services/formatting";
 import { formatDate } from "@/lib/dates/format";
 import { splitPeriodColumns, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
+import { Select } from "@/components/ui/field";
 
 // ── FX Reports (Multi-Currency Phase 5) ──────────────────────────────────────
 // Read-only foreign-exchange reporting. EVERY figure is computed server-side
@@ -145,11 +146,11 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
             ariaLabel="Period"
           />
           {currencyOptions.length > 0 && (
-            <select aria-label="Currency" value={ccy} onChange={(e) => setCcy(e.target.value)}
-              className="text-xs rounded border border-ps-border px-2 py-1 text-ps-label bg-white">
+            <Select aria-label="Currency" value={ccy} onChange={(e) => setCcy(e.target.value)}
+              size="sm" className="text-ps-label pl-2 py-1 w-auto">
               <option value="all">All currencies</option>
               {currencyOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Select>
           )}
           <button aria-label="Load this report again" disabled={loading} onClick={load} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
         </div>

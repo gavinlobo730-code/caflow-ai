@@ -40,7 +40,6 @@ interface ReminderDraft { kind: "reminder"; customer_name: string; customer_emai
 interface TaskDraft { kind: "task"; assignee: string; notes: string[]; save: { title: string; due_date: string | null; priority: string } & Record<string, unknown> }
 
 const BOX = "mt-3 rounded-lg border border-ps-border bg-white p-3 text-xs text-ps-body";
-const DATE_BOX = "w-full rounded-lg border border-ps-border bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand";
 
 /** The card for what was prepared, or nothing where the reply carried none (or one this screen does not know). */
 export function DraftCard({ clientId, draft }: { clientId: string; draft: unknown }) {
@@ -165,7 +164,7 @@ function InvoiceCard({ clientId, draft }: { clientId: string; draft: InvoiceDraf
         <Field label="Invoice number"><Input value={number} onChange={(e) => setNumber(e.target.value)} maxLength={16} /></Field>
         <div>
           <label htmlFor="draft-invoice-date" className="mb-1 block text-xs font-medium text-ps-label">Invoice date</label>
-          <DateInput id="draft-invoice-date" value={day} onChange={setDay} onStateChange={dates.watch("draft-invoice-date", "Invoice date")} className={DATE_BOX} />
+          <DateInput id="draft-invoice-date" value={day} onChange={setDay} onStateChange={dates.watch("draft-invoice-date", "Invoice date")} className="px-2 py-1.5" />
         </div>
         <div><span className="mb-1 block text-xs font-medium text-ps-label">Due</span><p className="py-1.5 text-sm">{draft.due_date ? formatDate(draft.due_date) : "By the customer's own terms"}</p></div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -192,15 +193,14 @@ function Field({
         {label}
         {required && <span className="text-state-problem ml-0.5">*</span>}
       </label>
-      <input aria-label={label}
+      <Input aria-label={label}
         type={type}
         value={form[field]}
         onChange={(e) => onChange(field, e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
-        className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${
-          errors[field] ? "border-state-problem bg-state-problem-surface" : "border-ps-border"
-        }`}
+        invalid={!!errors[field]}
+        className={errors[field] ? "bg-state-problem-surface" : "bg-ps-bg"}
       />
       {hint && !errors[field] && (
         <p className="text-xs text-ps-hint mt-1">{hint}</p>
@@ -448,21 +448,21 @@ function SettingsHome() {
                 <label className="text-xs font-medium text-ps-label block mb-1">
                   Full Name<span className="text-state-problem ml-0.5">*</span>
                 </label>
-                <input aria-label="Full name"
+                <Input aria-label="Full name"
                   type="text"
                   value={personalName}
                   onChange={(e) => setPersonalName(e.target.value)}
                   placeholder="e.g. CA Ravi Sharma"
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 />
               </div>
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">Email</label>
-                <input aria-label="Email"
+                <Input aria-label="Email"
                   type="email"
                   value={user?.email ?? ""}
                   disabled
-                  className="w-full text-sm text-ps-hint border border-ps-border rounded-lg px-3 py-2 bg-ps-bg cursor-not-allowed"
+                  className="text-ps-hint bg-ps-bg cursor-not-allowed"
                 />
                 <p className="text-xs text-ps-hint mt-1">Email cannot be changed here</p>
               </div>
@@ -572,10 +572,10 @@ function SettingsHome() {
 
                   <div>
                     <label className="text-xs font-medium text-ps-label block mb-1">State</label>
-                    <select aria-label="State"
+                    <Select aria-label="State"
                       value={form.state}
                       onChange={(e) => handleChange("state", e.target.value)}
-                      className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                      className="bg-ps-bg"
                     >
                       <option value="">Select state…</option>
                       {INDIAN_STATES.map((s) => (
@@ -583,7 +583,7 @@ function SettingsHome() {
                           {s}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <Field label="Pincode" field="pincode" form={form} onChange={handleChange} errors={errors} placeholder="e.g. 400001" hint="6-digit postal code" />

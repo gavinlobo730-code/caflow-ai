@@ -17,6 +17,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface Position {
@@ -95,7 +96,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
             <div className="max-w-[220px]">
               <label htmlFor="advance-applied-on" className="block text-xs font-medium text-ps-label mb-1">Applied on</label>
               <DateInput id="advance-applied-on" value={day} onChange={setDay} onStateChange={dates.watch("applied", "Applied on")} notAfter={todayIstISO()} anchor={todayIstISO()}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                size="sm" />
             </div>
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
@@ -117,9 +118,9 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
                       <td className="py-1.5 pr-2 text-right font-mono text-state-attention">{money(d.left)}</td>
                       <td className="py-1.5">
                         <div className="flex items-center gap-1.5">
-                          <input value={amounts[d.document_id] ?? ""} type="text" inputMode="decimal" aria-label={`Amount to apply to ${d.document_no}`}
+                          <Input value={amounts[d.document_id] ?? ""} type="text" inputMode="decimal" aria-label={`Amount to apply to ${d.document_no}`}
                             onChange={(e) => setAmounts((a) => ({ ...a, [d.document_id]: e.target.value }))}
-                            className={`w-28 px-2 py-1 border rounded text-right text-2xs outline-none focus:border-brand ${d.amount === null ? "border-state-problem" : "border-ps-border"}`} />
+                            size="sm" invalid={d.amount === null} className="w-28 text-right px-2 py-1 text-2xs" />
                           <button type="button" className="text-3xs px-1.5 py-1 border border-ps-border rounded text-ps-label hover:bg-ps-bg"
                             onClick={() => setAmounts((a) => ({ ...a, [d.document_id]: currencyInputFromMinor(Math.min(d.left, position.left), position.minor_unit) }))}>
                             All

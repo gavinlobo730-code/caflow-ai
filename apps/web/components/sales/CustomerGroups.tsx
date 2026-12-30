@@ -13,8 +13,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
-
-const box = "rounded-lg border border-ps-border px-2 py-1 text-xs";
+import { Input, Select } from "@/components/ui/field";
 
 type Answer = { success: boolean; error?: string | null };
 
@@ -73,7 +72,7 @@ export function CustomerGroups({ clientId, groups, lists, members, busy: panelBu
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <label className="text-2xs text-ps-label">
           New group
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Dealers" className={`mt-0.5 block w-56 ${box} py-1.5`} />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Dealers" size="sm" className="mt-0.5 block w-56 px-2 py-1" />
         </label>
         <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={create} disabled={busy || !name.trim()}><Plus size={12} aria-hidden /> Create group</Button>
       </div>
@@ -83,7 +82,7 @@ export function CustomerGroups({ clientId, groups, lists, members, busy: panelBu
             <li key={g.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
               {renaming?.id === g.id ? (
                 <>
-                  <input value={renaming.name} aria-label={`New name for ${g.name}`} onChange={(e) => setRenaming({ id: g.id, name: e.target.value })} className={`w-44 ${box}`} />
+                  <Input value={renaming.name} aria-label={`New name for ${g.name}`} onChange={(e) => setRenaming({ id: g.id, name: e.target.value })} size="sm" className="w-44 px-2 py-1" />
                   <Button size="sm" variant="outline" className="text-xs" onClick={() => change(g, { name: renaming.name })} disabled={busy || !renaming.name.trim()}>Save name</Button>
                   <Button size="sm" variant="ghost" className="text-xs" onClick={() => setRenaming(null)}>Cancel</Button>
                 </>
@@ -96,13 +95,13 @@ export function CustomerGroups({ clientId, groups, lists, members, busy: panelBu
               <span className="text-ps-hint">{members.get(g.id) ?? 0} customer{members.get(g.id) === 1 ? "" : "s"}</span>
               <label className="ml-auto flex items-center gap-1.5 text-2xs text-ps-label max-sm:ml-0">
                 Price list
-                <select value={g.price_list_id ?? ""} disabled={busy} aria-label={`Price list for the group ${g.name}`} className={box}
+                <Select value={g.price_list_id ?? ""} disabled={busy} aria-label={`Price list for the group ${g.name}`} size="sm" className="pl-2 py-1 w-auto"
                   onChange={(e) => void change(g, { price_list_id: e.target.value || null })}>
                   <option value="">None</option>
                   {lists.filter((l) => l.is_active || l.id === g.price_list_id).map((l) => (
                     <option key={l.id} value={l.id} disabled={!l.is_active}>{l.name}{l.is_active ? "" : " (archived)"}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <Button size="sm" variant="ghost" className="text-xs" onClick={() => remove(g)} disabled={busy} aria-label={`Delete the group ${g.name}`}><Trash2 size={12} aria-hidden /></Button>
             </li>

@@ -12,6 +12,7 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
@@ -22,8 +23,6 @@ import { MONTH_ABBREVIATIONS as MONTHS, formatDate, todayIstISO } from "@/lib/da
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
-
-const BOX = "w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand";
 const AFTER = ["the same month", "the month after", ...Array.from({ length: 10 }, (_, i) => `${i + 2} months after`)];
 const EMPTY = { state: "", from: "", employee: "", employer: "", months: [] as number[], after: 1, day: "", reaches: "", people: "1", out: [] as string[], reference: "", notified: "", note: "" };
 
@@ -74,20 +73,20 @@ function RecordAState({ answer, onClose, onSaved }: { answer: LwfFirmAnswer; onC
         <p className="text-xs text-ps-label">Only a fixed sum a person can be recorded. If the State charges a share of the wages, or different sums by wage, leave it: payroll keeps naming the gap.</p>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-2xs text-ps-label">State
-            <select aria-label="Labour Welfare Fund State" value={form.state} onChange={(e) => set({ state: e.target.value })} className={`${BOX} mt-1`}>
+            <Select aria-label="Labour Welfare Fund State" value={form.state} onChange={(e) => set({ state: e.target.value })} size="sm" className="mt-1">
               <option value="">Choose…</option>
               {Object.entries(answer.may_be_recorded).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-            </select>
+            </Select>
           </label>
           <div>
             <label htmlFor="lwf-from" className="block text-2xs text-ps-label mb-1">These amounts began on</label>
-            <DateInput id="lwf-from" value={form.from} onChange={(v) => set({ from: v })} onStateChange={dates.watch("from", "These amounts began on")} className={BOX} />
+            <DateInput id="lwf-from" value={form.from} onChange={(v) => set({ from: v })} onStateChange={dates.watch("from", "These amounts began on")} size="sm" />
           </div>
           <label className="block text-2xs text-ps-label">From each employee (₹)
-            <input aria-label="From each employee (₹)" inputMode="decimal" value={form.employee} onChange={(e) => set({ employee: e.target.value })} className={`${BOX} mt-1`} />
+            <Input aria-label="From each employee (₹)" inputMode="decimal" value={form.employee} onChange={(e) => set({ employee: e.target.value })} size="sm" className="mt-1" />
           </label>
           <label className="block text-2xs text-ps-label">From the employer for each (₹)
-            <input aria-label="From the employer for each (₹)" inputMode="decimal" value={form.employer} onChange={(e) => set({ employer: e.target.value })} className={`${BOX} mt-1`} />
+            <Input aria-label="From the employer for each (₹)" inputMode="decimal" value={form.employer} onChange={(e) => set({ employer: e.target.value })} size="sm" className="mt-1" />
           </label>
         </div>
         <div>
@@ -101,23 +100,23 @@ function RecordAState({ answer, onClose, onSaved }: { answer: LwfFirmAnswer; onC
         </div>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-2xs text-ps-label">Last day it can be paid on
-            <input aria-label="Last day it can be paid on" inputMode="numeric" value={form.day} onChange={(e) => set({ day: e.target.value })} className={`${BOX} mt-1`} placeholder="14" />
+            <Input aria-label="Last day it can be paid on" inputMode="numeric" value={form.day} onChange={(e) => set({ day: e.target.value })} size="sm" className="mt-1" placeholder="14" />
             <span className="text-3xs text-ps-hint">If the text says &quot;before the 15th&quot;, that is the 14th.</span>
           </label>
           <label className="block text-2xs text-ps-label">Of which month
-            <select aria-label="Of which month" value={form.after} onChange={(e) => set({ after: Number(e.target.value) })} className={`${BOX} mt-1`}>
+            <Select aria-label="Of which month" value={form.after} onChange={(e) => set({ after: Number(e.target.value) })} size="sm" className="mt-1">
               {AFTER.map((words, i) => <option key={words} value={i}>{words}{i === 0 ? "" : " the count"}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         <label className="block text-2xs text-ps-label">Who the Act reaches, in its own words
-          <textarea aria-label="Who the Act reaches, in its own words" rows={2} value={form.reaches} onChange={(e) => set({ reaches: e.target.value })} className={`${BOX} mt-1`}
+          <Textarea aria-label="Who the Act reaches, in its own words" rows={2} value={form.reaches} onChange={(e) => set({ reaches: e.target.value })} size="sm" className="mt-1"
             placeholder="a factory, or a shop or commercial establishment that employs ten or more people" />
           <span className="text-3xs text-ps-hint">Each client is asked whether it is one of these, under Payroll, Setup. Nothing is taken from anybody&apos;s pay until that is answered.</span>
         </label>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-2xs text-ps-label">Reaches an ordinary business from this many people
-            <input aria-label="Reaches an ordinary business from this many people" inputMode="numeric" value={form.people} onChange={(e) => set({ people: e.target.value })} className={`${BOX} mt-1`} />
+            <Input aria-label="Reaches an ordinary business from this many people" inputMode="numeric" value={form.people} onChange={(e) => set({ people: e.target.value })} size="sm" className="mt-1" />
           </label>
           <fieldset>
             <legend className="text-2xs text-ps-label mb-1">People the Act leaves out</legend>
@@ -130,16 +129,16 @@ function RecordAState({ answer, onClose, onSaved }: { answer: LwfFirmAnswer; onC
         </div>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-2xs text-ps-label">Notification or section you read
-            <input aria-label="Notification or section you read" value={form.reference} onChange={(e) => set({ reference: e.target.value })} className={`${BOX} mt-1`} />
+            <Input aria-label="Notification or section you read" value={form.reference} onChange={(e) => set({ reference: e.target.value })} size="sm" className="mt-1" />
           </label>
           <div>
             <label htmlFor="lwf-notified" className="block text-2xs text-ps-label mb-1">Its date</label>
             <DateInput id="lwf-notified" value={form.notified} onChange={(v) => set({ notified: v })} notAfter={todayIstISO()}
-              onStateChange={dates.watch("notified", "Its date", { afterMax: true })} className={BOX} />
+              onStateChange={dates.watch("notified", "Its date", { afterMax: true })} size="sm" />
           </div>
         </div>
         <label className="block text-2xs text-ps-label">Note (optional)
-          <input aria-label="Labour Welfare Fund note" value={form.note} onChange={(e) => set({ note: e.target.value })} className={`${BOX} mt-1`} />
+          <Input aria-label="Labour Welfare Fund note" value={form.note} onChange={(e) => set({ note: e.target.value })} size="sm" className="mt-1" />
         </label>
         {(refusal.shown ?? error) && <p role="alert" className="text-xs text-state-problem">{refusal.shown ?? error}</p>}
       </div>

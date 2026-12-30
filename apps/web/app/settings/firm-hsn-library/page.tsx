@@ -31,6 +31,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { readWindow } from "@/lib/lists/readWindow";
@@ -310,23 +311,23 @@ export default function FirmHsnLibraryPage() {
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
           <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ps-hint" />
-            <input aria-label="Search by code or description"
+            <Input aria-label="Search by code or description"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search by code or description…"
-              className="w-full pl-8 pr-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+              className="pl-8"
             />
           </div>
-          <select
+          <Select
             aria-label="Filter by goods or services"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
-            className="px-3 py-2 text-xs border border-ps-border rounded-lg"
+            size="sm" className="pl-3 py-2 w-auto"
           >
             <option value="all">All types</option>
             <option value="services">Services (SAC)</option>
             <option value="goods">Goods (HSN)</option>
-          </select>
+          </Select>
           <div className="flex shrink-0 rounded-lg border border-ps-border overflow-hidden text-xs">
             {(["active", "archived"] as Filter[]).map((f) => (
               <button
@@ -526,21 +527,21 @@ function EditCodeModal({ row, onClose, onSaved, onError }: {
       </>}>
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">Description</span>
-          <input
+          <Input
             autoFocus
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            className="py-1.5"
           />
         </label>
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">GST rate (optional)</span>
-          <input
+          <Input
             type="number" min="0" max="100" step="0.01"
             value={gstRate}
             onChange={(e) => setGstRate(e.target.value === "" ? "" : parseFloat(e.target.value))}
             placeholder="Varies / not set"
-            className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            className="py-1.5"
           />
         </label>
         <RateListHint on={todayIstISO()} line={rated} onUse={setGstRate} />

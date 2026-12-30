@@ -5,6 +5,7 @@ import { PieChart, Search, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/field";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
@@ -140,8 +141,8 @@ export default function OwnershipMapPage() {
         <div className="lg:col-span-1 space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ps-hint" />
-            <input aria-label="Search entity"
-              className="w-full bg-white border border-ps-border-strong rounded-lg pl-9 pr-4 py-2 text-sm text-ps-ink placeholder:text-ps-hint focus:outline-none focus:border-brand"
+            <Input aria-label="Search entity"
+              className="border-ps-border-strong pl-9 pr-4"
               placeholder="Search entity…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

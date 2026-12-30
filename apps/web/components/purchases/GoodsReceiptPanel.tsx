@@ -77,7 +77,7 @@ export function GoodsReceiptPanel({ clientId, receipt, canWrite, searchBills, on
                 <label className="text-sm">
                   <span className="mb-1 block text-ps-label">{which}</span>
                   <DateInput id="grn-objection" value={day} onChange={setDay} notAfter={todayIstISO()} notBefore={(open ? receipt.objection_raised_on : receipt.received_on) ?? null}
-                    onStateChange={dates.watch("objection", which, { afterMax: true })} className="w-full rounded border border-ps-border px-2 py-1.5" />
+                    onStateChange={dates.watch("objection", which, { afterMax: true })} className="px-2 py-1.5" />
                 </label>
                 <Button size="sm" variant="outline" flight={flight} onClick={() => objection()}>{open ? "The objection was put right" : "Record an objection in writing"}</Button>
               </div>

@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -183,21 +184,21 @@ function NoticeSection() {
             <p className="text-sm text-state-attention md:col-span-2" role="status">Nothing is published yet: the portals say so to the people who open them.</p>
           )}
           <label className="text-xs text-ps-label md:col-span-2">How a person makes a request (rule 14(1)(a))
-            <textarea value={means} onChange={(e) => setMeans(e.target.value)} maxLength={2000} rows={2}
+            <Textarea value={means} onChange={(e) => setMeans(e.target.value)} maxLength={2000} rows={2}
                       placeholder="For example: write to the address below, or use the Your data page of your portal."
-                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+                      className="mt-1 block px-2 py-1.5" />
           </label>
           <label className="text-xs text-ps-label">The details that identify the person (rule 14(1)(b), optional)
-            <textarea value={particulars} onChange={(e) => setParticulars(e.target.value)} maxLength={1000} rows={2}
-                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+            <Textarea value={particulars} onChange={(e) => setParticulars(e.target.value)} maxLength={1000} rows={2}
+                      className="mt-1 block px-2 py-1.5" />
           </label>
           <label className="text-xs text-ps-label">Who answers questions about the processing, and how to reach them (rule 9)
-            <textarea value={contact} onChange={(e) => setContact(e.target.value)} maxLength={500} rows={2}
-                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+            <Textarea value={contact} onChange={(e) => setContact(e.target.value)} maxLength={500} rows={2}
+                      className="mt-1 block px-2 py-1.5" />
           </label>
           <label className="text-xs text-ps-label">Days within which a grievance is answered (rule 14(3), at most {view.max_grievance_days})
-            <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" maxLength={2}
-                   className="mt-1 block w-32 text-sm border border-ps-border rounded-md px-2 py-1.5" />
+            <Input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" maxLength={2}
+                   className="mt-1 block w-32 px-2 py-1.5" />
           </label>
           <div className="flex items-end gap-3">
             <Button type="button" disabled={saving} onClick={() => save()}>{saving ? "Saving…" : "Publish on the portals"}</Button>
@@ -291,28 +292,28 @@ function RequestsRegister() {
 
       <div className="px-5 py-4 border-b border-ps-border grid grid-cols-1 md:grid-cols-3 gap-3">
         <label className="text-xs text-ps-label">Kind
-          <select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
-                  className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5">
+          <Select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
+                  className="mt-1 block pl-2 py-1.5">
             {(Object.keys(KIND_LABEL) as DataPrincipalRequestKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="text-xs text-ps-label">Who asked
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
-                 className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
+                 className="mt-1 block px-2 py-1.5" />
         </label>
         <label className="text-xs text-ps-label">How to reach them (optional)
-          <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200}
-                 className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200}
+                 className="mt-1 block px-2 py-1.5" />
         </label>
         <label className="text-xs text-ps-label md:col-span-3">What it is about
-          <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={2000} rows={2}
-                    className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={2000} rows={2}
+                    className="mt-1 block px-2 py-1.5" />
         </label>
         <div className="text-xs text-ps-label">Received on
-          <DateInput aria-label="Received on" value={received} onChange={(iso) => setReceived(iso)} onStateChange={dates.watch("received", "Received on")} />
+          <DateInput className="py-1.5 w-auto" aria-label="Received on" value={received} onChange={(iso) => setReceived(iso)} onStateChange={dates.watch("received", "Received on")} />
         </div>
         <div className="text-xs text-ps-label">Answer by (optional)
-          <DateInput aria-label="Answer by" value={respondBy} onChange={(iso) => setRespondBy(iso)} onStateChange={dates.watch("respondBy", "Answer by")} />
+          <DateInput className="py-1.5 w-auto" aria-label="Answer by" value={respondBy} onChange={(iso) => setRespondBy(iso)} onStateChange={dates.watch("respondBy", "Answer by")} />
         </div>
         <div className="flex items-end">
           <Button type="button" onClick={() => record()}>Record the request</Button>
@@ -354,16 +355,16 @@ function RequestsRegister() {
                 {r.outcome && <p className="text-xs text-ps-body">Outcome: {r.outcome}</p>}
                 {r.status === "open" && (closing === r.id ? (
                   <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
-                    <select aria-label="How it ended" value={closeAs} onChange={(e) => setCloseAs(e.target.value as typeof closeAs)}
-                            className="text-sm border border-ps-border rounded-md px-2 py-1.5">
+                    <Select aria-label="How it ended" value={closeAs} onChange={(e) => setCloseAs(e.target.value as typeof closeAs)}
+                            className="pl-2 py-1.5 w-auto">
                       <option value="answered">Answered</option>
                       <option value="refused">Refused</option>
                       <option value="withdrawn">Withdrawn by the person</option>
-                    </select>
-                    <DateInput aria-label="Closed on" value={closedOn} onChange={(iso) => setClosedOn(iso)} onStateChange={dates.watch("requestClosed", "Closed on")} />
-                    <input aria-label="What the answer was, or why it was refused" value={outcome} onChange={(e) => setOutcome(e.target.value)}
+                    </Select>
+                    <DateInput className="py-1.5 w-auto" aria-label="Closed on" value={closedOn} onChange={(iso) => setClosedOn(iso)} onStateChange={dates.watch("requestClosed", "Closed on")} />
+                    <Input aria-label="What the answer was, or why it was refused" value={outcome} onChange={(e) => setOutcome(e.target.value)}
                            placeholder={closeAs === "withdrawn" ? "Note (optional)" : "What the answer was, or why it was refused"}
-                           maxLength={2000} className="text-sm border border-ps-border rounded-md px-2 py-1.5" />
+                           maxLength={2000} className="px-2 py-1.5 w-auto" />
                     <div className="flex gap-2 md:col-span-3">
                       <Button type="button" size="sm" onClick={() => close(r.id)}>Close the request</Button>
                       <button type="button" onClick={() => { setClosing(null); setCloseError(""); }}
@@ -469,20 +470,20 @@ function BreachRegister() {
       </div>
       <div className="px-5 py-4 border-b border-ps-border grid grid-cols-1 md:grid-cols-3 gap-3">
         <label className="text-xs text-ps-label">Discovered at
-          <input type="datetime-local" value={discovered} onChange={(e) => setDiscovered(e.target.value)}
-                 className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Input type="datetime-local" value={discovered} onChange={(e) => setDiscovered(e.target.value)}
+                 className="mt-1 block px-2 py-1.5" />
         </label>
         <label className="text-xs text-ps-label">People affected (if known)
-          <input inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)}
-                 className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Input inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)}
+                 className="mt-1 block px-2 py-1.5" />
         </label>
         <label className="text-xs text-ps-label">What data (optional)
-          <input value={data} onChange={(e) => setData(e.target.value)} maxLength={2000}
-                 className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Input value={data} onChange={(e) => setData(e.target.value)} maxLength={2000}
+                 className="mt-1 block px-2 py-1.5" />
         </label>
         <label className="text-xs text-ps-label md:col-span-3">What happened
-          <textarea value={what} onChange={(e) => setWhat(e.target.value)} maxLength={4000} rows={2}
-                    className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          <Textarea value={what} onChange={(e) => setWhat(e.target.value)} maxLength={4000} rows={2}
+                    className="mt-1 block px-2 py-1.5" />
         </label>
         <div className="md:col-span-3">
           <Button type="button" onClick={() => record()}>Record the breach</Button>
@@ -518,21 +519,21 @@ function BreachRegister() {
                 {b.status === "open" && (editing === b.id ? (
                   <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
                     <label className="text-xs text-ps-label">Board told at
-                      <input type="datetime-local" value={told.board} onChange={(e) => setTold({ ...told, board: e.target.value })}
-                             className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+                      <Input type="datetime-local" value={told.board} onChange={(e) => setTold({ ...told, board: e.target.value })}
+                             className="mt-1 block px-2 py-1.5" />
                     </label>
                     <label className="text-xs text-ps-label">People told at
-                      <input type="datetime-local" value={told.people} onChange={(e) => setTold({ ...told, people: e.target.value })}
-                             className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+                      <Input type="datetime-local" value={told.people} onChange={(e) => setTold({ ...told, people: e.target.value })}
+                             className="mt-1 block px-2 py-1.5" />
                     </label>
                     <label className="text-xs text-ps-label">CERT-In told at
-                      <input type="datetime-local" value={told.certin} onChange={(e) => setTold({ ...told, certin: e.target.value })}
-                             className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+                      <Input type="datetime-local" value={told.certin} onChange={(e) => setTold({ ...told, certin: e.target.value })}
+                             className="mt-1 block px-2 py-1.5" />
                     </label>
                     <label className="text-xs text-ps-label flex items-center gap-2">
                       <input type="checkbox" checked={closeIt} onChange={(e) => setCloseIt(e.target.checked)} /> Close the breach on
                     </label>
-                    <DateInput aria-label="Closed on" value={closedOn} onChange={(iso) => setClosedOn(iso)} onStateChange={dates.watch("breachClosed", "Closed on")} />
+                    <DateInput className="py-1.5 w-auto" aria-label="Closed on" value={closedOn} onChange={(iso) => setClosedOn(iso)} onStateChange={dates.watch("breachClosed", "Closed on")} />
                     <div className="flex gap-2">
                       <Button type="button" size="sm" onClick={() => update(b)}>Save</Button>
                       <button type="button" onClick={() => { setEditing(null); setEditError(""); }}

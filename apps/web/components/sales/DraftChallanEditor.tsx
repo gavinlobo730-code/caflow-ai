@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { api, type ChallanParticulars, type DeliveryChallan, type SalesCycleVocabulary } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { StateLookup } from "@/components/lookups/StateLookup";
 
@@ -104,7 +105,6 @@ export function DraftChallanEditor({ detail, clientId, goodsKinds, onSaved, onCl
   /** Closing is held while a save is out: the answer to it is said in this dialog. */
   const close = () => { if (!saving) onClose(); };
 
-  const box = "w-full rounded border border-ps-border px-2 py-1.5 text-sm";
   return (
     <Modal
       title={`Correct draft challan ${challan.document_no}`}
@@ -121,23 +121,23 @@ export function DraftChallanEditor({ detail, clientId, goodsKinds, onSaved, onCl
       <div className="space-y-3">
         <label className="block text-sm">
           <span className="mb-1 block text-ps-label">Consignee name</span>
-          <input aria-label="Consignee name" value={name} onChange={(e) => setName(e.target.value)} className={box} />
+          <Input aria-label="Consignee name" value={name} onChange={(e) => setName(e.target.value)} className="px-2 py-1.5" />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-ps-label">Consignee GSTIN</span>
-          <input aria-label="Consignee GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value)} className={box} />
+          <Input aria-label="Consignee GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value)} className="px-2 py-1.5" />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-ps-label">Consignee address</span>
-          <input aria-label="Consignee address" value={address} onChange={(e) => setAddress(e.target.value)} className={box} />
+          <Input aria-label="Consignee address" value={address} onChange={(e) => setAddress(e.target.value)} className="px-2 py-1.5" />
         </label>
         {jobWork && (
           <label className="block text-sm">
             <span className="mb-1 block text-ps-label">What is being sent (CGST s.143)</span>
-            <select aria-label="What is being sent" value={kind} onChange={(e) => setKind(e.target.value)} className={box}>
+            <Select aria-label="What is being sent" value={kind} onChange={(e) => setKind(e.target.value)} className="pl-2 py-1.5">
               <option value="">Not recorded</option>
               {goodsKinds.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         {challan.is_inter_state && (
@@ -152,12 +152,12 @@ export function DraftChallanEditor({ detail, clientId, goodsKinds, onSaved, onCl
           <div className="space-y-2">
             {lines.map((l, i) => (
               <div key={l.id} className="grid gap-2 sm:grid-cols-3">
-                <input aria-label={`Line ${i + 1} description`} value={l.description} placeholder="Description"
+                <Input aria-label={`Line ${i + 1} description`} value={l.description} placeholder="Description"
                   onChange={(e) => setLines(lines.map((x) => (x.id === l.id ? { ...x, description: e.target.value } : x)))}
-                  className={`${box} sm:col-span-2`} />
-                <input aria-label={`Line ${i + 1} HSN code`} value={l.hsn} placeholder="HSN code" inputMode="numeric"
+                  className="sm:col-span-2 px-2 py-1.5" />
+                <Input aria-label={`Line ${i + 1} HSN code`} value={l.hsn} placeholder="HSN code" inputMode="numeric"
                   onChange={(e) => setLines(lines.map((x) => (x.id === l.id ? { ...x, hsn: e.target.value } : x)))}
-                  className={box} />
+                  className="px-2 py-1.5" />
               </div>
             ))}
           </div>

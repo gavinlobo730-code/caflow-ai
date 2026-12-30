@@ -20,6 +20,7 @@ WHAT IS ASSERTED
 from __future__ import annotations
 
 import pathlib
+import re
 
 import pytest
 
@@ -104,7 +105,7 @@ def test_the_page_asks_before_it_offers_a_password_and_the_menu_asks_only_when_o
     # The linked step is the "all set" step with other words: it is reached straight from the acceptance, and nothing in it sets a
     # password (the password form is the `form` stage, which a staff sign-in never enters).
     step = page[page.index('if (stage === "done" || stage === "linked")'):page.index('if (stage === "reauth")')]
-    assert "updateUser" not in step and 'type="password"' not in step and "<input" not in step, "the linked step still sets a password"
+    assert "updateUser" not in step and 'type="password"' not in step and not re.search(r"<(input|Input|PasswordField)\b", step), "the linked step still sets a password"
     assert "there is no new password to set" in step
 
     menu = STAFF_MENU.read_text(encoding="utf-8")

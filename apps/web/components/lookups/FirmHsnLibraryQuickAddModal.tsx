@@ -18,6 +18,7 @@
  * their own library; Caflow neither owns nor confirms that judgement.
  */
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
@@ -37,9 +38,6 @@ export interface FirmHsnLibraryRow {
   is_active?: boolean;
   duplicate?: boolean;
 }
-
-const inputCls =
-  "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
 export function FirmHsnLibraryQuickAddModal({
   seedCode,
@@ -104,12 +102,12 @@ export function FirmHsnLibraryQuickAddModal({
       <div className="space-y-3">
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">HSN/SAC code</span>
-          <input
+          <Input
             autoFocus
             value={hsnCode}
             onChange={(e) => setHsnCode(e.target.value.replace(/[^\d]/g, ""))}
             placeholder="e.g. 998221"
-            className={inputCls}
+            className="py-1.5"
             inputMode="numeric"
           />
           {!codeValid && hsnCode.length > 0 && (
@@ -119,39 +117,39 @@ export function FirmHsnLibraryQuickAddModal({
 
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">Description</span>
-          <input
+          <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Financial auditing services"
-            className={inputCls}
+            className="py-1.5"
           />
         </label>
 
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block space-y-1">
             <span className="block text-xs font-medium text-ps-label">Type</span>
-            <select value={hsnType} onChange={(e) => setHsnType(e.target.value as "goods" | "services")} className={inputCls}>
+            <Select value={hsnType} onChange={(e) => setHsnType(e.target.value as "goods" | "services")} className="py-1.5">
               <option value="services">Services (SAC)</option>
               <option value="goods">Goods (HSN)</option>
-            </select>
+            </Select>
           </label>
           <label className="block space-y-1">
             <span className="block text-xs font-medium text-ps-label">GST rate (optional)</span>
-            <select
+            <Select
               value={gstRate}
               onChange={(e) => setGstRate(e.target.value === "" ? "" : parseFloat(e.target.value))}
-              className={inputCls}
+              className="py-1.5"
             >
               <option value="">Varies / not set</option>
               {gstRateOptions(gstRate === "" ? 0 : gstRate).map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         {hsnType === "goods" && codeValid && <RateListHint on={todayIstISO()} line={rated} onUse={setGstRate} />}
 
         <label className="block space-y-1">
           <span className="block text-xs font-medium text-ps-label">Unit (optional)</span>
-          <input value={uqc} onChange={(e) => setUqc(e.target.value)} placeholder="e.g. NOS, OTH" className={inputCls} />
+          <Input value={uqc} onChange={(e) => setUqc(e.target.value)} placeholder="e.g. NOS, OTH" className="py-1.5" />
         </label>
 
         {error && <p className="text-2xs text-state-problem">{error}</p>}

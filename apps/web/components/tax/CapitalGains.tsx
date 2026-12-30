@@ -68,6 +68,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
@@ -594,9 +595,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
 
               <div>
                 <label className="text-xs font-medium text-ps-body block mb-1">Asset Type</label>
-                <select aria-label="Asset Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={assetType} onChange={e => setAssetType(e.target.value as AnyCapitalGainsAssetType)}>
+                <Select aria-label="Asset Type" value={assetType} onChange={e => setAssetType(e.target.value as AnyCapitalGainsAssetType)}>
                   {ASSET_TYPES_CALC.map(a => <option key={a.value} value={a.value}>{say(a.label)}</option>)}
-                </select>
+                </Select>
               </div>
 
               {/* IT-28. The proviso to s.2(42A) gives a LISTED security (other
@@ -609,13 +610,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               {askListing && (
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Listed on a recognised stock exchange in India?</label>
-                  <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                  <Select
                           aria-label="Listed security"
                           value={listedChoice} onChange={e => setListedChoice(e.target.value as "" | "listed" | "unlisted")}>
                     <option value="">Not recorded</option>
                     <option value="listed">Listed</option>
                     <option value="unlisted">Not listed</option>
-                  </select>
+                  </Select>
                   <p className="text-2xs text-ps-label mt-1">
                     {say("Section 2(42A), proviso: a security listed in a recognised stock exchange in India is long-term after 12 months; another asset needs 24. An unlisted bond or debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA).")}
                   </p>
@@ -624,13 +625,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               {askZeroCoupon && (
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">A notified zero coupon bond?</label>
-                  <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                  <Select
                           aria-label="Notified zero coupon bond"
                           value={zeroCouponChoice} onChange={e => setZeroCouponChoice(e.target.value as "" | "yes" | "no")}>
                     <option value="">Not recorded</option>
                     <option value="yes">Yes</option>
                     <option value="no">No</option>
-                  </select>
+                  </Select>
                   <p className="text-2xs text-ps-label mt-1">
                     {say("Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA).")}
                   </p>
@@ -643,7 +644,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               {askGrandfathering && (
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Fair market value on 31 Jan 2018 (₹) — the whole holding</label>
-                  <input type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                  <Input type="number" min="0"
                          aria-label="Fair market value on 31 January 2018"
                          value={fmv2018Rupees} onChange={e => setFmv2018Rupees(e.target.value)} placeholder="Not recorded" />
                   <p className="text-2xs text-ps-label mt-1">
@@ -660,13 +661,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   a benefit nobody established a right to. */}
               <div>
                 <label className="text-xs font-medium text-ps-body block mb-1">Assessee</label>
-                <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                <Select
                         aria-label="Assessee type"
                         value={assesseeType} onChange={e => setAssesseeType(e.target.value as CapitalGainsAssesseeType)}>
                   <option value="unspecified">Not stated</option>
                   <option value="resident_individual_huf">Resident individual or HUF</option>
                   <option value="other">Company, LLP, firm or non-resident</option>
-                </select>
+                </Select>
                 <p className="text-2xs text-ps-label mt-1">
                   {say("Section 112(1)(a), second proviso: only a resident individual or HUF may pay the lower of 12.5% without indexation and 20% with it, and only on immovable property acquired before 23 July 2024.")}
                 </p>
@@ -675,29 +676,29 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label htmlFor="cg-calc-purchase-date" className="text-xs font-medium text-ps-body block mb-1">Purchase Date</label>
-                  <DateInput id="cg-calc-purchase-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={purchaseDate} onChange={setPurchaseDate} onStateChange={calcDates.watch("purchase", "Purchase date")} />
+                  <DateInput id="cg-calc-purchase-date" value={purchaseDate} onChange={setPurchaseDate} onStateChange={calcDates.watch("purchase", "Purchase date")} />
                 </div>
                 <div>
                   <label htmlFor="cg-calc-sale-date" className="text-xs font-medium text-ps-body block mb-1">Sale Date</label>
-                  <DateInput id="cg-calc-sale-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={saleDate} onChange={setSaleDate} onStateChange={calcDates.watch("sale", "Sale date")} />
+                  <DateInput id="cg-calc-sale-date" value={saleDate} onChange={setSaleDate} onStateChange={calcDates.watch("sale", "Sale date")} />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Purchase Price (₹)</label>
-                  <input aria-label="Purchase Price (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={purchaseRupees} onChange={e => setPurchaseRupees(e.target.value)} placeholder="0.00" />
+                  <Input aria-label="Purchase Price (₹)" type="number" min="0" value={purchaseRupees} onChange={e => setPurchaseRupees(e.target.value)} placeholder="0.00" />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Sale Price (₹)</label>
-                  <input aria-label="Sale Price (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={saleRupees} onChange={e => setSaleRupees(e.target.value)} placeholder="0.00" />
+                  <Input aria-label="Sale Price (₹)" type="number" min="0" value={saleRupees} onChange={e => setSaleRupees(e.target.value)} placeholder="0.00" />
                 </div>
               </div>
 
               {(assetType === "property" || assetType === "gold") && (
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Improvement Costs (₹) — optional</label>
-                  <input aria-label="Improvement Costs (₹) — optional" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={improvementRupees} onChange={e => setImprovementRupees(e.target.value)} placeholder="0.00" />
+                  <Input aria-label="Improvement Costs (₹) — optional" type="number" min="0" value={improvementRupees} onChange={e => setImprovementRupees(e.target.value)} placeholder="0.00" />
                 </div>
               )}
 
@@ -1140,7 +1141,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Section</label>
-                        <select aria-label="Section" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Select aria-label="Section"
                                 value={claimForm.section}
                                 onChange={e => setClaimForm(f => ({ ...f, section: e.target.value as ReinvestmentSection }))}>
                           {(sectionInfo.length
@@ -1148,14 +1149,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                             : (["54", "54B", "54EC", "54F"] as ReinvestmentSection[])).map(sec => (
                             <option key={sec} value={sec}>s. {sec}</option>
                           ))}
-                        </select>
+                        </Select>
                         <p className="text-2xs text-ps-label mt-1">
                           {sectionInfo.find(x => x.section === claimForm.section)?.new_asset ?? ""}
                         </p>
                       </div>
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Bought by</label>
-                        <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Select
                                 aria-label="Acquisition kind"
                                 value={claimForm.acquisition_kind}
                                 onChange={e => setClaimForm(f => ({ ...f, acquisition_kind: e.target.value as "" | AcquisitionKind }))}>
@@ -1163,13 +1164,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           <option value="purchase">Purchase</option>
                           <option value="construction">Construction</option>
                           <option value="bonds">Bond subscription</option>
-                        </select>
+                        </Select>
                       </div>
                     </div>
 
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">What was bought *</label>
-                      <input aria-label="What was bought" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                      <Input aria-label="What was bought"
                              value={claimForm.new_asset_description}
                              onChange={e => setClaimForm(f => ({ ...f, new_asset_description: e.target.value }))}
                              placeholder="e.g. Flat 402, Prabhat Residency, Pune" />
@@ -1178,13 +1179,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Cost (₹)</label>
-                        <input aria-label="Cost (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Input aria-label="Cost (₹)" type="number" min="0"
                                value={claimForm.cost_rs}
                                onChange={e => setClaimForm(f => ({ ...f, cost_rs: e.target.value }))} placeholder="0" />
                       </div>
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Acquired on</label>
-                        <DateInput className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <DateInput
                                aria-label="Acquisition date"
                                value={claimForm.acquisition_date}
                                onChange={v => setClaimForm(f => ({ ...f, acquisition_date: v }))}
@@ -1197,13 +1198,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <label className="text-xs font-medium text-ps-body block mb-1">
                           Capital Gains Accounts Scheme (₹)
                         </label>
-                        <input aria-label="Capital Gains Accounts Scheme (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Input aria-label="Capital Gains Accounts Scheme (₹)" type="number" min="0"
                                value={claimForm.cgas_rs}
                                onChange={e => setClaimForm(f => ({ ...f, cgas_rs: e.target.value }))} placeholder="0" />
                       </div>
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Deposited on</label>
-                        <DateInput className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <DateInput
                                aria-label="CGAS deposit date" notAfter={todayIstISO()}
                                value={claimForm.cgas_date}
                                onChange={v => setClaimForm(f => ({ ...f, cgas_date: v }))}
@@ -1219,7 +1220,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <label className="text-xs font-medium text-ps-body block mb-1">
                           Other residential houses owned on the date of transfer
                         </label>
-                        <input aria-label="Other residential houses owned on the date of transfer" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Input aria-label="Other residential houses owned on the date of transfer" type="number" min="0"
                                value={claimForm.other_houses}
                                onChange={e => setClaimForm(f => ({ ...f, other_houses: e.target.value }))}
                                placeholder="Leave blank if not established" />
@@ -1233,14 +1234,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <label className="text-xs font-medium text-ps-body block mb-1">
                           Farmed in the two years before the transfer?
                         </label>
-                        <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
+                        <Select
                                 aria-label="Agricultural use in the two preceding years"
                                 value={claimForm.agri_use}
                                 onChange={e => setClaimForm(f => ({ ...f, agri_use: e.target.value as "" | "yes" | "no" }))}>
                           <option value="">Not established</option>
                           <option value="yes">Yes — by the assessee or a parent</option>
                           <option value="no">No</option>
-                        </select>
+                        </Select>
                       </div>
                     )}
 
@@ -1270,19 +1271,19 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Asset Description *</label>
-                    <input aria-label="Asset Description" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.asset_description} onChange={e => setRegForm(f => ({ ...f, asset_description: e.target.value }))} placeholder="e.g. Reliance Industries Ltd — 100 shares" />
+                    <Input aria-label="Asset Description" value={regForm.asset_description} onChange={e => setRegForm(f => ({ ...f, asset_description: e.target.value }))} placeholder="e.g. Reliance Industries Ltd — 100 shares" />
                   </div>
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Asset Type *</label>
-                    <select aria-label="Asset Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.asset_type} onChange={e => setRegForm(f => ({ ...f, asset_type: e.target.value as CapitalGainsRegisterAssetType }))}>
+                    <Select aria-label="Asset Type" value={regForm.asset_type} onChange={e => setRegForm(f => ({ ...f, asset_type: e.target.value as CapitalGainsRegisterAssetType }))}>
                       {ASSET_TYPES_REG.map(a => <option key={a.value} value={a.value}>{sayRegister(a.label)}</option>)}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Sold as</label>
-                    <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                    <Select
                             aria-label={sayRegister("What was sold, for the s.54 family")}
                             value={regForm.transferred_asset_nature}
                             onChange={e => setRegForm(f => ({ ...f, transferred_asset_nature: e.target.value as "" | TransferredAssetNature }))}>
@@ -1290,7 +1291,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       {(natures.length ? natures : (Object.keys(NATURE_LABELS) as TransferredAssetNature[])).map(n => (
                         <option key={n} value={n}>{NATURE_LABELS[n] ?? n}</option>
                       ))}
-                    </select>
+                    </Select>
                     <p className="text-2xs text-ps-label mt-1">
                       {sayRegister("Decides which of ss. 54, 54B, 54EC and 54F can reach this transfer. \"Immovable property\" above cannot say — s. 54 reaches a residential house and s. 54F reaches an asset that is not one.")}
                     </p>
@@ -1302,14 +1303,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   {listingIsAsked(regForm.asset_type) && (
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Listed on a recognised stock exchange in India?</label>
-                      <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                      <Select
                               aria-label="Register listed security"
                               value={regForm.listed}
                               onChange={e => setRegForm(f => ({ ...f, listed: e.target.value as "" | "listed" | "unlisted" }))}>
                         <option value="">Not recorded</option>
                         <option value="listed">Listed</option>
                         <option value="unlisted">Not listed</option>
-                      </select>
+                      </Select>
                       <p className="text-2xs text-ps-label mt-1">
                         {sayRegister("Section 2(42A), proviso — a listed security is long-term after 12 months, another asset after 24. An unlisted bond or debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA). \"Bonds\" above cannot say which this is.")}
                       </p>
@@ -1318,14 +1319,14 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   {zeroCouponIsAsked(regForm.asset_type) && (
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">A notified zero coupon bond?</label>
-                      <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                      <Select
                               aria-label="Register notified zero coupon bond"
                               value={regForm.zero_coupon}
                               onChange={e => setRegForm(f => ({ ...f, zero_coupon: e.target.value as "" | "yes" | "no" }))}>
                         <option value="">Not recorded</option>
                         <option value="yes">Yes</option>
                         <option value="no">No</option>
-                      </select>
+                      </Select>
                       <p className="text-2xs text-ps-label mt-1">
                         {sayRegister("Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA). The answer is kept on the entry.")}
                       </p>
@@ -1334,13 +1335,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Assessee</label>
-                    <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                    <Select
                             aria-label="Register assessee type"
                             value={regForm.assessee_type} onChange={e => setRegForm(f => ({ ...f, assessee_type: e.target.value as CapitalGainsAssesseeType }))}>
                       <option value="unspecified">Not stated</option>
                       <option value="resident_individual_huf">Resident individual or HUF</option>
                       <option value="other">Company, LLP, firm or non-resident</option>
-                    </select>
+                    </Select>
                     <p className="text-2xs text-ps-label mt-1">
                       {sayRegister("Section 112(1)(a), second proviso — decides whether the 20%-with-indexation option is available on property acquired before 23 July 2024.")}
                     </p>
@@ -1349,11 +1350,11 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label htmlFor="cg-reg-purchase-date" className="text-xs font-medium text-ps-body block mb-1">Purchase Date *</label>
-                      <DateInput id="cg-reg-purchase-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.purchase_date} onChange={v => setRegForm(f => ({ ...f, purchase_date: v }))} onStateChange={regDates.watch("purchase", "Purchase date")} />
+                      <DateInput id="cg-reg-purchase-date" value={regForm.purchase_date} onChange={v => setRegForm(f => ({ ...f, purchase_date: v }))} onStateChange={regDates.watch("purchase", "Purchase date")} />
                     </div>
                     <div>
                       <label htmlFor="cg-reg-sale-date" className="text-xs font-medium text-ps-body block mb-1">Sale Date *</label>
-                      <DateInput id="cg-reg-sale-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.sale_date} onChange={v => setRegForm(f => ({ ...f, sale_date: v }))} onStateChange={regDates.watch("sale", "Sale date")} />
+                      <DateInput id="cg-reg-sale-date" value={regForm.sale_date} onChange={v => setRegForm(f => ({ ...f, sale_date: v }))} onStateChange={regDates.watch("sale", "Sale date")} />
                     </div>
                   </div>
 
@@ -1363,7 +1364,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   {grandfatheringIsAsked(regForm.asset_type, regForm.purchase_date) && (
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Fair market value on 31 Jan 2018 (₹) — the whole holding</label>
-                      <input type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                      <Input type="number" min="0"
                              aria-label="Register fair market value on 31 January 2018"
                              value={regForm.fmv_31_01_2018_rs}
                              onChange={e => setRegForm(f => ({ ...f, fmv_31_01_2018_rs: e.target.value }))}
@@ -1377,17 +1378,17 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Purchase Cost (₹)</label>
-                      <input aria-label="Purchase Cost (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.purchase_cost_rs} onChange={e => setRegForm(f => ({ ...f, purchase_cost_rs: e.target.value }))} placeholder="0" />
+                      <Input aria-label="Purchase Cost (₹)" type="number" min="0" value={regForm.purchase_cost_rs} onChange={e => setRegForm(f => ({ ...f, purchase_cost_rs: e.target.value }))} placeholder="0" />
                     </div>
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Sale Value (₹)</label>
-                      <input aria-label="Sale Value (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.sale_value_rs} onChange={e => setRegForm(f => ({ ...f, sale_value_rs: e.target.value }))} placeholder="0" />
+                      <Input aria-label="Sale Value (₹)" type="number" min="0" value={regForm.sale_value_rs} onChange={e => setRegForm(f => ({ ...f, sale_value_rs: e.target.value }))} placeholder="0" />
                     </div>
                   </div>
 
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Improvement Cost (₹) — optional</label>
-                    <input aria-label="Improvement Cost (₹) — optional" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.improvement_cost_rs} onChange={e => setRegForm(f => ({ ...f, improvement_cost_rs: e.target.value }))} placeholder="0" />
+                    <Input aria-label="Improvement Cost (₹) — optional" type="number" min="0" value={regForm.improvement_cost_rs} onChange={e => setRegForm(f => ({ ...f, improvement_cost_rs: e.target.value }))} placeholder="0" />
                   </div>
 
                   {/* Server-computed preview (STCG/LTCG, rate, indexed cost) */}

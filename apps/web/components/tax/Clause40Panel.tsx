@@ -13,12 +13,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { AccountLookup } from "@/components/lookups/AccountLookup";
 import { api, type Clause40Setup } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
-
-const FIELD = "px-3 py-1.5 text-sm border border-ps-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-brand";
 
 /** The answer as this panel can draw it, or null: an answer without its lists is one that was not read, never an empty one. */
 function readable(res: { success: boolean; data: Clause40Setup | null }): Clause40Setup | null {
@@ -77,11 +76,11 @@ export function Clause40Panel({ clientId, onChanged }: { clientId: string; onCha
     <div className="rounded-lg border border-ps-border bg-white px-4 py-3 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-ps-ink">Clause 40: what this client does</p>
-        <select aria-label="What this client does" value={setup.concern ?? ""} disabled={!mayWrite || busy} className={`${FIELD} max-w-full`}
+        <Select aria-label="What this client does" value={setup.concern ?? ""} disabled={!mayWrite || busy} className="max-w-full py-1.5 w-auto"
           onChange={(e) => { const to = e.target.value; void record(() => api.incomeTax.recordClause40Concern({ client_id: clientId, concern: to || null })); }}>
           <option value="">Not recorded</option>
           {setup.concerns.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-        </select>
+        </Select>
       </div>
 
       {setup.concern === "manufacturing" && (
@@ -94,10 +93,10 @@ export function Clause40Panel({ clientId, onChanged }: { clientId: string; onCha
               {marked.map((l) => (
                 <li key={l.account_id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="flex-1 min-w-[10rem] text-sm text-ps-ink break-words">{l.account_name} <span className="text-xs text-ps-hint">{l.account_code}</span></span>
-                  <select aria-label={`Part for ${l.account_name}`} value={l.part ?? ""} disabled={!mayWrite || busy} className={`${FIELD} max-w-full`}
+                  <Select aria-label={`Part for ${l.account_name}`} value={l.part ?? ""} disabled={!mayWrite || busy} className="max-w-full py-1.5 w-auto"
                     onChange={(e) => { void mark(l.account_id, e.target.value); }}>
                     {partsFor(l.kind).map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}
-                  </select>
+                  </Select>
                   {mayWrite && (
                     <Button size="sm" variant="outline" aria-label={`Take the mark off ${l.account_name}`} disabled={busy} onClick={() => mark(l.account_id, null)}>Remove</Button>
                   )}
@@ -111,10 +110,10 @@ export function Clause40Panel({ clientId, onChanged }: { clientId: string; onCha
                 <AccountLookup accounts={setup.ledgers.filter((l) => l.part === null).map((l) => ({ id: l.account_id, account_code: l.account_code, account_name: l.account_name }))}
                   value={ledger} onChange={(id) => { setLedger(id); setPart(""); }} ariaLabel="Ledger to mark" placeholder="Ledger…" />
               </div>
-              <select aria-label="Part of the cost" value={part} disabled={!chosen || busy} onChange={(e) => setPart(e.target.value)} className={`${FIELD} max-w-full`}>
+              <Select aria-label="Part of the cost" value={part} disabled={!chosen || busy} onChange={(e) => setPart(e.target.value)} className="max-w-full py-1.5 w-auto">
                 <option value="">Choose the part</option>
                 {chosen && partsFor(chosen.kind).map((p) => <option key={p.code} value={p.code}>{p.label}</option>)}
-              </select>
+              </Select>
               <Button size="sm" disabled={!ledger || !part || busy}
                 onClick={async () => { if (await mark(ledger, part)) { setLedger(""); setPart(""); } }}>Mark</Button>
             </div>

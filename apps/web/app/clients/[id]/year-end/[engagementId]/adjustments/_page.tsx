@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { fyRangeFor } from "@/lib/dates/periods";
@@ -459,23 +460,23 @@ function AdjustmentForm({
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Type *</label>
-          <select aria-label="Type"
+          <Select aria-label="Type"
             value={type}
             onChange={(e) => setType(e.target.value as AdjustmentType)}
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           >
             {ADJ_TYPES.map((t) => (
               <option key={t} value={t}>{TYPE_LABELS[t]}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="col-span-2 max-sm:col-span-1">
           <label className="block text-xs font-medium text-ps-label mb-1">Description *</label>
-          <input aria-label="Description"
+          <Input aria-label="Description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Accrual for outstanding salary — March"
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           />
         </div>
         <div>
@@ -490,13 +491,13 @@ function AdjustmentForm({
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Amount (₹) *</label>
-          <input aria-label="Amount (₹)"
+          <Input aria-label="Amount (₹)"
             type="text"
             inputMode="decimal"
             value={amountStr}
             onChange={(e) => setAmountStr(e.target.value)}
             placeholder="0.00"
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+            size="sm" className="text-right font-mono"
           />
         </div>
         <div>
@@ -509,16 +510,16 @@ function AdjustmentForm({
             max={fyBounds?.end}
             onChange={setAdjDate}
             onStateChange={dates.watch("adj", "Date")}
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           />
         </div>
         <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
           <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-          <input aria-label="Notes"
+          <Input aria-label="Notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Optional supporting notes"
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           />
         </div>
       </div>

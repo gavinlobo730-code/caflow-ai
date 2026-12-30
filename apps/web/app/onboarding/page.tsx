@@ -36,6 +36,7 @@ import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
 import { Button } from "@/components/ui/button";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 // The sign-up page's hand-over across the emailed link: lib/auth/signupStash (it now keeps the address too).
@@ -234,15 +235,14 @@ function Field<T extends Record<string, string>>({
         {label}
         {required && <span className="text-state-problem ml-0.5">*</span>}
       </label>
-      <input aria-label={label}
+      <Input aria-label={label}
         type={type}
         value={form[field] as string}
         onChange={(e) => setForm((prev) => ({ ...prev, [field]: e.target.value }))}
         placeholder={placeholder}
         maxLength={maxLength}
-        className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${
-          errors[field] ? "border-state-problem bg-state-problem-surface" : "border-ps-border"
-        }`}
+        invalid={!!errors[field]}
+        className={errors[field] ? "bg-state-problem-surface" : "bg-ps-bg"}
       />
       {hint && !errors[field] && <p className="text-xs text-ps-hint mt-1">{hint}</p>}
       {errors[field] && <p className="text-xs text-state-problem mt-1">{errors[field] as string}</p>}
@@ -912,27 +912,28 @@ export default function OnboardingPage() {
             <div className="space-y-4 max-w-md">
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">Full Name<span className="text-state-problem ml-0.5">*</span></label>
-                <input aria-label="Full name"
+                <Input aria-label="Full name"
                   type="text"
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                   placeholder="e.g. CA Ravi Sharma"
                   autoComplete="name"
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 />
               </div>
               {(!pwSet || pw !== "" || pw2 !== "") && <PasswordRules password={pw} id="onboarding-password-rules" />}
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">{pwSet ? "New password (only if you want to change it)" : "Password"}{!pwSet && <span className="text-state-problem ml-0.5">*</span>}</label>
                 <div className="relative">
-                  <input aria-label="Password"
+                  <Input aria-label="Password"
                     aria-describedby={!pwSet || pw !== "" || pw2 !== "" ? "onboarding-password-rules" : undefined}
                     type={showPw ? "text" : "password"}
                     value={pw}
                     onChange={(e) => setPw(e.target.value)}
                     placeholder="Create a password"
                     autoComplete="new-password"
-                    className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
+                    invalid={!!pwError}
+                    className={`pr-10 ${pwError ? "bg-state-problem-surface" : "bg-ps-bg"}`}
                   />
                   <button aria-label={showPw ? "Hide the password" : "Show the password"} type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -941,13 +942,14 @@ export default function OnboardingPage() {
               </div>
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">Confirm password{!pwSet && <span className="text-state-problem ml-0.5">*</span>}</label>
-                <input aria-label="Confirm password"
+                <Input aria-label="Confirm password"
                   type={showPw ? "text" : "password"}
                   value={pw2}
                   onChange={(e) => setPw2(e.target.value)}
                   placeholder="Re-enter your password"
                   autoComplete="new-password"
-                  className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
+                  invalid={!!pwError}
+                  className={pwError ? "bg-state-problem-surface" : "bg-ps-bg"}
                 />
               </div>
               {pwError && <p className="text-xs text-state-problem">{pwError}</p>}
@@ -961,7 +963,7 @@ export default function OnboardingPage() {
                   <p className="text-sm text-ps-body">
                     We sent an 8-digit code to <span className="font-medium">{user?.email}</span>. Enter it below to set your password.
                   </p>
-                  <input aria-label="Email verification code"
+                  <Input aria-label="Email verification code"
                     type="text"
                     inputMode="numeric"
                     maxLength={8}
@@ -969,7 +971,7 @@ export default function OnboardingPage() {
                     onChange={(e) => { setReauthError(null); setReauthOtp(e.target.value.replace(/\D/g, "")); }}
                     placeholder="8-digit code"
                     autoComplete="one-time-code"
-                    className="w-full text-sm border border-brand-light rounded-lg px-3 py-2 tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                    className="border-brand-light tracking-widest text-center"
                   />
                   {reauthError && <p className="text-xs text-state-problem">{reauthError}</p>}
                   <div className="flex items-center gap-3">
@@ -1036,14 +1038,14 @@ export default function OnboardingPage() {
               </div>
               <div>
                 <label htmlFor="firm-entity-type" className="text-xs font-medium text-ps-label block mb-1">Your firm&apos;s legal form</label>
-                <select id="firm-entity-type" data-firm-entity-type
+                <Select id="firm-entity-type" data-firm-entity-type
                   value={firmForm.entity_type}
                   onChange={(e) => setFirmForm((p) => ({ ...p, entity_type: e.target.value }))}
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 >
                   <option value="">Select…</option>
                   {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </Select>
                 <p className="text-xs text-ps-hint mt-1">Your firm&apos;s own books are set up as this. Left blank, they are set up as a Partnership, which you can correct in My practice.</p>
               </div>
               <Field
@@ -1095,16 +1097,16 @@ export default function OnboardingPage() {
               />
               <div>
                 <label className="text-xs font-medium text-ps-label block mb-1">State</label>
-                <select aria-label="State"
+                <Select aria-label="State"
                   value={firmForm.state}
                   onChange={(e) => setFirmForm((p) => ({ ...p, state: e.target.value }))}
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 >
                   <option value="">Select state…</option>
                   {INDIAN_STATES.map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <Field
                 label="Pincode"

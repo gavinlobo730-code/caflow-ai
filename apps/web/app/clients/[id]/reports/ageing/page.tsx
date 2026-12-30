@@ -5,7 +5,7 @@ import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  RefreshCw, AlertTriangle, Info, Loader2, ChevronDown, Check,
+  RefreshCw, AlertTriangle, Info, Loader2, Check,
 } from "lucide-react";
 import {
   api, type ApiResp, type AgeingSchedule, type AgeingTable, type AgeingDocument,
@@ -23,6 +23,7 @@ import { DataTable } from "@/components/ui/data-table";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import type { Column } from "@/lib/table/types";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
@@ -403,7 +404,7 @@ export default function ClientAgeingSchedulePage() {
             value={asOf}
             onChange={(v) => { setAsOf(v); latestDetail.current += 1; setInvoices(null); setBills(null); setArParties(null); setApParties(null); setArAdvances(null); setApAdvances(null); }}
             onStateChange={dates.watch("asOf", "As at")}
-            className="text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body"
+            size="sm" className="text-ps-body text-2xs w-auto"
           />
           <button
             onClick={() => { setInvoices(null); setBills(null); setArParties(null); setApParties(null); setArAdvances(null); setApAdvances(null); load(); }}
@@ -654,19 +655,17 @@ function MsmeSelect({ value, busy, onChange }: {
 }) {
   return (
     <div className="relative flex items-center">
-      <select aria-label="MSME status of this supplier"
+      <Select aria-label="MSME status of this supplier"
         value={value}
         disabled={busy}
         onChange={(e) => onChange(e.target.value as "" | MsmeStatus)}
-        className="text-2xs border border-ps-border rounded-lg pl-2.5 pr-7 py-1.5 text-ps-body appearance-none bg-white disabled:opacity-50"
+        size="sm" className="w-auto py-1.5 pl-2.5 text-2xs text-ps-body"
       >
         {MSME_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
-      {busy
-        ? <Loader2 size={11} className="animate-spin absolute right-2 text-ps-hint" />
-        : <ChevronDown size={11} className="absolute right-2 text-ps-hint pointer-events-none" />}
+      </Select>
+      {busy && <Loader2 size={11} className="ml-1.5 shrink-0 animate-spin text-ps-hint" />}
     </div>
   );
 }
@@ -1116,11 +1115,11 @@ function UnbilledPanel({
           </p>
           <div className="mt-2.5 flex items-center gap-2">
             {!reviewedOn && (
-              <input aria-label="Note on what you checked (optional)"
+              <Input aria-label="Note on what you checked (optional)"
                 value={note}
                 onChange={(e) => onNote(e.target.value)}
                 placeholder="Optional note — what you checked"
-                className="flex-1 text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body bg-white"
+                size="sm" className="flex-1 text-ps-body text-2xs w-auto"
               />
             )}
             <button
@@ -1170,12 +1169,12 @@ function UnbilledPanel({
                 </span>
                 <span className="text-2xs text-ps-body flex-1 truncate max-sm:whitespace-normal">{a.account_name}</span>
                 <span className="text-3xs text-ps-hint w-16 flex-shrink-0">{a.account_type}</span>
-                <select aria-label={`Unbilled dues side — ${a.account_code} ${a.account_name}`}
+                <Select aria-label={`Unbilled dues side — ${a.account_code} ${a.account_name}`}
                   value={a.unbilled_dues_side ?? ""}
                   disabled={saving === a.id}
                   onChange={(e) => onMark(
                     a, (e.target.value || null) as "receivable" | "payable" | null)}
-                  className="text-3xs border border-ps-border rounded-md px-2 py-1 text-ps-body bg-white disabled:opacity-50 max-sm:w-full"
+                  size="sm" className="text-ps-body max-sm:w-full pl-2 py-1 text-3xs w-auto"
                 >
                   <option value="">Not unbilled dues</option>
                   {/* Offered per type, because the database refuses the other
@@ -1183,7 +1182,7 @@ function UnbilledPanel({
                   {a.account_type === "Asset"
                     ? <option value="receivable">Unbilled — receivables</option>
                     : <option value="payable">Unbilled — payables</option>}
-                </select>
+                </Select>
               </div>
             ))}
           </div>

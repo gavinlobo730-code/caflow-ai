@@ -44,6 +44,7 @@ import { EmptyState } from "@/components/ui/states";
 import type { SingleFlight } from "@/lib/async/singleFlight";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
@@ -244,7 +245,7 @@ export default function OverdueInterestPanel({
               value={asOf}
               onChange={(v) => setAsOf(v)}
               onStateChange={dates.watch("asOf", "As at")}
-              className="mt-0.5 block rounded-lg border border-ps-border px-2 py-1.5 text-xs"
+              size="sm" className="mt-0.5 block w-auto"
             />
           </label>
           <button
@@ -460,33 +461,33 @@ export default function OverdueInterestPanel({
                     <tr key={t.customer_id} className="border-t border-ps-border">
                       <td className="px-3 py-2">{t.customer_name ?? "—"}</td>
                       <td className="px-3 py-2">
-                        <input
+                        <Input
                           inputMode="decimal"
                           value={edit.rate}
                           onChange={(e) => set({ rate: e.target.value })}
                           placeholder="none"
                           aria-label={`Annual interest rate for ${t.customer_name ?? "customer"}`}
-                          className="w-20 rounded border border-ps-border px-2 py-1 text-xs"
+                          size="sm" className="w-20 px-2 py-1"
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <input
+                        <Input
                           inputMode="numeric"
                           value={edit.grace}
                           onChange={(e) => set({ grace: e.target.value })}
                           aria-label={`Grace days for ${t.customer_name ?? "customer"}`}
-                          className="w-16 rounded border border-ps-border px-2 py-1 text-xs"
+                          size="sm" className="w-16 px-2 py-1"
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <select
+                        <Select
                           value={edit.basis}
                           onChange={(e) => set({ basis: e.target.value })}
                           aria-label={`Count interest from, for ${t.customer_name ?? "customer"}`}
-                          className="rounded border border-ps-border px-2 py-1 text-xs"
+                          size="sm" className="pl-2 py-1 w-auto"
                         >
                           {BASIS_CHOICES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-                        </select>
+                        </Select>
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Button

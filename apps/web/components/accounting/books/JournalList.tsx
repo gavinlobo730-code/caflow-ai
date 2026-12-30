@@ -25,6 +25,7 @@ import { readWindow } from "@/lib/lists/readWindow";
 import { windowDescription } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Select } from "@/components/ui/field";
 import { EntryNumber } from "@/components/accounting/books/EntryNumber";
 import { citedAs } from "@/lib/accounting/entryNumber";
 import { type JournalEntry, entryAmountPaise, dayBookRow, fmt } from "@/components/accounting/books/shared";
@@ -488,8 +489,8 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
             />
             {dayBook && (
               // Every kind in the period with its count, from the server's whole-period list, whichever kind is shown.
-              <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of document"
-                className="px-2.5 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-label focus:outline-none focus:ring-2 focus:ring-brand">
+              <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of document"
+                size="sm" className="text-ps-label w-auto">
                 <option value="">Every kind of document</option>
                 {(dayBookWindow?.sources ?? []).filter((x) => x.source_type).map((x) => (
                   <option key={x.source_type} value={x.source_type ?? ""}>{sourceLabel(x.source_type)} ({x.entries.toLocaleString("en-IN")})</option>
@@ -497,7 +498,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
                 {kind && !(dayBookWindow?.sources ?? []).some((x) => x.source_type === kind) && (
                   <option value={kind}>{sourceLabel(kind)} (none in this period)</option>
                 )}
-              </select>
+              </Select>
             )}
           </>
         }

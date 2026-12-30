@@ -1,6 +1,7 @@
 "use client";
 
 import { NO_FILTER, isFiltering, statementFilterNotice, type FilterableRow, type TrialBalanceFilter, accountCounts, typeChoices } from "@/lib/accounting/trialBalanceFilter";
+import { Input, Select } from "@/components/ui/field";
 
 /**
  * The search box and account-type choice above the Profit and Loss and the Balance Sheet (POST-A-136).
@@ -24,17 +25,17 @@ export function StatementFilterBar({ idPrefix, accounts, filter, onChange }: {
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <label htmlFor={`${idPrefix}-search`} className="sr-only">Search accounts by code or name</label>
-        <input id={`${idPrefix}-search`} type="search" value={filter.query} placeholder="Search by code or name"
+        <Input id={`${idPrefix}-search`} type="search" value={filter.query} placeholder="Search by code or name"
           onChange={(e) => onChange({ ...filter, query: e.target.value })}
-          className="text-xs px-2.5 py-1.5 border border-ps-border rounded-lg w-64 focus:outline-none focus:ring-1 focus:ring-brand" />
+          size="sm" className="w-64" />
         {types.length > 1 && (
           <>
             <label htmlFor={`${idPrefix}-type`} className="sr-only">Account type</label>
-            <select id={`${idPrefix}-type`} value={filter.type} onChange={(e) => onChange({ ...filter, type: e.target.value })}
-              className="text-xs px-2.5 py-1.5 border border-ps-border rounded-lg bg-white">
+            <Select id={`${idPrefix}-type`} value={filter.type} onChange={(e) => onChange({ ...filter, type: e.target.value })}
+              size="sm" className="w-auto">
               <option value="">All types</option>
               {types.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Select>
           </>
         )}
         {isFiltering(filter) && (

@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { api, type StaffCostRate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { readRateInput } from "@/lib/time/rateInput";
 import { arrayOrEmpty } from "@/lib/api/shape";
@@ -165,7 +166,7 @@ export function CostRatesPanel({ onSaved }: { onSaved?: () => void }) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <input
+                  <Input
                     ref={(el) => { inputs.current[m.id] = el; }}
                     aria-label={`Cost per hour for ${name}`}
                     aria-invalid={problem ? true : undefined}
@@ -175,7 +176,7 @@ export function CostRatesPanel({ onSaved }: { onSaved?: () => void }) {
                     value={valueOf(m.id, m.cost_rate_paise)}
                     onChange={(ev) => edit(m.id, ev.target.value)}
                     placeholder="none"
-                    className="w-28 border border-ps-border rounded-lg px-3 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-ps-bg"
+                    size="sm" className="w-28 tabular-nums"
                   />
                   <Button
                     size="sm"

@@ -13,6 +13,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 
@@ -88,18 +89,18 @@ export function ItrVerificationPanel({ filingId, filedOn, mayRecord, mayAsk }: {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="itr-verified-how" className="text-3xs text-ps-label mb-1 block">How it was verified</label>
-            <select id="itr-verified-how" value={how} onChange={(e) => setHow(e.target.value)}
-              className="text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white text-ps-ink">
+            <Select id="itr-verified-how" value={how} onChange={(e) => setHow(e.target.value)}
+              size="sm" className="w-auto">
               <option value="">Choose</option>
               {ways.map((w) => <option key={w.how} value={w.how}>{w.label}</option>)}
-            </select>
+            </Select>
           </div>
           {way && how !== "digital_signature" && (
             <div>
               <label htmlFor="itr-verified-on" className="text-3xs text-ps-label mb-1 block">{way.day_label}</label>
               <DateInput id="itr-verified-on" value={on} onChange={setOn} notAfter={todayIstISO()}
                 onStateChange={dates.watch("verified", way.day_label, { afterMax: true })}
-                className="text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white text-ps-ink" />
+                size="sm" className="w-auto" />
             </div>
           )}
           <Button variant="plain" size="none" disabled={busy || !how || !day}
@@ -120,8 +121,8 @@ export function ItrVerificationPanel({ filingId, filedOn, mayRecord, mayAsk }: {
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[12rem]">
             <label htmlFor="itr-verification-reason" className="text-3xs text-ps-label mb-1 block">Why it is being taken back</label>
-            <input id="itr-verification-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500}
-              className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white text-ps-ink" />
+            <Input id="itr-verification-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500}
+              size="sm" />
           </div>
           <button type="button" onClick={() => { setTakingBack(false); setReason(""); }}
             className="text-xs px-3 py-1.5 border border-ps-border rounded-lg bg-white text-ps-ink">Cancel</button>

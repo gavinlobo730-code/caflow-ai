@@ -12,7 +12,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
@@ -68,8 +68,6 @@ const CATEGORIES: BuilderChoice[] = [
 const PRIORITIES: BuilderChoice[] = [
   { key: "low", label: "Low" }, { key: "medium", label: "Medium" }, { key: "high", label: "High" }, { key: "critical", label: "Critical" },
 ];
-
-const BOX = "w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 const WEEKDAYS: BuilderChoice[] = [
   { key: "mon", label: "Monday" }, { key: "tue", label: "Tuesday" }, { key: "wed", label: "Wednesday" }, { key: "thu", label: "Thursday" },
@@ -182,21 +180,21 @@ export function WorkflowBuilderDialog({
           </p>
         )}
         <Field label="Name" required>
-          <input className={BOX} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
         </Field>
         <Field label="What it is for" hint="Optional. Shown under the name in the list.">
-          <textarea className={BOX} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Area">
-            <select className={BOX} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <Select value={category} onChange={(e) => setCategory(e.target.value)}>
               {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label="What starts it">
-            <select className={BOX} value={trigger} onChange={(e) => setTrigger(e.target.value)}>
+            <Select value={trigger} onChange={(e) => setTrigger(e.target.value)}>
               {options.triggers.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-            </select>
+            </Select>
           </Field>
         </div>
         {template && !offered && (
@@ -208,22 +206,22 @@ export function WorkflowBuilderDialog({
         {trigger === "compliance_deadline" && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Days before the deadline" hint="It starts once for each deadline, on the night it comes this close.">
-              <input className={BOX} inputMode="numeric" value={daysBefore} onChange={(e) => setDaysBefore(e.target.value)} />
+              <Input inputMode="numeric" value={daysBefore} onChange={(e) => setDaysBefore(e.target.value)} />
             </Field>
             <Field label="Only for this return">
-              <select className={BOX} value={deadlineKind} onChange={(e) => setDeadlineKind(e.target.value)}>
+              <Select value={deadlineKind} onChange={(e) => setDeadlineKind(e.target.value)}>
                 <option value="">Any deadline</option>
                 {options.deadline_kinds.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-              </select>
+              </Select>
             </Field>
           </div>
         )}
         {trigger === "document_uploaded" && (
           <Field label="Only for this type of document">
-            <select className={BOX} value={docType} onChange={(e) => setDocType(e.target.value)}>
+            <Select value={docType} onChange={(e) => setDocType(e.target.value)}>
               <option value="">Any document</option>
               {[...new Set([...docTypes, ...(docType ? [docType] : [])])].map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
         {trigger === "scheduled" && (
@@ -260,23 +258,23 @@ export function WorkflowBuilderDialog({
               {isAiStep(s.kind) && <AiStepFields step={s} choices={options.ai} trigger={trigger} words={wordsFor(options, trigger)} onChange={(patch) => update(i, patch)} />}
               {s.kind !== "delay" && s.kind !== "check" && !isAiStep(s.kind) && (
                 <Field label={s.kind === "request_document" ? "Which document" : s.kind === "email_client" ? "Subject" : "Title"} required>
-                  <input className={BOX} value={s.title} onChange={(e) => update(i, { title: e.target.value })} maxLength={200} />
+                  <Input value={s.title} onChange={(e) => update(i, { title: e.target.value })} maxLength={200} />
                 </Field>
               )}
               {WORDS[s.kind] && (
                 <Field label={WORDS[s.kind]} required={s.kind === "email_client"} hint={s.kind === "email_client" ? `The run fills in ${wordsFor(options, trigger)}.` : wordsOfEarlierSteps(options.ai, steps.slice(0, i), s.kind)}>
-                  <textarea className={BOX} rows={2} value={s.description} onChange={(e) => update(i, { description: e.target.value })} />
+                  <Textarea rows={2} value={s.description} onChange={(e) => update(i, { description: e.target.value })} />
                 </Field>
               )}
               {s.kind === "create_task" && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Hours it takes" hint="Optional.">
-                    <input className={BOX} inputMode="decimal" value={s.hours} onChange={(e) => update(i, { hours: e.target.value })} />
+                    <Input inputMode="decimal" value={s.hours} onChange={(e) => update(i, { hours: e.target.value })} />
                   </Field>
                   <Field label="Priority">
-                    <select className={BOX} value={s.priority} onChange={(e) => update(i, { priority: e.target.value })}>
+                    <Select value={s.priority} onChange={(e) => update(i, { priority: e.target.value })}>
                       {PRIORITIES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-                    </select>
+                    </Select>
                   </Field>
                   {trigger === "compliance_deadline" && (
                     <label className="flex items-center gap-2 text-sm text-ps-body sm:col-span-2">
@@ -288,7 +286,7 @@ export function WorkflowBuilderDialog({
               )}
               {s.kind === "request_document" && (
                 <Field label="Days to send it in" hint="Optional. The client's portal contacts are told, where the practice's mail is switched on.">
-                  <input className={BOX} inputMode="numeric" value={s.dueInDays} onChange={(e) => update(i, { dueInDays: e.target.value })} />
+                  <Input inputMode="numeric" value={s.dueInDays} onChange={(e) => update(i, { dueInDays: e.target.value })} />
                 </Field>
               )}
               {s.kind === "email_client" && (
@@ -297,16 +295,16 @@ export function WorkflowBuilderDialog({
               {s.kind === "check" && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Go on only if" required>
-                    <select className={BOX} value={s.check} onChange={(e) => update(i, { check: e.target.value })}>
+                    <Select value={s.check} onChange={(e) => update(i, { check: e.target.value })}>
                       <option value="">Choose</option>
                       {(options.checks ?? []).filter((c) => !c.triggers || c.triggers.includes(trigger) || c.key === s.check).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-                    </select>
+                    </Select>
                   </Field>
                   <Field label="If not">
-                    <select className={BOX} value={s.otherwise} onChange={(e) => update(i, { otherwise: e.target.value })}>
+                    <Select value={s.otherwise} onChange={(e) => update(i, { otherwise: e.target.value })}>
                       <option value="">Finish here</option>
                       {laterSteps(steps, i).map((l) => <option key={l.uid} value={l.uid}>Go to step {l.place}: {l.step.title.trim() || kindLabel[l.step.kind]}</option>)}
-                    </select>
+                    </Select>
                   </Field>
                 </div>
               )}
@@ -316,19 +314,19 @@ export function WorkflowBuilderDialog({
               {s.kind === "approval" && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Who approves">
-                    <select className={BOX} value={s.approverRole} onChange={(e) => update(i, { approverRole: e.target.value })}>
+                    <Select value={s.approverRole} onChange={(e) => update(i, { approverRole: e.target.value })}>
                       <option value="Partner">A Partner</option>
                       <option value="Manager">A Manager</option>
-                    </select>
+                    </Select>
                   </Field>
                   <Field label="Hours to answer">
-                    <input className={BOX} inputMode="numeric" value={s.waitHours} onChange={(e) => update(i, { waitHours: e.target.value })} />
+                    <Input inputMode="numeric" value={s.waitHours} onChange={(e) => update(i, { waitHours: e.target.value })} />
                   </Field>
                 </div>
               )}
               {s.kind === "delay" && (
                 <Field label="Hours to wait" hint="The run stops here and goes on once this many hours have passed.">
-                  <input className={BOX} inputMode="numeric" value={s.waitHours} onChange={(e) => update(i, { waitHours: e.target.value })} />
+                  <Input inputMode="numeric" value={s.waitHours} onChange={(e) => update(i, { waitHours: e.target.value })} />
                 </Field>
               )}
             </div>
@@ -363,15 +361,15 @@ function DaysAndClients({ days, onChange, every, mayChooseAll, clients }: {
     <div className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="How often">
-          <select className={BOX} value={days.every} onChange={(e) => onChange({ every: e.target.value })}>{every.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
+          <Select value={days.every} onChange={(e) => onChange({ every: e.target.value })}>{every.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</Select>
         </Field>
         {days.every === "month" && (
-          <Field label="Day of the month"><select className={BOX} value={days.day} onChange={(e) => onChange({ day: e.target.value })}>{upTo(1, 28).map((d) => <option key={d}>{d}</option>)}</select></Field>
+          <Field label="Day of the month"><Select value={days.day} onChange={(e) => onChange({ day: e.target.value })}>{upTo(1, 28).map((d) => <option key={d}>{d}</option>)}</Select></Field>
         )}
         {days.every === "week" && (
-          <Field label="Day of the week"><select className={BOX} value={days.weekday} onChange={(e) => onChange({ weekday: e.target.value })}>{WEEKDAYS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</select></Field>
+          <Field label="Day of the week"><Select value={days.weekday} onChange={(e) => onChange({ weekday: e.target.value })}>{WEEKDAYS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}</Select></Field>
         )}
-        <Field label="At"><select className={BOX} value={days.hour} onChange={(e) => onChange({ hour: e.target.value })}>{upTo(0, 23).map((h) => <option key={h} value={h}>{`${h.padStart(2, "0")}:00`}</option>)}</select></Field>
+        <Field label="At"><Select value={days.hour} onChange={(e) => onChange({ hour: e.target.value })}>{upTo(0, 23).map((h) => <option key={h} value={h}>{`${h.padStart(2, "0")}:00`}</option>)}</Select></Field>
       </div>
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-xs font-medium text-ps-label">For which clients</legend>

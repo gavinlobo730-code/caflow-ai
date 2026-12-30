@@ -11,6 +11,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { PageHeader } from "@/components/ui/page-header";
 import { ArticleList, type Article } from "@/components/knowledge/ArticleList";
+import { Input, Textarea } from "@/components/ui/field";
 
 export default function ClientKnowledgePage() {
   const { clientId } = useClientNav();
@@ -154,9 +155,9 @@ export default function ClientKnowledgePage() {
       {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {showForm && canAuthor && (
         <form onSubmit={createArticle} className="mb-4 bg-white border border-ps-border rounded-xl p-4 space-y-2 text-sm">
-          <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
-          <textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={4} />
-          <input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
+          <Input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="px-2 py-1.5" />
+          <Textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="px-2 py-1.5" rows={4} />
+          <Input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="px-2 py-1.5" />
           <button type="submit" disabled={saving} className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-50">Create</button>
         </form>
       )}

@@ -20,9 +20,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
-
-const box = "mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs";
 
 export function RecordedRates({ code, mayChange, onClose }: {
   code: { id: string; hsn_code: string };
@@ -116,16 +115,16 @@ export function RecordedRates({ code, mayChange, onClose }: {
       {mayChange && (
         <div className="grid grid-cols-3 gap-2 rounded border border-ps-border p-3 max-sm:grid-cols-1">
           <label className="text-2xs text-ps-label">GST rate (%)
-            <input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className={box} />
+            <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} size="sm" className="mt-0.5 block" />
           </label>
           <label className="text-2xs text-ps-label">From
-            <DateInput id="recorded-rate-from" value={from} onChange={setFrom} onStateChange={dates.watch("from", "From")} className={box} />
+            <DateInput id="recorded-rate-from" value={from} onChange={setFrom} onStateChange={dates.watch("from", "From")} size="sm" className="mt-0.5 block" />
           </label>
           <label className="text-2xs text-ps-label">Until (empty if it still applies)
-            <DateInput id="recorded-rate-until" value={to} anchor={from || null} notBefore={from || null} onChange={setTo} onStateChange={dates.watch("to", "Until")} className={box} />
+            <DateInput id="recorded-rate-until" value={to} anchor={from || null} notBefore={from || null} onChange={setTo} onStateChange={dates.watch("to", "Until")} size="sm" className="mt-0.5 block" />
           </label>
           <label className="col-span-3 text-2xs text-ps-label max-sm:col-span-1">Where it comes from
-            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notification 9/2025-Central Tax (Rate)" className={box} />
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notification 9/2025-Central Tax (Rate)" size="sm" className="mt-0.5 block" />
           </label>
           <div className="col-span-3 max-sm:col-span-1"><Button size="sm" className="text-xs" onClick={add} disabled={saving}>Record rate</Button></div>
         </div>

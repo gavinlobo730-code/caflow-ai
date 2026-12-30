@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { statusWords } from "@/lib/text/statusWords";
@@ -434,10 +435,10 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               <div className="h-9 bg-ps-bg rounded animate-pulse" />
             </LoadingRegion>
           ) : (
-            <select aria-label="Reconciliation session" value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+            <Select aria-label="Reconciliation session" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
               <option value="">— Select a reconciliation —</option>
               {sessions.map((s) => <option key={s.id} value={s.id}>{formatDate(s.statement_start_date)} → {formatDate(s.statement_end_date)} · {s.account_no ?? "account"} · {statusWords(s.status)}</option>)}
-            </select>
+            </Select>
           )}
         </div>
         <button onClick={() => { setShowNew((v) => !v); setSelectedId(""); setError(null); }} className="text-xs px-3 py-2 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-label">
@@ -454,24 +455,24 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block col-span-2 max-sm:col-span-1">
               <span className="text-2xs font-medium text-ps-label">Bank account</span>
-              <select value={form.bank_account_id} onChange={(e) => setForm((f) => ({ ...f, bank_account_id: e.target.value }))} className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand">
+              <Select value={form.bank_account_id} onChange={(e) => setForm((f) => ({ ...f, bank_account_id: e.target.value }))} size="sm" className="mt-1">
                 <option value="">— Select bank account —</option>
                 {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.bank_name} · {b.account_no}</option>)}
-              </select>
+              </Select>
             </label>
             <label htmlFor="recon-start" className="block"><span className="text-2xs font-medium text-ps-label">Statement start</span>
               <DateInput id="recon-start" value={form.start} onChange={(iso) => setForm((f) => ({ ...f, start: iso }))}
                 onStateChange={dates.watch("start", "Statement start")}
-                className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" /></label>
+                size="sm" className="mt-1" /></label>
             <label htmlFor="recon-end" className="block"><span className="text-2xs font-medium text-ps-label">Statement end</span>
               {/* The end belongs on or after the start, so a short form is read on that side of it (lib/dates/typedDate notBefore). */}
               <DateInput id="recon-end" value={form.end} onChange={(iso) => setForm((f) => ({ ...f, end: iso }))}
                 onStateChange={dates.watch("end", "Statement end")} anchor={form.start || undefined} notBefore={form.start || undefined}
-                className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" /></label>
+                size="sm" className="mt-1" /></label>
             <label className="block"><span className="text-2xs font-medium text-ps-label">Opening balance (₹)</span>
-              <input type="number" step="0.01" value={form.opening} onChange={(e) => setForm((f) => ({ ...f, opening: e.target.value }))} placeholder="0.00" className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded text-right focus:outline-none focus:ring-1 focus:ring-brand" /></label>
+              <Input type="number" step="0.01" value={form.opening} onChange={(e) => setForm((f) => ({ ...f, opening: e.target.value }))} placeholder="0.00" size="sm" className="mt-1 text-right" /></label>
             <label className="block"><span className="text-2xs font-medium text-ps-label">Closing balance (₹)</span>
-              <input type="number" step="0.01" value={form.closing} onChange={(e) => setForm((f) => ({ ...f, closing: e.target.value }))} placeholder="0.00" className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded text-right focus:outline-none focus:ring-1 focus:ring-brand" /></label>
+              <Input type="number" step="0.01" value={form.closing} onChange={(e) => setForm((f) => ({ ...f, closing: e.target.value }))} placeholder="0.00" size="sm" className="mt-1 text-right" /></label>
           </div>
 
           {/* Where the opening balance came from, and whether the books agree. */}
@@ -610,11 +611,11 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               <div className="pt-1 space-y-1.5">
                 <div className="flex items-center gap-2">
                   <span className="text-2xs text-ps-label">Adjustment (₹)</span>
-                  <input aria-label="Adjustment (₹)" type="number" step="0.01" value={adj} onChange={(e) => setAdj(e.target.value)} className="w-28 px-2 py-1 text-xs border border-ps-border rounded text-right focus:outline-none focus:ring-1 focus:ring-brand" />
-                  <input aria-label="What the adjustment is"
+                  <Input aria-label="Adjustment (₹)" type="number" step="0.01" value={adj} onChange={(e) => setAdj(e.target.value)} size="sm" className="w-28 text-right px-2 py-1" />
+                  <Input aria-label="What the adjustment is"
                     type="text" value={adjReason} onChange={(e) => setAdjReason(e.target.value)}
                     placeholder="What is it? e.g. bank charges debited 31 Mar, not yet in the books"
-                    className="flex-1 min-w-0 px-2 py-1 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand"
+                    size="sm" className="flex-1 min-w-0 px-2 py-1 w-auto"
                   />
                   <button
                     onClick={() => {
@@ -704,9 +705,9 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                   </p>
                   <label className="block">
                     <span className="text-2xs font-medium text-ps-label">Reason *</span>
-                    <textarea value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} rows={3}
+                    <Textarea value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} rows={3}
                       placeholder="e.g. April rent was reconciled into March by mistake"
-                      className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" />
+                      size="sm" className="mt-1" />
                     <span className="text-3xs text-ps-hint">At least 10 characters — this goes into the audit trail.</span>
                   </label>
                   {error && <p role="alert" className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{error}</p>}
@@ -774,19 +775,19 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                 <button key={id} onClick={() => { setView(id); setSel({}); }} className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${view === id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"}`}>{label} ({n})</button>
               ))}
             </div>
-            <input
+            <Input
               value={lineSearch} onChange={(e) => setLineSearch(e.target.value)}
               placeholder="Find description, reference or date…"
               aria-label="Filter reconciliation lines"
-              className="flex-1 min-w-[180px] px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" />
-            <select value={lineSort} onChange={(e) => setLineSort(e.target.value as typeof lineSort)}
+              size="sm" className="flex-1 min-w-[180px] w-auto" />
+            <Select value={lineSort} onChange={(e) => setLineSort(e.target.value as typeof lineSort)}
               aria-label="Sort reconciliation lines"
-              className="px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand">
+              size="sm" className="w-auto">
               <option value="date">Date ↑</option>
               <option value="-date">Date ↓</option>
               <option value="amount">Amount ↑</option>
               <option value="-amount">Amount ↓</option>
-            </select>
+            </Select>
           </div>
           {lineSearch.trim() && (
             <p className="text-3xs text-ps-hint">

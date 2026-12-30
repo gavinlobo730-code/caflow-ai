@@ -12,6 +12,7 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import { Select } from "@/components/ui/field";
 
 /**
  * A client's GST returns read inside Reports (the owner's rule of 11-12-2026, IST: every report opens inside Reports to be
@@ -120,10 +121,10 @@ function SavedGstr2bReconciliation({ clientId }: { clientId: string }) {
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-xs text-ps-label">
         Month
-        <select value={month} onChange={(e) => setMonth(e.target.value)}
-          className="rounded-lg border border-ps-border bg-white px-2.5 py-1.5 text-xs text-ps-body">
+        <Select value={month} onChange={(e) => setMonth(e.target.value)}
+          size="sm" className="text-ps-body w-auto">
           {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
+        </Select>
       </label>
       {loading ? (
         <LoadingRegion label="Reading the saved reconciliation"><SkeletonText lines={4} /></LoadingRegion>

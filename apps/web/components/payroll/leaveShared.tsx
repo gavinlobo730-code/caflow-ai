@@ -10,8 +10,8 @@ import { parseQuantity } from "@/lib/money/rupeeInput";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 
-export const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white";
 export const LABEL = "text-2xs text-ps-label block";
 export const LINK = "text-2xs text-link hover:underline disabled:opacity-40";
 
@@ -77,36 +77,36 @@ export function LeaveDaysForm({ kinds, busy, action, before, more, ready = true,
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         {before}
         <label className={LABEL}>Kind of leave
-          <select value={kindId} onChange={(e) => setKindId(e.target.value)} className={FIELD}>
+          <Select value={kindId} onChange={(e) => setKindId(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {kinds.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={LABEL}>First day
-          <DateInput id="leave-first-day" value={first} onChange={setFirst} onStateChange={dates.watch("leave-first-day", "First day")} className={FIELD} />
+          <DateInput id="leave-first-day" value={first} onChange={setFirst} onStateChange={dates.watch("leave-first-day", "First day")} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>Last day (leave empty for one day)
-          <DateInput id="leave-last-day" value={last} onChange={setLast} onStateChange={dates.watch("leave-last-day", "Last day")} className={FIELD} />
+          <DateInput id="leave-last-day" value={last} onChange={setLast} onStateChange={dates.watch("leave-last-day", "Last day")} size="sm" className="mt-1" />
         </label>
         {halves && (
           <label className={LABEL}>{one || !first ? "That day" : "On the first day"}
-            <select value={firstHalf} onChange={(e) => setFirstHalf(e.target.value as Half)} className={FIELD}>
+            <Select value={firstHalf} onChange={(e) => setFirstHalf(e.target.value as Half)} size="sm" className="mt-1">
               <option value="whole">The whole day</option>
               {one && <option value="first">The first half</option>}
               <option value="second">{one ? "The second half" : "From midday"}</option>
-            </select>
+            </Select>
           </label>
         )}
         {halves && !one && first && (
           <label className={LABEL}>On the last day
-            <select value={lastHalf} onChange={(e) => setLastHalf(e.target.value as Half)} className={FIELD}>
+            <Select value={lastHalf} onChange={(e) => setLastHalf(e.target.value as Half)} size="sm" className="mt-1">
               <option value="whole">The whole day</option>
               <option value="first">Until midday</option>
-            </select>
+            </Select>
           </label>
         )}
         <label className={`${LABEL} sm:col-span-2`}>Reason (optional)
-          <input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className={FIELD} />
+          <Input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} size="sm" className="mt-1" />
         </label>
       </div>
       {more}
@@ -133,10 +133,10 @@ export function Decide({ row, busy, whose, onDecide }: {
       {row.reason && <p className="text-2xs text-ps-label">{row.reason}</p>}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Days of it without pay (leave empty if the balance covers it)
-          <input type="text" inputMode="decimal" value={unpaid} onChange={(e) => setUnpaid(e.target.value)} className={FIELD} aria-invalid={wrong} />
+          <Input type="text" inputMode="decimal" value={unpaid} onChange={(e) => setUnpaid(e.target.value)} size="sm" className="mt-1" aria-invalid={wrong} />
         </label>
         <label className={LABEL}>Note (optional)
-          <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD} />
+          <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} size="sm" className="mt-1" />
         </label>
       </div>
       {wrong && <p role="alert" className="text-2xs text-state-problem">That is not a number of days.</p>}

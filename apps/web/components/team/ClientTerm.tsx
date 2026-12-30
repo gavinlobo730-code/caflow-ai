@@ -50,7 +50,7 @@ export function LastDayDialog({ memberId, memberName, clientId, clientName, last
       }>
       <div className="space-y-3 text-sm">
         <label className="block text-xs font-medium text-ps-label">Last day (leave empty for no end)
-          <DateInput id="assignment-last-day" aria-label="Last day" value={day} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setDay(v)}
+          <DateInput className="py-1.5 w-auto" id="assignment-last-day" aria-label="Last day" value={day} anchor={todayIstISO()} notBefore={todayIstISO()} onChange={(v) => setDay(v)}
             onStateChange={dates.watch("day", "Last day")} />
         </label>
         <p className="text-xs text-ps-hint">

@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { api, type ApiResp, type PayrollRunSummary } from "@/lib/api";
 import { PageHeader } from "@/components/ui/page-header";
@@ -309,9 +310,9 @@ function MonthQueueTab({ month, onMonthChange, clients }: {
                 client to do the work.
               </p>
             </div>
-            <input
+            <Input
               type="month" aria-label="Payroll month" value={month} onChange={e => onMonthChange(e.target.value)}
-              className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand"
+              className="py-1.5 w-auto"
             />
           </div>
           {!loading && !error && rows.length > 0 && (

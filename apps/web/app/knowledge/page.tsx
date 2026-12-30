@@ -8,6 +8,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { ArticleList, type Article } from "@/components/knowledge/ArticleList";
 import { PagePlaceholder, SectionPlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 
@@ -109,14 +110,14 @@ function KnowledgeInner() {
       {showForm && canAuthor && (
         <form onSubmit={createArticle} className="mb-4 bg-white border border-ps-border rounded-xl p-4 space-y-2 text-sm">
           <div className="flex gap-2">
-            <select aria-label="Article scope" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} className="border rounded-lg px-2 py-1.5">
+            <Select aria-label="Article scope" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} className="pl-2 py-1.5 w-auto">
               <option value="firm">Firm</option><option value="department">Department</option>
-            </select>
-            <input aria-label="Department (optional)" placeholder="Department (optional)" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="border rounded-lg px-2 py-1.5 flex-1 max-sm:min-w-0" />
+            </Select>
+            <Input aria-label="Department (optional)" placeholder="Department (optional)" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="flex-1 max-sm:min-w-0 px-2 py-1.5 w-auto" />
           </div>
-          <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
-          <textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={4} />
-          <input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
+          <Input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="px-2 py-1.5" />
+          <Textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="px-2 py-1.5" rows={4} />
+          <Input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="px-2 py-1.5" />
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs">Create</button>
         </form>
       )}

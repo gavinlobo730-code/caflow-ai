@@ -117,6 +117,7 @@
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { controlLook, type ControlSize } from "@/components/ui/field";
 import {
   TYPED_DATE_MARKER,
   TYPED_DATE_PLACEHOLDER,
@@ -133,23 +134,13 @@ import {
 
 export type { DateFieldState } from "@/lib/dates/typedDate";
 
-/** The default look. A parent's `className` is merged over it, so a field keeps
- *  the size and colours its screen already gave it; what it cannot lose is the
- *  focus ring (frontend_ux-28: an outline is never removed with nothing drawn in
- *  its place). */
-const LOOK =
-  "rounded-lg border border-ps-border bg-white px-3 py-1.5 text-sm text-ps-ink " +
-  "placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand";
-
-/** An unreadable date: the border and the ring both say so, and `aria-invalid`
- *  says it to a reader who cannot see either. */
-const PROBLEM_LOOK = "border-state-problem focus:ring-state-problem";
-
 export interface DateInputProps
   extends Omit<
     React.InputHTMLAttributes<HTMLInputElement>,
-    "value" | "defaultValue" | "onChange" | "type" | "min" | "max" | "inputMode"
+    "value" | "defaultValue" | "onChange" | "type" | "min" | "max" | "inputMode" | "size"
   > {
+  /** The size of the box, as on `Input`: a date stands beside other boxes, and wears what they wear (`controlLook`, components/ui/field). */
+  size?: ControlSize;
   /** `YYYY-MM-DD`, or `""`. The value contract of `<input type="date">`. */
   value: string;
   onChange: (iso: string, state: DateFieldState) => void;
@@ -191,7 +182,8 @@ export interface DateInputProps
  * (the field decides when), `tone` what kind of problem it is.
  */
 export interface DateFieldViewProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "value"> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "value" | "size"> {
+  size?: ControlSize;
   inputId: string;
   text: string;
   problem: string | null;
@@ -202,7 +194,7 @@ export interface DateFieldViewProps
 
 export const DateFieldView = React.forwardRef<HTMLInputElement, DateFieldViewProps>(
   function DateFieldView(
-    { inputId, text, problem, tone, invalid, wrapperClassName, className, placeholder,
+    { inputId, text, problem, tone, invalid, wrapperClassName, className, placeholder, size = "md",
       "aria-describedby": describedByProp, ...rest },
     ref,
   ) {
@@ -226,7 +218,7 @@ export const DateFieldView = React.forwardRef<HTMLInputElement, DateFieldViewPro
           value={text}
           aria-invalid={bad ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={cn(LOOK, className, bad && PROBLEM_LOOK)}
+          className={controlLook(size, bad, className)}
         />
         {problem !== null && (
           <span

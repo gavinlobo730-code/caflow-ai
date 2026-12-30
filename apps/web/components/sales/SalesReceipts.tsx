@@ -42,6 +42,7 @@ import { PapersButton } from "@/components/documents/RecordPapers";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
@@ -780,19 +781,19 @@ function ReceiptForm({
             value={receiptDate}
             onChange={setReceiptDate}
             onStateChange={dates.watch("receiptDate", "Receipt date")}
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           />
         </div>
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Amount ({isForeign ? currency : "₹"}) *</label>
-          <input aria-label={`Amount (${isForeign ? currency : "₹"})`}
+          <Input aria-label={`Amount (${isForeign ? currency : "₹"})`}
             type="number"
             min="0"
             step="0.01"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+            size="sm" className="text-right font-mono"
           />
         </div>
         {/* TDS THE CUSTOMER WITHHELD. On a foreign receipt it is asked for in both
@@ -804,14 +805,14 @@ function ReceiptForm({
         {!isForeign && (
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">TDS withheld (₹)</label>
-            <input aria-label="TDS withheld (₹)"
+            <Input aria-label="TDS withheld (₹)"
               type="number"
               min="0"
               step="0.01"
               value={tds}
               onChange={(e) => { setTds(e.target.value); setError(null); }}
               placeholder="0.00"
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+              size="sm" className="text-right font-mono"
             />
             <p className="mt-1 text-3xs text-ps-hint">
               {tdsPaise !== null && tdsPaise > 0 && amountPaise !== null
@@ -825,16 +826,16 @@ function ReceiptForm({
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Write off the rest (₹, optional)</label>
             <div className="flex gap-2 max-sm:flex-col">
-              <input aria-label="Amount written off (₹)" type="text" inputMode="decimal" autoComplete="off" value={writeoff}
+              <Input aria-label="Amount written off (₹)" type="text" inputMode="decimal" autoComplete="off" value={writeoff}
                 onChange={(e) => { setWriteoff(e.target.value); setError(null); }} placeholder="0.00"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
-              <select aria-label="What the amount written off is" value={writeoffKind}
+                size="sm" className="text-right font-mono" />
+              <Select aria-label="What the amount written off is" value={writeoffKind}
                 onChange={(e) => { setWriteoffKind(e.target.value as "" | "bad_debt" | "discount"); setError(null); }}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand bg-white">
+                size="sm">
                 <option value="">Choose…</option>
                 <option value="bad_debt">A bad debt</option>
                 <option value="discount">A discount allowed</option>
-              </select>
+              </Select>
             </div>
             <p className="mt-1 text-3xs text-ps-hint">
               For a shortfall the customer will not pay. It is booked to Bad Debts or Discount Allowed and changes no GST; to reduce the
@@ -844,15 +845,15 @@ function ReceiptForm({
         )}
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Payment Mode</label>
-          <select aria-label="Payment Mode"
+          <Select aria-label="Payment Mode"
             value={paymentMode}
             onChange={(e) => setPaymentMode(e.target.value)}
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           >
             {PAYMENT_MODES.map((m) => (
               <option key={m} value={m}>{m.toUpperCase()}</option>
             ))}
-          </select>
+          </Select>
         </div>
         {/* The SAME picker the two vendor-payment doors now use (ACC-03), so
             the "not specified" option cannot say one thing here and something
@@ -871,11 +872,11 @@ function ReceiptForm({
         />
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
-          <input aria-label="Reference No."
+          <Input aria-label="Reference No."
             value={referenceNo}
             onChange={(e) => setReferenceNo(e.target.value)}
             placeholder="UTR / cheque no."
-            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm"
           />
         </div>
       </div>
@@ -906,12 +907,12 @@ function ReceiptForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">GST rate on the advance</label>
-              <input aria-label="GST rate on the advance"
+              <Input aria-label="GST rate on the advance"
                 value={advanceRate}
                 onChange={(e) => setAdvanceRate(e.target.value)}
                 inputMode="decimal"
                 placeholder="18"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                size="sm"
               />
               <p className="mt-1 text-3xs text-ps-hint">Per cent, e.g. 18.</p>
             </div>
@@ -953,10 +954,10 @@ function ReceiptForm({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
-            <select aria-label="Currency"
+            <Select aria-label="Currency"
               value={currency}
               onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); setAllocations({}); setTds(""); setTdsForeign(""); }}
-              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+              size="sm"
             >
               <option value="">INR (default)</option>
               {currencies.filter((c) => c.code !== "INR").map((c) => (
@@ -964,19 +965,19 @@ function ReceiptForm({
                   {c.code}{c.display_name ? ` — ${c.display_name}` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {isForeign && (
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Cash Exchange Rate *</label>
-              <input aria-label="Cash Exchange Rate"
+              <Input aria-label="Cash Exchange Rate"
                 type="number"
                 min="0"
                 step="0.0001"
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(e.target.value)}
                 placeholder={`1 ${currency} = ? INR`}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+                size="sm" className="text-right font-mono"
               />
               <p className="mt-1 text-3xs text-ps-hint">
                 Rate on the day cash was received — may differ from an invoice&apos;s booking rate; the
@@ -987,9 +988,9 @@ function ReceiptForm({
           {isForeign && (
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Indian TDS withheld ({currency})</label>
-              <input aria-label={`Indian TDS withheld (${currency})`} type="text" inputMode="decimal" autoComplete="off" value={tdsForeign}
+              <Input aria-label={`Indian TDS withheld (${currency})`} type="text" inputMode="decimal" autoComplete="off" value={tdsForeign}
                 onChange={(e) => { setTdsForeign(e.target.value); setError(null); }} placeholder="0.00"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+                size="sm" className="text-right font-mono" />
               <p className="mt-1 text-3xs text-ps-hint">
                 {tdsForeignMinor !== null && tdsForeignMinor > 0 && amountPaise !== null
                   ? `Settles ${fmtAmt(amountPaise + tdsForeignMinor)} of invoices, the money and the tax. Apply all of it below.`
@@ -1000,9 +1001,9 @@ function ReceiptForm({
           {isForeign && (
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">The same tax in rupees</label>
-              <input aria-label="The same tax in rupees" type="text" inputMode="decimal" autoComplete="off" value={tds}
+              <Input aria-label="The same tax in rupees" type="text" inputMode="decimal" autoComplete="off" value={tds}
                 onChange={(e) => { setTds(e.target.value); setError(null); }} placeholder="0.00"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+                size="sm" className="text-right font-mono" />
               <p className="mt-1 text-3xs text-ps-hint">
                 {customersRate
                   ? `That is ₹${customersRate} to 1 ${currency}, the customer's rate. This is the credit booked, so check it against the certificate.`
@@ -1035,14 +1036,14 @@ function ReceiptForm({
                     {statusWords(inv.status)}
                   </span>
                 </span>
-                <input aria-label={`Amount to apply to ${inv.invoice_no}`}
+                <Input aria-label={`Amount to apply to ${inv.invoice_no}`}
                   type="number"
                   min="0"
                   step="0.01"
                   value={allocations[inv.id] ?? ""}
                   onChange={(e) => setAllocations((prev) => ({ ...prev, [inv.id]: e.target.value }))}
                   placeholder={isForeign ? `${currency} 0.00` : "₹ 0.00"}
-                  className="w-28 px-2 py-1 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right font-mono"
+                  size="sm" className="w-28 text-right font-mono px-2 py-1"
                 />
               </div>
             ))}

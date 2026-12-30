@@ -14,7 +14,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
-import { Field } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { NewProposalDialog } from "@/components/pipeline/NewProposalDialog";
 import { feeWords } from "@/lib/practice/proposalOffer";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -165,8 +165,7 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
           <div className="grid gap-3 text-sm text-ps-body">
             <p>The client opens the link to read the proposal and accepts or declines it once.{linking.status === "Sent" ? " A new link stops the one sent before." : ""}</p>
             <Field label="Mail it to (optional)" hint="Leave it empty to copy the link and send it yourself.">
-              <input type="email" value={mailTo} onChange={(e) => setMailTo(e.target.value)} maxLength={254}
-                className="w-full rounded-lg border border-ps-border bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+              <Input type="email" value={mailTo} onChange={(e) => setMailTo(e.target.value)} maxLength={254} />
             </Field>
           </div>
         </Modal>

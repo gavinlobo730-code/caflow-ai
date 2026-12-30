@@ -32,6 +32,7 @@ import { objectOrNull, arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 
@@ -153,9 +154,9 @@ function MoneyRow({ label, value, onChange }: {
   return (
     <label className="text-2xs flex items-center justify-between gap-3 py-1">
       <span className="text-ps-body flex-1">{label}</span>
-      <input value={value} inputMode="decimal" placeholder="not recorded"
+      <Input value={value} inputMode="decimal" placeholder="not recorded"
         onChange={(e) => onChange(e.target.value)}
-        className="px-2 py-1 border border-ps-border rounded w-32 text-right" />
+        size="sm" className="w-32 text-right px-2 py-1 text-2xs" />
     </label>
   );
 }
@@ -337,9 +338,9 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
 
       <label className="text-2xs block w-fit">
         <span className="block text-ps-body font-medium mb-1">Act under which audited</span>
-        <input value={form.act_name} placeholder="e.g. Companies Act, 2013"
+        <Input value={form.act_name} placeholder="e.g. Companies Act, 2013"
           onChange={(e) => setForm((f) => ({ ...f, act_name: e.target.value }))}
-          className="px-2 py-1 border border-ps-border rounded w-56" />
+          size="sm" className="w-56 px-2 py-1 text-2xs" />
       </label>
 
       <Section title="Table 5 — Reconciliation of Gross Turnover" subtitle="5A-5O are your own figures from the audited accounts; 5P is worked out from them." defaultOpen>
@@ -354,9 +355,9 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         </div>
         <label className="text-2xs block">
           <span className="block text-ps-body font-medium mb-1">Table 6 — reasons for the un-reconciled turnover</span>
-          <textarea value={form.turnover_reasons} rows={2}
+          <Textarea value={form.turnover_reasons} rows={2}
             onChange={(e) => setForm((f) => ({ ...f, turnover_reasons: e.target.value }))}
-            placeholder="One reason per line" className="w-full px-2 py-1 border border-ps-border rounded" />
+            placeholder="One reason per line" size="sm" className="px-2 py-1 text-2xs" />
         </label>
       </Section>
 
@@ -382,9 +383,9 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         </div>
         <label className="text-2xs block">
           <span className="block text-ps-body font-medium mb-1">Table 8 — reasons for the un-reconciled taxable turnover</span>
-          <textarea value={form.taxable_turnover_reasons} rows={2}
+          <Textarea value={form.taxable_turnover_reasons} rows={2}
             onChange={(e) => setForm((f) => ({ ...f, taxable_turnover_reasons: e.target.value }))}
-            placeholder="One reason per line" className="w-full px-2 py-1 border border-ps-border rounded" />
+            placeholder="One reason per line" size="sm" className="px-2 py-1 text-2xs" />
         </label>
       </Section>
 
@@ -403,9 +404,9 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         ))}
         <label className="text-2xs block">
           <span className="block text-ps-body font-medium mb-1">Table 13 — reasons for the un-reconciled ITC</span>
-          <textarea value={form.itc_reasons} rows={2}
+          <Textarea value={form.itc_reasons} rows={2}
             onChange={(e) => setForm((f) => ({ ...f, itc_reasons: e.target.value }))}
-            placeholder="One reason per line" className="w-full px-2 py-1 border border-ps-border rounded" />
+            placeholder="One reason per line" size="sm" className="px-2 py-1 text-2xs" />
         </label>
       </Section>
 
@@ -419,9 +420,9 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         ))}
         <label className="text-2xs block">
           <span className="block text-ps-body font-medium mb-1">Table 15 — reasons for the un-reconciled ITC (Table 14)</span>
-          <textarea value={form.itc_reasons_16} rows={2}
+          <Textarea value={form.itc_reasons_16} rows={2}
             onChange={(e) => setForm((f) => ({ ...f, itc_reasons_16: e.target.value }))}
-            placeholder="One reason per line" className="w-full px-2 py-1 border border-ps-border rounded" />
+            placeholder="One reason per line" size="sm" className="px-2 py-1 text-2xs" />
         </label>
       </Section>
 
@@ -429,20 +430,20 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         subtitle="The fee payable is worked out from the annual return; what was paid, and whether a 9C was due, are yours.">
         <label className="text-2xs flex items-center justify-between gap-3 py-1">
           <span className="text-ps-body flex-1">Was a GSTR-9C due for this registration and year?</span>
-          <select value={form.gstr9c_required}
+          <Select value={form.gstr9c_required}
             onChange={(e) => setForm((f) => ({ ...f, gstr9c_required: e.target.value as DueKey }))}
-            className="px-2 py-1 border border-ps-border rounded w-32">
+            size="sm" className="w-32 pl-2 py-1 text-2xs">
             <option value="">Not stated</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
-          </select>
+          </Select>
         </label>
         <div className="text-2xs flex items-center justify-between gap-3 py-1">
           <label htmlFor="gstr9c-furnished-on" className="text-ps-body flex-1">Day the GSTR-9C was furnished</label>
           <DateInput id="gstr9c-furnished-on" value={form.gstr9c_furnished_on} notAfter={todayIstISO()}
             onChange={(v) => setForm((f) => ({ ...f, gstr9c_furnished_on: v }))}
             onStateChange={dates.watch("gstr9cFurnishedOn", "Day the GSTR-9C was furnished", { afterMax: true })}
-            wrapperClassName="w-40" className="px-2 py-1 border border-ps-border rounded w-40 text-2xs" />
+            wrapperClassName="w-40" size="sm" className="w-40 px-2 py-1 text-2xs" />
         </div>
         <p className="text-3xs text-ps-hint">
           Where a GSTR-9C is due and was furnished after the GSTR-9, the fee runs to the GSTR-9C&apos;s day
@@ -676,21 +677,21 @@ function RateWiseSection({ title, tableRef, clientId, reconciliationId, lines, o
           <div className="flex flex-wrap gap-2 items-end">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Description</span>
-              <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="5% / Interest / Others"
-                className="px-2 py-1 border border-ps-border rounded w-32" />
+              <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="5% / Interest / Others"
+                size="sm" className="w-32 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Taxable value (₹)</span>
-              <input value={taxable} inputMode="decimal" placeholder="0" onChange={(e) => setTaxable(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+              <Input value={taxable} inputMode="decimal" placeholder="0" onChange={(e) => setTaxable(e.target.value)}
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             {(["IGST", "CGST", "SGST", "Cess"] as const).map((h, i) => {
               const [v, setV] = [[igst, setIgst], [cgst, setCgst], [sgst, setSgst], [cess, setCess]][i] as [string, (v: string) => void];
               return (
                 <label key={h} className="text-2xs">
                   <span className="block text-ps-body font-medium mb-1">{h} (₹)</span>
-                  <input value={v} inputMode="decimal" placeholder="0" onChange={(e) => setV(e.target.value)}
-                    className="px-2 py-1 border border-ps-border rounded w-20" />
+                  <Input value={v} inputMode="decimal" placeholder="0" onChange={(e) => setV(e.target.value)}
+                    size="sm" className="w-20 px-2 py-1 text-2xs" />
                 </label>
               );
             })}
@@ -785,23 +786,23 @@ function ExpenseSection({ clientId, reconciliationId, lines, onChange }: {
           <div className="flex flex-wrap gap-2 items-end">
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Expense head</span>
-              <input value={head} onChange={(e) => setHead(e.target.value)} placeholder="Purchases / Freight / …"
-                className="px-2 py-1 border border-ps-border rounded w-40" />
+              <Input value={head} onChange={(e) => setHead(e.target.value)} placeholder="Purchases / Freight / …"
+                size="sm" className="w-40 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Value (₹)</span>
-              <input value={value} inputMode="decimal" placeholder="0" onChange={(e) => setValue(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+              <Input value={value} inputMode="decimal" placeholder="0" onChange={(e) => setValue(e.target.value)}
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Total ITC (₹)</span>
-              <input value={totalItc} inputMode="decimal" placeholder="0" onChange={(e) => setTotalItc(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+              <Input value={totalItc} inputMode="decimal" placeholder="0" onChange={(e) => setTotalItc(e.target.value)}
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             <label className="text-2xs">
               <span className="block text-ps-body font-medium mb-1">Eligible ITC availed (₹)</span>
-              <input value={eligible} inputMode="decimal" placeholder="0" onChange={(e) => setEligible(e.target.value)}
-                className="px-2 py-1 border border-ps-border rounded w-24" />
+              <Input value={eligible} inputMode="decimal" placeholder="0" onChange={(e) => setEligible(e.target.value)}
+                size="sm" className="w-24 px-2 py-1 text-2xs" />
             </label>
             <Button variant="plain" size="none" onClick={add} disabled={saving}
               className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">

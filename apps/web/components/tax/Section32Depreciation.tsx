@@ -40,6 +40,7 @@ import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { Callout, GapList, StatutoryNotes } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
@@ -419,8 +420,8 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                       ) : (
                       <label className="block mt-1.5 text-3xs text-ps-label">
                         Row on the return
-                        <select
-                          className="block mt-0.5 max-w-[16rem] px-2 py-1 text-3xs border border-ps-border rounded-md bg-white"
+                        <Select
+                          size="sm" className="block mt-0.5 max-w-[16rem] pl-2 py-1 text-3xs w-auto"
                           aria-label={`Row on the return for ${b.block_key}`}
                           value={b.itr_schedule_row ?? ""}
                           disabled={busy}
@@ -431,7 +432,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                             <option value={b.itr_schedule_row}>{b.itr_schedule_row_caption ?? b.itr_schedule_row}</option>
                           )}
                           {itrRows.map(r => <option key={r.key} value={r.key}>{r.caption}</option>)}
-                        </select>
+                        </Select>
                       </label>
                       )}
                       {!b.itr_schedule_row && (
@@ -581,7 +582,6 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
     }
   }
 
-  const input = "w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-light";
 
   return (
     // The shared dialog (POST-A-130). Its close (Escape, a click beside it, its ×) is held while the block is being saved.
@@ -596,14 +596,14 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
         <label className="block text-xs font-medium text-ps-label">
           From Appendix I (optional)
-          <select className={input} value="" disabled={!appendix}
+          <Select className="mt-1" value="" disabled={!appendix}
                   onChange={e => {
                     const b = appendix?.[Number(e.target.value)];
                     if (b) { setBlockKey(b.block_key); setRate(String(b.rate_percent)); setItrRow(itrRows.some(r => r.key === b.itr_schedule_row) ? b.itr_schedule_row : ""); }
                   }}>
             <option value="">{appendix ? "Choose an item to fill its block" : appendixFailed ? "The list could not be read; type the block" : "Loading the list…"}</option>
             {(appendix ?? []).map((b, i) => <option key={b.item} value={i}>{b.item}: {b.block} ({b.rate_percent}%)</option>)}
-          </select>
+          </Select>
           <span className="block text-3xs text-ps-hint mt-1">
             Fills the block&apos;s name, its rate and its row on the return for you to confirm. Which block an asset belongs to is your
             decision; one the list does not show is typed as its class and rate, like Plant and machinery 45%.
@@ -612,14 +612,14 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
         <label className="block text-xs font-medium text-ps-label">
           Block
-          <input className={input} value={blockKey} onChange={e => setBlockKey(e.target.value)}
+          <Input className="mt-1" value={blockKey} onChange={e => setBlockKey(e.target.value)}
                  placeholder="Plant and machinery 15%" />
         </label>
 
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-xs font-medium text-ps-label">
             Rate (%)
-            <input className={input} type="number" min={0} max={100} step={1}
+            <Input className="mt-1" type="number" min={0} max={100} step={1}
                    value={rate} onChange={e => setRate(e.target.value)} />
             <span className="block text-3xs text-ps-hint mt-1">
               From Appendix I to the Income-tax Rules.
@@ -627,7 +627,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
           </label>
           <label className="block text-xs font-medium text-ps-label">
             Opening WDV (₹)
-            <input className={input} value={openingRs} onChange={e => setOpeningRs(e.target.value)}
+            <Input className="mt-1" value={openingRs} onChange={e => setOpeningRs(e.target.value)}
                    placeholder="1250000" />
             <span className="block text-3xs text-ps-hint mt-1">
               Off last year&apos;s return. A zero allows no depreciation at all.
@@ -637,12 +637,12 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
         <label className="block text-xs font-medium text-ps-label">
           Does any asset of this block remain at 31 March?
-          <select className={input} value={assetsRemain}
+          <Select className="mt-1" value={assetsRemain}
                   onChange={e => setAssetsRemain(e.target.value as "yes" | "no" | "unknown")}>
             <option value="yes">Yes</option>
             <option value="no">No — every asset has gone</option>
             <option value="unknown">Not established</option>
-          </select>
+          </Select>
           <span className="block text-3xs text-ps-hint mt-1">
             {say("§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. A positive written-down value does not settle it.")}
           </span>
@@ -650,10 +650,10 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
         <label className="block text-xs font-medium text-ps-label">
           Row on the return (optional)
-          <select className={input} value={itrRow} onChange={e => setItrRow(e.target.value)}>
+          <Select className="mt-1" value={itrRow} onChange={e => setItrRow(e.target.value)}>
             <option value="">Not yet</option>
             {itrRows.map(r => <option key={r.key} value={r.key}>{r.caption}</option>)}
-          </select>
+          </Select>
           <span className="block text-3xs text-ps-hint mt-1">
             Part A of ITR-3, ITR-5 and ITR-6 places a block on a row of Schedule DPM or DOA, a nature at a rate. The row&apos;s rate must be
             this block&apos;s.
@@ -662,7 +662,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
         <label className="block text-xs font-medium text-ps-label">
           Notes
-          <input className={input} value={notes} onChange={e => setNotes(e.target.value)}
+          <Input className="mt-1" value={notes} onChange={e => setNotes(e.target.value)}
                  placeholder="Optional" />
         </label>
 

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -257,17 +258,17 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
         <span className="text-ps-label">Counted on</span>
         <DateInput id="count-verified-on" value={form.verified_on} notAfter={todayIstISO()}
           onChange={(v) => setForm((f) => ({ ...f, verified_on: v }))}
-          onStateChange={dates.watch("countedOn", "Counted on", { afterMax: true })} className="w-full" />
+          onStateChange={dates.watch("countedOn", "Counted on", { afterMax: true })} className="py-1.5" />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-ps-label">Counted by</span>
-        <input aria-label="Counted by" maxLength={200} value={form.counted_by}
-          onChange={(e) => setForm((f) => ({ ...f, counted_by: e.target.value }))} className="border border-ps-border rounded px-2 py-1" />
+        <Input aria-label="Counted by" maxLength={200} value={form.counted_by}
+          onChange={(e) => setForm((f) => ({ ...f, counted_by: e.target.value }))} size="sm" className="px-2 py-1 w-auto" />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-ps-label">Note (optional)</span>
-        <input aria-label="Count note" maxLength={500} value={form.note}
-          onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} className="border border-ps-border rounded px-2 py-1" />
+        <Input aria-label="Count note" maxLength={500} value={form.note}
+          onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} size="sm" className="px-2 py-1 w-auto" />
       </label>
       {error && <p role="alert" className="col-span-3 max-sm:col-span-1 text-state-problem">{error}</p>}
       <div className="col-span-3 max-sm:col-span-1 flex gap-2">
@@ -423,17 +424,17 @@ function FindingEditor({ countId, line, words, onRecorded }: {
     <div className="space-y-1">
       {line.finding && <FindingWords line={line} words={words} />}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={`Finding for ${line.asset_code ?? line.asset_name ?? "this asset"}`} value={finding}
-          onChange={(e) => setFinding(e.target.value as FindingKind | "")} className="border border-ps-border rounded px-2 py-1">
+        <Select size="sm" aria-label={`Finding for ${line.asset_code ?? line.asset_name ?? "this asset"}`} value={finding}
+          onChange={(e) => setFinding(e.target.value as FindingKind | "")} className="w-auto pl-2 py-1">
           <option value="">Choose a finding</option>
           {KINDS.map((k) => <option key={k} value={k}>{words[k] ?? k}</option>)}
-        </select>
+        </Select>
         {finding === "found_elsewhere" && (
-          <input aria-label={`Found in for ${line.asset_code ?? line.asset_name ?? "this asset"}`} placeholder="Where it was found"
-            maxLength={200} value={foundIn} onChange={(e) => setFoundIn(e.target.value)} className="border border-ps-border rounded px-2 py-1" />
+          <Input size="sm" aria-label={`Found in for ${line.asset_code ?? line.asset_name ?? "this asset"}`} placeholder="Where it was found"
+            maxLength={200} value={foundIn} onChange={(e) => setFoundIn(e.target.value)} className="w-auto px-2 py-1" />
         )}
-        <input aria-label={`Note for ${line.asset_code ?? line.asset_name ?? "this asset"}`} placeholder="Note (optional)" maxLength={500}
-          value={note} onChange={(e) => setNote(e.target.value)} className="border border-ps-border rounded px-2 py-1" />
+        <Input size="sm" aria-label={`Note for ${line.asset_code ?? line.asset_name ?? "this asset"}`} placeholder="Note (optional)" maxLength={500}
+          value={note} onChange={(e) => setNote(e.target.value)} className="w-auto px-2 py-1" />
         <Button variant="plain" size="none" onClick={() => record()} disabled={saving}
           className="px-3 py-1 bg-gold text-brand-dark rounded disabled:opacity-50">{saving ? "Recording…" : line.finding ? "Change" : "Record"}</Button>
       </div>

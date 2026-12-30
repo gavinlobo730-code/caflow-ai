@@ -10,6 +10,7 @@ import { api, type BudgetRow, type BudgetVsActuals } from "@/lib/api";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
 
@@ -319,7 +320,7 @@ function BudgetTable({
                   <td className="px-3 py-2.5 text-right">
                     {isEditing ? (
                       <div className="flex items-center justify-end gap-1">
-                        <input aria-label={`Annual budget (₹) — ${row.account_name}`}
+                        <Input aria-label={`Annual budget (₹) — ${row.account_name}`}
                           autoFocus
                           type="text"
                           inputMode="decimal"
@@ -329,7 +330,7 @@ function BudgetTable({
                             if (e.key === "Enter") onConfirmEdit(row.account_id);
                             if (e.key === "Escape") onCancelEdit();
                           }}
-                          className="w-28 px-2 py-1 text-xs border border-brand rounded focus:outline-none focus:ring-2 focus:ring-brand text-right"
+                          size="sm" className="w-28 border-brand text-right px-2 py-1"
                           placeholder="₹ amount"
                         />
                         <button aria-label="Save this budget"

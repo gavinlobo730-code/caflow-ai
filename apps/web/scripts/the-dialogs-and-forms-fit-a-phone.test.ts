@@ -94,14 +94,14 @@ test("the statutory notification's bands are two lines on a phone, and the 80G d
   const statutory = read("app/settings/statutory-values/page.tsx");
   assert.match(statutory, /grid grid-cols-\[1fr_1fr_1fr_auto\] gap-1\.5 items-center max-sm:grid-cols-2/);
   const bands = statutory.slice(statutory.indexOf("{bands.map("), statutory.indexOf("<Trash2", statutory.indexOf("{bands.map(")));
-  assert.equal((bands.match(/<input /g) ?? []).length, 3);
+  assert.equal((bands.match(/<Input /g) ?? []).length, 3);
   assert.equal((bands.match(/max-sm:min-w-0/g) ?? []).length, 3, "each of the three amount boxes may shrink");
   assert.equal((bands.match(/\[@media\(pointer:coarse\)\]:min-w-0/g) ?? []).length, 3, "and on a touch tablet, whose larger type widens them");
 
   const deductions = read("components/tax/DeductionsPlanner.tsx");
   const g = deductions.slice(deductions.indexOf("{/* 80G */}"), deductions.indexOf("+ Add Donation"));
   assert.match(g, /className="flex gap-2 items-center max-lg:flex-wrap"/);
-  assert.equal((g.match(/<select /g) ?? []).length, 3);
+  assert.equal((g.match(/<Select /g) ?? []).length, 3);
   assert.equal((g.match(/max-lg:max-w-full/g) ?? []).length, 3, "each of the three choices may shrink to the card");
 });
 

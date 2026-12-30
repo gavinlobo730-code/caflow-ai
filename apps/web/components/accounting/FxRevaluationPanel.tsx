@@ -23,6 +23,7 @@ import { formatPaise } from "@/lib/services/formatting";
 import { Callout, GapList } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -183,10 +184,10 @@ export default function FxRevaluationPanel({
                 <td className="px-3 py-2 text-right font-mono text-ps-body">{r.foreign_outstanding}</td>
                 <td className="px-3 py-2 text-right font-mono text-ps-body">{formatPaise(r.carrying_base_paise)}</td>
                 <td className="px-3 py-2 text-right">
-                  <input aria-label={`Closing rate for ${r.currency} (${r.item_type})`}
+                  <Input aria-label={`Closing rate for ${r.currency} (${r.item_type})`}
                     id={`fx-rate-${r.currency}`}
                     inputMode="decimal"
-                    className="w-24 border border-ps-border rounded px-2 py-1 text-right font-mono"
+                    size="sm" className="w-24 text-right font-mono px-2 py-1"
                     placeholder="0.0000"
                     value={rates[r.currency] ?? ""}
                     onChange={(e) => {

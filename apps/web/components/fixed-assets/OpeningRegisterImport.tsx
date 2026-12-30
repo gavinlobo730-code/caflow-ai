@@ -29,6 +29,7 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Callout, GapList } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportMeta, ImportResult, ImportRow } from "@/components/CsvImportModal";
 import { request, type ApiResp } from "@/lib/api";
@@ -126,14 +127,14 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
               <span className="font-medium text-ps-body">
                 The accumulated depreciation in your file is stated as at
               </span>
-              <select
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs bg-white"
+              <Select
+                size="sm" className="pl-3 py-2"
                 value={asAt}
                 onChange={(e) => setAsAt(e.target.value)}
               >
                 <option value="">Choose the date…</option>
                 {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
+              </Select>
               <span className="block text-3xs text-ps-hint">
                 The end of a month. The depreciation runner starts at the month after it.
                 {yearOpened && <> This date is inside a financial year, so the file also gives what each asset had

@@ -33,6 +33,7 @@ import {
 import { Callout } from "@/components/ui/callout";
 import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 import { mainAction } from "@/lib/keys/onScreen";
@@ -133,18 +134,18 @@ export function ProductServiceFormModal({
   return (
     <Modal title={existing ? "Edit Product/Service" : "New Product/Service"} onClose={() => { if (!saving) (onClose)(); }} maxWidthClass="max-w-md">
         <Field label="Name" error={attempted ? v.errors.name : undefined}>
-          <input autoFocus value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Statutory Audit, Steel Rod" className={inputCls} />
+          <Input autoFocus value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Statutory Audit, Steel Rod" className="py-1.5" />
         </Field>
         <Field label="Description (optional)">
-          <input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Line description shown on the invoice" className={inputCls} />
+          <Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Line description shown on the invoice" className="py-1.5" />
         </Field>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Kind">
-            <select value={form.kind} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className={inputCls}>
+            <Select value={form.kind} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className="py-1.5">
               <option value="service">Service</option>
               <option value="good">Product</option>
               <option value="capital_good">Capital good (bought to keep, not stocked)</option>
-            </select>
+            </Select>
           </Field>
           <Field label="Item group (optional)">
             {/* A DATALIST, not a select: the groups this client already uses
@@ -153,8 +154,8 @@ export function ProductServiceFormModal({
                 first group is created. The list is the server's — `category`
                 has been free text since migration 180 and nothing ever
                 collected the distinct values. */}
-            <input value={form.category} onChange={(e) => set("category", e.target.value)}
-              list="ps-item-groups" placeholder="e.g. Raw Material" className={inputCls} />
+            <Input value={form.category} onChange={(e) => set("category", e.target.value)}
+              list="ps-item-groups" placeholder="e.g. Raw Material" className="py-1.5" />
             <datalist id="ps-item-groups">
               {itemGroups.map((g) => <option key={g} value={g} />)}
             </datalist>
@@ -167,18 +168,18 @@ export function ProductServiceFormModal({
               type={form.kind === "service" ? "services" : "goods"} size="sm" ariaLabel="HSN or SAC code" />
           </Field>
           <Field label="Default GST rate">
-            <select value={form.gstRate} onChange={(e) => set("gstRate", parseFloat(e.target.value))} className={inputCls}>
+            <Select value={form.gstRate} onChange={(e) => set("gstRate", parseFloat(e.target.value))} className="py-1.5">
               {gstRateOptions(form.gstRate).map((r) => <option key={r} value={r}>{r}%</option>)}
-            </select>
+            </Select>
           </Field>
         </div>
         {form.kind !== "service" && <RateListHint on={todayIstISO()} line={rated} onUse={(gstRate) => set("gstRate", gstRate)} />}
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Selling price (₹, optional)" error={attempted ? v.errors.rate : undefined}>
-            <input type="number" min="0" step="0.01" value={form.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" className={inputCls} />
+            <Input type="number" min="0" step="0.01" value={form.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" className="py-1.5" />
           </Field>
           <Field label="Purchase price (₹, optional)" error={attempted ? v.errors.purchasePrice : undefined}>
-            <input type="number" min="0" step="0.01" value={form.purchasePrice} onChange={(e) => set("purchasePrice", e.target.value)} placeholder="0.00" className={inputCls} />
+            <Input type="number" min="0" step="0.01" value={form.purchasePrice} onChange={(e) => set("purchasePrice", e.target.value)} placeholder="0.00" className="py-1.5" />
           </Field>
         </div>
 
@@ -199,10 +200,10 @@ export function ProductServiceFormModal({
         {form.kind === "capital_good" && (
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Unit (optional)">
-              <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputCls}>
+              <Select value={form.unit} onChange={(e) => set("unit", e.target.value)} className="py-1.5">
                 <option value="">— Select —</option>
                 {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code} — {u.label}</option>)}
-              </select>
+              </Select>
             </Field>
             <p className="self-end text-xs text-ps-label">
               Never stocked. Put it on its supplier&apos;s bill, then record the asset in the fixed asset register from that bill.
@@ -212,10 +213,10 @@ export function ProductServiceFormModal({
         {form.kind === "good" && (
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Unit (optional)">
-              <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputCls}>
+              <Select value={form.unit} onChange={(e) => set("unit", e.target.value)} className="py-1.5">
                 <option value="">— Select —</option>
                 {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code} — {u.label}</option>)}
-              </select>
+              </Select>
             </Field>
             {stockAlreadyStarted ? (
               <Field label="Current stock">
@@ -225,7 +226,7 @@ export function ProductServiceFormModal({
               </Field>
             ) : (
               <Field label="Opening quantity (optional)" error={attempted ? v.errors.openingQty : undefined}>
-                <input type="number" min="0" step="0.001" value={form.openingQty} onChange={(e) => set("openingQty", e.target.value)} placeholder="0" className={inputCls} />
+                <Input type="number" min="0" step="0.001" value={form.openingQty} onChange={(e) => set("openingQty", e.target.value)} placeholder="0" className="py-1.5" />
               </Field>
             )}
           </div>
@@ -242,7 +243,7 @@ export function ProductServiceFormModal({
               {/* Choosing None empties the factor with it. The factor's box is disabled while there is no alternate unit, so a
                   factor left in it could not be cleared by the person, and Save refused with "pick the unit, or clear the
                   factor" pointing at a box they could not type in: the alternate unit could not be removed from the form. */}
-              <select value={form.alternateUnit} className={inputCls}
+              <Select value={form.alternateUnit} className="py-1.5"
                 onChange={(e) => {
                   const unit = e.target.value;
                   setForm((p) => ({ ...p, alternateUnit: unit, unitsPerAlternate: unit ? p.unitsPerAlternate : "" }));
@@ -251,13 +252,13 @@ export function ProductServiceFormModal({
                 <option value="">— None —</option>
                 {UQC_CODES.filter((u) => u.code !== form.unit)
                   .map((u) => <option key={u.code} value={u.code}>{u.code} — {u.label}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Units per alternate" error={attempted ? v.errors.unitsPerAlternate : undefined}>
-              <input type="number" min="0" step="0.001" value={form.unitsPerAlternate}
+              <Input type="number" min="0" step="0.001" value={form.unitsPerAlternate}
                 onChange={(e) => set("unitsPerAlternate", e.target.value)}
                 disabled={!form.alternateUnit}
-                placeholder={form.alternateUnit ? "12" : "—"} className={inputCls} />
+                placeholder={form.alternateUnit ? "12" : "—"} className="py-1.5" />
               {/* The sentence, not the number, is what stops the factor going
                   in upside down. */}
               {form.alternateUnit && form.unitsPerAlternate && (
@@ -267,9 +268,9 @@ export function ProductServiceFormModal({
               )}
             </Field>
             <Field label="Reorder level (optional)" error={attempted ? v.errors.reorderLevel : undefined}>
-              <input type="number" min="0" step="0.001" value={form.reorderLevel}
+              <Input type="number" min="0" step="0.001" value={form.reorderLevel}
                 onChange={(e) => set("reorderLevel", e.target.value)}
-                placeholder="—" className={inputCls} />
+                placeholder="—" className="py-1.5" />
               <span className="block text-2xs text-ps-hint mt-1">
                 Left blank, nothing is assumed — a level of 0 means &ldquo;tell me when it runs out&rdquo;.
               </span>
@@ -278,12 +279,12 @@ export function ProductServiceFormModal({
         )}
         {form.kind === "good" && !stockAlreadyStarted && (
           <Field label="Opening stock value (₹ total, optional)" error={attempted ? v.errors.openingCost : undefined}>
-            <input type="number" min="0" step="0.01" value={form.openingCost} onChange={(e) => set("openingCost", e.target.value)} placeholder="Total cost of the opening quantity, not per-unit" className={inputCls} />
+            <Input type="number" min="0" step="0.01" value={form.openingCost} onChange={(e) => set("openingCost", e.target.value)} placeholder="Total cost of the opening quantity, not per-unit" className="py-1.5" />
           </Field>
         )}
         {form.kind === "good" && !stockAlreadyStarted && (form.openingQty || form.openingCost) && (
           <Field label="Opening balance as of (optional)">
-            <DateInput aria-label="Opening balance as of" value={form.openingBalanceDate} onChange={(v) => set("openingBalanceDate", v)} onStateChange={dates.watch("opening", "Opening balance as of")} className={inputCls} />
+            <DateInput aria-label="Opening balance as of" value={form.openingBalanceDate} onChange={(v) => set("openingBalanceDate", v)} onStateChange={dates.watch("opening", "Opening balance as of")} className="py-1.5" />
             <span className="block text-2xs text-ps-hint mt-1">
               The date this stock is on hand as of — not when you&apos;re entering it. Defaults to your client&apos;s financial-year start if left blank.
             </span>
@@ -291,7 +292,7 @@ export function ProductServiceFormModal({
         )}
 
         <Field label="Notes (optional)">
-          <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} placeholder="Internal note" className={inputCls} />
+          <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} placeholder="Internal note" className="py-1.5" />
         </Field>
 
         {saveError && <Callout tone="problem">{saveError}</Callout>}

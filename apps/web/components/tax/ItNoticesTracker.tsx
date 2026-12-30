@@ -36,6 +36,7 @@ import type { Client } from "@/lib/types";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { toast } from "@/components/ui/use-toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
@@ -117,7 +118,6 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
   const dates = useDateProblems();
 
   function upd(patch: Partial<AddFormState>) { setForm(f => ({ ...f, ...patch })); }
-  const inputCls = "w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
   const lbl = "text-xs font-medium text-ps-body block mb-1";
 
   async function handleSave() {
@@ -205,33 +205,33 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="notice-date-received" className={lbl}>Date Received *</label>
-              <DateInput id="notice-date-received" value={form.dateReceived} onChange={v => upd({ dateReceived: v })} onStateChange={dates.watch("received", "Date received")} className={inputCls} />
+              <DateInput id="notice-date-received" value={form.dateReceived} onChange={v => upd({ dateReceived: v })} onStateChange={dates.watch("received", "Date received")} />
             </div>
             <div>
               <label htmlFor="notice-response-due" className={lbl}>Response Due Date</label>
-              <DateInput id="notice-response-due" anchor={form.dateReceived || null} near={form.dateReceived || null} value={form.responseDueDate} onChange={v => upd({ responseDueDate: v })} onStateChange={dates.watch("due", "Response due date")} className={inputCls} />
+              <DateInput id="notice-response-due" anchor={form.dateReceived || null} near={form.dateReceived || null} value={form.responseDueDate} onChange={v => upd({ responseDueDate: v })} onStateChange={dates.watch("due", "Response due date")} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="notice-reference" className={lbl}>Reference number (DIN)</label>
-              <input id="notice-reference" value={form.referenceNo} onChange={e => upd({ referenceNo: e.target.value })} maxLength={100} className={inputCls} />
+              <Input id="notice-reference" value={form.referenceNo} onChange={e => upd({ referenceNo: e.target.value })} maxLength={100} />
             </div>
             <div>
               <label className={lbl}>Amount Demanded (₹)</label>
-              <input aria-label="Amount Demanded (₹)" type="number" min="0" step="0.01" value={form.amountDemandedRs} onChange={e => upd({ amountDemandedRs: e.target.value })} className={inputCls} placeholder="Leave empty if none is stated" />
+              <Input aria-label="Amount Demanded (₹)" type="number" min="0" step="0.01" value={form.amountDemandedRs} onChange={e => upd({ amountDemandedRs: e.target.value })} placeholder="Leave empty if none is stated" />
             </div>
           </div>
           <div>
             <label className={lbl}>Status</label>
-            <select aria-label="Status" value={form.status} onChange={e => upd({ status: e.target.value as NoticeStatus })} className={inputCls}>
+            <Select aria-label="Status" value={form.status} onChange={e => upd({ status: e.target.value as NoticeStatus })}>
               {STATUS_OPTIONS.map(s => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className={lbl}>Notes</label>
-            <textarea aria-label="Notes" rows={2} value={form.notes} onChange={e => upd({ notes: e.target.value })}
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+            <Textarea aria-label="Notes" rows={2} value={form.notes} onChange={e => upd({ notes: e.target.value })}
+              className="resize-none"
               placeholder="Additional details…" />
           </div>
         </div>
@@ -462,11 +462,11 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
           clearable
         />
         )}
-        <select aria-label="Filter notices by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as NoticeStatus | "all")}
-          className="border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand">
+        <Select aria-label="Filter notices by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as NoticeStatus | "all")}
+          className="w-auto">
           <option value="all">All Statuses</option>
           {STATUS_OPTIONS.map(s => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
-        </select>
+        </Select>
         {filtered.length > 0 && (
           <div className="ml-auto flex items-center text-sm text-ps-label">
             Total demand: <span className="font-semibold ml-1 text-state-problem">{formatPaise(totalDemand)}</span>

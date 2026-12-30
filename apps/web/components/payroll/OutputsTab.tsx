@@ -18,6 +18,7 @@ import { formatMonthYear } from "@/lib/dates/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Select } from "@/components/ui/field";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { statusWords } from "@/lib/text/statusWords";
 import type { PayrollRun } from "@/components/payroll/payrollShared";
@@ -118,10 +119,10 @@ export function OutputsTab({ clientId }: { clientId: string }) {
     <div className="p-5 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
         <label className="text-2xs text-ps-label">Month</label>
-        <select aria-label="Month" value={runId} onChange={(e) => { setRunId(e.target.value); setMsg(null); }}
-          className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand">
+        <Select aria-label="Month" value={runId} onChange={(e) => { setRunId(e.target.value); setMsg(null); }}
+          className="py-1.5 w-auto">
           {runs.map((r) => <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {statusWords(r.status)}</option>)}
-        </select>
+        </Select>
       </div>
 
       {msg && (

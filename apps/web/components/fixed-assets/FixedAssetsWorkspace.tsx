@@ -42,9 +42,10 @@ import { omitKeys, useDirtyFields } from "@/lib/forms/useDirtyFields";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
-import { INPUT, assetLifecycle, fmt, grossOf, refusalMessage, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
+import { assetLifecycle, fmt, grossOf, refusalMessage, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
@@ -557,8 +558,8 @@ function CorrectAssetDrawer({ clientId, asset, onClose, onSaved, wholeAssets, ha
         ].map(f => (
           <div key={f.k}>
             <label className="block text-2xs font-medium text-ps-label mb-1">{f.label}</label>
-            <input aria-label={f.label}
-              className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand-light"
+            <Input aria-label={f.label}
+              size="sm" className="px-3 py-2"
               value={form[f.k]}
               onChange={e => set(f.k, e.target.value)}
             />
@@ -909,17 +910,17 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
           {error && <Callout tone="problem">{error}</Callout>}
 
           <Field label="Asset Name *">
-            <input className={INPUT} value={form.asset_name} onChange={e => setForm(f => ({ ...f, asset_name: e.target.value }))} placeholder="e.g. Dell Laptop SN12345" />
+            <Input size="sm" value={form.asset_name} onChange={e => setForm(f => ({ ...f, asset_name: e.target.value }))} placeholder="e.g. Dell Laptop SN12345" />
           </Field>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Asset Code">
-              <input className={INPUT} value={form.asset_code} onChange={e => setForm(f => ({ ...f, asset_code: e.target.value }))} placeholder="FA-001" />
+              <Input size="sm" value={form.asset_code} onChange={e => setForm(f => ({ ...f, asset_code: e.target.value }))} placeholder="FA-001" />
             </Field>
             <Field label="Location">
-              <input className={INPUT} value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Head Office" />
+              <Input size="sm" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Head Office" />
             </Field>
             <Field label="Kept by (optional)">
-              <input className={INPUT} value={form.custodian} maxLength={200} onChange={e => setForm(f => ({ ...f, custodian: e.target.value }))} placeholder="Accounts department" />
+              <Input size="sm" value={form.custodian} maxLength={200} onChange={e => setForm(f => ({ ...f, custodian: e.target.value }))} placeholder="Accounts department" />
             </Field>
           </div>
           <ComponentOfField value={form.component_of} onChange={(v) => setForm(f => ({ ...f, component_of: v }))} choices={wholeAssets}
@@ -933,8 +934,8 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
             </div>
           )}
           <Field label="Category">
-            <select
-              className={INPUT}
+            <Select
+              size="sm"
               value={form.asset_category}
               disabled={catsLoading || categories.length === 0}
               onChange={e => applyClass(categories, e.target.value, 0)}
@@ -942,15 +943,15 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
               {catsLoading && <option value="">Loading Schedule II categories…</option>}
               {!catsLoading && categories.length === 0 && <option value="">Unavailable</option>}
               {categories.map(c => <option key={c.category}>{c.category}</option>)}
-            </select>
+            </Select>
           </Field>
           {/* Schedule II gives several classes under one heading — a server is
               six years and a laptop three, a lorry on hire six and a company
               car eight. The CA picks; only the ordinary case is the default. */}
           {selected && (selected.classes ?? []).length > 1 && (
             <Field label="Schedule II class">
-              <select
-                className={INPUT}
+              <Select
+                size="sm"
                 value={form.schedule_ii_class}
                 onChange={e => applyClass(categories, form.asset_category, Number(e.target.value))}
               >
@@ -959,18 +960,18 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                     {c.label}{c.useful_life_years ? ` — ${c.useful_life_years} years` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           )}
           <Field label="Purchase Date">
-            <DateInput className={INPUT} value={form.purchase_date} onChange={iso => setForm(f => ({ ...f, purchase_date: iso }))} onStateChange={dates.watch("purchase_date", "Purchase date")} aria-label="Purchase date" />
+            <DateInput size="sm" value={form.purchase_date} onChange={iso => setForm(f => ({ ...f, purchase_date: iso }))} onStateChange={dates.watch("purchase_date", "Purchase date")} aria-label="Purchase date" />
           </Field>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Purchase Cost (₹) *">
-              <input type="number" className={INPUT} value={form.purchase_cost_paise} onChange={e => setForm(f => ({ ...f, purchase_cost_paise: e.target.value }))} placeholder="100000" />
+              <Input type="number" size="sm" value={form.purchase_cost_paise} onChange={e => setForm(f => ({ ...f, purchase_cost_paise: e.target.value }))} placeholder="100000" />
             </Field>
             <Field label="Salvage Value (₹)">
-              <input type="number" className={INPUT} value={form.salvage_value_paise} onChange={e => setForm(f => ({ ...f, salvage_value_paise: e.target.value }))} placeholder="0" />
+              <Input type="number" size="sm" value={form.salvage_value_paise} onChange={e => setForm(f => ({ ...f, salvage_value_paise: e.target.value }))} placeholder="0" />
             </Field>
           </div>
 
@@ -987,12 +988,12 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
 
           {form.depreciation_method === "WDV" ? (
             <Field label="WDV Rate (% per year)">
-              <input type="number" step="0.01" className={INPUT} value={form.wdv_rate_percent} onChange={e => setForm(f => ({ ...f, wdv_rate_percent: e.target.value }))} />
+              <Input type="number" step="0.01" size="sm" value={form.wdv_rate_percent} onChange={e => setForm(f => ({ ...f, wdv_rate_percent: e.target.value }))} />
               <p className="text-3xs text-ps-hint mt-1">{scheduleIINote(selected, selectedClass, "WDV")}</p>
             </Field>
           ) : (
             <Field label="Useful Life (years)">
-              <input type="number" className={INPUT} value={form.useful_life_years} onChange={e => setForm(f => ({ ...f, useful_life_years: e.target.value }))} />
+              <Input type="number" size="sm" value={form.useful_life_years} onChange={e => setForm(f => ({ ...f, useful_life_years: e.target.value }))} />
               <p className="text-3xs text-ps-hint mt-1">{scheduleIINote(selected, selectedClass, "SL")}</p>
             </Field>
           )}
@@ -1035,22 +1036,22 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
             {form.acquisition_mode === "paid" && (
               <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Payment Mode">
-                  <select className={INPUT} value={form.payment_mode}
+                  <Select size="sm" value={form.payment_mode}
                           onChange={e => setForm(f => ({ ...f, payment_mode: e.target.value }))}>
                     {PAYMENT_MODES.map(m => <option key={m} value={m}>{m.toUpperCase()}</option>)}
-                  </select>
+                  </Select>
                 </Field>
                 {/* Hidden for cash: it did not come out of a bank, and offering
                     an account is what makes a CA pick one and mis-post it. */}
                 {!isCashMode(form.payment_mode) && (
                   <Field label="Paid from">
-                    <select className={INPUT} value={form.bank_account_id}
+                    <Select size="sm" value={form.bank_account_id}
                             onChange={e => setForm(f => ({ ...f, bank_account_id: e.target.value }))}>
                       <option value="">Select an account…</option>
                       {bankAccounts.map(b => (
                         <option key={b.id} value={b.id}>{b.bank_name} · {b.account_no}</option>
                       ))}
-                    </select>
+                    </Select>
                     {bankAccountsUnreadable && (
                       <p className="mt-1 text-2xs text-state-attention">
                         This client&apos;s bank accounts could not be read, so none is listed. Nothing was chosen.
@@ -1063,17 +1064,17 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
 
             {form.acquisition_mode !== "paid" && (
               <Field label="Vendor *">
-                <select className={INPUT} value={form.vendor_id}
+                <Select size="sm" value={form.vendor_id}
                         onChange={e => setForm(f => ({ ...f, vendor_id: e.target.value, purchase_bill_id: "" }))}>
                   <option value="">Select a vendor…</option>
                   {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-                </select>
+                </Select>
               </Field>
             )}
 
             {form.acquisition_mode === "from_bill" && (
               <Field label="Purchase Bill *">
-                <select className={INPUT} value={form.purchase_bill_id}
+                <Select size="sm" value={form.purchase_bill_id}
                         disabled={!form.vendor_id}
                         onChange={e => setForm(f => ({ ...f, purchase_bill_id: e.target.value }))}>
                   <option value="">{form.vendor_id ? "Select a bill…" : "Pick the vendor first"}</option>
@@ -1083,7 +1084,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                       {b.bill_date ? ` · ${formatDate(b.bill_date)}` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {vendorBillsUnread && (
                   <p role="alert" className="text-3xs text-state-problem mt-1">
                     This vendor&apos;s bills could not be read, so none are listed. That is not a vendor with none: pick the vendor again.
@@ -1108,15 +1109,15 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
             <p className="text-2xs font-semibold text-ps-body">GST on the purchase</p>
             <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
               <Field label="IGST (₹)">
-                <input type="number" className={INPUT} value={form.igst_paise} placeholder="0"
+                <Input type="number" size="sm" value={form.igst_paise} placeholder="0"
                        onChange={e => setForm(f => ({ ...f, igst_paise: e.target.value }))} />
               </Field>
               <Field label="CGST (₹)">
-                <input type="number" className={INPUT} value={form.cgst_paise} placeholder="0"
+                <Input type="number" size="sm" value={form.cgst_paise} placeholder="0"
                        onChange={e => setForm(f => ({ ...f, cgst_paise: e.target.value }))} />
               </Field>
               <Field label="SGST (₹)">
-                <input type="number" className={INPUT} value={form.sgst_paise} placeholder="0"
+                <Input type="number" size="sm" value={form.sgst_paise} placeholder="0"
                        onChange={e => setForm(f => ({ ...f, sgst_paise: e.target.value }))} />
               </Field>
             </div>
@@ -1143,7 +1144,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                 </Field>
                 {form.itc_eligible === "no" && (
                   <Field label="Why is it blocked?">
-                    <input className={INPUT} value={form.itc_blocked_reason}
+                    <Input size="sm" value={form.itc_blocked_reason}
                            placeholder="e.g. motor vehicle — §17(5)(a)"
                            onChange={e => setForm(f => ({ ...f, itc_blocked_reason: e.target.value }))} />
                   </Field>
@@ -1157,12 +1158,12 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                     server ANDs the two. A tick here at a client the section
                     does not reach claims nothing and is not an error. */}
                 <Field label="New plant for §32(1)(iia) additional depreciation?">
-                  <select className={INPUT} value={form.additional_depreciation_eligible}
+                  <Select size="sm" value={form.additional_depreciation_eligible}
                           onChange={e => setForm(f => ({ ...f, additional_depreciation_eligible: e.target.value as typeof f.additional_depreciation_eligible }))}>
                     <option value="">Not decided yet</option>
                     <option value="yes">Yes — new plant or machinery</option>
                     <option value="no">No</option>
-                  </select>
+                  </Select>
                   <p className="mt-1 text-3xs text-ps-hint">
                     {form.additional_depreciation_eligible === "yes"
                       ? "This asserts the whole second proviso: not used by anybody before you installed it, not in office premises, residential accommodation or a guest house, not an office appliance or a road transport vehicle, and its whole cost is not allowed as a deduction in one year."
@@ -1179,13 +1180,13 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                     either way costs somebody money. */}
                 {form.itc_eligible === "yes" && (
                   <Field label="What is it used for? (CGST Rule 43)">
-                    <select className={INPUT} value={form.rule_43_use}
+                    <Select size="sm" value={form.rule_43_use}
                             onChange={e => setForm(f => ({ ...f, rule_43_use: e.target.value as typeof f.rule_43_use }))}>
                       <option value="">Not decided yet</option>
                       <option value="exclusively_taxable">Only taxable or export supplies — 43(1)(b)</option>
                       <option value="common">Both taxable and exempt — 43(1)(c)</option>
                       <option value="exclusively_exempt">Only exempt or non-business — 43(1)(a)</option>
-                    </select>
+                    </Select>
                     <p className="mt-1 text-3xs text-ps-hint">
                       {form.rule_43_use === "common"
                         ? "One-sixtieth of this credit is apportioned by exempt turnover every month for five years, and added back to output tax."
@@ -1202,7 +1203,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
           </div>
 
           <Field label="Notes">
-            <textarea className={`${INPUT} h-16 resize-none`} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional notes..." />
+            <Textarea size="sm" className="h-16 resize-none" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Optional notes..." />
           </Field>
         </div>
 

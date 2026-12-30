@@ -73,6 +73,7 @@ import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
@@ -1367,19 +1368,19 @@ export function PurchaseBillEditor({
               note={isLocked ? "Frozen once received." : "The GSTIN the supplier's invoice names as the recipient: its credit is that registration's."} />
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor Invoice No.</label>
-              <input aria-label="Vendor Invoice No." value={billNo} onChange={(e) => setBillNo(e.target.value)} placeholder="INV-001" disabled={isLocked}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+              <Input aria-label="Vendor Invoice No." value={billNo} onChange={(e) => setBillNo(e.target.value)} placeholder="INV-001" disabled={isLocked}
+                size="sm" />
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once received.</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Our Reference</label>
-              <input aria-label="Our Reference" value={ourReference} onChange={(e) => setOurReference(e.target.value)} placeholder="Internal tracking no."
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Our Reference" value={ourReference} onChange={(e) => setOurReference(e.target.value)} placeholder="Internal tracking no."
+                size="sm" />
             </div>
             <div>
               <label htmlFor="bill-date" className="block text-xs font-medium text-ps-label mb-1">Bill Date *</label>
               <DateInput id="bill-date" value={billDate} onChange={setBillDate} onStateChange={dates.watch("billDate", "Bill date")} disabled={isLocked}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+                size="sm" />
               {!dates.problems.billDate && fieldErr(validation.errors.billDate)}
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once received — issue a Debit Note to correct (CGST Act §34).</p>}
             </div>
@@ -1388,7 +1389,7 @@ export function PurchaseBillEditor({
               <label htmlFor="bill-due-date" className="block text-xs font-medium text-ps-label mb-1">Due Date</label>
               <DateInput id="bill-due-date" value={dueDate} onChange={setDueDate} onStateChange={dates.watch("dueDate", "Due date")}
                 anchor={dueDate || billDate} notBefore={billDate}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                size="sm" />
             </div>
             {rentDrawn && (
               <RentMonthsFields billDate={billDate} recorded={existing?.rent_month_from} from={rentMonthFrom} count={rentMonthCount}
@@ -1405,8 +1406,8 @@ export function PurchaseBillEditor({
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-4">
               <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-              <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
+                size="sm" />
             </div>
           </div>
 
@@ -1414,20 +1415,20 @@ export function PurchaseBillEditor({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
-                <select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}
-                  className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
+                <Select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}
+                  size="sm">
                   <option value="">INR (default)</option>
                   {currencies.filter((c) => c.code !== "INR").map((c) => (
                     <option key={c.code} value={c.code}>{c.code}{c.display_name ? ` — ${c.display_name}` : ""}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               {isForeign && (
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">Exchange Rate *</label>
-                  <input aria-label="Exchange Rate" type="number" min="0" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)}
+                  <Input aria-label="Exchange Rate" type="number" min="0" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)}
                     placeholder={`1 ${currency} = ? INR`}
-                    className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+                    size="sm" className="text-right font-mono" />
                   {fieldErr(validation.errors.exchangeRate)}
                 </div>
               )}
@@ -1471,9 +1472,9 @@ export function PurchaseBillEditor({
                 <label className="block text-xs font-medium text-ps-label mb-1">
                   Form 15CA acknowledgement no.
                 </label>
-                <input aria-label="Form 15CA acknowledgement no." value={form15caAckNo} onChange={(e) => setForm15caAckNo(e.target.value)}
+                <Input aria-label="Form 15CA acknowledgement no." value={form15caAckNo} onChange={(e) => setForm15caAckNo(e.target.value)}
                   placeholder="As shown on the filed 15CA"
-                  className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  size="sm" />
               </div>
               <div>
                 <label htmlFor="bill-15ca-date" className="block text-xs font-medium text-ps-label mb-1">
@@ -1482,15 +1483,15 @@ export function PurchaseBillEditor({
                 <DateInput id="bill-15ca-date" value={form15caFiledOn} notAfter={todayIstISO()}
                   onChange={setForm15caFiledOn} onStateChange={dates.watch("form15caFiledOn", "Form 15CA filed on", { afterMax: true })}
                   anchor={form15caFiledOn || billDate} near={billDate || null}
-                  className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  size="sm" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">
                   Form 15CB UDIN
                 </label>
-                <input aria-label="Form 15CB UDIN" value={form15cbUdin} onChange={(e) => setForm15cbUdin(e.target.value)}
+                <Input aria-label="Form 15CB UDIN" value={form15cbUdin} onChange={(e) => setForm15cbUdin(e.target.value)}
                   placeholder="UDIN of the certifying member"
-                  className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  size="sm" />
                 <p className="mt-1 text-3xs text-ps-hint">
                   What makes the certificate traceable to the member who signed it.
                 </p>
@@ -1635,8 +1636,8 @@ export function PurchaseBillEditor({
                         )}
                       </td>
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
-                        <input data-cell="description" value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
+                        <Input data-cell="description" value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
+                          size="sm" className="px-2 py-1" />
                         {/* CGST ACT §17(5), UNDER THE DESCRIPTION AND NOT IN A
                             COLUMN OF ITS OWN. Eligible is the ordinary case, so
                             it is one checkbox; the fifteen-clause select appears
@@ -1674,17 +1675,15 @@ export function PurchaseBillEditor({
                         })()}
                         {!lineIsItcEligible(line) && (
                           <>
-                            <select value={line.blocked_credit_reason ?? ""}
+                            <Select value={line.blocked_credit_reason ?? ""}
                               aria-label={`Line ${idx + 1} section 17(5) clause`}
                               onChange={(e) => setLine(idx, { blocked_credit_reason: e.target.value })}
-                              className={`mt-1 w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-3xs ${
-                                (line.blocked_credit_reason ?? "").trim() === ""
-                                  ? "border-state-problem" : "border-ps-border"}`}>
+                              size="row" invalid={(line.blocked_credit_reason ?? "").trim() === ""} className="mt-1 text-3xs">
                               <option value="">— which clause? —</option>
                               {blockedCreditReasonsOn(billDate, line.blocked_credit_reason).map((r) => (
                                 <option key={r.code} value={r.code}>{r.clause} · {r.label}</option>
                               ))}
-                            </select>
+                            </Select>
                             {BLOCKED_CREDIT_REASONS.find((r) => r.code === line.blocked_credit_reason)?.note && (
                               <p className="mt-0.5 text-3xs text-ps-hint">
                                 {BLOCKED_CREDIT_REASONS.find((r) => r.code === line.blocked_credit_reason)!.note}
@@ -1722,22 +1721,22 @@ export function PurchaseBillEditor({
                         })()}
                       </td>
                       <td data-label="Qty" className="py-1.5 px-1">
-                        <input data-cell="qty" type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
+                        <Input data-cell="qty" type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           placeholder={unreadOn(line, "quantity") ? "?" : undefined}
                           title={unreadOn(line, "quantity") ? NOT_STATED_TITLE : undefined}
-                          className={`figure-box w-full min-w-[4.25rem] px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
+                          size="sm" className={`figure-box min-w-[4.25rem] text-right px-2 py-1 ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
-                        <select value={unreadOn(line, "unit") ? "" : (line.unit || "")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
+                        <Select value={unreadOn(line, "unit") ? "" : (line.unit || "")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           title={unreadOn(line, "unit")
                             ? (line.unitAsPrinted
                               ? `The document prints "${line.unitAsPrinted}", which is not one of the unit codes — choose the code. ${NOT_STATED_TITLE}`
                               : NOT_STATED_TITLE)
                             : undefined}
-                          className={`w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs ${unreadOn(line, "unit") ? UNREAD_CLASS : "border-ps-border"}`}>
+                          size="row" className={`${unreadOn(line, "unit") ? UNREAD_CLASS : "border-ps-border"}`}>
                           <option value="">{unreadOn(line, "unit") ? "— unit? —" : "— no unit —"}</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
-                        </select>
+                        </Select>
                       </td>
                       <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (${isForeign ? currency : "₹"})`} className="py-1.5 px-1">
                         {inclusiveOn && !unreadOn(line, "gst_rate") ? (
@@ -1745,9 +1744,9 @@ export function PurchaseBillEditor({
                             rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
                         ) : (
                         <div className="flex items-center gap-1">
-                          <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
+                          <Input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
                             title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
-                            className={`figure-box w-full min-w-[5.5rem] px-1 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
+                            size="sm" className={`figure-box min-w-[5.5rem] text-right px-1 py-1 ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
                           {/* A price that includes GST, worked back by the server (POST-A-587). Not offered on a bill that is no
                               longer a draft, nor in a foreign currency (an import carries no GST on the supplier's bill, and the rate
                               is not in rupees), nor under reverse charge (the supplier charges no tax, so the printed total has none in it),
@@ -1764,28 +1763,28 @@ export function PurchaseBillEditor({
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
-                        <select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
+                        <Select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           title={unreadOn(line, "gst_rate") ? NOT_STATED_TITLE : undefined}
-                          className={`w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs ${unreadOn(line, "gst_rate") ? UNREAD_CLASS : "border-ps-border"}`}>
+                          size="row" className={`${unreadOn(line, "gst_rate") ? UNREAD_CLASS : "border-ps-border"}`}>
                           {unreadOn(line, "gst_rate") && <option value="">— rate? —</option>}
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
-                        </select>
+                        </Select>
                       </td>
                       {showCess && (
                         <>
                           <td data-label="Cess %" className="py-1.5 px-1">
-                            <input data-cell="cessPercent" type="number" min="0" step="0.01"
+                            <Input data-cell="cessPercent" type="number" min="0" step="0.01"
                               value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                              size="sm" className="text-right px-2 py-1" />
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 px-1">
-                            <input data-cell="cessPerUnit" type="number" min="0" step="0.01"
+                            <Input data-cell="cessPerUnit" type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                              size="sm" className="text-right px-2 py-1" />
                           </td>
                         </>
                       )}

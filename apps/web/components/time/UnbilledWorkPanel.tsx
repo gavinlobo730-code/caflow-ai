@@ -18,6 +18,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { formatPaise } from "@/lib/money/format";
 import { formatDuration, setEntryRate } from "@/lib/data/timeTracking";
 import { readRateInput } from "@/lib/time/rateInput";
@@ -157,13 +158,13 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
                     <span className="text-sm text-ps-ink">{formatDuration(e.duration_minutes ?? 0)}</span>
                     {canEdit && (
                       <div className="flex items-center gap-2">
-                        <input
+                        <Input
                           aria-label="Rate in rupees per hour"
                           inputMode="decimal"
                           value={drafts[e.id] ?? ""}
                           onChange={(ev) => setDrafts((d) => ({ ...d, [e.id]: ev.target.value }))}
                           placeholder="₹ / hour"
-                          className="w-28 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+                          className="w-28 py-1.5"
                         />
                         <Button
                           size="sm"

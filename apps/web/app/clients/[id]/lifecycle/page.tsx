@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { objectOrNull } from "@/lib/api/shape";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
@@ -487,19 +488,19 @@ export default function ClientLifecyclePage() {
         <div className="space-y-3">
           <div>
             <label className="text-xs text-ps-label">Service Type *</label>
-            <input aria-label="Service Type"
+            <Input aria-label="Service Type"
               value={renewalForm.service_type}
               onChange={(e) => setRenewalForm({ ...renewalForm, service_type: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
               placeholder="e.g. GST Filing, ITR, Audit"
             />
           </div>
           <div>
             <label className="text-xs text-ps-label">Financial Year *</label>
-            <input aria-label="Financial Year"
+            <Input aria-label="Financial Year"
               value={renewalForm.financial_year}
               onChange={(e) => setRenewalForm({ ...renewalForm, financial_year: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
               placeholder="e.g. 2025-26"
             />
           </div>
@@ -511,17 +512,17 @@ export default function ClientLifecyclePage() {
               financialYear={renewalForm.financial_year || undefined}
               onChange={(v) => setRenewalForm({ ...renewalForm, renewal_date: v })}
               onStateChange={renewalDates.watch("renewal", "Renewal date")}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
             />
           </div>
           <div>
             <label className="text-xs text-ps-label">Value (₹)</label>
-            <input aria-label="Value (₹)"
+            <Input aria-label="Value (₹)"
               type="text"
               inputMode="decimal"
               value={renewalForm.value_paise}
               onChange={(e) => setRenewalForm({ ...renewalForm, value_paise: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 border-ps-border-strong"
               placeholder="e.g. 15000"
             />
           </div>

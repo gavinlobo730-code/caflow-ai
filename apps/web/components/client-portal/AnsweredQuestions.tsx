@@ -13,7 +13,8 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatDate, formatDateTime, formatMonthYear } from "@/lib/dates/format";
 import { bySection, periodWords, stateWords } from "@/lib/questions/answers";
 import { Callout } from "@/components/ui/callout";
-import { FIELD, LABEL, LINK } from "@/components/payroll/leaveShared";
+import { Select } from "@/components/ui/field";
+import { LABEL, LINK } from "@/components/payroll/leaveShared";
 
 export function AnsweredQuestions({ one, canTick, onChanged, children }: { one: SentQuestions; canTick: boolean; onChanged: () => void; children?: React.ReactNode }) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -88,9 +89,9 @@ export function AnsweredQuestions({ one, canTick, onChanged, children }: { one: 
         <section aria-label="Answers" className="space-y-3">
           {(one.versions ?? []).length > 1 && (
             <label className={LABEL}>Answers sent
-              <select className={`${FIELD} max-w-xs`} value={shown.version} disabled={busy} onChange={(e) => { void show(Number(e.target.value)); }}>
+              <Select size="sm" className="mt-1 max-w-xs" value={shown.version} disabled={busy} onChange={(e) => { void show(Number(e.target.value)); }}>
                 {one.versions.map((v, i) => <option key={v.version} value={v.version}>{formatDateTime(v.sent_at)}{i === 0 ? " (the latest)" : ""}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           {bySection(shown.lines).map((g, i) => (

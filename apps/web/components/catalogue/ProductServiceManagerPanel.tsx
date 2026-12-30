@@ -448,7 +448,7 @@ export function ProductServiceManagerPanel({
               value={openingBalanceDate}
               onChange={setOpeningBalanceDate}
               onStateChange={openingDates.watch("opening", "Opening balance as of")}
-              className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+              className="py-1.5"
             />
           </label>
           <p className="text-xs text-ps-hint">No opening stock in this file? Leave this blank and continue — it&apos;s ignored for rows with no opening quantity/value.</p>

@@ -16,6 +16,7 @@
 import { useEffect, useState } from "react";
 import { getEngagementChoices, type EngagementChoices } from "@/lib/data/timeTracking";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { Select } from "@/components/ui/field";
 
 export function EngagementPicker({
   clientId, value, onChange, id,
@@ -63,11 +64,10 @@ export function EngagementPicker({
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-ps-body mb-1">Engagement</label>
-      <select
+      <Select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
       >
         <option value="">
           {defaultEngagement ? `${label(defaultEngagement)} — the client's active engagement` : "No engagement chosen"}
@@ -75,7 +75,7 @@ export function EngagementPicker({
         {choices.engagements
           .filter((e) => e.id !== choices.default_engagement_id)
           .map((e) => <option key={e.id} value={e.id}>{label(e)}</option>)}
-      </select>
+      </Select>
       {choices.reason && !value && (
         <p className="text-2xs text-ps-label mt-1">{choices.reason}</p>
       )}

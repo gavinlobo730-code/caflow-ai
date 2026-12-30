@@ -11,6 +11,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { OldBooksNote } from "@/components/ui/old-books-note";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import { Select } from "@/components/ui/field";
 
 /**
  * A client's purchase bills unpaid 180 days after their date, and the input tax credit CGST Rule 37 takes back with each,
@@ -54,10 +55,10 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-xs text-ps-label">
         The return for
-        <select value={month} onChange={(e) => setMonth(e.target.value)}
-          className="rounded-lg border border-ps-border bg-white px-2.5 py-1.5 text-xs text-ps-body">
+        <Select value={month} onChange={(e) => setMonth(e.target.value)}
+          size="sm" className="text-ps-body w-auto">
           {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
+        </Select>
         {asOf && <span className="text-ps-hint">as at {formatDate(asOf)}</span>}
       </label>
       {!loading && <OldBooksNote note={report?.old_books_note} />}

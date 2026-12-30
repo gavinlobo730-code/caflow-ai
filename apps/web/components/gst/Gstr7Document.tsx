@@ -65,11 +65,11 @@ export function Gstr7Document({ part, correct, onClose }: { part: Gstr7Part; cor
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Supplier" size="sm"><VendorLookup vendors={parties} recent={recent} value={form.vendor} onChange={(v) => setForm({ ...form, vendor: v })} size="sm" ariaLabel="Supplier" /></Field>
         <Field label="Document number" size="sm"><Input size="sm" maxLength={40} value={form.number} onChange={set("number")} /></Field>
-        <Field label="Document date" size="sm"><DateInput id={`${id}-dated`} aria-label="Document date" className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={dated} onChange={setDated} notAfter={todayIstISO()} onStateChange={dates.watch("dated", "Document date", { afterMax: true })} /></Field>
+        <Field label="Document date" size="sm"><DateInput id={`${id}-dated`} aria-label="Document date" size="sm" value={dated} onChange={setDated} notAfter={todayIstISO()} onStateChange={dates.watch("dated", "Document date", { afterMax: true })} /></Field>
         <Field label="Value with tax (₹)" size="sm"><Input size="sm" inputMode="decimal" className="text-right" value={form.value} onChange={set("value")} /></Field>
         <Field label="Amount tax is deducted from, without tax (₹)" size="sm"><Input size="sm" inputMode="decimal" className="text-right" value={form.liable} onChange={set("liable")} /></Field>
         <Field label="GST on it" size="sm"><Select size="sm" value={form.integrated} onChange={set("integrated")}><option value="no">Central and State tax</option><option value="yes">Integrated tax</option></Select></Field>
-        <Field label={`${verb} on`} size="sm"><DateInput id={`${id}-day`} aria-label={`${verb} on`} className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", `${verb} on`, { afterMax: true })} /></Field>
+        <Field label={`${verb} on`} size="sm"><DateInput id={`${id}-day`} aria-label={`${verb} on`} size="sm" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", `${verb} on`, { afterMax: true })} /></Field>
       </div>
       {problem && <p className="text-state-problem">{problem}</p>}
       {refusal && <Callout tone="problem">{refusal}</Callout>}

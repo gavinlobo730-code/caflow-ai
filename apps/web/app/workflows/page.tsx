@@ -15,6 +15,7 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import {
   WorkflowBuilderDialog, RunForClientDialog, type BuilderOptions, type EditableTemplate,
 } from "@/components/workflows/WorkflowBuilder";
@@ -320,25 +321,25 @@ export default function WorkflowsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[12rem] flex-1 max-w-sm">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint" />
-              <input aria-label="Search workflows"
+              <Input aria-label="Search workflows"
                 type="text"
                 placeholder="Search workflows..."
                 value={search}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-sm border border-ps-border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand/20"
+                className="pl-9"
               />
             </div>
-            <select
+            <Select
               aria-label="Filter templates by category"
               value={category}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setCategory(e.target.value)}
-              className="px-3 py-2 text-sm border border-ps-border rounded-lg bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-auto"
             >
               <option value="all">All Categories</option>
               {["gst","tds","onboarding","compliance","health","relationship","lifecycle","income_tax","payroll","mca","accounting"].map(c => (
                 <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1).replace("_"," ")}</option>
               ))}
-            </select>
+            </Select>
             <label className="flex items-center gap-2 text-sm text-ps-label">
               <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
               Show archived
@@ -598,17 +599,17 @@ function WorkflowInstancesTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <select
+        <Select
           aria-label="Filter runs by status"
           value={status}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setStatus(e.target.value)}
-          className="px-3 py-2 text-sm border border-ps-border rounded-lg bg-white"
+          className="w-auto"
         >
           <option value="all">All Statuses</option>
           {["pending","running","completed","failed","cancelled","waiting_approval","waiting_delay"].map(s => (
             <option key={s} value={s}>{s.replace("_"," ")}</option>
           ))}
-        </select>
+        </Select>
       </div>
       {loading ? (
         <SectionPlaceholder label="Loading workflow runs" rows={6} cols={5} />

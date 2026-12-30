@@ -15,11 +15,10 @@ import { readEmployeePapers, type EmployeePaper, type EmployeePapers as Papers }
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { UploadProgress } from "@/components/ui/upload-progress";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1";
 const LABEL = "text-2xs text-ps-label block";
 type Answer = { success: boolean; data?: unknown; error?: string | null };
 
@@ -109,13 +108,13 @@ export function EmployeePapersSection({ employeeId }: { employeeId: string }) {
         <div className="rounded-xl border border-ps-border p-3">
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className={LABEL}>What it is
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className={FIELD}>
+              <Select value={kind} onChange={(e) => setKind(e.target.value)} size="sm" className="mt-1">
                 <option value="">Choose…</option>
                 {data.kinds.map((k) => <option key={k.key} value={k.key}>{k.words}</option>)}
-              </select>
+              </Select>
             </label>
             <label className={LABEL}>Name (optional)
-              <input value={name} maxLength={255} placeholder="The file's own name if left empty" onChange={(e) => setName(e.target.value)} className={FIELD} />
+              <Input value={name} maxLength={255} placeholder="The file's own name if left empty" onChange={(e) => setName(e.target.value)} size="sm" className="mt-1" />
             </label>
           </div>
           <label className={`${LABEL} mt-3`}>{busy === "add" ? "Storing…" : "Choose the file (a PDF, a photo or a Word document, up to 10 MB)"}

@@ -16,12 +16,12 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { count, PortalFiles } from "@/components/gst/PortalFiles";
 
 const primary = "rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-40";
 const plain = "rounded-lg border border-ps-border px-3 py-1.5 text-xs text-ps-body hover:bg-ps-bg disabled:opacity-40";
-const inputCls = "w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block space-y-1"><span className="block text-xs font-medium text-ps-label">{label}</span>{children}</label>;
@@ -109,39 +109,39 @@ function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
     <Modal title="Change the vehicle" note={`For ${count(bills, "bill", "bills")}. This makes the portal's file; the vehicle changes only when you load it there.`} onClose={() => { if (!busy) onClose(); }}>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <Field label="Why">
-          <select value={f.reason} onChange={set("reason")} className={inputCls}>
+          <Select value={f.reason} onChange={set("reason")} size="sm">
             <option value="4">First vehicle</option>
             <option value="1">Breakdown</option>
             <option value="2">Transhipment</option>
             <option value="3">Others</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Transport mode">
-          <select value={f.transport_mode} onChange={set("transport_mode")} className={inputCls}>
+          <Select value={f.transport_mode} onChange={set("transport_mode")} size="sm">
             <option value="road">Road</option>
             <option value="rail">Rail</option>
             <option value="air">Air</option>
             <option value="ship">Ship</option>
-          </select>
+          </Select>
         </Field>
-        <Field label="Place the goods go on from"><input value={f.from_place} onChange={set("from_place")} maxLength={50} className={inputCls} /></Field>
-        <Field label="State (optional)"><input value={f.from_state} onChange={set("from_state")} placeholder="27" className={inputCls} /></Field>
-        {onWheels && <Field label="Vehicle number"><input value={f.vehicle_number} onChange={set("vehicle_number")} placeholder="MH12AB1234" className={inputCls} /></Field>}
+        <Field label="Place the goods go on from"><Input value={f.from_place} onChange={set("from_place")} maxLength={50} size="sm" /></Field>
+        <Field label="State (optional)"><Input value={f.from_state} onChange={set("from_state")} placeholder="27" size="sm" /></Field>
+        {onWheels && <Field label="Vehicle number"><Input value={f.vehicle_number} onChange={set("vehicle_number")} placeholder="MH12AB1234" size="sm" /></Field>}
         {onWheels && (
           <Field label="Vehicle type">
-            <select value={f.vehicle_type} onChange={set("vehicle_type")} className={inputCls}>
+            <Select value={f.vehicle_type} onChange={set("vehicle_type")} size="sm">
               <option value="regular">Regular</option>
               <option value="over_dimensional">Over Dimensional Cargo</option>
-            </select>
+            </Select>
           </Field>
         )}
-        <Field label="Transport document no."><input value={f.transport_doc_no} onChange={set("transport_doc_no")} maxLength={15} className={inputCls} /></Field>
+        <Field label="Transport document no."><Input value={f.transport_doc_no} onChange={set("transport_doc_no")} maxLength={15} size="sm" /></Field>
         <Field label="Transport document date">
           <DateInput aria-label="Transport document date" notAfter={todayIstISO()} value={f.transport_doc_date} onChange={(v) => setF((was) => ({ ...was, transport_doc_date: v }))}
-            onStateChange={dates.watch("document", "Transport document date", { afterMax: true })} className={inputCls} />
+            onStateChange={dates.watch("document", "Transport document date", { afterMax: true })} size="sm" />
         </Field>
       </div>
-      {f.reason === "3" && <Field label="The reason, in a few words"><input value={f.remark} onChange={set("remark")} maxLength={25} className={inputCls} /></Field>}
+      {f.reason === "3" && <Field label="The reason, in a few words"><Input value={f.remark} onChange={set("remark")} maxLength={25} size="sm" /></Field>}
       {refusal.shown && <p role="alert" className="text-xs text-state-problem">{refusal.shown}</p>}
       {error && <Callout tone="problem">{error}</Callout>}
       <div className="flex justify-end gap-2 pt-1">

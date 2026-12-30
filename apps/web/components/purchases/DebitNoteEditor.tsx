@@ -52,6 +52,7 @@ import {
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { mainAction } from "@/lib/keys/onScreen";
@@ -561,7 +562,7 @@ export function DebitNoteEditor({
             <div className="max-sm:col-span-2">
               <label htmlFor="purchase-dn-date" className="block text-xs font-medium text-ps-label mb-1">DN Date *</label>
               <DateInput id="purchase-dn-date" value={dnDate} onChange={setDnDate} onStateChange={dates.watch("dnDate", "Debit note date")} disabled={isLocked}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+                size="sm" />
               {!dates.problems.dnDate && fieldErr(validation.errors.debitNoteDate)}
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once issued — issue a fresh debit note to correct (CGST Act §34).</p>}
             </div>
@@ -592,8 +593,8 @@ export function DebitNoteEditor({
               note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />
             <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
-              <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Goods returned / rate correction / excess billed"
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+              <Input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Goods returned / rate correction / excess billed"
+                size="sm" />
             </div>
             {namesGoods && (
               <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
@@ -612,8 +613,8 @@ export function DebitNoteEditor({
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
               <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-              <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
-                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
+                size="sm" />
             </div>
           </div>
         </section>
@@ -677,8 +678,8 @@ export function DebitNoteEditor({
                         <ServiceCataloguePicker clientId={clientId} value={line.product} onPick={(item) => onPickProduct(idx, item)} size="sm" ariaLabel={`Line ${idx + 1} product or service`} />
                       </td>
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
-                        <input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
+                        <Input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
+                          size="sm" className="px-2 py-1" />
                         <NoteLineBlockedCredit index={idx} line={line} documentDate={dnDate} disabled={isLocked} onChange={(patch) => setLine(idx, patch)} />
                       </td>
                       <td data-label="HSN/SAC" className="py-1.5 px-1">
@@ -687,44 +688,44 @@ export function DebitNoteEditor({
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" />
                       </td>
                       <td data-label="Qty" className="py-1.5 px-1">
-                        <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
-                          className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                        <Input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
+                          size="sm" className="figure-box min-w-[4.25rem] text-right px-2 py-1" />
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
-                        <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
-                          className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
+                        <Select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
+                          size="row">
                           <option value="">— no unit —</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
-                        </select>
+                        </Select>
                       </td>
                       <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (₹)`} className="py-1.5 px-1">
                         {inclusiveOn ? (
                           <InclusivePriceCell lineNumber={idx + 1} typed={inclusive.typed[line._k] ?? ""} state={inclusive.states[line._k]}
                             rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
                         ) : (
-                        <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
-                          className="figure-box w-full min-w-[5.5rem] px-1 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                        <Input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
+                          size="sm" className="figure-box min-w-[5.5rem] text-right px-1 py-1" />
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
-                        <select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
-                          className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
+                        <Select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
+                          size="row">
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
-                        </select>
+                        </Select>
                       </td>
                       {showCess && (
                         <>
                           <td data-label="Cess %" className="py-1.5 px-1">
-                            <input type="number" min="0" step="0.01" value={line.cessPercent ?? ""}
+                            <Input type="number" min="0" step="0.01" value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                              size="sm" className="text-right px-2 py-1" />
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 px-1">
-                            <input type="number" min="0" step="0.01" value={line.cessPerUnit ?? ""}
+                            <Input type="number" min="0" step="0.01" value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
-                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                              size="sm" className="text-right px-2 py-1" />
                           </td>
                         </>
                       )}

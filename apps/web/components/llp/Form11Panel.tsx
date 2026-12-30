@@ -130,7 +130,7 @@ export function Form11Panel({ clientId, year }: { clientId: string; year: string
             <Input size="sm" aria-label={`Compounding ${i + 1}, section`} placeholder="Section" disabled={!mayWrite} value={r.section} onChange={(e) => change(setCompounding, i, { section: e.target.value })} />
             <Input size="sm" aria-label={`Compounding ${i + 1}, offence`} placeholder="Offence" disabled={!mayWrite} value={r.offence} onChange={(e) => change(setCompounding, i, { offence: e.target.value })} />
             <DateInput aria-label={`Compounding ${i + 1}, date`} disabled={!mayWrite} value={r.compounded_on ?? ""} onStateChange={dates.watch(`compounded-${i}`, `Compounding ${i + 1}, date`)}
-              onChange={(day) => change(setCompounding, i, { compounded_on: day })} className="w-full rounded-lg border border-ps-border bg-white px-2.5 py-[7px] text-xs focus:outline-none focus:ring-2 focus:ring-brand" />
+              onChange={(day) => change(setCompounding, i, { compounded_on: day })} size="sm" />
             {mayWrite && <Button variant="ghost" size="sm" aria-label={`Take out compounding ${i + 1}`} onClick={() => setCompounding((was) => was.filter((_, at) => at !== i))}>Take out</Button>}
           </div>
         ))}

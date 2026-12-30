@@ -11,6 +11,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { objectWithLists } from "@/lib/api/shape";
 import { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { statusWords } from "@/lib/text/statusWords";
@@ -460,11 +461,11 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
           <p className="text-2xs text-ps-label">
             Download Form 26AS from the TRACES portal (tdscpc.gov.in) or via the e-filing portal login, and paste its text below with the columns separated by tabs or the | character. Text copied out of a PDF, with only spaces between the columns, cannot be read and is refused.
           </p>
-          <textarea aria-label="Form 26AS text"
+          <Textarea aria-label="Form 26AS text"
             value={rawText}
             onChange={e => setRawText(e.target.value)}
             rows={10}
-            className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
+            size="sm" className="font-mono px-3 py-2"
             placeholder="Paste Form 26AS text here..."
           />
           {uploadError && <p className="text-xs text-state-problem">{uploadError}</p>}

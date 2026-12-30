@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/field";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { formatDate } from "@/lib/dates/format";
 import { NOTE_MAX, readMine, standingOf, type Standing } from "@/lib/access/accessRequest";
@@ -78,13 +79,12 @@ export default function RequestAccess({ resource, action, askedFrom }: { resourc
       <label htmlFor={noteId} className="block text-xs font-medium text-ps-label mb-1">
         Why you need it (optional; your Partner reads this)
       </label>
-      <textarea
+      <Textarea
         id={noteId}
         value={note}
         maxLength={NOTE_MAX}
         onChange={(e) => setNote(e.target.value)}
         rows={2}
-        className="w-full rounded-md border border-ps-border px-3 py-2 text-sm text-ps-ink"
       />
       <div className="mt-3 flex items-center gap-3">
         <Button onClick={ask} disabled={sending}>{sending ? "Sending…" : "Request access"}</Button>

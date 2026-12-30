@@ -28,6 +28,7 @@ import { getSupabaseClient, makeEphemeralAuthClient } from "@/lib/supabase/clien
 import { useAuth } from "@/lib/auth/AuthContext";
 import { setPasswordWithReauthNonce, isInvalidNonceError } from "@/lib/auth/reauth";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import Link from "next/link";
 import { setupPageLead, SETUP_CONTINUE_HREF } from "@/lib/auth/mfaEnrolment";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
@@ -224,11 +225,11 @@ function ChangePasswordCard() {
               For your security, we sent a verification code to your email. Enter it below to finish changing your password.
             </p>
             <div className="flex gap-2">
-              <input aria-label="Verification code from your email"
+              <Input aria-label="Verification code from your email"
                 value={reauthOtp}
                 onChange={(e) => setReauthOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 inputMode="numeric" maxLength={8} placeholder="123456"
-                className="w-36 text-center tracking-widest font-mono text-base border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand"
+                className="w-36 text-center tracking-widest font-mono text-base"
               />
               <button
                 onClick={verifyReauth}
@@ -430,13 +431,13 @@ function MfaCard() {
               <div className="space-y-1.5">
                 <p className="text-sm text-ps-body">2. Enter the 6-digit code from the app:</p>
                 <div className="flex gap-2">
-                  <input aria-label="6-digit code from the authenticator app"
+                  <Input aria-label="6-digit code from the authenticator app"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     inputMode="numeric"
                     maxLength={6}
                     placeholder="123456"
-                    className="w-36 text-center tracking-widest font-mono text-base border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand"
+                    className="w-36 text-center tracking-widest font-mono text-base"
                   />
                   <button
                     onClick={verifyEnroll}

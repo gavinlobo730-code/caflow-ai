@@ -25,6 +25,7 @@ import { Callout } from "@/components/ui/callout";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { EmptyState } from "@/components/ui/states";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
@@ -113,8 +114,8 @@ export default function FilingSeasonPage() {
         </div>
         <div>
           <label htmlFor="season-client" className="block text-xs text-ps-label">Client</label>
-          <input id="season-client" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name"
-            className="mt-1 w-56 rounded-lg border border-ps-border bg-white px-3 py-1.5 text-sm" />
+          <Input id="season-client" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name"
+            className="mt-1 w-56 py-1.5" />
         </div>
       </div>
 

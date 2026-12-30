@@ -9,6 +9,7 @@ import { objectOrNull } from "@/lib/api/shape";
 import { istToday } from "@/lib/dateMath";
 import type { StatutoryData } from "@/components/payroll/payrollShared";
 import { apiFetch, fmt } from "@/components/payroll/payrollShared";
+import { Input } from "@/components/ui/field";
 
 // ─── Statutory Tab ────────────────────────────────────────────────────────────
 
@@ -55,8 +56,8 @@ export function StatutoryTab({ clientId, initialMonth }: { clientId: string; ini
   return (
     <div className="p-5 space-y-4">
       <div className="flex items-center gap-3 max-sm:flex-wrap">
-        <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
-          className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
+        <Input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
+          className="py-1.5 w-auto" />
         <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Loading…" : "Load"}
         </button>

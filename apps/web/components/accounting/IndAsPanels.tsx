@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -21,8 +22,6 @@ import { forgetAccountLists } from "@/lib/data/accountLists";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import type { AccountingFramework, PlacedAccount, Placement } from "@/lib/accounting/divisionIi";
 import { amount } from "@/components/accounting/statementSections";
-
-const FIELD = "px-3 py-1.5 text-sm border border-ps-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-brand";
 
 function saidOf(f: AccountingFramework): string {
   if (f.framework === "ind_as") return `Ind AS, from FY ${f.ind_as_from_fy}`;
@@ -73,20 +72,20 @@ export function FrameworkPanel({ held, onSaved }: { held: AccountingFramework; o
         <div className="flex flex-wrap items-end gap-3">
           <label className="block">
             <span className="block text-xs text-ps-label mb-1">Standards followed</span>
-            <select value={framework} onChange={(e) => setFramework(e.target.value)} className={FIELD}>
+            <Select value={framework} onChange={(e) => setFramework(e.target.value)} className="py-1.5 w-auto">
               <option value="">Not recorded</option>
               <option value="as">Accounting Standards (AS)</option>
               <option value="ind_as">Ind AS</option>
-            </select>
+            </Select>
           </label>
           {framework === "ind_as" && (
             <label className="block">
               <span className="block text-xs text-ps-label mb-1">First year under Ind AS</span>
-              <select value={fromFy} onChange={(e) => setFromFy(e.target.value)} className={FIELD}>
+              <Select value={fromFy} onChange={(e) => setFromFy(e.target.value)} className="py-1.5 w-auto">
                 <option value="">Choose the year</option>
                 {fromFy && !years.includes(fromFy) && <option value={fromFy}>FY {fromFy}</option>}
                 {years.map((y) => <option key={y} value={y}>FY {y}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <Button size="sm" onClick={save} disabled={framework === "ind_as" && !fromFy}>Save</Button>
@@ -135,15 +134,15 @@ function AccountRow({ account, menu, mayWrite, onMoved }: {
         </div>
         <span className="text-sm tabular-nums text-ps-body">{amount(account.paise || account.prior_paise || 0)}{!account.paise && account.prior_paise ? " last year" : ""}</span>
         {mayWrite ? (
-          <select aria-label={`Line for ${account.account_name}`} value={account.basis === "chosen" ? account.line ?? "" : ""} disabled={saving}
-            onChange={(e) => void move(e.target.value)} className={`${FIELD} w-full sm:w-72`}>
+          <Select aria-label={`Line for ${account.account_name}`} value={account.basis === "chosen" ? account.line ?? "" : ""} disabled={saving}
+            onChange={(e) => void move(e.target.value)} className="sm:w-72 py-1.5">
             <option value="">{now}</option>
             {offered.map((g) => (
               <optgroup key={g.section} label={g.section}>
                 {g.lines.map((l) => <option key={l.code} value={l.code}>{l.caption}</option>)}
               </optgroup>
             ))}
-          </select>
+          </Select>
         ) : <span className="text-sm text-ps-body">{account.line_caption ?? "Not placed yet"}</span>}
       </div>
       {problem && <p role="alert" className="mt-1 text-xs text-state-problem">{problem}</p>}
@@ -187,8 +186,8 @@ export function PlacementPanel({ placement, onMoved }: { placement: Placement; o
                 {placement.reading} An exceptional item, a discontinued operation and an item of other comprehensive income are on the line you
                 give their account here.
               </p>
-              <input type="search" aria-label="Find an account" placeholder="Find an account or a line" value={search}
-                onChange={(e) => setSearch(e.target.value)} className={`${FIELD} w-full sm:w-80`} />
+              <Input type="search" aria-label="Find an account" placeholder="Find an account or a line" value={search}
+                onChange={(e) => setSearch(e.target.value)} className="sm:w-80 py-1.5" />
             </div>
           )}
           {shown && rows(found)}

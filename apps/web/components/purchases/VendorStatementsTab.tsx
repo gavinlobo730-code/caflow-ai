@@ -11,6 +11,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { objectWithLists } from "@/lib/api/shape";
 import { DateInput } from "@/components/ui/date-input";
+import { Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
@@ -190,27 +191,27 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[14rem] flex-1">
               <label htmlFor="vs-vendor" className="text-xs text-ps-label">Vendor</label>
-              <select
+              <Select
                 id="vs-vendor"
                 value={vendorId}
                 onChange={(e) => { setVendorId(e.target.value); setStmt(null); }}
-                className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                className="mt-1"
               >
                 <option value="">{vendors.length ? "Choose a vendor…" : "No vendor recorded yet"}</option>
                 {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="vs-start" className="text-xs text-ps-label">From</label>
               <DateInput id="vs-start" value={start}
                      onChange={(v) => setStart(v)}
-                     className="mt-1 px-3 py-2 text-sm bg-white border border-ps-border rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand" />
+                     className="mt-1 w-auto" />
             </div>
             <div>
               <label htmlFor="vs-end" className="text-xs text-ps-label">To</label>
               <DateInput id="vs-end" anchor={start || null} notBefore={start || null} value={end}
                      onChange={(v) => setEnd(v)}
-                     className="mt-1 px-3 py-2 text-sm bg-white border border-ps-border rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand" />
+                     className="mt-1 w-auto" />
             </div>
             <button
               onClick={generate}

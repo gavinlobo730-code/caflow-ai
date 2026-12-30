@@ -10,6 +10,7 @@ import { readRateInput } from "@/lib/time/rateInput";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 
 /** How an appraisal reads in a table cell: the rating and the increment, or a dash where there is none. */
@@ -83,16 +84,16 @@ export function AppraisalDialog({ memberName, memberId, financialYear, existing,
           </div>
         </fieldset>
         <label className="block text-xs font-medium text-ps-label">Notes
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={4000}
-            className="mt-1 w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm text-ps-ink" />
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={4000}
+            className="mt-1 border-ps-border-strong" />
         </label>
         <div className="grid gap-3">
           <label className="block text-xs font-medium text-ps-label">Increment, ₹ a month
-            <input inputMode="decimal" value={increment} onChange={(e) => setIncrement(e.target.value)} disabled={existing?.in_payroll}
-              className="mt-1 w-full rounded-lg border border-ps-border-strong px-3 py-2 text-right text-sm disabled:bg-ps-bg disabled:text-ps-label" />
+            <Input inputMode="decimal" value={increment} onChange={(e) => setIncrement(e.target.value)} disabled={existing?.in_payroll}
+              className="mt-1 border-ps-border-strong text-right" />
           </label>
           <label className="block text-xs font-medium text-ps-label">Takes effect from
-            <DateInput id="appraisal-increment-from" aria-label="Increment takes effect from" value={from} disabled={existing?.in_payroll}
+            <DateInput className="py-1.5 w-auto" id="appraisal-increment-from" aria-label="Increment takes effect from" value={from} disabled={existing?.in_payroll}
               onChange={(v) => setFrom(v)} onStateChange={dates.watch("from", "Takes effect from")} />
           </label>
         </div>

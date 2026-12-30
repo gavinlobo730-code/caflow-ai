@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import { useState, useEffect, useCallback, useRef } from "react";
 // `Image` is aliased: lucide's icon of that name shadows next/image, which made
 // jsx-a11y/alt-text flag this decorative SVG as a real image missing an alt.
@@ -72,7 +73,7 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
             <div className="w-full h-full" style={{ backgroundColor: value }} />
           </div>
         </div>
-        <input
+        <Input
           type="text"
           value={value}
           onChange={(e) => {
@@ -82,7 +83,7 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
           maxLength={7}
           aria-label={`${label} (hex code)`}
           placeholder="#000000"
-          className="w-28 text-sm font-mono text-ps-ink border border-ps-border rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+          className="w-28 font-mono bg-ps-bg py-1.5"
         />
       </div>
     </div>
@@ -296,22 +297,22 @@ export default function BrandingPage() {
                 </p>
                 <div>
                   <label className="text-xs font-medium text-ps-label block mb-1">Or paste a URL</label>
-                  <input aria-label="Or paste a URL"
+                  <Input aria-label="Or paste a URL"
                     type="url"
                     value={branding.logo_url ?? ""}
                     onChange={(e) => update("logo_url", e.target.value || null)}
                     placeholder="https://example.com/logo.png"
-                    className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                    className="bg-ps-bg"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-ps-label block mb-1">Tagline</label>
-                  <input aria-label="Tagline"
+                  <Input aria-label="Tagline"
                     type="text"
                     value={branding.tagline ?? ""}
                     onChange={(e) => update("tagline", e.target.value)}
                     placeholder="e.g. Chartered Accountants & Advisors"
-                    className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                    className="bg-ps-bg"
                   />
                 </div>
               </div>
@@ -333,15 +334,15 @@ export default function BrandingPage() {
               </div>
               <div className="px-5 pb-4">
                 <label className="text-xs font-medium text-ps-label block mb-1">Font Family</label>
-                <select aria-label="Font Family"
+                <Select aria-label="Font Family"
                   value={branding.font_family}
                   onChange={(e) => update("font_family", e.target.value)}
-                  className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                  className="bg-ps-bg"
                 >
                   {FONTS.map((f) => (
                     <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -356,14 +357,14 @@ export default function BrandingPage() {
                 {(["linkedin", "twitter", "facebook", "instagram"] as const).map((platform) => (
                   <div key={platform}>
                     <label className="text-xs font-medium text-ps-label block mb-1 capitalize">{platform}</label>
-                    <input aria-label={`${platform} address`}
+                    <Input aria-label={`${platform} address`}
                       type="url"
                       value={(branding.social_links ?? {})[platform] ?? ""}
                       onChange={(e) =>
                         update("social_links", { ...(branding.social_links ?? {}), [platform]: e.target.value || undefined })
                       }
                       placeholder={`https://${platform}.com/yourfirm`}
-                      className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+                      className="bg-ps-bg"
                     />
                   </div>
                 ))}

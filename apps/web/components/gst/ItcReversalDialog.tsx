@@ -13,6 +13,7 @@ import { AccountLookup } from "@/components/lookups/AccountLookup";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { api, type ReversalEntryAsk, type ReversalEntryPreview, type ReversalHeads } from "@/lib/api";
@@ -23,8 +24,6 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-
-const BOX = "w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs text-ps-ink bg-white";
 const HEADS: [keyof ReversalHeads, string][] = [["igst_paise", "IGST"], ["cgst_paise", "CGST"], ["sgst_paise", "SGST"], ["cess_paise", "Cess"]];
 
 export function ItcReversalDialog({ ask, onClose, onPosted }: {
@@ -106,9 +105,9 @@ export function ItcReversalDialog({ ask, onClose, onPosted }: {
               <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-1">
                 {amounts.map(({ h, label, paise }) => (
                   <label key={h} className="text-2xs text-ps-label">{label}
-                    <input value={typed[h] ?? ""} inputMode="decimal" aria-invalid={paise === null || undefined} disabled={posting}
+                    <Input value={typed[h] ?? ""} inputMode="decimal" disabled={posting}
                       onChange={(e) => setTyped((t) => ({ ...t, [h]: e.target.value }))}
-                      className={`${BOX} mt-1 text-right tabular-nums ${paise === null ? "border-state-problem" : ""}`} />
+                      size="sm" invalid={paise === null} className="mt-1 text-right tabular-nums" />
                   </label>
                 ))}
               </div>
@@ -121,7 +120,7 @@ export function ItcReversalDialog({ ask, onClose, onPosted }: {
                   placeholder="Choose a ledger" size="sm" disabled={posting} className="mt-1" />
               </div>
               <label className="text-xs text-ps-label">Entry date
-                <DateInput value={day} onChange={setDay} disabled={posting} onStateChange={dates.watch("entry_date", "Entry date")} className={`${BOX} mt-1`} />
+                <DateInput value={day} onChange={setDay} disabled={posting} onStateChange={dates.watch("entry_date", "Entry date")} size="sm" className="mt-1" />
               </label>
             </div>
             <p className="text-2xs text-ps-hint">{entry.debit_hint}</p>

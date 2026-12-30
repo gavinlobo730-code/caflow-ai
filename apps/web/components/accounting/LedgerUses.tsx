@@ -8,6 +8,7 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { Can } from "@/components/Can";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 
 interface Ledger { id: string; account_code: string; account_name: string; account_type: string }
 
@@ -69,11 +70,11 @@ export function LedgerUses({ ledgers }: { ledgers: Ledger[] }) {
                   <td className="px-3 py-2 text-ps-body">
                     {choosing?.key === u.key ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <select aria-label={`Ledger for ${u.what}`} value={choosing.id} disabled={saving} onChange={(e) => setChoosing({ key: u.key, id: e.target.value })}
-                          className="border border-ps-border rounded-lg px-2 py-1.5 text-xs bg-white">
+                        <Select aria-label={`Ledger for ${u.what}`} value={choosing.id} disabled={saving} onChange={(e) => setChoosing({ key: u.key, id: e.target.value })}
+                          size="sm" className="w-auto">
                           <option value="">Choose a ledger</option>
                           {offered(u, ledgers).map((l) => <option key={l.id} value={l.id}>{l.account_code} {l.account_name}</option>)}
-                        </select>
+                        </Select>
                         <Button size="sm" className="text-xs" flight={flight} disabled={saving} onClick={() => save()}>{saving ? "Saving…" : "Use this ledger"}</Button>
                         <Button size="sm" variant="outline" className="text-xs" disabled={saving} onClick={() => setChoosing(null)}>Cancel</Button>
                       </div>

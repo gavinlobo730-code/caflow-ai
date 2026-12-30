@@ -28,6 +28,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 
 interface BankRule {
@@ -302,47 +303,43 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
           <p className="text-xs font-semibold text-ps-body">{editing === "new" ? "New rule" : "Edit rule"}</p>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Rule name *</label>
-            <input aria-label="Rule name" value={form.rule_name} onChange={(e) => setForm((f) => ({ ...f, rule_name: e.target.value }))}
-              className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. HDFC bank charges" />
+            <Input aria-label="Rule name" value={form.rule_name} onChange={(e) => setForm((f) => ({ ...f, rule_name: e.target.value }))} placeholder="e.g. HDFC bank charges" />
           </div>
           <p className="text-3xs font-semibold uppercase tracking-wide text-ps-hint pt-1">When</p>
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Look at</label>
-              <select aria-label="Look at" value={form.match_field}
-                onChange={(e) => setForm((f) => ({ ...f, match_field: e.target.value as typeof f.match_field }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
+              <Select aria-label="Look at" value={form.match_field}
+                onChange={(e) => setForm((f) => ({ ...f, match_field: e.target.value as typeof f.match_field }))}>
                 <option value="description">The narration</option>
                 <option value="reference_no">The reference / UTR</option>
                 <option value="payee_name">The payee name</option>
                 <option value="any">Any of the three</option>
-              </select>
+              </Select>
               <p className="text-3xs text-ps-hint mt-1">
                 The reference is often the only part a bank does not rewrite each month.
               </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Which</label>
-              <select aria-label="Which" value={form.match_operator}
-                onChange={(e) => setForm((f) => ({ ...f, match_operator: e.target.value as typeof f.match_operator }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
+              <Select aria-label="Which" value={form.match_operator}
+                onChange={(e) => setForm((f) => ({ ...f, match_operator: e.target.value as typeof f.match_operator }))}>
                 <option value="contains">contains</option>
                 <option value="starts_with">starts with</option>
                 <option value="equals">is exactly</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Text to match</label>
-            <input aria-label="Text to match" value={form.description_pattern} onChange={(e) => setForm((f) => ({ ...f, description_pattern: e.target.value }))}
-              className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. BANK CHARGES" />
+            <Input aria-label="Text to match" value={form.description_pattern} onChange={(e) => setForm((f) => ({ ...f, description_pattern: e.target.value }))} placeholder="e.g. BANK CHARGES" />
             <p className="text-3xs text-ps-hint mt-1">Plain text, not case-sensitive. No wildcards.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Or any of these (one per line)</label>
-            <textarea aria-label="Or any of these (one per line)" value={form.description_patterns} rows={3}
+            <Textarea aria-label="Or any of these (one per line)" value={form.description_patterns} rows={3}
               onChange={(e) => setForm((f) => ({ ...f, description_patterns: e.target.value }))}
-              className="w-full border rounded-lg px-3 py-2 text-sm font-mono"
+              className="font-mono"
               placeholder={"ACME TRADERS\nACME EXPORTS\nACME PVT LTD"} />
             <p className="text-3xs text-ps-hint mt-1">
               Matched the same way, against the same field. Three customers, one rule.
@@ -351,29 +348,28 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
           <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Min amount (₹)</label>
-              <input aria-label="Min amount (₹)" type="number" min="0" step="0.01" value={form.amount_min} onChange={(e) => setForm((f) => ({ ...f, amount_min: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm font-mono" placeholder="any" />
+              <Input aria-label="Min amount (₹)" type="number" min="0" step="0.01" value={form.amount_min} onChange={(e) => setForm((f) => ({ ...f, amount_min: e.target.value }))}
+                className="font-mono" placeholder="any" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Max amount (₹)</label>
-              <input aria-label="Max amount (₹)" type="number" min="0" step="0.01" value={form.amount_max} onChange={(e) => setForm((f) => ({ ...f, amount_max: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm font-mono" placeholder="any" />
+              <Input aria-label="Max amount (₹)" type="number" min="0" step="0.01" value={form.amount_max} onChange={(e) => setForm((f) => ({ ...f, amount_max: e.target.value }))}
+                className="font-mono" placeholder="any" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Direction</label>
-              <select aria-label="Direction" value={form.txn_type} onChange={(e) => setForm((f) => ({ ...f, txn_type: e.target.value as "debit" | "credit" | "any" }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
+              <Select aria-label="Direction" value={form.txn_type} onChange={(e) => setForm((f) => ({ ...f, txn_type: e.target.value as "debit" | "credit" | "any" }))}>
                 <option value="any">Either</option>
                 <option value="credit">Money in (Receipt)</option>
                 <option value="debit">Money out (Payment)</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="w-40">
             <label className="block text-xs font-medium text-ps-label mb-1">Priority</label>
-            <input aria-label="Priority" type="number" step="1" value={form.priority}
+            <Input aria-label="Priority" type="number" step="1" value={form.priority}
               onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
-              className="w-full border rounded-lg px-3 py-2 text-sm font-mono" placeholder="100" />
+              className="font-mono" placeholder="100" />
             <p className="text-3xs text-ps-hint mt-1">
               Lower runs first. The first rule that fires wins, so give a narrow
               rule a smaller number than the broad one it sits under.
@@ -390,26 +386,23 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Category</label>
-              <select aria-label="Category" value={form.suggested_category} onChange={(e) => setForm((f) => ({ ...f, suggested_category: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
+              <Select aria-label="Category" value={form.suggested_category} onChange={(e) => setForm((f) => ({ ...f, suggested_category: e.target.value }))}>
                 <option value="">— Derive from the ledger —</option>
                 {BANK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Narration</label>
-            <input aria-label="Narration" value={form.suggested_narration} onChange={(e) => setForm((f) => ({ ...f, suggested_narration: e.target.value }))}
-              className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. Bank charges" />
+            <Input aria-label="Narration" value={form.suggested_narration} onChange={(e) => setForm((f) => ({ ...f, suggested_narration: e.target.value }))} placeholder="e.g. Bank charges" />
           </div>
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">GST inside the amount</label>
-              <select aria-label="GST inside the amount" value={form.suggested_gst_rate_bps} onChange={(e) => setForm((f) => ({ ...f, suggested_gst_rate_bps: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
+              <Select aria-label="GST inside the amount" value={form.suggested_gst_rate_bps} onChange={(e) => setForm((f) => ({ ...f, suggested_gst_rate_bps: e.target.value }))}>
                 <option value="">— Don&apos;t split —</option>
                 {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </Select>
               <p className="text-3xs text-ps-hint mt-1">
                 Statement amounts are GST-inclusive. On money out the split claims the input credit
                 (CGST Act s.16); on money in it books the output tax owed (s.9). 18% is usual on bank charges.

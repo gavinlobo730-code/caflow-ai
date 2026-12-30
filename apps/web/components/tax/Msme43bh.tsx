@@ -37,6 +37,7 @@ import { formatPaise } from "@/lib/services/formatting";
 import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import { api, type MSME43BHWorking, type MSMEDInterest } from "@/lib/api";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
@@ -121,12 +122,12 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
           <label htmlFor="bank-rate" className="text-xs text-ps-label whitespace-nowrap">
             RBI Bank Rate
           </label>
-          <input
+          <Input
             id="bank-rate"
             inputMode="decimal"
             placeholder="RBI"
             title="Leave empty to use the RBI's own notices of each change. MSMED §16 charges three times this. Not the repo rate and not a lending rate."
-            className="w-[90px] border border-ps-border rounded-lg px-3 py-2 text-sm tabular-nums outline-none focus:border-brand"
+            className="w-[90px] tabular-nums"
             value={bankRate}
             onChange={e => setBankRate(e.target.value)}
           />

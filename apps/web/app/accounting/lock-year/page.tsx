@@ -10,6 +10,7 @@ import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { doingOf, errorPageSentence, fetchBounded, looksLikeMarkup, notOursSentence } from "@/lib/api/failureSentence";
 import { promptDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 import { withFreshCode } from "@/lib/auth/freshCodeStepUp";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
@@ -142,12 +143,12 @@ function PinModal({
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">New PIN</label>
               <div className="relative">
-                <input aria-label="New PIN"
+                <Input aria-label="New PIN"
                   type={showPin ? "text" : "password"}
                   value={newPin}
                   onChange={e => setNewPin(e.target.value)}
                   placeholder="Min 4 characters"
-                  className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
+                  className="border-ps-border-strong pr-9"
                 />
                 <button aria-label={showPin ? "Hide the PIN" : "Show the PIN"} type="button" onClick={() => setShowPin(v => !v)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ps-hint">
@@ -157,26 +158,26 @@ function PinModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Confirm PIN</label>
-              <input aria-label="Confirm PIN"
+              <Input aria-label="Confirm PIN"
                 type={showPin ? "text" : "password"}
                 value={confirmPin}
                 onChange={e => setConfirmPin(e.target.value)}
                 placeholder="Re-enter PIN"
                 onKeyDown={e => e.key === "Enter" && submit()}
-                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
+                className="border-ps-border-strong"
               />
             </div>
           </div>
         ) : (
           <div className="relative">
-            <input aria-label="PIN"
+            <Input aria-label="PIN"
               autoFocus
               type={showPin ? "text" : "password"}
               value={pin}
               onChange={e => setPin(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submit()}
               placeholder="Enter firm PIN"
-              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
+              className="border-ps-border-strong pr-9"
             />
             <button aria-label={showPin ? "Hide the PIN" : "Show the PIN"} type="button" onClick={() => setShowPin(v => !v)}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ps-hint">

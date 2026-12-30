@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/dates/format";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -188,8 +189,8 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                   <td className="py-1.5 pr-3 text-ps-body break-all">{r.file_name}</td>
                   <td className="py-1.5 pr-3">
                     {r.status === "held" && mayWrite ? (
-                      <select aria-label={`Employee for ${r.file_name}`} value={r.employee_id ?? ""} disabled={busy}
-                        className="border border-ps-border rounded px-1.5 py-1 text-xs bg-white text-ps-body"
+                      <Select aria-label={`Employee for ${r.file_name}`} value={r.employee_id ?? ""} disabled={busy}
+                        size="sm" className="text-ps-body pl-1.5 py-1 w-auto"
                         onChange={(e) => act(async () => {
                           const res = await api.payroll.taxCertificates.assign(r.id, e.target.value || null);
                           if (!res?.success) throw new Error(res?.error ?? "The certificate was not assigned.");
@@ -197,7 +198,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                         })}>
                         <option value="">Not matched: choose the employee</option>
                         {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-                      </select>
+                      </Select>
                     ) : (
                       <span className="text-ps-body">{r.employee_name ?? "Not matched"}</span>
                     )}

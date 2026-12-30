@@ -45,6 +45,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { useDirtyFields, useReportDirty } from "@/lib/forms/useDirtyFields";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierValues } from "@/lib/payroll/employeeIdentifiers";
@@ -126,9 +127,6 @@ function fmt(paise?: number | null) {
   // carry paise and some do not cannot be added up by eye.
   return formatPaise(Math.abs(p)) + (p < 0 ? " Cr" : "");
 }
-
-const FIELD =
-  "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full";
 const LABEL = "text-2xs text-ps-label block";
 
 /** A typed rupee amount, through the one parser. Returns null for anything that
@@ -140,9 +138,9 @@ function Money({ label, value, onChange, hint }: {
   return (
     <label className={LABEL}>
       {label}
-      <input value={value} onChange={(e) => onChange(e.target.value)}
+      <Input value={value} onChange={(e) => onChange(e.target.value)}
         type="text" inputMode="decimal" placeholder="0"
-        className={`${FIELD} mt-1 ${bad ? "border-state-problem-border" : ""}`} />
+        size="sm" className={`mt-1 ${bad ? "border-state-problem-border" : ""}`} />
       {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
       {hint && !bad && <span className="text-3xs text-ps-hint">{hint}</span>}
     </label>
@@ -373,55 +371,55 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>PAN
-          <input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
-            maxLength={10} aria-invalid={removedAt("pan") ? true : undefined}
-            className={`${FIELD} mt-1${removedAt("pan") ? " border-state-problem" : ""} uppercase`} />
+          <Input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
+            maxLength={10} invalid={!!removedAt("pan")}
+            size="sm" className="mt-1 uppercase" />
           {removedAt("pan") && <span role="alert" className="text-3xs text-state-problem">{removedAt("pan")}</span>}
         </label>
         <label className={LABEL}>UAN
-          <input value={uan} onChange={(e) => setUan(e.target.value.replace(/[^0-9]/g, ""))}
-            inputMode="numeric" maxLength={12} aria-invalid={removedAt("uan") ? true : undefined}
-            className={`${FIELD} mt-1${removedAt("uan") ? " border-state-problem" : ""}`} />
+          <Input value={uan} onChange={(e) => setUan(e.target.value.replace(/[^0-9]/g, ""))}
+            inputMode="numeric" maxLength={12} invalid={!!removedAt("uan")}
+            size="sm" className="mt-1" />
           {removedAt("uan") && <span role="alert" className="text-3xs text-state-problem">{removedAt("uan")}</span>}
           <span className="text-3xs text-ps-hint">
             Twelve digits — the EPFO&apos;s own format. The ECR refuses anything else.
           </span>
         </label>
         <label className={LABEL}>ESI number
-          <input value={esiNumber} onChange={(e) => setEsiNumber(e.target.value)}
-            aria-invalid={removedAt("esi_number") ? true : undefined}
-            className={`${FIELD} mt-1${removedAt("esi_number") ? " border-state-problem" : ""}`} />
+          <Input value={esiNumber} onChange={(e) => setEsiNumber(e.target.value)}
+            invalid={!!removedAt("esi_number")}
+            size="sm" className="mt-1" />
           {removedAt("esi_number") && <span role="alert" className="text-3xs text-state-problem">{removedAt("esi_number")}</span>}
           {esiNumberNotice(esiNumber) && <span role="status" className="text-3xs text-state-attention">{esiNumberNotice(esiNumber)}</span>}
         </label>
         <label className={LABEL}>Joining date
           <DateInput id="drawer-joining-date" value={joiningDate} onChange={setJoiningDate} onStateChange={dates.watch("joining", "Joining date")}
-            className={`${FIELD} mt-1`} />
+            size="sm" className="mt-1" />
           <span className="text-3xs text-ps-hint">
             Gratuity&apos;s five years, EPS eligibility on first joining, and whether the
             yearly tax estimate annualises a mid-year joiner&apos;s pay all read this.
           </span>
         </label>
         <label className={LABEL}>Bank account number
-          <input value={bankAccountNo} onChange={(e) => setBankAccountNo(e.target.value)}
-            aria-invalid={removedAt("bank_account_no") ? true : undefined}
-            className={`${FIELD} mt-1${removedAt("bank_account_no") ? " border-state-problem" : ""}`} />
+          <Input value={bankAccountNo} onChange={(e) => setBankAccountNo(e.target.value)}
+            invalid={!!removedAt("bank_account_no")}
+            size="sm" className="mt-1" />
           {removedAt("bank_account_no") && <span role="alert" className="text-3xs text-state-problem">{removedAt("bank_account_no")}</span>}
         </label>
         <label className={LABEL}>Bank IFSC
-          <input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
-            maxLength={11} aria-invalid={removedAt("bank_ifsc") ? true : undefined}
-            className={`${FIELD} mt-1${removedAt("bank_ifsc") ? " border-state-problem" : ""} uppercase`} />
+          <Input value={bankIfsc} onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
+            maxLength={11} invalid={!!removedAt("bank_ifsc")}
+            size="sm" className="mt-1 uppercase" />
           {removedAt("bank_ifsc") && <span role="alert" className="text-3xs text-state-problem">{removedAt("bank_ifsc")}</span>}
         </label>
         <Money label="Basic" value={basic} onChange={setBasic} />
         <label className={LABEL}>HRA %
-          <input value={hraPercent} onChange={(e) => setHraPercent(e.target.value)}
-            type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+          <Input value={hraPercent} onChange={(e) => setHraPercent(e.target.value)}
+            type="text" inputMode="decimal" size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>DA %
-          <input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
-            type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+          <Input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
+            type="text" inputMode="decimal" size="sm" className="mt-1" />
         </label>
       </div>
 
@@ -566,19 +564,19 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Last working day
           <DateInput id="drawer-last-working-day" value={leavingDate} onChange={setLeavingDate} onStateChange={dates.watch("leaving", "Last working day")}
-            className={`${FIELD} mt-1`} />
+            size="sm" className="mt-1" />
           <span className="text-3xs text-ps-hint">
             Joined {employee.joining_date ? formatDate(employee.joining_date) : "— not recorded, so gratuity cannot be computed"}.
           </span>
         </label>
         <label className={LABEL}>Recorded as
-          <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}
-            className={`${FIELD} mt-1`}>
+          <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}
+            size="sm" className="mt-1">
             <option value="resigned">Resigned</option>
             <option value="retired">Retired</option>
             <option value="terminated">Terminated</option>
             <option value="deceased">Deceased</option>
-          </select>
+          </Select>
           <span className="text-3xs text-ps-hint">
             Section 29 of the Code on Wages (§9 of the Bonus Act before 21-11-2025) turns on
             dismissal, so this is not cosmetic.
@@ -639,8 +637,8 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <Money label="Salary to the last day" value={salaryToLastDay} onChange={setSalaryToLastDay} />
         <Money label="Leave encashment paid" value={leaveAmount} onChange={setLeaveAmount} />
         <label className={LABEL}>Leave days encashed
-          <input value={leaveDays} onChange={(e) => setLeaveDays(e.target.value.replace(/[^0-9]/g, ""))}
-            inputMode="numeric" className={`${FIELD} mt-1`} />
+          <Input value={leaveDays} onChange={(e) => setLeaveDays(e.target.value.replace(/[^0-9]/g, ""))}
+            inputMode="numeric" size="sm" className="mt-1" />
           <LeaveOwed clientId={clientId} employeeId={employee.id} leftOn={leavingDate} />
         </label>
         <Money label="Average of the last ten months (basic + DA)"
@@ -742,7 +740,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
               <div className="mt-2 flex items-end gap-3">
                 <label className={LABEL}>Payment date
                   <DateInput id="settlement-payment-date" anchor={leavingDate || null} near={leavingDate || null} value={paymentDate} onChange={setPaymentDate} onStateChange={dates.watch("payment", "Payment date")}
-                    className={`${FIELD} mt-1`} />
+                    size="sm" className="mt-1" />
                 </label>
                 {confirming ? (
                   <>
@@ -861,25 +859,25 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
         <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
           <label className={LABEL}>Effective from
             <DateInput id="drawer-revision-effective-from" value={effectiveFrom} onChange={setEffectiveFrom} onStateChange={dates.watch("effectiveFrom", "Effective from")}
-              className={`${FIELD} mt-1`} />
+              size="sm" className="mt-1" />
           </label>
           <Money label="Basic" value={basic} onChange={setBasic} />
           <label className={LABEL}>HRA %
-            <input value={hraPercent} onChange={(e) => setHraPercent(e.target.value)}
-              type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+            <Input value={hraPercent} onChange={(e) => setHraPercent(e.target.value)}
+              type="text" inputMode="decimal" size="sm" className="mt-1" />
           </label>
           <label className={LABEL}>DA %
-            <input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
-              type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+            <Input value={daPercent} onChange={(e) => setDaPercent(e.target.value)}
+              type="text" inputMode="decimal" size="sm" className="mt-1" />
           </label>
           <Money label="LTA" value={lta} onChange={setLta} />
           <Money label="Medical" value={medical} onChange={setMedical} />
           <Money label="Special allowance" value={special} onChange={setSpecial} />
           <Money label="Other allowances" value={other} onChange={setOther} />
           <label className={`${LABEL} col-span-2 max-sm:col-span-1`}>Reason
-            <input value={reason} onChange={(e) => setReason(e.target.value)}
+            <Input value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="Annual increment, promotion, correction…"
-              className={`${FIELD} mt-1`} />
+              size="sm" className="mt-1" />
           </label>
         </div>
         {err && <Callout tone="problem">{err}</Callout>}
@@ -992,8 +990,8 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
           <Money label="Principal" value={principal} onChange={setPrincipal} />
           <Money label="Monthly instalment" value={instalment} onChange={setInstalment} />
           <label className={LABEL}>Interest rate %
-            <input value={ratePercent} onChange={(e) => setRatePercent(e.target.value)}
-              type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+            <Input value={ratePercent} onChange={(e) => setRatePercent(e.target.value)}
+              type="text" inputMode="decimal" size="sm" className="mt-1" />
             <span className="text-3xs text-ps-hint">
               Zero is interest-free, and the shortfall against the SBI rate is then a
               perquisite. Recording the recovery does not value it.
@@ -1001,11 +999,11 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
           </label>
           <label className={LABEL}>Started on
             <DateInput id="drawer-loan-started-on" value={startedOn} onChange={setStartedOn} onStateChange={dates.watch("startedOn", "Started on")}
-              className={`${FIELD} mt-1`} />
+              size="sm" className="mt-1" />
           </label>
           <label className={`${LABEL} col-span-2 max-sm:col-span-1`}>Purpose
-            <input value={purpose} onChange={(e) => setPurpose(e.target.value)}
-              className={`${FIELD} mt-1`} />
+            <Input value={purpose} onChange={(e) => setPurpose(e.target.value)}
+              size="sm" className="mt-1" />
           </label>
         </div>
         {err && <Callout tone="problem">{err}</Callout>}
@@ -1197,8 +1195,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         {accommodation && (
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>City population (lakh)
-              <input value={populationLakh} onChange={(e) => setPopulationLakh(e.target.value.replace(/[^0-9]/g, ""))}
-                inputMode="numeric" className={`${FIELD} mt-1`} />
+              <Input value={populationLakh} onChange={(e) => setPopulationLakh(e.target.value.replace(/[^0-9]/g, ""))}
+                inputMode="numeric" size="sm" className="mt-1" />
             </label>
             <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">
               <input type="checkbox" checked={employerOwns}
@@ -1222,16 +1220,16 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         {motorCar && (
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>How the car is used
-              <select value={carUse} onChange={(e) => setCarUse(e.target.value as typeof carUse)} className={`${FIELD} mt-1`}>
+              <Select value={carUse} onChange={(e) => setCarUse(e.target.value as typeof carUse)} size="sm" className="mt-1">
                 <option value="partly">Partly for work, partly private</option>
                 <option value="private">Wholly private</option>
                 <option value="official">Wholly for work</option>
-              </select>
+              </Select>
             </label>
             <label className={LABEL}>Months provided in the year
-              <select value={carMonths} onChange={(e) => setCarMonths(e.target.value)} className={`${FIELD} mt-1`}>
+              <Select value={carMonths} onChange={(e) => setCarMonths(e.target.value)} size="sm" className="mt-1">
                 {Array.from({ length: 12 }, (_, i) => String(12 - i)).map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
+              </Select>
             </label>
             {carUse === "private" && (
               <>
@@ -1244,8 +1242,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
             )}
             {carUse === "partly" && (
             <label className={LABEL}>Engine capacity (litres)
-              <input value={engineLitres} onChange={(e) => setEngineLitres(e.target.value)}
-                type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
+              <Input value={engineLitres} onChange={(e) => setEngineLitres(e.target.value)}
+                type="text" inputMode="decimal" size="sm" className="mt-1" />
             </label>
             )}
             {carUse !== "official" && (
@@ -1287,9 +1285,9 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <Money label="Maximum monthly outstanding" value={loanOutstanding} onChange={setLoanOutstanding} />
             <label className={LABEL}>SBI rate %
-              <input value={sbiRatePercent} onChange={(e) => setSbiRatePercent(e.target.value)}
+              <Input value={sbiRatePercent} onChange={(e) => setSbiRatePercent(e.target.value)}
                 type="text" inputMode="decimal" placeholder="leave blank to see SBI's rates"
-                className={`${FIELD} mt-1`} />
+                size="sm" className="mt-1" />
               <span className="text-3xs text-ps-hint">
                 SBI&apos;s rate on the first day of the year for the same kind of loan. Leave it
                 blank and press the button below: the loan is not valued, and what SBI
@@ -1452,9 +1450,9 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         </label>
         <Money label="Total income in the year of receipt" value={totalIncome} onChange={setTotalIncome} />
         <label className={LABEL}>Form 10E acknowledgement
-          <input value={form10e} onChange={(e) => setForm10e(e.target.value)}
+          <Input value={form10e} onChange={(e) => setForm10e(e.target.value)}
             placeholder="filed on the e-filing portal"
-            className={`${FIELD} mt-1`} />
+            size="sm" className="mt-1" />
           <span className="text-3xs text-ps-hint">
             §192(2A) with Rule 21AA: the employer gives the relief on Form 10E (Form
             No. 39 from tax year 2026-27, rule 73 of the 2026 Rules). Nothing here
@@ -1480,21 +1478,21 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         {slices.map((s, i) => (
           <div key={i} className="grid grid-cols-4 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>Financial year
-              <input value={s.fy} placeholder="2023-24"
+              <Input value={s.fy} placeholder="2023-24"
                 onChange={(e) => setSlices((v) => v.map((x, n) => n === i ? { ...x, fy: e.target.value } : x))}
-                className={`${FIELD} mt-1`} />
+                size="sm" className="mt-1" />
             </label>
             <Money label="Arrears for that year" value={s.amount}
               onChange={(val) => setSlices((v) => v.map((x, n) => n === i ? { ...x, amount: val } : x))} />
             <Money label="Total income that year" value={s.income}
               onChange={(val) => setSlices((v) => v.map((x, n) => n === i ? { ...x, income: val } : x))} />
             <label className={LABEL}>Regime that year
-              <select value={s.regime} className={`${FIELD} mt-1`}
+              <Select value={s.regime} size="sm" className="mt-1"
                 onChange={(e) => setSlices((v) => v.map((x, n) => n === i ? { ...x, regime: e.target.value as ArrearYear["regime"] } : x))}>
                 <option value="">Not stated</option>
                 <option value="new">New regime</option>
                 <option value="old">Old regime</option>
-              </select>
+              </Select>
             </label>
           </div>
         ))}

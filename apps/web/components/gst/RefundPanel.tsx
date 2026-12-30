@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { api, type RefundAsk, type RefundWorking } from "@/lib/api";
 import { formatPaise } from "@/lib/money/format";
@@ -21,7 +22,6 @@ const CLAIMS = [
   ["sez", "Supplies to a SEZ made without paying tax"],
   ["inverted", "Inputs taxed at a higher rate than the sales"],
 ] as const;
-const BOX = "w-full rounded border border-ps-border bg-white px-2 py-1.5 text-sm";
 const NOTHING_TYPED: Record<Head, string> = { igst: "", cgst: "", sgst: "", cess: "" };
 
 export function RefundPanel({ clientId, month, gstin }: { clientId: string; month: string; gstin?: string }) {
@@ -112,26 +112,26 @@ export function RefundPanel({ clientId, month, gstin }: { clientId: string; mont
         <>
           <div className="grid gap-3 sm:grid-cols-3 text-xs text-ps-body">
             <label className="flex flex-col gap-1">What the refund is for
-              <select value={claim} className={BOX} onChange={(e) => changed(() => { setClaim(e.target.value as RefundAsk["claim"]); setRates([]); })}>
+              <Select value={claim} className="pl-2 py-1.5" onChange={(e) => changed(() => { setClaim(e.target.value as RefundAsk["claim"]); setRates([]); })}>
                 {CLAIMS.map(([value, words]) => <option key={value} value={value}>{words}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="flex flex-col gap-1">First month
-              <input type="month" value={from} className={BOX} onChange={(e) => monthsChanged(() => setFrom(e.target.value))} />
+              <Input type="month" value={from} className="px-2 py-1.5" onChange={(e) => monthsChanged(() => setFrom(e.target.value))} />
             </label>
             <label className="flex flex-col gap-1">Last month
-              <input type="month" value={to} className={BOX} onChange={(e) => monthsChanged(() => setTo(e.target.value))} />
+              <Input type="month" value={to} className="px-2 py-1.5" onChange={(e) => monthsChanged(() => setTo(e.target.value))} />
             </label>
             {claim === "exports" && (
               <label className="flex flex-col gap-1">Take off the exported goods (₹)
-                <input inputMode="decimal" value={takeOff} className={`${BOX} text-right`} aria-describedby="refund-take-off"
+                <Input inputMode="decimal" value={takeOff} className="text-right px-2 py-1.5" aria-describedby="refund-take-off"
                   onChange={(e) => changed(() => setTakeOff(e.target.value))} />
                 <span id="refund-take-off" className="text-ps-label">Where the shipping bill&apos;s FOB value is lower than the invoice.</span>
               </label>
             )}
             {claim !== "inverted" && (
               <label className="flex flex-col gap-1">Goods not claimed for (₹)
-                <input inputMode="decimal" value={notClaimed} className={`${BOX} text-right`} aria-describedby="refund-not-claimed"
+                <Input inputMode="decimal" value={notClaimed} className="text-right px-2 py-1.5" aria-describedby="refund-not-claimed"
                   onChange={(e) => changed(() => setNotClaimed(e.target.value))} />
                 <span id="refund-not-claimed" className="text-ps-label">Goods that bear export duty, or sent with drawback of central tax.</span>
               </label>
@@ -170,7 +170,7 @@ function HeadBoxes({ legend, on, typed, noCess = false, onType }: {
       <div className="grid gap-3 sm:grid-cols-4">
         {HEADS.filter(([head]) => !(noCess && head === "cess")).map(([head, label]) => (
           <label key={head} className="flex flex-col gap-1">{label}
-            <input inputMode="decimal" value={typed[head]} aria-label={`${label} on ${on}`} className={`${BOX} text-right`} onChange={(e) => onType(head, e.target.value)} />
+            <Input inputMode="decimal" value={typed[head]} aria-label={`${label} on ${on}`} className="text-right px-2 py-1.5" onChange={(e) => onType(head, e.target.value)} />
           </label>
         ))}
       </div>

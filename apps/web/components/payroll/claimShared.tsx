@@ -9,10 +9,11 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-import { FIELD, LABEL } from "@/components/payroll/leaveShared";
+import { LABEL } from "@/components/payroll/leaveShared";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { UploadProgress } from "@/components/ui/upload-progress";
 
 const SAID: Record<ClaimRow["status"], string> = {
@@ -82,23 +83,24 @@ export function ClaimForm({ kinds, busy, action, before, ready = true, onSend, o
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         {before}
         <label className={LABEL}>Kind of claim
-          <select value={kindId} onChange={(e) => setKindId(e.target.value)} className={FIELD}>
+          <Select value={kindId} onChange={(e) => setKindId(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {kinds.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={LABEL}>Day it was spent
           <DateInput id="claim-spent-on" value={on} onChange={setOn} notAfter={todayIstISO()} onStateChange={dates.watch("claim-spent-on", "Day it was spent", { afterMax: true })}
-            className={FIELD} />
+            size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>Amount (₹)
-          <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
+          <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>What it was for
-          <input value={what} maxLength={300} onChange={(e) => setWhat(e.target.value)} className={FIELD} />
+          <Input value={what} maxLength={300} onChange={(e) => setWhat(e.target.value)} size="sm" className="mt-1" />
         </label>
         <label className={`${LABEL} sm:col-span-2`}>The bill, as a photo or a PDF{kind && !kind.needs_bill ? " (optional)" : ""}
-          <input ref={picker} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic" onChange={(e) => setBill(e.target.files?.[0] ?? null)} className={FIELD} />
+          <input ref={picker} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic" onChange={(e) => setBill(e.target.files?.[0] ?? null)}
+            className="border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white" />
         </label>
       </div>
       {kind && <p className="text-2xs text-ps-label">{kindInWords(kind)}</p>}
@@ -130,15 +132,15 @@ export function DecideClaim({ row, busy, choosesMonth, certificate, onOpenBill, 
       {row.is_work && certificate && <p className="text-2xs text-ps-label">{certificate}</p>}
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Amount approved (leave empty for all of it)
-          <input type="text" inputMode="decimal" value={part} onChange={(e) => setPart(e.target.value)} className={FIELD} aria-invalid={wrong} />
+          <Input type="text" inputMode="decimal" value={part} onChange={(e) => setPart(e.target.value)} size="sm" className="mt-1" aria-invalid={wrong} />
         </label>
         {choosesMonth && (
           <label className={LABEL}>Salary month that pays it (empty: the next one)
-            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={FIELD} />
+            <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} size="sm" className="mt-1" />
           </label>
         )}
         <label className={LABEL}>Note (needed to refuse it, or to approve part)
-          <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD} />
+          <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} size="sm" className="mt-1" />
         </label>
       </div>
       {wrong && <p role="alert" className="text-2xs text-state-problem">That is not an amount.</p>}
@@ -183,7 +185,7 @@ export function PlanParts({ kinds, start, onChange }: { kinds: { id: string; nam
     <>
       {kinds.map((k) => (
         <label key={k.id} className={LABEL}>{k.name}, for the year (₹)
-          <input type="text" inputMode="decimal" value={typed[k.id] ?? ""} onChange={(e) => { const now = { ...typed, [k.id]: e.target.value }; setTyped(now); onChange(now); }} className={FIELD} />
+          <Input type="text" inputMode="decimal" value={typed[k.id] ?? ""} onChange={(e) => { const now = { ...typed, [k.id]: e.target.value }; setTyped(now); onChange(now); }} size="sm" className="mt-1" />
         </label>
       ))}
     </>

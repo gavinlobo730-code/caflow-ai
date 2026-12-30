@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { ChangePart, ReadOnlyNotice } from "@/components/settings/ChangePart";
 import { api, type ApiResp } from "@/lib/api/index";
 import { Callout } from "@/components/ui/callout";
+import { Input, Textarea } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -179,12 +180,12 @@ function TemplateEditor({
 
       <div>
         <label className="text-xs font-medium text-ps-label block mb-1">Subject <span className="text-state-problem">*</span></label>
-        <input aria-label="Subject"
+        <Input aria-label="Subject"
           type="text"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="Email subject line"
-          className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg"
+          className="bg-ps-bg"
         />
       </div>
 
@@ -195,12 +196,12 @@ function TemplateEditor({
             Reset to default
           </button>
         </div>
-        <textarea
+        <Textarea
           aria-label="Email body"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={10}
-          className="w-full text-sm text-ps-ink font-mono border border-ps-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg resize-none"
+          className="font-mono bg-ps-bg resize-none"
         />
       </div>
 

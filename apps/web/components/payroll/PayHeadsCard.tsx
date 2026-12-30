@@ -14,12 +14,12 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { AmountOrFormula, PayHeadFormulaForm, PayHeadFormulas } from "@/components/payroll/PayHeadFormula";
 import { payHeadFormulaApi } from "@/lib/api/payHeadFormula";
 
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white";
 const LABEL = "text-2xs text-ps-label block";
 const LINK = "text-2xs text-link hover:underline disabled:opacity-40";
 
@@ -166,21 +166,21 @@ function HeadForm({ list, start, isNew, busy, onSave, onCancel }: {
       <legend className="px-1 text-2xs font-semibold text-ps-ink">{isNew ? "Add a pay head" : `Change ${start.name}`}</legend>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Name on the payslip
-          <input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} className={FIELD} />
+          <Input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} size="sm" className="mt-1" />
         </label>
         {isNew && (
           <label className={LABEL}>Added to pay or taken from it
-            <select value={d.side} onChange={(e) => setD({ ...EMPTY, name: d.name, side: e.target.value as Side })} className={FIELD}>
+            <Select value={d.side} onChange={(e) => setD({ ...EMPTY, name: d.name, side: e.target.value as Side })} size="sm" className="mt-1">
               <option value="earning">An allowance: added to pay</option>
               <option value="deduction">A deduction: taken from pay</option>
-            </select>
+            </Select>
           </label>
         )}
         <label className={`${LABEL} sm:col-span-2`}>What it is
-          <select value={d.nature} onChange={(e) => choose(e.target.value)} className={FIELD}>
+          <Select value={d.nature} onChange={(e) => choose(e.target.value)} size="sm" className="mt-1">
             <option value="">Choose</option>
             {natures.map((n) => <option key={n.key} value={n.key}>{n.label}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       {chosen && <p className="text-2xs text-ps-label">{chosen.rule}</p>}
@@ -244,14 +244,14 @@ function GiveToPeople({ clientId, head, busy, onGive, onCancel }: {
       <legend className="px-1 text-2xs font-semibold text-ps-ink">Give {head.name} to people</legend>
       {error && <Callout tone="problem">{error}</Callout>}
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        {hasFormula && <label className={`${LABEL} sm:col-span-2`}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} className={FIELD} /></label>}
+        {hasFormula && <label className={`${LABEL} sm:col-span-2`}>How the amount is found<AmountOrFormula byFormula={byFormula} onChange={setByFormula} /></label>}
         {!byFormula && (
           <label className={LABEL}>Amount a month (₹)
-            <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={FIELD} />
+            <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} size="sm" className="mt-1" />
           </label>
         )}
         <label className={LABEL}>First salary month
-          <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD} />
+          <Input type="month" value={from} onChange={(e) => setFrom(e.target.value)} size="sm" className="mt-1" />
         </label>
       </div>
       {people === null && !error && <LoadingRegion label="Loading the client's employees"><SkeletonText lines={2} /></LoadingRegion>}

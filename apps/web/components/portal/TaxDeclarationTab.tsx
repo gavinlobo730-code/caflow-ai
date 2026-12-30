@@ -39,6 +39,7 @@ import type { EmployeeDeclarationHead, EmployeeTaxDeclaration } from "@/lib/api"
 import { objectWithLists } from "@/lib/api/shape";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { Callout } from "@/components/ui/callout";
+import { Input } from "@/components/ui/field";
 import { istToday } from "@/lib/dateMath";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
@@ -444,10 +445,9 @@ function Text({ label, hint, value, onChange, disabled, maxLength }: {
     <label className="block">
       <span className="text-sm text-ps-body">{label}</span>
       {hint && <span className="block text-xs text-ps-hint">{hint}</span>}
-      <input value={value} disabled={disabled} maxLength={maxLength}
+      <Input value={value} disabled={disabled} maxLength={maxLength}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full border border-ps-border rounded-lg px-3 py-2 text-sm
-                   outline-none focus:border-brand disabled:bg-ps-bg" />
+        className="mt-1" />
     </label>
   );
 }

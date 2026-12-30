@@ -10,6 +10,7 @@ import { useEffect, useState, useCallback } from "react";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { Input, Select } from "@/components/ui/field";
 import { fmt, rsToP, QueueTxn } from "@/components/banking/shared";
 import { formatDate } from "@/lib/dates/format";
 
@@ -192,20 +193,20 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
     >
     <form onSubmit={submit} className="space-y-2 border-b border-ps-border pb-3">
       <div className="flex gap-2">
-        <input
+        <Input
           value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Invoice number, party name…"
           aria-label="Search documents"
-          className="flex-1 px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" />
+          size="sm" className="flex-1 w-auto" />
         <button type="submit" disabled={loading}
           className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Searching…" : "Search"}
         </button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <select value={entityType} onChange={(e) => setEntityType(e.target.value)}
+        <Select value={entityType} onChange={(e) => setEntityType(e.target.value)}
           aria-label="Document type"
-          className="px-2 py-1 text-2xs border border-ps-border rounded text-ps-label">
+          size="sm" className="text-ps-label pl-2 py-1 text-2xs w-auto">
           {/* Only what money moving THIS way can settle. The backend applies
               the same rule and refuses anything else outright, so this list
               narrows the request rather than deciding it. */}
@@ -213,30 +214,30 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
           {(data?.allowed_types ?? []).map((t) => (
             <option key={t} value={t}>{CANDIDATE_TYPE_LABELS[t] ?? t}</option>
           ))}
-        </select>
+        </Select>
         <label className="flex items-center gap-1 text-3xs text-ps-hint">
           From
           <DateInput value={dateFrom} onChange={setDateFrom}
             aria-label="Dated from"
-            className="px-1.5 py-1 text-2xs border border-ps-border rounded text-ps-label" />
+            size="sm" className="text-ps-label px-1.5 py-1 text-2xs w-auto" />
         </label>
         <label className="flex items-center gap-1 text-3xs text-ps-hint">
           To
           <DateInput value={dateTo} onChange={setDateTo} anchor={dateFrom || null} notBefore={dateFrom || null}
             aria-label="Dated to"
-            className="px-1.5 py-1 text-2xs border border-ps-border rounded text-ps-label" />
+            size="sm" className="text-ps-label px-1.5 py-1 text-2xs w-auto" />
         </label>
         <label className="flex items-center gap-1 text-3xs text-ps-hint">
           ₹ min
-          <input type="number" step="0.01" min="0" value={minRs} onChange={(e) => setMinRs(e.target.value)}
+          <Input type="number" step="0.01" min="0" value={minRs} onChange={(e) => setMinRs(e.target.value)}
             aria-label="Minimum amount in rupees"
-            className="w-24 px-1.5 py-1 text-2xs border border-ps-border rounded text-ps-label" />
+            size="sm" className="w-24 text-ps-label px-1.5 py-1 text-2xs" />
         </label>
         <label className="flex items-center gap-1 text-3xs text-ps-hint">
           ₹ max
-          <input type="number" step="0.01" min="0" value={maxRs} onChange={(e) => setMaxRs(e.target.value)}
+          <Input type="number" step="0.01" min="0" value={maxRs} onChange={(e) => setMaxRs(e.target.value)}
             aria-label="Maximum amount in rupees"
-            className="w-24 px-1.5 py-1 text-2xs border border-ps-border rounded text-ps-label" />
+            size="sm" className="w-24 text-ps-label px-1.5 py-1 text-2xs" />
         </label>
       </div>
     </form>

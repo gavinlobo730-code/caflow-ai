@@ -70,9 +70,9 @@ test("every write on the three moved screens asks income_tax compute, the permis
   for (const [file, writes] of [
     ["components/tax/AisReview.tsx", [
       /\{mayCompute && \(\n\s*<div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">/,  // the upload
-      /\{!mayCompute \? \([\s\S]{0,300}?<input aria-label=\{`Books figure/,
+      /\{!mayCompute \? \([\s\S]{0,300}?<Input aria-label=\{`Books figure/,
       /\{mayCompute && \(\n\s*<div>\n\s*<Button variant="plain" size="none"\n\s*onClick=\{\(\) => \{ setBooks/,      // mark and explain
-      /\{!mayCompute \? \([\s\S]{0,300}?<input aria-label=\{`Why the difference/,
+      /\{!mayCompute \? \([\s\S]{0,300}?<Input aria-label=\{`Why the difference/,
       /\{mayCompute && line\.source === "manual" && \(/,                                                           // remove a line
       /\{mayCompute && \(\n\s*<div className="px-5 py-4 border-t border-ps-border">/,                               // add a line
     ]],
@@ -80,7 +80,7 @@ test("every write on the three moved screens asks income_tax compute, the permis
       /actions=\{mayCompute \? addBlock : undefined\}/,
       /\{fixedClientId && mayCompute && <div className="ml-auto">\{addBlock\}<\/div>\}/,
       /\{mayCompute && \(\n\s*<div className="flex gap-2 flex-shrink-0">/,                                         // 32(1)(iia)
-      /\{!mayCompute \? \([\s\S]{0,700}?<select/,                                                                    // the row
+      /\{!mayCompute \? \([\s\S]{0,700}?<Select/,                                                                    // the row
       /\{showAdd && mayCompute && \(/,
     ]],
     ["components/tax/BookToTaxBridge.tsx", [/\{clientId && mayCompute && \(\n\s*<Card>/]],
@@ -139,7 +139,7 @@ test("the bonus declaration and the salary TDS certificates offer each write to 
   assert.match(certs, /const mayShow = can\("payroll", "finalize"\);/);
   assert.match(certs, /\{mayWrite && \(\n\s*<Button type="button" size="sm" variant="outline" disabled=\{busy\}\n\s*onClick=\{\(\) => fileInput/);
   assert.match(certs, /\{mayShow && \(\n\s*<Button type="button" size="sm" disabled=\{busy \|\| showable\.length === 0\}/);
-  assert.match(certs, /\{r\.status === "held" && mayWrite \? \(\n\s*<select/);
+  assert.match(certs, /\{r\.status === "held" && mayWrite \? \(\n\s*<Select/);
   assert.match(certs, /\{r\.status === "shown" && mayShow && \(/);
   assert.match(certs, /\{r\.status === "held" && mayWrite && \(/);
 });

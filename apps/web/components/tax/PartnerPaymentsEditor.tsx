@@ -4,8 +4,7 @@ import { Plus } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { NEW_PARTNER, type PartnerRow } from "@/lib/tax/partnerPayments";
 import { actWords } from "@/lib/incomeTax/actWords";
-
-const BOX = "text-xs px-2 py-1.5 border border-ps-border rounded-lg";
+import { Input } from "@/components/ui/field";
 
 /** The salary and interest a firm paid its partners, for a goods-carriage client (the proviso to section 44AE(3)). It collects facts:
  *  what section 40(b) lets the firm deduct is worked out by the server, with its working. */
@@ -32,12 +31,12 @@ export function PartnerPaymentsEditor({ financialYear, rows, setRows, bookProfit
       </div>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-12 max-sm:grid-cols-1 gap-2 items-center">
-          <input aria-label={`Salary for the year (₹), partner ${i + 1}`} type="text" inputMode="decimal" value={r.salary}
-            placeholder="Salary (₹)" onChange={e => set(i, { salary: e.target.value })} className={`sm:col-span-3 ${BOX}`} />
-          <input aria-label={`Interest for the year (₹), partner ${i + 1}`} type="text" inputMode="decimal" value={r.interest}
-            placeholder="Interest (₹)" onChange={e => set(i, { interest: e.target.value })} className={`sm:col-span-3 ${BOX}`} />
-          <input aria-label={`Rate of interest a year (%), partner ${i + 1}`} type="text" inputMode="decimal" value={r.rate}
-            placeholder="Rate %" onChange={e => set(i, { rate: e.target.value })} className={`sm:col-span-2 ${BOX}`} />
+          <Input aria-label={`Salary for the year (₹), partner ${i + 1}`} type="text" inputMode="decimal" value={r.salary}
+            placeholder="Salary (₹)" onChange={e => set(i, { salary: e.target.value })} size="sm" className="sm:col-span-3 w-auto" />
+          <Input aria-label={`Interest for the year (₹), partner ${i + 1}`} type="text" inputMode="decimal" value={r.interest}
+            placeholder="Interest (₹)" onChange={e => set(i, { interest: e.target.value })} size="sm" className="sm:col-span-3 w-auto" />
+          <Input aria-label={`Rate of interest a year (%), partner ${i + 1}`} type="text" inputMode="decimal" value={r.rate}
+            placeholder="Rate %" onChange={e => set(i, { rate: e.target.value })} size="sm" className="sm:col-span-2 w-auto" />
           <label className="sm:col-span-3 flex items-center gap-1.5 text-2xs text-ps-body">
             <input type="checkbox" checked={r.working} onChange={e => set(i, { working: e.target.checked })} />
             Working partner
@@ -51,8 +50,8 @@ export function PartnerPaymentsEditor({ financialYear, rows, setRows, bookProfit
       {rows.length > 0 && (
         <div>
           <label htmlFor="partner-book-profit" className="text-3xs text-ps-label mb-1 block">Book profit for the year (₹)</label>
-          <input id="partner-book-profit" type="text" inputMode="decimal" value={bookProfit} onChange={e => setBookProfit(e.target.value)}
-            className={`w-full ${BOX}`} />
+          <Input id="partner-book-profit" type="text" inputMode="decimal" value={bookProfit} onChange={e => setBookProfit(e.target.value)}
+            size="sm" />
           <p className="text-3xs text-ps-hint mt-1">
             The profit in the profit and loss account, worked out as the Act does, with the partners&apos; salary added back. The limit on
             their salary is a share of it, so without it no salary is taken off. Type a loss with a minus sign.

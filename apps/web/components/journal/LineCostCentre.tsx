@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { api, type CostCentre } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { Select } from "@/components/ui/field";
 
 export interface CentresRead { list: CostCentre[]; unread: boolean }
 
@@ -28,9 +29,9 @@ export function LineCostCentre({ centres, value, disabled, onChange }: { centres
   const offered = centres.list.filter((c) => c.is_active || c.id === value);
   if (offered.length === 0) return null;
   return (
-    <select value={value} disabled={disabled} aria-label="Cost centre" onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded border border-ps-border bg-white px-2 py-1 text-xs text-ps-body disabled:bg-ps-bg">
+    <Select value={value} disabled={disabled} aria-label="Cost centre" onChange={(e) => onChange(e.target.value)} size="sm" className="mt-1 text-ps-body pl-2 py-1">
       <option value="">No cost centre</option>
       {offered.map((c) => <option key={c.id} value={c.id}>{c.name}{c.is_active ? "" : " (retired)"}</option>)}
-    </select>
+    </Select>
   );
 }

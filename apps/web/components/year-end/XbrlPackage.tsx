@@ -16,6 +16,7 @@ import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 
 const boxKey = (key: string, when: string) => `${key}-${when}`;
 const typedFrom = (pkg: XbrlPackage): Record<string, string> => Object.fromEntries(
@@ -118,9 +119,9 @@ export function XbrlPackageWork({ pkg, busy, setBusy, onChanged }: {
                   <label htmlFor={`xbrl-${boxKey(q.key, y.when)}`} className="block text-2xs text-ps-label mb-1">
                     FY {y.financial_year} (₹), out of {formatPaise(y.part_of_paise)}
                   </label>
-                  <input id={`xbrl-${boxKey(q.key, y.when)}`} inputMode="decimal" value={typed[boxKey(q.key, y.when)] ?? ""} disabled={!mayWrite}
+                  <Input id={`xbrl-${boxKey(q.key, y.when)}`} inputMode="decimal" value={typed[boxKey(q.key, y.when)] ?? ""} disabled={!mayWrite}
                     onChange={(e) => setTyped((t) => ({ ...t, [boxKey(q.key, y.when)]: e.target.value }))}
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-muted" />
+                    className="py-1.5" />
                 </div>
               ))}
             </div>

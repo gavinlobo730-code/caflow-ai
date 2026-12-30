@@ -421,7 +421,7 @@ function DisqualificationForm({ clientId, year, data, onChanged }: {
             </Select>
           </Field>
           <Field label="Date of dismissal" htmlFor="bonus-dismissed-on" size="sm">
-            <DateInput id="bonus-dismissed-on" className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs"
+            <DateInput id="bonus-dismissed-on" size="sm"
                        value={dismissedOn} onChange={setDismissedOn} max={toLocalISO(istToday())}
                        onStateChange={dates.watch("dismissed", "Date of dismissal", { afterMax: true })} />
           </Field>

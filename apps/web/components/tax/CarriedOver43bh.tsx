@@ -9,6 +9,7 @@
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { api, type CarriedOver43BHBill } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -82,8 +83,8 @@ function CarriedOverRow({ clientId, financialYear, bill, onChanged }: {
         <div className="flex items-end gap-2">
           <label className="text-2xs text-ps-label">
             Disallowed in FY {bill.bill_financial_year} (₹)
-            <input inputMode="decimal" value={amount} placeholder="Not said" onChange={(e) => setAmount(e.target.value)}
-              className="mt-0.5 block w-32 border border-ps-border rounded-lg px-2 py-1.5 text-sm tabular-nums outline-none focus:border-brand" />
+            <Input inputMode="decimal" value={amount} placeholder="Not said" onChange={(e) => setAmount(e.target.value)}
+              className="mt-0.5 block w-32 tabular-nums px-2 py-1.5" />
           </label>
           <Button variant="outline" size="sm" type="button" onClick={save} disabled={busy || amount.trim() === held}>{busy ? "Saving…" : "Save"}</Button>
         </div>

@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { Toast } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
@@ -512,36 +513,36 @@ function RecurringEditor({
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Title</label>
-              <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Monthly bookkeeping fee"
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+              <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Monthly bookkeeping fee"
+                size="sm" className="px-3 py-2" />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Description (optional)</label>
-            <input aria-label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+            <Input aria-label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)}
+              size="sm" className="px-3 py-2" />
           </div>
 
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Frequency</label>
-              <select aria-label="Frequency" value={frequency} onChange={(e) => setFrequency(e.target.value)}
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand">
+              <Select aria-label="Frequency" value={frequency} onChange={(e) => setFrequency(e.target.value)}
+                size="sm" className="pl-3 py-2">
                 {Object.entries(FREQ_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="rec-inv-start" className="block text-xs font-medium text-ps-label mb-1">Start date</label>
               <DateInput id="rec-inv-start" value={startDate} onChange={setStartDate}
                 onStateChange={recurringDates.watch("start", "Start date")}
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+                size="sm" className="px-3 py-2" />
             </div>
             <div>
               <label htmlFor="rec-inv-end" className="block text-xs font-medium text-ps-label mb-1">End date (optional)</label>
               <DateInput id="rec-inv-end" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={setEndDate}
                 onStateChange={recurringDates.watch("end", "End date")}
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+                size="sm" className="px-3 py-2" />
             </div>
           </div>
 
@@ -563,18 +564,18 @@ function RecurringEditor({
                     placeholder="Product/Service…"
                   />
                   <div className="grid grid-cols-12 max-sm:grid-cols-2 gap-2 items-center">
-                    <input aria-label={`Line ${i + 1} description`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Description"
-                      className="col-span-3 max-sm:col-span-2 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
-                    <input aria-label={`Line ${i + 1} HSN or SAC code`} value={l.hsn_sac} onChange={(e) => setLine(i, { hsn_sac: e.target.value })} placeholder="HSN/SAC"
-                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
-                    <input aria-label={`Line ${i + 1} quantity`} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} placeholder="Qty" inputMode="decimal"
-                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
-                    <input aria-label={`Line ${i + 1} rate (₹)`} value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} placeholder="Rate ₹" inputMode="decimal"
-                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
-                    <select aria-label={`Line ${i + 1} GST rate`} value={l.gst} onChange={(e) => setLine(i, { gst: parseFloat(e.target.value) })}
-                      className="col-span-2 max-sm:col-span-1 px-1 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand">
+                    <Input aria-label={`Line ${i + 1} description`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Description"
+                      size="sm" className="col-span-3 max-sm:col-span-2 w-auto" />
+                    <Input aria-label={`Line ${i + 1} HSN or SAC code`} value={l.hsn_sac} onChange={(e) => setLine(i, { hsn_sac: e.target.value })} placeholder="HSN/SAC"
+                      size="sm" className="col-span-2 max-sm:col-span-1 w-auto" />
+                    <Input aria-label={`Line ${i + 1} quantity`} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} placeholder="Qty" inputMode="decimal"
+                      size="sm" className="col-span-2 max-sm:col-span-1 text-right w-auto" />
+                    <Input aria-label={`Line ${i + 1} rate (₹)`} value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} placeholder="Rate ₹" inputMode="decimal"
+                      size="sm" className="col-span-2 max-sm:col-span-1 text-right w-auto" />
+                    <Select aria-label={`Line ${i + 1} GST rate`} value={l.gst} onChange={(e) => setLine(i, { gst: parseFloat(e.target.value) })}
+                      size="sm" className="col-span-2 max-sm:col-span-1 pl-1 py-1.5 w-auto">
                       {gstRateOptions(l.gst).map((g) => <option key={g} value={g}>{g}%</option>)}
-                    </select>
+                    </Select>
                     <button aria-label={`Remove line ${i + 1}`} type="button" onClick={() => removeLine(i)} className="col-span-1 max-sm:col-span-2 max-sm:justify-end text-ps-hint hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
                   </div>
                 </div>
@@ -587,8 +588,8 @@ function RecurringEditor({
 
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Notes (optional)</label>
-            <input aria-label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+            <Input aria-label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)}
+              size="sm" className="px-3 py-2" />
           </div>
 
           <label className="flex items-center gap-2 text-xs text-ps-label">
@@ -603,19 +604,19 @@ function RecurringEditor({
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Supply type</label>
-              <select aria-label="Supply type" value={classification.supplyType}
+              <Select aria-label="Supply type" value={classification.supplyType}
                 onChange={(e) => setClassification((c) => ({ ...c, supplyType: e.target.value as ClassificationState["supplyType"] }))}
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand">
+                size="sm" className="pl-3 py-2">
                 {SUPPLY_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Invoice type</label>
-              <select aria-label="Invoice type" value={classification.invoiceType}
+              <Select aria-label="Invoice type" value={classification.invoiceType}
                 onChange={(e) => setClassification((c) => ({ ...c, invoiceType: e.target.value as ClassificationState["invoiceType"] }))}
-                className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand">
+                size="sm" className="pl-3 py-2">
                 {INVOICE_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
           <label className="flex items-center gap-2 text-xs text-ps-label">

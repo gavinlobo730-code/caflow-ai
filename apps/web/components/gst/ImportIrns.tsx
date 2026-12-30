@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { Callout } from "@/components/ui/callout";
+import { Select } from "@/components/ui/field";
 import { formatPaise } from "@/lib/money/format";
 import { formatDate } from "@/lib/dates/format";
 import { columnsToAsk, importSummary, STATE_WORD, stateTone } from "@/lib/einvoice/irnImport";
@@ -126,11 +127,11 @@ export function ImportIrns({ clientId, onRecorded }: { clientId: string; onRecor
           <div className="flex flex-wrap items-end gap-3">
             {ask.map((a) => (
               <label key={a.key} className="block text-xs text-ps-body"><span className="mb-1 block font-medium">{a.label}</span>
-                <select value={a.key === "ack_number" ? ackColumn : dateColumn} className="rounded border border-ps-border bg-white px-2 py-1.5 text-xs"
+                <Select value={a.key === "ack_number" ? ackColumn : dateColumn} size="sm" className="w-auto"
                   onChange={(e) => (a.key === "ack_number" ? setAckColumn : setDateColumn)(e.target.value)}>
                   <option value="">Choose a column</option>
                   {preview.headings.map((h, i) => <option key={i} value={String(i)}>{h}</option>)}
-                </select>
+                </Select>
               </label>
             ))}
             <Button variant="plain" size="none" disabled={busy || ask.some((a) => !(a.key === "ack_number" ? ackColumn : dateColumn))}

@@ -51,6 +51,7 @@ import { Modal } from "@/components/ui/modal";
 import { BankAccounts, BankImportModal } from "@/components/banking/AccountsPanel";
 import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates/format";
 
 // ── the row, as the server sends it ─────────────────────────────────────────
@@ -853,11 +854,11 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
           ))}
         </div>
         {bankAccounts.length > 1 && (
-          <select value={bankAccountId} onChange={(e) => { setBankAccountId(e.target.value); setPage(0); }}
-            aria-label="Bank account" className="text-xs px-2 py-1.5 border border-ps-border rounded-lg bg-white">
+          <Select value={bankAccountId} onChange={(e) => { setBankAccountId(e.target.value); setPage(0); }}
+            aria-label="Bank account" size="sm" className="w-auto">
             <option value="">All accounts</option>
             {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.bank_name} · {b.account_no.slice(-4)}</option>)}
-          </select>
+          </Select>
         )}
         <div className="ml-auto flex items-center gap-2 max-md:flex-wrap">
           <button onClick={() => setShowAccounts(true)} title="Bank accounts and imported statements"
@@ -950,9 +951,9 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             Those lines all contain <span className="font-mono">{rulePrompt.pattern}</span>. Keep this as a rule, so the next ones arrive proposed?
           </p>
           <div className="flex items-center gap-2">
-            <input aria-label="Text the rule looks for in the narration" value={rulePrompt.pattern} disabled={ruleSaving}
+            <Input aria-label="Text the rule looks for in the narration" value={rulePrompt.pattern} disabled={ruleSaving}
               onChange={(e) => setRulePrompt((r) => (r ? { ...r, pattern: e.target.value } : r))}
-              className="px-2 py-1 text-xs font-mono border border-brand-light rounded bg-white min-w-[16rem] flex-1" />
+              size="sm" className="font-mono border-brand-light min-w-[16rem] flex-1 px-2 py-1 w-auto" />
             <Button variant="plain" size="none" onClick={createRuleFromPrompt} disabled={actionInFlight} className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40">{ruleSaving ? "Saving…" : "Create rule"}</Button>
             <button onClick={() => setRulePrompt(null)} disabled={ruleSaving} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-white">Not now</button>
           </div>
@@ -1030,12 +1031,12 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
                   <div key={k} className="border border-ps-border rounded-lg px-3 py-2 space-y-1.5">
                     <p className="text-xs font-medium text-ps-ink">{heldLabel(g)} <span className="text-ps-hint font-normal">· {count(k)} line{count(k) === 1 ? "" : "s"}</span></p>
                     <div className="flex items-center gap-3 flex-wrap">
-                      <select aria-label={`GST inside the ${heldLabel(g)} lines`} value={choice.rate}
+                      <Select aria-label={`GST inside the ${heldLabel(g)} lines`} value={choice.rate}
                         onChange={(e) => setGstChoices((c) => ({ ...c, [k]: { ...choice, rate: e.target.value } }))}
-                        className="px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white">
+                        size="sm" className="w-auto">
                         <option value="">Choose…</option>
                         {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
+                      </Select>
                       {choice.rate !== "" && choice.rate !== "0" && (
                         <label className="flex items-center gap-1.5 text-xs text-ps-label">
                           <input type="checkbox" checked={choice.interstate}

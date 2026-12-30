@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { api, type ClientGstRegistration } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { documentOptions, offersAChoice, registrationOptionLabel, shownGstin } from "@/lib/invoices/documentRegistration";
+import { Select } from "@/components/ui/field";
 
 export interface DocumentRegistrations {
   list: ClientGstRegistration[];
@@ -82,11 +83,11 @@ export function DocumentRegistrationField({
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-ps-label mb-1">GST registration</label>
-      <select id={id} value={value ?? shownGstin(registrations.list, stored) ?? ""} disabled={disabled}
+      <Select id={id} value={value ?? shownGstin(registrations.list, stored) ?? ""} disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50">
+        size="sm">
         {options.map((r) => <option key={r.gstin} value={r.gstin}>{registrationOptionLabel(r)}</option>)}
-      </select>
+      </Select>
       {note && <p className="mt-1 text-3xs text-ps-hint">{note}</p>}
     </div>
   );

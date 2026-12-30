@@ -11,8 +11,7 @@ import { formatDate } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
-
-const FIELD = "border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white";
+import { Input, Select } from "@/components/ui/field";
 const LABEL = "text-2xs text-ps-label block";
 
 /** Whether this client is an establishment the Labour Welfare Fund Act of Maharashtra or of Karnataka reaches (POST-A-934). What each Act says, and to whom,
@@ -94,22 +93,22 @@ function StateAnswer({ clientId, state, onSaved }: { clientId: string; state: Lw
       <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-3" disabled={busy || !mayWrite}>
         <legend className="sr-only">Labour Welfare Fund, {state.name}</legend>
         <label className={`${LABEL} sm:col-span-3`}>Is this client {state.reaches}?
-          <select value={reached} onChange={e => { setReached(e.target.value as "" | "yes" | "no"); setSaved(false); }} className={FIELD}>
+          <Select value={reached} onChange={e => { setReached(e.target.value as "" | "yes" | "no"); setSaved(false); }} size="sm" className="mt-1">
             <option value="">Not answered</option>
             <option value="yes">Yes: take the fund</option>
             <option value="no">No: nothing is owed</option>
-          </select>
+          </Select>
         </label>
         {reached === "yes" && (
           <div>
             <label htmlFor={box("since")} className={LABEL}>Since (blank if from the start)</label>
             <DateInput id={box("since")} aria-label={`Since (blank if from the start), ${state.name}`} value={since} onChange={v => { setSince(v); setSaved(false); }}
-              onStateChange={dates.watch("since", "Since")} className={FIELD} />
+              onStateChange={dates.watch("since", "Since")} size="sm" className="mt-1" />
           </div>
         )}
         {reached === "yes" && (
           <label className={`${LABEL} sm:col-span-2`}>Number with the {state.name} Labour Welfare Board (if it has one)
-            <input value={number} maxLength={60} onChange={e => { setNumber(e.target.value); setSaved(false); }} className={FIELD} />
+            <Input value={number} maxLength={60} onChange={e => { setNumber(e.target.value); setSaved(false); }} size="sm" className="mt-1" />
           </label>
         )}
       </fieldset>

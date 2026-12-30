@@ -9,6 +9,7 @@ import { PLACEHOLDER_CLIENT_ID } from "@/lib/workspace/clientGate";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/field";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { ReplyText } from "@/components/ai/ReplyText";
 import { LawQuoted } from "@/components/ai/LawQuoted";
@@ -193,10 +194,10 @@ export function ClientAiChat({ clientId, initialQuestion }: {
             : convs.length === 0 ? <p className="px-1 text-xs text-ps-hint">Your chats about this client appear here. Ask a question to start one.</p>
             : convs.map((c) => renaming?.id === c.id ? (
               <form key={c.id} className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); rename(); }}>
-                <input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this chat"
+                <Input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this chat"
                   onChange={(e) => setRenaming({ id: c.id, title: e.target.value })}
                   onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
-                  className="min-w-0 flex-1 rounded border border-ps-border px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand" />
+                  size="sm" className="min-w-0 flex-1 px-2 py-1 w-auto" />
                 <Button type="submit" variant="plain" size="none" disabled={busy} aria-label="Keep this name" className="p-1 text-ps-label"><Check size={13} /></Button>
                 <Button type="button" variant="plain" size="none" onClick={() => setRenaming(null)} aria-label="Leave the name as it was" className="p-1 text-ps-label"><X size={13} /></Button>
               </form>

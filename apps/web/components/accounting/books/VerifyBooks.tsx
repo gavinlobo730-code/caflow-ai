@@ -8,6 +8,7 @@ import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { Callout } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 
 /** The checks a Partner runs across the client's books before signing them off. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -279,12 +280,12 @@ export function VerifyBooks({ clientId }: { clientId: string }) {
                 </div>
               </div>
               <div className="flex items-center gap-2 pt-1">
-                <input aria-label={`Resolution note — what you found or fixed (${f.severity})`}
+                <Input aria-label={`Resolution note — what you found or fixed (${f.severity})`}
                   type="text"
                   placeholder="Resolution note (what did you find / fix)…"
                   value={noteDrafts[f.id] ?? ""}
                   onChange={(e) => setNoteDrafts((d) => ({ ...d, [f.id]: e.target.value }))}
-                  className="flex-1 text-xs border border-ps-border rounded-md px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-brand-dark"
+                  size="sm" className="flex-1 w-auto"
                 />
                 <Button variant="plain" size="none"
                   onClick={() => resolveFinding(f.id)}

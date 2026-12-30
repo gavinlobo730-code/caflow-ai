@@ -37,6 +37,7 @@ import { SupplierTreatyRate } from "@/components/tds/TreatyArticleNote";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { todayIstISO } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -1016,15 +1017,15 @@ export default function Vendors({ clientId }: { clientId: string }) {
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
-              <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor legal name" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor legal name" className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">GSTIN</label>
-              <input aria-label="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="27AABCS1429B1ZU" maxLength={15} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand font-mono" />
+              <Input aria-label="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="27AABCS1429B1ZU" maxLength={15} className="font-mono py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">PAN</label>
-              <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCPE1234F" maxLength={10} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand font-mono" />
+              <Input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCPE1234F" maxLength={10} className="font-mono py-1.5" />
             </div>
             <div className="col-span-2 max-sm:col-span-1">
               <label className="flex items-start gap-1.5 text-xs text-ps-label">
@@ -1047,30 +1048,30 @@ export default function Vendors({ clientId }: { clientId: string }) {
                     notAfter={todayIstISO()}
                     onChange={setPanInoperativeFrom}
                     onStateChange={panDates.watch("pan", "Found inoperative from", { afterMax: true })}
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                    className="py-1.5"
                   />
                 </div>
               )}
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Email</label>
-              <input aria-label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Phone</label>
-              <input aria-label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Opening Balance (₹ payable)</label>
-              <input aria-label="Opening Balance (₹ payable)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Opening Balance (₹ payable)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Credit Limit (₹)</label>
-              <input aria-label="Credit Limit (₹)" inputMode="decimal" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Leave blank for none" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Credit Limit (₹)" inputMode="decimal" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Leave blank for none" className="py-1.5" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms (days)</label>
-              <input aria-label="Payment Terms (days)" type="number" min="0" step="1" value={creditDays} onChange={(e) => setCreditDays(e.target.value)} placeholder="Leave blank if unconfirmed" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+              <Input aria-label="Payment Terms (days)" type="number" min="0" step="1" value={creditDays} onChange={(e) => setCreditDays(e.target.value)} placeholder="Leave blank if unconfirmed" className="py-1.5" />
             </div>
           </div>
 
@@ -1085,24 +1086,24 @@ export default function Vendors({ clientId }: { clientId: string }) {
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="residential-status" className="block text-xs font-medium text-ps-label mb-1">Residential status (IT Act)</label>
-                <select
+                <Select
                   id="residential-status"
                   value={residentialStatus}
                   onChange={(e) => setResidentialStatus(e.target.value as "" | "resident" | "non_resident")}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="py-1.5"
                 >
                   <option value="">Not established</option>
                   <option value="resident">Resident</option>
                   <option value="non_resident">Non-resident</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="gst-registration-status" className="block text-xs font-medium text-ps-label mb-1">GST registration (CGST Act s.31(3)(f))</label>
-                <select
+                <Select
                   id="gst-registration-status"
                   value={gstRegistrationStatus}
                   onChange={(e) => setGstRegistrationStatus(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="py-1.5"
                 >
                   {/* The EMPTY option is the third state and says so: a blank
                       here is "nobody has recorded it", which is why a
@@ -1111,7 +1112,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   {gstRegistrationOptions.filter((o) => o !== "unrecorded").map((o) => (
                     <option key={o} value={o}>{o === "registered" ? "Registered" : "Unregistered"}</option>
                   ))}
-                </select>
+                </Select>
                 <p className="text-3xs text-ps-hint mt-1">
                   Only needed where there is no GSTIN above — a GSTIN is the registration. A supplier registered only to deduct GST TDS counts as
                   unregistered here.
@@ -1126,7 +1127,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   notAfter={todayIstISO()}
                   onChange={setGstEndedOn}
                   onStateChange={gstDates.watch("gstEnded", "GST registration ended on", { afterMax: true })}
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="py-1.5"
                 />
                 <p className="text-3xs text-ps-hint mt-1">
                   Only if it was cancelled: the date the GST portal&apos;s taxpayer search shows. From that day they count as unregistered.
@@ -1135,13 +1136,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
               {residentialStatus === "non_resident" && (
                 <div>
                   <label htmlFor="country-of-residence" className="block text-xs font-medium text-ps-label mb-1">Country (ISO code)</label>
-                  <input
+                  <Input
                     id="country-of-residence"
                     value={countryOfResidence}
                     onChange={(e) => setCountryOfResidence(e.target.value.toUpperCase())}
                     maxLength={2}
                     placeholder="AE"
-                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
+                    className="font-mono py-1.5"
                   />
                 </div>
               )}
@@ -1151,12 +1152,12 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <label htmlFor="foreign-tin" className="block text-xs font-medium text-ps-label mb-1">
                   Tax identification number {pan.trim() ? "(optional — PAN is on file)" : "(needed without a PAN where the rate is below 20%)"}
                 </label>
-                <input
+                <Input
                   id="foreign-tin"
                   value={taxIdentificationNumber}
                   onChange={(e) => setTaxIdentificationNumber(e.target.value)}
                   placeholder="TIN in the country of residence"
-                  className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="font-mono py-1.5"
                 />
               </div>
             )}
@@ -1174,11 +1175,11 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label htmlFor="nature-of-income" className="block text-xs font-medium text-ps-label mb-1">Nature of income</label>
-                    <select
+                    <Select
                       id="nature-of-income"
                       value={natureOfIncome}
                       onChange={(e) => setNatureOfIncome(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      className="py-1.5"
                     >
                       <option value="">Not established</option>
                       <option value="business_profits_no_pe">Business profits — no permanent establishment (nil)</option>
@@ -1191,7 +1192,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       <option value="ltcg_112a">Long-term capital gains — §112A</option>
                       <option value="stcg_111a">Short-term capital gains — §111A</option>
                       <option value="other_sums">Other sums chargeable</option>
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     {/* THE SURCHARGE LADDER, and it cannot be read off the PAN.
@@ -1203,11 +1204,11 @@ export default function Vendors({ clientId }: { clientId: string }) {
                         under-deduction disallows the whole expense under
                         §40(a)(i). */}
                     <label htmlFor="payee-class" className="block text-xs font-medium text-ps-label mb-1">Payee class — decides the §195 surcharge</label>
-                    <select
+                    <Select
                       id="payee-class"
                       value={payeeClass}
                       onChange={(e) => setPayeeClass(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                      className="py-1.5"
                     >
                       <option value="">Not established</option>
                       <option value="foreign_company">Foreign company</option>
@@ -1218,7 +1219,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       <option value="individual_huf_s202">Individual or HUF on the new regime (s.115BAC(1A) or s.202)</option>
                       <option value="aop_boi_s202">AOP / BOI on the new regime (s.115BAC(1A) or s.202)</option>
                       <option value="aop_of_companies">Association of persons of companies only</option>
-                    </select>
+                    </Select>
                     <p className="text-3xs text-ps-hint mt-0.5">
                       &ldquo;On the new regime&rdquo; is a payee taxed under s.115BAC(1A) up to FY 2025-26 or s.202 from FY 2026-27, whose
                       surcharge stops at 25%. Every class has its ladder for FY 2025-26 and FY 2026-27.
@@ -1226,13 +1227,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   </div>
                   <div>
                     <label htmlFor="treaty-rate" className="block text-xs font-medium text-ps-label mb-1">DTAA rate (%) — from the treaty</label>
-                    <input
+                    <Input
                       id="treaty-rate"
                       value={treatyRate}
                       onChange={(e) => setTreatyRate(e.target.value)}
                       placeholder="e.g. 10"
                       disabled={!trcOnFile}
-                      className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint"
+                      className="py-1.5"
                     />
                   </div>
                 </div>
@@ -1262,17 +1263,17 @@ export default function Vendors({ clientId }: { clientId: string }) {
                         notAfter={todayIstISO()}
                         onChange={setNoPeDeclarationOn}
                         onStateChange={noPeDates.watch("noPe", "Declaration dated", { afterMax: true })}
-                        className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="py-1.5"
                       />
                     </div>
                     <div>
                       <label htmlFor="no-pe-ref" className="block text-xs font-medium text-ps-label mb-1">Where it is filed</label>
-                      <input
+                      <Input
                         id="no-pe-ref"
                         value={noPeDeclarationRef}
                         onChange={(e) => setNoPeDeclarationRef(e.target.value)}
                         placeholder="Letter no. / document reference"
-                        className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="py-1.5"
                       />
                     </div>
                   </div>
@@ -1369,8 +1370,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <PaymentKindSelect id="vendor-payment-kind" section={tdsSection} offers="supplier_payment_kinds" value={tdsPaymentKind}
                   onChange={setTdsPaymentKind} disabled={saving}
                   hint="True of every payment to this supplier. It gives the payment code on a statement from 1 April 2026; left as not stated, the statement says the row has none."
-                  labelClass="block text-xs font-medium text-ps-label mb-1"
-                  selectClass="w-full text-xs border border-ps-border rounded-lg px-3 py-2 bg-white disabled:opacity-40" />
+                  labelClass="block text-xs font-medium text-ps-label mb-1" size="sm" />
                 {/* POST-A-737: the institutions interest paid to bears no TDS, the server's list for the section. */}
                 <InterestPayeeInstitutionSelect
                   section={tdsSection}
@@ -1407,7 +1407,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <p className="text-xs font-semibold text-ps-body">Calculate TDS on a bill</p>
                 <div className="max-w-xs">
                   <label className="block text-xs font-medium text-ps-label mb-1">Bill amount (₹)</label>
-                  <input aria-label="Bill amount (₹)" inputMode="decimal" value={billRs} onChange={(e) => setBillRs(e.target.value)} placeholder="0" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Input aria-label="Bill amount (₹)" inputMode="decimal" value={billRs} onChange={(e) => setBillRs(e.target.value)} placeholder="0" className="py-1.5" />
                 </div>
                 {billUnreadable && (
                   <p className="text-xs text-state-problem">Bill amount must be an amount in rupees, such as 50000 or 50,000.</p>

@@ -18,6 +18,7 @@ import { request } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -194,22 +195,22 @@ export function AssetMovements({ assetId, onMoved }: {
             <span className="text-ps-label">Moved on</span>
             <DateInput id={`asset-moved-on-${assetId}`} value={form.moved_on} notAfter={todayIstISO()}
               onChange={(v) => setForm((f) => ({ ...f, moved_on: v }))}
-              onStateChange={dates.watch("movedOn", "Moved on", { afterMax: true })} className="w-full" />
+              onStateChange={dates.watch("movedOn", "Moved on", { afterMax: true })} className="py-1.5" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Now at</span>
-            <input aria-label="Now at" maxLength={200} value={form.to_location} onChange={(e) => setForm((f) => ({ ...f, to_location: e.target.value }))}
-              className="border border-ps-border rounded px-2 py-1" />
+            <Input aria-label="Now at" maxLength={200} value={form.to_location} onChange={(e) => setForm((f) => ({ ...f, to_location: e.target.value }))}
+              size="sm" className="px-2 py-1 w-auto" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Now kept by</span>
-            <input aria-label="Now kept by" maxLength={200} value={form.to_custodian} onChange={(e) => setForm((f) => ({ ...f, to_custodian: e.target.value }))}
-              className="border border-ps-border rounded px-2 py-1" />
+            <Input aria-label="Now kept by" maxLength={200} value={form.to_custodian} onChange={(e) => setForm((f) => ({ ...f, to_custodian: e.target.value }))}
+              size="sm" className="px-2 py-1 w-auto" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Note (optional)</span>
-            <input aria-label="Note (optional)" maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-              className="border border-ps-border rounded px-2 py-1" />
+            <Input aria-label="Note (optional)" maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+              size="sm" className="px-2 py-1 w-auto" />
           </label>
           {error && <p role="alert" className="col-span-2 max-sm:col-span-1 text-2xs text-state-problem">{error}</p>}
           <div className="col-span-2 max-sm:col-span-1 flex gap-2">

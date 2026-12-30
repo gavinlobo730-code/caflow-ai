@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
+import { Input } from "@/components/ui/field";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { SelfInvoiceIrn } from "@/components/purchases/SelfInvoiceIrn";
@@ -155,9 +156,9 @@ export function RcmDocumentPanel({
               <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                 <label className="text-xs">
                   <span className="block text-ps-hint mb-1">Document number</span>
-                  <input value={number} onChange={(e) => setNumber(e.target.value)}
+                  <Input value={number} onChange={(e) => setNumber(e.target.value)}
                     disabled={!!issued}
-                    className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg font-mono text-xs disabled:bg-ps-bg" />
+                    size="sm" className="font-mono" />
                 </label>
                 {issued ? (
                   <div className="text-xs">
@@ -169,7 +170,7 @@ export function RcmDocumentPanel({
                     <label htmlFor="rcm-document-date" className="block text-ps-hint mb-1">Date of issue</label>
                     <DateInput id="rcm-document-date" value={issuedOn} onChange={setIssuedOn} notAfter={todayIstISO()}
                       onStateChange={dates.watch("issued", "Date of issue", { afterMax: true })}
-                      className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs" />
+                      size="sm" />
                   </div>
                 )}
               </div>

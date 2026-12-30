@@ -109,6 +109,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { istToday } from "@/lib/dateMath";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { OldBooksNote } from "@/components/ui/old-books-note";
@@ -424,11 +425,11 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           </div>
           <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Party / Vendor Name</label>
-            <input aria-label="Party / Vendor Name" className={`w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand ${picked ? "bg-ps-bg" : ""}`} value={partyName} onChange={e => setPartyName(e.target.value)} placeholder="Vendor name" readOnly={!!picked} />
+            <Input aria-label="Party / Vendor Name" className={picked ? "bg-ps-bg" : ""} value={partyName} onChange={e => setPartyName(e.target.value)} placeholder="Vendor name" readOnly={!!picked} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">PAN of Party</label>
-            <input aria-label="PAN of Party" className={`w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand ${picked ? "bg-ps-bg" : ""}`} value={partyPan} onChange={e => setPartyPan(e.target.value.toUpperCase())} {...(picked ? { placeholder: "No PAN on the supplier's record" } : { placeholder: "ABCPE1234F" })} maxLength={10} readOnly={!!picked} />
+            <Input aria-label="PAN of Party" className={`font-mono uppercase ${picked ? "bg-ps-bg" : ""}`} value={partyPan} onChange={e => setPartyPan(e.target.value.toUpperCase())} {...(picked ? { placeholder: "No PAN on the supplier's record" } : { placeholder: "ABCPE1234F" })} maxLength={10} readOnly={!!picked} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">TDS Section</label>
@@ -444,11 +445,10 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           <PaymentKindSelect id="tds-payment-kind" section={section} offers="payment_kinds" value={paymentKind} onChange={setPaymentKind} disabled={saving}
             emptyText={picked ? "As the supplier's record says, if it does" : "Not stated"}
             hint="It decides the payment code on a statement from 1 April 2026."
-            labelClass="text-xs font-medium text-ps-body block mb-1"
-            selectClass="w-full border border-ps-border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand" />
+            labelClass="text-xs font-medium text-ps-body block mb-1" />
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Gross Payment (₹)</label>
-            <input aria-label="Gross Payment (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={grossRupees} onChange={e => setGrossRupees(e.target.value)} placeholder="0.00" />
+            <Input aria-label="Gross Payment (₹)" type="number" min="0" value={grossRupees} onChange={e => setGrossRupees(e.target.value)} placeholder="0.00" />
           </div>
           {/* No TDS Rate input. The rate is not the CA's to type: it depends on
               the section, on whether the payee is an individual or a company
@@ -540,11 +540,11 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           })()}
           <div>
             <label htmlFor="tds-payment-date" className="text-xs font-medium text-ps-body block mb-1">Payment Date</label>
-            <DateInput id="tds-payment-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={paymentDate} onChange={setPaymentDate} onStateChange={dates.watch("paymentDate", "Payment date")} />
+            <DateInput id="tds-payment-date" value={paymentDate} onChange={setPaymentDate} onStateChange={dates.watch("paymentDate", "Payment date")} />
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Challan No. (a note only)</label>
-            <input aria-label="Challan No. (a note only)" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={challanNo} onChange={e => setChallanNo(e.target.value)} placeholder="Optional" />
+            <Input aria-label="Challan No. (a note only)" value={challanNo} onChange={e => setChallanNo(e.target.value)} placeholder="Optional" />
           </div>
         </div>
 
@@ -621,8 +621,8 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
         </div>
         <label className="text-xs text-ps-label flex items-center gap-2">
           Deduction month
-          <input type="month" value={month} onChange={e => setMonth(e.target.value)}
-            className="border border-ps-border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand" />
+          <Input type="month" value={month} onChange={e => setMonth(e.target.value)}
+            size="sm" className="w-auto" />
         </label>
       </div>
 
@@ -838,21 +838,21 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
         <div className="space-y-3">
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">BSR Code</label>
-            <input aria-label="BSR Code" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand" value={bsrCode} onChange={e => setBsrCode(e.target.value)} placeholder="7-digit BSR code" />
+            <Input aria-label="BSR Code" className="font-mono" value={bsrCode} onChange={e => setBsrCode(e.target.value)} placeholder="7-digit BSR code" />
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="tds-challan-date" className="text-xs font-medium text-ps-body block mb-1">Challan Date</label>
-              <DateInput id="tds-challan-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={challanDate} notAfter={todayIstISO()} onChange={setChallanDate} onStateChange={dates.watch("challanDate", "Challan date", { afterMax: true })} />
+              <DateInput id="tds-challan-date" value={challanDate} notAfter={todayIstISO()} onChange={setChallanDate} onStateChange={dates.watch("challanDate", "Challan date", { afterMax: true })} />
             </div>
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Serial No.</label>
-              <input aria-label="Serial No." className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand" value={serialNo} onChange={e => setSerialNo(e.target.value)} placeholder="00001" />
+              <Input aria-label="Serial No." className="font-mono" value={serialNo} onChange={e => setSerialNo(e.target.value)} placeholder="00001" />
             </div>
           </div>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Amount (₹)</label>
-            <input aria-label="Amount (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={amtRupees} onChange={e => { setAmtRupees(e.target.value); setError(null); }} />
+            <Input aria-label="Amount (₹)" type="number" min="0" value={amtRupees} onChange={e => { setAmtRupees(e.target.value); setError(null); }} />
             <p className="text-3xs text-ps-hint mt-1">
               The TOTAL that left the bank. Tax is whatever is left after the three below.
             </p>
@@ -864,15 +864,15 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
           <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Surcharge (₹)</label>
-              <input aria-label="Surcharge (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={surchargeRupees} onChange={e => { setSurchargeRupees(e.target.value); setError(null); }} placeholder="0" />
+              <Input aria-label="Surcharge (₹)" type="number" min="0" className="px-2" value={surchargeRupees} onChange={e => { setSurchargeRupees(e.target.value); setError(null); }} placeholder="0" />
             </div>
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1" title="IT Act s.201(1A)">Interest (₹)</label>
-              <input aria-label="Interest (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={interestRupees} onChange={e => { setInterestRupees(e.target.value); setError(null); }} placeholder="0" />
+              <Input aria-label="Interest (₹)" type="number" min="0" className="px-2" value={interestRupees} onChange={e => { setInterestRupees(e.target.value); setError(null); }} placeholder="0" />
             </div>
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1" title="IT Act s.234E; s.427 of the Income-tax Act 2025 from FY 2026-27">Fee (₹)</label>
-              <input aria-label="Fee (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={penaltyRupees} onChange={e => { setPenaltyRupees(e.target.value); setError(null); }} placeholder="0" />
+              <Input aria-label="Fee (₹)" type="number" min="0" className="px-2" value={penaltyRupees} onChange={e => { setPenaltyRupees(e.target.value); setError(null); }} placeholder="0" />
             </div>
           </div>
           <p className="text-3xs text-ps-hint -mt-1">
@@ -885,9 +885,9 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
             {/* 200 vs 400 is who initiated the payment, NOT company vs
                 non-company — that is the challan's major head (0020/0021) and
                 migration 037's inline comment had it the other way round. */}
-            <select aria-label="Minor Head" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={minorHead} onChange={e => setMinorHead(e.target.value === "400" ? "400" : "200")}>
+            <Select aria-label="Minor Head" value={minorHead} onChange={e => setMinorHead(e.target.value === "400" ? "400" : "200")}>
               {(["200", "400"] as const).map(h => <option key={h} value={h}>{MINOR_HEAD_LABEL[h]}</option>)}
-            </select>
+            </Select>
           </div>
           {/* Without this the refusal above would be silent, which is worse
               than the coercion it replaced: the CA would press Add and nothing
@@ -896,9 +896,9 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
-              <select aria-label="Period" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={period} onChange={e => setPeriod(e.target.value)}>
+              <Select aria-label="Period" value={period} onChange={e => setPeriod(e.target.value)}>
                 {QUARTERS.map(q => <option key={q} value={q}>{QUARTER_LABEL[q]}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">FY</label>
@@ -927,12 +927,11 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
           {isSalary && (
             <div>
               <label htmlFor="tds-challan-wage-month" className="text-xs font-medium text-ps-body block mb-1">Wage month this challan pays</label>
-              <select id="tds-challan-wage-month" value={wageMonths.some((m) => m.value === wageMonth) ? wageMonth : ""}
-                onChange={e => setWageMonth(e.target.value)}
-                className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm bg-white">
+              <Select id="tds-challan-wage-month" value={wageMonths.some((m) => m.value === wageMonth) ? wageMonth : ""}
+                onChange={e => setWageMonth(e.target.value)}>
                 <option value="">Not stated</option>
                 {wageMonths.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
+              </Select>
               <p className="text-xs text-ps-hint mt-1">
                 Naming the month lets this challan close that month&apos;s salary TDS deposit on the compliance calendar, when the salary
                 challans for the month paid on time what payroll deducted. Left as not stated, it closes nothing. A month of the quarter

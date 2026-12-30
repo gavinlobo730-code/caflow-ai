@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Callout, GapList } from "@/components/ui/callout";
+import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { request } from "@/lib/api";
@@ -194,7 +195,6 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
     }
   }
 
-  const select = "mt-1 block w-full px-2 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-body";
   const d = working?.deduction;
   const y = working?.year;
 
@@ -233,24 +233,24 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
                 {BUSINESS.map((b) => (
                   <label key={b.key} className="text-2xs text-ps-label">
                     {b.label}
-                    <select aria-label={b.label} className={select} disabled={!mayCompute} value={business[b.key] ?? ""}
+                    <Select aria-label={b.label} size="sm" className="mt-1 block text-ps-body" disabled={!mayCompute} value={business[b.key] ?? ""}
                             onChange={(e) => setBusiness({ ...business, [b.key]: e.target.value as Tri })}>
                       <option value="">Not answered</option>
                       <option value="true">Yes</option>
                       <option value="false">No</option>
-                    </select>
+                    </Select>
                   </label>
                 ))}
                 {business.formed_by_splitting_or_reconstruction === "true" && (
                   <label className="text-2xs text-ps-label">
                     It is a re-establishment, reconstruction or revival the Act saves (section 33B; section 146(4) of the 2025 Act)
-                    <select aria-label="It is a revival the Act saves" className={select} disabled={!mayCompute}
+                    <Select aria-label="It is a revival the Act saves" size="sm" className="mt-1 block text-ps-body" disabled={!mayCompute}
                             value={business.revival_saved_by_the_act ?? ""}
                             onChange={(e) => setBusiness({ ...business, revival_saved_by_the_act: e.target.value as Tri })}>
                       <option value="">Not answered</option>
                       <option value="true">Yes</option>
                       <option value="false">No</option>
-                    </select>
+                    </Select>
                   </label>
                 )}
               </div>
@@ -289,12 +289,12 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
                       </label>
                       <label className="text-2xs text-ps-label">
                         Employees on the preceding year&apos;s last day
-                        <input inputMode="numeric" className={select} value={before} disabled={!mayCompute}
+                        <Input inputMode="numeric" size="sm" className="mt-1 block text-ps-body" value={before} disabled={!mayCompute}
                                onChange={(e) => setBefore(e.target.value.replace(/\D/g, ""))} />
                       </label>
                       <label className="text-2xs text-ps-label">
                         Employees on this year&apos;s last day
-                        <input inputMode="numeric" className={select} value={after} disabled={!mayCompute}
+                        <Input inputMode="numeric" size="sm" className="mt-1 block text-ps-body" value={after} disabled={!mayCompute}
                                onChange={(e) => setAfter(e.target.value.replace(/\D/g, ""))} />
                       </label>
                     </div>
@@ -385,7 +385,7 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
                     {working.earlier_years.map((ey) => (
                       <label key={ey} className="text-2xs text-ps-label">
                         Additional employee cost of {ey} (rupees)
-                        <input inputMode="decimal" className={select} value={stated[ey] ?? ""} disabled={!mayCompute}
+                        <Input inputMode="decimal" size="sm" className="mt-1 block text-ps-body" value={stated[ey] ?? ""} disabled={!mayCompute}
                                aria-invalid={badStated.includes(ey)}
                                onChange={(e) => setStated({ ...stated, [ey]: e.target.value })} />
                         {badStated.includes(ey) && <span className="text-3xs text-state-problem">Type an amount, as 1,25,000.</span>}

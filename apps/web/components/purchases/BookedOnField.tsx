@@ -17,7 +17,7 @@ export function BookedOnField({ value, billDate, locked, onChange, onState }: {
     <div>
       <label htmlFor="bill-booked-on" className="block text-xs font-medium text-ps-label mb-1">Date in our books</label>
       <DateInput id="bill-booked-on" value={value} onChange={onChange} onStateChange={onState} disabled={locked} notBefore={billDate} anchor={value || billDate}
-        className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
+        size="sm" />
       <p className="mt-1 text-3xs text-ps-hint">
         {locked ? "Frozen once received." : "Leave empty to use the bill date. For a bill that came after its month's GSTR-3B was filed, give a day in the month you are booking it."}
       </p>

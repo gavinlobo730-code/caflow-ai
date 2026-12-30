@@ -40,6 +40,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { Input, Select } from "@/components/ui/field";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { useFilingChoices } from "@/lib/mca/useFilingChoices";
 import { chosenCompany, preselectedYear } from "@/lib/mca/filingChoices";
@@ -399,10 +400,10 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           {companiesOffered.length > 1 && (
             <div>
               <label htmlFor="mca-add-company" className="text-xs font-medium text-ps-body block mb-1">Company</label>
-              <select id="mca-add-company" aria-label="Company" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={companyId} onChange={e => setCompanyId(e.target.value)}>
+              <Select id="mca-add-company" aria-label="Company" value={companyId} onChange={e => setCompanyId(e.target.value)}>
                 <option value="">Choose the company</option>
                 {companiesOffered.map(c => <option key={c.id} value={c.id}>{c.company_name}{c.cin ? ` · ${c.cin}` : ""}</option>)}
-              </select>
+              </Select>
             </div>
           )}
           {company?.cin && (
@@ -413,7 +414,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           {cinTyped && (
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">CIN / LLPIN</label>
-              <input aria-label="CIN / LLPIN" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand" placeholder="U17200MH2010PTC205678" value={cin} onChange={e => setCin(e.target.value.toUpperCase())} />
+              <Input aria-label="CIN / LLPIN" className="font-mono" placeholder="U17200MH2010PTC205678" value={cin} onChange={e => setCin(e.target.value.toUpperCase())} />
               {choices.kind === "read" && companiesOffered.length === 0 && (
                 <p className="text-3xs text-ps-label mt-1">No active company of this client is in the Company Master, so type its CIN.</p>
               )}
@@ -424,16 +425,16 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           )}
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Form Type</label>
-            <select aria-label="Form Type" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={formType} onChange={e => setFormType(e.target.value)}>
+            <Select aria-label="Form Type" value={formType} onChange={e => setFormType(e.target.value)}>
               {ADD_FORM_TYPES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-            </select>
+            </Select>
             <p className="text-3xs text-ps-label mt-1">INC-20A, DIR-3 KYC and MSME-1 are not recorded here.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
               {offeredYears.length > 0 && !periodTyped ? (
-                <select aria-label="Period" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={year}
+                <Select aria-label="Period" value={year}
                   onChange={e => {
                     if (e.target.value === ANOTHER_YEAR) { setPeriodTyped(true); setYear(""); return; }
                     setYear(e.target.value);
@@ -445,20 +446,20 @@ function AddFilingModal({ clients, onClose, onAdded }: {
                     </option>
                   ))}
                   <option value={ANOTHER_YEAR}>Another year…</option>
-                </select>
+                </Select>
               ) : (
-                <input aria-label="Period" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={period} onChange={e => setPeriod(e.target.value)} placeholder="FY 2025-26" />
+                <Input aria-label="Period" value={period} onChange={e => setPeriod(e.target.value)} placeholder="FY 2025-26" />
               )}
             </div>
             <div>
               <label htmlFor="mca-due-date" className="text-xs font-medium text-ps-body block mb-1">Due Date</label>
-              <DateInput id="mca-due-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={dueDate} onChange={setDueDate} onStateChange={dueDates.watch("dueDate", "Due date")} />
+              <DateInput id="mca-due-date" value={dueDate} onChange={setDueDate} onStateChange={dueDates.watch("dueDate", "Due date")} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Status</label>
-              <select aria-label="Status" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={status} onChange={e => {
+              <Select aria-label="Status" value={status} onChange={e => {
                 const next = e.target.value as FilingStatus;
                 setStatus(next);
                 // The filed-on box and the sentences about it go when the filing is not Filed, and so does the date: shown again it came back holding a date after today with no sentence.
@@ -468,11 +469,11 @@ function AddFilingModal({ clients, onClose, onAdded }: {
                 <option value="Pending">Pending</option>
                 <option value="Filed">Filed</option>
                 <option value="Overdue">Overdue</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">SRN (if filed)</label>
-              <input aria-label="SRN (if filed)" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand" value={srn} onChange={e => setSrn(e.target.value)} placeholder="SRN12345678" disabled={status !== "Filed"} />
+              <Input aria-label="SRN (if filed)" className="font-mono" value={srn} onChange={e => setSrn(e.target.value)} placeholder="SRN12345678" disabled={status !== "Filed"} />
             </div>
           </div>
           {status === "Filed" && (
@@ -484,7 +485,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
                 notAfter={todayIstISO()}
                 onChange={setFiledOn}
                 onStateChange={dates.watch("filedOn", "Filed on MCA21 on", { afterMax: true })}
-                className="w-full"
+                className="py-1.5"
               />
             </div>
           )}
@@ -499,7 +500,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           )}
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Notes</label>
-            <input aria-label="Notes" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" />
+            <Input aria-label="Notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" />
           </div>
         </div>
         {/* Pinned to the foot of the card while it scrolls, so Add Filing is in view on a short window (POST-A-395). */}
@@ -650,7 +651,6 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
                   notAfter={todayIstISO()}
                   onChange={setFiledDate}
                   onStateChange={dates.watch("filedDate", "Date of filing", { afterMax: true })}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 />
                 <p className="text-3xs text-ps-hint mt-1">Applied to all filings below.</p>
               </div>
@@ -668,12 +668,12 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
                       <label className="block text-xs font-medium text-ps-body mb-1">
                         SRN (Service Request Number) <span className="text-state-problem">*</span>
                       </label>
-                      <input aria-label={`SRN (Service Request Number) — ${f.company_cin}, ${f.form_type}`}
+                      <Input aria-label={`SRN (Service Request Number) — ${f.company_cin}, ${f.form_type}`}
                         type="text"
                         placeholder="SRN12345678"
                         value={srns[f.id] ?? ""}
                         onChange={(e) => setSrns((p) => ({ ...p, [f.id]: e.target.value }))}
-                        className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="font-mono"
                       />
                     </div>
                   </div>
@@ -1246,12 +1246,12 @@ export default function MCAPage() {
                 <label className="block text-xs font-medium text-ps-body mb-1.5">
                   SRN (Service Request Number) <span className="text-state-problem">*</span>
                 </label>
-                <input aria-label="SRN (Service Request Number)"
+                <Input aria-label="SRN (Service Request Number)"
                   type="text"
                   placeholder="SRN12345678"
                   value={filedForm.srn}
                   onChange={(e) => setFiledForm((p) => ({ ...p, srn: e.target.value }))}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="font-mono"
                 />
               </div>
 
@@ -1265,7 +1265,6 @@ export default function MCAPage() {
                   notAfter={todayIstISO()}
                   onChange={(v) => setFiledForm((p) => ({ ...p, filed_date: v }))}
                   onStateChange={filedDates.watch("filedDate", "Date of filing", { afterMax: true })}
-                  className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 
