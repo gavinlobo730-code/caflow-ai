@@ -1082,16 +1082,16 @@ def test_the_site_loads_only_the_typefaces_it_uses():
         "every page for a face the design does not use."
     )
 
-    families = re.findall(r'^import\s*\{([^}]*)\}\s*from\s*"next/font/google"',
-                          fonts_module.read_text(encoding="utf-8"), re.M)
-    loaded = {f.strip() for group in families for f in group.split(",") if f.strip()}
-    assert loaded, "lib/fonts.ts imports no font families at all"
+    # Each loader hangs its family on a variable, and Tailwind has to read that variable. The files are the site's own since
+    # POST-A-973; that nothing asks Google for one is apps/web/scripts/the-typefaces-are-our-own-files.test.ts.
+    loaded = re.findall(r'^export const \w+ = localFont\(\{.*?variable: "(--font-[\w-]+)"',
+                        fonts_module.read_text(encoding="utf-8"), re.M | re.S)
+    assert len(loaded) == 2, f"lib/fonts.ts loads {loaded}, and the site is set in two typefaces"
 
     tailwind = (MARKETING / "tailwind.config.ts").read_text(encoding="utf-8")
-    for family in loaded:
-        token = family.replace("_", " ").lower().split()[0]
-        assert token in tailwind.lower(), (
-            f"lib/fonts.ts loads {family!r} but tailwind.config.ts maps no "
+    for variable in loaded:
+        assert f"var({variable})" in tailwind, (
+            f"lib/fonts.ts loads {variable} but tailwind.config.ts maps no "
             f"family for it, so nothing can be set in it — which means it is "
             f"downloaded and never used."
         )
