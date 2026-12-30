@@ -98,10 +98,10 @@ def test_a_foreign_receipt_refuses_a_write_off_before_it_reads_anything():
 
 def test_a_receipt_that_wrote_off_is_not_re_allocated():
     with pytest.raises(HTTPException) as e:
-        R._refuse_a_receipt_that_wrote_off({"writeoff_paise": 500})
+        receipt_service._refuse_a_receipt_that_is_not_moved({"writeoff_paise": 500})
     assert "Reverse the receipt" in e.value.detail
-    R._refuse_a_receipt_that_wrote_off({"writeoff_paise": 0})
-    R._refuse_a_receipt_that_wrote_off({})
+    receipt_service._refuse_a_receipt_that_is_not_moved({"writeoff_paise": 0})
+    receipt_service._refuse_a_receipt_that_is_not_moved({})
 
 
 def test_the_standard_chart_carries_both_ledgers():
@@ -169,9 +169,10 @@ def test_a_discount_is_refused_on_a_payment_that_names_no_bills_and_on_a_foreign
 
 def test_a_payment_that_took_a_discount_is_not_re_allocated():
     from services import purchase_payment_service as P
-    assert "Reverse the payment" in P.DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED
-    src = Path(P.__file__).read_text()
-    assert 'if int(resp.data[0].get("discount_paise") or 0):' in src
+    with pytest.raises(HTTPException) as e:
+        P._refuse_a_payment_that_is_not_moved({"discount_paise": 500})
+    assert e.value.detail == P.DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED and "Reverse the payment" in e.value.detail
+    P._refuse_a_payment_that_is_not_moved({"discount_paise": 0})
 
 
 def test_the_standard_chart_carries_discount_received():

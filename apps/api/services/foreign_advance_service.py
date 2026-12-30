@@ -366,24 +366,30 @@ def apply(db: Any, firm_id: str, side: Side, paid_id: str, allocations: list[Map
 
 # ── what reads it afterwards ────────────────────────────────────────────────
 
-def reverse_exchange_entries(db: Any, firm_id: str, side: Side, allocations: list[Mapping], reversal_date: str, *, narration: str, created_by: Optional[str]) -> list[str]:
-    """Undo the exchange differences of a payment or receipt being reversed: the bills it was applied to are owed again, so nothing was settled. Each is
-    reversed on the reversal's day, or on its own where that is later.
+def undoing_the_exchange_entries(db: Any, firm_id: str, allocations: list[Mapping], reversal_date: str, *, narration: str, created_by: Optional[str]) -> list[dict]:
+    """The entries that undo the exchange differences of a payment or receipt being reversed: the bills it was applied to are owed again, so nothing was settled. Each is dated
+    the reversal's day, or its own where that is later. Nothing is posted here: `reverse_settlement_atomic` posts them with the reversal, all or none (POST-A-971).
 
     One entry can be for several documents. Where some of those were taken back before (POST-A-969), their part has been undone by an entry of its own, and the whole entry
     being reversed now undoes it again: that entry is reversed with it. `allocations` is every row, the ones taken back included."""
     from services.phase2_journal_service import phase2_journal_service
     dated = {str(a["fx_entry_id"]): str(a.get("applied_on") or reversal_date)[:10] for a in allocations if a.get("fx_entry_id") and not a.get("is_voided")}
     dated |= {str(a["take_back_entry_id"]): str(a["taken_back_on"])[:10] for a in allocations if a.get("take_back_entry_id") and str(a.get("fx_entry_id")) in dated}
-    return [phase2_journal_service.reverse_entry(db, firm_id, entry_id, max(str(reversal_date)[:10], day), narration=narration, created_by=created_by)
-            for entry_id, day in sorted(dated.items(), key=lambda kv: (kv[1], kv[0]))]
+    out = []
+    for entry_id, day in sorted(dated.items(), key=lambda kv: (kv[1], kv[0])):
+        entry, lines = phase2_journal_service.mirror_of(db, firm_id, entry_id, max(str(reversal_date)[:10], day), narration=narration, created_by=created_by)
+        out.append({"entry": entry, "lines": lines})
+    return out
 
 
 def applied_differences(db: Any, firm_id: str, client_id: str) -> dict[str, int]:
     """{receipt: the realised exchange difference of the parts of it applied to invoices later}, a gain above nil, for one client's receipts."""
     found = fetch_all(lambda: db.table("fx_adjustments").select("id, document_id, base_delta_paise").eq("firm_id", firm_id).eq("client_id", client_id)
                       .eq("document_type", "receipt_allocation").eq("kind", "realized"), label="foreign_advance.differences")
-    by_row = {str(r["document_id"]): int(r.get("base_delta_paise") or 0) for r in found if r.get("document_id")}
+    by_row: dict[str, int] = {}
+    for r in found:                               # one taken back has a second row, the other way (POST-A-969): the two are added, and neither stands for both
+        if r.get("document_id"):
+            by_row[str(r["document_id"])] = by_row.get(str(r["document_id"]), 0) + int(r.get("base_delta_paise") or 0)
     out: dict[str, int] = {}
     if by_row:
         for a in fetch_all_in(lambda: privileged_for(db).table("receipt_allocations").select("id, receipt_id"), "id", sorted(by_row), label="foreign_advance.of_receipts"):

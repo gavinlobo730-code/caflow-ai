@@ -142,8 +142,8 @@ def test_every_firm_chart_gains_the_two_ledgers_once(db):
 
 
 def test_the_body_is_migration_795s_with_the_two_columns_added(db):
-    # Migration 1006 restated the function (an invoice's notes are counted in its currency), so it is taken off first, and 1007 and 1008, which stand on it, before it.
-    for later in (1008, 1007, 1006):
+    # Migration 1006 restated the function (an invoice's notes are counted in its currency), so it is taken off first, and 1007 to 1009, which stand on it, before it.
+    for later in (1009, 1008, 1007, 1006):
         assert _file(db, next(MIGRATIONS.glob(f"{later}_*_rollback.sql"))).returncode == 0
     with_826 = _body(db)
     assert _file(db, R826).returncode == 0

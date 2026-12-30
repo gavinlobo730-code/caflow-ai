@@ -215,7 +215,7 @@ def take_back(db: Any, firm_id: str, txn: Mapping, entry: Mapping, actor: Mappin
     from services import reversal_service
     day = reversal_day(firm_id, str(entry.get("entry_date") or txn["transaction_date"])[:10])
     undo = reversal_service.reverse_receipt if _money_in(txn) else reversal_service.reverse_payment
-    undone = undo(db, firm_id, document["id"], day, created_by=actor.get("id"), actor=dict(actor))
+    undone = undo(db, firm_id, document["id"], day, created_by=actor.get("id"))
     back = _its_one_document(db, txn, str(document["id"]))
     status = "matched" if back else "unmatched"
     privileged_for(db).table("bank_transactions").update({

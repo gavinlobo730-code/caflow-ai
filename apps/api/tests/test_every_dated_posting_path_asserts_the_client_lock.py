@@ -109,10 +109,10 @@ NOT_YET: dict[str, str] = {
         "The reversal is dated today by construction; see the block comment above.",
     "routers/payroll.py:reverse_run":
         "Payroll run reversal, dated today; see the block comment above.",
-    "services/reversal_service.py:reverse_receipt":
-        "Receipt reversal, dated today; see the block comment above.",
-    "services/reversal_service.py:reverse_payment":
-        "Payment reversal, dated today; see the block comment above.",
+    "services/reversal_service.py:_undo":
+        "A receipt's or a payment's reversal, dated today; see the block comment above.",
+    "services/reversal_service.py:build":
+        "A receipt's or a payment's reversal (`_undo`), dated today; see the block comment above.",
     "services/cheque_return_service.py:_return_posted_line":
         "Dated the day the bank returned the cheque, on a statement line; a line that carries GST is refused before it, so no return is touched, "
         "and the kernel asks whether the year is closed.",

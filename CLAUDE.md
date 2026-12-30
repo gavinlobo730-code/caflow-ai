@@ -152,7 +152,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - Depreciation — but read this, it changed
 - THE MCA XBRL TAXONOMY IS A REGISTRY WITH A VERIFIED MARKER, AND A PACKAGE'S VERSION SELECTS ITS TAGS
 
-### `docs/design-record/banking-and-multicurrency.md` (9 entries): Bank entries, credit card accounts, matching rules, multi-currency and the AS 11 revaluation
+### `docs/design-record/banking-and-multicurrency.md` (10 entries): Bank entries, credit card accounts, matching rules, multi-currency and the AS 11 revaluation
 
 - Bank entries (09) in one paragraph, because it is easy to rebuild the old thing by accident:
 - MULTI-CURRENCY HAS THREE GATES AND TWO OF THEM ARE NOW WRITABLE
@@ -163,6 +163,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A STORED FIGURE THE PRODUCT COMPUTED SAYS SO ON THE ROW, AND THE DOCUMENT OF RECORD OUTRANKS IT
 - A FOREIGN DOCUMENT'S LINES ARE IN ITS OWN CURRENCY, AND WHAT READS THEM IN RUPEES ASKS ONE FUNCTION
 - AN ADVANCE IN A FOREIGN CURRENCY IS PUT AGAINST THE BILL OR INVOICE RECORDED AFTER IT
+- UNDOING A RECEIPT OR A PAYMENT IS ONE DATABASE TRANSACTION, AND SO IS MOVING A RUPEE ONE TO OTHER DOCUMENTS
 
 ### `docs/design-record/banking.md` (6 entries): Bank data: Account Aggregator position, bank entries, credit cards, matching rules
 

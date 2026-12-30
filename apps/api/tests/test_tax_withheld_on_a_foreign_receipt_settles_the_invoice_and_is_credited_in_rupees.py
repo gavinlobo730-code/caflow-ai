@@ -143,7 +143,7 @@ def test_a_reversal_gives_the_invoice_and_the_credit_back_whole(world):
     si, rc, db, customer = world
     inv = _usd_invoice(si, customer["id"], 80.0)
     receipt = _receive(rc, customer, [(inv["id"], 100000)])
-    reverse_receipt(db, FIRM, receipt["id"], "2025-07-05", CALLER["id"], actor=CALLER)
+    reverse_receipt(db, FIRM, receipt["id"], "2025-07-05", CALLER["id"])
     row = db.table("client_sales_invoices").select("*").eq("id", inv["id"]).execute().data[0]
     assert (row["status"], row["paid_txn"], row["paid_paise"]) == ("issued", 0, 0)
     assert account_balance(db, _tds_account(db)["id"]) == 0

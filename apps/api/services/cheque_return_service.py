@@ -80,7 +80,7 @@ def return_document(db, firm_id: str, kind: str, document_id: str, *, returned_o
     # Everything the charge needs is found before anything is undone: a chart with no Bank Charges ledger is a sentence, not half an act.
     charge = _charge_accounts(db, firm_id, doc) if charge_paise else None
     undo = reversal_service.reverse_receipt if kind == RECEIPT else reversal_service.reverse_payment
-    out = undo(db, firm_id, document_id, day.isoformat(), created_by=actor.get("id"), actor=dict(actor),
+    out = undo(db, firm_id, document_id, day.isoformat(), created_by=actor.get("id"),
                cheque_returned={"narration": rule.narration(NOUN[kind], doc.get("no"), why), "reason": why})
     out["cheque_returned_on"], out["cheque_return_reason"] = day.isoformat(), why
     out["charge_journal_id"], out["charge_note"] = None, None

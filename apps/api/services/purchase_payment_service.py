@@ -12,7 +12,8 @@ back) and writes no allocation row; a payment across SEVERAL bills writes one
 left of it as `unallocated_paise`. Callers: routers/purchase_payments.py, the
 Bank Match Queue's multi-document allocation and the post-dated cheque register.
 
-Re-allocating a payment (`update_allocations_core`) is still its own statements.
+Moving a payment to other bills (`update_allocations_core`) is one transaction of
+its own, `reallocate_settlement_atomic` (migration 1009, POST-A-971).
 
 All monetary values are integer paise.
 """
@@ -25,12 +26,11 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.authz import can_access_client
-from core.db_provider import privileged_for
 from domain.accounting.payment_account import resolve_payment_account
 from domain.currency.open_in_currency import as_expected, rupees_that_go_with, what_is_open
 from domain.day_text import day_text
 from services.audit_service import log_event
-from services.document_header_writer import update_header
+from services.settlement_door import PAYMENT, through_the_door
 from services.ledger_door import ledger_rpc, stored_answer
 from services import period_lock_service
 from services.period_validation_service import period_validation_service
@@ -943,46 +943,6 @@ def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db, vendo
                                    withheld_there=withheld_there)
 
 
-def _adjust_bill_paid(db, firm_id: str, client_id: str, bill_id: str, delta_paise: int,
-                      max_retries: int = 5, *, actor: dict | None = None) -> None:
-    """Apply a signed delta to a purchase bill's paid_paise and recompute status.
-    Integer paise; paid clamped at >= 0. The AP mirror of routers/receipts.py's
-    _adjust_invoice_paid — used to REVERSE then RE-APPLY a payment's allocations
-    on re-allocation so paid_paise is recomputed from scratch and never inflated.
-    Firm+client scoped so a payment can never read/mutate another tenant's bill.
-    CAS-guarded (same shape as reversal_service._rollback_bill_paid /
-    the payment function's own bill arithmetic) against a concurrent write to the
-    same bill's paid_paise."""
-    if not bill_id or delta_paise == 0:
-        return
-    for _attempt in range(max_retries):
-        resp = (db.table("purchase_bills")
-                .select("net_payable_paise, paid_paise, debited_paise, credit_note_paise, status")
-                .eq("id", bill_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute())
-        if not resp.data:
-            return
-        bill = resp.data[0]
-        raw_paid = bill.get("paid_paise")  # CAS guard must match this exact stored value
-        # Purchase credit notes (§34(3)) raise what's payable; debit notes lower
-        # what still needs cash — same effective-payable formula as
-        # the payment function (settle_payment_atomic, migration 784).
-        effective_payable = int(bill.get("net_payable_paise") or 0) + int(bill.get("credit_note_paise") or 0)
-        debited = int(bill.get("debited_paise") or 0)
-        new_paid = int(raw_paid or 0) + delta_paise
-        if new_paid < 0:
-            new_paid = 0
-        status = ("paid" if new_paid + debited >= effective_payable
-                  else "partially_paid" if new_paid > 0 else "received")
-        result = update_header(
-            db, "purchase_bills", bill_id, {"paid_paise": new_paid, "status": status},
-            firm_id=firm_id, client_id=client_id, actor=actor, expect={"paid_paise": raw_paid},
-            before={"paid_paise": int(raw_paid or 0), "status": bill.get("status")})
-        if result.data:
-            return
-        # Lost the race — retry against the now-current paid_paise.
-    raise HTTPException(status_code=409, detail=f"Bill {bill_id} is being updated concurrently — please retry.")
-
-
 #: What a person reads when they re-allocate a payment that has been reversed.
 REVERSED_PAYMENT_IS_NOT_REALLOCATED = (
     "This payment has been reversed, so there is nothing of it left to allocate. Record a new payment instead. Nothing was changed.")
@@ -1033,117 +993,71 @@ def _bills_a_payment_may_be_re_allocated_to(db, firm_id: str, client_id: str, ve
                 detail=f"Allocation ({rupee_text(req_amt)}) exceeds the bill's outstanding ({rupee_text(max(outstanding, 0))}).")
 
 
-def _what_came_back(payment: dict, amount_paise: int, asked: int) -> int:
+def _what_came_back(payment: dict, amount_paise: int, asked: int) -> None:
     """What the supplier paid back of a payment, which is not there to allocate (POST-A-969): refused where the bills asked for would need it."""
     refunded = int(payment.get("refunded_paise") or 0)
     if asked > amount_paise - refunded:
         raise HTTPException(status_code=422, detail=(
             f"{rupee_text(refunded)} of this payment has come back from the supplier, so {rupee_text(amount_paise - refunded)} of it can go to bills, and these come to "
             f"{rupee_text(asked)}. Nothing was changed."))
-    return refunded
+
+
+def _refuse_a_payment_that_is_not_moved(payment: dict) -> None:
+    """TWO PAYMENTS THAT CANNOT BE MOVED, each said in words. A reversed payment's money went back: its allocation rows are voided, and re-applying them would settle bills with money that
+    is no longer there. A payment that names its bill on its own row has already given that bill its whole amount (and the reversal rolls back that one bill): moving it onto other bills
+    would settle twice with one payment. A payment in a foreign currency, or one that took a discount, is not moved either."""
+    if payment.get("is_reversed"):
+        raise HTTPException(status_code=409, detail=REVERSED_PAYMENT_IS_NOT_REALLOCATED)
+    if payment.get("purchase_bill_id"):
+        raise HTTPException(status_code=422, detail=PAYMENT_THAT_NAMES_ITS_BILL_IS_NOT_REALLOCATED)
+    # Re-allocation moves rupees only, so a payment in a foreign currency is refused in words (the receipt side's rule, POST-A-576).
+    paid_in = (str(payment.get("txn_currency") or "").strip() or "INR").upper()
+    if paid_in != "INR":
+        raise HTTPException(status_code=422, detail=FOREIGN_PAYMENT_IS_NOT_REALLOCATED.format(currency=paid_in))
+    # A payment that took a discount (POST-B-172) took it on THOSE bills: moving its allocations would move the discount onto bills it was never about, or leave it as an advance nobody paid.
+    if int(payment.get("discount_paise") or 0):
+        raise HTTPException(status_code=422, detail=DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED)
 
 
 def update_allocations_core(firm_id: str, payment_id: str, allocations: list, actor: dict, db) -> dict:
-    """Re-allocate an existing vendor payment's cash across bills — the AP
-    mirror of receipts.py's PATCH /{receipt_id}/allocate. Lets a stranded
-    advance (purchase_payments.unallocated_paise > 0 — e.g. from a bank-match
-    settlement that exceeded the selected bills, or a payment simply recorded
-    before the bill it's meant for existed yet) be applied once a bill is
-    available, without creating a second payment.
+    """Say which bills a rupee payment settles, and by how much each: the mirror of `receipt_service.update_allocations_core`, in ONE database transaction
+    (`reallocate_settlement_atomic`, migration 1009, POST-A-971). Lets a stranded advance (purchase_payments.unallocated_paise > 0: money paid before its bill was recorded, or more than
+    the bills it was put against) be applied once a bill is there, without a second payment. `allocations` is a list of {purchase_bill_id, allocated_paise} dicts.
 
-    Reverses this payment's PRIOR allocations first (so paid_paise is
-    recomputed from scratch, never inflated on re-allocation — mirrors
-    receipts.py's H3 fix), then re-applies the requested set. Firm+client
-    scoped throughout; `allocations` is a list of
-    {purchase_bill_id, allocated_paise} dicts.
-
-    This is the sole caller-facing entry point (only
-    routers/purchase_payments.py's update_purchase_payment_allocations calls
-    it) — the client-assignment check against `actor` lives here rather than
-    duplicated at the call site, mirroring compliance_ops.py's
-    assign_obligation/transition_obligation call-site convention.
-    """
-    resp = (db.table("purchase_payments").select("amount_paise, client_id, vendor_id, txn_currency, purchase_bill_id, is_reversed, "
-                                                  "discount_paise, refunded_paise")
-            .eq("id", payment_id).eq("firm_id", firm_id).limit(1).execute())
-    if not resp.data:
-        raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
-    client_id = resp.data[0].get("client_id")
-    if not can_access_client(actor, client_id):
-        raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
-    # TWO PAYMENTS THAT CANNOT BE MOVED, each said in words. A reversed payment's money went back: its allocation rows are voided,
-    # and re-applying them would settle bills with money that is no longer there. A payment that names its bill on its own row has
-    # already given that bill its whole amount (and the reversal rolls back that one bill): moving it onto other bills would settle
-    # twice with one payment.
-    if resp.data[0].get("is_reversed"):
-        raise HTTPException(status_code=409, detail=REVERSED_PAYMENT_IS_NOT_REALLOCATED)
-    if resp.data[0].get("purchase_bill_id"):
-        raise HTTPException(status_code=422, detail=PAYMENT_THAT_NAMES_ITS_BILL_IS_NOT_REALLOCATED)
-    # Re-allocation moves rupees only, so a payment in a foreign currency is refused in words (the receipt side's rule, POST-A-576).
-    paid_in = (str(resp.data[0].get("txn_currency") or "").strip() or "INR").upper()
-    if paid_in != "INR":
-        raise HTTPException(status_code=422, detail=FOREIGN_PAYMENT_IS_NOT_REALLOCATED.format(currency=paid_in))
-    # A payment that took a discount (POST-B-172) took it on THOSE bills: moving its allocations would move the discount onto bills it
-    # was never about, or leave it as an advance nobody paid.
-    if int(resp.data[0].get("discount_paise") or 0):
-        raise HTTPException(status_code=422, detail=DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED)
-    amount_paise = int(resp.data[0]["amount_paise"])
-
-    total_requested = sum(int(a.get("allocated_paise", 0) or 0) for a in allocations)
-    if total_requested > amount_paise:
-        raise HTTPException(status_code=422, detail="Allocated amount exceeds payment amount")
-    refunded = _what_came_back(resp.data[0], amount_paise, total_requested)
-
-    # This payment's PRIOR allocations (reversed below before re-applying) —
-    # also needed per bill so the over-application check measures the bill's
-    # outstanding as it will be AFTER that reversal.
-    prior = (db.table("purchase_payment_allocations").select("purchase_bill_id, allocated_paise")
-             .eq("purchase_payment_id", payment_id).execute().data) or []
-    prior_by_bill: dict = {}
-    for old in prior:
-        k = old.get("purchase_bill_id")
-        prior_by_bill[k] = prior_by_bill.get(k, 0) + int(old.get("allocated_paise", 0) or 0)
-
-    # Requested totals per bill (duplicate rows summed, mirroring
-    # create_payment_core's pre-aggregation).
-    requested_by_bill: dict = {}
+    This is the sole caller-facing entry point (only routers/purchase_payments.py's update_purchase_payment_allocations calls it): the client-assignment check against `actor` lives here
+    rather than duplicated at the call site, mirroring compliance_ops.py's assign_obligation/transition_obligation call-site convention."""
+    wanted: dict = {}
     for a in allocations:
-        bill_id = a.get("purchase_bill_id")
-        amt = int(a.get("allocated_paise", 0) or 0)
-        if bill_id and amt > 0:
-            requested_by_bill[bill_id] = requested_by_bill.get(bill_id, 0) + amt
+        if a.get("purchase_bill_id") and int(a.get("allocated_paise") or 0) > 0:
+            wanted[a["purchase_bill_id"]] = wanted.get(a["purchase_bill_id"], 0) + int(a["allocated_paise"])
 
-    _bills_a_payment_may_be_re_allocated_to(db, firm_id, client_id, resp.data[0].get("vendor_id"), requested_by_bill, prior_by_bill)
+    def build() -> tuple[str, dict]:
+        resp = (db.table("purchase_payments").select("amount_paise, client_id, vendor_id, txn_currency, purchase_bill_id, is_reversed, "
+                                                      "discount_paise, refunded_paise")
+                .eq("id", payment_id).eq("firm_id", firm_id).limit(1).execute())
+        if not resp.data:
+            raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
+        payment = resp.data[0]
+        client_id = payment.get("client_id")
+        if not can_access_client(actor, client_id):
+            raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
+        _refuse_a_payment_that_is_not_moved(payment)
+        amount_paise, asked = int(payment["amount_paise"]), sum(wanted.values())
+        if asked > amount_paise:
+            raise HTTPException(status_code=422, detail="Allocated amount exceeds payment amount")
+        _what_came_back(payment, amount_paise, asked)
+        # What it is on now is taken off first, so each bill is asked what it would still owe without this payment.
+        has: dict = {}
+        for old in db.table("purchase_payment_allocations").select("*").eq("purchase_payment_id", payment_id).execute().data or []:
+            if not old.get("is_voided"):
+                has[old.get("purchase_bill_id")] = has.get(old.get("purchase_bill_id"), 0) + int(old.get("allocated_paise") or 0)
+        _bills_a_payment_may_be_re_allocated_to(db, firm_id, client_id, payment.get("vendor_id"), wanted, has)
+        return client_id, {
+            "p_move": {"kind": PAYMENT, "id": payment_id, "firm_id": firm_id, "client_id": client_id, "created_by": (actor or {}).get("id")},
+            "p_allocations": [{"document_id": k, "allocated_paise": v} for k, v in wanted.items()]}
 
-    # Reverse this payment's PRIOR allocations before re-applying, so
-    # paid_paise is recomputed from scratch and never inflated by repeated
-    # re-allocation.
-    for old in prior:
-        _adjust_bill_paid(db, firm_id, client_id, old.get("purchase_bill_id"), -int(old.get("allocated_paise", 0) or 0), actor=actor)
-    privileged_for(db).table("purchase_payment_allocations").delete().eq("purchase_payment_id", payment_id).execute()
-
-    alloc_payloads = []
-    for a in allocations:
-        bill_id = a.get("purchase_bill_id")
-        amt = int(a.get("allocated_paise", 0) or 0)
-        if not bill_id or amt <= 0:
-            continue
-        alloc_payloads.append({
-            "purchase_payment_id": payment_id,
-            "purchase_bill_id":    bill_id,
-            "allocated_paise":     amt,
-        })
-        _adjust_bill_paid(db, firm_id, client_id, bill_id, amt, actor=actor)
-
-    if alloc_payloads:
-        privileged_for(db).table("purchase_payment_allocations").insert(alloc_payloads).execute()
-
-    unallocated_paise = amount_paise - refunded - total_requested
-    privileged_for(db).table("purchase_payments").update({"unallocated_paise": unallocated_paise}).eq("id", payment_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
-
-    log_event(
-        firm_id or "", "purchase_payment", payment_id, "update",
-        actor_id=(actor or {}).get("auth_user_id"), actor_email=(actor or {}).get("email"),
-        new_data={"allocations": alloc_payloads, "unallocated_paise": unallocated_paise},
-    )
-    return {"payment_id": payment_id, "allocations": alloc_payloads, "unallocated_paise": unallocated_paise}
+    done = through_the_door(db, "reallocate_settlement_atomic", build, firm_id=firm_id, what=PAYMENT)
+    now_on = [{"purchase_payment_id": payment_id, "purchase_bill_id": k, "allocated_paise": v} for k, v in wanted.items()]
+    log_event(firm_id or "", "purchase_payment", payment_id, "update", actor_id=(actor or {}).get("auth_user_id"), actor_email=(actor or {}).get("email"),
+              new_data={"allocations": now_on, "unallocated_paise": done.get("unallocated_paise")})
+    return {"payment_id": payment_id, "allocations": now_on, "unallocated_paise": done.get("unallocated_paise")}

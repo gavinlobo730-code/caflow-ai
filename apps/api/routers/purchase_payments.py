@@ -594,9 +594,7 @@ def reverse_purchase_payment(
         _assert_payment_scope(current_user, payment_id)
         db = _get_db()
         result = reversal_service.reverse_payment(
-            db, current_user["firm_id"], payment_id, data.reversal_date, created_by=current_user.get("id"),
-            actor=current_user,
-        )
+            db, current_user["firm_id"], payment_id, data.reversal_date, created_by=current_user.get("id"))
         log_event(
             current_user.get("firm_id", ""), "purchase_payment", payment_id,
             "reverse", actor_id=current_user.get("auth_user_id"),

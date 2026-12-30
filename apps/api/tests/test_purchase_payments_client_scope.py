@@ -223,6 +223,10 @@ class _FakeDb:
             return _FakeQuery(self.payment_rows)
         return _FakeQuery(self.alloc_rows)
 
+    def rpc(self, fn, params):
+        assert fn == "reallocate_settlement_atomic" and params["p_move"]["client_id"] == MINE, (fn, params)
+        return _FakeQuery({"id": params["p_move"]["id"], "unallocated_paise": 1000})
+
 
 def test_update_allocations_core_refuses_another_clients_payment(monkeypatch):
     seen = []

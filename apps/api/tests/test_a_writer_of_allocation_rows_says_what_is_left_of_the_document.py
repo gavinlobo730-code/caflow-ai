@@ -42,13 +42,9 @@ SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
 #: allocation table -> the header whose `unallocated_paise` it feeds.
 ALLOCATION_TABLES = {"receipt_allocations": "receipts", "purchase_payment_allocations": "purchase_payments"}
 
-#: (module path, function) -> why it writes allocation rows and need not state what is left. Each only VOIDS rows.
-VOIDS_ONLY: dict[tuple[str, str], str] = {
-    ("services/reversal_service.py", "reverse_receipt"):
-        "voids the receipt's allocation rows and marks the receipt reversed; the figure is left as it was and every reader drops a reversed receipt",
-    ("services/reversal_service.py", "reverse_payment"):
-        "voids the payment's allocation rows and marks the payment reversed; the figure is left as it was and every reader drops a reversed payment",
-}
+#: (module path, function) -> why it writes allocation rows and need not state what is left. Each only VOIDS rows. EMPTY since POST-A-971: the two reversals void them inside
+#: `reverse_settlement_atomic` (migration 1009), with the receipt or payment they mark reversed.
+VOIDS_ONLY: dict[tuple[str, str], str] = {}
 
 
 def _payload_keys(call: ast.Call) -> set[str]:
@@ -117,17 +113,19 @@ def test_every_writer_of_allocation_rows_says_what_is_left_of_the_document_or_on
 
 
 def test_the_scan_sees_the_writers_it_was_written_for():
-    """Not vacuous: the three functions that create or rewrite allocation rows, and the two reversals, are all found.
+    """Not vacuous: the function that still writes allocation rows for itself is found, and each that hands them to the database does not.
 
     A foreign-currency receipt was the sixth until POST-A-095: its allocation rows are written by the database function now (migration
     781), in the receipt's own transaction, so the scan no longer sees a writer there. The figure still travels with the rows: the
     receipt the function is handed states `unallocated_paise`, which the last assertion holds. The two supplier-payment creators left
-    the same way with POST-A-575 (migration 784), and the same is held of the payment they hand the function, below."""
+    the same way with POST-A-575 (migration 784), and the same is held of the payment they hand the function, below. The two that moved a receipt or a payment to
+    other documents, and the two reversals, left with POST-A-971 (migration 1009), whose function writes what is left in the same statement as the rows."""
     found = census()
     expected = {
-        ("routers/receipts.py", "update_allocations"), ("services/receipt_service.py", "create_receipt_core"),
-        ("services/purchase_payment_service.py", "update_allocations_core"), *VOIDS_ONLY,
+        ("services/receipt_service.py", "create_receipt_core"), *VOIDS_ONLY,
     }
+    for gone in (("services/receipt_service.py", "update_allocations_core"), ("services/purchase_payment_service.py", "update_allocations_core"), ("services/reversal_service.py", "_undo")):
+        assert gone not in found, f"{gone} writes allocation rows directly again: list it above"
     assert expected <= set(found), sorted(expected - set(found))
     assert all(found[k]["says_what_is_left"] for k in expected - set(VOIDS_ONLY))
     assert all(found[k]["voids_only"] for k in VOIDS_ONLY)

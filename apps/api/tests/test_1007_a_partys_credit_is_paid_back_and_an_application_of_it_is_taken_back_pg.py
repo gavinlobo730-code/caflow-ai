@@ -238,7 +238,7 @@ def test_reversing_the_receipt_after_one_of_two_applications_was_taken_back_leav
     first = next(a for a in _held(live, "receipt")["applications"] if a["document_id"] == INVOICE)
     _take_back(live, "receipt", first["allocation_id"])
     _owed(live, "receipt", "2026-05-31")
-    live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-20", created_by=book.USER, actor=ACTOR)
+    live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-20", created_by=book.USER)
     assert int(book._scalar(live.dsn, f"SELECT sum(debit_paise - credit_paise) FROM journal_lines WHERE account_id = '{AR_ACC}'")) == 1_23_000_00
     assert int(book._scalar(live.dsn, f"SELECT sum(debit_paise - credit_paise) FROM journal_lines WHERE account_id = '{book.FX_ACC}'")) == 0
 
@@ -247,10 +247,10 @@ def test_a_receipt_part_of_which_was_paid_back_is_not_reversed_over_the_refund(l
     got = _receive(live, rate="85")
     out = _refund(live, [("receipt", got["id"], 400_00)], rupees=33_600_00)
     with pytest.raises(HTTPException) as e:
-        live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-25", created_by=book.USER, actor=ACTOR)
+        live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-25", created_by=book.USER)
     assert e.value.status_code == 409 and "Undo the refund first" in e.value.detail and "34,000" in e.value.detail
     _undo(live, out["id"])
-    live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-25", created_by=book.USER, actor=ACTOR)
+    live.reversal.reverse_receipt(live.fresh().twin, book.FIRM, got["id"], "2026-05-25", created_by=book.USER)
 
 
 # ── what is refused ─────────────────────────────────────────────────────────
@@ -346,8 +346,8 @@ def test_only_the_server_may_call_them_or_write_the_tables(live):  # noqa: F811
 
 
 def test_the_two_files_run_twice_and_the_rollback_keeps_what_was_recorded(live):  # noqa: F811
-    # Migration 1008 stands on this one, so it is taken off first.
-    assert book._file(live.dsn, next(MIGRATIONS.glob("1008_*_rollback.sql"))).returncode == 0
+    # Migrations 1008 and 1009 stand on this one, so they are taken off first, the newest first.
+    assert all(book._file(live.dsn, next(MIGRATIONS.glob(f"{n}_*_rollback.sql"))).returncode == 0 for n in (1009, 1008))
     assert book._file(live.dsn, ROLLBACK).returncode == 0 and book._file(live.dsn, ROLLBACK).returncode == 0
     assert book._scalar(live.dsn, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND column_name IN ('refunded_paise', 'refunded_txn', 'taken_back_on')") == "0"
     assert book._file(live.dsn, MIGRATION).returncode == 0 and book._file(live.dsn, MIGRATION).returncode == 0

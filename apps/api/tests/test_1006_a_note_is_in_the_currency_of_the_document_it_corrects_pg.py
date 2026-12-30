@@ -218,7 +218,7 @@ def test_the_annual_return_reads_a_foreign_debit_notes_lines_in_rupees(notes):
 
 
 def test_the_two_files_run_twice_and_the_way_back_refuses_once_a_note_abroad_is_on_record(notes):
-    # Migrations 1007 and 1008 stand on this one, so they are taken off first, the newest first, and put back last.
+    # Migrations 1007, 1008 and 1009 stand on this one, so they are taken off first, the newest first, and put back last.
     def later(number, way):
         return next(p for p in MIGRATIONS.glob(f"{number}_*.sql") if p.name.endswith("_rollback.sql") is way)
 
@@ -226,7 +226,7 @@ def test_the_two_files_run_twice_and_the_way_back_refuses_once_a_note_abroad_is_
         for path in paths:
             done = book._file(notes.dsn, path)
             assert done.returncode == 0, done.stderr[:400]
-    off, back = (later(1008, True), later(1007, True)), (later(1007, False), later(1008, False))
+    off, back = [later(n, True) for n in (1009, 1008, 1007)], [later(n, False) for n in (1007, 1008, 1009)]
     run(*off, MIGRATION, *back)
     _issue(notes, "credit_note", 100_00, "2026-05-10", against=INVOICE, rate=82)
     kept = book._file(notes.dsn, ROLLBACK)

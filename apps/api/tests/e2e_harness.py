@@ -1523,6 +1523,93 @@ class _Rpc:
         return {"allocation_id": applied["id"], "journal_entry_id": entry_id, "document_id": document["id"], "document_no": document.get("invoice_no") or document.get("bill_no"),
                 "new_status": document["status"]}
 
+    # Migration 1009: a receipt or a payment undone, and a rupee one moved to other documents. `tests/test_1009_*_pg.py` holds the real functions.
+    @staticmethod
+    def _settlement_status(bills: bool, document: dict, paid: int) -> str:
+        n = lambda column: int(document.get(column) or 0)                                                                    # noqa: E731
+        worth, by_notes = (n("net_payable_paise") + n("credit_note_paise"), n("debited_paise")) if bills else (n("total_paise") + n("debit_note_paise"), n("credited_paise"))
+        if document.get("status") in ("draft", "cancelled"):
+            return document["status"]
+        return "paid" if (bills or worth > 0) and paid + by_notes >= worth else "partially_paid" if paid > 0 else "received" if bills else "issued"
+
+    def _settlement(self, fn: str, p: dict) -> tuple[dict, list, str, str, bool]:
+        """(the row, its live allocations, the documents' table, the allocation's column naming one, whether they are bills)."""
+        table, _party, allocations, fk, documents, document_fk = self._CREDITS[p["kind"]]
+        row = next((r for r in self.db.rows(table) if r["id"] == p["id"] and r["firm_id"] == p["firm_id"] and r["client_id"] == p["client_id"]), None)
+        if row is None:
+            raise _DatabaseRefusal("42501", f"{fn}: {p['kind']} {p['id']} is not part of this client's books")
+        return row, [a for a in self.db.rows(allocations) if a.get(fk) == p["id"] and not a.get("is_voided")], documents, document_fk, documents == "purchase_bills"
+
+    def _fn_reverse_settlement_atomic(self):
+        p, n = self.params["p_undo"], lambda r, column: int(r.get(column) or 0)
+        row, live, documents, document_fk, bills = self._settlement("reverse_settlement_atomic", p)
+        if row.get("is_reversed"):
+            raise _DatabaseRefusal("55000", "reverse_settlement_atomic: it has been reversed already")
+        if self.params["p_journal_entry"].get("reversal_of") != row.get("journal_entry_id"):
+            raise _DatabaseRefusal("42501", "reverse_settlement_atomic: the entry does not reverse it")
+        gives: dict = {}
+        for a in live:
+            paise, txn = gives.get(a[document_fk], (0, 0))
+            gives[a[document_fk]] = (paise + n(a, "allocated_paise"), txn + n(a, "allocated_txn"))
+        if bills and row.get("purchase_bill_id"):
+            gives = {row["purchase_bill_id"]: (n(row, "amount_paise") + sum(n(f, "base_delta_paise") for f in self.db.rows("fx_adjustments")
+                                                                         if f.get("document_type") == "purchase_payment" and f.get("document_id") == row["id"]), n(row, "txn_amount"))}
+        entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": self.params["p_journal_entry"], "p_lines": self.params["p_journal_lines"]})._fn_post_journal_atomic()
+        for x in self.params.get("p_exchange") or []:
+            _Rpc(self.db, "post_journal_atomic", {"p_entry": x["entry"], "p_lines": x["lines"]})._fn_post_journal_atomic()
+        told = []
+        for document_id, (paise, txn) in sorted(gives.items(), key=lambda kv: str(kv[0])):
+            document = next((d for d in self.db.rows(documents) if d["id"] == document_id and d.get("client_id") == p["client_id"]), None)
+            if document is None:
+                continue
+            paid = max(n(document, "paid_paise") - paise, 0)
+            document.update({"paid_paise": paid, "paid_txn": max(n(document, "paid_txn") - txn, 0), "status": self._settlement_status(bills, document, paid)})
+            told.append({"id": document_id, "status": document["status"]})
+        for a in live:
+            a["is_voided"] = True
+        row.update({"is_reversed": True, "cheque_returned_on": p["reversed_on"] if p.get("cheque_returned") else None,
+                    "cheque_return_reason": p.get("cheque_return_reason") if p.get("cheque_returned") else None})
+        return {"id": row["id"], "journal_entry_id": entry_id, "documents": told}
+
+    def _fn_reallocate_settlement_atomic(self):
+        p, n = self.params["p_move"], lambda r, column: int(r.get(column) or 0)
+        row, live, documents, document_fk, bills = self._settlement("reallocate_settlement_atomic", p)
+        _table, party, allocations, fk, _documents, _document_fk = self._CREDITS[p["kind"]]
+        wants = {a["document_id"]: a["allocated_paise"] for a in self.params["p_allocations"]}
+        worth = n(row, "amount_paise") + (0 if bills else n(row, "tds_paise")) - n(row, "refunded_paise")
+        if row.get("is_reversed") or sum(wants.values()) > worth:
+            raise _DatabaseRefusal("VP001", "reallocate_settlement_atomic: it changed while this was being prepared")
+        has: dict = {}
+        for a in live:
+            has[a[document_fk]] = has.get(a[document_fk], 0) + n(a, "allocated_paise")
+        moves = []
+        for document_id in sorted(set(has) | set(wants), key=str):
+            by = wants.get(document_id, 0) - has.get(document_id, 0)
+            if not by:
+                continue
+            document = next((d for d in self.db.rows(documents) if d["id"] == document_id and d.get("client_id") == p["client_id"]), None)
+            if document is None:
+                raise _DatabaseRefusal("42501", f"reallocate_settlement_atomic: document {document_id} is not part of this client's books")
+            left = _GENERATED[documents]["outstanding_paise"](document)
+            if by > 0 and (document.get("status") in ("draft", "cancelled") or by > left or (row.get(party) and document.get(party) != row.get(party))):
+                raise _DatabaseRefusal("VP001", "reallocate_settlement_atomic: a document changed while this was being prepared")
+            moves.append((document, by))
+        for document, by in moves:
+            if by > 0:
+                self.db.seed(allocations, {"id": str(uuid.uuid4()), fk: row["id"], document_fk: document["id"], "allocated_paise": by, "is_voided": False})
+            for a in reversed([a for a in live if a[document_fk] == document["id"]]):
+                off = min(-by, n(a, "allocated_paise"))
+                if off <= 0:
+                    break
+                by += off
+                a["allocated_paise"] = n(a, "allocated_paise") - off
+                if not a["allocated_paise"]:
+                    self.db._tables[allocations].remove(a)
+            paid = max(n(document, "paid_paise") + wants.get(document["id"], 0) - has.get(document["id"], 0), 0)
+            document.update({"paid_paise": paid, "status": self._settlement_status(bills, document, paid)})
+        row["unallocated_paise"] = worth - sum(wants.values())
+        return {"id": row["id"], "unallocated_paise": row["unallocated_paise"]}
+
     def _fn_numbered_document_atomic(self):
         """Mirror migration 167 numbered_document_atomic: insert a numbered
         header + its lines atomically (trivially atomic in-memory). Returns

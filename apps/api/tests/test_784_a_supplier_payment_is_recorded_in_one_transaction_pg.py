@@ -733,8 +733,8 @@ def test_the_functions_run_as_their_owner_and_only_the_server_may_execute_them(d
 
 def test_the_rollback_drops_both_functions_and_both_files_run_twice(db):
     md5 = lambda: _scalar(db, f"SELECT md5(prosrc) FROM pg_proc WHERE oid = '{BODY}'::regprocedure;")      # noqa: E731
-    # Migration 1006 restated the payment's function (a foreign bill's notes are counted), so it is taken off first, and 1007 and 1008, which stand on it, before it.
-    for later in (1008, 1007, 1006):
+    # Migration 1006 restated the payment's function (a foreign bill's notes are counted), so it is taken off first, and 1007 to 1009, which stand on it, before it.
+    for later in (1009, 1008, 1007, 1006):
         assert _file(db, next(MIGRATIONS.glob(f"{later}_*_rollback.sql"))).returncode == 0
     before = md5()
     assert _file(db, F784).returncode == 0 and md5() == before, "running 784 again changed the function"

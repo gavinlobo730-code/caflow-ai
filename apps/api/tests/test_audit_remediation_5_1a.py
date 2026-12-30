@@ -138,17 +138,19 @@ def _realloc(rc, paise):
 def test_h3_reallocation_never_drifts(monkeypatch):
     import routers.receipts as rc
     import core.supabase_client as sc
-    db = FakeDB()
+    from services import receipt_service
+    from tests.e2e_harness import FakeDB as WithTheFunctions      # moving a receipt is one database function since migration 1009
+    db = WithTheFunctions()
     # Both rows carry their client, as every real row does: a settlement is written naming the document, its firm AND its client
     # (the privileged client has no row security to confine it), and refuses a document with no client.
     db.seed("client_sales_invoices", {"id": "INV", "firm_id": "F", "client_id": "C", "total_paise": 100000, "paid_paise": 0, "status": "issued"})
     db.seed("receipts", {"id": "R", "firm_id": "F", "client_id": "C", "amount_paise": 100000})
     monkeypatch.setattr(rc, "_USE_MOCK", False)
-    monkeypatch.setattr(rc, "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(receipt_service, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
 
     def inv():
-        return db.data["client_sales_invoices"][0]
+        return db.rows("client_sales_invoices")[0]
 
     _realloc(rc, 100000)
     assert inv()["paid_paise"] == 100000 and inv()["status"] == "paid"
@@ -164,7 +166,7 @@ def test_h3_reallocation_never_drifts(monkeypatch):
     assert inv()["paid_paise"] == 0 and inv()["status"] == "issued"
     # Exactly one allocation row persists after the final non-empty re-allocation.
     _realloc(rc, 70000)
-    assert inv()["paid_paise"] == 70000 and len(db.data["receipt_allocations"]) == 1
+    assert inv()["paid_paise"] == 70000 and len(db.rows("receipt_allocations")) == 1
 
 
 # ── H4 — bank settlement preview scoping ──────────────────────────────────────
