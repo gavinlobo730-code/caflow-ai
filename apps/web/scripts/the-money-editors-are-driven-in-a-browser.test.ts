@@ -327,6 +327,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/MainGstRegistrationFields.tsx": ["#client-gst-registration-date", "#client-gst-registration-end-date"],
   "components/gst/IffFurnishedRecord.tsx": ["[Furnished on]"],
   "components/gst/Gstr1aPanel.tsx": ["[Filed on]"],
+  "components/gst/Gstr6Issue.tsx": ["[Date of the documents]"], "components/gst/Gstr6HandOver.tsx": ["[Date of the document]"], "components/gst/Gstr6PutRight.tsx": ["[Date of the correction]"],
+  "components/gst/Gstr6Return.tsx": ["[Filed on]"], "components/gst/IsdReceived.tsx": ["[Date on it]"],
   "components/purchases/BookedOnField.tsx": ["#bill-booked-on"],
   "components/purchases/TdsRateFields.tsx": ["#pb-tds-rate-day"],
   "app/practice/profitability/page.tsx": ["#profitability-from", "#profitability-to"],

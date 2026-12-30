@@ -16,13 +16,21 @@ const main: DocumentRegistrationOption = { gstin: MAIN, state_code: "27", label:
   files_gstr1_and_3b: true };
 const ka: DocumentRegistrationOption = { gstin: KA, state_code: "29", label: `${KA} · Acme Bengaluru`, is_primary: false,
   files_gstr1_and_3b: true };
-const isd: DocumentRegistrationOption = { gstin: ISD, state_code: "24", label: ISD, is_primary: false, files_gstr1_and_3b: false };
+const isd: DocumentRegistrationOption = { gstin: ISD, state_code: "24", label: ISD, is_primary: false, files_gstr1_and_3b: false, files_gstr6: true };
+const deductor: DocumentRegistrationOption = { gstin: "07AAPFU0939F1ZX", state_code: "07", label: "deductor", is_primary: false, files_gstr1_and_3b: false, files_gstr6: false };
 
 test("a client with one registration is offered no choice, and one with two is", () => {
   assert.equal(offersAChoice([main], null), false);
   assert.equal(offersAChoice([main, isd], null), false, "a registration that issues no tax invoice is not a choice");
   assert.equal(offersAChoice([main, ka], null), true);
   assert.deepEqual(documentOptions([main, ka, isd], null).map((r) => r.gstin), [MAIN, KA]);
+});
+
+test("a supplier's document may be received by a distributor, and by no other registration that files another return", () => {
+  assert.equal(offersAChoice([main, isd], null, true), true);
+  assert.deepEqual(documentOptions([main, deductor, isd], null, true).map((r) => r.gstin), [MAIN, ISD]);
+  assert.deepEqual(documentOptions([main, deductor, isd], null).map((r) => r.gstin), [MAIN]);
+  assert.equal(supplierStateFor([main, isd], ISD, "27"), "24", "the bill is received in the distributor's own State");
 });
 
 test("what the document already carries is shown, never replaced, even when it is not offered", () => {

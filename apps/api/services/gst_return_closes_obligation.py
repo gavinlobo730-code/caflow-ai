@@ -42,7 +42,8 @@ from __future__ import annotations
 from domain.practice.compliance_overdue import is_settled
 from typing import Any, Optional
 
-from domain.gst import return_period
+from core.db_provider import privileged_for
+from domain.gst import registrations as reg, return_period
 from repositories.compliance_records_repository import compliance_records_repo
 from services import client_gst_registration_service as registrations
 from services.obligation_closure import (
@@ -55,7 +56,12 @@ from services.obligation_closure import (
 WAITING_FOR_OTHER_REGISTRATIONS = "waiting_for_other_registrations"
 REGISTRATIONS_ON_DIFFERENT_CYCLES = "registrations_on_different_cycles"
 
-_LABEL = {"GSTR1": "GSTR-1", "GSTR3B": "GSTR-3B"}
+_LABEL = {"GSTR1": "GSTR-1", "GSTR3B": "GSTR-3B", "GSTR6": "GSTR-6"}
+
+
+def _files_it(registration, obligation_type: str) -> bool:
+    """Whether this registration files the return at all: a GSTR-6 is an Input Service Distributor's alone, and it files neither of the other two."""
+    return registration.registration_type == reg.ISD if obligation_type == "GSTR6" else registration.files_gstr1_and_3b
 
 
 def _submitted_gstins(db, firm_id: str, client_id: str, obligation_type: str, period: str) -> set[str]:
@@ -63,6 +69,9 @@ def _submitted_gstins(db, firm_id: str, client_id: str, obligation_type: str, pe
     if obligation_type == "GSTR1":
         rows = (db.table("gstr1_returns").select("gstin").eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("period", period).eq("status", "submitted").execute().data) or []
+    elif obligation_type == "GSTR6":
+        rows = [{"gstin": r["isd_gstin"]} for r in (privileged_for(db).table("isd_returns").select("isd_gstin").eq("firm_id", firm_id).eq("client_id", client_id)
+                                                    .eq("period", period).execute().data) or []]
     else:
         rows = (db.table("gstr3b_returns").select("gstin").eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("period", period).eq("status", "submitted").execute().data) or []
@@ -80,7 +89,7 @@ def close_for_filed_return(
     db, *, firm_id: str, client_id: str, obligation_type: str, period: str, frequency: Optional[str],
     filed_date: Optional[str], arn: Optional[str], actor: Optional[dict], may_write_compliance: bool,
 ) -> dict[str, Any]:
-    """Close the client's `obligation_type` ('GSTR1' or 'GSTR3B') obligation for the return of `period` ('MMYYYY') filed
+    """Close the client's `obligation_type` ('GSTR1', 'GSTR3B' or 'GSTR6') obligation for the return of `period` ('MMYYYY') filed
     under a registration on `frequency`, if it should be.
 
     Returns `{state, closed, obligation_id, message}`; the message is a sentence for the CA. Ordinary reasons (no
@@ -113,9 +122,9 @@ def close_for_filed_return(
     record = open_ones[0]
 
     filers = [r for r in registrations.held(db, firm_id, client_id)
-              if r.files_gstr1_and_3b and _live_in(r, window.start, window.end)]
+              if _files_it(r, obligation_type) and _live_in(r, window.start, window.end)]
     if len(filers) > 1:
-        if any(return_period.normalise_frequency(r.filing_frequency) != window.frequency for r in filers):
+        if obligation_type != "GSTR6" and any(return_period.normalise_frequency(r.filing_frequency) != window.frequency for r in filers):
             return _answer(
                 REGISTRATIONS_ON_DIFFERENT_CYCLES,
                 f"This client has registrations that file {label} on different cycles (monthly and quarterly), whose "

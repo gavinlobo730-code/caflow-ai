@@ -1060,6 +1060,7 @@ export default function GSTR3BPage() {
           {/* Rule 37 — reported beside the return, never folded into it */}
           <OldBooksNote note={rule37?.old_books_note} />
           <OldBooksNote note={rule37?.settled_by_journal_note} />
+          <OldBooksNote note={rule37?.shared_out_note} />
           {(rule37 || rule37Error) && (() => {
             if (rule37Error) {
               return (
@@ -1441,6 +1442,7 @@ export default function GSTR3BPage() {
               reverseChargeTiming={result.reverse_charge_timing}
               lateBills={result.late_bills}
               papersBehindTheCredit={result.papers_behind_the_credit}
+              distributor={result.distributor}
               importsWaiting={result.imports_waiting}
             />
           </div>

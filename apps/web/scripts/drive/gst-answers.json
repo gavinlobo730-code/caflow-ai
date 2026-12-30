@@ -226,6 +226,12 @@
    }
   },
   "disposal_caveats": [],
+  "distributor": {
+   "owed_paise": 0,
+   "received": [],
+   "said": [],
+   "waiting": []
+  },
   "gstin": "27AAACA1234A1ZK",
   "gstr1_tie_out": {
    "ca_review_required": true,
@@ -547,20 +553,9 @@
    "not_seen": null
   },
   "source": "posted_general_ledger",
-  "table_4a_gaps": [
-   {
-    "label": "Inward supplies from ISD",
-    "reason": "An Input Service Distributor invoice is a document type this product does not model, so a distribution from a head office reaches no register here. Enter it on the portal.",
-    "row": "4(A)(4)"
-   }
-  ],
+  "table_4a_gaps": [],
   "tax_liability_paise": 180000,
   "undeclarable_rows": [
-   {
-    "label": "Inward supplies from ISD",
-    "reason": "An Input Service Distributor invoice is a document type this product does not model, so a distribution from a head office reaches no register here. Enter it on the portal.",
-    "row": "4(A)(4)"
-   },
    {
     "label": "Ineligible ITC under \u00a716(4) and the place-of-supply rules",
     "reason": "This row is what GSTR-2B marks as credit not available, and no GSTR-2B has been reconciled for 09/2026, so anything it marks there is not in this row. \u00a717(5) is deliberately NOT here: Circular 170/02/2022-GST puts that reversal in Table 4(B)(1).",

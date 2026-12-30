@@ -151,6 +151,7 @@ NOT_FOR_THE_API = {
     "fixed_asset_gst_uses",   # migration 971
     "fixed_asset_valuations",   # migration 1002
     "fixed_asset_valuation_lines",   # migration 1002
+    "isd_recipient_years", "isd_transfers", "isd_service_users", "isd_documents", "isd_document_lines", "isd_returns",   # migration 1003
     "gst_exempt_turnover_exclusions",   # migration 971
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974

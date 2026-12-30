@@ -2006,6 +2006,15 @@ class Phase2JournalService:
             db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=str(valuation["valued_on"])[:10], reference_no=valuation["valuation_no"], narration=narration,
             entry_type="Journal", lines=lines, created_by=created_by, source_type=JS.ASSET_VALUATION, source_id=valuation["id"])
 
+    def journal_for_isd_credit_moved(self, run_id: str, reference_no: str, dated: str, lines: list[dict], narration: str, firm_id: str, client_id: str,
+                                     *, created_by: Optional[str] = None) -> Optional[str]:
+        """The entry for one distribution of an Input Service Distributor: credit that left as integrated tax leaves the central and State ledgers (Rule 39(1)(j)). It moves no cash."""
+        if _USE_MOCK:
+            return None
+        from core.supabase_client import get_supabase
+        return self._create_journal(db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=dated, reference_no=reference_no, narration=narration, entry_type="Journal",
+                                    lines=lines, created_by=created_by, source_type=JS.ISD_DISTRIBUTION, source_id=run_id)
+
     # ── Capital work-in-progress (FA-11a, migration 397) ────────────────────
     #
     # TWO ENTRIES, AND NEITHER IS AN ACQUISITION. Schedule III Division I puts

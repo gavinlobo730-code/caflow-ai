@@ -92,6 +92,9 @@ AMORTISATION_RECLASS = "amortisation_reclass"
 #: A revaluation, an impairment, an impairment reversed or a surplus moved to retained earnings (POST-B-222). It names the ENTRY of `fixed_asset_valuations` and not an
 #: asset, because one of them values a whole class. It moves no cash and is no acquisition, and only its own taking back puts the register back with it.
 ASSET_VALUATION = "asset_valuation"
+#: Central and State credit an Input Service Distributor sent to other States as integrated tax (POST-B-102): the same rupees moved between two input ledgers. It names one RUN of
+#: `isd_documents`, and only taking the month's distribution back reverses it.
+ISD_DISTRIBUTION = "isd_distribution"
 #: An asset UNDER CONSTRUCTION, which is not one of the four above and must not
 #: be (migration 397). Schedule III Division I presents capital work-in-progress
 #: on its own line and AS-10 paragraph 20 does not start depreciating it, so a
@@ -124,7 +127,7 @@ ALL_SOURCES = frozenset({
     MANUAL,
     SALES_INVOICE, CREDIT_NOTE, SALES_DEBIT_NOTE, RECEIPT,
     PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE, PURCHASE_PAYMENT,
-    BILL_OF_ENTRY, GOODS_ACCRUAL,
+    BILL_OF_ENTRY, GOODS_ACCRUAL, ISD_DISTRIBUTION,
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS, ASSET_VALUATION,
     CWIP_ADDITION, CWIP_CAPITALISATION,
@@ -174,6 +177,7 @@ SOURCE_LABEL = {
     CWIP_ADDITION: "capital work-in-progress",
     CWIP_CAPITALISATION: "capitalisation of work-in-progress",
     PRODUCTION_VOUCHER: "production run",
+    ISD_DISTRIBUTION: "Input Service Distributor's distribution",
     BANK_TRANSACTION: "bank entry",
     BANK_OVERPAYMENT: "bank entry",
     FOREIGN_BANK_ENTRY: "foreign bank entry",

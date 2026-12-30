@@ -44,12 +44,14 @@ from typing import Optional
 import logging
 from dataclasses import dataclass, field
 
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from domain.accounting import opening_documents as _opening
+from domain.gst import isd
 from domain.gst import itc_time_bar as bar
 from domain.gst import rule_36_4
 from domain.purchases import supplier_date
 from services import carried_over_voucher_service
+from services import client_gst_registration_service as registrations
 from services import gst_2b_reconciliation_service as recon
 from services import gst_amendment_service
 from services import gst_return_service as returns
@@ -203,6 +205,21 @@ class JudgedMonths:
     verdicts: list
     reconciled: list
     unreconciled: list
+    #: Bills an Input Service Distributor received, taken off the list and counted.
+    at_a_distributor: int = 0
+
+
+def _set_a_distributors_bills_apart(db, firm_id: str, client_id: str, judged: _Judged) -> int:
+    """A distributor has no GSTR-2B and claims nothing in a GSTR-3B (POST-B-102), so a bill it received is not waiting for a supplier here: `isd_service` says what waits there."""
+    theirs = registrations.distributors_of(db, firm_id, client_id) if judged.bills else []
+    if not theirs:
+        return 0
+    ids = {str(r["id"]) for r in fetch_all_in(
+        lambda: db.table("purchase_bills").select("id").eq("firm_id", firm_id).eq("client_id", client_id).in_("registration_gstin", theirs),
+        "id", [b["id"] for b in judged.bills if b["id"]], label="itc time bar: a distributor's bills")}
+    judged.bills = [b for b in judged.bills if b["id"] not in ids]
+    judged.unexamined -= ids
+    return len(ids)
 
 
 def judge_the_months(db, firm_id: str, client_id: str, window: bar.ScanWindow) -> JudgedMonths:
@@ -214,6 +231,7 @@ def judge_the_months(db, firm_id: str, client_id: str, window: bar.ScanWindow) -
     judged = (_from_the_database(db, firm_id, client_id, window, reconciled) if reconciled else _Judged())
     if judged is None:
         judged = _read_here(db, firm_id, client_id, window, reconciled)
+    apart = _set_a_distributors_bills_apart(db, firm_id, client_id, judged)
 
     # PER MONTH — see the module docstring.
     verdicts: list[rule_36_4.DocumentVerdict] = []
@@ -229,7 +247,7 @@ def judge_the_months(db, firm_id: str, client_id: str, window: bar.ScanWindow) -
                 is_reverse_charge=b["is_reverse_charge"],
                 was_examined=b["id"] not in judged.unexamined))
         verdicts.extend(rule_36_4.assess(docs, judged.two_b, True).verdicts)
-    return JudgedMonths(judged, verdicts, reconciled, unreconciled)
+    return JudgedMonths(judged, verdicts, reconciled, unreconciled, apart)
 
 
 def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
@@ -258,7 +276,7 @@ def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
         unreconciled=bar.unreconciled_rows(unreconciled, as_of=as_of, filed_by_fy=filed),
         blocked=blocked, unexamined=not_assessed, as_of=as_of,
         scanned_fys=[f"{y - 1}-{str(y)[2:]}" for y in window.fy_ends],
-        also_said=[note] if note else [])
+        also_said=[*([note] if note else []), *([isd.not_compared_here(months.at_a_distributor)] if months.at_a_distributor else [])])
 
 
 def _month_key(bill: dict) -> str:

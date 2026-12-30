@@ -22,6 +22,7 @@ from fastapi import HTTPException
 
 from domain.gst import registrations as reg
 from models.invoices import InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
+from services import document_registration
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 
 FIRM, CLI = "FIRM-R", "CLI-R"
@@ -30,6 +31,7 @@ MAIN = "27AAPFU0939F1ZV"        # Maharashtra
 KA = "29AAPFU0939F1ZR"          # Karnataka, an additional registration
 TN = "33AAPFU0939F1ZS"          # Tamil Nadu, recorded from 1 January 2027
 NOBODYS = "24AAPFU0939F1ZX"
+DISTRIBUTOR = "27AAPFU0939F2ZU"  # an Input Service Distributor in Maharashtra
 
 CLIENT_ROW = {"id": CLI, "firm_id": FIRM, "client_name": "Acme", "legal_name": "Acme Private Limited", "gstin": MAIN,
               "state_code": "27"}
@@ -38,6 +40,8 @@ KA_ROW = {"id": "REG-KA", "firm_id": FIRM, "client_id": CLI, "gstin": KA, "state
           "deleted_at": None}
 TN_ROW = {"id": "REG-TN", "firm_id": FIRM, "client_id": CLI, "gstin": TN, "state_code": "33", "registration_type": "regular",
           "filing_frequency": "monthly", "effective_from": "2027-01-01", "deleted_at": None}
+ISD_ROW = {"id": "REG-ISD", "firm_id": FIRM, "client_id": CLI, "gstin": DISTRIBUTOR, "state_code": "27", "registration_type": "input_service_distributor",
+           "filing_frequency": "monthly", "deleted_at": None}
 
 
 # ═══ The rule ═════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -88,6 +92,7 @@ def _book(monkeypatch) -> FakeDB:
     db.seed("clients", dict(CLIENT_ROW))
     db.seed("client_gst_registrations", dict(KA_ROW))
     db.seed("client_gst_registrations", dict(TN_ROW))
+    db.seed("client_gst_registrations", dict(ISD_ROW))
     db.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": CLI, "name": "Buyer", "state_code": "27",
                           "gstin": "27AAACB1234B1ZM", "is_active": True})
     seed_standard_coa(db, FIRM, CLI)
@@ -123,14 +128,35 @@ def test_an_invoice_under_a_second_state_is_supplied_from_it_and_charges_igst(mo
     assert db.rows("client_sales_invoices")[0]["registration_gstin"] == KA
 
 
-@pytest.mark.parametrize("gstin, words", [(NOBODYS, "is not a GST registration of this client"), (TN, "from 01 Jan 2027")],
-                         ids=["not-held", "not-yet-in-force"])
+@pytest.mark.parametrize("gstin, words", [(NOBODYS, "is not a GST registration of this client"), (TN, "from 01 Jan 2027"), (DISTRIBUTOR, "It does not sell")],
+                         ids=["not-held", "not-yet-in-force", "a-distributor-does-not-sell"])
 def test_a_registration_the_invoice_cannot_be_issued_under_is_refused_and_nothing_is_written(monkeypatch, gstin, words):
     db = _book(monkeypatch)
     with pytest.raises(HTTPException) as e:
         _invoice(registration_gstin=gstin)
     assert e.value.status_code == 422 and words in e.value.detail
     assert db.rows("client_sales_invoices") == []
+
+
+def test_a_suppliers_bill_may_name_a_distributor_and_a_sale_or_its_note_may_not(monkeypatch):
+    """CGST Act section 2(61): a distributor is an office that receives invoices for input services. It sells nothing (POST-B-102)."""
+    db = _book(monkeypatch)
+    assert document_registration.choose(db, FIRM, CLI, DISTRIBUTOR, on="2026-11-10", receiving=True).stored == DISTRIBUTOR
+    for original, taken in ((document_registration.PURCHASE_BILL, True), (document_registration.SALES_INVOICE, False)):
+        ask = dict(original_table=original, original_id=None, chosen=DISTRIBUTOR, on="2026-11-10", note="note")
+        if taken:
+            assert document_registration.for_note(db, FIRM, CLI, **ask).stored == DISTRIBUTOR
+        else:
+            with pytest.raises(HTTPException) as e:
+                document_registration.for_note(db, FIRM, CLI, **ask)
+            assert e.value.status_code == 422 and "section 2(61)" in e.value.detail
+    # A supplier's note against a bill the distributor received follows it, and naming the distributor again is the same choice.
+    db.seed("purchase_bills", {"id": "PB-ISD", "firm_id": FIRM, "client_id": CLI, "registration_gstin": DISTRIBUTOR})
+    for chosen in (None, DISTRIBUTOR):
+        assert document_registration.for_note(db, FIRM, CLI, original_table=document_registration.PURCHASE_BILL, original_id="PB-ISD", chosen=chosen, on="2026-11-10",
+                                              note="note").stored == DISTRIBUTOR
+    distributor = next(r for r in reg.all_registrations(CLIENT_ROW, [ISD_ROW]) if r.gstin == DISTRIBUTOR)
+    assert distributor.label == f"{DISTRIBUTOR} · Input Service Distributor", "a person choosing it is told what it is"
 
 
 def _edit(invoice_id, **kw):

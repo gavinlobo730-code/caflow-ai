@@ -71,7 +71,7 @@ def by_supplier(bills: Iterable[PaidBill]) -> list[dict]:
     return sorted(out, key=lambda s: (-s["credit_missing_paise"], s["supplier"]))
 
 
-def report(bills: Iterable[PaidBill], *, financial_year: str, unpaid: Mapping[str, int], not_compared: list[str], unexamined: int) -> dict:
+def report(bills: Iterable[PaidBill], *, financial_year: str, unpaid: Mapping[str, int], not_compared: list[str], unexamined: int, also_said: Iterable[str] = ()) -> dict:
     suppliers = by_supplier(bills)
     notes = []
     if unpaid["count"]:
@@ -80,6 +80,7 @@ def report(bills: Iterable[PaidBill], *, financial_year: str, unpaid: Mapping[st
     if unexamined:
         notes.append(f"{unexamined} {'bill was' if unexamined == 1 else 'bills were'} recorded after the month was compared. Compare the month again to include "
                      f"{'it' if unexamined == 1 else 'them'}.")
+    notes += also_said
     return {"financial_year": financial_year, "rule": RULE, "suppliers": suppliers, "notes": notes, "not_compared": not_compared,
             "totals": {"suppliers": len(suppliers), "bills": sum(len(s["bills"]) for s in suppliers), "credit_missing_paise": sum(s["credit_missing_paise"] for s in suppliers),
                        "paid_paise": sum(s["paid_paise"] for s in suppliers), "unpaid_credit_paise": unpaid["credit_paise"]}}

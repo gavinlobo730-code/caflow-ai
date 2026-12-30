@@ -1,0 +1,188 @@
+FORM GSTR-6 with its instructions, copied by Claude on 29-12-2026 (IST) from the CGST Rules 2017, Part B (Forms), as on 9 October 2019, India Code file
+dbeee37d-f0b6-4763-ace9-3a47dd76d4c4. Letters set at an angle through the pages are the watermark of that file ("India Code").
+CHANGED SINCE: Notification 05/2026-Central Tax (26-10-2026, stored here) omits Tables 7 and 11, the words "and 7" in Table 8, words of instruction 6 and instructions 9 and 10.
+
+Designation /Status
+
+                                                      141
+
+                                                    FORM GSTR-6
+                                                   [See rule 65]
+
+                                         Return for input service distributor
+
+                                                                                                     Year
+                                                                                                     Month
+
+1.        GSTIN
+2.        (a) Legal name of the registered person
+          (b) Trade name, if any
+
+3.        Input tax credit received for distribution
+
+GSTIN            Invoice details          Rate Taxable                          Amount of Tax
+   of                                           value
+
+                                                                                      e
+supplier
+
+                                                                             od
+               No           Date Value                         Integrated        Central        State / UT     CESS
+                                                                   tax            Tax              Tax
+                                                                     aC
+      1         2            3     4           5       6             7                8              9          10
+                                                                di
+                                                            In
+
+                                                                                  (Amount in Rs. for all Tables)
+4. Total ITC/Eligible ITC/Ineligible ITC to be distributed for tax period (From Table No. 3)
+               Description                Integrated       Central       State / UT           CESS
+                                              tax           Tax             Tax
+                        1                     2             3                 4                5
+     (a) Total ITC available for
+         distribution
+     (b) Amount of eligible ITC
+     (c) Amount of ineligible
+         ITC
+
+5.     Distribution of input tax credit reported in Table 4
+
+            GSTIN of                       ISD invoice                        Distribution of ITC by ISD
+        recipient/State, if
+                                         No.        Date         Integrated           Central        State /     CESS
+     recipient is unregistered
+                                                                    Tax                Tax           UT Tax
+                    1                     2            3                 4                5              6           7
+
+5A. Distribution of the amount of eligible ITC
+
+5B. Distribution of the amount of ineligible ITC
+
+                                                              142
+
+6. Amendments in information furnished in earlier returns in Table No. 3
+
+ Original details                                   Revised details
+GSTIN No. Date GSTIN                        Rate Taxable             Amount of Tax
+   of                of     Invoice/debit         value
+supplier          supplier note/credit note
+                               details
+                           No Date Value                 Integrated Central State /               CESS
+                                                             tax     Tax      UT
+                                                                              Tax
+   1      2 3        4      5 6          7    8      9      10       11         12                  13
+  6A. Information furnished in Table 3 in an earlier period was incorrect
+
+  6B. Debit Notes/Credit Notes received [Original]
+
+                                                                         e
+  6C. Debit Notes/Credit Notes [Amendments]
+
+                                                                 od
+                                                           aC
+7. Input tax credit mis-matches and reclaims to be distributed in the tax period
+                                                         di
+                                                 In
+
+                Description                   Integrated   Central  State/      Cess
+                                                  tax       Tax    UT Tax
+                     1                             2         3        4            5
+7A. Input tax credit mismatch
+7B. Input tax credit reclaimed on
+rectification of mismatch
+
+8. Distribution of input tax credit reported in Table No. 6 and 7 (plus / minus)
+
+    GSTIN of         ISD credit         ISD invoice                 Input tax distribution by ISD
+    recipient           no.
+                    No.    Date        No.         Date     Integrated   Central       State      CESS
+                                                               Tax        Tax          Tax
+         1               2      3       4            5           6         7             8           9
+8A. Distribution of the amount of eligible ITC
+
+8B. Distribution of the amount of ineligible ITC
+
+9. Redistribution of ITC distributed to a wrong recipient (plus / minus)
+
+       Original input tax credit             Re-distribution of input tax credit to the correct recipient
+             distribution
+
+                                                    143
+
+  GSTIN ISD invoice       ISD credit        GSTIN       ISD        Input tax credit redistributed
+     of      detail         note            of new    invoice
+  original No. Date       No Date          recipient No. Date Integrated Central State CESS
+ recipient                                                       Tax        Tax      Tax
+     1         2    3      4        5          6      7     8      9        10        11        12
+ 9A. Distribution of the amount of eligible ITC
+
+ 9B. Distribution of the amount of ineligible
+ ITC
+
+10. Late Fee
+
+   On account of     Central Tax        State / UT tax Debit Entry No.
+           1              2                    3              4
+     Late fee
+
+11. Refund claimed from electronic cash ledger
+
+                                                                      e
+     Description            Fee            Other
+                                                                od
+                                                         Debit Entry Nos.
+                                                          aC
+         1                   2               3                  4
+ (a) Central Tax
+                                                     di
+
+ (b) State/UT Tax
+ Bank Account Details (Drop Down)
+                                                   In
+
+ Verification
+ I hereby solemnly affirm and declare that the information given herein above is true and
+ correct to the best of my knowledge and belief and nothing has been concealed therefrom.
+                                                   Signature of Authorised Signatory
+ Place                                             Name of Authorised Signatory
+ Date                                              Designation /Status
+
+                                                   144
+
+Instructions:-
+
+   1. Terms Used :-
+         a. GSTIN :-         Goods and Services Tax Identification Number
+         b. ISD :-          Input Service Distributor
+         c. ITC: -         Input tax Credit.
+
+   2. GSTR-6 can only be filed only after 10th of the month and before 13th of the month
+      succeeding the tax period.
+
+   3. ISD details will flow to Part B of GSTR-2A of the Registered Recipients Units on
+      filing of GSTR-6.
+
+   4. ISD will not have any reverse charge supplies. If ISD wants to take reverse charge
+      supplies, then in that case ISD has to separately register as Normal taxpayer.
+
+   5. ISD will have late fee and any other liability only.
+
+                                                              e
+   6. ISD has to distribute both eligible and ineligible ITC to its Units in the same tax
+
+                                                        od
+      period in which the inward supplies have been received.
+                                                   aC
+   7. Ineligible ITC will be in respect of supplies made as per Section 17(5).
+                                               di
+
+   8. Mismatch liability between GSTR-1 and GSTR-6 will be added to ISD and further
+                                           In
+
+      ISD taxpayer has to issue ISD credit note to reduce the ITC distributed earlier to its
+      registered recipients units.
+
+   9. Table 7 in respect of mismatch liability will be populated by the system.
+
+   10. Refund claimed from cash ledger through Table 11 will result in a debit entry in
+       electronic cash ledger.

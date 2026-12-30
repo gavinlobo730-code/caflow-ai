@@ -2,12 +2,17 @@
 GSTR-3B: a row that is nil because nothing here can derive it SAYS SO.
 
 THE TWO NILS
-    On a filed return, 0.00 means "this client had none". One row of this
-    product's GSTR-3B means something else — "this product cannot see it" — and
-    on the form the two are indistinguishable:
+    On a filed return, 0.00 means "this client had none". Rows of this
+    product's GSTR-3B have meant something else — "this product cannot see it" —
+    and on the form the two are indistinguishable. No row does today without
+    something missing that the CA can record, so the list below is empty and what
+    follows is held for the next row that would.
 
-      4(A)(4)                    credit received from an Input Service
-                                 Distributor.
+    4(A)(4) LEFT THIS LIST (POST-B-102): what an Input Service Distributor
+    passed on is in the books, and the row is named only when some is on its way
+    and the distributor's GSTR-6 is not recorded as filed, which
+    tests/test_credit_a_distributor_sends_is_in_the_return_of_the_registration_that_receives_it.py
+    holds on a return built from the books.
 
     3.1.1(i) AND 3.1.1(ii) LEFT THIS LIST (POST-B-094): an invoice says it was
     supplied through an e-commerce operator and who pays its tax, and
@@ -47,7 +52,7 @@ API = pathlib.Path(__file__).resolve().parents[1]
 
 from services.gst_return_service import _table_4a_gaps, _undeclarable_rows  # noqa: E402
 
-EXPECTED_ROWS = ["4(A)(4)"]
+EXPECTED_ROWS: list[str] = []
 
 
 def test_every_underivable_row_is_named():

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { HowThisScreenWorks } from "@/components/help/HelpProvider";
 import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
+import { openedAt } from "@/lib/accounting/sourceDocument";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { Gstr1Findings } from "@/components/gst/Gstr1Findings";
 import { Gstr1Amendments } from "@/components/gst/Gstr1Amendments";
@@ -21,7 +22,7 @@ import { CashInLedgerBoxes } from "@/components/gst/CashInLedgerBoxes";
 import { NO_CASH_TYPED, cashInLedgerBody } from "@/lib/gst/cashInLedger";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { Callout } from "@/components/ui/callout";
-import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateBillRow, LateFilingBlock, PapersBehindTheCredit, ReturnPeriodWindow, ReverseChargeTiming, UndeclarableRow } from "@/lib/data/gst";
+import type { DistributorBlock, GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateBillRow, LateFilingBlock, PapersBehindTheCredit, ReturnPeriodWindow, ReverseChargeTiming, UndeclarableRow } from "@/lib/data/gst";
 import type { ValidationError, PayloadGap, Table13Coverage } from "@/lib/data/gst";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -1373,6 +1374,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   reverseChargeTiming={computeResult.reverse_charge_timing as ReverseChargeTiming | null | undefined}
                   lateBills={computeResult.late_bills as LateBillRow[] | null | undefined}
                   papersBehindTheCredit={computeResult.papers_behind_the_credit as PapersBehindTheCredit | null | undefined}
+                  distributor={computeResult.distributor as DistributorBlock | null | undefined}
                   importsWaiting={computeResult.imports_waiting as string | null | undefined}
                 />
                 {/* THE TABLES, not just the totals.
@@ -1714,7 +1716,7 @@ export default function GSTWorkspacePage() {
   // Keyed on the VALUE, as the purchases and bank screens are, and a value is applied
   // once, so a click on another tab is not snapped back by a query string that has not
   // changed or by the permissions arriving.
-  const tabParam = useSearchParams().get("tab");
+  const { tab: tabParam, doc: openDoc } = openedAt(useSearchParams().toString());
   const appliedTabParam = useRef<string | null>(null);
   useEffect(() => {
     if (tabParam === appliedTabParam.current) return;
@@ -1771,7 +1773,7 @@ export default function GSTWorkspacePage() {
         {tab === "history" && <FilingHistoryTab clientId={clientId} />}
         {tab === "answers" && <ClientAnswers clientId={clientId} purpose="gst" />}
         {tab === "gstr9" && <GSTR9Tab clientId={clientId} />}
-        {tab === "registrations" && <RegistrationsTab clientId={clientId} />}
+        {tab === "registrations" && <RegistrationsTab clientId={clientId} openDoc={openDoc} />}
       </div>
     </div>
   );

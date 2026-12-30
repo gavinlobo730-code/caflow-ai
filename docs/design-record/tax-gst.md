@@ -127,8 +127,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   is F - E; Tables 10 and 11 of GSTR-9, which both instructions also name,
   joined them on 26-12-2026; its two bindings to GSTR-9 (12E to Table 7J,
   9Q to Table 9's tax payable; they were 6O and 9d until 30-11-2026) are the form's own instructions, in the stored copy, and `THRESHOLD_TABLE` is display data that never
-  places a client in a band. **Not built**: GSTR-6 and GSTR-7 (GSTR-8
-  Tables 4/4.1 are built, in the next entry), GSTR-4 Table 7 and the outward
+  places a client in a band. **Not built**: GSTR-7 (GSTR-8
+  Tables 4/4.1 are built, in the next entry, and GSTR-6 since 29-12-2026, in the last), GSTR-4 Table 7 and the outward
   summary, the GSTR-9C Part B certification, and a due date for any of the four
   (`compliance_obligation_service._gst_obligations` takes no registration type,
   so a composition client still sees GSTR-1/3B/9 and none of these);
@@ -368,9 +368,9 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **A NIL ON A GSTR-3B SAYS WHICH KIND OF NIL IT IS.** Some rows of this
   product's GSTR-3B are nil because nothing here can DERIVE them, and on a
-  filed return that is indistinguishable from a client who had none: **4(A)(4)** (an Input Service Distributor's
-  credit), and until 27-12-2026 **3.1.1(i) and 3.1.1(ii)** (§9(5) e-commerce), which
-  each invoice now says for itself (POST-B-094, the last entry of this file).
+  filed return that is indistinguishable from a client who had none: until 29-12-2026 **4(A)(4)** (an Input Service
+  Distributor's credit, POST-B-102, the last entry of this file), and until 27-12-2026 **3.1.1(i) and 3.1.1(ii)** (§9(5) e-commerce), which
+  each invoice now says for itself (POST-B-094, further down this file).
   **Table 5 and 4(D)(2) left that list on 23-12-2026** (POST-A-059, POST-A-064)
   and are named only when something is missing from them (the entry after this one
   says how). Each carried its reason in a source
@@ -426,8 +426,9 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   branch and never added to it. **The two capped rows are capped IN ORDER**:
   IMPS takes the ceiling first and ISRC takes what is left, since capping each
   independently against the same ceiling lets them together exceed it and file
-  a 4(A) that does not reconcile with its own 4(C). **4(A)(4) ISD stays nil and NAMES why**
-  (`table_4a_gaps`): an ISD invoice is not modelled. A nil meaning "we cannot
+  a 4(A) that does not reconcile with its own 4(C). **4(A)(4) ISD stayed nil and NAMED why**
+  (`table_4a_gaps`) until an ISD invoice was modelled (POST-B-102); it is named now
+  only where credit is on its way and not in this month. A nil meaning "we cannot
   see it" is not a nil meaning "there was none". **4(A)(1) IMPG left that list
   on 2026-09-14** — migration 389 gave the Bill of Entry a document, see the
   PUR-18 bullet above — and it is still not a reverse-charge row: the tax is
@@ -527,7 +528,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   column records it and it is a judgement about USE; the TOTAL is derived, only
   the apportionment is not), **6C against 6D** (recorded on
   `vendors.gst_registration_status` but not carried by the monthly 3B being
-  consolidated), **Rule 39 / 6G** (no ISD invoice is modelled), **TRAN-I and
+  consolidated), **TRAN-I and
   TRAN-II**, and **8C** (a fact about the NEXT year's returns).
   **8A IS THE YEAR'S TWELVE STORED TOTALS** (POST-A-063, migration 859): adding
   up a year of `gstr2a_records` is a read proportional to transaction volume for
@@ -1893,3 +1894,27 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   that were paid inside the year asked for, by the day the money left (`bill_payments.paid_by_bill`, both shapes of a payment), and puts them under their supplier. The year
   before is read too, because a March bill is paid in April. A month nobody compared is named and its bills are not judged; an unpaid bill without credit is counted, not listed.
   It asks `gst:read` and `accounting:read`, because what a supplier was paid is a fact of the books. It changes no credit and no payment.
+
+- **A DISTRIBUTOR'S CREDIT IS SHARED ONCE, ON WHAT SOMEBODY SAID, AND EACH OFFICE'S RETURN TAKES ITS PART IN ITS OWN MONTH** (POST-B-102, 29-12-2026, migration 1003; `domain/gst/isd.py`, `domain/gst/gstr6.py`,
+  `services/isd_books_service.py`, `services/isd_service.py`, `services/isd_records_service.py`, `services/isd_credit_service.py`, `services/isd_pdf_service.py`, `routers/isd.py`). GST, Registrations: a registration
+  whose type is an Input Service Distributor carries its months there. Section 20 and rule 39 as they stand from 1 April 2025 (Notification 16/2024-Central Tax), rule 54(1) and (1A), FORM GSTR-6 with its
+  instructions, GSTN's questions and manual, and CBIC Circular 260/06/2026-GST of 26-10-2026 were read; the circular, the form and GSTN's pages were stored with this.
+  **NOTHING IS KEYED TWICE.** A supplier's bill already names the registration that received it (migration 793), so the distributor's credit is the bills recorded under it. A sale cannot name a distributor.
+  **WHO USED A SERVICE IS ASKED, NEVER GUESSED.** Rule 39(1)(d) to (f) gives a service to the one that used it, to some, or to all, on turnover. A bill nobody has answered for WAITS and goes out in a later
+  month: the circular (its point 3) says credit is "available for distribution" in the month the distributor finds it eligible, so a late one is not a default. A row of an earlier month goes out only when it is ticked.
+  **THE BASE IS LAST YEAR'S TURNOVER IN THE STATE, OF THE OFFICES WORKING THIS YEAR**, or the last quarter all of them have where one had none last year (the Explanation to rule 39). It is typed, because it takes in supplies
+  no ledger here holds, and a missing figure stops the share and names the office. Paise left by the division go to the largest shares first, so the parts always add up to the bill.
+  **THE TAX CHANGES NAME ON THE WAY**: central and State tax reach another State, or a unit in a Special Economic Zone, as integrated tax. One entry moves it between the input ledgers and names the run, and the ledger's
+  row opens that month. **ELIGIBLE AND INELIGIBLE GO SEPARATELY** (rule 39(1)(g)), on one document.
+  **A MONTH IS ISSUED WHOLE AND TAKEN BACK WHOLE**, by two database functions under one lock, and only while its return is not recorded as filed. After that a wrong share is put right in a later month (rule 39(2) and (3), Table 9): a credit note
+  to each that got too much and an invoice to each that is short, worked on the turnover the FIRST month used. A supplier's credit note takes back in the ratio its bill was shared in, whoever has the turnover now.
+  **REVERSE CHARGE IS NOT THE DISTRIBUTOR'S** (instruction 4 of the form). The client's registration in the same State pays it and passes the credit on a rule 54(1A) document, which goes in that registration's GSTR-1 and
+  3.1(a). The circular (its points 5 to 7) keeps it out of turnover and out of Net ITC in a refund. One that carries integrated tax inside one State has no place in the portal's GSTR-1, so it is named in both returns and put in neither.
+  **THE OFFICE THAT RECEIVES** takes it in Table 4(A)(4) of the month whose GSTR-2B shows it, which follows the day the GSTR-6 was FILED (rule 60(7)(ii), the 13th), so nothing is counted until the filing is recorded, and it is
+  named as on its way. What is ineligible comes out again in 4(B)(1). Credit taken back past what the month has is added to the output tax (rule 39(1)(n)(ii)), and 4(C) shows below nil as the form does. GSTR-9's Table 6G is the
+  year's 4(A)(4). A document from a distributor kept elsewhere is typed.
+  **THE GSTR-6 LOCKS NO PERIOD**: it writes no `filings` row, because it is not the return of the registrations whose documents that would lock. Recording it closes the calendar's own GSTR-6. An office whose GSTR-3B was filed
+  already is named at that moment, since no later return here would add the credit.
+  **THE LISTS THAT COMPARE BILLS WITH GSTR-2B LEAVE A DISTRIBUTOR'S BILLS OUT AND SAY HOW MANY**: it has none (its statement is GSTR-6A). Rule 37 keeps them and says each office gives back its own part (the circular's point 2).
+  **NOT DONE**: no upload file is written (no description of the portal's file has been read), so the form's tables are keyed; GSTR-6A is not read; the late fee of a GSTR-6 is not worked out; and a distributor recorded as the client's MAIN
+  registration would own every bill that names none, so it is recorded beside the main one (section 24(viii)).

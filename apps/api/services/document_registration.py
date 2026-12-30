@@ -43,26 +43,34 @@ class DocumentRegistration:
 MAIN = DocumentRegistration(stored=None, state_code=None)
 
 
-def choose(db, firm_id: str, client_id: str, gstin: Optional[str], *, on: Optional[str]) -> DocumentRegistration:
+#: CGST Act section 2(61): a distributor is an office that receives invoices for input services and shares their credit. A sale or an advance under it would be in no return.
+DOES_NOT_SELL = ("An Input Service Distributor receives invoices for services and shares their credit. It does not sell or take advances (CGST Act section 2(61)). Choose the "
+                 "registration this is issued under.")
+
+
+def choose(db, firm_id: str, client_id: str, gstin: Optional[str], *, on: Optional[str], receiving: bool = False) -> DocumentRegistration:
     """What a new or edited document stores for the registration the person chose. None chosen is the main registration and reads
-    nothing; a GSTIN the client does not hold, or an additional registration not in force on `on`, is a 422 in words."""
+    nothing; a GSTIN the client does not hold, or an additional registration not in force on `on`, is a 422 in words. `receiving` is a
+    supplier's bill or note, the only kind an Input Service Distributor has (POST-B-102)."""
     wanted = (gstin or "").strip().upper()
     if not wanted:
         return MAIN
     chosen = registrations.for_document(db, firm_id, client_id, wanted, on=on)
     if chosen is None or chosen.is_primary:
         return MAIN
+    if chosen.files_gstr6 and not receiving:
+        raise HTTPException(status_code=422, detail=DOES_NOT_SELL)
     return DocumentRegistration(stored=chosen.gstin, state_code=chosen.state_code)
 
 
 def inherited(db, firm_id: str, client_id: str, original_stored: Optional[str], chosen: Optional[str], *,
-              on: Optional[str], original: str, note: str) -> DocumentRegistration:
+              on: Optional[str], original: str, note: str, receiving: bool = False) -> DocumentRegistration:
     """A note follows the document it corrects: a credit or debit note changes the tax that document declared, which was declared in
     ITS registration's return, so the note is declared there too. Naming none takes the original's; naming the same one is the same
     choice (the main registration is stored as None, so naming the main GSTIN against a main-registration original is that choice);
     naming another is refused. The original's state is the note's: what the note stores, and the state it is supplied from."""
     stored = (original_stored or "").strip().upper() or None
-    if (chosen or "").strip() and choose(db, firm_id, client_id, chosen, on=on).stored != stored:
+    if (chosen or "").strip() and choose(db, firm_id, client_id, chosen, on=on, receiving=receiving).stored != stored:
         where = stored or "the client's main registration"
         raise HTTPException(
             status_code=422,
@@ -96,11 +104,12 @@ def for_note(db, firm_id: str, client_id: str, *, original_table: str, original_
              original_stored: Optional[str] = None, chosen: Optional[str], on: Optional[str], note: str) -> DocumentRegistration:
     """The registration a credit or debit note is recorded under: the original's, for a note against one (read unless the caller has
     it as `original_stored`), and the one chosen for a note against none."""
+    receiving = original_table == PURCHASE_BILL
     if original_id:
         stored = original_stored if original_stored is not None else original_registration(
             db, firm_id, client_id, original_table, original_id)
-        return inherited(db, firm_id, client_id, stored, chosen, on=on, original=_ORIGINAL_WORDS[original_table], note=note)
-    return choose(db, firm_id, client_id, chosen, on=on)
+        return inherited(db, firm_id, client_id, stored, chosen, on=on, original=_ORIGINAL_WORDS[original_table], note=note, receiving=receiving)
+    return choose(db, firm_id, client_id, chosen, on=on, receiving=receiving)
 
 
 def on_note_edit(db, firm_id: str, row: dict, data: dict, *, link_field: str, date_field: str, original_table: str,

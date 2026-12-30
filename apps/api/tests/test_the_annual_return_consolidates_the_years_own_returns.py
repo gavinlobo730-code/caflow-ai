@@ -261,11 +261,12 @@ def test_a_stated_6B_split_that_DOES_add_up_is_not_complained_about():
     assert not any("three-way split" in g for g in out.gaps)
 
 
-def test_ISD_and_the_two_TRAN_rows_are_NAMED_never_declared_nil():
+def test_the_two_TRAN_rows_are_NAMED_never_declared_nil():
+    """6G left this list with POST-B-102: it is Table 4(A)(4) of the year's own GSTR-3Bs, which the form's instruction names (`test_credit_a_distributor_sends_...py`)."""
     out = _build()
-    for code in ("6G", "6K", "6L"):
+    for code in ("6K", "6L"):
         assert _row(out, "6", code).note, code
-    assert any("ISD" in g and "TRAN" in g for g in out.gaps)
+    assert any("TRAN" in g for g in out.gaps) and not any("6G" in g or "ISD" in g for g in out.gaps)
 
 
 def test_the_6C_6D_split_is_refused_where_the_months_return_does_not_carry_it():
@@ -383,8 +384,9 @@ def test_a_reclaim_above_4a5_is_said_rather_than_hidden():
     assert _row(out, "6", "6B").camt < 0 and any("below nil" in g for g in out.gaps)
 
 
-def test_rule_39_is_NAMED_because_no_ISD_invoice_is_modelled():
-    assert "ISD" in (_row(_build(), "7", "7B").note or "")
+def test_rule_39_says_where_what_a_distributor_took_back_already_is():
+    """Table 4(A)(4) of a GSTR-3B nets a distributor's credit notes off its invoices, so a figure here as well would take them away twice."""
+    assert "Input Service Distributor took back is inside 6G" in (_row(_build(), "7", "7B").note or "")
 
 
 def test_7J_is_6O_LESS_7I():

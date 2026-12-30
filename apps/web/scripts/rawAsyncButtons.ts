@@ -133,6 +133,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   partyCreditsApi: "lib/api/partyCredits.ts",
   leaveApi: "lib/api/leave.ts",
   assetValuesApi: "lib/api/assetValues.ts",
+  isdApi: "lib/api/isd.ts",
   claimsApi: "lib/api/claims.ts",
   questionsApi: "lib/api/questions.ts",
   myQuestionsApi: "lib/api/questions.ts",

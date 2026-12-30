@@ -24,11 +24,13 @@
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/states";
+import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { Plus, AlertTriangle, Info } from "lucide-react";
 import { api, type ClientGstRegistration, type GstRegistrationKinds,
          type ClientGstTurnover } from "@/lib/api";
+import { isdApi } from "@/lib/api/isd";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { YearPicker } from "@/components/ui/year-picker";
@@ -39,6 +41,12 @@ import { Cmp08Panel } from "@/components/gst/Cmp08Panel";
 import { Gstr8Panel } from "@/components/gst/Gstr8Panel";
 import { Gstr4AnnualPanel } from "@/components/gst/Gstr4AnnualPanel";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+
+// Few clients have a distributor, so its month is loaded when one is on the list (POST-B-102).
+const Gstr6Panel = dynamic(() => import("@/components/gst/Gstr6Panel"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the distributor's month"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const IsdReceived = dynamic(() => import("@/components/gst/IsdReceived").then((m) => m.IsdReceived), { ssr: false, loading: () => <LoadingRegion label="Opening the credit received"><SkeletonText lines={1} /></LoadingRegion> });
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -59,7 +67,7 @@ function pretty(value: string): string {
   return spaced ? spaced[0].toUpperCase() + spaced.slice(1) : value;
 }
 
-export default function RegistrationsTab({ clientId }: { clientId: string }) {
+export default function RegistrationsTab({ clientId, openDoc }: { clientId: string; openDoc?: string | null }) {
   const [rows, setRows] = useState<ClientGstRegistration[]>([]);
   const [kinds, setKinds] = useState<GstRegistrationKinds | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,6 +102,8 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
   // fight over the same screen — `scripts/concurrent-actions.test.ts` states
   // the rule and caught exactly that when the turnover panel was added.
   const busy = saving || tvSaving || busyId !== null;
+  // Who can receive credit from a distributor: a registration that takes it in a GSTR-3B.
+  const receivers = rows.filter((r) => r.files_gstr1_and_3b);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,6 +133,16 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
       }
     } catch { /* the panel says it could not read rather than showing nothing */ }
   }, [clientId]);
+
+  // A ledger entry that moved a distributor's credit names its issue: that distributor's month is the one opened (POST-B-102).
+  const [opened, setOpened] = useState<{ gstin: string; period: string } | null>(null);
+  useEffect(() => {
+    if (!openDoc) return;
+    let live = true;
+    const notFound = () => { if (live) setMsg({ type: "err", text: "The month this entry belongs to could not be found. Choose it on the distributor's panel below." }); };
+    isdApi.run(clientId, openDoc).then((res) => { if (!res.success || !res.data) notFound(); else if (live) setOpened(res.data); }).catch(notFound);
+    return () => { live = false; };
+  }, [clientId, openDoc]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadTurnover(); }, [loadTurnover]);
@@ -512,6 +532,11 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
           </table>
         </div>
       )}
+      {/* A distributor files GSTR-6, never GSTR-1/3B: it shares out the credit of services billed to it (POST-B-102). Its month is a page's work, so it stands under the
+          table and not in a row of it, where a phone would have to be pushed sideways to read a sentence. */}
+      {!loading && !loadFailed && rows.filter((r) => r.files_gstr6 && !r.effective_to)
+        .map((r) => <Gstr6Panel key={r.gstin} clientId={clientId} gstin={r.gstin} openPeriod={opened?.gstin === r.gstin ? opened.period : null} />)}
+      {receivers.length > 0 && <IsdReceived clientId={clientId} registrations={receivers} />}
 
       {showForm && (
         // The shared side sheet (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×)
@@ -547,10 +572,10 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                   if (!chosen?.other_return_form) return null;
                   // The return this type owes IS prepared here, on this same
                   // row once added, for exactly the types this screen knows
-                  // how to prepare (files_cmp08, files_gstr8, files_gstr4_annual)
+                  // how to prepare (files_cmp08, files_gstr8, files_gstr6, files_gstr4_annual)
                   // — every other one genuinely is not, so the two get
                   // different sentences.
-                  const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr4_annual;
+                  const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr6 || chosen.files_gstr4_annual;
                   return (
                     <span className="block text-3xs text-state-attention mt-1 leading-tight">
                       {chosen.other_return_form}. No GSTR-1 or GSTR-3B will be

@@ -29,6 +29,7 @@ export const SCREEN_HELP: readonly ScreenHelp[] = [
       "“Validate” marks a return checked. “CA Approve” is for somebody who may approve GST returns.",
       "Take the figures or the file to the GST portal and file there. Then press “Mark as filed” and type the ARN and the day. That closes the month for the documents that return reports: they can no longer be changed.",
       "Something wrong in a month already filed goes under “Amendments”.",
+      "A registration that files a return of another kind has it under “Registrations”: a composition dealer, an e-commerce operator and an Input Service Distributor.",
     ],
     not: ["It sends nothing to the GST portal and pays nothing. The walk through the portal is a demonstration."],
     from: ["components/gst/GstWorkspace.tsx"],

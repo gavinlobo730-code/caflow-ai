@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 from core.ist_clock import fy_bounds
+from domain.gst import isd
 from domain.gst import itc_time_bar as bar
 from domain.gst import paid_without_credit as rule
 from services import itc_time_bar_service
@@ -36,4 +37,5 @@ def for_year(db, firm_id: str, client_id: str, financial_year: str, *, as_of: da
         rows.append(rule.PaidBill(bill_id=v.document_id, bill_no=v.label, bill_date=str(bill.get("bill_date") or ""), supplier_id=str(who or ""), supplier=v.supplier,
                                   gstin=months.judged.gstins.get(who) or "", verdict=v.verdict, reason=v.reason, credit_missing_paise=v.withheld_total_paise, paid_paise=paid,
                                   last_paid_on=last_day))
-    return rule.report(rows, financial_year=financial_year, unpaid=unpaid, not_compared=[rule.month_words(p) for p in months.unreconciled], unexamined=len(months.judged.unexamined))
+    apart = [isd.not_compared_here(months.at_a_distributor)] if months.at_a_distributor else []
+    return rule.report(rows, financial_year=financial_year, unpaid=unpaid, also_said=apart, not_compared=[rule.month_words(p) for p in months.unreconciled], unexamined=len(months.judged.unexamined))

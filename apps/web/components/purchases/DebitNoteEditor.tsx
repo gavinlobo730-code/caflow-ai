@@ -586,7 +586,7 @@ export function DebitNoteEditor({
                 </p>
               )}
             </div>
-            <DocumentRegistrationField id="pdn-registration" registrations={registrations} stored={storedRegistration}
+            <DocumentRegistrationField id="pdn-registration" receiving registrations={registrations} stored={storedRegistration}
               value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
               follows={billId ? "Recorded under the registration of the bill it corrects: the credit it changes was taken in that registration's return." : null}
               note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />

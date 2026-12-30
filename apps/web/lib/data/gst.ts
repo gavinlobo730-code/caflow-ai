@@ -322,6 +322,8 @@ export interface GSTR3BComputeResult {
    *  screens use it. */
   late_filing?: LateFilingBlock;
   undeclarable_rows?: UndeclarableRow[];
+  /** What a distributor sent or took back, and what was handed to one: the server's sentences (POST-B-102). */
+  distributor?: DistributorBlock | null;
   bank_line_caveats?: string[];
   reconciliation?: GLReconciliation;
   /** GST-05 — a sentence when the client holds several registrations and no
@@ -556,6 +558,9 @@ export interface LateFilingBlock {
 /** A row this GSTR-3B files as NIL because nothing here can derive it. A nil
  *  meaning "this client had none" and a nil meaning "we cannot see it" are
  *  identical on a filed return, and these are the second kind. */
+/** What an Input Service Distributor has to do with one GSTR-3B (POST-B-102). `said` is every sentence, the server's. */
+export interface DistributorBlock { said?: string[]; owed_paise?: number }
+
 export interface UndeclarableRow {
   row: string;
   label: string;
@@ -680,6 +685,8 @@ interface FromBooksGSTR3B {
   validation_warnings: ValidationError[];
   late_filing?: LateFilingBlock;
   undeclarable_rows?: UndeclarableRow[];
+  /** What a distributor sent or took back, and what was handed to one: the server's sentences (POST-B-102). */
+  distributor?: DistributorBlock | null;
   bank_line_caveats?: string[];
   registration_caveat?: string | null;
   gstr1_tie_out?: Gstr1TieOutBlock | null;
@@ -865,6 +872,8 @@ export interface Rule37Report {
   old_books_note?: string | null;
   /** Bills a manual journal settled, which this report counts as paid (POST-B-186). */
   settled_by_journal_note?: string | null;
+  /** Bills an Input Service Distributor received, whose credit each office gives back in its own return (POST-B-102). */
+  shared_out_note?: string | null;
   ca_review_required: true;
 }
 
@@ -1151,6 +1160,7 @@ export async function computeGSTR3B(
     // CARRIED, not dropped (GST-22) — see the note on the interface.
     late_filing: result.late_filing,
     undeclarable_rows: result.undeclarable_rows,
+    distributor: result.distributor ?? null,
     bank_line_caveats: result.bank_line_caveats,
     registration_caveat: result.registration_caveat ?? null,
     gstr1_tie_out: result.gstr1_tie_out ?? null,

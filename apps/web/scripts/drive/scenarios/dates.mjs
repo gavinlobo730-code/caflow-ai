@@ -43,6 +43,7 @@ import { atTheDesk, deskRow } from "./returnsDesk.mjs";
 import { openLastDay } from "./assignmentTerm.mjs";
 import { openAsk, openGive } from "./clientRequest.mjs";
 import { openGiveATeam } from "./staffTeams.mjs";
+import { openDistributor } from "../distributor.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -3064,6 +3065,36 @@ const EDITORS = [
     cleared: "Enter the day it was furnished on the portal.",
     fields: [{ box: (p) => p.locator("#iff-furnished-on-072026"), label: "Furnished on", key: "furnished_on", full: "12/08/2026", iso: "2026-08-12" }],
     save: (p) => p.getByRole("button", { name: "Record 1 as furnished", exact: true }), write: /gst-workspace\/iff\/furnished$/,
+  },
+  {
+    id: "distributor-documents-dated", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-6: the date of the month's documents", open: openDistributor("issue"),
+    cleared: "Enter the date of the documents.",
+    fields: [{ box: (p) => p.getByLabel("Date of the documents", { exact: true }), label: "Date of the documents", key: "dated", full: "28/09/2026", iso: "2026-09-28" }],
+    save: (p) => p.getByRole("button", { name: "Issue the documents", exact: true }), write: /api\/isd\/issue$/,
+  },
+  {
+    id: "distributor-credit-passed-dated", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-6: the date of the document that passes reverse-charge credit over", open: openDistributor("pass"),
+    cleared: "Enter the date of the document.",
+    fields: [{ box: (p) => p.getByLabel("Date of the document", { exact: true }), label: "Date of the document", key: "dated", full: "28/09/2026", iso: "2026-09-28" }],
+    save: (p) => p.getByRole("button", { name: "Pass the credit of ADV/4 to the distributor", exact: true }), write: /api\/isd\/transfers$/,
+  },
+  {
+    id: "distributor-correction-dated", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-6: the date of a correction to a filed month", open: openDistributor("right"),
+    cleared: "Enter the date of the documents.",
+    fields: [{ box: (p) => p.getByLabel("Date of the correction", { exact: true }), label: "Date of the correction", key: "dated", full: "05/10/2026", iso: "2026-10-05" }],
+    save: (p) => p.getByRole("button", { name: "Issue the correction", exact: true }), write: /api\/isd\/put-right$/,
+  },
+  {
+    id: "distributor-gstr6-filed-on", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-6: the day it was filed on the portal", open: openDistributor("filed"),
+    cleared: "Enter the day it was filed on the portal.",
+    fields: [{ box: (p) => p.getByLabel("Filed on", { exact: true }), label: "Filed on", key: "filed_on", full: "07/10/2026", iso: "2026-10-07" }],
+    save: (p) => p.getByRole("button", { name: "Record as filed", exact: true }), write: /api\/isd\/filed$/,
+  },
+  {
+    id: "distributor-credit-received-dated", shortForm: "15/01/2026", title: "GST > Registrations, Credit from an Input Service Distributor: the date on the document received", open: openDistributor("received"),
+    cleared: "Enter the date on the document.",
+    fields: [{ box: (p) => p.getByLabel("Date on it", { exact: true }), label: "Date on it", key: "document_date", full: "28/09/2026", iso: "2026-09-28" }],
+    save: (p) => p.getByRole("group", { name: "A document from a distributor kept elsewhere" }).getByRole("button", { name: "Save", exact: true }), write: /api\/isd\/received$/,
   },
   {
     id: "gstr1a-filed-on", shortForm: "15/01/2026", title: "GST > Amendments, GSTR-1A: the day it was filed on the portal", open: openGstr1a,
