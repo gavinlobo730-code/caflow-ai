@@ -12,6 +12,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { objectWithLists } from "@/lib/api/shape";
 import { DateInput } from "@/components/ui/date-input";
 import { Select } from "@/components/ui/field";
+import { CreditsHeldPanel } from "@/components/documents/CreditsHeldPanel";
 import { formatDate } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
@@ -125,11 +126,12 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
     return () => { live = false; };
   }, [clientId]);
 
-  const generate = useCallback(async () => {
+  /** `keep`: what is on the screen stays while it is read again, after something under it was saved. */
+  const generate = useCallback(async (keep: unknown = false) => {
     if (!vendorId || actionInFlight) return;
     setLoading(true);
     setError(null);
-    setStmt(null);
+    if (keep !== true) setStmt(null);
     try {
       const token = await authToken();
       const res = await fetchBounded(
@@ -306,6 +308,7 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
           </CardContent>
         </Card>
       )}
+      {stmt && <CreditsHeldPanel party="supplier" partyId={stmt.vendor.id} clientId={clientId} onChanged={() => generate(true)} />}
     </div>
   );
 }

@@ -98,8 +98,12 @@ ISD_DISTRIBUTION = "isd_distribution"
 #: Tax deducted at source under GST (POST-B-102): from a supplier, naming a row of `gst_tds_deductions`, or by a customer, naming one of `gst_tds_credits`. Its line on the party's account
 #: names the party and what it settles, as a manual journal's does, so the statement and the document follow it.
 GST_TDS = "gst_tds"
-#: The two whose own lines say whose account they move (migrations 983 and 1004).
-NAMES_ITS_PARTY = (MANUAL, GST_TDS)
+#: Money sent back to a customer, or received back from a supplier, against what they hold in credit (POST-A-969): names a row of `party_refunds`.
+PARTY_REFUND = "party_refund"
+#: Those whose own lines say whose account they move (migrations 983, 1004 and 1007).
+NAMES_ITS_PARTY = (MANUAL, GST_TDS, PARTY_REFUND)
+#: Of those, the ones that leave something standing on a party's account against no document. A refund does not: it takes down the credit it pays back, which is counted.
+ON_A_PARTYS_ACCOUNT = (MANUAL, GST_TDS)
 #: An asset UNDER CONSTRUCTION, which is not one of the four above and must not
 #: be (migration 397). Schedule III Division I presents capital work-in-progress
 #: on its own line and AS-10 paragraph 20 does not start depreciating it, so a
@@ -132,7 +136,7 @@ ALL_SOURCES = frozenset({
     MANUAL,
     SALES_INVOICE, CREDIT_NOTE, SALES_DEBIT_NOTE, RECEIPT,
     PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE, PURCHASE_PAYMENT,
-    BILL_OF_ENTRY, GOODS_ACCRUAL, ISD_DISTRIBUTION, GST_TDS,
+    BILL_OF_ENTRY, GOODS_ACCRUAL, ISD_DISTRIBUTION, GST_TDS, PARTY_REFUND,
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS, ASSET_VALUATION,
     CWIP_ADDITION, CWIP_CAPITALISATION,
@@ -184,6 +188,7 @@ SOURCE_LABEL = {
     PRODUCTION_VOUCHER: "production run",
     ISD_DISTRIBUTION: "Input Service Distributor's distribution",
     GST_TDS: "GST deducted at source",
+    PARTY_REFUND: "refund of a party's credit",
     BANK_TRANSACTION: "bank entry",
     BANK_OVERPAYMENT: "bank entry",
     FOREIGN_BANK_ENTRY: "foreign bank entry",

@@ -2,8 +2,8 @@
 
 /**
  * Put what is left of a foreign-currency payment or receipt, or of an issued credit or debit note in any currency (POST-A-585), against another bill or invoice
- * (POST-A-957): one dialog for all four, because the rule is one. The rupee dialogs re-send every allocation; this one only adds, in the advance's own currency, and an application is undone by reversing the
- * payment or receipt; one of a note's cannot be undone. What is left, the documents it can go to and the exchange difference are all the server's.
+ * (POST-A-957): one dialog for all four, because the rule is one. The rupee dialogs re-send every allocation; this one only adds, in the advance's own currency, and an application is undone from the
+ * party's statement (POST-A-969). What is left, the documents it can go to and the exchange difference are all the server's.
  */
 import { useCallback, useEffect, useState } from "react";
 import { apiCall, apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -67,7 +67,6 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
     ? { applied_on: day, allocations: chosen.map((d) => ({ document_id: d.document_id, amount: d.amount ?? 0 })) } : null;
   const preview = useServerPreview<Applied>(`/api/foreign-advances/${kind}/${paidId}/preview`, body satisfies Body<"POST /api/foreign-advances/{kind}/{paid_id}/preview"> | null, "What applying it would do could not be worked out.");
   const abroad = position?.currency !== "INR";
-  const isANote = kind === "credit_note" || kind === "debit_note";
   const money = (minor: number) => (position ? formatMoney(minor, position.currency, position.minor_unit) : "");
 
   async function apply() {
@@ -145,7 +144,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
 
       {err && <Callout tone="problem">{err}</Callout>}
       <div className="flex items-center justify-between gap-3 border-t border-ps-border pt-3">
-        <p className="text-3xs text-ps-hint">{isANote ? "This cannot be taken off again once it is applied." : `To take it off again, reverse the ${kind}.`}</p>
+        <p className="text-3xs text-ps-hint">{`To take it off again, use "Take back" on the ${words.party}'s statement.`}</p>
         <div className="flex gap-2">
           <button disabled={saving} onClick={onClose} className="px-3 py-1.5 text-xs border border-ps-border rounded-lg text-ps-body hover:bg-ps-bg">Cancel</button>
           <Button variant="plain" size="none" onClick={apply} disabled={saving || preview.loading || !preview.data}

@@ -340,7 +340,7 @@ def _read_history(db, firm_id: str, client_id: str, ids: list[str]) -> dict:
                                     .eq("applied_to_type", "sales_invoice")),
                            "applied_to_id", ids, label="late_interest.credit_applications")
     credits = fetch_all_in(lambda: (privileged_for(db).table("credit_note_allocations")
-                                    .select("id, credit_note_id, sales_invoice_id, allocated_paise, applied_on").eq("firm_id", firm_id)),
+                                    .select("id, credit_note_id, sales_invoice_id, allocated_paise, applied_on, taken_back_on").eq("firm_id", firm_id)),
                            "sales_invoice_id", ids, label="late_interest.credit_allocations")
     notes = {n["id"]: n for n in fetch_all_in(
         lambda: (db.table("credit_notes").select("id, credit_note_date, status, deleted_at")
@@ -377,7 +377,7 @@ def _balance_changes(ids, *, allocations, receipts, lines, overpaid, applied, cr
         changes.setdefault(a["applied_to_id"], []).append(L.BalanceChange(L.FROM_THE_START, -int(a.get("amount_paise") or 0)))
     for c in credits:
         note = notes.get(c.get("credit_note_id"))
-        if note is None or note.get("status") != "issued" or note.get("deleted_at"):
+        if note is None or note.get("status") != "issued" or note.get("deleted_at") or c.get("taken_back_on"):
             continue
         # What was left of a note on another invoice and put against this one (POST-A-585) is the customer's money from the note's own day, as a receipt allocated later is
         # from the receipt's; a note that corrects THIS invoice was never owed.

@@ -571,7 +571,7 @@ def test_tax_the_advance_should_have_borne_and_did_not_stops_the_payment(world):
     world.rows("vendors")[0].update(tds_applicable=True, tds_section="194C", pan="AABCB1234K", entity_type="company", is_resident=True)
     job, *_ = _import(world, PURCHASE, _money("Payment", "4", "20250501", "Bharat Steel", 200000))
     said = _put_in_the_books(world, job)
-    assert "is an advance, on which the TDS works out to" in said and "₹0.00 was withheld. Record this payment here by hand." in said, said
+    assert "is an advance, on which the TDS works out to" in said and "₹0.00 was withheld. Record this payment here by hand, for the sum before the tax." in said, said
     assert world.rows("purchase_payments") == []
 
 

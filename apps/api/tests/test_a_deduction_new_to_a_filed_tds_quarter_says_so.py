@@ -8,7 +8,6 @@ from domain.tds import manual_register
 from domain.tds.residency import GAP_MESSAGES, GAP_STATEMENT_ALREADY_FILED as FILED
 from services import tds_filed_statement
 from tests import test_a_post_dated_cheque_is_a_memo_until_it_is_presented as cheque
-from tests import test_multi_invoice_bank_allocation as bank
 from tests import test_a_typed_deduction_that_names_its_supplier_shares_the_suppliers_year as typed
 from tests.test_an_advance_to_a_contractor_withholds import FIRM, _bill, _pay, _receive, _setup
 
@@ -114,24 +113,7 @@ def test_a_cheque_presented_with_an_advance_on_it_carries_the_sentence(monkeypat
     assert out["document"]["tds_notes"] == [GAP_MESSAGES[FILED]]
 
 
-def test_a_bank_line_that_leaves_an_advance_carries_the_sentence_on_its_payment(monkeypatch):
-    import services.bank_posting_service as bps
-    from models.parties import VendorIn
-    _cu, ve, _si, pb, db = bank._setup(monkeypatch)
-    vendor = ve.create_vendor(VendorIn(client_id="CLI", name="Vendor Bulk", state_code="27"), bank.CALLER)["data"]
-    bill = bank._bill(pb, vendor["id"], 70_000, "BILL-1")
-    db.table("vendors").update({"tds_applicable": True, "tds_section": "194C", "residential_status": "resident", "pan": "PQRCT9012K"}).eq(
-        "id", vendor["id"]).execute()
-    txn = bank._txn(db, ADVANCE + 70_000, is_credit=False)
-    day = str(txn["transaction_date"])[:10]
-    from services.tds_register_service import _as_date, fy_label, fy_quarter
-    _statement(db, firm=bank.FIRM, fy=fy_label(_as_date(day)), quarter=fy_quarter(_as_date(day)))
-
-    result = bps.bank_posting_service.match_and_settle_multi(
-        db, bank.FIRM, txn["id"], "purchase_bill", [{"entity_id": bill["id"], "allocated_paise": 70_000}], actor=bank.CALLER)
-
-    assert int(result["purchase_payment"]["tds_paise"]) > 0
-    assert GAP_MESSAGES[FILED] in [g["message"] for g in result["purchase_payment"]["gap_details"]]
+# A bank line that leaves an advance to a supplier tax is withheld from is refused and recorded by hand (POST-A-970), which is the payment the first test here records.
 
 
 def test_a_typed_deduction_says_it_before_and_when_it_is_saved(app_db):

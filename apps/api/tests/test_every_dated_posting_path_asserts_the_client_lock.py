@@ -119,8 +119,11 @@ NOT_YET: dict[str, str] = {
     "services/foreign_bank_entry_service.py:record":
         "A bank entry with no GST in it, whose other side may not be a GST ledger, so it feeds no return; the kernel asks whether the year is "
         "closed. June's bank charges are booked after June's returns are filed, as an ordinary bank line's are.",
-    "services/bank_posting_service.py:undo":
-        "Undo posts a dated-today reversal; see the block comment above.",
+    "services/bank_line_document_service.py:reversal_day":
+        "The day a bank line's receipt or payment is undone on. It posts nothing: `reversal_service` does, and it asks what a receipt has to ask.",
+    "services/party_refund_service.py:refund":
+        "Credit paid back (POST-A-969): the bank against the party's account. It moves no output or input tax, and an advance on which GST was due, which is in a return, is refused "
+        "before it, so no return is touched. The database function asks the client's own closures.",
 
     # ── DECIDED 17-10-2026 (POST-A-089): the ten paths the ledger called "one call in the established shape" ──
     # They were not. The question per path is the one the receipts argument asks (SALES-15): could this fact change what

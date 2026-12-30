@@ -30,6 +30,8 @@ MIGRATION = next(p for p in MIGRATIONS.glob("955_*.sql") if not p.name.endswith(
 ROLLBACK = next(MIGRATIONS.glob("955_*_rollback.sql"))
 LATER = next(p for p in MIGRATIONS.glob("1006_*.sql") if not p.name.endswith("_rollback.sql"))
 LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
+LAST = next(p for p in MIGRATIONS.glob("1007_*.sql") if not p.name.endswith("_rollback.sql"))
+LAST_ROLLBACK = next(MIGRATIONS.glob("1007_*_rollback.sql"))
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
 
 ACTOR = {"id": book.USER, "auth_user_id": book.AUTH, "email": "p784@test.in", "firm_id": book.FIRM, "role": "Partner"}
@@ -37,11 +39,12 @@ CUSTOMER, AR_ACC, INVOICE, INVOICE_2 = (str(uuid.uuid4()) for _ in range(4))
 #: what the services read; everything else they ask for is not there
 COPIED = ("firms", "clients", "vendors", "customers", "chart_of_accounts", "purchase_bills", "client_sales_invoices", "purchase_payments", "receipts",
           "purchase_payment_allocations", "receipt_allocations", "journal_entries", "journal_lines", "fx_adjustments", "debit_notes", "purchase_credit_notes", "credit_notes",
-          "sales_debit_notes", "credit_note_allocations", "debit_note_allocations", "carried_over_voucher_parties")
+          "sales_debit_notes", "credit_note_allocations", "debit_note_allocations", "carried_over_voucher_parties", "party_refunds", "party_refund_lines")
 ARGUMENTS = {"settle_payment_atomic": ("p_payment", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "settle_receipt_atomic": ("p_receipt", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "apply_foreign_advance_atomic": ("p_apply", "p_journal_entry", "p_journal_lines"), "post_journal_atomic": ("p_entry", "p_lines"),
-             "issue_note_atomic": ("p_note", "p_entry", "p_lines")}
+             "issue_note_atomic": ("p_note", "p_entry", "p_lines"), "refund_party_credit_atomic": ("p_refund", "p_journal_entry", "p_journal_lines"),
+             "reverse_party_refund_atomic": ("p_undo", "p_journal_entry", "p_journal_lines"), "take_back_application_atomic": ("p_undo", "p_journal_entry", "p_journal_lines")}
 
 
 class Refused(Exception):
@@ -63,7 +66,8 @@ class _Live:
     def fresh(self):
         from tests.e2e_harness import FakeDB
         self.twin = FakeDB()
-        for table in COPIED:
+        there = set(book._json(self.dsn, "SELECT json_agg(table_name)::text FROM information_schema.tables WHERE table_schema = 'public'"))
+        for table in (t for t in COPIED if t in there):                       # a test takes a later migration off to run an older file again
             for row in book._json(self.dsn, f"SELECT COALESCE(json_agg(row_to_json(t)), '[]')::text FROM public.{table} t"):
                 self.twin.seed(table, row)
         for account in self.twin.rows("chart_of_accounts"):
@@ -82,7 +86,7 @@ class _Live:
 @pytest.fixture
 def live(db, monkeypatch):  # noqa: F811
     from core import db_provider
-    from services import foreign_advance_service, purchase_payment_service, receipt_service, reversal_service, tds_register_service
+    from services import foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service, reversal_service, tds_register_service
     from services import phase2_journal_service as phase2_journal
     from services.phase2_journal_service import phase2_journal_service
     from services.period_validation_service import period_validation_service
@@ -118,13 +122,14 @@ def live(db, monkeypatch):  # noqa: F811
         def execute(self):
             return self
     rpc = lambda _db, fn, params, *, firm_id, client_id: _Answer(it.call(fn, params))          # noqa: E731
-    for module in (foreign_advance_service, purchase_payment_service, receipt_service):
+    for module in (foreign_advance_service, party_refund_service, purchase_payment_service, receipt_service):
         monkeypatch.setattr(module, "ledger_rpc", rpc)
     monkeypatch.setattr(purchase_payment_service, "_assert_the_clients_year_is_open", lambda *a: None)
     monkeypatch.setattr(period_validation_service, "validate_posting_date", lambda *a, **k: None)
     monkeypatch.setattr(receipt_service, "_assert_open_where_a_receipt_feeds_a_return", lambda *a, **k: None)
     monkeypatch.setattr(tds_register_service, "sync_for_payment", lambda *a, **k: {})
     monkeypatch.setattr(foreign_advance_service, "ist_today", lambda: __import__("datetime").date(2026, 6, 30))
+    monkeypatch.setattr(party_refund_service, "ist_today", lambda: __import__("datetime").date(2026, 6, 30))
     monkeypatch.setattr(phase2_journal, "ledger_rpc", rpc)
 
     def create_journal(**k):
@@ -293,7 +298,9 @@ def test_who_may_call_it_and_the_two_files(live):
                                "FROM unnest(ARRAY['anon','authenticated','service_role']) r")
     assert who == {"anon": False, "authenticated": False, "service_role": True}
     paid = _pay(live)
-    # Migration 1006 widened this function to what is left of a note and put the same three columns on the notes' own tables, so it is taken off first and put back last.
+    # Migration 1006 widened this function to what is left of a note and put the same three columns on the notes' own tables, and 1007 to what was paid back, so both are
+    # taken off first and put back last.
+    assert book._file(live.dsn, LAST_ROLLBACK).returncode == 0
     assert book._file(live.dsn, LATER_ROLLBACK).returncode == 0
     assert book._file(live.dsn, MIGRATION).returncode == 0
     _apply(live, "payment", paid["id"], [(book.B_USD, 100_00)], "2026-05-02")
@@ -303,4 +310,4 @@ def test_who_may_call_it_and_the_two_files(live):
     assert book._file(live.dsn, ROLLBACK).returncode == 0
     assert book._scalar(live.dsn, "SELECT count(*) FROM information_schema.columns WHERE column_name IN ('applied_on','advance_paise','fx_entry_id') AND table_schema = 'public' "
                                   "AND table_name LIKE '%_allocations'") == "0"
-    assert book._file(live.dsn, MIGRATION).returncode == 0 and book._file(live.dsn, LATER).returncode == 0
+    assert all(book._file(live.dsn, f).returncode == 0 for f in (MIGRATION, LATER, LAST))

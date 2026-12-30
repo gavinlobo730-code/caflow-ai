@@ -247,7 +247,7 @@ class CustomerStatementService:
 
         _rcpt = fetch_all(lambda: _window(db.table("receipts")
                  .select("id, receipt_no, receipt_date, amount_paise, tds_paise, unallocated_paise, "
-                         "is_reversed, txn_currency, exchange_rate, txn_amount")
+                         "refunded_paise, is_reversed, txn_currency, exchange_rate, txn_amount")
                  .eq("firm_id", firm_id).eq("client_id", client_id).eq("customer_id", customer_id),
                  "receipt_date"))
         # A reversed receipt no longer represents real money movement (task
@@ -266,16 +266,19 @@ class CustomerStatementService:
         alloc_sum: dict[str, int] = {}
         if receipt_ids:
             allocs = fetch_all(lambda: db.table("receipt_allocations")
-                      .select("id, receipt_id, allocated_paise, advance_paise")
+                      .select("id, receipt_id, allocated_paise, advance_paise, taken_back_on")
                       .in_("receipt_id", receipt_ids))
             for a in allocs:
+                if a.get("taken_back_on"):
+                    continue            # its money is in what is left of the receipt again
                 rid = a.get("receipt_id")
                 # A part of an advance applied LATER came off the customer on the receipt's day at what it was carried at; the gap from the
                 # invoice's booked rate is a movement of the day it was applied (`foreign_advance_service.statement_events`).
                 relieved = a.get("advance_paise") if a.get("advance_paise") is not None else a.get("allocated_paise")
                 alloc_sum[rid] = alloc_sum.get(rid, 0) + int(relieved or 0)
         for r in receipts:
-            r["ar_relief_paise"] = alloc_sum.get(r.get("id"), 0) + int(r.get("unallocated_paise") or 0)
+            # The receipt brought the customer down by all of it on its own day; what was paid back since is a movement of the day it was paid back (POST-A-969).
+            r["ar_relief_paise"] = alloc_sum.get(r.get("id"), 0) + int(r.get("unallocated_paise") or 0) + int(r.get("refunded_paise") or 0)
 
         cns = fetch_all(lambda: _window(db.table("credit_notes")
                .select("id, credit_note_no, credit_note_date, total_paise, status, txn_currency, exchange_rate, books_rate, txn_total, party_paise")
@@ -296,7 +299,7 @@ class CustomerStatementService:
         old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["receipt"], customer_id, *window)
         # The same of what was left of a note, put against another document (POST-A-585).
         old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["credit_note"], customer_id, *window)
-        # And what a manual journal moved for them (POST-B-180): a debt written off, the same person set off as a supplier.
+        # And what a manual journal moved for them (POST-B-180): a debt written off, the same person set off as a supplier. A refund of their credit names them the same way.
         old_books += journal_party_service.statement_events(db, firm_id, client_id, "customer", customer_id, *window)
 
         return build_statement(customer, start_date, end_date, invoices, receipts,
@@ -419,7 +422,7 @@ class CustomerStatementService:
         """
         rcpts = fetch_all(lambda: db.table("receipts")
                  .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, "
-                         "unallocated_paise, is_reversed, txn_currency, txn_amount")
+                         "unallocated_paise, refunded_paise, refunded_txn, is_reversed, txn_currency, txn_amount")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .gt("unallocated_paise", 0))
         rcpts = [r for r in rcpts if not r.get("is_reversed")]
@@ -453,13 +456,13 @@ class CustomerStatementService:
                 party_id=r.get("customer_id"),
                 party_name=cnames.get(r.get("customer_id")),
                 document_date=r.get("receipt_date"),
-                settlement_paise=int(r.get("amount_paise") or 0) + int(r.get("tds_paise") or 0),
+                settlement_paise=int(r.get("amount_paise") or 0) + int(r.get("tds_paise") or 0) - int(r.get("refunded_paise") or 0),
                 unallocated_paise=int(r.get("unallocated_paise") or 0),
                 allocated_paise=(allocated.get(r.get("id"), 0)
                                  if r.get("id") in seen_bridge else None),
                 currency=(r.get("txn_currency") or "INR"),
-                # What `foreign_advance_service` offers for application: the receipt in its own money less what its live rows took.
-                left_minor=(int(r["txn_amount"]) - taken_abroad.get(r.get("id"), 0) if r.get("txn_amount") else None),
+                # What `foreign_advance_service` offers for application: the receipt in its own money less what its live rows took and what was paid back.
+                left_minor=(int(r["txn_amount"]) - taken_abroad.get(r.get("id"), 0) - int(r.get("refunded_txn") or 0) if r.get("txn_amount") else None),
             )
             for r in rcpts),
         ], today=today, document_label="receipt")

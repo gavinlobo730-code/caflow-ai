@@ -26,7 +26,7 @@
  *     day book's own row click already relies on.
  *
  * A SOURCE WITH NOWHERE TO GO IS REFUSED AND NAMED, NEVER GUESSED.
- *     NO_ROUTE_REASON holds the sentence for such a source, and it is EMPTY since POST-A-096: the last two
+ *     NO_ROUTE_REASON holds the sentence for such a source. It was empty from POST-A-096 to POST-A-969: the last two
  *     had a screen that could not open them by the id the row carries, and each now has a way in.
  *       * a settlement (`payroll_settlements.id`) opens on the payroll screen's Inputs tab, which shows the
  *         RECORDED settlement read from `GET /api/payroll/settlements/{id}`. The leaver's drawer computes a new
@@ -106,6 +106,8 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
  *  Rendered as a tooltip, so the row says what it cannot do rather than being
  *  silently inert. */
 export const NO_ROUTE_REASON: Record<string, string> = {
+  // A refund of a party's credit (POST-A-969): the statement opens by the party, and the row carries the refund's id.
+  party_refund: "This refund is under the customer's or the supplier's statement, in \"What they hold in credit\".",
 };
 
 /** The journal entry itself, read-only for a posted one. */

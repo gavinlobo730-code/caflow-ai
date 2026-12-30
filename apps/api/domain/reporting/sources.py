@@ -663,10 +663,12 @@ class SupabaseLedgerSource(LedgerSource):
 
             def make_q(chunk=chunk):
                 return (self.db.table("receipt_allocations")
-                        .select("id, receipt_id, sales_invoice_id, allocated_paise")
+                        .select("id, receipt_id, sales_invoice_id, allocated_paise, taken_back_on")
                         .in_("receipt_id", chunk))
             all_rows.extend(self._fetch_all(make_q))
         for r in all_rows:
+            if r.get("taken_back_on"):
+                continue                # the invoice is open by it again, and the money is the customer's advance (POST-A-969)
             out.setdefault(r["receipt_id"], []).append(ReceiptAllocation(
                 r["receipt_id"], r["sales_invoice_id"], int(r.get("allocated_paise", 0) or 0)))
         return out

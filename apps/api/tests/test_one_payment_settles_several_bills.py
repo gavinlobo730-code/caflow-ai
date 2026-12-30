@@ -165,7 +165,7 @@ def test_allocating_more_than_a_bill_still_owes_is_refused(monkeypatch):
             {"purchase_bill_id": b2["id"], "allocated_paise": 100000},
         ])
     assert e.value.status_code == 422
-    assert "exceed" in str(e.value.detail).lower()
+    assert "more is allocated to it than it has left to pay" in str(e.value.detail)
 
 
 def test_the_single_bill_path_is_unchanged(monkeypatch):

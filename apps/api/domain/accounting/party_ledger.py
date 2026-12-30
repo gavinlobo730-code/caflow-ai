@@ -130,6 +130,7 @@ NO_PARTY_REASON["carried_over_voucher"] = "A voucher of the client's old books t
 NO_PARTY_REASON["goods_accrual"] = "Goods received and not billed at a period end, recorded as one figure for the day and taken back the next."
 NO_PARTY_REASON["isd_distribution"] = "Credit moved from the central and State ledgers to the integrated one, which names no customer or supplier."
 NO_PARTY_REASON["gst_tds"] = "GST deducted at source, on a line that names no customer or supplier."
+NO_PARTY_REASON["party_refund"] = "Credit paid back, on a line that names no customer or supplier."
 NO_PARTY_REASON["asset_valuation"] = "Fixed assets revalued or written down, which names no customer or supplier."
 
 #: Recorded so the absence reads as a decision. See the module docstring.

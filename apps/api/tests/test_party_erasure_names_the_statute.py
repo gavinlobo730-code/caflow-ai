@@ -160,6 +160,8 @@ def test_every_dated_dependency_table_names_a_real_date_column():
         # GST deducted from a supplier, or by a customer (POST-B-102): each has its own entry in the books, on the day it was made.
         "gst_tds_deductions": "deducted_on",
         "gst_tds_credits": "taken_on",
+        # Credit paid back to a customer, or by a supplier (POST-A-969): an entry of the books on the day the money moved.
+        "party_refunds": "refund_date",
     }
     for _label, table, date_col in [*_DEPENDENCY_TABLES, *_VENDOR_DEPENDENCY_TABLES]:
         assert table in expected, f"{table} is a new dependency with no date decision"

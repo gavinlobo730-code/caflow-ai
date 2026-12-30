@@ -117,14 +117,14 @@ def _settle_source() -> str:
     return inspect.getsource(m.BankPostingService.match_and_settle_multi)
 
 
-def test_both_settlement_payloads_carry_the_account():
-    """A receipt and a payment, because the queue settles both and a fix on one
-    branch leaves the other posting to the generic ledger."""
-    src = _settle_source()
-    assert src.count('"bank_account_id": settled_from') == 2, (
-        "match_and_settle_multi builds a receipt payload and a payment payload; "
-        "both must carry the statement's own bank account, or the same statement "
-        "line posts to a different ledger depending on which document it settles.")
+def test_the_document_a_line_makes_carries_the_account():
+    """A receipt and a payment are built from one payload, so a fix on one side cannot leave the other posting to the generic ledger; and both ways of settling hand it over."""
+    import inspect
+    from services import bank_line_document_service as made
+    from services.bank_posting_service import BankPostingService
+    assert '"bank_account_id": bank_account_id' in inspect.getsource(made._create)
+    for way in (BankPostingService.match_and_settle_multi, BankPostingService._record_its_document):
+        assert "bank_account_id=" in inspect.getsource(way), way
 
 
 def test_the_settlement_resolves_it_through_the_one_lookup():

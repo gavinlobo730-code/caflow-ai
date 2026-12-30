@@ -182,7 +182,7 @@ def test_multi_bill_payment_rejects_allocation_exceeding_bill_outstanding(monkey
             "allocations": [{"purchase_bill_id": bill1["id"], "allocated_paise": 150_000}],
         }, CALLER, db)
     assert exc.value.status_code == 422
-    assert "exceed bill outstanding" in exc.value.detail
+    assert "more is allocated to it than it has left to pay" in exc.value.detail
 
 
 # ── Bank multi-match: AR (credit txn -> multiple invoices, one receipt) ──────────

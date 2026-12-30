@@ -216,7 +216,7 @@ REPORTED_EXPOSURES: tuple = ()
 #: found with `.eq("firm_id", firm_id)`; every other read in the function carries that filter. It was a read of one item in the router, unpaged.
 #: 40 -> 36 on 28-12-2026 (POST-A-008): the related-party loans are named outright in the four places that used a constant.
 UNREADABLE_BUDGET = {
-    "table_named_by_a_variable": 36,
+    "table_named_by_a_variable": 35,
     "handed_on_without_a_visible_firm_filter": 11,
     "same_name_calls_not_provably_the_helper": 5,
 }

@@ -301,6 +301,16 @@ def get_receipt(
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
+def _what_went_back(receipt: dict, settles_paise: int, asked: int) -> int:
+    """What was paid back to the customer of a receipt, which is not there to allocate (POST-A-969): refused where the invoices asked for would need it."""
+    refunded = int(receipt.get("refunded_paise") or 0)
+    if asked > settles_paise - refunded:
+        raise HTTPException(status_code=422, detail=(
+            f"{rupee_text(refunded)} of this receipt has been paid back to the customer, so {rupee_text(settles_paise - refunded)} of it can go to invoices, and these "
+            f"come to {rupee_text(asked)}. Nothing was changed."))
+    return refunded
+
+
 @router.patch("/{receipt_id}/allocate")
 def update_allocations(
     receipt_id: str,
@@ -352,6 +362,7 @@ def update_allocations(
         # reopened invoices by the TDS on every re-allocation.
         if total_allocated > amount_paise + tds_paise:
             raise HTTPException(status_code=422, detail="Allocated amount exceeds receipt amount")
+        refunded = _what_went_back(rcpt, amount_paise + tds_paise, total_allocated)
 
         # This receipt's PRIOR allocations (reversed below before re-applying)
         # — also needed per invoice so the over-application check measures the
@@ -390,7 +401,7 @@ def update_allocations(
             _refuse_another_customers_invoice(inv, inv_id, rcpt)
             if inv.get("status") in ("draft", "cancelled"):
                 raise HTTPException(status_code=422,
-                    detail=f"Invoice {inv_id} is {inv.get('status')} and cannot receive a payment.")
+                    detail=f"Invoice {inv.get('invoice_no') or inv_id} is {inv.get('status')} and cannot receive a payment.")
             _refuse_a_foreign_invoice(inv, inv_id)
             # (total + debit notes) is the true ceiling (CGST Act §34(3)).
             outstanding = (int(inv.get("total_paise") or 0) + int(inv.get("debit_note_paise") or 0)
@@ -428,7 +439,7 @@ def update_allocations(
 
         # Update unallocated balance — settlement basis (cash + TDS), matching
         # create_receipt_core's "unallocated_paise = settlement - allocated".
-        unallocated = amount_paise + tds_paise - total_allocated
+        unallocated = amount_paise + tds_paise - refunded - total_allocated
         privileged_for(db).table("receipts").update({"unallocated_paise": unallocated}).eq("id", receipt_id).eq("firm_id", firm_id).eq("client_id", receipt_client_id).execute()
 
         log_event(

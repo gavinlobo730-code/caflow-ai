@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from core.db_provider import privileged_for
+from domain.money_sentence import rupee_text
 from services import foreign_advance_service
 from services.document_header_writer import update_header
 
@@ -126,6 +127,14 @@ def _payment_ap_relief(db, firm_id: str, client_id: str, payment: dict) -> int:
     return amount + fx_delta
 
 
+def _refuse_what_was_paid_back(row: dict, number: Optional[str], what: str) -> None:
+    """A receipt or a payment part of which was refunded (POST-A-969) is not reversed over the refund: the refund would then have paid back money the books say was never there."""
+    if int(row.get("refunded_paise") or 0) > 0:
+        raise HTTPException(status_code=409, detail=(
+            f"{rupee_text(int(row['refunded_paise']))} of {number or 'this ' + what} has been paid back, so it cannot be reversed. Undo the refund first, on the statement of "
+            f"{'the customer' if what == 'receipt' else 'the supplier'}, and then reverse the {what}. Nothing was changed."))
+
+
 def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
                     created_by: Optional[str] = None, *, actor: dict | None = None,
                     cheque_returned: dict | None = None) -> dict:
@@ -151,6 +160,7 @@ def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
     if receipt.get("is_reversed"):
         raise HTTPException(status_code=422, detail="This receipt has already been reversed")
     client_id = receipt["client_id"]
+    _refuse_what_was_paid_back(receipt, receipt.get("receipt_no"), "receipt")
 
     period_validation_service.validate_posting_date(firm_id or "", reversal_date)
 
@@ -183,7 +193,7 @@ def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
     )
 
     # An advance applied to an invoice later has an exchange difference of its own, and with the invoice owed again nothing was settled (POST-A-957).
-    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["receipt"], allocations, reversal_date, created_by=created_by,
+    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["receipt"], _allocs, reversal_date, created_by=created_by,
                                                      narration=f"Exchange difference undone with receipt {receipt.get('receipt_no') or receipt_id}")
 
     privileged_for(db).table("receipts").update({
@@ -228,12 +238,14 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
     if payment.get("is_reversed"):
         raise HTTPException(status_code=422, detail="This payment has already been reversed")
     client_id = payment["client_id"]
+    _refuse_what_was_paid_back(payment, payment.get("payment_no"), "payment")
 
     period_validation_service.validate_posting_date(firm_id or "", reversal_date)
 
     bill_id = payment.get("purchase_bill_id")
     bills_adjusted: list = []
     allocations: list = []
+    _allocs: list = []
     if bill_id:
         ap_relief = _payment_ap_relief(db, firm_id, client_id, payment)
         # task #227: for the legacy single-bill FOREIGN payment path
@@ -276,7 +288,7 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
     )
 
     # As on a receipt: the exchange difference of an advance applied later goes with the payment (POST-A-957).
-    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["payment"], allocations, reversal_date, created_by=created_by,
+    foreign_advance_service.reverse_exchange_entries(db, firm_id, foreign_advance_service.SIDES["payment"], _allocs, reversal_date, created_by=created_by,
                                                      narration=f"Exchange difference undone with payment {payment.get('payment_no') or payment_id}")
 
     privileged_for(db).table("purchase_payments").update({

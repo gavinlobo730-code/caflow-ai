@@ -233,7 +233,7 @@ def _settlement_and_unallocated(data: dict, amount_paise: int, tds_paise: int, w
     return settlement, unallocated_paise
 
 
-def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
+def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db, *, row_id: Optional[str] = None) -> dict:
     """Foreign customer receipt with realized FX (Multi-Currency Phase 4).
 
     Each allocated invoice is relieved at ITS frozen booking rate (R0); the cash is
@@ -288,7 +288,7 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     # task #102: pre-generated (matching create_receipt_core's atomic-path
     # convention) so the journal can carry source_type/source_id back to this
     # receipt, for reverse_receipt / any future source_id-keyed lookup.
-    receipt_id = str(uuid.uuid4())
+    receipt_id = row_id or str(uuid.uuid4())
     # ONE TRANSACTION (POST-A-095, migration 781). This path used to post the entry through the kernel, then insert the receipt, then
     # update each invoice with a compare-and-set it retried, then write the allocations and the realised-difference record, and on a
     # failure compensate (reverse the entry, delete the receipt). Under a real race an earlier invoice's paid amount stayed when a later
@@ -517,10 +517,10 @@ def _plan_foreign_settlement(db, firm_id: str, client_id: str, ccy: str, minor: 
             raise HTTPException(status_code=422, detail=invoice_of_another_customer(inv.get("invoice_no") or inv_id))
         if inv.get("status") in ("draft", "cancelled"):
             raise HTTPException(status_code=422,
-                detail=f"Invoice {inv_id} is {inv.get('status')} and cannot receive a payment.")
+                detail=f"Invoice {inv.get('invoice_no') or inv_id} is {inv.get('status')} and cannot receive a payment.")
         if (inv.get("txn_currency") or "INR").upper() != ccy:
             raise HTTPException(status_code=422, detail=(
-                f"Currency mismatch: receipt is {ccy} but invoice {inv_id} is billed in {inv.get('txn_currency')}."))
+                f"Currency mismatch: receipt is {ccy} but invoice {inv.get('invoice_no') or inv_id} is billed in {inv.get('txn_currency')}."))
         left = what_is_open(inv, is_bill=False)
         f = int(a["allocated_paise"])
         if f > left.minor:
@@ -859,8 +859,9 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     - audit + timeline logged
 
     `db is None` selects the in-memory mock path. `actor` supplies audit/timeline
-    attribution: {auth_user_id, email}. `row_id` is for an import that must find
-    what it made (`services/tally_settlements_service`). Returns the receipt dict (with allocations
+    attribution: {auth_user_id, email}. `row_id` is for a caller that must find
+    what it made: an import (`services/tally_settlements_service`), a bank line
+    (`services/bank_line_document_service`). Returns the receipt dict (with allocations
     and, in real mode, journal_entry_id). Integer paise throughout.
     """
     client_id    = data["client_id"]
@@ -881,7 +882,7 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     # INR path below is byte-for-byte unchanged.
     _ccy_cols: dict = {}
     if db is not None and (data.get("currency") or "INR").strip().upper() != "INR":
-        return create_foreign_receipt(firm_id, data, actor, db)
+        return create_foreign_receipt(firm_id, data, actor, db, row_id=row_id)
     amount_paise = data["amount_paise"]
     tds_paise    = int(data.get("tds_paise", 0) or 0)   # TDS deducted by client (§194J)
     # What the receipt writes off, books-only, to Bad Debts or Discount Allowed (POST-B-172): part of what it settles.

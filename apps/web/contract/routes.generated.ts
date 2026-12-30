@@ -250,6 +250,13 @@ export type AnswersIn = {
 export type AnswersRequest = {
   answers: Record<string, StatedFigure>;
 };
+export type ApplicationTakenBack = {
+  allocation_id: string;
+  number: string;
+  document_no: string;
+  taken_back_on: string;
+  journal_entry_id: string | null;
+};
 export type AppliedTo = {
   document_id: string;
   amount: number;
@@ -1614,6 +1621,16 @@ export type CreditCarriedIn = {
   as_of: string;
   is_filed: boolean;
 };
+export type CreditHeld = {
+  kind: "receipt" | "credit_note" | "payment" | "debit_note";
+  id: string;
+  number: string;
+  date: string;
+  currency: string;
+  minor_unit: number;
+  left: number;
+  carried_paise: number;
+};
 export type CreditLedgerOpening = {
   source: "recorded" | "previous_return" | "not_recorded" | "unreadable";
   label: string;
@@ -1658,6 +1675,22 @@ export type CreditNoteUpdateIn = {
   notes?: string | null;
   registration_gstin?: string | null;
 };
+export type CreditPaidBack = {
+  kind: "receipt" | "credit_note" | "payment" | "debit_note";
+  credit_id: string;
+  amount: number;
+};
+export type CreditPutAgainst = {
+  kind: "receipt" | "credit_note" | "payment" | "debit_note";
+  allocation_id: string;
+  number: string | null;
+  document_id: string;
+  document_no: string;
+  applied_on: string;
+  currency: string;
+  minor_unit: number;
+  amount: number;
+};
 export type CreditRecorded = {
   balance: TaxHeadPaiseTotal;
   note: string | null;
@@ -1686,6 +1719,12 @@ export type CreditUse = {
   available_paise: number;
   consumed_paise: number;
   carried_forward_paise: number;
+};
+export type CreditsHeld = {
+  credits: CreditHeld[];
+  left_paise: number;
+  applications: CreditPutAgainst[];
+  refunds: RefundMade[];
 };
 export type CrossMatchReviewIn = {
   is_confirmed: boolean;
@@ -5122,6 +5161,8 @@ export type PurchasePaymentRow = {
   unallocated_paise: number;
   updated_at: string;
   vendor_id: string;
+  refunded_paise: unknown;
+  refunded_txn: unknown;
   attachments: KeptPaper[];
   vendors?: SupplierName | null;
   posting_account_notice: string | null;
@@ -5247,6 +5288,8 @@ export type ReceiptAllocationRow = {
   is_voided: boolean;
   receipt_id: string;
   sales_invoice_id: string;
+  taken_back_on: unknown;
+  take_back_entry_id: unknown;
 };
 export type ReceiptAllocationsUpdateIn = {
   allocations: ReceiptAllocationIn[];
@@ -5286,6 +5329,8 @@ export type ReceiptDetail = {
   updated_at: string;
   writeoff_kind: string | null;
   writeoff_paise: number;
+  refunded_paise: unknown;
+  refunded_txn: unknown;
   attachments: KeptPaper[];
   posting_account_notice: string | null;
   allocations: ReceiptAllocationRow[];
@@ -5346,6 +5391,8 @@ export type ReceiptRow = {
   updated_at: string;
   writeoff_kind: string | null;
   writeoff_paise: number;
+  refunded_paise: unknown;
+  refunded_txn: unknown;
   attachments: KeptPaper[];
   posting_account_notice: string | null;
 };
@@ -5589,6 +5636,64 @@ export type RecurringUpdate = {
   frequency?: string | null;
   next_due_date?: string | null;
   is_active?: boolean | null;
+};
+export type RefundIn = {
+  client_id: string;
+  credits: CreditPaidBack[];
+  refund_date?: string | null;
+  rupees_paise?: number | null;
+  payment_mode?: "bank" | "cash" | "cheque" | "upi" | "neft" | "rtgs" | "online";
+  bank_account_id?: string | null;
+  reference_no?: string | null;
+  notes?: string | null;
+};
+export type RefundMade = {
+  id: string;
+  number: string;
+  date: string;
+  currency: string;
+  minor_unit: number;
+  amount: number;
+  rupees_paise: number;
+  reference_no: string | null;
+  journal_entry_id: string;
+};
+export type RefundPlan = {
+  refund_date: string;
+  currency: string;
+  minor_unit: number;
+  amount: number;
+  carried_paise: number;
+  rupees_paise: number;
+  exchange_rate: string;
+  difference_paise: number;
+  why: string;
+};
+export type RefundPlanIn = {
+  client_id: string;
+  credits: CreditPaidBack[];
+  refund_date?: string | null;
+  rupees_paise?: number | null;
+};
+export type RefundRecorded = {
+  refund_date: string;
+  currency: string;
+  minor_unit: number;
+  amount: number;
+  carried_paise: number;
+  rupees_paise: number;
+  exchange_rate: string;
+  difference_paise: number;
+  why: string;
+  id: string;
+  refund_no: string;
+  journal_entry_id: string | null;
+};
+export type RefundUndone = {
+  id: string;
+  refund_no: string;
+  reversed_on: string;
+  reversal_journal_id: string | null;
 };
 export type RegenerateLinkIn = {
   resend?: boolean;
@@ -8014,6 +8119,8 @@ export interface RouteBodies {
   "POST /api/cost-centres": CostCentreIn;
   "POST /api/cost-centres/shared-costs": SharedCostIn;
   "POST /api/credit-notes/": CreditNoteIn;
+  "POST /api/credits-held/{party}/{party_id}/refund": RefundIn;
+  "POST /api/credits-held/{party}/{party_id}/refund/preview": RefundPlanIn;
   "POST /api/customer-statements/email": StatementEmailIn;
   "POST /api/customers/": CustomerIn;
   "POST /api/customers/bulk": CustomerBulkIn;
@@ -8574,6 +8681,7 @@ export interface RouteAnswers {
   "GET /api/accounting/ledger": LedgerAccount;
   "GET /api/accounting/profit-loss": ProfitLoss;
   "GET /api/accounting/trial-balance": TrialBalance;
+  "GET /api/credits-held/{party}/{party_id}": CreditsHeld | null;
   "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;
@@ -8583,6 +8691,10 @@ export interface RouteAnswers {
   "GET /api/receipts/{receipt_id}": ReceiptDetail;
   "GET /api/sales-invoices/": SalesInvoiceWithLines[];
   "GET /api/sales-invoices/{invoice_id}": SalesInvoiceDetail;
+  "POST /api/credits-held/applications/{kind}/{allocation_id}/take-back": ApplicationTakenBack | null;
+  "POST /api/credits-held/refunds/{refund_id}/undo": RefundUndone | null;
+  "POST /api/credits-held/{party}/{party_id}/refund": RefundRecorded | null;
+  "POST /api/credits-held/{party}/{party_id}/refund/preview": RefundPlan | null;
   "POST /api/gst-workspace/gstr1/build": Gstr1Kept;
   "POST /api/gst-workspace/gstr3b/build": Gstr3bKept;
   "POST /api/gst/gstr1/from-books": Gstr1FromBooks;

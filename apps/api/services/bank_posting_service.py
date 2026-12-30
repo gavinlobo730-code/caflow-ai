@@ -1,9 +1,10 @@
 """
 Bank posting service (Banking B.3) — Match → Journal → Settlement.
 
-Turns a categorized/matched bank transaction into a balanced journal entry via
-the shared double-entry engine (phase2_journal_service), then settles the linked
-sales invoice / purchase bill. NEVER auto-posts: the caller (an explicit user
+Turns a categorized bank transaction into a balanced journal entry via the shared
+double-entry engine (phase2_journal_service). One matched to a sales invoice or a
+purchase bill becomes the receipt or the payment that settles it
+(bank_line_document_service). NEVER auto-posts: the caller (an explicit user
 action) drives this; the FY lock is enforced; and a transaction can post exactly
 once (posted_journal_id guard). All integer paise.
 """
@@ -19,16 +20,16 @@ from fastapi import HTTPException
 from domain.day_text import day_text
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
+from services import bank_line_document_service
 from services import bank_tie_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
-from domain.banking import parse_narration
 from domain.banking import posting_map as pmap
 from domain.banking import settle_abroad
 from domain.accounting import foreign_documents as _foreign
 from domain.accounting.centre_legs import on_the_ledger
 from domain.banking.charge_gst import split_inclusive_charge, build_inclusive_lines
-from domain.banking.memo import narrates, voucher_narration
+from domain.banking.memo import voucher_narration
 from domain.banking.tie import is_already_in_the_books
 from domain.banking.splits import build_split_lines, carries_gst, SplitError
 from services.bank_split_service import bank_split_service
@@ -37,7 +38,6 @@ from services.bank_transfer_service import bank_transfer_service
 from services.bank_reconciliation_service import bank_reconciliation_service
 from services.banking_service import assert_bank_account_is_inr
 from core.exceptions import refusal_sentence
-from core.ist_clock import ist_today
 from core.observability import capture_soft_failure
 from services.document_header_writer import update_header
 from core.db_provider import privileged_for
@@ -48,13 +48,6 @@ _logger = logging.getLogger("caflow.bank_posting")
 #: What a line linked to money already in the books is linked to, in a sentence.
 _BOOKED_AS = {"receipt": "a receipt", "purchase_payment": "a payment", "journal_entry": "a journal entry"}
 _VALID_CATEGORIES = set(pmap.AUTO_COUNTER) | set(pmap.EXPLICIT_COUNTER) | {pmap.TRANSFER}
-
-
-def _matched_words(count: int, billed_as: str, settled_as: str, number) -> str:
-    """`Matched to 2 bills by payment VPMT-2526-0206`: the line on the client's timeline for a bank line that settled several documents."""
-    what = "invoice" if billed_as == "sales_invoice" else "bill"
-    by = "receipt" if settled_as == "receipt" else "payment"
-    return f"Matched to {count} {what}{'' if count == 1 else 's'} by {by} {number or ''}".strip()
 
 
 def _now() -> str:
@@ -586,7 +579,7 @@ class BankPostingService:
             out = {"entity": "sales_invoice", "label": inv.get("invoice_no"),
                    "allocate_paise": alloc, "new_paid_paise": paid + alloc, "total_paise": total}
             if amount > alloc:
-                out["credited_to_party_paise"] = amount - alloc   # task #102: excess → party credit, not lost
+                out["advance_paise"] = amount - alloc            # what is over becomes the receipt's or the payment's own advance
             return out
         if cat in pmap.SETTLES_PURCHASE_BILL and mt == "purchase_bill" and mid:
             bill = (db.table("purchase_bills")
@@ -599,11 +592,11 @@ class BankPostingService:
             out = {"entity": "purchase_bill", "label": bill.get("bill_no"),
                    "allocate_paise": alloc, "new_paid_paise": paid + alloc, "total_paise": total}
             if amount > alloc:
-                out["credited_to_party_paise"] = amount - alloc   # task #102: excess → party credit, not lost
+                out["advance_paise"] = amount - alloc            # what is over becomes the receipt's or the payment's own advance
             return out
         return None
 
-    # ── True outstanding (task #102: _settle_doc used total_paise − paid_paise,
+    # ── True outstanding (task #102: the settlement once used total_paise − paid_paise,
     # ignoring credit/debit notes and (for bills) the TDS-net net_payable_paise vs
     # gross total_paise — the SAME formula ar_aging/ap_aging already use elsewhere
     # (CGST Act §34), so the bank settlement sub-ledger reconciles with them. ──
@@ -720,9 +713,13 @@ class BankPostingService:
         self._assert_matched_document_is_in_rupees(db, firm_id, txn)
         self._refuse_facts_that_do_not_fit(txn, gst_rate_bps, is_interstate, gst_facts)
 
-        entry_type, lines, _bank_id = self._plan(
+        entry_type, lines, bank_ledger = self._plan(
             db, firm_id, txn, bank_account_id, account_id, to_bank_account_id,
             gst_rate_bps, is_interstate, blocked=bool((gst_facts or {}).get("blocked_clause")), splits=splits)
+
+        if self._settles_a_document(txn):
+            return self._record_its_document(db, firm_id, txn, {"id": actor_id, "auth_user_id": actor_auth_id},
+                                             chosen_ledger=bank_ledger if bank_account_id else None)
 
         journal_entry_id = phase2_journal_service._create_journal(
             db, firm_id=firm_id, client_id=client_id, entry_date=entry_date,
@@ -733,12 +730,8 @@ class BankPostingService:
             created_by=actor_id,
         )
 
-        # Mark the transaction posted and settle its invoice/bill in the same
-        # action. settle_on_post carries the CAS guard that makes a double-click
-        # safe, so it is reused here rather than reimplemented.
-        settled = self.settle_on_post(db, firm_id, txn_id, journal_entry_id, actor_id=actor_id,
-                                      gst_rate_bps=gst_rate_bps, is_interstate=is_interstate,
-                                      actor_auth_id=actor_auth_id, gst_facts=gst_facts, gst_by_leg=by_leg)
+        self._mark_posted(db, firm_id, txn, journal_entry_id, actor_id=actor_id, gst_rate_bps=gst_rate_bps, is_interstate=is_interstate,
+                          actor_auth_id=actor_auth_id, gst_facts=gst_facts, gst_by_leg=by_leg)
 
         try:
             from services.audit_service import log_event
@@ -761,37 +754,50 @@ class BankPostingService:
                       metadata={"source": "bank_post", "stage": "posted"})
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="bank_posting.audit_log", firm_id=firm_id, txn_id=txn_id)
-        # settle_on_post already writes the timeline entry for a posted
-        # transaction, so there is no second one here.
-
         return {"id": txn_id, "status": "posted", "match_status": "posted",
-                "posted_journal_id": journal_entry_id, "settled": settled}
+                "posted_journal_id": journal_entry_id, "settled": None}
 
-    # ── Deferred settlement — runs only when the draft journal is posted ───────
-    def settle_on_post(self, db, firm_id, txn_id, journal_id, actor_id=None,
-                       gst_rate_bps: Optional[int] = None,
-                       is_interstate: bool = False, actor_auth_id: Optional[str] = None,
-                       gst_facts: Optional[dict] = None, gst_by_leg: bool = False) -> Optional[dict]:
-        """Called by journal_posting_service.post_draft once the bank draft is on
-        the books: mark the transaction posted and settle its invoice/bill. Idempotent.
+    def _record_its_document(self, db, firm_id, txn: dict, actor: dict, *, chosen_ledger: Optional[str]) -> dict:
+        """Pass a line matched to one invoice or bill: it becomes the receipt or the payment that settles it (POST-A-970), as a line matched to several has always
+        become one. As much of it as the document has open is allocated; what is over is the receipt's or the payment's own advance."""
+        client_id, is_credit = txn["client_id"], _amount(txn)[1]
+        if (txn["matched_entity_type"] == "sales_invoice") is not is_credit:
+            raise HTTPException(status_code=422, detail=(
+                "Money going out of the bank does not settle a sales invoice. Unmatch the line and say what it was." if not is_credit else
+                "Money coming into the bank does not settle a purchase bill. Unmatch the line and say what it was."))
+        found = (privileged_for(db).table("client_sales_invoices").select("id, invoice_no, customer_id, total_paise, paid_paise, credited_paise, debit_note_paise")
+                 .eq("id", txn["matched_entity_id"]).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data if is_credit else
+                 privileged_for(db).table("purchase_bills").select("id, bill_no, vendor_id, total_paise, net_payable_paise, paid_paise, debited_paise, credit_note_paise")
+                 .eq("id", txn["matched_entity_id"]).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
+        if not found:
+            raise HTTPException(status_code=404, detail="Invoice not found" if is_credit else "Purchase bill not found")
+        settles = found[0]
+        amount = _amount(txn)[0]
+        allocated = min(amount, self._invoice_outstanding(settles) if is_credit else self._bill_outstanding(settles))
+        document = bank_line_document_service.record_as_its_document(
+            db, firm_id, txn, party_id=settles["customer_id" if is_credit else "vendor_id"], amount=amount, actor=actor,
+            allocations=[{"entity_id": settles["id"], "allocated_paise": allocated}] if allocated else [],
+            bank_account_id=self._account_of_the_ledger(db, firm_id, client_id, chosen_ledger) if chosen_ledger else self.bank_account_id_for(db, firm_id, txn))
+        return {"id": txn["id"], "status": "posted", "match_status": "posted", "posted_journal_id": document["journal_entry_id"],
+                "settled": {"entity": "sales_invoice" if is_credit else "purchase_bill", "label": settles.get("invoice_no" if is_credit else "bill_no"),
+                            "allocated_paise": allocated, "advance_paise": amount - allocated, "recorded_as": bank_line_document_service.number_of(document)}}
 
-        `gst_rate_bps` / `is_interstate` are supplied only by `post`, which is
-        the one caller that knows them. `_dispatch_deferred` cannot: it reaches
-        here for a LEGACY draft, and `post` has created nothing but posted
-        journals since the approval queue was removed, so the only rows it can
-        still find predate migration 382 and have no rate to carry.
+    @staticmethod
+    def _account_of_the_ledger(db, firm_id, client_id, bank_ledger: str) -> str:
+        """The client's bank account behind a ledger somebody chose for the line: a receipt names the account and not the ledger. Refused
+        where there is none, because the receipt would then be booked to whichever bank the resolver falls back to."""
+        rows = (privileged_for(db).table("bank_accounts").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("coa_account_id", bank_ledger)
+                .limit(1).execute().data) or []
+        if not rows:
+            raise HTTPException(status_code=422, detail=(
+                "The bank ledger chosen is not one of this client's bank accounts, so the money cannot be recorded against it. Add the bank account first."))
+        return rows[0]["id"]
 
-        Concurrency guard: two near-simultaneous calls (e.g. a double-click on
-        "approve draft") could both read match_status as not-yet-posted before
-        either write lands, then both proceed to _settle -- double-allocating
-        paid_paise and/or double-granting party credit on an overpayment. The
-        claiming UPDATE below is CAS-guarded on the status this call actually
-        read (same idiom as match_and_settle_multi's task #220 fix); a
-        concurrent loser gets zero rows back and must not run _settle again."""
-        txn = self._get_txn(db, firm_id, txn_id)
-        prior_status = txn.get("match_status")
-        if prior_status == "posted":
-            return None                                   # already settled (idempotent)
+    def _mark_posted(self, db, firm_id, txn: dict, journal_id: str, *, actor_id=None, gst_rate_bps: Optional[int] = None, is_interstate: bool = False,
+                     actor_auth_id: Optional[str] = None, gst_facts: Optional[dict] = None, gst_by_leg: bool = False) -> None:
+        """The line, in the books by the entry `post` has just written for it. The write is guarded on the status `post` read, so the slower of two requests finds
+        the line taken and writes nothing: the entry is one either way, deduplicated by its reference."""
+        txn_id, prior_status = txn["id"], txn.get("match_status")
         # WHAT WAS POSTED, not what was proposed (migration 382). The CA can
         # override draft_gst_rate_bps in the drawer, and a line posted with no
         # draft at all carries NULL there — so the draft cannot tell
@@ -826,10 +832,7 @@ class BankPostingService:
             }).eq("id", txn_id).eq("firm_id", firm_id).eq(
                 "match_status", prior_status).execute()
         if not claim.data:
-            return None                                   # lost the race to a concurrent caller
-
-        amount, _ = _amount(txn)
-        settled = self._settle(db, firm_id, txn, amount, actor_id, actor_auth_id)
+            return
         try:
             timeline_service.log(txn["client_id"], "accounting", "Bank Transaction Posted",
                                  f"Posted to ledger ({txn.get('category') or 'mapped'})", "success",
@@ -837,80 +840,6 @@ class BankPostingService:
                                  entity_id=txn_id, actor_id=actor_auth_id)       # the timeline's actor is the sign-in id (POST-A-377)
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="bank_posting.timeline", firm_id=firm_id, txn_id=txn_id)
-        return settled
-
-    # ── B.3.4 settlement ──────────────────────────────────────────────────────
-    def _settle(self, db, firm_id, txn, amount, actor_id=None, actor_auth_id=None) -> Optional[dict]:
-        cat, mt, mid = txn.get("category"), txn.get("matched_entity_type"), txn.get("matched_entity_id")
-        client_id = txn.get("client_id")
-        if cat in pmap.SETTLES_SALES_INVOICE and mt == "sales_invoice" and mid:
-            return self._settle_doc(db, firm_id, client_id, "client_sales_invoices", mid, amount, "invoice_no",
-                                    "total_paise, debit_note_paise, credited_paise, customer_id",
-                                    self._invoice_outstanding, "customer_id", "customer", txn, actor_id, actor_auth_id)
-        if cat in pmap.SETTLES_PURCHASE_BILL and mt == "purchase_bill" and mid:
-            return self._settle_doc(db, firm_id, client_id, "purchase_bills", mid, amount, "bill_no",
-                                    "total_paise, net_payable_paise, credit_note_paise, debited_paise, vendor_id",
-                                    self._bill_outstanding, "vendor_id", "vendor", txn, actor_id, actor_auth_id)
-        return None
-
-    def _settle_doc(self, db, firm_id, client_id, table, doc_id, amount, label_col,
-                    extra_cols, outstanding_fn, party_col, party_type, txn, actor_id=None,
-                    actor_auth_id=None) -> Optional[dict]:
-        # F3 fix: scope the settled doc to the txn's firm AND client so a
-        # matched_entity_id belonging to another client (even within the firm)
-        # cannot be settled / have its accounting state altered. Mirrors the
-        # preview-path scoping (H4). maybe_single ⇒ no row → no settlement.
-        _rows = (privileged_for(db).table(table).select(f"id, {label_col}, paid_paise, status, {extra_cols}")
-                 .eq("id", doc_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
-        doc = _rows[0] if _rows else None
-        if not doc:
-            return None
-        total = int(doc.get("total_paise") or 0)
-        paid = int(doc.get("paid_paise") or 0)
-        # task #102: this used to allocate against (total_paise − paid_paise),
-        # ignoring credit/debit notes entirely and — for bills — using the
-        # GROSS total_paise instead of the TDS-net net_payable_paise, so a
-        # bill with TDS withheld (or either document with a credit/debit
-        # note applied) could be under- or over-allocated relative to what's
-        # actually outstanding. outstanding_fn matches ar_aging/ap_aging's
-        # formula (CGST Act §34) so the sub-ledger reconciles with them.
-        outstanding = outstanding_fn(doc)
-        alloc = min(int(amount), outstanding)   # never over-allocate the DOCUMENT
-        excess = int(amount) - alloc            # the rest — a genuine overpayment
-        if excess > 0:
-            # task #102: the GL side is already correct (the transaction's FULL
-            # amount was posted to Trade Receivables/Payables by the draft
-            # journal) — only the sub-ledger tracking of "whose money is this"
-            # was missing. Grant it as a non-GST party credit rather than
-            # silently letting it vanish from tracking.
-            from services.party_credit_service import party_credit_service
-            party_id = doc.get(party_col)
-            if party_id:
-                party_credit_service.grant_credit(
-                    db, firm_id, client_id, party_type, party_id, excess,
-                    source_type="bank_overpayment", source_id=txn.get("id"), created_by=actor_id,
-                    notes=f"Overpayment on {table} {doc.get(label_col)} via bank transaction {txn.get('id')}",
-                )
-        if alloc <= 0:
-            return {"entity": table, "label": doc.get(label_col), "allocated_paise": 0,
-                    "status": doc.get("status"), "note": "already fully settled",
-                    **({"credited_to_party_paise": excess} if excess > 0 else {})}
-        new_paid = paid + alloc
-        status = "paid" if alloc >= outstanding else "partially_paid"
-        # The settled amount is written through the header door (POST-A-331): the privileged client, the document, its firm and
-        # its client named, and the audit row the database's capture trigger does not write for a write with no sign-in. The person
-        # is the Supabase auth id only; the internal id this method also carries is a different kind of id.
-        actor = {"auth_user_id": actor_auth_id}
-        update_header(
-            db, table, doc_id, {"paid_paise": new_paid, "status": status, "updated_at": _now()},
-            firm_id=firm_id, client_id=client_id, actor=actor,
-            before={"paid_paise": paid, "status": doc.get("status")},
-            reason="a bank transaction was posted")
-        result = {"entity": table, "label": doc.get(label_col), "allocated_paise": alloc,
-                  "new_paid_paise": new_paid, "total_paise": total, "status": status}
-        if excess > 0:
-            result["credited_to_party_paise"] = excess
-        return result
 
     # ── Undo a posted transaction ────────────────────────────────────────────
 
@@ -927,10 +856,12 @@ class BankPostingService:
             no-op.
 
         WHY THIS IS NOT unmatch
-            Posting did three things, and all three have to come back:
-              1. a balanced journal on the books,
-              2. paid_paise and a status on the invoice or bill it settled,
-              3. possibly a party credit, when it settled MORE than was owed.
+            Posting put a balanced journal on the books, and that has to come
+            back. A line that made its own receipt or payment is undone by
+            reversing that document, which gives each invoice or bill back what it
+            was paid (`bank_line_document_service.take_back`). A line matched to one
+            invoice or bill and passed before 30-12-2026 raised its paid figure
+            with no document, and `_unsettle` gives that back.
 
         APPEND-ONLY, ALWAYS
             The journal is REVERSED through phase2_journal_service.reverse_entry
@@ -947,12 +878,8 @@ class BankPostingService:
             what decides which case applies.
 
         WHAT IT REFUSES
-            A multi-invoice settlement. That path (match_and_settle_multi)
-            creates a whole receipt document with its own allocations through
-            receipt_service, and undoing it is cancelling that receipt — a
-            different operation with a different audit trail. Refusing is the
-            honest answer; half-undoing it would leave a receipt pointing at
-            allocations that no longer exist.
+            A line tied to a receipt or a payment it did not make: somebody recorded
+            that document on its own screen, and it is reversed there.
         """
         txn = self._get_txn(db, firm_id, txn_id)
         journal_id = txn.get("posted_journal_id")
@@ -987,25 +914,14 @@ class BankPostingService:
             if released:
                 return released
         if document:
-            raise HTTPException(
-                status_code=422,
-                detail=("This line was settled across several documents, which created a receipt. "
-                        "Cancel that receipt to undo it — undoing only the bank line would leave "
-                        "the receipt's allocations pointing at nothing."))
+            taken_back = bank_line_document_service.take_back(db, firm_id, txn, je, {"id": actor_id, "auth_user_id": actor_auth_id})
+            if taken_back:
+                return taken_back
+            what = _BOOKED_AS.get(str(je.get("source_type")), "an entry")
+            raise HTTPException(status_code=422, detail=(
+                f"This line is in the books by {what} that was recorded on its own, so it is undone there: reverse it on its own screen, then undo this line."))
 
-        # The original date while its period is open; today otherwise. Asking
-        # period_validation_service rather than reading a lock flag ourselves
-        # keeps ONE definition of "open" — it is fail-closed, so an unverifiable
-        # lock sends the reversal to today rather than into a possibly-locked year.
-        original_date = str((je or {}).get("entry_date") or txn["transaction_date"])[:10]
-        reversal_date = original_date
-        try:
-            period_validation_service.validate_posting_date(firm_id or "", original_date)
-        except HTTPException:
-            reversal_date = ist_today().isoformat()      # the Indian day: a UTC date is yesterday before 05:30 IST
-            # Today has to be postable too, or there is nowhere to put the
-            # reversal — and that is a real answer, not something to paper over.
-            period_validation_service.validate_posting_date(firm_id or "", reversal_date)
+        reversal_date = bank_line_document_service.reversal_day(firm_id, str((je or {}).get("entry_date") or txn["transaction_date"])[:10])
 
         # REUSE A REVERSAL THIS JOURNAL ALREADY HAS, rather than writing a second
         # one. The undo is several writes and is not atomic: the reversal lands
@@ -1033,9 +949,6 @@ class BankPostingService:
                 db, firm_id, journal_id, reversal_date,
                 narration=f"Undo of bank transaction {txn_id}", created_by=actor_id)
 
-        # 2 and 3, in that order: the credit was granted out of the settlement's
-        # excess, so it is unwound before the settlement that produced it.
-        revoked = self._revoke_overpayment_credit(db, firm_id, client_id, txn_id, actor_id)
         unsettled = self._unsettle(db, firm_id, txn, actor_auth_id)
 
         # Back to "matched" rather than "unmatched" when a document is still
@@ -1077,34 +990,7 @@ class BankPostingService:
             capture_soft_failure(swallowed, operation="bank_undo.timeline", firm_id=firm_id, txn_id=txn_id)
 
         return {"id": txn_id, "match_status": back_to, "reversal_journal_id": reversal_id,
-                "reversal_date": reversal_date, "unsettled": unsettled,
-                "credit_revoked": revoked}
-
-    @staticmethod
-    def _revoke_overpayment_credit(db, firm_id, client_id, txn_id, actor_id) -> Optional[dict]:
-        """Take back whatever credit THIS transaction's overpayment granted.
-
-        Found by source rather than recomputed: the excess depended on what was
-        outstanding at the moment of posting, and re-deriving it now — after
-        other payments may have landed — would revoke the wrong figure.
-
-        Netted by outstanding_for_source, because post → undo → post → undo is
-        an ordinary correction loop and each posting grants against the same
-        transaction id. Taking the raw grant rows made the second undo try to
-        revoke the first round's credit again.
-        """
-        from services.party_credit_service import party_credit_service
-        grants = party_credit_service.outstanding_for_source(
-            db, firm_id, client_id, "bank_overpayment", txn_id)
-        if not grants:
-            return None
-        out = []
-        for g in grants:
-            out.append(party_credit_service.revoke_credit(
-                db, firm_id, client_id, g["party_type"], g["party_id"],
-                int(g["amount_paise"]), source_type="bank_overpayment", source_id=txn_id,
-                created_by=actor_id, notes=f"Undo of bank transaction {txn_id}"))
-        return {"revocations": len(out), "paise": sum(int(g["amount_paise"]) for g in grants)}
+                "reversal_date": reversal_date, "unsettled": unsettled}
 
     def _release_a_line_already_undone(self, db, firm_id: str, txn: dict, je: dict, actor_auth_id: Optional[str]) -> Optional[dict]:
         """Put a line back in the queue when its entry has ALREADY been reversed, reversing and un-settling nothing a second time. None when
@@ -1245,27 +1131,13 @@ class BankPostingService:
         """Match ONE bank transaction to MULTIPLE sales invoices / purchase bills
         in a single settlement.
 
-        Unlike the 1:1 flow (match -> post a DRAFT 'BANK-{txn_id}' journal ->
-        approve -> settle_on_post, which settles the ALREADY-linked document
-        separately from posting), this creates the REAL receipt / purchase_payment
-        record with its own allocations — reusing receipt_service.create_receipt_core
-        / purchase_payment_service.create_payment_core VERBATIM, so what the
-        manual Receipts/Payments pages do applies here too, for both INR and
-        foreign currency (create_receipt_core/create_payment_core auto-dispatch
-        to their FX path when `currency` isn't INR): a RECEIPT, rupee or
-        foreign, is one database transaction (settle_receipt_atomic; the
-        foreign one since migration 781), and so is a vendor PAYMENT
-        (settle_payment_atomic, migration 784, POST-A-575): the entry, the
-        payment, each bill it settles and the allocations, together or not
-        at all.
-
-        Exactly ONE journal is posted — the receipt/payment's own — so the bank
-        transaction is linked to IT (matched_entity_type='receipt' /
-        'purchase_payment') rather than getting a second, separate
-        'BANK-{txn_id}' journal; posting both would double-count the cash
-        movement (the same class of gap that would exist if a bank transaction
-        were 1:1-matched to an ALREADY-existing receipt/payment and then posted
-        through the normal draft-journal flow).
+        This is the REAL receipt / purchase_payment, made by the door its own screen uses
+        (`bank_line_document_service.record_as_its_document`), so everything the Receipts and Payments
+        screens do applies here too, in rupees and in a foreign currency: the entry, the
+        document, each invoice or bill it settles and the allocations are one database
+        transaction, together or not at all. Exactly ONE journal is posted, the document's
+        own, and the bank line is tied to it. A line matched to ONE invoice or bill and
+        passed goes the same way (`post`).
         """
         txn = self._get_txn(db, firm_id, txn_id)
         raw_match_status = txn.get("match_status")
@@ -1294,9 +1166,9 @@ class BankPostingService:
                         f"({amount_text(settlement_cap, currency)})."))
 
         if entity_type == "sales_invoice":
-            party_col, doc_table, alloc_key = "customer_id", "client_sales_invoices", "sales_invoice_id"
+            party_col, doc_table = "customer_id", "client_sales_invoices"
         else:
-            party_col, doc_table, alloc_key = "vendor_id", "purchase_bills", "purchase_bill_id"
+            party_col, doc_table = "vendor_id", "purchase_bills"
 
         doc_ids = [a["entity_id"] for a in allocations]
         docs = (privileged_for(db).table(doc_table).select(f"id, {party_col}")
@@ -1313,118 +1185,16 @@ class BankPostingService:
                        "a single bank transaction settles one party's documents.")
         party_id = party_ids.pop()
 
-        # Concurrency guard (task #220): claim exclusive posting rights on this
-        # transaction BEFORE creating the receipt/payment. Unlike the 1:1 post()
-        # flow — naturally protected by _create_journal's deterministic
-        # BANK-{txn_id} reference idempotency — this flow creates a REAL
-        # receipt/payment with its own freshly-sequenced reference each call, so
-        # two near-simultaneous calls that both read the txn as unmatched above
-        # would otherwise both create one, double-posting the cash movement.
-        # "matched" is the same real status bank_matching_service.match() already
-        # uses for a linked-but-not-yet-posted transaction — no schema change.
-        # A concurrent loser's CAS finds match_status already changed and gets
-        # zero rows back.
-        claim = (privileged_for(db).table("bank_transactions").update({
-            "match_status": "matched", "updated_at": _now(),
-        }).eq("id", txn_id).eq("firm_id", firm_id)
-          .eq("match_status", raw_match_status)
-          .is_("posted_journal_id", "null")
-          .execute())
-        if not claim.data:
-            raise HTTPException(status_code=409, detail="Transaction already matched/posted.")
-
-        date = str(txn["transaction_date"])[:10]
-        # WHICH BANK THIS MONEY ACTUALLY MOVED THROUGH (ACC-03). The statement
-        # line knows, and both payloads below were built without it — so
-        # `domain/accounting/payment_account.resolve` fell through to the firm's
-        # generic `%Bank%` ledger and a line PASSED from the queue and the same
-        # line SETTLED against a document landed in two different ledgers. None
-        # means unknown (a transaction with no statement, or a statement whose
-        # account was removed) and is passed as such: the resolver falls back
-        # exactly as it did before and says that it fell back.
-        settled_from = self.bank_account_id_for(db, firm_id, txn)
-        # WHAT TO PUT IN "UTR / cheque no." WHEN NOBODY TYPED ONE (BANK-28).
-        # `bank_transactions.reference_no` comes from a COLUMN in the uploaded
-        # file, and plenty of Indian statements have no such column — only a
-        # narration. So a cheque settled from the queue carried no reference at
-        # all, while `domain/banking/narration` had parsed the leaf number out
-        # of that very narration. A cheque has no UTR and a UTR line has no
-        # cheque number, so the two are alternatives rather than a list.
-        #
-        # ORDER: what the CALLER said, then what the FILE said, then what the
-        # BANK PRINTED. The parse is a reading and never displaces an answer a
-        # person or the statement gave.
-        _n = parse_narration(txn.get("description"))
-        settle_ref = (reference_no or txn.get("reference_no")
-                      or _n.utr or _n.cheque_no or None)
-        # The memo ticked for the voucher (POST-B-229) is the receipt's or the payment's own note where the caller wrote none; its
-        # narration names the document's number, as every receipt's does.
-        notes = notes or narrates(txn)
-        alloc_payloads = [{alloc_key: a["entity_id"], "allocated_paise": int(a["allocated_paise"])} for a in allocations]
-
-        try:
-            if entity_type == "sales_invoice":
-                from services import receipt_service
-                data = {
-                    "client_id": client_id, "customer_id": party_id, "receipt_date": date,
-                    "amount_paise": amount, "tds_paise": tds_paise, "payment_mode": "bank",
-                    "reference_no": settle_ref, "notes": notes,
-                    "allocations": alloc_payloads,
-                    "bank_account_id": settled_from,
-                }
-                if currency:
-                    data["currency"] = currency
-                if exchange_rate is not None:
-                    data["exchange_rate"] = exchange_rate
-                result = receipt_service.create_receipt_core(firm_id, data, actor or {}, db)
-                new_entity_type, category = "receipt", "Customer Payment"
-            else:
-                from services import purchase_payment_service
-                data = {
-                    "client_id": client_id, "vendor_id": party_id, "payment_date": date,
-                    "amount_paise": amount, "payment_mode": "bank",
-                    "reference_no": settle_ref, "notes": notes,
-                    "allocations": alloc_payloads,
-                    "bank_account_id": settled_from,
-                }
-                if currency:
-                    data["currency"] = currency
-                if exchange_rate is not None:
-                    data["exchange_rate"] = exchange_rate
-                result = purchase_payment_service.create_payment_core(firm_id, data, actor or {}, db)
-                new_entity_type, category = "purchase_payment", "Vendor Payment"
-        except Exception:
-            # Release the claim so a failed settlement (e.g. a 422 business-rule
-            # rejection) doesn't leave the transaction permanently stuck
-            # "matched" with no receipt/payment behind it — the CA can retry.
-            privileged_for(db).table("bank_transactions").update({
-                "match_status": raw_match_status, "updated_at": _now(),
-            }).eq("id", txn_id).eq("firm_id", firm_id).eq("match_status", "matched").execute()
-            raise
-
-        journal_id = result.get("journal_entry_id")
-        privileged_for(db).table("bank_transactions").update({
-            "matched_entity_type": new_entity_type, "matched_entity_id": result["id"],
-            "matched_by": (actor or {}).get("id"), "matched_at": _now(),
-            "match_status": "posted", "posted_at": _now(), "posted_by": (actor or {}).get("id"),
-            "posted_journal_id": journal_id, "category": category, "needs_review": False,
-            "updated_at": _now(),
-        }).eq("id", txn_id).eq("firm_id", firm_id).execute()
-
-        try:
-            timeline_service.log(
-                client_id, "accounting", "Bank Transaction Matched (multi)",
-                _matched_words(len(allocations), entity_type, new_entity_type, result.get("receipt_no") or result.get("payment_no")),
-                "success", firm_id=firm_id, entity_type="bank_transaction",
-                entity_id=txn_id, actor_id=(actor or {}).get("auth_user_id"),
-            )
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="bank_match_multi.timeline", firm_id=firm_id, txn_id=txn_id)
-
+        # WHICH BANK THIS MONEY ACTUALLY MOVED THROUGH (ACC-03) is the statement's to say. None means unknown (a transaction with no statement, or a statement
+        # whose account was removed) and is passed as such: the resolver falls back exactly as it did before and says that it fell back.
+        document = bank_line_document_service.record_as_its_document(
+            db, firm_id, txn, party_id=party_id, allocations=allocations, amount=amount, bank_account_id=self.bank_account_id_for(db, firm_id, txn),
+            actor=actor or {}, currency=currency, exchange_rate=exchange_rate, tds_paise=tds_paise, reference_no=reference_no, notes=notes)
+        kind = bank_line_document_service.RECEIPT if is_credit else bank_line_document_service.PAYMENT
         return {
-            "id": txn_id, "match_status": "posted", "matched_entity_type": new_entity_type,
-            "matched_entity_id": result["id"], "journal_entry_id": journal_id,
-            "allocations_count": len(allocations), new_entity_type: result,
+            "id": txn_id, "match_status": "posted", "matched_entity_type": kind,
+            "matched_entity_id": document["id"], "journal_entry_id": document.get("journal_entry_id"),
+            "allocations_count": len(allocations), kind: document,
         }
 
     # ── B.3.1 queues ──────────────────────────────────────────────────────────

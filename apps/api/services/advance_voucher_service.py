@@ -47,7 +47,7 @@ def _suggested_number(db, firm_id: str, client_id: str, kind: str, day: str) -> 
 def _receipt(db, firm_id: str, client_id: str, receipt_id: str) -> dict:
     """The receipt, if it is THIS client's: another client's answers in the words a missing one does."""
     rows = (db.table("receipts").select(
-        "id, firm_id, client_id, customer_id, receipt_no, receipt_date, amount_paise, tds_paise, txn_currency, is_reversed, "
+        "id, firm_id, client_id, customer_id, receipt_no, receipt_date, amount_paise, tds_paise, refunded_paise, txn_currency, is_reversed, "
         "gst_rate_bps, place_of_supply, is_interstate, registration_gstin")
         .eq("id", receipt_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
     if not rows:

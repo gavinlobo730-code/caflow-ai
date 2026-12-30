@@ -1,13 +1,13 @@
 """
-Phase 5.1B — Security closure verification (F1 + F2 + F3).
+Phase 5.1B — Security closure verification (F1 + F2).
 
 F1 — receipt allocation write-scope: a receipt can neither read nor mutate an
      invoice outside its (firm, client); cross-client/cross-firm attempts are
      rejected (422) or hidden (404) with NO accounting change.
 F2 — compliance assignment isolation: get_client_health is assignment-gated;
      get_firm_summary is scoped to the caller's assigned clients.
-F3 — bank settlement execution: _settle_doc is scoped to the txn's (firm, client);
-     a foreign matched entity is not settled and its state is unchanged.
+F3 (a bank line does not settle a document of another client) is held by
+     tests/test_a_bank_line_matched_to_one_invoice_is_recorded_as_its_receipt.py.
 
 Exercises the real (non-mock) code paths via an in-memory Supabase double.
 """
@@ -204,26 +204,3 @@ def test_f2_firm_summary_service_filters(monkeypatch):
     assert scoped["overdue"] == 1            # only client A's overdue counted
     full = svc.get_firm_summary(firm_id="F", allowed_client_ids=None)
     assert full["overdue"] == 2              # firm-wide sees both
-
-
-# ── F3 — bank settlement execution client scope ───────────────────────────────
-
-def test_f3_settle_blocks_foreign_client_no_state_change():
-    from services.bank_posting_service import bank_posting_service as svc
-    db = FakeDB()
-    db.seed("client_sales_invoices", {"id": "INV-A", "firm_id": "F", "client_id": "X",
-                                      "invoice_no": "S1", "total_paise": 100000, "paid_paise": 0, "status": "issued"})
-    # Authorized: txn for client X settles X's invoice.
-    own = {"category": "Customer Payment", "matched_entity_type": "sales_invoice",
-           "matched_entity_id": "INV-A", "client_id": "X"}
-    res = svc._settle(db, "F", own, 50000)
-    assert res and res["allocated_paise"] == 50000
-    assert db.data["client_sales_invoices"][0]["paid_paise"] == 50000
-
-    # Unauthorized: a txn for client Y cannot settle X's invoice; state unchanged.
-    db.data["client_sales_invoices"][0]["paid_paise"] = 0
-    foreign = {"category": "Customer Payment", "matched_entity_type": "sales_invoice",
-               "matched_entity_id": "INV-A", "client_id": "Y"}
-    res2 = svc._settle(db, "F", foreign, 50000)
-    assert res2 is None
-    assert db.data["client_sales_invoices"][0]["paid_paise"] == 0   # no accounting change on denial

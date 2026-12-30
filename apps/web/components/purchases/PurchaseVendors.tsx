@@ -911,6 +911,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       ["cheques", "Post-dated cheques"],
                       ["old_books", "Vouchers of the client's old books"],
                       ["gst_deducted", "GST deducted from what they were paid"],
+                      ["refunds", "Credit they paid back"],
                       ["journals", "Lines of manual journals"],
                       ["certificates", "Lower-deduction certificates"],
                       ["tds_register", "TDS deductions typed on the TDS screen"],

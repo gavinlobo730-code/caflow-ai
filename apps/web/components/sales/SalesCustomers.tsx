@@ -526,6 +526,7 @@ export default function Customers({
                       ["cheques", "Post-dated cheques"],
                       ["old_books", "Vouchers of the client's old books"],
                       ["gst_deducted", "GST they deducted from what they paid"],
+                      ["refunds", "Credit paid back to them"],
                       ["journals", "Lines of manual journals"],
                       ["opening_balance", "Opening balance"],
                     ] as const)

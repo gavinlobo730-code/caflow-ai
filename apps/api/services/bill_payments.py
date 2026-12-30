@@ -111,6 +111,6 @@ def set_off_by_a_note(db, firm_id: str, bill_ids: list) -> set[str]:
     """The bills settled wholly or partly by what was left of a debit note on ANOTHER of the supplier's bills (POST-A-585). `applied_on` tells that from a note's own
     bill, which it makes smaller. The supplier's debt was met without money moving; whether that is a payment is a question of law for the rule that asks, so `paid_by_bill`
     does not count it and a rule that turns on payment names these."""
-    rows = fetch_all_in(lambda: privileged_for(db).table("debit_note_allocations").select("id, purchase_bill_id, applied_on").eq("firm_id", firm_id).not_.is_("applied_on", "null"),
+    rows = fetch_all_in(lambda: privileged_for(db).table("debit_note_allocations").select("id, purchase_bill_id, applied_on, taken_back_on").eq("firm_id", firm_id).not_.is_("applied_on", "null"),
                         "purchase_bill_id", bill_ids, label="bill_payments.set_off_by_a_note") if bill_ids else []
-    return {str(r["purchase_bill_id"]) for r in rows if r.get("applied_on")}
+    return {str(r["purchase_bill_id"]) for r in rows if r.get("applied_on") and not r.get("taken_back_on")}

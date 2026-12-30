@@ -133,9 +133,9 @@ def _bank_txn(d, *, credit=100000):
     d.store["bank_transactions"] = [{
         "id": "txn1", "firm_id": FIRM, "client_id": CLIENT, "statement_id": "stmt1",
         "transaction_date": "2025-04-10", "description": "NEFT from customer",
-        "debit_paise": 0, "credit_paise": credit, "match_status": "matched",
-        "category": "Customer Payment", "matched_entity_type": "sales_invoice",
-        "matched_entity_id": "inv1", "posted_journal_id": None, "posted_at": None,
+        "debit_paise": 0, "credit_paise": credit, "match_status": "unmatched",
+        "category": "Customer Payment", "draft_grade": "ready", "draft_source": "rule", "matched_entity_type": None,
+        "matched_entity_id": None, "posted_journal_id": None, "posted_at": None,
     }]
     d.store["client_sales_invoices"] = [{
         "id": "inv1", "firm_id": FIRM, "client_id": CLIENT, "invoice_no": "INV-1",
@@ -247,23 +247,21 @@ def test_queue_filters_draft_vs_posted(db):
 
 # ── Banking: deferred settlement (Objective 3) ────────────────────────────────
 
-def test_a_bank_transaction_posts_and_settles_in_one_action(db):
+def test_a_bank_transaction_posts_in_one_action(db):
     """This used to assert the opposite: that BP.post left a DRAFT which settled
     nothing until a Partner approved it. That gate is gone — 300 statement lines
     a month per client, times 50 clients, is not a review anyone performs — so
-    categorising a bank line now posts it and settles the invoice in the same
-    step. Manual journals still go through JP.post_draft; this path does not."""
+    categorising a bank line now posts it in the same step. Manual journals still go
+    through JP.post_draft; this path does not. A line matched to an invoice becomes its
+    receipt (`tests/test_a_bank_line_matched_to_one_invoice_is_recorded_as_its_receipt.py`)."""
     _bank_txn(db)
     res = BP.post(db, FIRM, "txn1", actor_id="maker")
     assert res["status"] == "posted" and res["posted_journal_id"]
 
     txn = db.store["bank_transactions"][0]
-    inv = db.store["client_sales_invoices"][0]
     je = next(r for r in db.store["journal_entries"] if r["id"] == res["posted_journal_id"])
     assert je["is_posted"] is True
     assert txn["match_status"] == "posted" and txn["posted_at"]
-    assert inv["paid_paise"] == 100000 and inv["status"] == "paid"
-    assert res["settled"] and res["settled"]["allocated_paise"] == 100000
 
 
 def test_a_posted_bank_transaction_has_no_draft_left_to_approve(db):
@@ -274,6 +272,15 @@ def test_a_posted_bank_transaction_has_no_draft_left_to_approve(db):
     with pytest.raises(HTTPException) as e:
         JP.post_draft(db, FIRM, res["posted_journal_id"], actor_id="approver")
     assert e.value.status_code == 409          # already posted
+
+
+def test_a_draft_the_bank_screen_left_before_it_posted_at_once_is_not_approved_from_the_journal_queue(db):
+    """Approving one would put the money on the books and leave its bank line in the queue, to be passed again."""
+    jid = _make_draft(db)
+    next(r for r in db.store["journal_entries"] if r["id"] == jid)["source_type"] = "bank_transaction"
+    with pytest.raises(HTTPException) as e:
+        JP.post_draft(db, FIRM, jid, actor_id="approver")
+    assert e.value.status_code == 409 and "bank" in e.value.detail.lower()
 
 
 def test_bank_post_is_idempotent_one_draft(db):

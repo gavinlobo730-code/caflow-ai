@@ -115,7 +115,11 @@ def _left(side: Side, paid: Mapping, rows: list[dict]) -> tuple[int, int]:
     """What is left of it: (in its currency's smallest unit, in rupees). A note keeps both itself; a payment's or a receipt's rows say what has gone."""
     if side.is_a_note:
         return left_of(paid)
-    return (int(paid.get("txn_amount") or 0) - sum(int(a.get("allocated_txn") or 0) for a in rows if not a.get("is_voided")), int(paid.get("unallocated_paise") or 0))
+    carried = int(paid.get("unallocated_paise") or 0)
+    if str(paid.get("txn_currency") or "INR").upper() == "INR":
+        return carried, carried
+    # what was paid back of it has gone from it as an application has (migration 1007)
+    return (int(paid.get("txn_amount") or 0) - int(paid.get("refunded_txn") or 0) - sum(int(a.get("allocated_txn") or 0) for a in rows if not a.get("is_voided")), carried)
 
 
 def _refuse_unless_something_is_left(side: Side, paid: Mapping, left: int) -> str:
@@ -364,9 +368,13 @@ def apply(db: Any, firm_id: str, side: Side, paid_id: str, allocations: list[Map
 
 def reverse_exchange_entries(db: Any, firm_id: str, side: Side, allocations: list[Mapping], reversal_date: str, *, narration: str, created_by: Optional[str]) -> list[str]:
     """Undo the exchange differences of a payment or receipt being reversed: the bills it was applied to are owed again, so nothing was settled. Each is
-    reversed on the reversal's day, or on its own where that is later."""
+    reversed on the reversal's day, or on its own where that is later.
+
+    One entry can be for several documents. Where some of those were taken back before (POST-A-969), their part has been undone by an entry of its own, and the whole entry
+    being reversed now undoes it again: that entry is reversed with it. `allocations` is every row, the ones taken back included."""
     from services.phase2_journal_service import phase2_journal_service
     dated = {str(a["fx_entry_id"]): str(a.get("applied_on") or reversal_date)[:10] for a in allocations if a.get("fx_entry_id") and not a.get("is_voided")}
+    dated |= {str(a["take_back_entry_id"]): str(a["taken_back_on"])[:10] for a in allocations if a.get("take_back_entry_id") and str(a.get("fx_entry_id")) in dated}
     return [phase2_journal_service.reverse_entry(db, firm_id, entry_id, max(str(reversal_date)[:10], day), narration=narration, created_by=created_by)
             for entry_id, day in sorted(dated.items(), key=lambda kv: (kv[1], kv[0]))]
 
@@ -403,35 +411,41 @@ def _party_s_own_abroad(db: Any, firm_id: str, client_id: str, side: Side, party
 
 def _applied_later(db: Any, firm_id: str, side: Side, ids: list[str]) -> list[dict]:
     if side.kind == "payment":
-        return fetch_all_in(lambda: privileged_for(db).table("purchase_payment_allocations").select("id, purchase_payment_id, allocated_paise, advance_paise, applied_on, is_voided")
+        return fetch_all_in(lambda: privileged_for(db).table("purchase_payment_allocations").select("id, purchase_payment_id, allocated_paise, advance_paise, applied_on, is_voided, taken_back_on")
                             .not_.is_("applied_on", "null"), "purchase_payment_id", ids, label="foreign_advance.payment_events")
     if side.kind == "receipt":
-        return fetch_all_in(lambda: privileged_for(db).table("receipt_allocations").select("id, receipt_id, allocated_paise, advance_paise, applied_on, is_voided")
+        return fetch_all_in(lambda: privileged_for(db).table("receipt_allocations").select("id, receipt_id, allocated_paise, advance_paise, applied_on, is_voided, taken_back_on")
                             .not_.is_("applied_on", "null"), "receipt_id", ids, label="foreign_advance.receipt_events")
     if side.kind == "credit_note":
-        return fetch_all_in(lambda: privileged_for(db).table("credit_note_allocations").select("id, credit_note_id, allocated_paise, advance_paise, applied_on")
+        return fetch_all_in(lambda: privileged_for(db).table("credit_note_allocations").select("id, credit_note_id, allocated_paise, advance_paise, applied_on, taken_back_on")
                             .eq("firm_id", firm_id).not_.is_("applied_on", "null"), "credit_note_id", ids, label="foreign_advance.credit_note_events")
-    return fetch_all_in(lambda: privileged_for(db).table("debit_note_allocations").select("id, debit_note_id, allocated_paise, advance_paise, applied_on")
+    return fetch_all_in(lambda: privileged_for(db).table("debit_note_allocations").select("id, debit_note_id, allocated_paise, advance_paise, applied_on, taken_back_on")
                         .eq("firm_id", firm_id).not_.is_("applied_on", "null"), "debit_note_id", ids, label="foreign_advance.debit_note_events")
 
 
 def statement_events(db: Any, firm_id: str, client_id: str, side: Side, party_id: str, start: Optional[str], end: Optional[str]) -> list[dict]:
-    """The exchange difference of each advance of this party applied in these days, as an event of its statement on the day it was applied. The payment's own line
-    stands at what it was carried at, so without this the statement and the ledger would part by the difference. No `start`: every one there is."""
+    """The exchange difference of each advance of this party applied in these days, as an event of its statement on the day it was applied, and of each application
+    taken back, the other way, on the day it was. The payment's own line stands at what it was carried at, so without this the statement and the ledger would part by the
+    difference. No `start`: every one there is."""
     by_id = {str(p["id"]): p for p in _party_s_own_abroad(db, firm_id, client_id, side, party_id)
              if not p.get("is_reversed") and str(p.get("txn_currency") or "INR").upper() != "INR"}
     if not by_id:
         return []
     events = []
     for a in _applied_later(db, firm_id, side, sorted(by_id)):
-        day = str(a.get("applied_on") or "")[:10]
         # What the party owes, or is owed, goes up by what the advance was carried at above what the document was booked at.
         up = int(a.get("advance_paise") or 0) - int(a.get("allocated_paise") or 0)
-        if not day or not up or a.get("is_voided") or (start and end and not start <= day <= end):
+        undone = a.get("taken_back_on")
+        if not up or (a.get("is_voided") and not undone):
             continue
-        p, debit = by_id[str(a[side.paid_fk])], (up > 0) != side.on_a_bill
+        p = by_id[str(a[side.paid_fk])]
         number = p.get(side.paid_no) or ""
-        events.append({"date": day, "rank": 5, "type": "exchange_difference", "reference": number,
-                       "particulars": f"Exchange difference on applying {number}".strip(), "debit_paise": abs(up) if debit else 0, "credit_paise": 0 if debit else abs(up),
-                       "counts_as": _COUNTS_AS[debit], "txn_currency": str(p.get("txn_currency")).upper(), "exchange_rate": str(p.get("exchange_rate") or 1), "txn_amount": 0})
+        for day, by, words in ((a.get("applied_on"), up, "on applying"), (undone, -up, "undone, on taking back")):
+            day = str(day or "")[:10]
+            if not day or (start and end and not start <= day <= end):
+                continue
+            debit = (by > 0) != side.on_a_bill
+            events.append({"date": day, "rank": 5, "type": "exchange_difference", "reference": number,
+                           "particulars": f"Exchange difference {words} {number}".strip(), "debit_paise": abs(by) if debit else 0, "credit_paise": 0 if debit else abs(by),
+                           "counts_as": _COUNTS_AS[debit], "txn_currency": str(p.get("txn_currency")).upper(), "exchange_rate": str(p.get("exchange_rate") or 1), "txn_amount": 0})
     return events
