@@ -203,10 +203,17 @@ def test_the_work_is_counted_in_their_own_firm_by_the_id_each_column_holds(team,
     assert data["has_signed_in"] is True and data["refused"] is None and data["clients"] == 2
     assert data["work"][0] == "2 open tasks" and len(data["work"]) == len(rule.WORK_KINDS)
     asked = {q[0]: q[1:] for q in log}
-    assert set(asked) == {"tasks", "compliance_records", "fee_engagements", "task_recurring_configs", "leads", "workflow_approvals"}
+    # And the teams they lead, by name, so that somebody else is made the lead (POST-B-043).
+    assert set(asked) == {"tasks", "compliance_records", "fee_engagements", "task_recurring_configs", "leads", "workflow_approvals", "staff_teams"}
     for table, steps in asked.items():
         assert ("eq", "firm_id", "F1") in steps, table
         assert any("auth-j" in str(s) for s in steps) == (table == "leads"), f"{table} is asked with the wrong kind of id"
+
+
+def test_a_team_they_lead_is_named_beside_the_work(team, monkeypatch):
+    monkeypatch.setattr(team_removal_service.db_provider, "service_db_or_none", lambda: type("Db", (), {"table": lambda _s, name: _Counted([], name)})())
+    monkeypatch.setattr(team_removal_service.staff_team_service, "names_of_teams_led_by", lambda firm_id, user_id: ["Audit"] if (firm_id, user_id) == ("F1", "j") else [])
+    assert _client(PARTNER).get("/api/identity/users/j/removal").json()["data"]["work"][-1] == "the lead of the team Audit"
 
 
 def test_a_count_that_cannot_be_read_is_an_error_and_never_nothing(team, monkeypatch):

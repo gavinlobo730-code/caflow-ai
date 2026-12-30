@@ -115,8 +115,11 @@ def _calls(node, name: str) -> bool:
 
 
 #: Routes that ask whether a person is the firm's and handle a `client_id`, yet name a person who is not put on the client's work.
-#: Each with its reason. Empty today, and an entry that stops matching is a failure below.
-NOT_A_CLIENTS_WORK: dict = {}
+#: Each with its reason, and an entry that stops matching is a failure below.
+NOT_A_CLIENTS_WORK: dict = {
+    ("staff_teams.py", "give_team_a_client"): "this is a door that lets them open the client, so asking whether they already can would refuse everybody it is for",
+    ("staff_teams.py", "take_a_client_back"): "the person named is losing the client",
+}
 
 
 def test_every_route_that_names_a_person_on_a_clients_row_asks_whether_they_can_open_it():

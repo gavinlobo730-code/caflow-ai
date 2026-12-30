@@ -7,6 +7,9 @@ nothing to run. This job only TELLS:
     ended, with how much open work for the client is in their name (tasks, and the deadlines they prepare);
   * each Partner, once, when an ended assignment leaves open work in the member's name, because the member can no longer open it.
 
+A CLIENT ALSO COMES THROUGH A TEAM (migration 1001), and a member may have one both ways. What is told is when the client ends FOR THE MEMBER: the latest day of
+all the ways they have it (`team_rules.last_day_of_each`), so nobody is told they lose a client their team goes on having.
+
 A notice that the access has ended names the client in its words and carries NO `client_id`: the bell leaves out a notice about a client the reader
 cannot open, and that is now this one. One a member gets while they still have the client carries it.
 
@@ -24,6 +27,7 @@ from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_today
 from domain.identity import assignment_term as term
+from domain.identity import team_rules
 from domain.practice.compliance_overdue import SETTLED
 from repositories.notifications_repository import notifications_repo
 from repositories.user_repository import user_repo
@@ -40,11 +44,7 @@ def run_for_firm(firm_id: str, *, today: Optional[date] = None) -> dict:
     if db is None:
         return out
     day = today or ist_today()
-    rows = fetch_all(
-        lambda: db.table("user_client_assignments").select("id, user_id, client_id, ends_on").eq("firm_id", firm_id)
-        .gte("ends_on", (day - timedelta(days=LOOK_BACK_DAYS)).isoformat())
-        .lte("ends_on", (day + timedelta(days=term.NOTICE_DAYS)).isoformat()),
-        key="id", label="assignment_end_job.assignments")
+    rows = _ending(db, firm_id, day)
     out["with_a_last_day_near"] = len(rows)
     if not rows:
         return out
@@ -70,6 +70,28 @@ def run_for_firm(firm_id: str, *, today: Optional[date] = None) -> dict:
                                          row["ends_on"])
             out["partners_told"] += _tell_partners(db, firm_id, people, left, what, said)
     return out
+
+
+def _ending(db, firm_id: str, day: date) -> list[dict]:
+    """The clients that end for a member about now: [{user_id, client_id, ends_on}], the last day being the member's own whichever way the client comes."""
+    first, last = (day - timedelta(days=LOOK_BACK_DAYS)).isoformat(), (day + timedelta(days=term.NOTICE_DAYS)).isoformat()
+    own = fetch_all(lambda: db.table("user_client_assignments").select("id, client_id, ends_on").eq("firm_id", firm_id).gte("ends_on", first).lte("ends_on", last),
+                    key="id", label="assignment_end_job.own_ending")
+    teams = fetch_all(lambda: db.table("staff_team_clients").select("id, client_id, ends_on").eq("firm_id", firm_id).gte("ends_on", first).lte("ends_on", last),
+                      key="id", label="assignment_end_job.teams_ending")
+    clients = sorted({str(r["client_id"]) for r in [*own, *teams]})
+    if not clients:
+        return []
+    every_own = fetch_all_in(lambda: db.table("user_client_assignments").select("id, user_id, client_id, ends_on").eq("firm_id", firm_id),
+                             "client_id", clients, label="assignment_end_job.own")
+    every_team = fetch_all_in(lambda: db.table("staff_team_clients").select("id, team_id, client_id, ends_on").eq("firm_id", firm_id),
+                              "client_id", clients, label="assignment_end_job.teams")
+    in_team: dict[str, set[str]] = {}
+    for m in fetch_all_in(lambda: db.table("staff_team_members").select("id, team_id, user_id").eq("firm_id", firm_id),
+                          "team_id", sorted({str(t["team_id"]) for t in every_team}), label="assignment_end_job.members"):
+        in_team.setdefault(str(m["team_id"]), set()).add(str(m["user_id"]))
+    return [{"user_id": who, "client_id": client, "ends_on": end}
+            for (who, client), end in sorted(team_rules.last_day_of_each(every_own, every_team, in_team).items()) if end is not None and first <= end <= last]
 
 
 def _open_work(db, firm_id: str, client_ids: list[str]) -> tuple[Counter, Counter]:

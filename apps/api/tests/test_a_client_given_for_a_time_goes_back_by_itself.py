@@ -91,7 +91,7 @@ def _reads() -> dict[str, list[str]]:
 
 def test_every_read_names_the_last_day():
     reads = _reads()
-    assert set(reads) >= {"core/authz.py", "repositories/assignment_repository.py", "services/practice_mail_service.py"} and len(reads["core/authz.py"]) == 3
+    assert set(reads) >= {"repositories/assignment_repository.py", "services/staff_team_service.py", "jobs/assignment_end_job.py"}
     short = {(module, columns) for module, found in reads.items() for columns in found if columns != "*" and "ends_on" not in columns}
     assert not short, f"an ended assignment would read as one with no end: {short}"
 
@@ -103,14 +103,34 @@ def test_every_module_that_reads_it_asks_the_rule():
         assert "assignment_term" in text, f"{module} reads who has which client and never asks whether the assignment has ended"
 
 
+def test_who_has_a_client_today_is_asked_of_the_one_view():
+    """An assignment, a team, the last day of either and the firm's own practice are judged in `public.who_has_a_client` (migration 1001), and nowhere again."""
+    for module, times in (("core/authz.py", 3), ("services/practice_mail_service.py", 1), ("repositories/assignment_repository.py", 2)):
+        text = (API / module).read_text(encoding="utf-8")
+        assert text.count('table("who_has_a_client")') == times, module
+    assert not set(_reads()) & {"core/authz.py", "services/practice_mail_service.py"}
+
+
 class _Rows:
-    """A query double that answers every chain with the rows it was given."""
+    """A query double that answers every chain on the view with the rows it was given, narrowed by each `.eq`."""
 
-    def __init__(self, rows):
-        self.rows = rows
+    def __init__(self, rows, table=None):
+        self.rows, self.name = rows, table
 
-    def __getattr__(self, name):
-        return (lambda *a, **k: SimpleNamespace(data=list(self.rows))) if name == "execute" else (lambda *a, **k: self)
+    def table(self, name):
+        assert name == "who_has_a_client", name
+        return _Rows(list(self.rows), name)
+
+    def select(self, *_a, **_k):
+        return self
+
+    limit = select
+
+    def eq(self, column, value):
+        return _Rows([r for r in self.rows if r.get(column) == value], self.name)
+
+    def execute(self):
+        return SimpleNamespace(data=self.rows)
 
 
 @pytest.fixture()
@@ -118,18 +138,15 @@ def rows(monkeypatch):
     given: list[dict] = []
     monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: _Rows(given))
-    monkeypatch.setattr(authz, "ist_today", lambda: TODAY)
     return given
 
 
-def test_the_apis_own_checks_leave_an_ended_assignment_out(rows):
+def test_the_apis_own_checks_are_the_views_answer_for_this_member_in_this_firm(rows):
     member = {"id": "u", "firm_id": FIRM, "role": "Executive"}
-    rows += [{"client_id": "live", "ends_on": None}, {"client_id": "last-day", "ends_on": day(0)}, {"client_id": "ended", "ends_on": day(-1)}]
-    assert authz.assigned_client_ids(member) == {"live", "last-day"} == authz.read_only_client_ids(member)
-    rows[:] = [{"id": "1", "ends_on": day(-1)}]
-    assert authz.is_client_assigned("u", "ended", FIRM) is False
-    rows[:] = [{"id": "1", "ends_on": day(0)}]
-    assert authz.is_client_assigned("u", "last-day", FIRM) is True
+    rows += [{"user_id": "u", "firm_id": FIRM, "client_id": "works-on", "access": "full"}, {"user_id": "u", "firm_id": FIRM, "client_id": "looks-at", "access": "read_only"},
+             {"user_id": "another", "firm_id": FIRM, "client_id": "theirs", "access": "read_only"}, {"user_id": "u", "firm_id": "f-2", "client_id": "planted", "access": "full"}]
+    assert authz.assigned_client_ids(member) == {"works-on", "looks-at"} and authz.read_only_client_ids(member) == {"looks-at"}
+    assert [authz.is_client_assigned("u", c, FIRM) for c in ("works-on", "looks-at", "theirs", "planted", "ended")] == [True, True, False, False, False]
 
 
 def test_a_clients_message_reaches_nobody_whose_time_with_the_client_is_over(monkeypatch):
@@ -166,7 +183,7 @@ def _of(user="u"):
 def test_a_client_is_given_until_a_day_and_the_list_says_so(given):
     _give("a")
     _give("b", day(3))
-    assert _of() == {"user_id": "u", "client_ids": ["a", "b"], "read_only_client_ids": [], "last_days": {"b": day(3)}, "ended": []}
+    assert _of() == {"user_id": "u", "client_ids": ["a", "b"], "read_only_client_ids": [], "last_days": {"b": day(3)}, "through_teams": [], "ended": []}
     assert given.log[-1]["new_data"]["ends_on"] == day(3)
 
 
@@ -245,7 +262,7 @@ def night(monkeypatch):
     db._tables.update({
         "clients": [{"id": "c", "firm_id": FIRM, "client_name": "Acme", "is_internal": False, "deleted_at": None},
                     {"id": "gone", "firm_id": FIRM, "client_name": "Gone", "is_internal": False, "deleted_at": "2026-12-01"}],
-        "user_client_assignments": [], "tasks": [], "compliance_records": [], "notifications": []})
+        "user_client_assignments": [], "staff_team_clients": [], "staff_team_members": [], "tasks": [], "compliance_records": [], "notifications": []})
     monkeypatch.setattr(job.db_provider, "service_db_or_none", lambda: db)
     monkeypatch.setattr(job.user_repo, "find_all", lambda **k: PEOPLE)
 
@@ -298,6 +315,27 @@ def test_nobody_is_told_who_has_nothing_to_be_told(night, who):
     night.assign(**who)
     out = night.run()
     assert (out["members_told"], out["partners_told"], night.bells) == (0, 0, [])
+
+
+def _team(night, ends, *members, team="t", client="c"):
+    night.db._tables["staff_team_clients"].append({"id": f"tc-{team}-{client}", "firm_id": FIRM, "team_id": team, "client_id": client, "ends_on": day(ends) if ends is not None else None})
+    night.db._tables["staff_team_members"] += [{"id": f"tm-{team}-{m}", "firm_id": FIRM, "team_id": team, "user_id": m} for m in members]
+
+
+def test_a_client_a_team_has_until_a_day_is_told_to_each_of_its_members(night):
+    _team(night, 3, "ravi", "p1", "left")
+    assert night.run() == {"with_a_last_day_near": 3, "members_told": 1, "partners_told": 0} and night.bells[0]["user_id"] == "ravi"
+    assert night.run(4)["members_told"] == 1 and "has ended" in night.bells[1]["title"] and night.run(5)["members_told"] == 0
+
+
+@pytest.mark.parametrize("own, team, told", [(3, None, None), (3, 90, None), (None, 3, None), (2, 4, 4), (4, 2, 4), (-2, 3, 3), (-1, None, None)])
+def test_what_is_told_is_when_the_client_ends_for_the_member_whichever_way_they_have_it(night, own, team, told):
+    """`own` and `team` are the days left of the assignment and of the team's, None for no end; `told` the day named, or None where nothing is said."""
+    row = night.assign(ends=own or 0)
+    row["ends_on"] = day(own) if own is not None else None
+    _team(night, team, "ravi")
+    assert night.run()["members_told"] == (0 if told is None else 1)
+    assert [b["metadata"]["ends_on"] for b in night.bells] == ([] if told is None else [day(told)])
 
 
 def test_a_bell_that_cannot_ring_stops_nobody_elses(night, monkeypatch):

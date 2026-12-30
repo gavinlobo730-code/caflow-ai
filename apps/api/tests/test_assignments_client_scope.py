@@ -74,7 +74,7 @@ def test_a_manager_still_sees_the_shared_clients(scoped, monkeypatch):
     answering; this is a narrowing, not a refusal."""
     _has(monkeypatch, MINE)
     out = asg.list_user_assignments("colleague", current_user=USER)
-    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE], "read_only_client_ids": [], "last_days": {}, "ended": []}
+    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE], "read_only_client_ids": [], "last_days": {}, "through_teams": [], "ended": []}
 
 
 def test_a_partner_still_sees_the_whole_book(scoped, monkeypatch):

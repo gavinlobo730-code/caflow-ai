@@ -22,6 +22,7 @@ from domain.identity import assignment_term
 from repositories.assignment_repository import assignment_repo
 from repositories.client_repository import client_repo
 from repositories.user_repository import user_repo
+from services import staff_team_service
 from services.audit_service import log_event
 
 router = APIRouter(prefix="/api/assignments", tags=["assignments"])
@@ -105,7 +106,7 @@ def create_assignment(body: AssignmentBody, current_user: dict = Depends(rbac("a
     # escalation Module 9 exists to prevent. Same convention as billing.py's
     # Partner-only routes and clients.py's delete_client.
     assert_client_access(current_user, body.client_id)
-    row = assignment_repo.create(firm_id, body.user_id, body.client_id, body.ends_on)
+    row = assignment_repo.create(firm_id, body.user_id, body.client_id, body.ends_on, given_by=current_user.get("id"))
     log_event(firm_id, "user_client_assignment", body.client_id, "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               new_data={"user_id": body.user_id, "client_id": body.client_id, "ends_on": row.get("ends_on")})
@@ -121,7 +122,7 @@ def create_bulk(body: BulkAssignmentBody, current_user: dict = Depends(rbac("ass
     for cid in body.client_ids:
         _validate_client_in_firm(cid, firm_id)
         assert_client_access(current_user, cid)
-        created.append(assignment_repo.create(firm_id, body.user_id, cid, body.ends_on))
+        created.append(assignment_repo.create(firm_id, body.user_id, cid, body.ends_on, given_by=current_user.get("id")))
     log_event(firm_id, "user_client_assignment", body.user_id, "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               new_data={"user_id": body.user_id, "client_ids": body.client_ids, "ends_on": body.ends_on})
@@ -144,7 +145,10 @@ def remove_assignment(
     log_event(firm_id, "user_client_assignment", client_id, "delete",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data={"user_id": user_id, "client_id": client_id})
-    return api_response(True, {"user_id": user_id, "client_id": client_id, "removed": True})
+    # The member may still have it through a team, which is changed on the Teams page (POST-B-043).
+    through = any(str(t["client_id"]) == client_id for t in assignment_repo.through_teams(firm_id, user_id))
+    return api_response(True, {"user_id": user_id, "client_id": client_id, "removed": True, "still_through_a_team": through,
+                               "still_have_it": staff_team_service.given_on(firm_id, user_id, client_id)})
 
 
 @router.patch("/access")
@@ -160,14 +164,15 @@ def set_assignment_access(body: AccessBody, current_user: dict = Depends(rbac("a
     if member and str(member.get("role") or "") == "Partner":
         raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access cannot be made read-only.")
     was = "read_only" if body.client_id in assignment_repo.read_only_for_user(firm_id, body.user_id) else "full"
-    row = assignment_repo.set_access(firm_id, body.user_id, body.client_id, body.access)
+    row = assignment_repo.set_access(firm_id, body.user_id, body.client_id, body.access, given_by=current_user.get("id"))
     if row is None:
         raise HTTPException(status_code=404, detail="This member is not assigned to this client. Assign the client to them first; "
                                                     "then their access to it can be made read-only.")
     log_event(firm_id, "user_client_assignment", body.client_id, "access",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data={"user_id": body.user_id, "access": was}, new_data={"user_id": body.user_id, "access": body.access})
-    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "access": body.access})
+    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "access": body.access,
+                               "still_have_it": staff_team_service.given_on(firm_id, body.user_id, body.client_id)})
 
 
 @router.patch("/last-day")
@@ -184,19 +189,20 @@ def set_assignment_last_day(body: LastDayBody, current_user: dict = Depends(rbac
     if member and str(member.get("role") or "") == "Partner":
         raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access has no last day.")
     was = next((t.get("ends_on") for t in assignment_repo.terms_for_user(firm_id, body.user_id) if t.get("client_id") == body.client_id), None)
-    row = assignment_repo.set_last_day(firm_id, body.user_id, body.client_id, body.ends_on)
+    row = assignment_repo.set_last_day(firm_id, body.user_id, body.client_id, body.ends_on, given_by=current_user.get("id"))
     if row is None:
         raise HTTPException(status_code=404, detail="This member is not assigned to this client. Assign the client to them first; "
                                                     "then a last day can be set.")
     log_event(firm_id, "user_client_assignment", body.client_id, "last_day",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data={"user_id": body.user_id, "ends_on": was}, new_data={"user_id": body.user_id, "ends_on": body.ends_on})
-    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "ends_on": body.ends_on})
+    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "ends_on": body.ends_on,
+                               "still_have_it": staff_team_service.given_on(firm_id, body.user_id, body.client_id)})
 
 
 @router.get("/clients/{client_id}")
 def list_client_assignments(client_id: str, current_user: dict = Depends(rbac("assignment", "read"))):
-    """User ids assigned to a client.
+    """User ids of everybody who has a client, by an assignment of their own or through a team.
 
     M2: assignment:read is Manager+, and this router mounts the MFA guard
     rather than the client guard, so nothing checked client_id before —
@@ -222,11 +228,14 @@ def list_user_assignments(user_id: str, current_user: dict = Depends(rbac("assig
     eff = effective_client_ids(current_user)
     terms = [t for t in assignment_repo.terms_for_user(firm_id, user_id) if eff is None or str(t["client_id"]) in eff]
     live = assignment_term.live_rows(terms, ist_today())
+    team = [t for t in assignment_repo.through_teams(firm_id, user_id) if eff is None or str(t["client_id"]) in eff]
     ended = sorted((t for t in terms if t not in live), key=lambda t: (str(t["ends_on"]), str(t["client_id"])), reverse=True)
     return api_response(True, {
         "user_id": user_id, "client_ids": [t["client_id"] for t in live],
         "read_only_client_ids": [t["client_id"] for t in live if t.get("access") == "read_only"],
         # The last day of each one that has one, and the ones that have ended, the latest first.
         "last_days": {t["client_id"]: str(t["ends_on"])[:10] for t in live if t.get("ends_on")},
+        # Clients they have through a team and not by an assignment of their own (POST-B-043): changed on the Teams page, not here.
+        "through_teams": [{"client_id": t["client_id"], "ends_on": str(t["ends_on"])[:10] if t.get("ends_on") else None, "access": t.get("access") or "full"} for t in team],
         "ended": [{"client_id": t["client_id"], "ends_on": str(t["ends_on"])[:10], "access": t.get("access") or "full"} for t in ended],
     })

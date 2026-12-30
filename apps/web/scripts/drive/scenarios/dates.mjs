@@ -42,6 +42,7 @@ import { openIt as openLoanSchedule } from "./loanSchedule.mjs";
 import { atTheDesk, deskRow } from "./returnsDesk.mjs";
 import { openLastDay } from "./assignmentTerm.mjs";
 import { openAsk, openGive } from "./clientRequest.mjs";
+import { openGiveATeam } from "./staffTeams.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -2864,6 +2865,11 @@ const EDITORS = [
     id: "give-a-client-until", title: "Approvals > Give a client: the last day of it", open: openGive,
     fields: [{ box: (p) => p.locator("#give-client-until"), label: "Last day", key: "ends_on", full: "30/11/2026", iso: "2026-11-30" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Give the client" }), write: /api\/approvals\/apr-1\/approve$/,
+  },
+  {
+    id: "give-a-team-a-client-until", title: "Teams > Give a client: the last day the team has it", open: openGiveATeam,
+    fields: [{ box: (p) => p.locator("#team-client-until"), label: "Last day", key: "ends_on", full: "30/11/2026", iso: "2026-11-30" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Give the client" }), write: /api\/staff-teams\/t-1\/clients$/,
   },
   // THE TWO FEE FORMS ARE NOT DRIVEN SINCE 21-11-2026. The fee engagement and fee receipt forms were on the earlier Fee Billing
   // screen, which became a record that day (POST-B-193: the firm bills from My practice, and every control that writes on the

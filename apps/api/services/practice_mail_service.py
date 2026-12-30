@@ -435,8 +435,8 @@ def practice_sender(firm_id: str) -> tuple[Optional[str], Optional[str]]:
 
 
 def staff_for_client(firm_id: str, client_id: str) -> list[dict]:
-    """Who a client's portal message should reach: the staff ASSIGNED to the
-    client (`user_client_assignments`, the same source core.authz scopes by) and,
+    """Who a client's portal message should reach: the staff who HAVE the
+    client (`who_has_a_client`, the same source core.authz scopes by) and,
     where nobody is assigned, the firm's Partners — a message must never land
     on nobody. Active people only.
 
@@ -445,11 +445,10 @@ def staff_for_client(firm_id: str, client_id: str) -> list[dict]:
     """
     if _USE_MOCK:
         from repositories.assignment_repository import _MOCK_ASSIGNMENTS
-        rows = [a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") == firm_id and a.get("client_id") == client_id]
+        rows = live_rows([a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") == firm_id and a.get("client_id") == client_id], ist_today())
     else:
-        rows = (_db().table("user_client_assignments").select("user_id, ends_on")
-                .eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
-    ids = [r["user_id"] for r in live_rows(rows, ist_today())]
+        rows = (_db().table("who_has_a_client").select("user_id").eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
+    ids = [r["user_id"] for r in rows]
     people = [p for p in (_staff_member(firm_id, i) for i in dict.fromkeys(ids))
               if p and p.get("is_active") is not False]
     if people:

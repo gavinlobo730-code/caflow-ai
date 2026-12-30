@@ -12,7 +12,7 @@ Design notes
   all resolve to "no".
 * Role-aware: delegates the role↔action matrix to core.permissions.can().
 * Assignment-aware: a Partner is firm-wide; Manager/Executive/Reviewer/Client are
-  restricted to clients in user_client_assignments. Returns 404 (not 403) on an
+  restricted to clients in who_has_a_client. Returns 404 (not 403) on an
   unauthorized client so existence is not disclosed.
 * Visibility-layer compatible: can_access_client / effective_client_ids are the
   seam a future data-classification tier plugs into.
@@ -30,8 +30,6 @@ from fastapi import HTTPException
 
 from core.permissions import Role, _to_role
 from core import db_provider
-from core.ist_clock import ist_today
-from domain.identity.assignment_term import live_rows
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -88,7 +86,7 @@ def assert_firmwide_job(user: dict, what: str) -> None:
 
 
 def assigned_client_ids(user: dict) -> set[str]:
-    """The set of client ids explicitly assigned to this user.
+    """The clients this member has today: by an assignment of their own, or through a team they are in (POST-B-043).
 
     Empty when the user has no internal id resolved or in mock mode (callers
     should use effective_client_ids/can_access_client which apply the dev
@@ -102,33 +100,18 @@ def assigned_client_ids(user: dict) -> set[str]:
         return set()
     # Only a row WRITTEN IN THE MEMBER'S OWN FIRM counts (migration 530): `users.id` is a global key and this read bypasses
     # row security, so a row a Partner of another firm planted for this member must not grant a client of this one.
-    # G1 (POST-A-433): the firm's own practice is the Partner's alone, and an assignment row does not change that. A signed-in
-    # session cannot assign the practice to anybody (migration 537) and the assignments route refuses it, so a row naming it can
-    # only have been written by the service role; this is where a non-Partner (the only caller that reaches this set) is
-    # refused it anyway. Every check that asks the assignment (`can_access_client`, `effective_client_ids`, and through them
-    # the routes that resolve a row by its own id and are outside the router guard) inherits it, in the guard's own 404.
-    # The client's own `is_internal` is read IN THE SAME STATEMENT (the assignment's foreign key to `clients`), so the rule
-    # costs no extra round trip: this set is asked once per row by the bulk imports and the knowledge search.
-    # An assignment past its last day grants nothing (POST-B-043, migration 1000), by the rule the database's own functions ask.
-    res = (
-        _db().table("user_client_assignments")
-        .select("client_id, ends_on, clients(is_internal)")
-        .eq("user_id", uid)
-        .eq("firm_id", firm_id)
-        .execute()
-    )
-    return {str(r["client_id"]) for r in live_rows(res.data or [], ist_today()) if r.get("client_id") and not _names_the_practice(r)}
-
-
-def _names_the_practice(row: dict) -> bool:
-    """Whether an assignment row's embedded client is the firm's own practice (`clients.is_internal`, migration 073). A row
-    read without the embed (a stand-in that predates it) is an ordinary client: the embed is what says otherwise."""
-    client = row.get("clients")
-    return isinstance(client, dict) and client.get("is_internal") is True
+    # `who_has_a_client` (migration 1001) is the one answer the database's own rules read too. It leaves out an assignment past its last
+    # day, and THE FIRM'S OWN PRACTICE (G1, POST-A-433): the practice is the Partner's alone, and an assignment row does not change that. A
+    # signed-in session cannot assign the practice to anybody (migration 537) and the assignments route refuses it, so a row naming it can
+    # only have been written by the service role; this is where a non-Partner (the only caller that reaches this set) is refused it anyway.
+    # Every check that asks the assignment (`can_access_client`, `effective_client_ids`, and through them the routes that resolve a row by
+    # its own id and are outside the router guard) inherits it, in the guard's own 404.
+    res = _db().table("who_has_a_client").select("client_id").eq("user_id", uid).eq("firm_id", firm_id).execute()
+    return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
 
 
 def is_client_assigned(user_id: Optional[str], client_id: Optional[str], firm_id: Optional[str]) -> bool:
-    """Low-level check: is this (internal) user id assigned to this client?
+    """Low-level check: does this member (internal user id) have this client today?
     Canonical assignment primitive — other modules (e.g. knowledge_service)
     delegate here rather than re-implementing the query. Mock/dev permissive.
 
@@ -138,17 +121,9 @@ def is_client_assigned(user_id: Optional[str], client_id: Optional[str], firm_id
         return False
     if _USE_MOCK:
         return True
-    res = (
-        _db().table("user_client_assignments")
-        .select("id, ends_on, clients(is_internal)")
-        .eq("user_id", user_id)
-        .eq("client_id", client_id)
-        .eq("firm_id", firm_id)
-        .limit(1)
-        .execute()
-    )
-    # G1, as in `assigned_client_ids` and read in the same statement: an assignment to the practice assigns nothing (POST-A-433).
-    return any(not _names_the_practice(r) for r in live_rows(res.data or [], ist_today()))
+    res = (_db().table("who_has_a_client").select("client_id").eq("user_id", user_id).eq("client_id", client_id).eq("firm_id", firm_id)
+           .limit(1).execute())
+    return bool(res.data)
 
 
 def member_reaches_client(member: dict, client_id: Optional[str], firm_id: Optional[str]) -> bool:
@@ -240,20 +215,13 @@ READ_ONLY_REFUSAL = ("You can view this client but not change anything in it: yo
 
 
 def read_only_client_ids(user: dict) -> set[str]:
-    """The clients a Partner has made read-only for this member (`user_client_assignments.access`, migration 797). A Partner is never
-    read-only (they are firm-wide and the rule is about an assignment), and mock mode reads nothing."""
+    """The clients this member may look at and not change: a Partner made their assignment read-only (migration 797), or their team has the client to look
+    at only (migration 1001). A Partner is never read-only (they are firm-wide and the rule is about an assignment), and mock mode reads nothing."""
     uid, firm_id = user.get("id"), user.get("firm_id")
     if _USE_MOCK or not uid or not firm_id or is_firmwide(user):
         return set()
-    res = (
-        _db().table("user_client_assignments")
-        .select("client_id, ends_on")
-        .eq("user_id", uid)
-        .eq("firm_id", firm_id)
-        .eq("access", "read_only")
-        .execute()
-    )
-    return {str(r["client_id"]) for r in live_rows(res.data or [], ist_today()) if r.get("client_id")}
+    res = (_db().table("who_has_a_client").select("client_id").eq("user_id", uid).eq("firm_id", firm_id).eq("access", "read_only").execute())
+    return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
 
 
 def change_refusal(user: dict, client_id: Optional[str]) -> Optional[str]:

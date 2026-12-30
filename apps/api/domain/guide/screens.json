@@ -853,6 +853,17 @@
   ]
  },
  {
+  "id": "firm:/team/teams",
+  "name": "Teams",
+  "section": "Practice",
+  "words": [
+   "groups of staff",
+   "team lead",
+   "clients of a team",
+   "delegate"
+  ]
+ },
+ {
   "id": "firm:/team/login-history",
   "name": "Login history",
   "section": "Practice",

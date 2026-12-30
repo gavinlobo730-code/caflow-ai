@@ -3212,6 +3212,8 @@ export type LateFilings = {
   by_member: Record<string, { late: number; with_a_figure: number; fee_paise: number; interest_paise: number; total_paise: number }>;
 };
 /** A client a member had until a day that has gone (POST-B-043). */
+/** Who still has a client after it was taken from somebody or shortened: whoever they gave it to while leading a team, and the member themselves where a team gives it (POST-B-043). */
+export type StillHaveIt = { still_have_it?: string[]; still_through_a_team?: boolean };
 export type EndedAssignment = { client_id: string; ends_on: string; access: "full" | "read_only" };
 export type TeamAppraisal = {
   id: string; member_id: string; financial_year: string; rating: number; notes: string | null;
@@ -9988,16 +9990,18 @@ export const api = {
   assignments: {
     listForUser: (userId: string) =>
       request(`/api/assignments/users/${userId}`) as Promise<
-        ApiResp<{ user_id: string; client_ids: string[]; read_only_client_ids?: string[]; last_days?: Record<string, string>; ended?: EndedAssignment[] }>>,
+        ApiResp<{ user_id: string; client_ids: string[]; read_only_client_ids?: string[]; last_days?: Record<string, string>; ended?: EndedAssignment[];
+          /** The clients the member has through a team and by no assignment of their own (POST-B-043). */
+          through_teams?: { client_id: string; ends_on: string | null; access: "full" | "read_only" }[] }>>,
     /** Make a member's access to one assigned client read-only, or full again (POST-B-345, a Partner's). A read-only member reads
      *  the client and changes nothing in it; the server refuses every change in words. */
     setAccess: (user_id: string, client_id: string, access: "full" | "read_only") =>
-      request<ApiResp<{ user_id: string; client_id: string; access: string }>>("/api/assignments/access",
+      request<ApiResp<{ user_id: string; client_id: string; access: string } & StillHaveIt>>("/api/assignments/access",
         { method: "PATCH", body: JSON.stringify({ user_id, client_id, access }) }),
     /** Write, move or clear (null) the last day a member has a client (POST-B-043): the day is included, and the client goes back by itself the day
      *  after. On an assignment that has ended it gives the client again. */
     setLastDay: (user_id: string, client_id: string, ends_on: string | null) =>
-      request<ApiResp<{ user_id: string; client_id: string; ends_on: string | null }>>("/api/assignments/last-day",
+      request<ApiResp<{ user_id: string; client_id: string; ends_on: string | null } & StillHaveIt>>("/api/assignments/last-day",
         { method: "PATCH", body: JSON.stringify({ user_id, client_id, ends_on }) }),
     listForClient: (clientId: string) =>
       request(`/api/assignments/clients/${clientId}`) as Promise<ApiResp<{ client_id: string; user_ids: string[] }>>,
@@ -10006,8 +10010,23 @@ export const api = {
     bulkCreate: (user_id: string, client_ids: string[]) =>
       request("/api/assignments/bulk", { method: "POST", body: JSON.stringify({ user_id, client_ids }) }),
     remove: (user_id: string, client_id: string) =>
-      request(`/api/assignments?user_id=${encodeURIComponent(user_id)}&client_id=${encodeURIComponent(client_id)}`,
+      request<ApiResp<{ removed: boolean } & StillHaveIt>>(`/api/assignments?user_id=${encodeURIComponent(user_id)}&client_id=${encodeURIComponent(client_id)}`,
               { method: "DELETE" }),
+  },
+  /** Teams of the practice's people (POST-B-043): what a team has, everybody in it has. Whoever may assign clients makes them; whoever leads one gives it clients of their own list. */
+  staffTeams: {
+    list: () => request<ApiResp<{ may_make_teams: boolean; teams: unknown[] }>>("/api/staff-teams"),
+    create: (body: { name: string; led_by: string | null; member_ids: string[] }) =>
+      request<ApiResp<{ id: string }>>("/api/staff-teams", { method: "POST", body: JSON.stringify(body) }),
+    /** The team as the form shows it, whole: a person left out is taken out of it. */
+    change: (id: string, body: { name: string; led_by: string | null; member_ids: string[] }) =>
+      request<ApiResp<{ id: string }>>(`/api/staff-teams/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+    remove: (id: string) => request<ApiResp<{ removed: boolean }>>(`/api/staff-teams/${id}`, { method: "DELETE" }),
+    /** `user_id` is one person in the team, or null for everybody in it. */
+    giveClient: (id: string, body: { client_id: string; access: "full" | "read_only"; ends_on: string | null; user_id: string | null }) =>
+      request<ApiResp<{ client_id: string }>>(`/api/staff-teams/${id}/clients`, { method: "POST", body: JSON.stringify(body) }),
+    takeClientBack: (id: string, clientId: string, userId: string | null) =>
+      request<ApiResp<{ removed: boolean }>>(`/api/staff-teams/${id}/clients/${clientId}${userId ? `?user_id=${encodeURIComponent(userId)}` : ""}`, { method: "DELETE" }),
   },
   // M4: governance approval workflows (maker-checker). Executive+ requests;
   // Partner approves/rejects; Manager+ reads.

@@ -25,7 +25,7 @@ from domain.firm import team_removal as rule
 from domain.practice.compliance_overdue import SETTLED
 from repositories.assignment_repository import assignment_repo
 from repositories.user_repository import user_repo
-from services import email_service, login_devices_service, practice_mail_service, user_permission_service
+from services import email_service, login_devices_service, practice_mail_service, staff_team_service, user_permission_service
 from services.staff_invite_service import Invitation, MailResult
 
 _logger = logging.getLogger("caflow.team_removal")
@@ -68,7 +68,7 @@ def still_with(firm_id: str, member: Mapping[str, Any]) -> dict:
         "workflow_approvals": _count(db.table("workflow_approvals").select("id", count="exact").eq("firm_id", firm_id)
                                      .eq("status", "pending").eq("approver_id", who)),
     }
-    return {"work": rule.work_words(counts), "clients": clients}
+    return {"work": rule.work_words(counts) + [f"the lead of the team {name}" for name in staff_team_service.names_of_teams_led_by(firm_id, who)], "clients": clients}
 
 
 def _take_away_grants(firm_id: str, member: Mapping[str, Any]) -> None:
@@ -76,6 +76,7 @@ def _take_away_grants(firm_id: str, member: Mapping[str, Any]) -> None:
     raised; `bring_back` clears them again before it lets anybody in."""
     try:
         assignment_repo.remove_all_for_user(firm_id, member["id"])
+        staff_team_service.leave_every_team(firm_id, member["id"])
         user_permission_service.clear_all(db_provider.service_db_or_none(), firm_id, member)
     except Exception as exc:                                            # noqa: BLE001
         capture_soft_failure(exc, operation="team_removal.grants", firm_id=firm_id)

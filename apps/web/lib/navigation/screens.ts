@@ -199,6 +199,7 @@ export const SCREENS: Screen[] = [
   firm("/billing", "Earlier fee bills", "Practice", ["fee billing", "old fee bills", "fees"]),
   firm("/team", "Team", "Practice", ["staff", "users", "permissions"]),
   firm("/team/assignments", "Client assignments", "Practice", ["who handles which client"]),
+  firm("/team/teams", "Teams", "Practice", ["groups of staff", "team lead", "clients of a team", "delegate"]),
   firm("/team/login-history", "Login history", "Practice", ["sign ins", "access log"]),
   firm("/team/performance", "Team performance", "Practice", ["performance", "on time", "late tasks", "appraisal", "turnaround"]),
   // Work allocation is merged into this screen (practice_management-24); its URL

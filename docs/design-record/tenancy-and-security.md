@@ -504,4 +504,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   Approvals page. The asker writes a name in their own words, and every answer is the same whether the firm has such a client or not; the only thing said back about a name is that they already have it,
   which they can see. The Partner picks the client: a client of exactly that name is filled in, a near one is not. What the Partner chooses (which client, until when, to work on or to look at) is what
   is given, judged before the request is claimed, by the same repository on the Partner's own sign-in that the Client Assignments screen uses. A request that names a client is left out of the
-  approvals list of a reader who is not firm-wide, unless it is theirs. **NOT BUILT HERE:** teams, and a Manager giving clients of their own book.
+  approvals list of a reader who is not firm-wide, unless it is theirs. Teams, and a Manager giving clients of their own book, are the entry below.
+
+- **A TEAM HAS CLIENTS, ONE VIEW ANSWERS WHO HAS A CLIENT, AND A MANAGER WHO LEADS A TEAM GIVES ONLY CLIENTS OF THEIR OWN** (POST-B-043, 29-12-2026; migration 1001; the third part of the owner's
+  decision of 1-12-2026). `staff_teams`, `staff_team_members` and `staff_team_clients` hold who is in a team and which clients it has, each client on the two terms an assignment has (to work on or to
+  look at, and a last day). Whoever is in the team has its clients for as long as both last. **`public.who_has_a_client` IS THE ONE ANSWER** to who has which client today: one row for each member and
+  client. A member's OWN live assignment decides over their teams' (a Partner who made one person view-only on a client did so whatever the team has); between teams the wider access stands, for as long
+  as the team that gives it has the client; what has ended and the firm's own practice are not in it. The five SQL functions the row rules and the team figures are written on, `core/authz`, the list of
+  who a client's message reaches and the lists by client all read the view. **Do not read `user_client_assignments` or `staff_team_clients` to answer that question again**: two tests on a real database
+  fail a function or a row rule that does, and one in the API names the modules that must ask the view. The view was written without a common subexpression on purpose: PostgreSQL computes one that is
+  used twice in full before it filters, which would have read every firm's assignments on every question. **WHO GIVES WHAT** (`services/staff_team_service`, `domain/identity/team_rules`): whoever may
+  assign clients makes teams, names who leads them and gives them any client they reach themselves. The Manager who LEADS a team gives a client of their own list, to the team or to one person in it, for
+  no longer than they have it; a client they may only look at they give to nobody, by the rule every other change to it is refused by. A client that is not theirs is answered as one that is not there.
+  `assignment:delegate` is a tick of its own, so a Partner can take it from a Manager who leads. `given_by` and `added_by` say who gave each: a lead changes and takes back what they gave and nothing
+  somebody else decided. **WHAT STAYS WHEN IT IS TAKEN AWAY IS SAID**: a client taken from a member stays with whoever they gave it to, and with them if a team has it, and the answer names both, because a
+  screen that only unticked the box would have read as done. A client ends for a member on the LATEST day of all the ways they have it, which is what the night notice counts. A reader who is not
+  firm-wide sees the clients of a team that are theirs, and how many more there are, never which.

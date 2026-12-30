@@ -163,6 +163,7 @@ NOT_FOR_THE_API = {
     "client_invoice_looks",   # migration 989
     "client_month_summaries", "client_month_summary_sends",   # migration 990
     "questionnaire_lists", "client_questionnaires", "client_questionnaire_answers",   # migration 998
+    "staff_teams", "staff_team_members", "staff_team_clients",   # migration 1001
     "item_freight_measures",   # migration 991
     "stock_write_off_credits",   # migration 992
     "payroll_pf_terms",   # migration 993

@@ -8,7 +8,9 @@ import type { ClientSummary } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/dates/format";
-import { EndedAssignments, LastDayDialog } from "@/components/team/ClientTerm";
+import { stillHaveIt } from "@/lib/team/staffTeams";
+import { EndedAssignments, LastDayDialog, ThroughTeams, type ThroughTeam } from "@/components/team/ClientTerm";
+import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 
@@ -39,6 +41,9 @@ export default function AssignmentsPage() {
   const [lastDays, setLastDays] = useState<Record<string, string>>({});
   const [ended, setEnded] = useState<EndedAssignment[]>([]);
   const [termOf, setTermOf] = useState<string | null>(null);
+  // The clients they have through a team, and what is said when a client was taken from them and somebody still has it because they gave it on.
+  const [throughTeams, setThroughTeams] = useState<ThroughTeam[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,12 +77,15 @@ export default function AssignmentsPage() {
     setReadOnly(new Set());
     setLastDays({});
     setEnded([]);
+    setThroughTeams([]);
+    setNotice(null);
     try {
       const r = await api.assignments.listForUser(userId);
       setAssigned(new Set(r.data?.client_ids ?? []));
       setReadOnly(new Set(r.data?.read_only_client_ids ?? []));
       setLastDays(r.data?.last_days ?? {});
       setEnded(arrayOrEmpty<EndedAssignment>(r.data?.ended));
+      setThroughTeams(arrayOrEmpty<ThroughTeam>(r.data?.through_teams));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load assignments");
     }
@@ -96,9 +104,21 @@ export default function AssignmentsPage() {
     });
   }
 
+  const nameOf = (id: string) => clients.find((c) => c.id === id)?.client_name ?? "A client that is no longer on the list";
+  const selected = members.find((m) => m.id === selectedUser);
+  const memberName = selected?.full_name || selected?.email || "This member";
+
+  async function loadThroughTeams(userId: string) {
+    try {
+      setThroughTeams(arrayOrEmpty<ThroughTeam>((await api.assignments.listForUser(userId)).data?.through_teams));
+    } catch {
+      // The sentence above the list has said they still have it; this only names it in the list, which the next choice of the person reads again.
+    }
+  }
+
   async function toggle(clientId: string) {
     if (!selectedUser || !canAssign) return;
-    setBusy(clientId); setError(null);
+    setBusy(clientId); setError(null); setNotice(null);
     const isAssigned = assigned.has(clientId);
     try {
       if (!isAssigned) {
@@ -106,7 +126,10 @@ export default function AssignmentsPage() {
         given(clientId, null);
         return;
       }
-      await api.assignments.remove(selectedUser, clientId);
+      const gone = await api.assignments.remove(selectedUser, clientId);
+      setNotice(stillHaveIt(gone.data, nameOf(clientId), memberName));
+      // What their team has is theirs again now that no assignment of their own decides: read it, so the list says so.
+      if (gone.data?.still_through_a_team) void loadThroughTeams(selectedUser);
       // Removing the assignment removes its access setting and its last day with it; a new assignment is full and has no end.
       for (const set of [setAssigned, setReadOnly]) set((prev) => { const next = new Set(prev); next.delete(clientId); return next; });
       setLastDays((prev) => { const next = { ...prev }; delete next[clientId]; return next; });
@@ -119,11 +142,12 @@ export default function AssignmentsPage() {
 
   async function toggleReadOnly(clientId: string) {
     if (!selectedUser || !canAssign) return;
-    setBusy(clientId); setError(null);
+    setBusy(clientId); setError(null); setNotice(null);
     const next = readOnly.has(clientId) ? "full" : "read_only";
     try {
       const res = await api.assignments.setAccess(selectedUser, clientId, next);
       if (!res.success) throw new Error(res.error ?? "The access was not changed.");
+      if (next === "read_only") setNotice(stillHaveIt(res.data, nameOf(clientId), memberName));
       setReadOnly((prev) => {
         const out = new Set(prev);
         if (next === "read_only") out.add(clientId); else out.delete(clientId);
@@ -136,8 +160,6 @@ export default function AssignmentsPage() {
     }
   }
 
-  const nameOf = (id: string) => clients.find((c) => c.id === id)?.client_name ?? "A client that is no longer on the list";
-  const selected = members.find((m) => m.id === selectedUser);
   const endedTerm = ended.find((e) => e.client_id === termOf);
 
   const shownClients = clients.filter((c) =>
@@ -158,6 +180,7 @@ export default function AssignmentsPage() {
         </div>
       )}
       {error && <div className="text-xs text-state-problem mb-3">{error}</div>}
+      {notice && <Callout tone="attention" className="mb-3">{notice}</Callout>}
 
       {loading ? (
         <SectionPlaceholder label="Loading assignments" shape="table" cols={3} />
@@ -199,6 +222,7 @@ export default function AssignmentsPage() {
                   />
                   <span className="text-2xs text-ps-hint">{assigned.size} assigned</span>
                 </div>
+                <ThroughTeams rows={throughTeams.filter((t) => !assigned.has(t.client_id))} nameOf={nameOf} />
                 <EndedAssignments rows={ended} nameOf={nameOf} canAssign={canAssign} onGive={(row) => setTermOf(row.client_id)} />
                 <div className="max-h-[60vh] overflow-y-auto">
                   {shownClients.map((c) => {
@@ -256,9 +280,9 @@ export default function AssignmentsPage() {
         </div>
       )}
       {selected && termOf && (
-        <LastDayDialog memberId={selected.id} memberName={selected.full_name || selected.email || "This member"} clientId={termOf} clientName={nameOf(termOf)}
+        <LastDayDialog memberId={selected.id} memberName={memberName} clientId={termOf} clientName={nameOf(termOf)}
           lastDay={endedTerm?.ends_on ?? lastDays[termOf] ?? null} ended={!!endedTerm} onClose={() => setTermOf(null)}
-          onSaved={(lastDay) => { given(termOf, lastDay); setTermOf(null); }} />
+          onSaved={(lastDay, answer) => { given(termOf, lastDay); setNotice(lastDay ? stillHaveIt(answer, nameOf(termOf), memberName) : null); setTermOf(null); }} />
       )}
     </div>
   );

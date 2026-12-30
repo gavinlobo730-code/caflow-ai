@@ -253,6 +253,9 @@ schema_migrations
 self_assessment_challans
 service_catalogue
 signup_links
+staff_team_clients
+staff_team_members
+staff_teams
 statutory_remittances
 stock_count_lines
 stock_count_sessions
