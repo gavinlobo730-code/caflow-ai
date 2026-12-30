@@ -179,8 +179,6 @@ nightly_exception_results
 notifications
 onboarding_checklist_steps
 onboarding_checklists
-party_credit_balances
-party_credit_ledger
 party_refund_lines
 party_refunds
 pattern_anomalies

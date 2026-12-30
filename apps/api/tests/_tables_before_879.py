@@ -10,6 +10,8 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
+#: 1008 drops the two tables of the old store of party credit (POST-A-972), which 536 writes about: its rollback goes first, being the newer.
+_ROLLBACK_1008 = next((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("1008_*_rollback.sql"))
 _ROLLBACK = next((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("879_*_rollback.sql"))
 
 DROPPED = ("sales_invoices", "client_health_scores", "ledger_balances", "documents", "document_extractions", "document_risks",
@@ -22,4 +24,9 @@ def put_the_dropped_tables_back_sql() -> str:
 
 def put_the_dropped_tables_back(dsn: str) -> None:
     r = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(_ROLLBACK)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def put_the_party_credit_tables_back(dsn: str) -> None:
+    r = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(_ROLLBACK_1008)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

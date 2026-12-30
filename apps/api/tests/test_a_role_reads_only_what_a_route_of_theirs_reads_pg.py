@@ -44,10 +44,6 @@ _ADMIN = os.environ.get("HARNESS_PG")
 needs_pg = pytest.mark.skipif(not _ADMIN or shutil.which("psql") is None, reason="observing row security requires HARNESS_PG + psql")
 needs_web = pytest.mark.skipif(not matrix.WEB.is_dir(), reason="the table list is read from apps/web, which this image does not carry")
 
-#: Tables whose last reader has just gone and which the very next migration drops (POST-A-972: the code first, because the server still
-#: running reads them while a deploy lands). They hold no row. The migration that drops them empties this.
-LEAVING = {"party_credit_balances", "party_credit_ledger"}
-
 #: The actors a pattern lists, in order. `A` and `B` are two clients of one firm, `X` one of another firm; everybody but the Partner and the
 #: unassigned Executive is assigned to A.
 ACTORS = ("partner", "manager", "exec_assigned", "exec_unassigned", "reviewer", "portal_client", "employee", "other_firm_partner", "suspended_partner", "anon")
@@ -241,7 +237,7 @@ def test_nobody_signed_in_reads_the_tables_nothing_reads(world, reads):
 @needs_pg
 def test_no_role_reads_a_table_that_no_route_or_screen_of_theirs_reads(world, reads, routes_reading):
     findings = []
-    for table in sorted(set(world.tables) - LEAVING):
+    for table in world.tables:
         pairs = {p for p in routes_reading.pairs_reading(table) if p} | SCREENS.get(table, set())
         held = roles_of(pairs)
         for actor, role in ROLE_OF.items():

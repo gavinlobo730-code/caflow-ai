@@ -32,6 +32,9 @@ LATER = next(p for p in MIGRATIONS.glob("1006_*.sql") if not p.name.endswith("_r
 LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
 LAST = next(p for p in MIGRATIONS.glob("1007_*.sql") if not p.name.endswith("_rollback.sql"))
 LAST_ROLLBACK = next(MIGRATIONS.glob("1007_*_rollback.sql"))
+#: What was built on top of 1007 and is taken off before it, the newest first.
+NEWER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1008,)]
+NEWER = [next(p for p in MIGRATIONS.glob(f"{n}_*.sql") if not p.name.endswith("_rollback.sql")) for n in (1008,)]
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
 
 ACTOR = {"id": book.USER, "auth_user_id": book.AUTH, "email": "p784@test.in", "firm_id": book.FIRM, "role": "Partner"}
@@ -300,7 +303,7 @@ def test_who_may_call_it_and_the_two_files(live):
     paid = _pay(live)
     # Migration 1006 widened this function to what is left of a note and put the same three columns on the notes' own tables, and 1007 to what was paid back, so both are
     # taken off first and put back last.
-    assert book._file(live.dsn, LAST_ROLLBACK).returncode == 0
+    assert all(book._file(live.dsn, f).returncode == 0 for f in (*NEWER_ROLLBACKS, LAST_ROLLBACK))
     assert book._file(live.dsn, LATER_ROLLBACK).returncode == 0
     assert book._file(live.dsn, MIGRATION).returncode == 0
     _apply(live, "payment", paid["id"], [(book.B_USD, 100_00)], "2026-05-02")
@@ -310,4 +313,4 @@ def test_who_may_call_it_and_the_two_files(live):
     assert book._file(live.dsn, ROLLBACK).returncode == 0
     assert book._scalar(live.dsn, "SELECT count(*) FROM information_schema.columns WHERE column_name IN ('applied_on','advance_paise','fx_entry_id') AND table_schema = 'public' "
                                   "AND table_name LIKE '%_allocations'") == "0"
-    assert all(book._file(live.dsn, f).returncode == 0 for f in (MIGRATION, LATER, LAST))
+    assert all(book._file(live.dsn, f).returncode == 0 for f in (MIGRATION, LATER, LAST, *NEWER))

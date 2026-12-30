@@ -55,7 +55,7 @@ NOT_COPIED: dict[str, str] = {
     **dict.fromkeys(("client_reminder_settings", "reminder_settings", "user_notification_preferences", "data_rights_notices", "proposal_billing_terms"),
                     "a choice made on one screen and made again in another product, not a record of the work (one row, no history)"),
     **dict.fromkeys(("retainer_clients", "client_health_overrides", "tax_notices", "team_members", "workflows",
-                    "lead_contacts", "lead_activities", "entity_addresses", "entity_documents", "party_credit_balances", "party_credit_ledger"), "nothing in the product reads or writes it any more"),
+                    "lead_contacts", "lead_activities", "entity_addresses", "entity_documents"), "nothing in the product reads or writes it any more"),
     "audit_log": "the edit log, which is an export of its own (services/edit_log_export_service)",
 }
 

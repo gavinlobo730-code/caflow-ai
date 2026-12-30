@@ -120,7 +120,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   migration). Slice 2 still left out what a CA expects beside the ledger (advances, loans, orders, challans, rate cards) and every GST record, and three of the
   exported columns pointed at tables that were not in the file (`journal_lines.cost_centre_id`, `purchase_bill_landed_costs.bill_of_entry_id`,
   `purchase_bill_lines.purchase_order_line_id`). The same ZIP (manifest schema `practicesync-books-export/3`) now carries, under the books' tier, `cost_centres`,
-  `party_credit_balances` and `party_credit_ledger`, `loans`, `fixed_deposits`, `related_party_loans`, `fx_revaluations`, `fx_adjustments`, `price_lists` and
+  `loans`, `fixed_deposits`, `related_party_loans`, `fx_revaluations`, `fx_adjustments`, `price_lists` and
   their items, the three recurring templates, `sales_quotations`, `sales_orders` and `purchase_orders` with their lines, `delivery_challans` with their lines and
   returned lots (job work included: a challan's `reason` says which), `goods_receipt_notes` with their lines, `bills_of_entry` and `post_dated_cheques`; and, under
   a fourth tier, `gst` (`gst` read), `client_gst_registrations`, `gstr1_returns` and `gstr3b_returns` with their `payload_json` (the return's JSON as the product
