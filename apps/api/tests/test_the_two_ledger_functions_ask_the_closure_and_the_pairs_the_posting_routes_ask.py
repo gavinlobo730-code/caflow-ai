@@ -175,6 +175,8 @@ REVIEWED_NOT_POSTING: dict[str, str] = {
     "gst_tds": "GST deducted from a supplier, and by a customer (POST-B-102): its entries are posted by `services/gst_tds_service` and `gst_tds_credit_service` through the posting kernel on the "
                "server's own client, and nothing is posted through the caller's sign-in",
     "gstr4_annual": "the composition annual return; prepares only",
+    "gstr5": "the return of a non-resident taxable person (POST-A-966); it reaches a posting module only through the bills of entry it reads for its imports, and the return and "
+             "its filing record are written by the server's own function, which posts nothing",
     "income_tax": "income-tax computations, the Form 3CD register and its working paper; the working paper reads the client's letterhead "
                   "through the report export service, which reaches a statement module, and nothing here posts",
     "portal": "portal-contact invitations",

@@ -3124,6 +3124,158 @@ export type Gstr3bWorking = {
   net_payable: Gstr3bNetPayable;
   itc_utilisation: CreditUse;
 };
+export type Gstr5BillOfEntry = {
+  number: string;
+  dated: string;
+  port_code: string;
+  assessable_paise: number;
+  value_paise: number;
+  rows: Gstr5ImportRate[];
+};
+export type Gstr5Consumers = {
+  rate: number | null;
+  taxable_paise: number;
+  igst_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  cess_paise: number;
+  place_of_supply: string;
+};
+export type Gstr5ConsumersPutRight = {
+  month: string;
+  inter_state: boolean;
+  place_of_supply: string;
+  rows: Gstr5Rate[];
+};
+export type Gstr5Credit = {
+  igst_paise: number;
+  cess_paise: number;
+};
+export type Gstr5Deadline = {
+  state: string;
+  closed: boolean;
+  message: string;
+  obligation_id: string | null;
+};
+export type Gstr5EarlierMonth = {
+  month: string;
+  number: string;
+  why: string;
+};
+export type Gstr5FiledAs = {
+  filed_on: string;
+  arn: string;
+};
+export type Gstr5HeadInterest = {
+  head: string;
+  name: string;
+  paise: number;
+};
+export type Gstr5HeadPaid = {
+  head: string;
+  name: string;
+  payable_paise: number;
+  cash_paise: number;
+  igst_credit_paise: number;
+  cess_credit_paise: number;
+};
+export type Gstr5ImportRate = {
+  rate: number | null;
+  taxable_paise: number;
+  igst_paise: number;
+  cess_paise: number;
+  itc_igst_paise: number;
+  itc_cess_paise: number;
+};
+export type Gstr5Late = {
+  days: number | null;
+  on: string;
+  interest: Gstr5HeadInterest[];
+  fee_paise: number | null;
+  said: string[];
+};
+export type Gstr5Month = {
+  gstin: string;
+  period: string;
+  month: string;
+  first_day: string;
+  last_day: string;
+  due_on: string | null;
+  registered_from: string | null;
+  registered_to: string | null;
+  not_recorded_before: string[];
+  filed: Gstr5FiledAs | null;
+  table_3: Gstr5BillOfEntry[];
+  table_5: Gstr5Sold[];
+  table_6: Gstr5Sold[];
+  table_7a: Gstr5Consumers[];
+  table_7b: Gstr5Consumers[];
+  table_8a: Gstr5Sold[];
+  table_8b: Gstr5Sold[];
+  table_8c: Gstr5Sold[];
+  table_9: Gstr5ConsumersPutRight[];
+  table_10: Gstr5TaxDue;
+  table_11: Gstr5HeadPaid[];
+  opening_credit: Gstr5OpeningCredit;
+  credit_of_month: Gstr5Credit;
+  credit_left: Gstr5Credit;
+  no_table_for: Gstr5NoTable[];
+  carry_forward: Gstr5EarlierMonth[];
+  needs_decision: Gstr5EarlierMonth[];
+  to_put_right: string[];
+  notes: string[];
+  late: Gstr5Late | null;
+};
+export type Gstr5NoTable = {
+  what: string;
+  number: string;
+  dated: string;
+  taxable_paise: number;
+  why: string;
+};
+export type Gstr5OpeningCredit = {
+  igst_paise: number;
+  cess_paise: number;
+  month_name: string | null;
+};
+export type Gstr5Rate = {
+  rate: number | null;
+  taxable_paise: number;
+  igst_paise: number;
+  cgst_paise: number;
+  sgst_paise: number;
+  cess_paise: number;
+};
+export type Gstr5Recorded = {
+  gstin: string;
+  period: string;
+  month: string;
+  filed_on: string;
+  arn: string;
+  obligation: Gstr5Deadline;
+};
+export type Gstr5Sold = {
+  gstin: string;
+  number: string;
+  dated: string;
+  value_paise: number;
+  place_of_supply: string;
+  rows: Gstr5Rate[];
+  kind?: string;
+  original_number?: string;
+  original_dated?: string;
+  original_gstin?: string;
+  why?: string;
+};
+export type Gstr5TakenBack = {
+  gstin: string;
+  period: string;
+  month: string;
+};
+export type Gstr5TaxDue = {
+  a: Gstr5Rate[];
+  c: Gstr5Rate[];
+};
 export type HRAInput = {
   basic_salary_paise?: number;
   hra_received_paise?: number;
@@ -7787,6 +7939,18 @@ export type routers__gstr1a__MonthIn = {
   period: string;
   gstin?: string | null;
 };
+export type routers__gstr5__FiledIn = {
+  client_id: string;
+  gstin: string;
+  period: string;
+  filed_on: string;
+  arn: string;
+};
+export type routers__gstr5__MonthIn = {
+  client_id: string;
+  gstin: string;
+  period: string;
+};
 export type routers__income_tax_notices__NoticeIn = {
   client_id: string;
   section?: string | null;
@@ -8223,6 +8387,8 @@ export interface RouteBodies {
   "POST /api/gstr4-annual/b2b-supplies": B2BSupplyIn;
   "POST /api/gstr4-annual/import-of-services": ImportOfServiceIn;
   "POST /api/gstr4-annual/urp-supplies": UrpSupplyIn;
+  "POST /api/gstr5/filed": routers__gstr5__FiledIn;
+  "POST /api/gstr5/filed/take-back": routers__gstr5__MonthIn;
   "POST /api/gstr9c/expense-lines": ExpenseLineIn;
   "POST /api/gstr9c/rate-wise-lines": RateWiseLineIn;
   "POST /api/gstr9c/reconciliation": ReconciliationIn;
@@ -8673,6 +8839,7 @@ export interface RouteAnswers {
   "GET /api/accounting/profit-loss": ProfitLoss;
   "GET /api/accounting/trial-balance": TrialBalance;
   "GET /api/credits-held/{party}/{party_id}": CreditsHeld | null;
+  "GET /api/gstr5": Gstr5Month;
   "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;
@@ -8691,5 +8858,7 @@ export interface RouteAnswers {
   "POST /api/gst/gstr1/from-books": Gstr1FromBooks;
   "POST /api/gst/gstr1/with-amendments": Gstr1FromBooks;
   "POST /api/gst/gstr3b/from-books": Gstr3bFromBooks;
+  "POST /api/gstr5/filed": Gstr5Recorded;
+  "POST /api/gstr5/filed/take-back": Gstr5TakenBack;
   "PUT /api/banking/transactions/{txn_id}/cost-centre": BankLineCostCentre;
 }

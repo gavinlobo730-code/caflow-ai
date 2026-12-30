@@ -108,6 +108,7 @@ def listing(db, firm_id: str, client_id: str) -> list[dict]:
             # Same shape again — whether this registration owes GSTR-8, never
             # a "tcs_collector" string comparison in the browser (GST-25).
             "files_gstr8": r.files_gstr8,
+            "files_gstr5": r.files_gstr5,
             "files_gstr6": r.files_gstr6,
             "files_gstr7": r.files_gstr7,
             # Same shape again — GSTR-4 Annual, filed by the same COMPOSITION

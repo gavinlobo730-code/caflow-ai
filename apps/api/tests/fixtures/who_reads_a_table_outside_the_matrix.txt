@@ -23,7 +23,7 @@ auto_journal_suggestions	a Partner
 automation_executions	firm, a Manager up
 automation_rules	firm, a Manager up
 billing_schedules	a Partner
-bills_of_entry	client, not a Reviewer
+bills_of_entry	client
 capital_gain_reinvestments	client
 capital_gains	client
 capital_work_in_progress	client, not a Reviewer

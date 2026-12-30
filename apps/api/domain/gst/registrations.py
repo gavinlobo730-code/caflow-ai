@@ -167,6 +167,12 @@ class Registration:
         return self.registration_type == COMPOSITION
 
     @property
+    def files_gstr5(self) -> bool:
+        """Whether this registration is a non-resident taxable person's, which files FORM GSTR-5 in place of GSTR-1 and GSTR-3B (POST-A-966). Same shape as `files_gstr8`. It sells and it
+        buys, so an invoice, a bill or a receipt may name it."""
+        return self.registration_type == NON_RESIDENT
+
+    @property
     def files_gstr6(self) -> bool:
         """Whether this registration distributes credit and files FORM GSTR-6 for it (POST-B-102). Same shape as `files_gstr8`."""
         return self.registration_type == ISD
@@ -206,6 +212,8 @@ class Registration:
             bits.append("Input Service Distributor")
         if self.files_gstr7:
             bits.append("Tax deductor")
+        if self.files_gstr5:
+            bits.append("Non-resident taxable person")
         if self.is_primary:
             bits.append("primary")
         return " · ".join(bits)

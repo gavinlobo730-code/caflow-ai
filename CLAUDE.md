@@ -456,7 +456,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
 - AN ACCEPTED PROPOSAL DRAFTS ITS LETTER, THE SIGNED LETTER STARTS THE ENGAGEMENT AND ITS BILLING, AND THE BILLING TERMS ARE A PARTNER'S
 
-### `docs/design-record/tax-gst.md` (59 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
+### `docs/design-record/tax-gst.md` (60 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 
 - A CLIENT IS ONE LEGAL PERSON AND MAY HOLD SEVERAL GSTINs, and until migration 390 the return tables forbade it
 - FOUR RETURNS A REGULAR REGISTRATION NEVER FILES NOW HAVE A BUILDER, AND THREE OF THEM CHECK WHAT A CA RECORDS RATHER THAN COMPUTIN
@@ -517,6 +517,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE E-WAY BILL PORTAL'S TWO FILES ARE WRITTEN AS ITS OWN TOOLS WRITE THEM
 - A SALE THROUGH AN E-COMMERCE OPERATOR SAYS WHO PAYS ITS TAX
 - A REFUND OF UNUSED CREDIT IS WORKED FROM THE BOOKS AND THE SAVED RETURNS
+- A NON-RESIDENT TAXABLE PERSON'S ONE RETURN, FORM GSTR-5, IS LAID OUT FROM ITS MONTH AND KEPT AS IT WAS FILED
 
 ### `docs/design-record/tax-income-tax.md` (33 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 

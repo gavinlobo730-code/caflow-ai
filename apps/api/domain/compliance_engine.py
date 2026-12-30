@@ -247,10 +247,12 @@ OTHER_GST_RETURN_DAY = {"GSTR5": 13, "GSTR6": 13, "GSTR7": 10, "GSTR8": 10}
 OTHER_GST_RETURNS_FROM_FY_START_YEAR = 2025
 
 
-def other_gst_return_due_date(form: str, period_year: int, period_month: int) -> date:
-    """The due date of GSTR-5, 6, 7 or 8 for one calendar month."""
+def other_gst_return_due_date(form: str, period_year: int, period_month: int, registration_ended_on: Optional[date] = None) -> date:
+    """The due date of GSTR-5, 6, 7 or 8 for one calendar month. `registration_ended_on` moves a GSTR-5 alone: s.39(5)'s second limb is seven days after the registration's last day, and the
+    earlier of the two governs."""
     ny, nm = next_month(period_year, period_month)
-    return nth_of_month(ny, nm, OTHER_GST_RETURN_DAY[form])
+    due = nth_of_month(ny, nm, OTHER_GST_RETURN_DAY[form])
+    return min(due, registration_ended_on + timedelta(days=7)) if form == "GSTR5" and registration_ended_on is not None else due
 
 
 # CGST Act §37(3) proviso and §39(9) proviso (rectifying GSTR-1 / GSTR-3B), and

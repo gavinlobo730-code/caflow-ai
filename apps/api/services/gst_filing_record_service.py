@@ -57,6 +57,7 @@ _logger = logging.getLogger("caflow.gst_filing")
 # are the names a CA uses rather than our table names.
 FILING_TYPE_GSTR1 = "GSTR-1"
 FILING_TYPE_GSTR3B = "GSTR-3B"
+FILING_TYPE_GSTR5 = "GSTR-5"
 
 # filings.status is CHECK-constrained to these (migration 001).
 _FILED = "filed"
@@ -69,10 +70,13 @@ _CASUAL = "casual_taxable_person"
 # compliance_calendar.compliance_type and compliance_records.obligation_type
 # both say "GSTR1" / "GSTR3B" — so the two doors that record a filing ask ONE
 # map rather than keeping a copy each. Deliberately NOT every return: see
-# NO_FILING_ROW_REASON.
+# NO_FILING_ROW_REASON. A GSTR-5 is a non-resident's GSTR-1 and GSTR-3B in one
+# (CGST s.39(5)): it declares the month's supplies and its credit, so it closes
+# the month as those two do (POST-A-966).
 FILING_TYPE_FOR_RETURN = {
     "GSTR1":  FILING_TYPE_GSTR1,
     "GSTR3B": FILING_TYPE_GSTR3B,
+    "GSTR5":  FILING_TYPE_GSTR5,
 }
 
 # Why a type can be marked filed on a calendar and still lock nothing. Said out
@@ -98,7 +102,7 @@ NO_FILING_ROW_REASON = {
     "TDS27EQ": "A TCS return is not a GST period; the GST period lock does not apply.",
 }
 NO_FILING_ROW_DEFAULT = (
-    "public.filings records GST returns of supplies (GSTR-1 and GSTR-3B). "
+    "public.filings records GST returns of supplies (GSTR-1, GSTR-3B and GSTR-5). "
     "This obligation is tracked on the calendar but closes no GST period."
 )
 
@@ -109,7 +113,7 @@ def not_recorded_reason(obligation_type: str) -> str:
 
 
 # The `filings.filing_type` values whose DATE is asked for and never assumed:
-# the two returns of supplies, the ones that close a period. Derived from
+# the returns of supplies, the ones that close a period. Derived from
 # FILING_TYPE_FOR_RETURN so the set of returns that lock and the set whose date
 # is required cannot drift apart.
 FILING_TYPES_THAT_LOCK_A_PERIOD = frozenset(FILING_TYPE_FOR_RETURN.values())
@@ -140,6 +144,8 @@ def earliest_filing_day(filing_type: str, start: str, end: str, registrations: I
         judged against the end of the MONTH it ended in, which is the period's own end for a monthly filer. Any other return
         keeps the period's end. No registration given (mock mode, a read that failed) is the ordinary rule, which refuses
         more and never less.
+        A GSTR-5 IS DUE WITHIN SEVEN DAYS OF A NON-RESIDENT'S LAST DAY (CGST s.39(5)), which can fall before the month is out, so
+        one is judged against the day the registration ended.
     """
     start, end = str(start)[:10], str(end)[:10]
     floor = end
@@ -152,6 +158,8 @@ def earliest_filing_day(filing_type: str, start: str, end: str, registrations: I
         elif filing_type == FILING_TYPE_GSTR3B and ended_inside:
             y, m = int(ended[:4]), int(ended[5:7])
             floor = min(floor, date(y, m, calendar.monthrange(y, m)[1]).isoformat())
+        elif filing_type == FILING_TYPE_GSTR5 and ended_inside:
+            floor = min(floor, ended)
     return floor
 
 
@@ -247,6 +255,8 @@ def earlier_only_for(filing_type: str, start: str, end: str) -> str:
     if filing_type == FILING_TYPE_GSTR3B and start and start[5:7] != end[5:7]:
         return (" A registration cancelled inside the quarter files earlier, for the month it ended in. If this is one, record the day the registration "
                 "ended first.")
+    if filing_type == FILING_TYPE_GSTR5:
+        return " A registration that ended inside the month files earlier. If this one did, record the day it ended first."
     return ""
 
 

@@ -56,9 +56,9 @@ from services.obligation_closure import (
 WAITING_FOR_OTHER_REGISTRATIONS = "waiting_for_other_registrations"
 REGISTRATIONS_ON_DIFFERENT_CYCLES = "registrations_on_different_cycles"
 
-_LABEL = {"GSTR1": "GSTR-1", "GSTR3B": "GSTR-3B", "GSTR6": "GSTR-6", "GSTR7": "GSTR-7"}
-#: The two that a registration of its own kind files, monthly, and that file neither GSTR-1 nor GSTR-3B.
-_OF_ONE_KIND = {"GSTR6": reg.ISD, "GSTR7": reg.TDS_DEDUCTOR}
+_LABEL = {"GSTR1": "GSTR-1", "GSTR3B": "GSTR-3B", "GSTR5": "GSTR-5", "GSTR6": "GSTR-6", "GSTR7": "GSTR-7"}
+#: The three that a registration of its own kind files, monthly, and that file neither GSTR-1 nor GSTR-3B.
+_OF_ONE_KIND = {"GSTR5": reg.NON_RESIDENT, "GSTR6": reg.ISD, "GSTR7": reg.TDS_DEDUCTOR}
 
 
 def _files_it(registration, obligation_type: str) -> bool:
@@ -71,6 +71,8 @@ def _submitted_gstins(db, firm_id: str, client_id: str, obligation_type: str, pe
     if obligation_type == "GSTR1":
         rows = (db.table("gstr1_returns").select("gstin").eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("period", period).eq("status", "submitted").execute().data) or []
+    elif obligation_type == "GSTR5":
+        rows = (privileged_for(db).table("gstr5_returns").select("gstin").eq("firm_id", firm_id).eq("client_id", client_id).eq("period", period).execute().data) or []
     elif obligation_type == "GSTR6":
         rows = [{"gstin": r["isd_gstin"]} for r in (privileged_for(db).table("isd_returns").select("isd_gstin").eq("firm_id", firm_id).eq("client_id", client_id)
                                                     .eq("period", period).execute().data) or []]
@@ -94,7 +96,7 @@ def close_for_filed_return(
     db, *, firm_id: str, client_id: str, obligation_type: str, period: str, frequency: Optional[str],
     filed_date: Optional[str], arn: Optional[str], actor: Optional[dict], may_write_compliance: bool,
 ) -> dict[str, Any]:
-    """Close the client's `obligation_type` ('GSTR1', 'GSTR3B', 'GSTR6' or 'GSTR7') obligation for the return of `period` ('MMYYYY') filed
+    """Close the client's `obligation_type` ('GSTR1', 'GSTR3B', 'GSTR5', 'GSTR6' or 'GSTR7') obligation for the return of `period` ('MMYYYY') filed
     under a registration on `frequency`, if it should be.
 
     Returns `{state, closed, obligation_id, message}`; the message is a sentence for the CA. Ordinary reasons (no

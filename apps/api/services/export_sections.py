@@ -122,6 +122,9 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("gst_tds_returns").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("gst_tds_credits.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gst_tds_credits").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    # A non-resident taxable person's GSTR-5s as filed (POST-A-966).
+    Section("gstr5_returns.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("gstr5_returns").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr1a_statements.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gstr1a_statements").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr2b_variance_reviews.csv", (

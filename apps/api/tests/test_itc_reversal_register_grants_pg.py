@@ -157,6 +157,7 @@ NOT_FOR_THE_API = {
     "gst_exempt_turnover_exclusions",   # migration 971
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974
+    "gstr5_returns",   # migration 1010
     "gst_rate_list",   # migration 976
     "tds_challan_statement_payees",   # migration 977
     "tds_challan_statements",   # migration 977

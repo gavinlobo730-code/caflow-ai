@@ -106,6 +106,7 @@ from routers import fixed_asset_gst_uses
 from routers import gst_exempt_turnover
 from routers import gst_variance_reviews
 from routers import gstr1a
+from routers import gstr5 as gstr5_router
 from routers import isd as isd_router
 from routers import gst_tds as gst_tds_router
 from routers import fixed_asset_splits
@@ -575,6 +576,7 @@ app.include_router(fixed_asset_gst_uses.router, dependencies=_STAFF)
 app.include_router(gst_exempt_turnover.router, dependencies=_STAFF)
 app.include_router(gst_variance_reviews.router, dependencies=_STAFF)
 app.include_router(gstr1a.router, dependencies=_STAFF)
+app.include_router(gstr5_router.router, dependencies=_STAFF)
 app.include_router(isd_router.router, dependencies=_STAFF)
 app.include_router(gst_tds_router.router, dependencies=_STAFF)
 app.include_router(fixed_asset_splits.router, dependencies=_STAFF)

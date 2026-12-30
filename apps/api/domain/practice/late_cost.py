@@ -42,7 +42,7 @@ NO_FIGURE: dict[str, str] = {
     "ADVANCE_TAX": "Interest on a late or short instalment is charged in the year's return, on the year's own tax, so it is not counted against the instalment.",
     "PMT06": "The interest on a late monthly payment of a quarterly filer goes by the tax of that month, which is not kept with the payment.",
     "CMP08": "The interest on a late quarterly payment goes by the tax of that quarter, which is not kept with the obligation.",
-    "GSTR4": _BY_ITS_TAX, "GSTR5": "The late fee of this return is not held here.",
+    "GSTR4": _BY_ITS_TAX, "GSTR5": _BY_ITS_TAX,
     "GSTR6": "The late fee of this return is not held here.", "GSTR7": _BY_ITS_TAX,
     "GSTR8": _BY_ITS_TAX,
     "ITR_E_VERIFICATION": "A return verified late counts as furnished on the day it is verified. The cost of that is the return's.",

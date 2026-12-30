@@ -22,6 +22,7 @@ Integer paise only; the double never coerces to float.
 from __future__ import annotations
 
 import contextlib
+import json
 import re
 import uuid
 from datetime import datetime, timezone
@@ -1028,6 +1029,40 @@ class _Rpc:
             held.update(said)
             return held["id"]
         return self.db.seed("gst_tds_returns", {**mine, **said})["id"]
+
+    def _gstr5_rows(self):
+        p = self.params
+        mine = [r for r in self.db.rows("gstr5_returns") if (r["client_id"], r["gstin"]) == (p["p_client_id"], p["p_gstin"])]
+        if any((r["period"][2:], r["period"][:2]) > (p["p_period"][2:], p["p_period"][:2]) for r in mine):
+            raise _DatabaseRefusal("55000", "A later month of this registration is recorded. Take that record back first.")
+        filing = [f for f in self.db.rows("filings") if f["client_id"] == p["p_client_id"] and f["filing_type"] == "GSTR-5" and f["period_start"] == p["p_period_start"] and not f.get("deleted_at")]
+        return p, [r for r in mine if r["period"] == p["p_period"]], filing
+
+    def _fn_record_gstr5_return(self):
+        """Migration 1010: the return and its month's filings row, together."""
+        p, here, filing = self._gstr5_rows()
+        if here:
+            raise _DatabaseRefusal("55000", "This month is already recorded as filed.")
+        made = self.db.seed("gstr5_returns", {
+            "firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "gstin": p["p_gstin"], "period": p["p_period"], "filed_on": p["p_filed_on"], "arn": p["p_arn"],
+            "declared": json.loads(json.dumps(p["p_declared"])), "tables": json.loads(json.dumps(p["p_tables"])), "credit_left_igst_paise": p["p_credit_left_igst_paise"],
+            "credit_left_cess_paise": p["p_credit_left_cess_paise"], "recorded_by": p["p_by"]})
+        if filing:
+            filing[0].update(filed_date=min(str(filing[0]["filed_date"]), p["p_filed_on"]), acknowledgement_number=p["p_arn"], tax_payable_paise=p["p_tax_payable_paise"])
+        else:
+            self.db.seed("filings", {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "filing_type": "GSTR-5", "period_start": p["p_period_start"], "period_end": p["p_period_end"],
+                                     "filed_date": p["p_filed_on"], "acknowledgement_number": p["p_arn"], "tax_payable_paise": p["p_tax_payable_paise"], "status": "filed", "deleted_at": None})
+        return made["id"]
+
+    def _fn_take_back_gstr5_return(self):
+        p, here, filing = self._gstr5_rows()
+        if not here:
+            raise _DatabaseRefusal("P0002", "This month is not recorded as filed.")
+        self.db._tables["gstr5_returns"] = [r for r in self.db.rows("gstr5_returns") if r["id"] != here[0]["id"]]
+        if not any(r["client_id"] == p["p_client_id"] and r["period"] == p["p_period"] for r in self.db.rows("gstr5_returns")):
+            for f in filing:
+                f["deleted_at"] = "2026-10-30T00:00:00+00:00"
+        return here[0]["id"]
 
     def _fn_bills_a_gst_deductor_may_deduct_from(self):
         p, asked, silent, no_gstin = self.params, [], [], 0

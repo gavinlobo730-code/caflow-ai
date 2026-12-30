@@ -8,7 +8,7 @@
  * a request carries, kept in one place so the three editors cannot differ.
  *
  *   1. A CHOICE IS OFFERED ONLY WHERE THERE IS ONE: two or more registrations that issue tax invoices (`files_gstr1_and_3b`, the
- *      server's boolean). A client with one registration sees nothing new and sends nothing. A supplier's bill or note is
+ *      server's boolean, or a non-resident taxable person's, whose one return is GSTR-5: POST-A-966). A client with one registration sees nothing new and sends nothing. A supplier's bill or note is
  *      RECEIVED, so there an Input Service Distributor is a choice too (`receiving`).
  *   2. NOTHING IS SENT UNLESS THE CHOICE CHANGES WHAT IS STORED. A new document under the main registration sends no
  *      registration (the server's default); an edit that goes back to the main registration sends the main GSTIN, because a
@@ -27,6 +27,8 @@ export interface DocumentRegistrationOption {
   files_gstr1_and_3b: boolean;
   /** An Input Service Distributor: it receives bills for services and shares their credit, and issues no tax invoice (POST-B-102). */
   files_gstr6?: boolean;
+  /** A non-resident taxable person: it issues tax invoices and declares them in a GSTR-5 (POST-A-966). */
+  files_gstr5?: boolean;
 }
 
 function norm(gstin: string | null | undefined): string {
@@ -38,7 +40,7 @@ function norm(gstin: string | null | undefined): string {
  *  shown, never silently replaced). */
 export function documentOptions(list: readonly DocumentRegistrationOption[], stored: string | null | undefined,
                                 receiving = false): DocumentRegistrationOption[] {
-  const out = list.filter((r) => r.files_gstr1_and_3b || (receiving && r.files_gstr6 === true));
+  const out = list.filter((r) => r.files_gstr1_and_3b || r.files_gstr5 === true || (receiving && r.files_gstr6 === true));
   const kept = list.find((r) => norm(r.gstin) === norm(stored));
   if (kept && !out.includes(kept)) out.push(kept);
   return out;

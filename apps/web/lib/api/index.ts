@@ -4046,6 +4046,8 @@ export type ClientGstRegistration = {
   files_gstr6?: boolean;
   /** Whether it deducts GST from its suppliers and files GSTR-7 (POST-B-102). */
   files_gstr7?: boolean;
+  /** A non-resident taxable person files GSTR-5 in place of GSTR-1 and GSTR-3B (POST-A-966). */
+  files_gstr5?: boolean;
   /** Same shape again — whether THIS registration owes FORM GSTR-4 Annual,
    *  the same COMPOSITION registrations that file CMP-08 quarterly also
    *  file this annually (CGST s.39(2)/Rule 62(1)(ii), GST-25). */
@@ -4099,6 +4101,7 @@ export type GstRegistrationKinds = {
     /** An Input Service Distributor files GSTR-6 (POST-B-102). Absent from a server older than this screen. */
     files_gstr6?: boolean;
     files_gstr7?: boolean;
+    files_gstr5?: boolean;
     files_gstr4_annual: boolean;
     other_return_form: string | null;
   }[];

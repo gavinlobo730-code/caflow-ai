@@ -326,7 +326,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/accounting/LoansAndDeposits.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
   "components/MainGstRegistrationFields.tsx": ["#client-gst-registration-date", "#client-gst-registration-end-date"],
   "components/gst/IffFurnishedRecord.tsx": ["[Furnished on]"],
-  "components/gst/Gstr1aPanel.tsx": ["[Filed on]"],
+  "components/gst/Gstr1aPanel.tsx": ["[Filed on]"], "components/gst/Gstr5Panel.tsx": ["[Filed on]"],
   "components/gst/Gstr6Issue.tsx": ["[Date of the documents]"], "components/gst/Gstr6HandOver.tsx": ["[Date of the document]"], "components/gst/Gstr6PutRight.tsx": ["[Date of the correction]"],
   "components/gst/Gstr6Return.tsx": ["[Filed on]"], "components/gst/IsdReceived.tsx": ["[Date on it]"],
   "components/gst/Gstr7Bills.tsx": ["[Deducted on]"], "components/gst/Gstr7Document.tsx": ["[Document date]", "[${verb} on]"], "components/gst/Gstr7Return.tsx": ["[Filed on]"],

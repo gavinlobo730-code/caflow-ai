@@ -15,7 +15,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from models.invoices import PurchasePaymentIn, ReceiptAllocationIn, ReceiptIn
-from tests import _answers_checked as checked, test_gst_return_reconciliation as rec
+from tests import _answers_checked as checked, _gstr5_books as gstr5_books, test_gst_return_reconciliation as rec
 
 BOOKS = {"client_id": "CLI"}
 MONTH = {**BOOKS, "period": "092026", "gstin": "27AAACA1234A1ZK"}
@@ -102,6 +102,36 @@ def _signed_in(firm_id: str):
     main.app.dependency_overrides.pop(get_current_user, None)
 
 
+#: The return of a non-resident taxable person is asked of one, over the month of `tests/_gstr5_books.py`.
+_THEIRS = {"client_id": gstr5_books.CLIENT, "gstin": gstr5_books.NRTP, "period": gstr5_books.SEPTEMBER}
+
+
+def _filed(c: TestClient) -> object:
+    return c.post("/api/gstr5/filed", json={**_THEIRS, "filed_on": "2026-10-10", "arn": "AA270926000001A"})
+
+
+def _off_the_books_again(c: TestClient) -> object:
+    assert _filed(c).status_code == 200
+    return c.post("/api/gstr5/filed/take-back", json=_THEIRS)
+
+
+OF_A_NON_RESIDENT: dict[str, Callable[[TestClient], object]] = {
+    "routers.gstr5.month": lambda c: c.get("/api/gstr5", params=_THEIRS),
+    "routers.gstr5.record_filed": _filed,
+    "routers.gstr5.take_back": _off_the_books_again,
+}
+
+
+@pytest.fixture
+def for_a_non_resident(monkeypatch):
+    from routers import gstr5
+    db = gstr5_books.a_non_resident(monkeypatch)
+    gstr5_books.a_busy_september(db)
+    monkeypatch.setattr(gstr5, "_db", lambda: db)
+    monkeypatch.setattr(gstr5, "log_event", lambda *a, **k: None)
+    yield from _signed_in(gstr5_books.FIRM)
+
+
 @pytest.fixture
 def client():
     yield from _signed_in(rec.FIRM)
@@ -164,8 +194,13 @@ def test_a_statement_answers_what_it_says(name, of_the_seeds_firm):
     _read(name, lambda: OF_THE_SEED[name](of_the_seeds_firm))
 
 
+@pytest.mark.parametrize("name", sorted(OF_A_NON_RESIDENT))
+def test_the_return_of_a_non_resident_answers_what_it_says(name, for_a_non_resident):
+    _read(name, lambda: OF_A_NON_RESIDENT[name](for_a_non_resident))
+
+
 def test_every_declared_route_is_asked():
-    asked = set(ASKS) | set(OF_THE_SEED)
+    asked = set(ASKS) | set(OF_THE_SEED) | set(OF_A_NON_RESIDENT)
     declared = _declared()
     assert len(declared) >= 20
     assert declared == asked, f"say how a screen asks: {sorted(declared - asked)}; says nothing of its answer any more: {sorted(asked - declared)}"

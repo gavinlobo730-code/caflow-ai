@@ -1,6 +1,7 @@
 FORM GSTR-5 with its instructions, copied by Claude on 30-12-2026 (IST) from the CGST Rules 2017, Part B (Forms), as on 23 April 2019, CBIC's own file
 (cbic-gst.gov.in, 23042019-CGST-Rules-2017-Part-B-Forms.pdf). Instruction 3's twentieth of the month is older than section 39(5) as it stands: the date is the
-Act's, and what later notifications changed in the form has NOT been looked for. Look before building on it.
+Act's. Changed since, by notifications stored beside this file: 79/2020 item 9 (the return's own number, and Table 10C for tax on reverse charge), 12/2024
+item 35 (Rs 1 lakh in place of Rs 2.5 lakh in Tables 6 and 7B, from 01-08-2024) and 5/2026 item 52 (the 13th in instruction 3).
 
 
                                                            FORM GSTR-5

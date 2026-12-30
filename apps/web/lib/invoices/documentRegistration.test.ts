@@ -33,6 +33,12 @@ test("a supplier's document may be received by a distributor, and by no other re
   assert.equal(supplierStateFor([main, isd], ISD, "27"), "24", "the bill is received in the distributor's own State");
 });
 
+test("a non-resident taxable person issues tax invoices and receives bills, so its registration is a choice for both (POST-A-966)", () => {
+  const abroad: DocumentRegistrationOption = { gstin: KA, state_code: "29", label: "non-resident", is_primary: false, files_gstr1_and_3b: false, files_gstr5: true };
+  assert.deepEqual(documentOptions([main, abroad, isd], null).map((r) => r.gstin), [MAIN, KA]);
+  assert.deepEqual(documentOptions([main, abroad], null, true).map((r) => r.gstin), [MAIN, KA]);
+});
+
 test("what the document already carries is shown, never replaced, even when it is not offered", () => {
   assert.deepEqual(documentOptions([main, isd], ISD).map((r) => r.gstin), [MAIN, ISD]);
   assert.equal(shownGstin([main, ka], null), MAIN, "none stored is the main registration");
