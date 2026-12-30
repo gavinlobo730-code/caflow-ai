@@ -36,6 +36,7 @@ from pathlib import Path
 
 import pytest
 
+from core.migration_files import in_order, number_of
 from core.permissions import PERMISSIONS, Role, is_known_permission
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -223,7 +224,7 @@ def _last_definer(name: str) -> tuple[str, str]:
     pattern = re.compile(
         rf"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?{re.escape(name)}\s*\(", re.I)
     last = None
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         if path.name.startswith("_") or path.name.endswith("_rollback.sql"):
             continue
         if pattern.search(path.read_text(encoding="utf-8")):
@@ -263,7 +264,7 @@ def test_the_last_definers_are_the_ones_this_change_wrote():
     for name in ("get_my_firm_id", "get_my_role", "get_my_user_id",
                  "can_access_client", "my_permission"):
         where, _ = _last_definer(name)
-        assert where == SESSION_MIGRATION.name or int(where[:3]) > 468, (name, where)
+        assert where == SESSION_MIGRATION.name or number_of(where) > 468, (name, where)
 
 
 def test_the_liveness_rule_mirrors_the_two_tests_core_auth_makes():

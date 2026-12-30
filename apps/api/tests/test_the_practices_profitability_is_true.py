@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 from domain.practice import profitability as rule
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -55,8 +56,8 @@ def test_every_status_the_table_allows_is_counted_or_not_counted_and_never_neith
 
 def test_migration_123_is_the_only_one_that_declares_the_status_check():
     """The vocabulary above is read from migration 123, so a later migration that widens it must be noticed here."""
-    declaring = sorted(p.name for p in MIGRATIONS.glob("*.sql")
-                       if "ADD CONSTRAINT fee_invoices_status_check" in p.read_text(encoding="utf-8"))
+    declaring = [p.name for p in in_order(MIGRATIONS, rollbacks=True)
+                 if "ADD CONSTRAINT fee_invoices_status_check" in p.read_text(encoding="utf-8")]
     assert declaring == ["123_fee_invoices_status_issued.sql"]
 
 

@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from core.exceptions import ValidationError
+from core.migration_files import in_order
 from domain.compliance_record_service import VALID_TRANSITIONS, compliance_record_service
 from routers.compliance_records import ComplianceRecordIn
 
@@ -30,10 +31,7 @@ _MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
 def _statuses_the_database_accepts() -> set[str]:
     """The LAST migration that defines the constraint, found by number."""
-    defining = sorted(p for p in _MIGRATIONS.glob("[0-9]*.sql")
-                      if "compliance_records_status_check" in p.read_text(encoding="utf-8")
-                      and "ADD CONSTRAINT compliance_records_status_check" in p.read_text(encoding="utf-8")
-                      and not p.name.endswith("_rollback.sql"))
+    defining = [p for p in in_order(_MIGRATIONS) if "ADD CONSTRAINT compliance_records_status_check" in p.read_text(encoding="utf-8")]
     text = defining[-1].read_text(encoding="utf-8")
     block = text.split("ADD CONSTRAINT compliance_records_status_check", 1)[1].split(";", 1)[0]
     return set(re.findall(r"'([^']+)'", block))

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -128,7 +129,7 @@ def guard_gaps(migrations: dict[str, str]) -> dict[str, str]:
 
 
 def _all_migrations() -> dict[str, str]:
-    return {f.name: f.read_text(errors="ignore") for f in sorted(MIGRATIONS.glob("[0-9]*.sql"))
+    return {f.name: f.read_text(errors="ignore") for f in in_order(MIGRATIONS, rollbacks=True)
             if not f.name.endswith("_rollback.sql")}
 
 

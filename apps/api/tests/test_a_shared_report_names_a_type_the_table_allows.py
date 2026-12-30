@@ -52,6 +52,7 @@ from pathlib import Path
 import pytest
 
 from domain.reporting.shared_report import ALLOWED_REPORT_TYPES, REPORT_TYPES
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -66,11 +67,11 @@ def _allowed_report_types() -> set[str]:
     `CREATE OR REPLACE FUNCTION` needs: a constraint is dropped and re-added, so
     an earlier migration's list is not the live one.
     """
-    setters = sorted(
-        p for p in (API / "migrations").glob("*.sql")
+    setters = [
+        p for p in in_order(API / "migrations", rollbacks=True)
         if re.search(r"report_type IN \(", p.read_text())
         and "shared_reports" in p.read_text()
-    )
+    ]
     assert setters, "no migration declares shared_reports.report_type's CHECK"
     body = setters[-1].read_text()
     # The LAST occurrence in that file: 412 drops the old constraint and adds the

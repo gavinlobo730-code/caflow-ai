@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order, number_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 _STEM = "610_the_sql_internal_client_provisioner_nothing_calls_is_dropped"
@@ -67,10 +68,8 @@ def test_nothing_in_the_api_the_browser_or_a_later_migration_calls_the_sql_provi
         for path in root.rglob(pattern):
             if "provision_internal_client" in path.read_text(encoding="utf-8", errors="ignore"):
                 callers.append(str(path.relative_to(API_ROOT.parent)))
-    for path in sorted((API_ROOT / "migrations").glob("*.sql")):
-        if not path.name[:3].isdigit():
-            continue
-        if int(path.name[:3]) > 610 and not path.name.endswith("_rollback.sql") and re.search(
+    for path in in_order(API_ROOT / "migrations"):
+        if number_of(path) > 610 and re.search(
                 r"provision_internal_client\s*\(", path.read_text(encoding="utf-8")):
             callers.append(path.name)
     assert not callers, f"the SQL provisioner migration 610 drops is called from: {callers}"

@@ -29,6 +29,7 @@ import ast
 import re
 
 from tests._table_uses import API_ROOT, sources, uses
+from core.migration_files import in_order
 
 
 def _hard_deletes(text: str) -> list[tuple[str, str, int]]:
@@ -73,7 +74,7 @@ def test_the_purge_function_is_the_only_statement_that_removes_client_rows_in_th
     817, which also removes the rows that hang from the firm's rows, and 822, which does the same a few steps a call) have one, and
     each removes the whole firm in the same function."""
     holders = []
-    for path in sorted((API_ROOT / "migrations").glob("*.sql")):
+    for path in in_order(API_ROOT / "migrations", rollbacks=True):
         text = path.read_text(encoding="utf-8")
         if path.name.endswith("_rollback.sql"):
             continue

@@ -97,6 +97,8 @@ import threading
 from pathlib import Path
 from typing import Callable, Optional
 
+from core.migration_files import in_order
+
 _logger = logging.getLogger("caflow.schema_guard")
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -232,12 +234,10 @@ def expected_columns_from_migrations(migrations_dir: Path = MIGRATIONS_DIR) -> d
     expected: dict[str, set[str]] = {}
     if not migrations_dir.exists():
         return expected
-    for path in sorted(migrations_dir.glob("*.sql")):
-        if path.name.startswith("_") or "rollback" in path.name:
-            # The runner applies neither (scripts/db/apply_migrations.py). A rollback file sorts AFTER its migration, so reading it put a
-            # column a migration drops back on the expected list (556's rollback re-adds `clients.health_score`) and took one a migration
-            # adds off it (521's rollback drops `maturity_amount_is_estimate`).
-            continue
+    # In the order they are applied, so the last word on a column is the last migration's (`core/migration_files.py`). A rollback and a `_` helper are left out, as the
+    # runner leaves them (scripts/db/apply_migrations.py): a rollback file sorts AFTER its migration, so reading it put a column a migration drops back on the expected
+    # list (556's rollback re-adds `clients.health_score`) and took one a migration adds off it (521's rollback drops `maturity_amount_is_estimate`).
+    for path in in_order(migrations_dir):
         text = path.read_text(errors="ignore")
         # One file's statements in the order they are written, so a table dropped and added to again ends up expected.
         events: list[tuple[int, str, object]] = [

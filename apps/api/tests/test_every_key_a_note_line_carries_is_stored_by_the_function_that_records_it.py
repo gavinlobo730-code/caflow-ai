@@ -15,6 +15,7 @@ WHAT THIS HOLDS (mock mode, no database)
 import ast
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -57,7 +58,7 @@ def _function_columns(router: str = "") -> tuple[str, set[str]]:
     """(the migration, the line columns) of the last migration whose text defines the function and holds its lines INSERT, with the ones it adds
     for the router's own line table when one is named."""
     last = None
-    for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         if path.name.endswith("_rollback.sql"):
             continue
         text = path.read_text(encoding="utf-8")

@@ -15,6 +15,7 @@ import pytest
 import services.capital_gain_exemption_service as cgx
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import compute_capital_gains
+from core.migration_files import in_order
 
 L = 100_000 * 100   # Rs 1 lakh in paise
 _REPO = Path(__file__).resolve().parents[3]
@@ -51,7 +52,7 @@ def test_the_tables_check_is_the_engines_list():
     mine = "900_the_capital_gains_register_takes_four_more_kinds_of_asset.sql"
     assert set(_check_words(mine)) == set(cg.REGISTER_ASSET_TYPES) and set(ADDED) < set(cg.REGISTER_ASSET_TYPES)
     assert set(_check_words(mine.replace(".sql", "_rollback.sql"))) == set(cg.REGISTER_ASSET_TYPES) - set(ADDED)
-    newest = [p.name for p in sorted((_API / "migrations").glob("[0-9]*.sql"))
+    newest = [p.name for p in in_order(_API / "migrations", rollbacks=True)
               if "rollback" not in p.name and "ADD CONSTRAINT capital_gains_asset_type_check" in p.read_text(encoding="utf-8")]
     assert newest[-1] == mine, "a later migration rewrote the check: pin that one"
 

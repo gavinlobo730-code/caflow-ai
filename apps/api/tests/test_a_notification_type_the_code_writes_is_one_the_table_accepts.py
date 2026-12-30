@@ -30,6 +30,7 @@ import re
 from pathlib import Path
 
 from domain import practice_notices as rules
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -134,7 +135,7 @@ def test_the_latest_definition_is_a_superset_of_the_one_before_it():
     """The next widening must extend the CURRENT constraint. 450 was derived from
     157; this holds the next author to the same."""
     defs = []
-    for path in sorted(MIGRATIONS.glob("*.sql")):
+    for path in in_order(MIGRATIONS, rollbacks=True):
         if "rollback" in path.name or path.name.startswith("_"):
             continue
         sql = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))

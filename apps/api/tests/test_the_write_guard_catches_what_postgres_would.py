@@ -20,6 +20,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order, number_of
 
 API = Path(__file__).resolve().parents[1]
 
@@ -206,7 +207,7 @@ def test_the_post_snapshot_list_stays_short_and_names_its_migrations():
     # AND NOTHING MAY NAME A MIGRATION THAT DOES NOT EXIST. A dead entry —
     # left behind by a renumbered or deleted migration — reads as a live
     # work-around and quietly widens the write guard for a column nothing adds.
-    present = {int(n.name[:3]) for n in (API / "migrations").glob("[0-9][0-9][0-9]_*.sql")}
+    present = {number_of(n) for n in in_order(API / "migrations")}
     invented = sorted(n for n in numbers if n not in present)
     assert not invented, (
         f"migration(s) {invented} are named here and are not in "

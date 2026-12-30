@@ -87,6 +87,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order
 
 _ROOT = Path(__file__).resolve().parents[1]
 _FIXTURE = Path(__file__).resolve().parent / "fixtures" / "production_schema_2026-09-03.json"
@@ -144,7 +145,7 @@ def _columns_added_after_the_snapshot() -> set:
         return set()
     through = json.loads(meta_path.read_text(encoding="utf-8"))["applied_through_migration"]
     names: set = set()
-    for sql in sorted((_ROOT / "migrations").glob("*.sql")):
+    for sql in in_order(_ROOT / "migrations", rollbacks=True):
         head = sql.name.split("_", 1)[0]
         if not head.isdigit() or int(head) <= through:
             continue

@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from core.migration_files import number_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -187,7 +188,7 @@ def _last_definer_before(number: int, start: str) -> Path:
 ])
 def test_786_restates_each_function_byte_for_byte_as_the_migration_that_last_defined_it(start, end, expected_number):
     ancestor = _last_definer_before(786, start)
-    assert int(ancestor.name[:3]) == expected_number, (
+    assert number_of(ancestor) == expected_number, (
         f"{ancestor.name} defines this function and is numbered below 786: on a database built in order, 786 would now undo it")
     assert _statement(F786.read_text(encoding="utf-8"), start, end) == _statement(ancestor.read_text(encoding="utf-8"), start, end)
 

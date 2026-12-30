@@ -40,6 +40,7 @@ from pathlib import Path
 import pytest
 
 from tests.later_retier_788 import MIGRATION_788, before_788
+from core.migration_files import in_order, order_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -314,9 +315,8 @@ def _function_body(text: str, name: str) -> str:
 
 
 def _last_definer(name: str, before: str) -> Path:
-    cands = sorted(p for p in MIGRATIONS.glob("*.sql")
-                   if not p.name.endswith("_rollback.sql") and p.name < before
-                   and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\(p_", p.read_text()))
+    cands = [p for p in in_order(MIGRATIONS) if order_of(p) < order_of(before)
+             and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\(p_", p.read_text())]
     return cands[-1]
 
 

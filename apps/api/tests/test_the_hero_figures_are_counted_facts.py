@@ -50,6 +50,7 @@ from pathlib import Path
 import pytest
 
 from tests._marketing_copy import MARKETING, blank_comments, sources
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 HERO = MARKETING / "components" / "home" / "Hero.tsx"
@@ -334,7 +335,7 @@ def sql_ledger_writers(sql: str) -> dict[str | None, set[str]]:
 
 
 def _migration_ledger_writers() -> dict[str | None, set[str]]:
-    files = [p for p in sorted((API_ROOT / "migrations").glob("*.sql"))
+    files = [p for p in in_order(API_ROOT / "migrations", rollbacks=True)
              if not p.name.endswith("_rollback.sql") and not p.name.startswith("_")]
     assert len(files) > 300, "the migrations were not found; the scan would pass for any SQL"
     merged: dict[str | None, set[str]] = {}

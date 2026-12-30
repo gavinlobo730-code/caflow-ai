@@ -33,6 +33,7 @@ from domain.inventory import location as loc
 from domain.reporting import stock_position as sp
 from services import inventory_location_service as svc
 from tests.e2e_harness import FakeDB
+from core.migration_files import in_order
 
 FIRM = "firm-inv03"
 CLIENT = "client-inv03"
@@ -525,8 +526,7 @@ def test_the_movement_type_a_transfer_writes_is_ADMITTED_by_the_column():
     # ROLLBACKS EXCLUDED: 398's rollback correctly narrows the list back
     # to 191's, and reading it as the definition in force inverts the
     # answer — which is exactly what the first draft of this test did.
-    migrations = sorted(x for x in (API / "migrations").glob("[0-9][0-9][0-9]_*.sql")
-                        if not x.name.endswith("_rollback.sql"))
+    migrations = in_order(API / "migrations")
     last = None
     for path in migrations:
         text = path.read_text()

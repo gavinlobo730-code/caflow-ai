@@ -44,6 +44,7 @@ from pathlib import Path
 import pytest
 
 from tests.later_retier_788 import MIGRATION_788, before_788
+from core.migration_files import in_order, order_of
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -262,14 +263,13 @@ def test_the_unguarded_post_function_is_the_body_the_last_defining_migration_wro
     migration that defines the body (not a rollback). Before 533 that is the original name; since 533, which renamed the
     body and put a wrapper under the original name, it is the renamed one."""
     def definers(name: str) -> list[Path]:
-        return sorted(p for p in MIGRATIONS.glob("*.sql") if not p.name.endswith("_rollback.sql")
-                      and re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\(", p.read_text()))
+        return [p for p in in_order(MIGRATIONS) if re.search(rf"CREATE (?:OR REPLACE )?FUNCTION\s+public\.{name}\s*\(", p.read_text())]
     last = definers("post_journal_atomic__unguarded")[-1]
     assert last.name.startswith("983_"), f"the last definer of post_journal_atomic__unguarded is now {last.name}: derive from it"
     live = _normalise(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{POST_RAW}'::regprocedure"))
     assert live == _body(last, "post_journal_atomic__unguarded")
     # 983 is 418's body with four more columns on a line, and nothing else of it moved.
-    before = [p for p in definers("post_journal_atomic") if p.name < MIGRATION.name][-1]
+    before = [p for p in definers("post_journal_atomic") if order_of(p) < order_of(MIGRATION)][-1]
     assert before.name.startswith("418_")
     added = (", customer_id, vendor_id, settles_invoice_id, settles_bill_id )", " )"), (
         ", ".join(f"NULLIF(l->>'{c}', '')::uuid" for c in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")), "")
@@ -599,8 +599,8 @@ def test_the_rollback_restores_the_previous_functions_and_reproduces_the_defect_
     # (545 carries the audit actor, 546 asks a privileged call for a client of its firm) are applied again, in order, because 533's own re-apply gives back 533's text alone.
     done = _psql_file(dsn, MIGRATION)
     assert done.returncode == 0, done.stderr
-    later = sorted(p for p in MIGRATIONS.glob("*.sql") if not p.name.endswith("_rollback.sql") and p.name > MIGRATION.name
-                   and re.search(r"CREATE (?:OR REPLACE )?FUNCTION\s+public\.(post_journal_atomic|settle_receipt_atomic)\s*\(", p.read_text()))
+    later = [p for p in in_order(MIGRATIONS) if order_of(p) > order_of(MIGRATION)
+             and re.search(r"CREATE (?:OR REPLACE )?FUNCTION\s+public\.(post_journal_atomic|settle_receipt_atomic)\s*\(", p.read_text())]
     for path in later:
         done = _psql_file(dsn, path)
         assert done.returncode == 0, (path.name, done.stderr)

@@ -34,6 +34,7 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 MIGRATION = next((API / "migrations").glob("524_the_database_asks_the_banking_tier_*_read.sql"))
@@ -115,7 +116,7 @@ def test_the_tables_are_the_ones_migration_524_puts_a_read_tier_on():
 def test_the_invoker_rights_functions_exist_and_read_the_tables():
     """The two names watched above are real functions that read a watched table, so the list cannot rot into a comment.
     The LAST migration that defines each is the live definition (`CREATE OR REPLACE` replaces the whole body)."""
-    files = [p for p in sorted((API / "migrations").glob("*.sql")) if not p.name.endswith("_rollback.sql")]
+    files = [p for p in in_order(API / "migrations", rollbacks=True) if not p.name.endswith("_rollback.sql")]
     for name in INVOKER_RIGHTS_FUNCTIONS:
         pattern = re.compile(rf"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.{name}\s*\(", re.I)
         defining = [p for p in files if pattern.search(p.read_text())]

@@ -69,12 +69,7 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
-_BOOKS_SWITCH = "migration 959 (POST-B-082): when a firm turned off its AI's reading of client books, and who did"
-_DEADLINES_CHOSEN = "migration 962 (POST-B-322): which deadlines a client is reminded of, how many days before, and in what words"
-_IN_LIEU = "migration 968 (POST-B-166): a profit in lieu of salary on the payslip, and a payment made after somebody has left"
 _EMPLOYER_NPS = "migration 978 (POST-B-155): the employer's NPS contribution on the payslip and in the run's totals"
-_OWN_HEADS = "migration 967 (POST-A-086): a client's own pay heads on the payslip and in the run's totals"
-_CUSTOMS_LATER = "migration 969 (POST-B-197, POST-B-198): a Bill of Entry's items and a duty paid after the goods were cleared"
 _DOUBT = "migration 982 (POST-B-185): which of Schedule III Division II's two kinds a doubtful receivable is"
 _WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line is for and what it settles"
 _LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
@@ -84,23 +79,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
     ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,
     **{("payroll_one_time_earnings", column): _BY_THE_HOUR for column in ("quantity", "rate_paise")}, ("payroll_slips", "one_time_lines"): _BY_THE_HOUR,
-    **{("bills_of_entry", column): _CUSTOMS_LATER for column in (
-        "is_deferred", "deferral_class", "returned_for_payment_on", "duty_due_on", "tax_waiting_account_id", "duty_paid_on", "duty_paid_from_account_id",
-        "duty_interest_paise", "duty_interest_account_id", "duty_payment_reference", "duty_payment_journal_id")},
-    ("purchase_bill_landed_costs", "bill_of_entry_line_id"): _CUSTOMS_LATER,
-    ("payroll_slips", "one_time_in_lieu_paise"): _IN_LIEU, ("payroll_settlements", "later_payment_on"): _IN_LIEU,
-    **{("payroll_slips", column): _OWN_HEADS for column in ("own_heads", "own_earnings_paise", "own_taxable_paise", "own_deductions_paise", "esi_wages_paise")},
-    ("payroll_runs", "total_own_deductions_paise"): _OWN_HEADS,
     ("payroll_slips", "nps_employer_paise"): _EMPLOYER_NPS, ("payroll_runs", "total_nps_paise"): _EMPLOYER_NPS,
-    ("purchase_bills", "supplier_invoice_date"): "migration 975 (POST-A-964): the day on the supplier's invoice, on a bill that came late",
-    ("vendors", "gst_registration_ended_on"): "migration 964 (POST-B-109): the day a supplier's GST registration ended",
-    ("client_reminder_settings", "deadline_kinds"): _DEADLINES_CHOSEN,
-    ("client_reminder_settings", "deadline_days_before"): _DEADLINES_CHOSEN,
-    ("client_reminder_settings", "deadline_message"): _DEADLINES_CHOSEN,
-    ("team_appraisals", "salary_revision_id"): "migration 960 (POST-A-589): the salary revision an increment was carried in as",
-    ("ai_firm_budgets", "books_off_at"): _BOOKS_SWITCH, ("ai_firm_budgets", "books_off_by"): _BOOKS_SWITCH,
-    # The schema fixture was refreshed to migration 958 on 28 December 2026 (21:45 IST), assembled over the capture before it and proved by md5
-    # (tests/fixtures/README.md). Below: what a migration above that mark adds.
+    # The schema fixture was refreshed to migration 977 on 29 December 2026 (16:39 IST), assembled over the capture before it and proved by md5
+    # (tests/fixtures/README.md). Above: what a migration after that mark adds.
 }
 
 

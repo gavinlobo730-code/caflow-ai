@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from core.migration_files import in_order
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -199,7 +200,7 @@ def scope_gaps(migrations: dict[str, str]) -> dict[str, str]:
 
 def _real_migrations() -> dict[str, str]:
     out: dict[str, str] = {}
-    for f in sorted(MIGRATIONS.glob("[0-9]*.sql")):
+    for f in in_order(MIGRATIONS, rollbacks=True):
         if f.name.endswith("_rollback.sql"):
             continue
         if int(f.name.split("_", 1)[0]) >= FIRST:

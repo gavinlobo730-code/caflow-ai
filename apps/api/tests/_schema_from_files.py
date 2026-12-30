@@ -41,6 +41,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from tests import production_types
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -54,8 +55,7 @@ _AS_DATA = re.compile(r"\(\s*\$(\w*)\$([a-z_][a-z0-9_]*)\$\1\$\s*,\s*\$\1\$([a-z
 
 def migration_files(directory: Path = MIGRATIONS) -> list[Path]:
     """The migrations in the order the runner applies them: numeric prefix, then name; no rollback, no `_` helper."""
-    files = [p for p in directory.glob("*.sql") if p.name[:1].isdigit() and "rollback" not in p.name]
-    return sorted(files, key=lambda p: (int(re.match(r"\d+", p.name).group(0)), p.name))
+    return in_order(directory)
 
 
 def _quoted_end(sql: str, i: int) -> int:

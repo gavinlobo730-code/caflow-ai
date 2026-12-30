@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from core.migration_files import in_order, number_of
 from core.permission_words import PARTNERS_ALONE
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +48,7 @@ def _function(sql: str) -> str:
 
 def _ancestor() -> str:
     """The last migration before 910 that defines the function, found by scanning, so this cannot be pointed at a stale one."""
-    found = [p for p in sorted(MIGRATIONS.glob("[0-9]*.sql")) if not p.stem.endswith("_rollback") and int(p.name[:3]) < 910
+    found = [p for p in in_order(MIGRATIONS) if number_of(p) < 910
              and "CREATE OR REPLACE FUNCTION public.my_permission(" in p.read_text(encoding="utf-8")]
     return _function(found[-1].read_text(encoding="utf-8"))
 

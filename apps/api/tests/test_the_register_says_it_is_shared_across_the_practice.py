@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+from core.migration_files import in_order
 
 API = pathlib.Path(__file__).resolve().parents[1]
 PAGE = API.parent / "web" / "app" / "relationships" / "page.tsx"
@@ -101,7 +102,7 @@ def test_the_refusal_of_a_pan_out_of_reach_is_the_sentence_the_screen_promises()
 
 def test_the_notice_names_the_fields_the_register_really_holds():
     """A sentence that lists what is shared is a claim about the columns, so it is held to the table."""
-    sql = "\n".join(p.read_text() for p in sorted((API / "migrations").glob("*.sql")) if "rollback" not in p.name)
+    sql = "\n".join(p.read_text() for p in in_order(API / "migrations", rollbacks=True) if "rollback" not in p.name)
     created = re.search(r"CREATE TABLE IF NOT EXISTS entities \((.*?)\n\);", sql, flags=re.S)
     assert created, "the entities table is no longer created where this guard looks"
     body = created.group(1)

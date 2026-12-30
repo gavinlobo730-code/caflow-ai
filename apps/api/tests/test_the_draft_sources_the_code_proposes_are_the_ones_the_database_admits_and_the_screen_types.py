@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from domain.banking import entry as E
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parent.parent
 WEB = API.parent / "web"
@@ -23,9 +24,7 @@ WEB = API.parent / "web"
 
 def _last_check_sources() -> tuple[str, set[str]]:
     latest = None
-    for path in sorted(API.glob("migrations/*.sql")):
-        if path.name.endswith("_rollback.sql"):
-            continue
+    for path in in_order(API / "migrations"):
         text = path.read_text(encoding="utf-8")
         for m in re.finditer(r"bank_transactions_draft_source_check\s+CHECK\s*\(\s*draft_source IS NULL OR draft_source IN\s*\(([^)]*)\)", text, re.S):
             latest = (path.name, set(re.findall(r"'([a-z_]+)'", m.group(1))))

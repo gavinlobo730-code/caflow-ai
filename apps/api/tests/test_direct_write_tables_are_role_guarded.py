@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 
 import pytest
+from core.migration_files import in_order, number_of
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
 _MIG_DIR = Path(__file__).resolve().parents[1] / "migrations"
@@ -38,8 +39,8 @@ def _migrations_that_put_a_role_rule_on_a_table() -> list[Path]:
     failed when nobody did (POST-A-230). The definition is the rule: a migration that creates a `RESTRICTIVE` policy and
     calls `my_role_at_least` or `my_permission`. A rollback file is the undoing of one and is left out."""
     found = []
-    for path in sorted(_MIG_DIR.glob("[0-9][0-9][0-9]_*.sql")):
-        if path.name.endswith("_rollback.sql") or int(path.name[:3]) < 260:
+    for path in in_order(_MIG_DIR):
+        if number_of(path) < 260:
             continue
         text = path.read_text(encoding="utf-8")
         if re.search(r"AS RESTRICTIVE", text, re.IGNORECASE) and re.search(r"my_role_at_least|my_permission", text):

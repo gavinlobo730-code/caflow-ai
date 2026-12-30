@@ -26,6 +26,7 @@ from domain.banking import entry as bank_entry
 from domain.hub import worklist
 from domain.hub.tiles import BY_ID, MODULES_WITH_NO_FIRM_SCREEN, TILES
 from services import hub_service, hub_worklist_service
+from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 WEB_APP = API.parent / "web" / "app"
@@ -41,12 +42,11 @@ def _last_definer() -> Path:
     `hub_client_worklist__unguarded`, whose body is still the one the LAST `CREATE OR REPLACE` of the original name
     wrote (432); a later change to the logic replaces the `__unguarded` name. Either spelling of a CREATE OR REPLACE
     is a definer of the logic, and the wrapper (a plain CREATE FUNCTION, plus an ALTER ... RENAME) is not."""
-    hits = sorted(
-        p for p in API.joinpath("migrations").glob("[0-9]*.sql")
-        if not p.name.endswith("_rollback.sql")
-        and re.search(r"CREATE OR REPLACE FUNCTION\s+public\.hub_client_worklist(__unguarded)?\s*\(",
-                      p.read_text(encoding="utf-8"))
-    )
+    hits = [
+        p for p in in_order(API / "migrations")
+        if re.search(r"CREATE OR REPLACE FUNCTION\s+public\.hub_client_worklist(__unguarded)?\s*\(",
+                     p.read_text(encoding="utf-8"))
+    ]
     assert hits, "no migration defines public.hub_client_worklist"
     return hits[-1]
 
