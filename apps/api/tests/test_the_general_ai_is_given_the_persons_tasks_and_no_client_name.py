@@ -111,7 +111,7 @@ class _Repo:
         self.added.append(m)
         return m
 
-    def list_messages(self, conversation_id, limit=20):
+    def list_messages(self, conversation_id, limit=20, *, firm_id):
         return list(self.added)
 
 

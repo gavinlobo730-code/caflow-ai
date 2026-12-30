@@ -200,7 +200,7 @@ def test_editing_another_clients_task_is_refused(deny, monkeypatch):
 
 def test_editing_your_own_task_still_works(deny, monkeypatch):
     monkeypatch.setattr(tr.task_repo, "update",
-                        lambda tid, updates: {**TASKS[tid], **updates})
+                        lambda tid, updates, *, firm_id: {**TASKS[tid], **updates})
     out = tr.update_task("T-MINE", tr.TaskUpdate(title="renamed"),
                          current_user=USER)
     assert out["data"]["task"]["title"] == "renamed"

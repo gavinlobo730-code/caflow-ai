@@ -442,7 +442,7 @@ class ComplianceRecordService:
         return [{**r, "risk_score": _compute_risk_score(r)} for r in records]
 
     def get_record(self, record_id: str, firm_id: Optional[str] = None) -> dict:
-        r = compliance_records_repo.find_by_id(record_id)
+        r = compliance_records_repo.find_by_id(record_id, firm_id=firm_id)
         if not r:
             raise NotFoundError("ComplianceRecord", record_id)
         # Tenant isolation: reject cross-firm access
@@ -659,7 +659,7 @@ class ComplianceRecordService:
         if not updated:
             # The row was read as filed a moment ago, so it is gone, or somebody changed it in between (reopened it, or recorded
             # it as filed again with a new date). Writing over that would erase their change.
-            if not compliance_records_repo.find_by_id(record_id):
+            if not compliance_records_repo.find_by_id(record_id, firm_id=firm_id or record["firm_id"]):
                 raise NotFoundError("ComplianceRecord", record_id)
             raise ValidationError("status", "This obligation is no longer recorded as filed: somebody changed it just now. "
                                             "Look at it again before reopening.")
@@ -750,7 +750,7 @@ class ComplianceRecordService:
             record["id"], firm_id or record["firm_id"], {"status": to_status, "notes": notes}, clear=(),
             only_if_status=(old_status,), client_id=record.get("client_id"))
         if not updated:
-            if not compliance_records_repo.find_by_id(record["id"]):
+            if not compliance_records_repo.find_by_id(record["id"], firm_id=firm_id or record["firm_id"]):
                 raise NotFoundError("ComplianceRecord", record["id"])
             raise ValidationError("status", "Somebody changed this obligation just now. Look at it again before changing it.")
         try:

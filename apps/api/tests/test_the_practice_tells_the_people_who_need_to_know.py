@@ -361,7 +361,7 @@ def test_a_reassignment_mails_the_new_assignee_and_not_the_old_one(world, wire):
 def test_the_patch_door_mails_the_new_assignee_once(world, wire, monkeypatch):
     import routers.tasks as tr
     monkeypatch.setattr(tr.task_repo, "find_by_id", lambda tid, firm_id=None, **k: {**TASK, "assigned_to": None})
-    monkeypatch.setattr(tr.task_repo, "update", lambda tid, upd: {**TASK, **upd})
+    monkeypatch.setattr(tr.task_repo, "update", lambda tid, upd, *, firm_id: {**TASK, **upd})
     monkeypatch.setattr(tr, "assert_client_access", lambda u, c, **_k: None)
     res = _staff_client(PARTNER, tr).patch("/api/tasks/t-1", json={"assigned_to": PREPARER["id"]})
     assert res.status_code == 200, res.text
@@ -743,7 +743,7 @@ def test_a_task_the_sweep_hands_to_somebody_new_mails_them_once_not_twice(task_s
                                                 "reassign_to_role": "Executive"}])
     _tasks(monkeypatch, esc, overdue)
     updates = []
-    monkeypatch.setattr(esc.task_repo, "update", lambda tid, upd: updates.append(upd))
+    monkeypatch.setattr(esc.task_repo, "update", lambda tid, upd, *, firm_id: updates.append(upd))
     monkeypatch.setattr(esc.task_extras_repo, "log_event", lambda **k: None)
     monkeypatch.setattr("services.practice_mail_service.ist_today", lambda: date(2026, 10, 14))
     esc.escalation_service.run_all_escalations(FIRM)

@@ -293,7 +293,7 @@ class AICopilotService:
                 context += f"\n\nYOUR TASKS: {task_brief_gap} Do not guess what they are, and propose no change to a task."
 
         # Build message history (last 20 for token efficiency)
-        history = self._repo.list_messages(conversation_id, limit=20)
+        history = self._repo.list_messages(conversation_id, limit=20, firm_id=firm_id)
         if context_type != "client":
             history = [{**m, "content": scrub(m.get("content") or "")} for m in history]
             user_message_sent = scrub(user_message)

@@ -27,7 +27,7 @@ def set_budget(firm_id: str, engagement_id: str, minutes: Optional[int], fee_pai
     db = db_provider.service_db_or_none()
     if db is None:
         from repositories.engagement_repository import engagement_repo
-        e = engagement_repo.find_by_id(engagement_id)
+        e = engagement_repo.find_by_id(engagement_id, firm_id=firm_id)
         if not e or e.get("firm_id") != firm_id:
             raise HTTPException(status_code=404, detail="Engagement not found")
         e.update(values)

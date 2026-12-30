@@ -293,7 +293,7 @@ class TestInvoiceSoftDeleteFindById:
 
         try:
             from repositories.invoice_repository import invoice_repo
-            found = invoice_repo.find_by_id(inv_id)
+            found = invoice_repo.find_by_id(inv_id, firm_id=firm_id)
             assert found is None, "find_by_id must return None for soft-deleted invoices"
         finally:
             db.table("fee_invoices").delete().eq("id", inv_id).execute()

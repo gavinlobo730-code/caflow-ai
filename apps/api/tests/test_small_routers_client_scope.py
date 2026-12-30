@@ -70,10 +70,10 @@ ENGAGEMENTS = {
 @pytest.fixture
 def engagements(monkeypatch):
     monkeypatch.setattr(eng.engagement_repo, "find_by_id",
-                        lambda eid: ENGAGEMENTS.get(eid))
+                        lambda eid, *, firm_id: ENGAGEMENTS.get(eid))
     written = []
     monkeypatch.setattr(eng.engagement_repo, "update",
-                        lambda eid, u: written.append(eid) or {**ENGAGEMENTS[eid], **u})
+                        lambda eid, u, *, firm_id: written.append(eid) or {**ENGAGEMENTS[eid], **u})
     return written
 
 

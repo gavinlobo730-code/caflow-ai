@@ -330,3 +330,23 @@ class TestRecurringTaskJob:
             run_recurring_generation_job(firm_id=None)
 
             mock_gen.assert_called_once_with(firm_id=None)
+
+
+def test_the_rules_in_force_for_the_task_choose_the_person_and_a_rule_that_is_off_or_anothers_does_not(monkeypatch):
+    """Through the repository's own read: the tests above replace the whole repository, so they passed while the method it asks was gone (POST-A-019)."""
+    import repositories.assignment_rule_repository as arr
+    from tests.e2e_harness import FakeDB
+
+    db = FakeDB()
+    config = {"recurring_config_id": "config-1", "firm_id": FIRM_ID, "is_active": True}
+    db.seed("assignment_rules", {**config, "id": "off", "priority": 0, "rule_type": "fixed_user", "target_value": "asha", "is_active": False})
+    db.seed("assignment_rules", {**config, "id": "other-task", "recurring_config_id": "config-2", "priority": 0, "rule_type": "fixed_user", "target_value": "asha"})
+    db.seed("assignment_rules", {**config, "id": "other-firm", "firm_id": "firm-002", "priority": 0, "rule_type": "fixed_user", "target_value": "asha"})
+    db.seed("assignment_rules", {**config, "id": "last", "priority": 2, "rule_type": "fallback", "target_value": None})
+    db.seed("assignment_rules", {**config, "id": "first", "priority": 1, "rule_type": "by_role", "target_value": "Manager"})
+    monkeypatch.setattr(arr, "_USE_MOCK", False)
+    monkeypatch.setattr(arr, "_get_db", lambda: db)
+    people = [{"id": "asha", "role": "Executive"}, {"id": "meera", "role": "Manager"}]
+    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-1", people) == "meera"
+    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-1", people[:1]) == "asha"
+    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-3", people) is None

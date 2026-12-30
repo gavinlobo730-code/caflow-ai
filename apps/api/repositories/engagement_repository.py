@@ -21,11 +21,11 @@ SCOPE_COLUMNS = ("id", "firm_id", "client_id", "service_type", "status")
 
 class EngagementRepository(BaseRepository[dict]):
 
-    def find_by_id(self, id: str) -> Optional[dict]:
+    def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             e = ENGAGEMENT_INDEX.get(id)
-            return e if e else None
-        result = _get_db().table("fee_engagements").select("*").eq("id", id).maybe_single().execute()
+            return e if e and e.get("firm_id") == firm_id else None
+        result = _get_db().table("fee_engagements").select("*").eq("id", id).eq("firm_id", firm_id).maybe_single().execute()
         return result.data
 
     def find_all(
@@ -139,25 +139,15 @@ class EngagementRepository(BaseRepository[dict]):
         result = _get_db().table("fee_engagements").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return result.data[0]
 
-    def update(self, id: str, data: dict) -> Optional[dict]:
+    def update(self, id: str, data: dict, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             engagement = ENGAGEMENT_INDEX.get(id)
-            if not engagement:
+            if not engagement or engagement.get("firm_id") != firm_id:
                 return None
             engagement.update({**data, "updated_at": self.now_iso()})
             return engagement
-        result = _get_db().table("fee_engagements").update({**data, "updated_at": self.now_iso()}).eq("id", id).execute()
+        result = _get_db().table("fee_engagements").update({**data, "updated_at": self.now_iso()}).eq("id", id).eq("firm_id", firm_id).execute()
         return result.data[0] if result.data else None
-
-    def soft_delete(self, id: str) -> bool:
-        if _USE_MOCK:
-            engagement = ENGAGEMENT_INDEX.get(id)
-            if not engagement:
-                return False
-            engagement["updated_at"] = self.now_iso()
-            return True
-        result = _get_db().table("fee_engagements").update({"updated_at": self.now_iso()}).eq("id", id).execute()
-        return bool(result.data)
 
 
 engagement_repo = EngagementRepository()

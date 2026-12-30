@@ -134,6 +134,8 @@ SKIP_DIRS = {"tests", "__pycache__", "venv", ".venv", "migrations"}
 
 # ── Which tables carry a firm ────────────────────────────────────────────────
 
+#: A view that shows a `firm_id` is judged as the table it reads like (`who_has_a_client`, migration 1001).
+_CREATE_VIEW = re.compile(r'CREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+(?:public\.)?"?([a-z_0-9]+)"?\s+([^;]*?\bSELECT\b[^;]*);', re.I)
 _CREATE_TABLE = re.compile(
     r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_0-9]+)"?\s*\(', re.I)
 _ADD_FIRM_COLUMN = re.compile(
@@ -180,6 +182,9 @@ def firm_tables_from_newer_migrations(migrations_dir: Path, applied_through: int
         sql = _strip_sql_comments(path.read_text(encoding="utf-8"))
         for m in _ADD_FIRM_COLUMN.finditer(sql):
             found.add(m.group(1).lower())
+        for m in _CREATE_VIEW.finditer(sql):
+            if re.search(r"\bfirm_id\b", re.split(r"\bFROM\b", m.group(2), maxsplit=1, flags=re.I)[0], re.I):
+                found.add(m.group(1).lower())
         for m in _CREATE_TABLE.finditer(sql):
             body = _table_body(sql, m.end() - 1)
             if re.search(r'(^|[,\s(])"?firm_id"?\s+[a-z]', body, re.I):
@@ -219,6 +224,10 @@ class Chain:
     # EVERY operation of the chain as written, the followers made on its name included, in order and never cut short (POST-A-019, (3)).
     # An allowlist line is bound to a fingerprint of this, so a predicate that changes under a standing key turns the guard red.
     shape: str = ""
+    # What the chain looks up by primary key (`.eq("id", x)`), and the chain itself: `derived_gates` reads them.
+    pk_values: tuple = field(default=(), compare=False, repr=False)
+    top: ast.AST | None = field(default=None, compare=False, repr=False)
+    outer: ast.AST | None = field(default=None, compare=False, repr=False)
 
     @property
     def key(self) -> tuple[str, str, str, str]:
@@ -637,6 +646,40 @@ def _filters_of(ops) -> list[_Filter]:
             if _or_confines_to_a_firm(call.args[0]):
                 out.append(_Filter("or_", "firm_id", None, call))
     return out
+
+
+#: The pager that adds its own filter: `fetch_all_in(build, "bill_id", ids)` runs `build()` with `.in_("bill_id", <some of ids>)` on it.
+_PAGER_WITH_A_KEY = "fetch_all_in"
+
+
+def _filter_the_pager_adds(top: ast.Call, parent: dict, nodes: list) -> _Filter | None:
+    """The `.in_()` that `core.db_paging.fetch_all_in` puts on the query it is handed, for a chain that is the body of the lambda handed to it, or what a
+    function defined here and handed to it by name returns. Without it such a chain reads as keyed on nothing."""
+    p = parent.get(top)
+    call = None
+    if isinstance(p, ast.Lambda) and p.body is top:
+        call = parent.get(p)
+    elif isinstance(p, ast.Return):
+        fn = parent.get(p)
+        while fn is not None and not isinstance(fn, FN):
+            fn = parent.get(fn)
+        if fn is not None:
+            call = next((n for n in nodes if isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == fn.name
+                         and _simple_callee(n) == _PAGER_WITH_A_KEY), None)
+    if not isinstance(call, ast.Call) or _simple_callee(call) != _PAGER_WITH_A_KEY:
+        return None
+    col, values = _call_arg(call, ["make_query", "column", "values"], "column"), _call_arg(call, ["make_query", "column", "values"], "values")
+    if values is None:
+        return None
+    named = isinstance(col, ast.Constant) and isinstance(col.value, str)
+    if named and col.value == "firm_id" and _is_nothing(values):
+        return None
+    return _Filter("in_", col.value if named else "*", values, call)
+
+
+def _simple_callee(call: ast.Call) -> str | None:
+    f = call.func
+    return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
 
 
 def _is_idish(col: str) -> bool:
@@ -1132,10 +1175,183 @@ def _under_condition(node: ast.AST, parent: dict, stop: ast.AST) -> bool:
     return False
 
 
+# ── Gates proven from their own bodies ───────────────────────────────────────
+
+@dataclass(frozen=True)
+class DerivedGate:
+    """A function that refuses a row that is not the firm's, PROVEN by what it does and not by what it is called (POST-A-019).
+
+    Its body looks a row up by primary key UNDER THE FIRM (a scoped chain that is not in a branch), the key is one of its own parameters (or one field of
+    one: `data["sales_invoice_id"]`), and it refuses when nothing was found. `named_row_ownership.purchase_bill_is_the_clients` is the shape. The names
+    `GATE_RE` nominates are a convention; this is the evidence the convention stood for, so a gate need not be called `_assert_*` to be one."""
+    module: str
+    name: str
+    params: tuple
+    vouches: tuple                  # ((parameter, field or ""), ...)
+
+    @property
+    def key(self) -> str:
+        return f"{self.module}::{self.name}"
+
+
+#: Helpers that hand back the value they are given, made text (`_named(x)`), so the id looked up is still the parameter.
+_SAME_VALUE = frozenset({"str", "int", "UUID", "_named", "_text"})
+
+
+def _unwrapped(expr: ast.AST) -> ast.AST:
+    for _ in range(5):
+        if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id in _SAME_VALUE and expr.args:
+            expr = expr.args[0]
+        elif isinstance(expr, ast.BoolOp) and expr.values:
+            expr = expr.values[0]
+        else:
+            break
+    return expr
+
+
+def _stands_for(nodes: list, expr: ast.AST, before: int, depth: int = 0) -> tuple[str, str] | None:
+    """(name, field) the expression stands for, seen through the assignments made before line `before`: `named` after `named = _named(bill_id)` is
+    (`bill_id`, ""), and `asked = named or other` after `named = _named(data.get("purchase_bill_id"))` is (`data`, "purchase_bill_id"). A name bound more
+    than once stands for itself: which value it holds is not read."""
+    expr = _unwrapped(expr)
+    ref = _field_ref(expr)
+    if ref is not None:
+        return ref
+    if not isinstance(expr, ast.Name):
+        return None
+    bound = [n.value for n in nodes if isinstance(n, ast.Assign) and getattr(n, "lineno", 0) < before and len(n.targets) == 1
+             and isinstance(n.targets[0], ast.Name) and n.targets[0].id == expr.id]
+    if len(bound) == 1 and depth < 4:
+        inner = _stands_for(nodes, bound[0], before, depth + 1)
+        if inner is not None:
+            return inner
+    return (expr.id, "")
+
+
+def _is_the_same_value(nodes: list, value: ast.AST, arg: ast.AST, fld: str, line: int) -> bool:
+    """Is the id a chain is keyed on the one a proven gate was handed? `arg` is the argument at the gate's call, `fld` the field the gate reads off it."""
+    mine, asked = _stands_for(nodes, value, line), _stands_for(nodes, arg, line)
+    if mine is None or asked is None:
+        return ast.unparse(value) == ast.unparse(arg) and not fld
+    return mine == ((asked[0], fld) if fld and not asked[1] else asked) if (not fld or not asked[1]) else False
+
+
+def _what_it_vouches_for(call: ast.Call, gate: DerivedGate) -> list[tuple[ast.AST, str]]:
+    return [(arg, fld) for param, fld in gate.vouches if (arg := _call_arg(call, list(gate.params), param)) is not None]
+
+
+def _derived_gate_called(call: ast.Call, derived: "dict[str, list[DerivedGate]]", idx: _Index, relpath: str) -> DerivedGate | None:
+    """The proven gate this call is PROVABLY to (imported by that name, or defined in this module), or None."""
+    name = _simple_callee(call)
+    for gate in derived.get(name or "", ()):
+        if _call_resolves(call, FuncTarget("read", list(gate.params), module=gate.module, name=gate.name), idx, relpath) == "yes":
+            return gate
+    return None
+
+
+def _skipped_by_an_answer(nodes: list, parent: dict, before: int, about: set[str]) -> bool:
+    """Is there a `return` before line `before` under a condition that is not about the value being absent (`if bill_id is None: return`) or about there being
+    no database? Such a function can answer without having looked, so it proves nothing."""
+    allowed = about | {"db", "_USE_MOCK", "None"} | _SAME_VALUE
+    for n in nodes:
+        if not isinstance(n, ast.Return) or getattr(n, "lineno", 0) >= before:
+            continue
+        owner = parent.get(n)
+        while owner is not None and not isinstance(owner, FN):
+            if isinstance(owner, ast.If) and any(isinstance(m, ast.Name) and m.id not in allowed for m in ast.walk(owner.test)):
+                return True
+            owner = parent.get(owner)
+    return False
+
+
+def _in_a_branch(node: ast.AST, fn: ast.AST, parent: dict, about: set[str]) -> bool:
+    """Does the node sit in a branch of `fn` that is not simply "if there is an id"?"""
+    cur = node
+    while (p := parent.get(cur)) is not None and p is not fn:
+        if isinstance(p, ast.If):
+            if cur is not p.test and any(isinstance(m, ast.Name) and m.id not in about | {"db", "_USE_MOCK"} for m in ast.walk(p.test)):
+                return True
+        elif isinstance(p, _BRANCHES) and not isinstance(p, ast.BoolOp):
+            return True
+        cur = p
+    return False
+
+
+def derived_gates(per_file: dict[str, tuple[list["Chain"], "_Index | None"]]) -> "dict[str, list[DerivedGate]]":
+    """name -> the functions proven to refuse a row that is not the firm's, over a first scan of the tree. A function that hands its own parameter to one, on
+    every path, is one too (three rounds)."""
+    found: dict[str, list[DerivedGate]] = {}
+
+    def add(module: str, fn: ast.AST, vouches: set) -> bool:
+        have = next((g for g in found.get(fn.name, ()) if g.module == module), None)
+        if not vouches or (have is not None and vouches <= set(have.vouches)):
+            return False
+        if have is not None:
+            found[fn.name].remove(have)
+            vouches |= set(have.vouches)
+        found.setdefault(fn.name, []).append(DerivedGate(module, fn.name, tuple(_fn_params(fn)), tuple(sorted(vouches))))
+        return True
+
+    def about(nodes: list, param: str) -> set[str]:
+        names = {param}
+        for n in nodes:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) \
+                    and any(isinstance(m, ast.Name) and m.id in names for m in ast.walk(n.value)):
+                names.add(n.targets[0].id)
+        return names
+
+    for rel, (chains, idx) in per_file.items():
+        if idx is None:
+            continue
+        helpers = {n: f for n, f in idx.functions.items() if not GATE_RE.match(n)}
+        for ch in chains:
+            fn = ch.outer
+            if fn is None or ch.scoped_by != "filter" or ch.conditional or ch.op != "read" or not ch.pk_values or _is_route(fn):
+                continue
+            nodes, params = idx.scope_nodes(fn), _fn_params(fn)
+            if not _refuses_on_absence(fn, helpers, set()):
+                continue
+            vouches = set()
+            for value in ch.pk_values:
+                ref = _stands_for(nodes, value, ch.top.lineno)
+                if ref is None or ref[0] not in params or ref[0] in ("db", "firm_id"):
+                    continue
+                names = about(nodes, ref[0])
+                if not _in_a_branch(ch.top, fn, idx.parent, names) and not _skipped_by_an_answer(nodes, idx.parent, ch.top.lineno, names):
+                    vouches.add(ref)
+            add(_module_of(rel), fn, vouches)
+    for _ in range(3):
+        grew = False
+        for rel, (_chains, idx) in per_file.items():
+            if idx is None:
+                continue
+            for call in idx.attr_calls + idx.name_calls:
+                gate = _derived_gate_called(call, found, idx, rel)
+                if gate is None:
+                    continue
+                fn = _outer_function(call, idx.parent, idx.tree)
+                if not isinstance(fn, FN) or _is_route(fn) or (fn.name == gate.name and _module_of(rel) == gate.module):
+                    continue
+                nodes, params = idx.scope_nodes(fn), _fn_params(fn)
+                vouches = set()
+                for arg, fld in _what_it_vouches_for(call, gate):
+                    ref = _stands_for(nodes, arg, call.lineno)
+                    if ref is None or ref[0] not in params or (fld and ref[1]):
+                        continue
+                    names = about(nodes, ref[0])
+                    if not _in_a_branch(call, fn, idx.parent, names) and not _skipped_by_an_answer(nodes, idx.parent, call.lineno, names):
+                        vouches.add((ref[0], fld or ref[1]))
+                grew = add(_module_of(rel), fn, vouches) or grew
+        if not grew:
+            break
+    return found
+
+
 def scan_source(source: str, relpath: str, firm_tables: set[str],
                 allowed_gates: set[str] | None = None,
                 targets: CallTargets | None = None,
-                _idx: "_Index | None" = None) -> tuple[list[Chain], list[str]]:
+                _idx: "_Index | None" = None,
+                proven_by: "dict[str, list[DerivedGate]] | None" = None) -> tuple[list[Chain], list[str]]:
     """(chains, gate-call names seen). Every chain, scoped or not, firm table or not.
 
     `allowed_gates` is the set of gate NAMES allowed to count as evidence (see
@@ -1225,7 +1441,9 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                     args = [ast.unparse(a) for a in c.args] + [ast.unparse(k.value) for k in c.keywords]
                     gate_calls.append((c.lineno, nm, set(args),
                                        list(c.args) + [k.value for k in c.keywords], c))
-        got = {"nodes": nodes, "gates": gate_calls}
+        proven = [(c.lineno, g.name, _what_it_vouches_for(c, g), c) for c in nodes if isinstance(c, ast.Call)
+                  and (g := _derived_gate_called(c, proven_by, idx, relpath)) is not None] if proven_by else []
+        got = {"nodes": nodes, "gates": gate_calls, "proven": proven}
         scope_cache[id(outer)] = got
         return got
 
@@ -1330,6 +1548,9 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
         all_ops = list(raw.ops) + list(raw.followers)
         op = next((OP_OF[m] for m, _ in all_ops if m in OP_OF), "none")
         filters = _filters_of(all_ops)
+        paged = _filter_the_pager_adds(raw.top, parent, info(raw.outer)["nodes"])
+        if paged is not None:
+            filters.append(paged)
         scoped_by = None
         conditional = False
         inner_join = any(m == "select" and c.args and "!inner" in ast.unparse(c.args[0])
@@ -1356,7 +1577,9 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                    conditional=conditional, built_elsewhere=built_elsewhere, detail=detail,
                    shape=f"{table}: " + shape_of(all_ops),
                    fn_params=tuple(_fn_params(raw.outer)) if in_fn else (),
-                   is_route=in_fn and _is_route(raw.outer))
+                   is_route=in_fn and _is_route(raw.outer),
+                   pk_values=tuple(f.value for f in filters if f.col == "id" and f.method in ("eq", "in_") and f.value is not None),
+                   top=raw.top, outer=raw.outer if in_fn else None)
         chains.append(ch)
         prelim.append((ch, raw, filters, terminated))
 
@@ -1412,6 +1635,12 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                                        for an in argnodes):
                                     how = f"gate:{gname}"
                                     break
+                    if how is None:
+                        for ln, gname, vouched, gnode in inf["proven"]:
+                            if ln < ch.line and _gate_dominates(gnode, raw.top, parent) \
+                                    and any(_is_the_same_value(inf["nodes"], f.value, arg, fld, ch.line) for arg, fld in vouched):
+                                how = f"proven:{gname}"
+                                break
                     if how is None:
                         for och, _oraw, ofilters, _ot in items:
                             if och is ch or not _hard(och) or och.line >= ch.line:
@@ -1705,7 +1934,14 @@ def _handed_the_firm(call: ast.Call) -> bool:
     """A call given the firm (`find_mapping(db, firm_id, ...)`,
     `svc.get(current_user, ...)`) is trusted to answer for it: if the callee did
     not filter on it, ITS chain would be an unscoped one and the guard would be
-    holding it. The trust is not extended to a call that was not handed the firm."""
+    holding it. The trust is not extended to a call that was not handed the firm, nor
+    to one whose callee asks the database NOTHING (`silent_callees`): a function that
+    is handed the firm and an id and hands the id back has vouched for neither."""
+    return _callee(call) not in _SILENT and _names_the_firm(call)
+
+
+def _names_the_firm(call: ast.Call) -> bool:
+    """Is the caller's firm among the arguments of this call?"""
     for a in list(call.args) + [k.value for k in call.keywords]:
         if isinstance(a, ast.Name) and a.id in ("firm_id", "current_user", "user"):
             return True
@@ -1719,6 +1955,63 @@ def _handed_the_firm(call: ast.Call) -> bool:
 
 
 _FACTS: dict[int, tuple] = {}
+
+#: The names of the tree's own functions (and of the builtins that only reshape a value) that ask the database nothing under the firm. Set by `scan_tree`.
+_SILENT: set[str] = set()
+_RESHAPES = frozenset({"str", "dict", "isinstance", "partial", "setdefault", "list", "tuple", "set", "int"})
+
+
+def _callee(call: ast.Call) -> str:
+    return call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
+
+
+def silent_callees(per_file: "dict[str, tuple[list[Chain], _Index | None]]", texts: dict[str, str]) -> set[str]:
+    """The callees handed the firm whose answer proves nothing: every definition of the name in the tree neither queries the database nor hands the firm to
+    something that does. A name the tree does not define (a method of a library, a class) is left trusted: what it does cannot be read here. Files that make
+    no query of their own are parsed only when one of these names is defined in them."""
+    asks: set[str] = set()
+    relays: dict[str, set[str]] = {}
+    handed: set[str] = set()
+
+    def read(tree: ast.AST) -> None:
+        for fn in ast.walk(tree):
+            if not isinstance(fn, FN):
+                continue
+            for c in ast.walk(fn):
+                if isinstance(c, ast.Call):
+                    name = _callee(c)
+                    if name in ("table", "from_", "rpc", "ledger_rpc"):
+                        asks.add(fn.name)
+                    elif name and _handed_the_firm(c):
+                        relays.setdefault(fn.name, set()).add(name)
+                        handed.add(name)
+
+    def close() -> None:
+        grew = True
+        while grew:
+            grew = False
+            for fn, callees in relays.items():
+                if fn not in asks and callees & asks:
+                    asks.add(fn)
+                    grew = True
+
+    for _rel, (_chains, idx) in per_file.items():
+        if idx is not None:
+            read(idx.tree)
+    close()
+    rest = {rel: src for rel, src in texts.items() if rel not in per_file}
+    where: dict[str, set[str]] = {}
+    for rel, src in texts.items():
+        for name in re.findall(r"^\s*(?:async\s+)?def\s+(\w+)", src, re.M):
+            where.setdefault(name, set()).add(rel)
+    for _ in range(4):
+        more = {rel for name in handed - asks for rel in where.get(name, ()) if rel in rest}
+        if not more:
+            break
+        for rel in more:
+            read(ast.parse(rest.pop(rel)))
+        close()
+    return {n for n in handed - asks if n in where} | set(_RESHAPES)
 
 
 def _binding_facts(nodes: list) -> list:
@@ -1835,6 +2128,38 @@ def _simple_name(function: str) -> str:
     return parts[0] if not parts[0][:1].isupper() else (parts[1] if len(parts) > 1 else parts[0])
 
 
+def handed_on_by_reference(api_root: Path, targets: "CallTargets") -> list[str]:
+    """Where a helper whose CALLERS must have checked its key is handed to something else to call (`fetch_all_in(helper, ...)`): that call is not one this reader
+    can judge. `file:line name`. A dependency given to FastAPI is apart (`Depends(gate)` runs the gate itself), and so is one handed on WITH the firm
+    (`partial(record_stock_out, db, firm_id=firm_id, ...)`)."""
+    keyed: dict[str, set[str]] = {}
+    for t in targets.functions.values():
+        keyed.setdefault(t.name, set()).add(t.module)
+    found: list[str] = []
+    for path in source_files(api_root):
+        src = path.read_text(encoding="utf-8")
+        rel = str(path.relative_to(api_root))
+        if not any(n in src for n in keyed):
+            continue
+        tree, mine = ast.parse(src), _module_of(rel)
+        known = {a.asname or a.name: (n.module or "", a.name) for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names}
+        for fn in [n for n in ast.walk(tree) if isinstance(n, FN)]:
+            bound = set(_fn_params(fn)) | {m.id for m in ast.walk(fn) if isinstance(m, ast.Name) and isinstance(m.ctx, ast.Store)}
+            for c in ast.walk(fn):
+                if not isinstance(c, ast.Call) or _callee(c) in ("Depends", "isinstance", "getattr") or _names_the_firm(c):
+                    continue
+                for a in [*c.args, *(k.value for k in c.keywords)]:
+                    if isinstance(a, ast.Name) and a.id not in bound:
+                        module, name = known.get(a.id, (mine, a.id))
+                        if module in keyed.get(name, ()):
+                            found.append(f"{rel}:{a.lineno} {name}")
+                    elif isinstance(a, ast.Attribute) and isinstance(a.value, ast.Name) and a.value.id in known and a.value.id not in bound:
+                        module = ".".join(x for x in known[a.value.id] if x)
+                        if module in keyed.get(a.attr, ()):
+                            found.append(f"{rel}:{a.lineno} {a.attr}")
+    return sorted(set(found))
+
+
 def scan_tree(api_root: Path, firm_tables: set[str], *, return_targets: bool = False):
     """(every chain, every gate name called, files that would not parse)
     and, asked for, the call targets the callers were judged against.
@@ -1866,6 +2191,18 @@ def scan_tree(api_root: Path, firm_tables: set[str], *, return_targets: bool = F
         got, g = scan_source(src, rel, firm_tables, verified, None, idx)
         first[rel] = (got, idx)
         gates.update(g)
+    _SILENT.clear()
+    silent = silent_callees(first, texts)
+    _SILENT.update(silent)
+    _FACTS.clear()
+    proven = derived_gates(first)
+    called = re.compile(r"\b(" + "|".join(sorted(map(re.escape, proven))) + r")\s*\(") if proven else None
+    named = re.compile(r"\b(" + "|".join(sorted(map(re.escape, silent - _RESHAPES)) or ["(?!)"]) + r")\s*\(")
+    for rel, (_got, idx) in list(first.items()):
+        if (called is not None and called.search(texts[rel])) or named.search(texts[rel]):
+            got, g = scan_source(texts[rel], rel, firm_tables, verified, None, idx, proven)
+            first[rel] = (got, idx)
+            gates.update(g)
 
     targets = derive_call_targets(first, firm_tables)
     chains: list[Chain] = []
@@ -1904,7 +2241,7 @@ def scan_tree(api_root: Path, firm_tables: set[str], *, return_targets: bool = F
             except SyntaxError:
                 unparsed += 1
                 continue
-            got, g = scan_source(src, rel, firm_tables, verified, targets, idx)
+            got, g = scan_source(src, rel, firm_tables, verified, targets, idx, proven)
             seen[rel] = (sig, got, g)
             chains.extend(got)
             gates.update(g)

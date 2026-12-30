@@ -94,7 +94,7 @@ class _Repo:
         # A copy, as the real repository returns: the route compares what it read with what it wrote.
         return dict(self.task) if tid == self.task["id"] else None
 
-    def update(self, tid, data):
+    def update(self, tid, data, *, firm_id):
         self.updates.append(dict(data))
         self.task.update(data)
         return dict(self.task)

@@ -59,35 +59,25 @@ WHAT THIS DOES NOT SEE (and says so rather than implying it does)
       read (the census does not count them; migration 475's catalogue check does).
     * A chain whose table is named by a variable (counted, budgeted, judged as though it
       had a firm column) or whose filters sit somewhere else (counted).
-    * Tables with no firm column: 215 chains on 23 of them are NOT judged. 153 are on 17
-      child tables keyed on a parent's id (nothing here asks whether the parent id was read
-      under the firm), 49 on `firms` (keyed on its own id) and 13 on tables with no tenant.
+    * A call inside a `_USE_MOCK` branch is read as no query, which in production it is not: it goes with those branches (POST-A-043).
     * A call the reader cannot tie to its helper by name: a same-name call it cannot
-      resolve BLOCKS clearing that helper rather than being guessed at.
-    * HOW MUCH THE CLEARING EVIDENCE PROVES. An independent review of this guard found
-      that `flow`, read-origin and `gate` evidence is NAME-based and blind to branch, order
-      and scope, so it can clear an unscoped chain: an id read off a firm's own row (a line's
-      `service_catalogue_id`) used as `.in_("id", ids)` on another firm table is treated as
-      having come out of a scoped read (that is the class of the inventory fix, which this
-      guard did NOT flag); a call handed `firm_id` or `current_user` vouches for its return
-      value even when the callee queries nothing; a non-ownership `assert_*` that names
-      `firm_id` counted as a gate. CLOSED 29-11-2026 (the shape controls below): a gate that sits on an
-      optional path or under a swallowed `except`, a yes-or-no gate whose answer nothing acts on, and a value from a scoped
-      read bound only on a path the later read is not on, no longer count; and a reference read off ANOTHER row vouches
-      only when the database ties that column to the tenant (a client, customer, supplier or member, migrations 565 and
-      566, the row's firm or its own id), so the inventory fix's class is now found; and a gate counts only when it REFUSES
-      what it did not find under the firm (a period lock, a role check or a check that a value was sent names the firm and
-      vouches for nothing). An allowlist
-      line WAS bound to (file, function, table, operation, count) and not to the chain's
-      content, so a predicate could change under a standing key: CLOSED on 28-11-2026
-      (POST-A-019, (3)), every line carries `chain=` and the guard below holds it. Smaller, and CLOSED on
-      22-11-2026 (POST-A-019, first slice): an `.or_()` that only mentions `firm_id`,
-      `.filter("firm_id", "neq", x)` and `.eq("firm_id", None)` used to count as the filter and
-      no longer do (the controls below hold each), and `.from_("t")` is read as the query it is. Still open: a helper passed by reference is not a call;
-      a call inside a `_USE_MOCK` branch is read as no query; a relation a newer migration
-      gives a firm_id by a view, a multi-action ALTER, CREATE TABLE AS or LIKE is not found
-      until the snapshot is refreshed. None is relied on by a chain in the tree today
-      (measured). CLAUDE.md, the engineering-28 bullet, says the same at more length.
+      resolve BLOCKS clearing that helper rather than being guessed at (counted).
+
+WHAT IT USED TO BE FOOLED BY, AND IS NOT SINCE 31-12-2026 (POST-A-019)
+
+    An independent review found that the clearing evidence was name-based. Closed in slices, each with controls below that fail on the reader as it was:
+    * a filter that only MENTIONS the firm column, and `.from_("t")` read as no query (22-11-2026);
+    * an allowlist line bound to a count and not to the chain's text (28-11-2026: `chain=`);
+    * a gate on a path the read can run without, a yes-or-no gate nobody acts on, a check that refuses nothing it did not find under the firm, and a reference
+      read off another row that the database does not tie to the tenant (29-11-2026);
+    * the 18 tables with no firm column that hold one client's rows (`CHILD_TABLES`: document lines, payslips, allocations, workflow steps). They were not judged
+      at all: a read of a journal's lines by an entry id from the request was invisible here. They are judged like any other table, and every other table with no
+      firm column is named with what it is (`NOT_ONE_FIRMS_ROWS`), so a relation the snapshot does not know is red and not silent;
+    * a gate known by its name: a function that PROVABLY looks its own argument up under the firm, on every path, and refuses, vouches for exactly that argument
+      (`named_row_ownership.*`), whatever it is called;
+    * a call handed the firm whose callee asks the database nothing vouched for what it returned;
+    * a helper passed by reference (`HANDED_ON_BY_REFERENCE` names each);
+    * sixteen repository methods keyed on an id alone, whose firm was their caller's business: each names the firm in its own statement now.
 
 RUNTIME: one scan of the tree (8 to 18 s on a shared four-CPU machine), one read of the schema
 fixture, shared by every test in the module.
@@ -216,10 +206,37 @@ REPORTED_EXPOSURES: tuple = ()
 #: found with `.eq("firm_id", firm_id)`; every other read in the function carries that filter. It was a read of one item in the router, unpaged.
 #: 40 -> 36 on 28-12-2026 (POST-A-008): the related-party loans are named outright in the four places that used a constant.
 #: 35 -> 34 on 31-12-2026 (POST-A-972): the old store of party credit left, and its one read of a document by a variable table with it.
+#: 5 -> 15 on 31-12-2026 (POST-A-019), and no call changed: the helpers that read a CHILD table by its parent's id are judged at their callers now, and ten calls
+#: share a name with one of them without being provably to it: five to another module's `build` (a PDF page, a statement, a posting), an object's own
+#: `capital_goods`, `services` and `journal_for_payroll` (each made with the firm just above), the stock transfer, and the Tally rollback's two (which hand the firm).
 UNREADABLE_BUDGET = {
     "table_named_by_a_variable": 34,
     "handed_on_without_a_visible_firm_filter": 11,
-    "same_name_calls_not_provably_the_helper": 5,
+    "same_name_calls_not_provably_the_helper": 15,
+}
+
+
+#: The tables with no firm column that hold ONE CLIENT'S rows all the same: each hangs from a parent that carries the firm, by the column named here. They
+#: were not judged until 31-12-2026 (POST-A-019): a read of `journal_lines` by an entry id taken from the request was invisible to this guard. They are
+#: judged now like any table with a firm column, so a chain on one is cleared when its parent's id was read, refused or created under the firm, and is on the
+#: frozen list with where that happened when the reader cannot see it.
+CHILD_TABLES = {
+    "client_sales_invoice_lines": "sales_invoice_id", "credit_note_lines": "credit_note_id", "debit_note_lines": "debit_note_id",
+    "journal_lines": "journal_entry_id", "party_refund_lines": "refund_id", "payroll_slips": "run_id", "purchase_bill_lines": "bill_id",
+    "purchase_credit_note_lines": "credit_note_id", "purchase_payment_allocations": "purchase_payment_id", "receipt_allocations": "receipt_id",
+    "recurring_invoice_template_lines": "template_id", "recurring_journal_template_lines": "template_id",
+    "recurring_purchase_bill_template_lines": "template_id", "sales_debit_note_lines": "debit_note_id", "task_dependencies": "task_id",
+    "task_escalations": "task_id", "workflow_action_logs": "instance_id", "workflow_steps": "template_id",
+}
+
+#: The rest of what the server reads that has no firm column, and why no firm's scope belongs on it.
+NOT_ONE_FIRMS_ROWS = {
+    "firms": "the firm itself: its own id IS the firm, and a chain on it is keyed on that id",
+    "platform_admins": "the platform owner's own pages", "platform_audit": "the platform owner's own pages",
+    "platform_purge_requests": "the platform owner's own pages", "closed_account_markers": "a sign-in whose firm is gone, by its auth id",
+    "signup_links": "a firm that does not exist yet", "email_suppressions": "an address the mail provider refuses, for every firm",
+    "currencies": "reference data", "fx_rates": "reference data (global on purpose, migration 503)", "gst_rate_list": "reference data",
+    "due_date_extensions": "reference data: a statutory date moved for everybody",
 }
 
 
@@ -230,8 +247,13 @@ def schema() -> dict:
     return json.loads(SNAPSHOT.read_text(encoding="utf-8"))
 
 
-@functools.lru_cache(maxsize=1)
 def firm_tables() -> frozenset[str]:
+    """Every table the guard judges: the ones with a firm column, and the ones whose firm is their parent's."""
+    return firm_column_tables() | frozenset(CHILD_TABLES)
+
+
+@functools.lru_cache(maxsize=1)
+def firm_column_tables() -> frozenset[str]:
     meta = json.loads(SNAPSHOT_META.read_text(encoding="utf-8"))
     return frozenset(S.firm_tables_from_snapshot(schema())
                      | S.firm_tables_from_newer_migrations(
@@ -649,12 +671,12 @@ def check_looked_up_first(e: Entry, ctx: Ctx) -> list[str]:
 
 def check_source(e: Entry, ctx: Ctx) -> list[str]:
     rel, _, fn = e.tokens["source"].partition("::")
-    if ctx.function(rel, fn) is None:
+    if fn != "<module>" and ctx.function(rel, fn) is None:          # `<module>`: a table of reads written as lambdas at the top of the file
         return [f"{e.key}: source={e.tokens['source']} does not exist"]
     simple = fn.split(".")[-1]
     scoped = [c for c in ctx.chains if c.file == rel and c.function.split(".")[-1] == simple
-              and c.scoped_by == "filter"]
-    return [] if scoped else [f"{e.key}: {e.tokens['source']} no longer reads anything under the firm"]
+              and (c.scoped_by or "").split(":")[0] in ("filter", "payload", "post-fetch")]          # read under it, created for it, or compared with it
+    return [] if scoped else [f"{e.key}: {e.tokens['source']} no longer reads or creates anything under the firm"]
 
 
 def check_payload_with_firm(e: Entry, ctx: Ctx) -> list[str]:
@@ -732,6 +754,8 @@ def test_what_each_allowlisted_line_claims_is_still_true_of_the_code():
 
 def test_the_chains_the_reader_cannot_read_are_budgeted_exactly():
     census = S.census(scan()[0], set(firm_tables()))
+    # A child table has no firm column, so "no firm filter you can see" says nothing of it: its lines are on the frozen list one by one.
+    census["handed_on_without_a_visible_firm_filter"] = S.census(scan()[0], set(firm_column_tables()))["handed_on_without_a_visible_firm_filter"]
     got = {k: census[k] for k in UNREADABLE_BUDGET}
     assert got == UNREADABLE_BUDGET, (
         f"The reader's blind spots moved: {got} against the budget {UNREADABLE_BUDGET}. A table named "
@@ -1166,7 +1190,8 @@ def test_a_doctored_note_fails_its_category_check():
                         route.line, {"route": "routers/invoices.py::_assert_invoice_scope"})
     assert any("not an HTTP handler" in p for p in check_route(not_a_route, ctx))
 
-    lookup = next(e for e in ctx.entries.values() if e.category == "looked-up-first")
+    lookup = next((e for e in ctx.entries.values() if e.category == "looked-up-first"), Entry(
+        ("services/employee_portal_service.py", "revoke_employee_portal", "call:_update", "update"), 1, "looked-up-first", "lookup=_employee", 0, {"lookup": "_employee"}))
     assert check_looked_up_first(lookup, ctx) == []
     wrong = Entry(lookup.key, lookup.count, lookup.category, "lookup=_audit", lookup.line,
                   {"lookup": "_audit"})
@@ -1208,3 +1233,143 @@ def test_a_helper_is_cleared_only_when_every_call_to_it_is_and_somebody_calls_it
     assert ("routers/r2.py", "bad", "call:put", "update") in keys
     assert ("services/h.py", "put", "customers", "update") in keys, (
         "one unchecked caller leaves the helper's own chain unscoped")
+
+
+# ── The last limits closed on 31-12-2026 (POST-A-019) ───────────────────────
+
+def _unscoped_tree(tmp_path: Path, files: dict[str, str], tables: set[str]) -> set[tuple]:
+    for rel, source in files.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+    try:
+        return set(S.unscoped(S.scan_tree(tmp_path, tables)[0], tables))
+    finally:
+        S._FACTS.clear()
+
+
+def test_every_table_the_server_reads_with_no_firm_column_is_a_child_or_says_what_it_is():
+    """A relation this guard does not know carries a firm (a view, a CREATE TABLE AS, a column added in an ALTER with several actions) used to be left unjudged
+    in silence. Every table named in the server that has no firm column is on one of two lists now, and neither list names a table nothing reads."""
+    named = {c.table for c in scan()[0] if not c.table.startswith(("call:", "repo:", "unresolved:", "<"))}
+    firmless = {t for t in named if t not in firm_column_tables()}
+    said = set(CHILD_TABLES) | set(NOT_ONE_FIRMS_ROWS)
+    assert firmless - said == set(), "say what each is: one client's rows by their parent (CHILD_TABLES), or nobody's (NOT_ONE_FIRMS_ROWS)"
+    assert said - firmless == set(), "listed, and either nothing reads it or it has a firm column of its own now"
+    assert not set(CHILD_TABLES) & set(NOT_ONE_FIRMS_ROWS)
+
+
+def test_a_child_table_hangs_from_its_parent_by_the_column_named_here():
+    tables = schema()
+    missing = {t: fk for t, fk in CHILD_TABLES.items() if t in tables and fk not in tables[t]}
+    assert not missing, f"no such column: {missing}"
+
+
+def test_a_view_that_shows_a_firm_is_judged_like_a_table(tmp_path):
+    (tmp_path / "1_x.sql").write_text(
+        "CREATE OR REPLACE VIEW public.with_firm WITH (security_invoker = true) AS\n  SELECT a.firm_id, a.user_id FROM public.t a;\n"
+        "CREATE VIEW public.without AS SELECT a.user_id FROM public.t a WHERE a.firm_id IS NOT NULL;\n", encoding="utf-8")
+    assert S.firm_tables_from_newer_migrations(tmp_path, 0) == {"with_firm"}
+    assert "who_has_a_client" in firm_column_tables()
+
+
+_LINES_OF = "    return db.table('invoice_lines').select('*').eq('invoice_id', {}).execute().data\n"
+_GATES_BY_WHAT_THEY_DO = {
+    "a function that looks the row up under the firm and refuses":
+        ("def belongs(db, firm_id, invoice_id):\n"
+         "    rows = db.table('invoices').select('id').eq('id', invoice_id).eq('firm_id', firm_id).execute().data\n"
+         "    if not rows:\n        raise HTTPException(status_code=404)\n", True),
+    "the same, through a helper that hands the value back and skips only an absent id":
+        ("def belongs(db, firm_id, invoice_id):\n"
+         "    named = str(invoice_id)\n    if named is None:\n        return\n"
+         "    rows = db.table('invoices').select('id').eq('id', named).eq('firm_id', firm_id).execute().data\n"
+         "    if not rows:\n        raise HTTPException(status_code=404)\n", True),
+    "it finds nothing and says nothing":
+        ("def belongs(db, firm_id, invoice_id):\n"
+         "    return db.table('invoices').select('id').eq('id', invoice_id).eq('firm_id', firm_id).execute().data\n", False),
+    "it looks only when it is told to":
+        ("def belongs(db, firm_id, invoice_id, strict=False):\n"
+         "    if strict:\n"
+         "        rows = db.table('invoices').select('id').eq('id', invoice_id).eq('firm_id', firm_id).execute().data\n"
+         "        if not rows:\n            raise HTTPException(status_code=404)\n", False),
+    "it answers before it looks":
+        ("def belongs(db, firm_id, invoice_id, quick=False):\n"
+         "    if quick:\n        return\n"
+         "    rows = db.table('invoices').select('id').eq('id', invoice_id).eq('firm_id', firm_id).execute().data\n"
+         "    if not rows:\n        raise HTTPException(status_code=404)\n", False),
+    "it looks another id up":
+        ("def belongs(db, firm_id, invoice_id, customer_id=None):\n"
+         "    rows = db.table('invoices').select('id').eq('id', customer_id).eq('firm_id', firm_id).execute().data\n"
+         "    if not rows:\n        raise HTTPException(status_code=404)\n", False),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_GATES_BY_WHAT_THEY_DO))
+def test_a_check_is_known_by_what_it_does_and_not_by_its_name(tmp_path, shape):
+    """`named_row_ownership.purchase_bill_is_the_clients` is an ownership check no name pattern matched. A function that PROVABLY looks its own argument up
+    under the firm, on every path, and refuses, vouches for that argument in its callers."""
+    body, vouches = _GATES_BY_WHAT_THEY_DO[shape]
+    found = _unscoped_tree(tmp_path, {
+        "services/own.py": body,
+        "routers/r.py": ("from services.own import belongs\n\n@router.get('/x')\ndef lines(invoice_id, current_user):\n"
+                         "    belongs(db, current_user['firm_id'], invoice_id)\n" + _LINES_OF.format("invoice_id"))}, {"invoices", "invoice_lines"})
+    assert (("routers/r.py", "lines", "invoice_lines", "read") not in found) is vouches, found
+
+
+def test_a_check_vouches_for_the_field_it_read_and_for_no_other(tmp_path):
+    check = ("def note_is_its_customers(db, firm_id, data):\n"
+             "    named = data.get('invoice_id')\n"
+             "    rows = db.table('invoices').select('id').eq('id', named).eq('firm_id', firm_id).execute().data\n"
+             "    if not rows:\n        raise HTTPException(status_code=404)\n")
+    route = ("from services.own import note_is_its_customers\n\n@router.post('/x')\ndef lines(data, current_user):\n"
+             "    note_is_its_customers(db, current_user['firm_id'], data)\n")
+    tables = {"invoices", "invoice_lines"}
+    key = ("routers/r.py", "lines", "invoice_lines", "read")
+    assert key not in _unscoped_tree(tmp_path / "a", {"services/own.py": check, "routers/r.py": route + _LINES_OF.format("data.get('invoice_id')")}, tables)
+    assert key in _unscoped_tree(tmp_path / "b", {"services/own.py": check, "routers/r.py": route + _LINES_OF.format("data.get('other_id')")}, tables)
+
+
+def test_a_call_handed_the_firm_vouches_only_when_it_asks_the_database_something(tmp_path):
+    """`tidy(firm_id, bill_id)` that hands the id back has checked nothing. It used to vouch, because it had been handed the firm."""
+    route = ("from services.own import find\n\n@router.get('/x')\ndef lines(invoice_id, current_user):\n"
+             "    firm_id = current_user['firm_id']\n    known = find(firm_id, invoice_id)\n" + _LINES_OF.format("known"))
+    asks = ("def find(firm_id, invoice_id):\n"
+            "    return db.table('invoices').select('id').eq('id', invoice_id).eq('firm_id', firm_id).execute().data[0]\n")
+    relays = "from services.deep import read\n\ndef find(firm_id, invoice_id):\n    return read(firm_id, invoice_id)\n"
+    echoes = "def find(firm_id, invoice_id):\n    return (invoice_id or '').strip()\n"
+    tables, key = {"invoices", "invoice_lines"}, ("routers/r.py", "lines", "invoice_lines", "read")
+    assert key not in _unscoped_tree(tmp_path / "a", {"services/own.py": asks, "routers/r.py": route}, tables)
+    assert key not in _unscoped_tree(tmp_path / "b", {"services/own.py": relays, "services/deep.py": asks.replace("def find", "def read"), "routers/r.py": route}, tables)
+    assert key in _unscoped_tree(tmp_path / "c", {"services/own.py": echoes, "routers/r.py": route}, tables)
+
+
+def test_the_filter_the_pager_adds_is_read(tmp_path):
+    """`fetch_all_in(lambda: <the read>, "invoice_id", ids)` filters the read by its second and third arguments, which the reader used to call no filter at all."""
+    source = ("def lines(db, firm_id, client_id):\n"
+              "    invoices = db.table('invoices').select('id').eq('firm_id', firm_id).execute().data\n"
+              "    ids = [i['id'] for i in invoices]\n"
+              "    return fetch_all_in(lambda: db.table('invoice_lines').select('*'), 'invoice_id', {}, label='x')\n")
+    tables, key = {"invoices", "invoice_lines"}, ("services/s.py", "lines", "invoice_lines", "read")
+    assert key not in _unscoped_tree(tmp_path / "a", {"services/s.py": source.format("ids")}, tables)
+    assert key in _unscoped_tree(tmp_path / "b", {"services/s.py": source.format("asked").replace("client_id)", "asked)")}, tables)
+
+
+#: A helper whose callers must have checked its key, handed to something else that calls it. Each is read by hand here because no call of it is judged.
+HANDED_ON_BY_REFERENCE = {
+    ("routers/email_webhooks.py", "process"): "the mail provider's signed callback, run on a worker thread: no firm exists until the signature is checked",
+    ("routers/payments.py", "process_webhook"): "the payment provider's signed callback, run on a worker thread: the same",
+}
+
+
+def test_a_helper_handed_to_something_else_to_call_is_named_here():
+    found = {(where.split(":")[0], where.split(" ")[1]) for where in S.handed_on_by_reference(API, scan()[3])}
+    assert found == set(HANDED_ON_BY_REFERENCE), (
+        "a helper whose callers are asked to have checked its key is handed on by reference, so its call is judged by nobody: hand it the firm in the same "
+        "call, or read it and say here why it is fine")
+
+
+def test_a_repository_method_that_takes_an_id_takes_the_firm():
+    """The list held 21 of them on 30-12-2026: a method keyed on an id alone, its firm check the caller's. Every one with a caller names the firm in its own
+    statement now, and the five nothing called are gone. What is left inserts a payload that carries the firm, or reads what no firm is known for yet."""
+    left = sorted(f"{e.function} ({e.op})" for e in allowlist().values() if e.category == "repository-contract" and e.op != "insert" and e.table not in CHILD_TABLES)
+    assert left == ["UserRepository.find_by_invite_token (read)", "WorkflowRepository.list_schedules_due (read)", "WorkflowRepository.list_waiting_delays (read)"], left

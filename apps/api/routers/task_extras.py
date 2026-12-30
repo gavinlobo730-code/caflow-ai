@@ -45,7 +45,7 @@ def get_tags(task_id: str, current_user: dict = Depends(rbac("task", "read"))):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     _assert_task_scope(current_user, task)
-    tags = task_extras_repo.get_tags(task_id)
+    tags = task_extras_repo.get_tags(task_id, firm_id=current_user["firm_id"])
     return api_response(True, {"tags": tags})
 
 
@@ -93,7 +93,7 @@ def get_dependencies(task_id: str, current_user: dict = Depends(rbac("task", "re
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     _assert_task_scope(current_user, task)
-    deps = task_extras_repo.get_dependencies(task_id)
+    deps = task_extras_repo.get_dependencies(task_id, firm_id=current_user["firm_id"])
     return api_response(True, {"dependencies": deps})
 
 
@@ -151,7 +151,7 @@ def get_timeline(task_id: str, current_user: dict = Depends(rbac("task", "read")
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     _assert_task_scope(current_user, task)
-    events = task_extras_repo.get_timeline(task_id)
+    events = task_extras_repo.get_timeline(task_id, firm_id=current_user["firm_id"])
     return api_response(True, {"events": events, "total": len(events)})
 
 

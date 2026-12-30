@@ -34,8 +34,8 @@ class TaskExtrasRepository(BaseRepository[dict]):
 
     # ── Tags ─────────────────────────────────────────────────────────────────
 
-    def get_tags(self, task_id: str) -> list[dict]:
-        result = _get_db().table("task_tags").select("*").eq("task_id", task_id).order("tag").execute()
+    def get_tags(self, task_id: str, *, firm_id: str) -> list[dict]:
+        result = _get_db().table("task_tags").select("*").eq("task_id", task_id).eq("firm_id", firm_id).order("tag").execute()
         return result.data or []
 
     def add_tag(self, firm_id: str, task_id: str, tag: str) -> dict:
@@ -122,14 +122,14 @@ class TaskExtrasRepository(BaseRepository[dict]):
 
         return False  # No cycle detected
 
-    def get_dependencies(self, task_id: str) -> list[dict]:
+    def get_dependencies(self, task_id: str, *, firm_id: str) -> list[dict]:
         db = _get_db()
         result = db.table("task_dependencies").select("*").eq("task_id", task_id).execute()
         rows = result.data or []
         if not rows:
             return []
         dep_ids = [r["depends_on_task_id"] for r in rows]
-        tasks_result = db.table("tasks").select("id, title, status").in_("id", dep_ids).execute()
+        tasks_result = db.table("tasks").select("id, title, status").in_("id", dep_ids).eq("firm_id", firm_id).execute()
         task_map = {t["id"]: t for t in (tasks_result.data or [])}
         out = []
         for r in rows:
@@ -177,11 +177,12 @@ class TaskExtrasRepository(BaseRepository[dict]):
 
     # ── Timeline Events ───────────────────────────────────────────────────────
 
-    def get_timeline(self, task_id: str) -> list[dict]:
+    def get_timeline(self, task_id: str, *, firm_id: str) -> list[dict]:
         result = (
             _get_db().table("task_timeline_events")
             .select("*")
             .eq("task_id", task_id)
+            .eq("firm_id", firm_id)
             .order("created_at", desc=True)
             .execute()
         )
@@ -222,17 +223,6 @@ class TaskExtrasRepository(BaseRepository[dict]):
             .eq("task_id", task_id)
             .eq("firm_id", firm_id)
             .in_("event_type", list(event_types))
-            .execute()
-        )
-        return result.data or []
-
-    def find_events_by_type(self, task_id: str, event_type: str) -> list[dict]:
-        """Find all timeline events of a specific type for a task."""
-        result = (
-            _get_db().table("task_timeline_events")
-            .select("*")
-            .eq("task_id", task_id)
-            .eq("event_type", event_type)
             .execute()
         )
         return result.data or []

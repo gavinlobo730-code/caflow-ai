@@ -197,7 +197,7 @@ class TestDeleteEngagement:
             mock_repo.update.return_value = {**ENGAGEMENT_A, "status": "Inactive"}
             result = delete_engagement(engagement_id="eng-a", current_user=USER_PARTNER_A)
         assert result["success"] is True
-        mock_repo.update.assert_called_once_with("eng-a", {"status": "Inactive"})
+        mock_repo.update.assert_called_once_with("eng-a", {"status": "Inactive"}, firm_id=FIRM_A)
 
     def test_delete_engagement_not_found(self):
         from routers.engagements import delete_engagement

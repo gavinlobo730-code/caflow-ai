@@ -132,10 +132,10 @@ class BrandingRepository(BaseRepository[dict]):
         rows = r.data or []
         return rows[0] if rows else None
 
-    def get_invoice_template(self, template_id: str) -> Optional[dict]:
+    def get_invoice_template(self, template_id: str, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
-            return next((t for t in _MOCK_INVOICE_TEMPLATES if t["id"] == template_id), None)
-        r = _get_db().table("invoice_templates").select("*").eq("id", template_id).maybe_single().execute()
+            return next((t for t in _MOCK_INVOICE_TEMPLATES if t["id"] == template_id and t["firm_id"] == firm_id), None)
+        r = _get_db().table("invoice_templates").select("*").eq("id", template_id).eq("firm_id", firm_id).maybe_single().execute()
         return r.data
 
     def create_invoice_template(self, data: dict) -> dict:
@@ -154,14 +154,14 @@ class BrandingRepository(BaseRepository[dict]):
         r = _svc().table("invoice_templates").insert(payload).execute()
         return r.data[0]
 
-    def update_invoice_template(self, template_id: str, data: dict) -> Optional[dict]:
+    def update_invoice_template(self, template_id: str, data: dict, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
-            t = next((t for t in _MOCK_INVOICE_TEMPLATES if t["id"] == template_id), None)
+            t = next((t for t in _MOCK_INVOICE_TEMPLATES if t["id"] == template_id and t["firm_id"] == firm_id), None)
             if not t:
                 return None
             t.update({**data, "updated_at": self.now_iso()})
             return t
-        r = _svc().table("invoice_templates").update({**data, "updated_at": self.now_iso()}).eq("id", template_id).execute()
+        r = _svc().table("invoice_templates").update({**data, "updated_at": self.now_iso()}).eq("id", template_id).eq("firm_id", firm_id).execute()
         return r.data[0] if r.data else None
 
     def set_default_template(self, firm_id: str, template_id: str) -> bool:
@@ -184,12 +184,12 @@ class BrandingRepository(BaseRepository[dict]):
             return
         _svc().table("invoice_templates").update({"is_default": False}).eq("firm_id", firm_id).eq("is_default", True).execute()
 
-    def delete_invoice_template(self, template_id: str) -> bool:
+    def delete_invoice_template(self, template_id: str, *, firm_id: str) -> bool:
         if _USE_MOCK:
             before = len(_MOCK_INVOICE_TEMPLATES)
-            _MOCK_INVOICE_TEMPLATES[:] = [t for t in _MOCK_INVOICE_TEMPLATES if t["id"] != template_id]
+            _MOCK_INVOICE_TEMPLATES[:] = [t for t in _MOCK_INVOICE_TEMPLATES if t["id"] != template_id or t["firm_id"] != firm_id]
             return len(_MOCK_INVOICE_TEMPLATES) < before
-        _svc().table("invoice_templates").delete().eq("id", template_id).execute()
+        _svc().table("invoice_templates").delete().eq("id", template_id).eq("firm_id", firm_id).execute()
         return True
 
     # ── email_templates ───────────────────────────────────────────────────────
@@ -200,10 +200,10 @@ class BrandingRepository(BaseRepository[dict]):
         r = _get_db().table("email_templates").select("*").eq("firm_id", firm_id).order("template_type").execute()
         return r.data or []
 
-    def get_email_template(self, template_id: str) -> Optional[dict]:
+    def get_email_template(self, template_id: str, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
-            return next((t for t in _MOCK_EMAIL_TEMPLATES if t["id"] == template_id), None)
-        r = _get_db().table("email_templates").select("*").eq("id", template_id).maybe_single().execute()
+            return next((t for t in _MOCK_EMAIL_TEMPLATES if t["id"] == template_id and t["firm_id"] == firm_id), None)
+        r = _get_db().table("email_templates").select("*").eq("id", template_id).eq("firm_id", firm_id).maybe_single().execute()
         return r.data
 
     def get_active_email_template(self, firm_id: str,
@@ -287,22 +287,22 @@ class BrandingRepository(BaseRepository[dict]):
         )
         return r.data[0]
 
-    def update_email_template(self, template_id: str, data: dict) -> Optional[dict]:
+    def update_email_template(self, template_id: str, data: dict, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
-            t = next((t for t in _MOCK_EMAIL_TEMPLATES if t["id"] == template_id), None)
+            t = next((t for t in _MOCK_EMAIL_TEMPLATES if t["id"] == template_id and t["firm_id"] == firm_id), None)
             if not t:
                 return None
             t.update({**data, "updated_at": self.now_iso()})
             return t
-        r = _svc().table("email_templates").update({**data, "updated_at": self.now_iso()}).eq("id", template_id).execute()
+        r = _svc().table("email_templates").update({**data, "updated_at": self.now_iso()}).eq("id", template_id).eq("firm_id", firm_id).execute()
         return r.data[0] if r.data else None
 
-    def delete_email_template(self, template_id: str) -> bool:
+    def delete_email_template(self, template_id: str, *, firm_id: str) -> bool:
         if _USE_MOCK:
             before = len(_MOCK_EMAIL_TEMPLATES)
-            _MOCK_EMAIL_TEMPLATES[:] = [t for t in _MOCK_EMAIL_TEMPLATES if t["id"] != template_id]
+            _MOCK_EMAIL_TEMPLATES[:] = [t for t in _MOCK_EMAIL_TEMPLATES if t["id"] != template_id or t["firm_id"] != firm_id]
             return len(_MOCK_EMAIL_TEMPLATES) < before
-        _svc().table("email_templates").delete().eq("id", template_id).execute()
+        _svc().table("email_templates").delete().eq("id", template_id).eq("firm_id", firm_id).execute()
         return True
 
 

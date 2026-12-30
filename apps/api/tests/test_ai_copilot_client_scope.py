@@ -88,8 +88,8 @@ class _FakeRepo:
         m = self.messages.get(message_id)
         return dict(m) if m and m.get("firm_id") == firm_id else None
 
-    def list_messages(self, conversation_id, limit=100):
-        return []
+    def list_messages(self, conversation_id, limit=100, *, firm_id):
+        return [dict(m) for m in self.messages.values() if m.get("conversation_id") == conversation_id and m.get("firm_id") == firm_id]
 
     def add_feedback(self, firm_id, message_id, user_id, rating, feedback_text=None, tags=None):
         return {"message_id": message_id, "rating": rating}

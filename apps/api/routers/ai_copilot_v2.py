@@ -112,7 +112,7 @@ def get_conversation(
     # a conversation's context_id (client) was never checked, so any member
     # of the firm could read another's client-scoped AI chat history.
     conv = _assert_conversation_scope(current_user, conversation_id)
-    messages = _repo().list_messages(conversation_id)
+    messages = _repo().list_messages(conversation_id, firm_id=current_user["firm_id"])
     return api_response(True, {**conv, "messages": messages})
 
 
