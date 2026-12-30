@@ -386,7 +386,7 @@ class VendorStatementService:
         """
         pays = fetch_all(lambda: db.table("purchase_payments")
                 .select("id, payment_no, payment_date, vendor_id, amount_paise, "
-                        "unallocated_paise, is_reversed, txn_currency, txn_amount")
+                        "unallocated_paise, refunded_paise, refunded_txn, is_reversed, txn_currency, txn_amount")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .gt("unallocated_paise", 0))
         # A reversed payment moved no money — same Python-side filter and same
@@ -430,13 +430,13 @@ class VendorStatementService:
                 # A vendor payment settles its cash amount; there is no
                 # withheld-tax addition on this side (that is the CUSTOMER
                 # receipt, IT Act §198/§199 — see the AR mirror).
-                settlement_paise=int(p.get("amount_paise") or 0),
+                settlement_paise=int(p.get("amount_paise") or 0) - int(p.get("refunded_paise") or 0),
                 unallocated_paise=int(p.get("unallocated_paise") or 0),
                 allocated_paise=(allocated.get(p.get("id"), 0)
                                  if p.get("id") in seen_bridge else None),
                 currency=(p.get("txn_currency") or "INR"),
-                # What `foreign_advance_service` offers for application: the payment in its own money less what its live rows took.
-                left_minor=(int(p["txn_amount"]) - taken_abroad.get(p.get("id"), 0) if p.get("txn_amount") else None),
+                # What `foreign_advance_service` offers for application: the payment in its own money less what its live rows took and what came back.
+                left_minor=(int(p["txn_amount"]) - taken_abroad.get(p.get("id"), 0) - int(p.get("refunded_txn") or 0) if p.get("txn_amount") else None),
             )
             for p in pays),
         ], today=today, document_label="payment")

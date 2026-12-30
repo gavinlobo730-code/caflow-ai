@@ -1317,6 +1317,11 @@ def reverse_journal_entry(
         if orig.get("source_type") == JS.CARRIED_OVER_VOUCHER:
             raise HTTPException(status_code=422, detail=OLD_BOOKS_ENTRY)
 
+        # POST-A-969: undoing a refund also gives the receipt, the payment or the note its credit back.
+        if orig.get("source_type") == JS.PARTY_REFUND:
+            raise HTTPException(status_code=422, detail=(
+                "This journal is credit that was paid back. Undo the refund on the customer's or the supplier's statement, under What they hold in credit, not by reversing the journal."))
+
         # task #102: a Receipt/Payment journal must be reversed through its own
         # cascade (POST /api/receipts/{id}/reverse or
         # POST /api/purchase-payments/{id}/reverse) — reversing the JOURNAL

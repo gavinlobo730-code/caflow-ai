@@ -54,7 +54,7 @@ BANKING_MODULE = {
     "services/bank_batch_service.py", "services/bank_candidate_search_service.py", "services/bank_entry_service.py",
     "services/bank_cost_centre_service.py", "services/bank_memo_service.py", "services/cheque_return_service.py",
     "services/bank_exception_service.py", "services/bank_matching_service.py", "services/bank_payee_service.py",
-    "services/bank_posting_service.py", "services/bank_reconciliation_service.py", "services/bank_register_service.py",
+    "services/bank_line_document_service.py", "services/bank_posting_service.py", "services/bank_reconciliation_service.py", "services/bank_register_service.py",
     "services/bank_split_service.py", "services/bank_tie_service.py", "services/bank_transfer_service.py",
     "services/banking_service.py",
 }

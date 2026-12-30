@@ -75,6 +75,7 @@ _WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line i
 _LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
 _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
 _A_NOTE_ABROAD = "migration 1006 (POST-A-585): a note in the currency of the document it corrects, and what is left of one"
+_PAID_BACK = "migration 1007 (POST-A-969): what was paid back of a receipt or a payment, and the day an application was taken back"
 _A_LAST_DAY = "migration 1000 (POST-B-043): the last day an assignment gives a member the client"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("user_client_assignments", "ends_on"): _A_LAST_DAY,
@@ -101,6 +102,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{(table, "allocated_txn"): _A_NOTE_ABROAD for table in ("sales_debit_note_allocations", "purchase_credit_note_allocations")},
     **{("client_sales_invoices", column): _A_NOTE_ABROAD for column in ("credited_txn", "debit_note_txn")},
     **{("purchase_bills", column): _A_NOTE_ABROAD for column in ("debited_txn", "credit_note_txn")},
+    **{(table, column): _PAID_BACK for table in ("receipts", "purchase_payments") for column in ("refunded_paise", "refunded_txn")},
+    **{(table, column): _PAID_BACK for table in ("receipt_allocations", "purchase_payment_allocations", "credit_note_allocations", "debit_note_allocations")
+       for column in ("taken_back_on", "take_back_entry_id")},
 }
 
 

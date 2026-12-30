@@ -1431,6 +1431,98 @@ class _Rpc:
                      "party_paise": p["party_paise"] if abroad else None})
         return {"journal_entry_id": entry_id, "document_status": status}
 
+    # Migration 1007: a party's credit paid back, that undone, and an application taken off its document. `tests/test_1007_*_pg.py` holds the real functions.
+    _CREDITS = {"receipt": ("receipts", "customer_id", "receipt_allocations", "receipt_id", "client_sales_invoices", "sales_invoice_id"),
+                "payment": ("purchase_payments", "vendor_id", "purchase_payment_allocations", "purchase_payment_id", "purchase_bills", "purchase_bill_id"),
+                "credit_note": ("credit_notes", "customer_id", "credit_note_allocations", "credit_note_id", "client_sales_invoices", "sales_invoice_id"),
+                "debit_note": ("debit_notes", "vendor_id", "debit_note_allocations", "debit_note_id", "purchase_bills", "purchase_bill_id")}
+
+    def _credit(self, fn: str, kind: str, credit_id: str, scope: dict) -> tuple[dict, int, int]:
+        """(the row, what is left in its currency, the rupees that is carried at)."""
+        table, _party, allocations, fk, _documents, _document_fk = self._CREDITS[kind]
+        row = next((r for r in self.db.rows(table) if r["id"] == credit_id and all(r.get(k) == v for k, v in scope.items())), None)
+        if row is None:
+            raise _DatabaseRefusal("42501", f"{fn}: {kind} {credit_id} is not part of this client's books")
+        n = lambda r, column: int(r.get(column) or 0)                                                                        # noqa: E731
+        if kind in ("credit_note", "debit_note"):
+            carried = _GENERATED[table]["left_paise"](row)
+            left = n(row, "txn_total") - n(row, "applied_txn")
+        else:
+            carried = n(row, "unallocated_paise")
+            left = n(row, "txn_amount") - n(row, "refunded_txn") - sum(n(a, "allocated_txn") for a in self.db.rows(allocations) if a.get(fk) == credit_id and not a.get("is_voided"))
+        return row, carried if str(row.get("txn_currency") or "INR").upper() == "INR" else left, carried
+
+    def _move_credit(self, kind: str, row: dict, txn: int, carried: int, refund: bool) -> None:
+        abroad = str(row.get("txn_currency") or "INR").upper() != "INR"
+        add = lambda column, by: row.update({column: int(row.get(column) or 0) + by})                                          # noqa: E731
+        if kind in ("credit_note", "debit_note"):
+            add("applied_paise", carried)
+            add("applied_txn", txn if abroad else 0)
+            return
+        add("unallocated_paise", -carried)
+        add("refunded_paise", carried if refund else 0)
+        add("refunded_txn", txn if refund and abroad else 0)
+
+    def _fn_refund_party_credit_atomic(self):
+        p, entry, lines = self.params["p_refund"], self.params["p_journal_entry"], self.params["p_journal_lines"]
+        scope, moves = {k: p[k] for k in ("firm_id", "client_id")}, []
+        for c in p["credits"]:
+            row, left, carried = self._credit("refund_party_credit_atomic", c["kind"], c["id"], scope)
+            if left != c["expect_left_txn"] or carried != c["expect_carried_paise"]:
+                raise _DatabaseRefusal("VP001", "refund_party_credit_atomic: a credit changed while this was being prepared")
+            if not 0 < c["txn"] <= left or not 0 <= c["carried_paise"] <= carried or (c["txn"] == left and c["carried_paise"] != carried):
+                raise _DatabaseRefusal("P0001", "refund_party_credit_atomic: more is paid back than is left")
+            moves.append((c, row))
+        named = {k: p.get(k) for k in ("customer_id", "vendor_id") if p.get(k)}
+        moved = sum(ln["debit_paise"] - ln["credit_paise"] for ln in lines if all(ln.get(k) == v for k, v in named.items())) * (1 if "customer_id" in named else -1)
+        if len(named) != 1 or moved != sum(c["carried_paise"] for c in p["credits"]):
+            raise _DatabaseRefusal("P0001", f"refund_party_credit_atomic: the entry moves the party by {moved}")
+        entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": entry, "p_lines": lines})._fn_post_journal_atomic()
+        for c, row in moves:
+            self._move_credit(c["kind"], row, c["txn"], c["carried_paise"], True)
+            self.db.seed("party_refund_lines", {"id": str(uuid.uuid4()), "refund_id": p["id"], self._CREDITS[c["kind"]][3]: c["id"], "txn_amount": c["txn"],
+                                                "carried_paise": c["carried_paise"]})
+        given = moved - p["amount_paise"]
+        self.db.seed("party_refunds", {**{k: v for k, v in p.items() if k not in ("credits", "audit_actor")}, "carried_paise": moved, "journal_entry_id": entry_id, "is_reversed": False})
+        if given:
+            self.db.seed("fx_adjustments", {**scope, "id": str(uuid.uuid4()), "kind": "realized", "document_type": "party_refund", "document_id": p["id"], "currency": p["txn_currency"],
+                                            "base_delta_paise": given if "customer_id" in named else -given, "journal_entry_id": entry_id})
+        return {"refund_id": p["id"], "journal_entry_id": entry_id}
+
+    def _fn_reverse_party_refund_atomic(self):
+        p = self.params["p_undo"]
+        refund = next((r for r in self.db.rows("party_refunds") if r["id"] == p["id"] and r["firm_id"] == p["firm_id"]), None)
+        if refund is None or refund.get("is_reversed"):
+            raise _DatabaseRefusal("55000" if refund else "42501", f"reverse_party_refund_atomic: refund {p['id']} has been reversed already, or is not there")
+        entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": self.params["p_journal_entry"], "p_lines": self.params["p_journal_lines"]})._fn_post_journal_atomic()
+        for line in [ln for ln in self.db.rows("party_refund_lines") if ln["refund_id"] == p["id"]]:
+            kind = next(k for k, c in self._CREDITS.items() if line.get(c[3]))
+            row, _left, _carried = self._credit("reverse_party_refund_atomic", kind, line[self._CREDITS[kind][3]], {"firm_id": p["firm_id"]})
+            self._move_credit(kind, row, -line["txn_amount"], -line["carried_paise"], True)
+        refund.update({"is_reversed": True, "reversed_on": p["reversed_on"], "reversal_entry_id": entry_id})
+        return {"refund_id": p["id"], "journal_entry_id": entry_id}
+
+    def _fn_take_back_application_atomic(self):
+        p, entry = self.params["p_undo"], self.params["p_journal_entry"]
+        _table, _party, allocations, fk, documents, document_fk = self._CREDITS[p["kind"]]
+        applied = next((a for a in self.db.rows(allocations) if a["id"] == p["allocation_id"]), None)
+        if applied is None or not applied.get("applied_on"):
+            raise _DatabaseRefusal("42501", f"take_back_application_atomic: application {p['allocation_id']} is not part of this client's books")
+        if applied.get("taken_back_on") or applied.get("is_voided"):
+            raise _DatabaseRefusal("55000", "take_back_application_atomic: this application has been undone already")
+        row, _left, _carried = self._credit("take_back_application_atomic", p["kind"], applied[fk], {"firm_id": p["firm_id"], "client_id": p["client_id"]})
+        document = next(d for d in self.db.rows(documents) if d["id"] == applied[document_fk])
+        paid = int(document.get("paid_paise") or 0) - applied["allocated_paise"]
+        document.update({"paid_paise": paid, "paid_txn": int(document.get("paid_txn") or 0) - int(applied.get("allocated_txn") or 0),
+                         "status": "partially_paid" if paid > 0 else "received" if documents == "purchase_bills" else "issued"})
+        entry_id = None
+        if applied["advance_paise"] != applied["allocated_paise"]:
+            entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": entry, "p_lines": self.params["p_journal_lines"]})._fn_post_journal_atomic()
+        self._move_credit(p["kind"], row, -int(applied.get("allocated_txn") or 0), -applied["advance_paise"], False)
+        applied.update({"taken_back_on": p["taken_back_on"], "take_back_entry_id": entry_id, **({"is_voided": True} if "is_voided" in applied or p["kind"] in ("receipt", "payment") else {})})
+        return {"allocation_id": applied["id"], "journal_entry_id": entry_id, "document_id": document["id"], "document_no": document.get("invoice_no") or document.get("bill_no"),
+                "new_status": document["status"]}
+
     def _fn_numbered_document_atomic(self):
         """Mirror migration 167 numbered_document_atomic: insert a numbered
         header + its lines atomically (trivially atomic in-memory). Returns

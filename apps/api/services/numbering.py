@@ -75,6 +75,8 @@ NUMBER_SERIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "receipts":              ("receipt_no",     ("firm_id", "client_id")),
     "gst_tds_credits":       ("voucher_no",     ("firm_id", "client_id")),
     "purchase_payments":     ("payment_no",     ("firm_id",)),
+    # Migration 1007 (POST-A-969): a credit paid back, RFND-2526-0001, a series per client.
+    "party_refunds":         ("refund_no",      ("firm_id", "client_id")),
     # Not a document number, but the same rule and a worse consequence: the
     # asset code is what FA-ACQ-/FA-CAP-/FA-DEPN-/FA-DISP- references are built
     # from, and the posting kernel dedupes on (client_id, reference_no,

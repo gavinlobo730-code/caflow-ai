@@ -4,9 +4,8 @@ Journal posting service (Phase 3.5) — the single Draft → Approve → Post pa
 A journal lives as a DRAFT (is_posted=false, off-books) until a human with the
 'approve' permission posts it. Posting enforces the FY lock, flips is_posted via
 the DB-immutable transition (prevent_posted_journal_update allows draft→posted
-exactly once), writes the audit trail, and fires any DEFERRED downstream action
-recorded on the draft's source (e.g. bank settlement). Reports/Ledger key off
-is_posted, so drafts never touch the books. Integer paise; firm-scoped.
+exactly once) and writes the audit trail. Reports/Ledger key off is_posted, so
+drafts never touch the books. Integer paise; firm-scoped.
 """
 from __future__ import annotations
 
@@ -101,6 +100,10 @@ class JournalPostingService:
             raise HTTPException(status_code=409, detail="Journal entry has been deleted.")
         if je.get("is_posted"):
             raise HTTPException(status_code=409, detail="Journal entry is already posted.")
+        if je.get("source_type") == "bank_transaction":
+            # Banking stopped making drafts when its approval step was removed: a line is posted, and its invoice or bill settled, in one action. Approving an old
+            # one here would put the money on the books and leave the line in the queue to be passed again.
+            raise HTTPException(status_code=409, detail="This draft came from a bank line. Delete it and pass the line on the Banking screen, which also settles what it paid.")
 
         lines = je.get("journal_lines") or []
         total_debit = sum(int(l.get("debit_paise") or 0) for l in lines)
@@ -145,17 +148,7 @@ class JournalPostingService:
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="journal_posting.timeline", firm_id=firm_id, journal_id=journal_id)
 
-        # Deferred downstream action — runs only now that the journal is on the books.
-        settlement = self._dispatch_deferred(db, firm_id, je, journal_id, actor_id, actor_auth_id)
-        return {"id": journal_id, "is_posted": True, "posted_at": now, "settlement": settlement}
-
-    def _dispatch_deferred(self, db, firm_id, je, journal_id, actor_id, actor_auth_id=None) -> Optional[dict]:
-        if je.get("source_type") == "bank_transaction" and je.get("source_id"):
-            # Lazy import avoids a circular dependency (bank posting → this service).
-            from services.bank_posting_service import bank_posting_service
-            return bank_posting_service.settle_on_post(db, firm_id, je["source_id"], journal_id, actor_id,
-                                                       actor_auth_id=actor_auth_id)
-        return None
+        return {"id": journal_id, "is_posted": True, "posted_at": now}
 
     # ── Audit ───────────────────────────────────────────────────────────────────
     def _audit(self, firm_id, journal_id, action, actor_id, new_data) -> None:

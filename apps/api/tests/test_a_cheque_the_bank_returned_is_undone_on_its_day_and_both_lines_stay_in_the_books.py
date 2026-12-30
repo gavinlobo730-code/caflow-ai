@@ -180,10 +180,11 @@ def test_a_receipt_banked_in_another_account_is_not_this_lines_cheque(db):
 
 
 def _bank_a_cheque_from_its_line(db):
-    line = _line(db, "IN", into=1_00_000_00, day="2025-06-10", category="Customer Payment", matched_entity_type="sales_invoice",
-                 matched_entity_id="INV")
-    line["match_status"] = "matched"
+    """A line passed before 30-12-2026: matched to one invoice, it raised that invoice's paid figure by its own entry and made no receipt (POST-A-970). Such lines stay."""
+    _line(db, "IN", into=1_00_000_00, day="2025-06-10", category="Customer Payment")
     bps.bank_posting_service.post(db, FIRM, "IN", bank_account_id=db.coa["bank"], actor_id="u-int")
+    _row(db, "bank_transactions", "IN").update({"matched_entity_type": "sales_invoice", "matched_entity_id": "INV"})
+    _row(db, "client_sales_invoices", "INV").update({"paid_paise": 1_00_000_00, "status": "partially_paid"})
     assert _row(db, "client_sales_invoices", "INV")["paid_paise"] == 1_00_000_00
 
 
@@ -248,14 +249,11 @@ def test_the_entries_of_a_receipt_reversed_as_a_mistake_are_still_not_the_banks(
 
 
 def test_a_line_whose_receipt_was_reversed_goes_back_to_the_queue(db):
-    """The undo told the CA to cancel the receipt, and after they had, refused in the same words: the line could never leave the books."""
+    """The receipt was reversed on its own screen first: the line is let go, and nothing is reversed a second time."""
     _line(db, "IN", into=90_000_00, day="2025-06-10")
     bps.bank_posting_service.match_and_settle_multi(db, FIRM, "IN", entity_type="sales_invoice",
                                                     allocations=[{"entity_id": "INV", "allocated_paise": 90_000_00}], actor=ACTOR)
     receipt = _row(db, "bank_transactions", "IN")["matched_entity_id"]
-    with pytest.raises(HTTPException) as e:
-        bps.bank_posting_service.undo(db, FIRM, "IN", actor_id="u-int")
-    assert "Cancel that receipt" in e.value.detail
     revs.reverse_receipt(db, FIRM, receipt, "2025-06-10", actor=ACTOR)
     entries = len(db.rows("journal_entries"))
     out = bps.bank_posting_service.undo(db, FIRM, "IN", actor_id="u-int")

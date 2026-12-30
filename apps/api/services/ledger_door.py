@@ -27,6 +27,9 @@ writes the ledger itself, is the server's alone, and carries the person the same
 A FIFTH NAME, `apply_foreign_advance_atomic` (migration 955, POST-A-957), puts what is left of a foreign-currency payment or receipt against
 bills or invoices recorded since. Its exchange difference is posted by `post_journal_atomic` inside it, so it writes no ledger row itself.
 
+THREE MORE, `refund_party_credit_atomic`, `reverse_party_refund_atomic` and `take_back_application_atomic` (migration 1007, POST-A-969), pay a party's credit back, undo that,
+and take an application of a credit off the document it was put against. Each posts its entry by `post_journal_atomic` inside it, and writes no ledger row itself.
+
 WHAT THE PRIVILEGED CALL KEEPS. The two wrappers still ask the closure (`period_closure_reason`: the firm's locked year and the
 client's finalised year-end), the reversal's ownership and the receipt-and-journal agreement for every caller, the service role
 included. What they do not ask of the service role is the caller's firm, client reach and role pair, because there is no caller. From
@@ -74,7 +77,8 @@ log = logging.getLogger("caflow.ledger_door")
 
 #: the payload each function reads the posting person from, and where the reserved key goes
 _ENTRY_KEY = {"post_journal_atomic": "p_entry", "settle_receipt_atomic": "p_journal_entry", "issue_sales_invoice_atomic": "p_entry",
-              "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply", "issue_note_atomic": "p_entry"}
+              "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply", "issue_note_atomic": "p_entry",
+              "refund_party_credit_atomic": "p_refund", "reverse_party_refund_atomic": "p_undo", "take_back_application_atomic": "p_undo"}
 AUDIT_ACTOR_KEY = "audit_actor"
 
 
@@ -124,6 +128,12 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
         return client.rpc("apply_foreign_advance_atomic", params)
     if fn == "issue_note_atomic":
         return client.rpc("issue_note_atomic", params)
+    if fn == "refund_party_credit_atomic":
+        return client.rpc("refund_party_credit_atomic", params)
+    if fn == "reverse_party_refund_atomic":
+        return client.rpc("reverse_party_refund_atomic", params)
+    if fn == "take_back_application_atomic":
+        return client.rpc("take_back_application_atomic", params)
     return client.rpc("settle_receipt_atomic", params)
 
 

@@ -2761,27 +2761,13 @@ class Phase2JournalService:
             })
         return carry_over_rpc(db, batch, firm_id=firm_id, client_id=client_id, job_id=job_id).execute().data or []
 
-    def reverse_entry(
-        self,
-        db,
-        firm_id: str,
-        entry_id: str,
-        reversal_date: str,
-        narration: Optional[str] = None,
-        created_by: Optional[str] = None,
-    ) -> str:
-        """Post an equal-and-opposite reversal of a posted journal entry THROUGH the
-        kernel — the single reversal path used by manual journal reversal AND by
-        document cancellation (sales invoice / purchase bill).
+    @staticmethod
+    def _undo_reference(entry_id: str) -> str:
+        return f"REV-{str(entry_id)[:8].upper()}"
 
-        Append-only: the original entry is never modified or deleted (immutability
-        preserved); a new balanced entry with swapped debit/credit is posted and
-        linked via reversal_of. Firm-scoped. `created_by` MUST be the internal
-        users.id. Returns the reversal entry id.
-
-        Raises HTTPException: 404 (not found in firm), 422 (not posted / no lines),
-        409 (already a reversal / already reversed).
-        """
+    @staticmethod
+    def _what_undoes(db, firm_id: str, entry_id: str, narration: Optional[str]) -> tuple[dict, list[dict], str]:
+        """(the entry, the equal and opposite lines, the words) of a reversal, or the refusal. Nothing is written."""
         res = (db.table("journal_entries").select("*")
                .eq("id", entry_id).eq("firm_id", firm_id).limit(1).execute())
         orig = (res.data or [None])[0]
@@ -2821,6 +2807,39 @@ class Phase2JournalService:
                 mirror.update(txn_currency=l.get("txn_currency"), exchange_rate=l.get("exchange_rate"),
                               txn_debit=int(l.get("txn_credit") or 0), txn_credit=int(l.get("txn_debit") or 0),
                               rate_source=l.get("rate_source"), rate_type=l.get("rate_type"), rate_date=l.get("rate_date"))
+        return orig, rev_lines, narration
+
+    def mirror_of(self, db, firm_id: str, entry_id: str, reversal_date: str, *, narration: Optional[str] = None, created_by: Optional[str] = None) -> tuple[dict, list[dict]]:
+        """What `reverse_entry` would post, for a database function that posts it with the rest of what it undoes, all or none (migration 1007)."""
+        orig, lines, narration = self._what_undoes(db, firm_id, entry_id, narration)
+        now = datetime.now(timezone.utc).isoformat()
+        return {"firm_id": firm_id, "client_id": orig["client_id"], "entry_date": reversal_date, "reference_no": self._undo_reference(entry_id), "narration": narration,
+                "entry_type": orig.get("entry_type") or "Journal", "is_posted": True, "status": "posted", "posted_at": now, "posted_by": created_by, "created_by": created_by,
+                "source_type": orig.get("source_type"), "source_id": orig.get("source_id"), "is_reversed": False, "reversal_of": entry_id}, [
+            {**ln, "exchange_rate": None if ln.get("exchange_rate") is None else str(ln["exchange_rate"])} for ln in lines]
+
+    def reverse_entry(
+        self,
+        db,
+        firm_id: str,
+        entry_id: str,
+        reversal_date: str,
+        narration: Optional[str] = None,
+        created_by: Optional[str] = None,
+    ) -> str:
+        """Post an equal-and-opposite reversal of a posted journal entry THROUGH the
+        kernel — the single reversal path used by manual journal reversal AND by
+        document cancellation (sales invoice / purchase bill).
+
+        Append-only: the original entry is never modified or deleted (immutability
+        preserved); a new balanced entry with swapped debit/credit is posted and
+        linked via reversal_of. Firm-scoped. `created_by` MUST be the internal
+        users.id. Returns the reversal entry id.
+
+        Raises HTTPException: 404 (not found in firm), 422 (not posted / no lines),
+        409 (already a reversal / already reversed).
+        """
+        orig, rev_lines, narration = self._what_undoes(db, firm_id, entry_id, narration)
         # Keyed on the ORIGINAL ENTRY's id, not its reference_no: the entry id
         # is globally unique, while references can repeat across documents
         # (e.g. a vendor bill_no equal to a sales invoice_no) — REV-{ref} let
@@ -2829,7 +2848,7 @@ class Phase2JournalService:
         # entry_date) idempotency key, leaving the second document flipped to
         # cancelled with its journal still live on the books. Retrying the
         # SAME entry's reversal stays idempotent (same id → same reference).
-        ref = f"REV-{str(entry_id)[:8].upper()}"
+        ref = self._undo_reference(entry_id)
         reversal_id = self._create_journal(
             db=db, firm_id=firm_id, client_id=orig["client_id"], entry_date=reversal_date,
             reference_no=ref, narration=narration, entry_type=orig.get("entry_type") or "Journal",

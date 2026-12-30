@@ -261,7 +261,6 @@ def _return_posted_line(db, firm_id: str, line: dict, day: date, reason: Optiona
     period_validation_service.validate_posting_date(firm_id or "", day.isoformat())
     reversal_id = kernel.reverse_entry(db, firm_id, line["posted_journal_id"], day.isoformat(),
                                        narration=rule.narration("bank line", line.get("reference_no"), reason), created_by=actor.get("id"))
-    revoked = bank_posting_service._revoke_overpayment_credit(db, firm_id, line["client_id"], line["id"], actor.get("id"))
     unsettled = bank_posting_service._unsettle(db, firm_id, line, actor.get("auth_user_id"))
     (privileged_for(db).table("bank_transactions").update({"cheque_returned_on": day.isoformat(), "updated_at": _now()})
      .eq("id", line["id"]).eq("firm_id", firm_id).eq("match_status", "posted").execute())
@@ -273,5 +272,5 @@ def _return_posted_line(db, firm_id: str, line: dict, day: date, reason: Optiona
     except Exception as swallowed:                                                       # noqa: BLE001
         capture_soft_failure(swallowed, operation="cheque_return.audit_log", firm_id=firm_id, txn_id=str(line["id"]))
     return {"id": line["id"], "reversed": True, "reversal_journal_id": reversal_id, "journal_reversed": line["posted_journal_id"],
-            "invoices_adjusted": 1 if unsettled else 0, "unsettled": unsettled, "credit_revoked": revoked,
+            "invoices_adjusted": 1 if unsettled else 0, "unsettled": unsettled,
             "cheque_returned_on": day.isoformat(), "cheque_return_reason": reason}

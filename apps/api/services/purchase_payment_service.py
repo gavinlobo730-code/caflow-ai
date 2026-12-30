@@ -276,12 +276,12 @@ def _bills_a_rupee_payment_may_settle(db, firm_id: str, client_id: str, vendor_i
             raise HTTPException(status_code=422, detail=bill_of_another_supplier(bill.get("bill_no") or bill_id))
         status = bill.get("status") or ""
         if status == "cancelled":
-            raise HTTPException(status_code=409, detail=f"Bill {bill_id} is cancelled and cannot be paid.")
+            raise HTTPException(status_code=409, detail=f"Bill {bill.get('bill_no') or bill_id} is cancelled and cannot be paid.")
         # task #227 audit finding: a draft bill was never received (no AP
         # journal exists — see receive_purchase_bill) so there is nothing
         # to pay yet, same class of gap as a draft sales invoice (finding #1).
         if status == "draft":
-            raise HTTPException(status_code=409, detail=f"Bill {bill_id} is still a draft and has not been received yet.")
+            raise HTTPException(status_code=409, detail=f"Bill {bill.get('bill_no') or bill_id} is still a draft and has not been received yet.")
         billed_in = (str(bill.get("txn_currency") or "").strip() or "INR").upper()
         if billed_in != "INR":
             raise HTTPException(status_code=422, detail=rupee_payment_against_a_foreign_bill(bill.get("bill_no") or bill_id, billed_in))
@@ -289,7 +289,16 @@ def _bills_a_rupee_payment_may_settle(db, firm_id: str, client_id: str, vendor_i
         # what still needs cash.
         effective_payable = int(bill.get("net_payable_paise") or 0) + int(bill.get("credit_note_paise") or 0)
         if int(bill.get("paid_paise") or 0) + int(bill.get("debited_paise") or 0) + amount > effective_payable:
-            raise HTTPException(status_code=422, detail=f"Bill {bill_id}: allocation would exceed bill outstanding")
+            raise HTTPException(status_code=422, detail=f"Bill {bill.get('bill_no') or bill_id}: more is allocated to it than it has left to pay.")
+
+
+def _refuse_unless_the_tax_is_what_was_withheld(ours: int, withheld_there: Optional[int]) -> None:
+    """A payment already made left the bank at one figure. Where part of it is an advance and the tax on that is not what was withheld, recording it here would
+    take a different sum out of the bank."""
+    if withheld_there is not None and ours != withheld_there:
+        raise HTTPException(status_code=422, detail=(
+            f"Part of it is an advance, on which the TDS works out to {rupee_text(ours)} here and {rupee_text(withheld_there)} was withheld. Record this payment "
+            "here by hand, for the sum before the tax. Nothing was changed."))
 
 
 def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Optional[str] = None, withheld_there: Optional[int] = None) -> dict:
@@ -307,9 +316,10 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     `data['currency']` != INR dispatches to create_foreign_payment_core (a
     per-bill realized-FX path mirroring receipt_service.create_foreign_receipt).
     `actor` supplies audit/timeline attribution: {id, auth_user_id, email}.
-    `row_id` and `withheld_there` are for a payment brought in from other books
-    (`services/tally_settlements_service`): its own id, so the import finds what
-    it made, and the tax withheld there, which must be ours or nothing is written.
+    `row_id` and `withheld_there` are for a payment that has already been made
+    (`services/tally_settlements_service`, `services/bank_line_document_service`):
+    its own id, so the caller finds what it made, and the tax withheld when it was
+    paid, which must be ours or nothing is written.
     Integer paise throughout.
     """
     client_id = data["client_id"]
@@ -343,7 +353,7 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
             # A foreign payment relieves each bill at its booked rate with an exchange difference; a discount in that currency is not
             # built, so it is refused rather than posted at a guessed rate.
             raise HTTPException(status_code=422, detail="A discount on a bill in a foreign currency is not supported yet.")
-        return create_foreign_payment_core(firm_id, data, actor, db, vendor)
+        return create_foreign_payment_core(firm_id, data, actor, db, vendor, row_id=row_id, withheld_there=withheld_there)
 
     amount_paise = int(data["amount_paise"])
     if amount_paise <= 0:
@@ -414,10 +424,7 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
             db, firm_id=firm_id, client_id=client_id,
             vendor_id=data["vendor_id"]) - total_allocated))
 
-    if withheld_there is not None and int(tds_cols.get("tds_paise") or 0) != withheld_there:
-        raise HTTPException(status_code=422, detail=(
-            f"{rupee_text(unallocated_paise)} of it is an advance, on which the TDS works out to {rupee_text(int(tds_cols.get('tds_paise') or 0))} here and "
-            f"{rupee_text(withheld_there)} was withheld. Record this payment here by hand."))
+    _refuse_unless_the_tax_is_what_was_withheld(int(tds_cols.get("tds_paise") or 0), withheld_there)
 
     now_iso = datetime.now(timezone.utc).isoformat()
     payment_payload = {
@@ -630,7 +637,7 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
                         "debited_paise, credit_note_paise, txn_net_payable, tds_exchange_rate, debited_txn, credit_note_txn, outstanding_paise, "
                         "txn_outstanding")
                 .eq("id", bill_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
-        named = "This bill" if one_bill else f"Bill {bill_id}"
+        named = "This bill" if one_bill else f"Bill {(bill or {}).get('bill_no') or bill_id}"
         if not bill:
             raise HTTPException(status_code=422, detail=("Purchase bill is not part of this client's books." if one_bill
                                                          else f"Bill {bill_id} is not part of this client's books."))
@@ -645,12 +652,12 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
             raise HTTPException(status_code=409, detail=f"{named} is still a draft and has not been received yet.")
         if (bill.get("txn_currency") or "INR").upper() != ccy:
             raise HTTPException(status_code=422, detail=(
-                f"Currency mismatch: payment is {ccy} but bill {'' if one_bill else str(bill_id) + ' '}is billed in {bill.get('txn_currency')}."))
+                f"Currency mismatch: payment is {ccy} but bill {'' if one_bill else str(bill.get('bill_no') or bill_id) + ' '}is billed in {bill.get('txn_currency')}."))
         left = what_is_open(bill, is_bill=True)
         if f > left.minor:
             raise HTTPException(status_code=422, detail=(
                 f"Payment {minor_units_text(f, minor)} exceeds the bill's outstanding {minor_units_text(left.minor, minor)} {ccy}." if one_bill
-                else f"Allocation {minor_units_text(f, minor)} exceeds bill {bill_id} outstanding {minor_units_text(left.minor, minor)} {ccy}."))
+                else f"Allocation {minor_units_text(f, minor)} exceeds bill {bill.get('bill_no') or bill_id} outstanding {minor_units_text(left.minor, minor)} {ccy}."))
         relieved = rupees_that_go_with(bill, f, is_bill=True, minor_unit=minor)
         # A note moves both amounts together since POST-A-585, so what is left in rupees falls short of what is left in the currency only on a bill
         # an older debit note moved in rupees alone. The function refuses both of these in a log's words; this says them to the person.
@@ -727,7 +734,7 @@ def _tax_on_a_foreign_advance(db, firm_id: str, client_id: str, vendor: dict, da
 
 
 def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor: dict, *, payment_date: str, single_bill=None,
-                            vendor: Optional[dict] = None) -> dict:
+                            vendor: Optional[dict] = None, row_id: Optional[str] = None, withheld_there: Optional[int] = None) -> dict:
     """A foreign payment, whole (`settle_payment_atomic`, migration 784, POST-A-575).
 
     Each bill is relieved at ITS frozen booking rate (R0); the cash leaves at the payment's rate (R1); the difference posts to
@@ -758,6 +765,7 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
                                     total=total_foreign, settled=total_foreign_settled, payment_date=payment_date) if vendor else {}
     tds_paise, tds_foreign = int(tax.get("tds_paise") or 0), int(tax.get("_tds_minor") or 0)
     sent_foreign = total_foreign - tds_foreign
+    _refuse_unless_the_tax_is_what_was_withheld(tds_paise, withheld_there)
 
     cash_base = to_base_minor(sent_foreign, R1, minor)
     amount_paise = cash_base + tds_paise
@@ -776,7 +784,7 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
     actor_id = (actor or {}).get("id")
     now_iso = datetime.now(timezone.utc).isoformat()
     rate_date = str(payment_date)[:10]
-    payment_id = str(uuid.uuid4())
+    payment_id = row_id or str(uuid.uuid4())
     entry_payload = {
         "firm_id": firm_id, "client_id": client_id, "entry_date": payment_date,
         "entry_type": "Payment", "is_posted": True, "status": "posted",
@@ -917,7 +925,8 @@ def create_foreign_bill_payment(firm_id: str, client_id: str, data: dict, actor:
                                    payment_date=data.get("payment_date", str(ist_today())), single_bill=bill_id)
 
 
-def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db, vendor: dict) -> dict:
+def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db, vendor: dict, *, row_id: Optional[str] = None,
+                                withheld_there: Optional[int] = None) -> dict:
     """Foreign vendor payment with realized FX, MULTI-bill — mirrors
     receipt_service.create_foreign_receipt exactly, for the AP side.
 
@@ -930,7 +939,8 @@ def create_foreign_payment_core(firm_id: str, data: dict, actor: dict, db, vendo
     the §194 series charge it on the day it is paid, the earlier of the two
     events (POST-B-136). Original documents/rates are never modified. One
     database transaction since migration 784 (`_record_foreign_payment`)."""
-    return _record_foreign_payment(db, firm_id, data["client_id"], data, actor, payment_date=data["payment_date"], vendor=vendor)
+    return _record_foreign_payment(db, firm_id, data["client_id"], data, actor, payment_date=data["payment_date"], vendor=vendor, row_id=row_id,
+                                   withheld_there=withheld_there)
 
 
 def _adjust_bill_paid(db, firm_id: str, client_id: str, bill_id: str, delta_paise: int,
@@ -1006,11 +1016,11 @@ def _bills_a_payment_may_be_re_allocated_to(db, firm_id: str, client_id: str, ve
         if vendor_id and not _same_id(bill.get("vendor_id"), vendor_id):
             raise HTTPException(status_code=422, detail=bill_of_another_supplier(bill.get("bill_no") or bill_id))
         if (bill.get("status") or "") == "cancelled":
-            raise HTTPException(status_code=409, detail=f"Bill {bill_id} is cancelled and cannot be paid.")
+            raise HTTPException(status_code=409, detail=f"Bill {bill.get('bill_no') or bill_id} is cancelled and cannot be paid.")
         # task #227 audit finding: a draft bill was never received (no AP
         # journal exists yet) — same class of gap as a draft sales invoice.
         if (bill.get("status") or "") == "draft":
-            raise HTTPException(status_code=409, detail=f"Bill {bill_id} is still a draft and has not been received yet.")
+            raise HTTPException(status_code=409, detail=f"Bill {bill.get('bill_no') or bill_id} is still a draft and has not been received yet.")
         billed_in = (str(bill.get("txn_currency") or "").strip() or "INR").upper()
         if billed_in != "INR":
             raise HTTPException(status_code=422, detail=rupee_payment_against_a_foreign_bill(bill.get("bill_no") or bill_id, billed_in))
@@ -1021,6 +1031,16 @@ def _bills_a_payment_may_be_re_allocated_to(db, firm_id: str, client_id: str, ve
             raise HTTPException(
                 status_code=422,
                 detail=f"Allocation ({rupee_text(req_amt)}) exceeds the bill's outstanding ({rupee_text(max(outstanding, 0))}).")
+
+
+def _what_came_back(payment: dict, amount_paise: int, asked: int) -> int:
+    """What the supplier paid back of a payment, which is not there to allocate (POST-A-969): refused where the bills asked for would need it."""
+    refunded = int(payment.get("refunded_paise") or 0)
+    if asked > amount_paise - refunded:
+        raise HTTPException(status_code=422, detail=(
+            f"{rupee_text(refunded)} of this payment has come back from the supplier, so {rupee_text(amount_paise - refunded)} of it can go to bills, and these come to "
+            f"{rupee_text(asked)}. Nothing was changed."))
+    return refunded
 
 
 def update_allocations_core(firm_id: str, payment_id: str, allocations: list, actor: dict, db) -> dict:
@@ -1044,7 +1064,7 @@ def update_allocations_core(firm_id: str, payment_id: str, allocations: list, ac
     assign_obligation/transition_obligation call-site convention.
     """
     resp = (db.table("purchase_payments").select("amount_paise, client_id, vendor_id, txn_currency, purchase_bill_id, is_reversed, "
-                                                  "discount_paise")
+                                                  "discount_paise, refunded_paise")
             .eq("id", payment_id).eq("firm_id", firm_id).limit(1).execute())
     if not resp.data:
         raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
@@ -1072,6 +1092,7 @@ def update_allocations_core(firm_id: str, payment_id: str, allocations: list, ac
     total_requested = sum(int(a.get("allocated_paise", 0) or 0) for a in allocations)
     if total_requested > amount_paise:
         raise HTTPException(status_code=422, detail="Allocated amount exceeds payment amount")
+    refunded = _what_came_back(resp.data[0], amount_paise, total_requested)
 
     # This payment's PRIOR allocations (reversed below before re-applying) —
     # also needed per bill so the over-application check measures the bill's
@@ -1117,7 +1138,7 @@ def update_allocations_core(firm_id: str, payment_id: str, allocations: list, ac
     if alloc_payloads:
         privileged_for(db).table("purchase_payment_allocations").insert(alloc_payloads).execute()
 
-    unallocated_paise = amount_paise - total_requested
+    unallocated_paise = amount_paise - refunded - total_requested
     privileged_for(db).table("purchase_payments").update({"unallocated_paise": unallocated_paise}).eq("id", payment_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
 
     log_event(

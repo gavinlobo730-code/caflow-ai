@@ -21,6 +21,27 @@ BOOKS = {"client_id": "CLI"}
 MONTH = {**BOOKS, "period": "092026", "gstin": "27AAACA1234A1ZK"}
 YEAR = {**BOOKS, "start_date": "2026-04-01", "end_date": "2027-03-31"}
 
+
+def _on_account(rupees: int = 1000) -> str:
+    """Money of the books' customer against no invoice: something they hold in credit."""
+    from routers import receipts
+    return receipts.create_receipt(ReceiptIn(client_id="CLI", customer_id="CUST1", receipt_date="2026-09-22", amount_paise=rupees * 100, allocations=[]), rec.CALLER)["data"]["id"]
+
+
+def _paid_back(c: TestClient, door: str = "") -> object:
+    body = {**BOOKS, "credits": [{"kind": "receipt", "credit_id": _on_account(), "amount": 40000}], "refund_date": "2026-09-25"}
+    return c.post(f"/api/credits-held/customer/CUST1/refund{door}", json=body)
+
+
+def _undone(c: TestClient) -> object:
+    return c.post(f"/api/credits-held/refunds/{_paid_back(c).json()['data']['id']}/undo")
+
+
+def _taken_back(c: TestClient, at: dict) -> object:
+    held = c.get("/api/credits-held/customer/CUST1", params=BOOKS).json()["data"]["applications"]
+    return c.post(f"/api/credits-held/applications/receipt/{next(a['allocation_id'] for a in held if a['document_id'] == at['invoice'])}/take-back")
+
+
 #: handler -> how a screen asks it. `at` holds the ids of the books' own invoice, bill, receipt, payment, journal and bank line.
 ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.sales_invoices.list_invoices": lambda c, at: c.get("/api/sales-invoices/", params=BOOKS),
@@ -34,6 +55,11 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.accounting.list_journals_queue": lambda c, at: c.get("/api/accounting/journals", params={**BOOKS, "status": "all"}),
     "routers.accounting.get_journal_entry": lambda c, at: c.get(f"/api/accounting/journal/{at['journal']}"),
     "routers.note_currency.read_note_currency": lambda c, at: c.get("/api/note-currency/credit_note", params={**BOOKS, "document_id": at["invoice"]}),
+    "routers.credits_held.read_credits_held": lambda c, at: c.get("/api/credits-held/customer/CUST1", params=BOOKS),
+    "routers.credits_held.preview_a_refund": lambda c, at: _paid_back(c, "/preview"),
+    "routers.credits_held.record_a_refund": lambda c, at: _paid_back(c),
+    "routers.credits_held.undo_a_refund": lambda c, at: _undone(c),
+    "routers.credits_held.take_an_application_back": _taken_back,
     "routers.gst.gstr1_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr1/from-books", json=MONTH),
     "routers.gst.gstr1_with_amendments_endpoint": lambda c, at: c.post("/api/gst/gstr1/with-amendments", json=MONTH),
     "routers.gst.gstr3b_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr3b/from-books", json=MONTH),
@@ -89,22 +115,27 @@ def of_the_seeds_firm():
 @pytest.fixture
 def books(monkeypatch) -> dict:
     """One invoice part received, one bill part paid, and the entries they made."""
-    from routers import accounting, banking, gst_workspace, purchase_payments, receipts
+    from routers import accounting, banking, credits_held, gst_workspace, purchase_payments, receipts
     monkeypatch.setattr(rec, "GSTIN", MONTH["gstin"])
     db = rec._setup(monkeypatch)
-    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking])
+    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking, credits_held])
     invoice = rec._issue_invoice(db, "INV-0001", 1000000, 90000, 90000, date="2026-09-10")
     bill = rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")["id"]
     receipt = receipts.create_receipt(ReceiptIn(client_id="CLI", customer_id="CUST1", receipt_date="2026-09-20", amount_paise=500000,
                                                 allocations=[ReceiptAllocationIn(sales_invoice_id=invoice, allocated_paise=500000)]), rec.CALLER)["data"]["id"]
     payment = purchase_payments.create_purchase_payment(PurchasePaymentIn(client_id="CLI", vendor_id="VEND1", payment_date="2026-09-25", amount_paise=200000,
                                                                          purchase_bill_id=bill), rec.CALLER)["data"]["id"]
+    db.rows("receipt_allocations")[0].update(applied_on="2026-09-20", advance_paise=500000)        # as money put against the invoice after it came in stands: that is what can be taken back
     entry = db.rows("journal_entries")[0]
     ledgers = {a["id"]: {"account_name": a["account_name"], "account_code": a.get("account_code")} for a in db.rows("chart_of_accounts")}
     # PostgREST hands an entry's lines over inside the entry; the double keeps the two tables apart.
     entry["lines"] = [{**line, "account": ledgers[line["account_id"]]} for line in db.rows("journal_lines") if line["journal_entry_id"] == entry["id"]]
     bank_line = db.seed("bank_transactions", {"firm_id": rec.FIRM, "client_id": "CLI", "transaction_date": "2026-09-28", "description": "Rent", "debit_paise": 100000})["id"]
     return {"invoice": invoice, "bill": bill, "receipt": receipt, "payment": payment, "journal": entry["id"], "bank_line": bank_line}
+
+
+#: A route whose answer for these books is that there is nothing to ask: a note against an invoice in rupees has no question of currency.
+MAY_BE_NOTHING = {"routers.note_currency.read_note_currency"}
 
 
 def _lists(value: object) -> list[list]:
@@ -118,6 +149,7 @@ def _read(name: str, ask: Callable[[], object]) -> None:
     answer = ask()
     assert answer.status_code == 200, f"{name}: {answer.status_code} {answer.text[:400]}"
     assert checked.READ.get(name, 0) > before, f"{name} answered and the check did not read it"
+    assert answer.json()["data"] is not None or name in MAY_BE_NOTHING, f"{name} answered with nothing, so nothing was held to what it says"
     lists = _lists(answer.json()["data"])
     assert not lists or any(lists), f"{name} answered with nothing in any of its lists, so nothing in them was held to what it says"
 

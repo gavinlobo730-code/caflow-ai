@@ -34,6 +34,7 @@ import { TZ_MATRIX, pick, sameTickDouble, expectWrites, until } from "../kit.mjs
 import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeductionForm } from "../flows.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
+import { openPayBack } from "./creditsHeld.mjs";
 import { atTheEntry } from "./bankDialogs.mjs";
 import { openClaimsTab } from "./expenseClaims.mjs";
 import { leaveSetup, openLeaveTab } from "./leaveRecord.mjs";
@@ -3700,6 +3701,13 @@ const EDITORS = [
     heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#advance-applied-on"), label: "Applied on", key: "applied_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }), write: /api\/foreign-advances\/payment\/pp-usd\/apply$/,
+  },
+  {
+    id: "credit-refund-date", shortForm: "15/01/2026", title: "A customer's statement > Pay it back: the day the bank moved it", open: openPayBack,
+    // Recording waits for the server's own working of the day, so it is held while there is no day to ask about.
+    heldWhileUnreadable: true,
+    fields: [{ box: (p) => p.locator("#refund-date"), label: "Date", key: "refund_date", full: "05/10/2026", iso: "2026-10-05" }],
+    save: (p) => p.getByRole("dialog").getByRole("button", { name: "Record the refund", exact: true }), write: /api\/credits-held\/customer\/cu1\/refund$/,
   },
   {
     id: "llp-partner-days", title: "A client that is an LLP > Partners > Add a partner: the day they became one, the day they left and the day their designation changed", open: openLlp("partner"), eachField: true,

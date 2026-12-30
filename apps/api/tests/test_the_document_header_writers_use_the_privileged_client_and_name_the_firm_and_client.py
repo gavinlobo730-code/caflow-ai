@@ -94,7 +94,6 @@ MOVED = {
     ("services/receipt_service.py", "create_foreign_receipt"),
     ("services/reversal_service.py", "_rollback_invoice_paid"),
     ("services/reversal_service.py", "_rollback_bill_paid"),
-    ("services/bank_posting_service.py", "_settle_doc"),
     ("services/bank_posting_service.py", "_unsettle"),
     ("services/party_credit_service.py", "apply_credit"),
 }
@@ -102,7 +101,6 @@ MOVED = {
 #: The functions that hand the door a table held in a variable, because one body serves an invoice and a bill: every other call
 #: names a literal header table. The door refuses a table that is not one of the six.
 TABLE_IN_A_VARIABLE = {
-    ("services/bank_posting_service.py", "_settle_doc"),
     ("services/bank_posting_service.py", "_unsettle"),
     ("services/party_credit_service.py", "apply_credit"),
 }
@@ -223,24 +221,13 @@ def test_a_moved_function_goes_through_the_door_and_calls_it_for_every_move_it_m
         "_adjust_invoice_paid": 1, "_adjust_bill_paid": 1, "create_payment_core": 0, "create_foreign_payment_core": 0,
         "create_single_bill_payment": 0, "_record_foreign_payment": 0,
         "create_receipt_core": 1, "create_foreign_receipt": 0, "_rollback_invoice_paid": 1, "_rollback_bill_paid": 1,
-        "_settle_doc": 1, "_unsettle": 1, "apply_credit": 1,
+        "_unsettle": 1, "apply_credit": 1,
     }
     for rel, fn in sorted(MOVED):
         tree = ast.parse((API_ROOT / rel).read_text(encoding="utf-8"))
         node = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == fn)
         calls = [c for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "update_header"]
         assert len(calls) == expected_calls[fn], (rel, fn, len(calls))
-
-
-def test_every_caller_of_settle_on_post_passes_the_auth_id_by_name():
-    seen = 0
-    for rel, text in sources():
-        for node in ast.walk(ast.parse(text)):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "settle_on_post":
-                seen += 1
-                keyword = next((k for k in node.keywords if k.arg == "actor_auth_id"), None)
-                assert keyword is not None and isinstance(keyword.value, ast.Name), f"{rel}:{node.lineno} settle_on_post(...) passes no auth id by name"
-    assert seen >= 2, seen
 
 
 def test_every_call_to_the_door_names_a_literal_header_table_the_firm_the_client_and_the_actor():
@@ -267,7 +254,7 @@ def test_every_call_to_the_door_names_a_literal_header_table_the_firm_the_client
     # 7 in the invoice and bill lifecycle, 5 in the money paths (12 until the foreign receipt became one database transaction, POST-A-095; 11 until the four shapes of a
     # supplier payment did, POST-A-575, and the bill's recomputing writer that nothing called went with them) and 3 in the bank and credit paths; the four notes had 16
     # until their issue became one too (POST-A-585). A vacuous pass would find none.
-    assert seen >= 15, seen
+    assert seen >= 14, seen
 
 
 def test_every_caller_of_an_actor_threaded_function_passes_the_actor_by_name():
@@ -1220,92 +1207,6 @@ def bank(monkeypatch):
     monkeypatch.setattr(jpsmod.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     monkeypatch.setattr(door.audit_service, "log_event", lambda *a, **k: audit_calls.append((a, k)))
     return fx, db, request, statements, attempts, audit_calls
-
-
-def test_a_bank_posting_settles_its_invoice_as_the_api_and_audits_it_and_the_undo_gives_it_back(bank):
-    from services.bank_posting_service import bank_posting_service as svc
-    fx, db, request, statements, attempts, audit_calls = bank
-    fx._invoice(db, total=118_000)
-    fx._txn(db, credit=118_000, category="Customer Payment", matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(request, fx.FIRM, "t1", actor_id="u1", actor_auth_id="auth-u1")
-    assert attempts == []
-    (write,) = _header_writes(statements, "client_sales_invoices")
-    assert write["label"] == "privileged"
-    assert {("id", "inv-1"), ("firm_id", fx.FIRM), ("client_id", fx.CLIENT)} <= _filters(write)
-    assert write["payload"]["paid_paise"] == 118_000 and write["payload"]["status"] == "paid"
-    assert db.store["client_sales_invoices"][0]["status"] == "paid"
-    (audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert audit["old_data"] == {"paid_paise": 0, "status": "issued"} and audit["actor_id"] == "auth-u1"
-    assert audit["new_data"]["paid_paise"] == 118_000 and audit["metadata"]["reason"] == "a bank transaction was posted"
-
-    statements.clear()
-    audit_calls.clear()
-    svc.undo(request, fx.FIRM, "t1", actor_id="u1", actor_auth_id="auth-u1")
-    assert attempts == []
-    (back,) = _header_writes(statements, "client_sales_invoices")
-    assert back["label"] == "privileged" and {("id", "inv-1"), ("firm_id", fx.FIRM), ("client_id", fx.CLIENT)} <= _filters(back)
-    assert back["payload"]["paid_paise"] == 0 and back["payload"]["status"] == "issued"
-    (undo_audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert undo_audit["old_data"] == {"paid_paise": 118_000, "status": "paid"} and undo_audit["actor_id"] == "auth-u1"
-    assert undo_audit["metadata"]["reason"] == "a bank posting was undone"
-
-
-def test_a_bank_posting_settles_a_bill_the_same_way(bank):
-    from services.bank_posting_service import bank_posting_service as svc
-    fx, db, request, statements, attempts, audit_calls = bank
-    db.store.setdefault("purchase_bills", []).append(
-        {"id": "bill-1", "firm_id": fx.FIRM, "client_id": fx.CLIENT, "bill_no": "BILL-1", "total_paise": 59_000,
-         "net_payable_paise": 59_000, "paid_paise": 0, "credit_note_paise": 0, "debited_paise": 0, "status": "received",
-         "vendor_id": "vend-1"})
-    fx._txn(db, debit=59_000, category="Vendor Payment", matched_type="purchase_bill", matched_id="bill-1")
-    svc.post(request, fx.FIRM, "t1", actor_id="u1", actor_auth_id="auth-u1")
-    assert attempts == []
-    (write,) = _header_writes(statements, "purchase_bills")
-    assert write["label"] == "privileged" and {("id", "bill-1"), ("firm_id", fx.FIRM), ("client_id", fx.CLIENT)} <= _filters(write)
-    assert write["payload"]["paid_paise"] == 59_000 and write["payload"]["status"] == "paid"
-    (audit,) = _audited(audit_calls, "purchase_bill", "bill-1")
-    assert audit["actor_id"] == "auth-u1" and audit["old_data"] == {"paid_paise": 0, "status": "received"}
-    assert audit["new_data"]["paid_paise"] == 59_000 and audit["metadata"]["reason"] == "a bank transaction was posted"
-
-
-def test_a_scheduled_posting_that_names_no_person_is_recorded_with_none_and_never_with_the_internal_id(bank):
-    from services.bank_posting_service import bank_posting_service as svc
-    fx, db, request, statements, attempts, audit_calls = bank
-    fx._invoice(db, total=118_000)
-    fx._txn(db, credit=118_000, category="Customer Payment", matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(request, fx.FIRM, "t1", actor_id="u1")                    # the scheduled job names no auth id; the internal id is "u1"
-    (audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert audit["actor_id"] is None and audit["actor_email"] is None
-
-
-def test_a_legacy_bank_draft_approved_by_a_person_settles_with_that_persons_auth_id(bank):
-    import services.journal_posting_service as jps
-    fx, db, request, statements, attempts, audit_calls = bank
-    fx._invoice(db, total=118_000)
-    fx._txn(db, credit=118_000, category="Customer Payment", matched_type="sales_invoice", matched_id="inv-1",
-            match_status="matched")
-    db.store.setdefault("journal_entries", []).append(
-        {"id": "je-d", "firm_id": fx.FIRM, "client_id": fx.CLIENT, "entry_date": "2026-06-10", "is_posted": False,
-         "status": "draft", "source_type": "bank_transaction", "source_id": "t1", "reference_no": "BANK-t1"})
-    db.store.setdefault("journal_lines", []).extend([
-        {"id": "jl-1", "journal_entry_id": "je-d", "account_id": "acc-bank", "debit_paise": 118_000, "credit_paise": 0},
-        {"id": "jl-2", "journal_entry_id": "je-d", "account_id": "acc-ar", "debit_paise": 0, "credit_paise": 118_000}])
-    out = jps.journal_posting_service.post_draft(request, fx.FIRM, "je-d", actor_id="u1", actor_auth_id="auth-u1")
-    assert out["settlement"]["allocated_paise"] == 118_000 and attempts == []
-    (audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert audit["actor_id"] == "auth-u1"
-
-
-def test_a_draft_approved_into_a_bank_posting_settles_through_the_door_with_the_approvers_auth_id(bank):
-    from services.bank_posting_service import bank_posting_service as svc
-    fx, db, request, statements, attempts, audit_calls = bank
-    fx._invoice(db, total=118_000)
-    fx._txn(db, credit=118_000, category="Customer Payment", matched_type="sales_invoice", matched_id="inv-1",
-            match_status="matched")
-    out = svc.settle_on_post(request, fx.FIRM, "t1", "je-1", actor_id="u1", actor_auth_id="auth-u1")
-    assert out["allocated_paise"] == 118_000 and attempts == []
-    (audit,) = _audited(audit_calls, "sales_invoice", "inv-1")
-    assert audit["actor_id"] == "auth-u1"
 
 
 def test_applying_a_party_credit_settles_the_invoice_as_the_api_and_audits_it(bank):

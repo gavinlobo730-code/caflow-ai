@@ -70,8 +70,9 @@ def test_neither_service_builds_the_view_itself(module, attr):
 # ── the settlement reference ────────────────────────────────────────────────
 
 def _settle_source() -> str:
-    import services.bank_posting_service as m
-    return inspect.getsource(m.BankPostingService.match_and_settle_multi)
+    """The one function that makes the receipt or the payment a statement line is (POST-A-970), whichever way it was matched."""
+    from services import bank_line_document_service as m
+    return inspect.getsource(m._create)
 
 
 def test_the_settlement_reference_prefers_what_a_person_said():
@@ -79,7 +80,7 @@ def test_the_settlement_reference_prefers_what_a_person_said():
     assert "reference_no or txn.get(\"reference_no\")" in src, (
         "the caller's own reference and the statement's own column must come "
         "FIRST — a parse is a reading and never displaces an answer.")
-    assert "_n.utr or _n.cheque_no" in src, (
+    assert "printed.utr or printed.cheque_no" in src, (
         "a cheque settled from the queue still carries no reference where the "
         "uploaded file had no reference column.")
 
@@ -87,7 +88,7 @@ def test_the_settlement_reference_prefers_what_a_person_said():
 def test_the_settlement_reference_is_one_value_for_both_documents():
     """A receipt and a payment, or the same statement line settles with a
     reference against a bill and without one against an invoice."""
-    assert _settle_source().count('"reference_no": settle_ref') == 2
+    assert _settle_source().count('"reference_no":') == 1
 
 
 @pytest.mark.parametrize("screen", [

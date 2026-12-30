@@ -15,10 +15,11 @@ WHAT WAS WRONG
     silently become.
 
 WHAT UNDO HAS TO PUT BACK
-    Posting did three things and all three are unwound here:
-      1. a balanced journal        → REVERSED, never deleted (CLAUDE.md)
-      2. paid_paise + status on the invoice or bill it settled
-      3. a party credit, when it settled more than was owed (migration 284)
+    A line with no document put a balanced journal on the books, which is
+    REVERSED, never deleted (CLAUDE.md). A line matched to one invoice and passed
+    before POST-A-970 also raised that invoice's paid figure, which is given back.
+    A line that made a receipt is undone by reversing the receipt, held in
+    test_a_bank_line_matched_to_one_invoice_is_recorded_as_its_receipt.py.
 
     Plus the row itself, which goes back to `matched` — not `unmatched` —
     when a document is still linked. Undoing the POSTING is not undoing the
@@ -30,7 +31,6 @@ from fastapi import HTTPException
 import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service as svc
 import services.journal_posting_service as jpsmod
-from services.party_credit_service import party_credit_service
 
 FIRM, CLIENT = "firm-1", "client-1"
 
@@ -155,6 +155,23 @@ def _quiet(monkeypatch):
     yield
 
 
+def _passed_before_a_line_made_its_receipt(db):
+    """The state a line matched to one invoice was left in when it was passed before POST-A-970: an entry of its own, and the invoice's paid figure raised, with no
+    receipt. Such lines are in the books and their undo has to go on working. (What a line does now is held by
+    test_a_bank_line_matched_to_one_invoice_is_recorded_as_its_receipt.py.)"""
+    from services.phase2_journal_service import phase2_journal_service
+    txn, inv = db.store["bank_transactions"][0], db.store["client_sales_invoices"][0]
+    amount = txn["credit_paise"]
+    je = phase2_journal_service._create_journal(
+        db, firm_id=FIRM, client_id=CLIENT, entry_date=txn["transaction_date"], reference_no="BANK-t1", narration="Bank", entry_type="Receipt",
+        lines=[{"account_id": "acc-bank", "debit_paise": amount, "credit_paise": 0}, {"account_id": "acc-ar", "debit_paise": 0, "credit_paise": amount}],
+        is_posted=True, source_type="bank_transaction", source_id="t1", created_by="u1")
+    inv["paid_paise"] += min(amount, inv["total_paise"] - inv["paid_paise"])
+    inv["status"] = "paid" if inv["paid_paise"] >= inv["total_paise"] else "partially_paid"
+    txn.update(match_status="posted", posted_journal_id=je, posted_at="2026-06-10T00:00:00+00:00")
+    return je
+
+
 def _lines(db, je_id):
     return [l for l in db.store.get("journal_lines", []) if l["journal_entry_id"] == je_id]
 
@@ -217,7 +234,7 @@ def test_a_matched_row_goes_back_to_matched_not_unmatched():
     _invoice(db, total=118000)
     _txn(db, credit=118000, category="Customer Payment",
          matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
+    _passed_before_a_line_made_its_receipt(db)
     svc.undo(db, FIRM, "t1", actor_id="u1")
     row = db.store["bank_transactions"][0]
     assert row["match_status"] == "matched"
@@ -249,7 +266,7 @@ def test_a_settled_invoice_is_unsettled():
     _invoice(db, total=118000)
     _txn(db, credit=118000, category="Customer Payment",
          matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
+    _passed_before_a_line_made_its_receipt(db)
     inv = db.store["client_sales_invoices"][0]
     assert (inv["paid_paise"], inv["status"]) == (118000, "paid")
 
@@ -272,7 +289,7 @@ def test_a_part_paid_invoice_goes_back_to_partially_paid_not_unpaid():
     _invoice(db, total=118000, paid=50000, status="partially_paid")
     _txn(db, credit=68000, category="Customer Payment",
          matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
+    _passed_before_a_line_made_its_receipt(db)
     inv = db.store["client_sales_invoices"][0]
     assert (inv["paid_paise"], inv["status"]) == (118000, "paid")
 
@@ -288,7 +305,7 @@ def test_unsettling_never_drives_paid_negative():
     _invoice(db, total=118000)
     _txn(db, credit=118000, category="Customer Payment",
          matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
+    _passed_before_a_line_made_its_receipt(db)
     db.store["client_sales_invoices"][0]["paid_paise"] = 20000   # a correction landed
     svc.undo(db, FIRM, "t1", actor_id="u1")
     inv = db.store["client_sales_invoices"][0]
@@ -303,99 +320,6 @@ def test_an_unmatched_posting_touches_no_document():
     out = svc.undo(db, FIRM, "t1", actor_id="u1")
     assert out["unsettled"] is None
     assert db.store["client_sales_invoices"][0]["paid_paise"] == 118000
-
-
-# ── the overpayment credit ───────────────────────────────────────────────────
-
-def test_an_overpayment_credit_is_taken_back():
-    db = _db()
-    _invoice(db, total=100000)
-    _txn(db, credit=118000, category="Customer Payment",
-         matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
-    assert party_credit_service.get_balance(db, FIRM, CLIENT, "customer", "cust-1") == 18000
-
-    out = svc.undo(db, FIRM, "t1", actor_id="u1")
-    assert party_credit_service.get_balance(db, FIRM, CLIENT, "customer", "cust-1") == 0
-    assert out["credit_revoked"]["paise"] == 18000
-    # Append-only: the grant is still there, with a revocation beside it.
-    kinds = [r["kind"] for r in db.store["party_credit_ledger"]]
-    assert kinds == ["grant", "revocation"]
-
-
-def test_a_credit_already_spent_blocks_the_undo_instead_of_going_negative():
-    """Once the credit has been applied to another invoice, that invoice's
-    paid_paise went up on the strength of it. Clawing it back here would leave
-    the sub-ledger claiming the customer owes money the GL says they paid."""
-    db = _db()
-    _invoice(db, total=100000)
-    _txn(db, credit=118000, category="Customer Payment",
-         matched_type="sales_invoice", matched_id="inv-1")
-    svc.post(db, FIRM, "t1", actor_id="u1")
-    # Spend it, without going through apply_credit's document machinery.
-    bal = db.store["party_credit_balances"][0]
-    bal["balance_paise"] = 0
-
-    with pytest.raises(HTTPException) as e:
-        svc.undo(db, FIRM, "t1", actor_id="u1")
-    assert e.value.status_code == 409 and "already been used" in e.value.detail
-
-
-def test_post_undo_post_undo_revokes_only_the_second_grant():
-    """The ordinary correction loop: post it, spot the mistake, undo, fix, post
-    again, undo again. Each posting grants its OWN credit and each undo must
-    take back that one.
-
-    This is what makes granted_for_source exclude revocations. Counting them
-    would hand _revoke_overpayment_credit a NEGATIVE amount from the first
-    round's revocation row, and revoke_credit refuses a non-positive amount —
-    so the second undo would fail with a confusing 422 about an amount the CA
-    never entered.
-    """
-    db = _db()
-    _invoice(db, total=100000)
-    _txn(db, credit=118000, category="Customer Payment",
-         matched_type="sales_invoice", matched_id="inv-1")
-    bal = lambda: party_credit_service.get_balance(db, FIRM, CLIENT, "customer", "cust-1")
-
-    svc.post(db, FIRM, "t1", actor_id="u1")
-    assert bal() == 18000
-    svc.undo(db, FIRM, "t1", actor_id="u1")
-    assert bal() == 0
-
-    svc.post(db, FIRM, "t1", actor_id="u1")
-    assert bal() == 18000, "the second posting grants its own credit"
-    out = svc.undo(db, FIRM, "t1", actor_id="u1")
-    assert bal() == 0
-    assert out["credit_revoked"]["paise"] == 18000, \
-        "only the live grant is revocable — the first round's is already undone"
-    kinds = [r["kind"] for r in db.store["party_credit_ledger"]]
-    assert kinds == ["grant", "revocation", "grant", "revocation"]
-
-
-# ── outstanding_for_source on its own ────────────────────────────────────────
-
-def test_outstanding_for_source_reports_only_what_is_still_live():
-    """Directly, because the bank flow cannot reach every case: a fully-undone
-    source nets to zero, and a function called "outstanding" must return
-    nothing for it rather than a zero row. revoke_credit refuses a non-positive
-    amount, so a zero row would surface as a 422 about an amount nobody typed.
-    """
-    db = _db()
-    db.store["party_credit_ledger"] = [
-        # fully given back — nothing outstanding
-        {"firm_id": FIRM, "client_id": CLIENT, "party_type": "customer", "party_id": "c1",
-         "amount_paise": 18000, "kind": "grant", "source_type": "bank_overpayment", "source_id": "t1"},
-        {"firm_id": FIRM, "client_id": CLIENT, "party_type": "customer", "party_id": "c1",
-         "amount_paise": -18000, "kind": "revocation", "source_type": "bank_overpayment", "source_id": "t1"},
-        # partly consumed by an application — the rest is still revocable
-        {"firm_id": FIRM, "client_id": CLIENT, "party_type": "vendor", "party_id": "v1",
-         "amount_paise": 50000, "kind": "grant", "source_type": "bank_overpayment", "source_id": "t1"},
-        {"firm_id": FIRM, "client_id": CLIENT, "party_type": "vendor", "party_id": "v1",
-         "amount_paise": -20000, "kind": "application", "source_type": "bank_overpayment", "source_id": "t1"},
-    ]
-    out = party_credit_service.outstanding_for_source(db, FIRM, CLIENT, "bank_overpayment", "t1")
-    assert out == [{"party_type": "vendor", "party_id": "v1", "amount_paise": 30000}]
 
 
 # ── through the ROUTE, past the mock-mode early return ───────────────────────
@@ -469,7 +393,7 @@ def test_a_second_undo_reuses_the_reversal_the_first_one_already_wrote():
     inv = _invoice(db, total=118000, paid=0)
     _txn(db, credit=118000, category="Customer Payment",
          matched_type="sales_invoice", matched_id=inv["id"])
-    je = svc.post(db, FIRM, "t1", actor_id="u1")["posted_journal_id"]
+    je = _passed_before_a_line_made_its_receipt(db)
 
     # Simulate the interrupted undo: the reversal is written, everything after
     # it never ran — the row is still posted and the invoice still shows paid.

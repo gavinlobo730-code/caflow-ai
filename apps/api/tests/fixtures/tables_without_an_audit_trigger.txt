@@ -181,6 +181,8 @@ onboarding_checklist_steps
 onboarding_checklists
 party_credit_balances
 party_credit_ledger
+party_refund_lines
+party_refunds
 pattern_anomalies
 payroll_claim_kinds
 payroll_claims

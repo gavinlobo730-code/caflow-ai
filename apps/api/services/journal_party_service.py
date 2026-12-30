@@ -103,12 +103,12 @@ def with_what_they_name(db: Any, firm_id: str, client_id: str, lines: list[dict]
 
 def _lines_naming(db: Any, firm_id: str, client_id: str, kind: str, party_id: Optional[str] = None, start: Optional[str] = None, end: Optional[str] = None,
                   on_account: bool = False, sources: Sequence[str] = JS.NAMES_ITS_PARTY) -> list[dict]:
-    """Every line on the books that names a customer (or a supplier), or this one, each with its entry: a manual journal's, and tax deducted under GST. Few: a person recorded each."""
+    """Every line on the books that names a customer (or a supplier), or this one, each with its entry: a manual journal's, tax deducted under GST and a refund. Few: a person recorded each."""
     column, settles = ("customer_id", "settles_invoice_id") if kind == rule.CUSTOMER else ("vendor_id", "settles_bill_id")
 
     def rows():
         q = (db.table("journal_lines")
-             .select("id, debit_paise, credit_paise, narration, customer_id, vendor_id, settles_invoice_id, settles_bill_id, "
+             .select("id, debit_paise, credit_paise, narration, customer_id, vendor_id, settles_invoice_id, settles_bill_id, txn_currency, exchange_rate, txn_debit, txn_credit, "
                      "journal_entries!inner(id, entry_date, voucher_no, reference_no, narration, reversal_of)")
              .eq("journal_entries.firm_id", firm_id).eq("journal_entries.client_id", client_id).in_("journal_entries.source_type", list(sources))
              .eq("journal_entries.is_posted", True).is_("journal_entries.deleted_at", "null"))
@@ -129,18 +129,22 @@ def statement_events(db: Any, firm_id: str, client_id: str, kind: str, party_id:
         entry, debit, credit = ln.get("journal_entries") or {}, int(ln.get("debit_paise") or 0), int(ln.get("credit_paise") or 0)
         number = entry.get("voucher_no") or entry.get("reference_no")
         words = ln.get("narration") or entry.get("narration")
+        # in the currency of its own line: a refund of a credit in dollars takes dollars back (`party_opening_position` reads it the same way)
+        currency = str(ln.get("txn_currency") or "INR").upper()
+        moved = debit or credit if currency == "INR" else int(ln.get("txn_debit") or 0) + int(ln.get("txn_credit") or 0)
         events.append({
             "date": str(entry["entry_date"])[:10], "rank": 4, "type": "journal", "reference": number, "journal_entry_id": entry.get("id"),
             "particulars": f"Journal {number or ''}".strip() + (f": {words}" if words else ""), "debit_paise": debit, "credit_paise": credit,
-            "counts_as": "debit_note" if debit > 0 else "credit_note", "txn_currency": "INR", "exchange_rate": "1", "txn_amount": debit or credit,
+            "counts_as": "debit_note" if debit > 0 else "credit_note", "txn_currency": currency, "exchange_rate": str(ln.get("exchange_rate") or 1), "txn_amount": moved,
         })
     return events
 
 
 def on_account(db: Any, firm_id: str, client_id: str, kind: str, as_of: str) -> list[dict]:
     """What manual journals put on each party's account against no document, up to a day: {party_id, entry_id, entry_no, entry_date, lowers_paise}. Positive
-    lowers what the customer owes or the supplier is owed. An entry and its reversal come to nothing, so neither is listed."""
-    rows = _lines_naming(db, firm_id, client_id, kind, end=as_of, on_account=True) if db is not None else []
+    lowers what the customer owes or the supplier is owed. An entry and its reversal come to nothing, so neither is listed. A refund is not one: the credit it pays back is
+    listed with the advances at what is left of it."""
+    rows = _lines_naming(db, firm_id, client_id, kind, end=as_of, on_account=True, sources=JS.ON_A_PARTYS_ACCOUNT) if db is not None else []
     undone = {str(r["journal_entries"]["reversal_of"]) for r in rows if (r.get("journal_entries") or {}).get("reversal_of")}
     out = []
     for r in rows:

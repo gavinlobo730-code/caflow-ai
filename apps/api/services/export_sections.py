@@ -76,6 +76,9 @@ _THE_BOOKS: tuple[Section, ...] = (
     Section("purchase_payments.csv", (
         lambda db, f, c, **kw: db.table("purchase_payments").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
         (Child("purchase_payment_allocations.csv", "purchase_payment_id", lambda db, f: db.table("purchase_payment_allocations").select("*")),)),
+    Section("party_refunds.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("party_refunds").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        (Child("party_refund_lines.csv", "refund_id", lambda db, f: privileged_for(db).table("party_refund_lines").select("*")),)),
     Section("vendor_tds_carried_in.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("vendor_tds_carried_in").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="tds"),
     Section("tds_deductions.csv", (

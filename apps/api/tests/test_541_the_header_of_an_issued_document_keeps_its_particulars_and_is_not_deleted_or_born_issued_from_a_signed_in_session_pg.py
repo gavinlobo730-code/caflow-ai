@@ -804,8 +804,9 @@ def test_no_trigger_function_writes_the_six_tables_and_the_functions_that_do_are
     # ...and migration 955's `apply_foreign_advance_atomic` (POST-A-957), what is left of an advance in a foreign currency put against a bill or an invoice:
     # paid_paise and status in the entry's own transaction (SECURITY DEFINER, executable by the privileged client alone, and it asks who is calling first)
     # ...and migration 1006's `issue_note_atomic` (POST-A-585): a note's issue moves its invoice or bill and marks the note issued, on the same terms
+    # ...and migration 1007's two (POST-A-969): a note's applied figures go up by what is paid back, and an application taken back leaves its document owed again
     assert writers == {"settle_receipt_atomic__unguarded", "settle_payment_atomic__unguarded", "issue_sales_invoice_atomic",
-                       "apply_foreign_advance_atomic", "move_documents_a_journal_settles", "issue_note_atomic"}, sorted(writers)
+                       "apply_foreign_advance_atomic", "move_documents_a_journal_settles", "issue_note_atomic", "move_a_partys_credit", "take_back_application_atomic"}, sorted(writers)
     # ...and migration 983's `move_documents_a_journal_settles` (POST-B-180): paid_paise and status of what a manual journal settles. It IS called by triggers (on the
     # journal's own two tables), so it writes at depth two and is not judged here. What keeps it out of a signed-in session's hands is that no such session writes
     # those two tables or runs the function, which is asked of the database:
@@ -991,9 +992,11 @@ def test_there_are_six_triggers_and_one_function(world):
 
 
 def test_a_second_run_of_the_migration_changes_nothing(world):
-    # Migration 1006 widened the function to the notes' new columns, so it is taken off first. This test and the next are the last of the file: nothing after them reads those columns.
-    later = _psql_file(world.dsn, next(MIGRATIONS.glob("1006_*_rollback.sql")))
-    assert later.returncode == 0, later.stderr
+    # Migration 1006 widened the function to the notes' new columns, so it is taken off first, and 1007, which stands on it, before it. This test and the next are the last of the
+    # file: nothing after them reads those columns.
+    for number in (1007, 1006):
+        later = _psql_file(world.dsn, next(MIGRATIONS.glob(f"{number}_*_rollback.sql")))
+        assert later.returncode == 0, later.stderr
     before = _catalogue(world.dsn)
     done = _psql_file(world.dsn, MIGRATION)
     assert done.returncode == 0, done.stderr

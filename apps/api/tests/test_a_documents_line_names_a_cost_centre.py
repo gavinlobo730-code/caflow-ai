@@ -335,9 +335,11 @@ def test_a_bank_line_in_the_books_or_of_another_clients_centre_is_refused_in_wor
 
 def test_a_bank_line_that_settles_an_invoice_puts_no_centre_on_what_the_customer_owes(db):
     invoice = _invoice(db)
+    db.seed("bank_accounts", {"id": "BA-1", "firm_id": FIRM, "client_id": CLIENT, "bank_name": "HDFC", "coa_account_id": db.coa["bank"], "currency": "INR"})
     txn = _bank_line(db, debit_paise=0, credit_paise=1_18_000_00, account_id=None, category="Customer Payment", matched_entity_type="sales_invoice", matched_entity_id=invoice, cost_centre_id=WORKS)
     _pass(db, txn)
-    assert {centre for _, centre in _entry(db, txn["id"])} == {None}
+    receipt, = db.rows("receipts")                       # such a line is the invoice's receipt (POST-A-970)
+    assert {centre for _, centre in _entry(db, receipt["id"])} == {None}
 
 
 @pytest.mark.parametrize("category, money_in", [("Vendor Payment", False), ("Customer Payment", True), ("GST Payment", False)])

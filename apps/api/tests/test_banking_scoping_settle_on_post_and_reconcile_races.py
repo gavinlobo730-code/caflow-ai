@@ -126,52 +126,17 @@ def test_scope_rows_filters_by_assignment_when_no_client_id(monkeypatch):
 
 # ── settle_on_post concurrency guard ─────────────────────────────────────────
 
-def test_settle_on_post_does_not_double_settle_on_concurrent_call(monkeypatch):
-    """Simulates the exact race: two near-simultaneous settle_on_post calls
-    both read match_status as not-yet-posted before either write lands. The
-    second caller's CAS-guarded UPDATE must find zero rows and must NOT
-    re-run _settle (which would double-allocate paid_paise / double-grant
-    party credit on an overpayment)."""
+def test_the_slower_of_two_requests_that_passed_one_line_writes_nothing_on_it():
+    """Both read the line as not yet passed. The write is guarded on that reading, so the second finds the line taken and leaves it as the first wrote it."""
     import services.bank_posting_service as bps_mod
     from tests.e2e_harness import FakeDB
-
     db = FakeDB()
-    db.seed("bank_transactions", {
-        "id": "txn-1", "firm_id": "F1", "client_id": "C1",
-        "match_status": "matched", "category": "sales_receipt",
-        "matched_entity_type": "sales_invoice", "matched_entity_id": "inv-1",
-        "debit_paise": 0, "credit_paise": 500000,
-    })
-    svc = bps_mod.bank_posting_service
-
-    # First call: reads match_status="matched", claims it via CAS, proceeds to settle.
-    monkeypatch.setattr(svc, "_settle", lambda *a, **k: {"settled": True})
-    result1 = svc.settle_on_post(db, "F1", "txn-1", "je-1", actor_id="u1")
-    assert result1 == {"settled": True}
-    assert db.rows("bank_transactions")[0]["match_status"] == "posted"
-
-    # Second call for the SAME transaction: since the row is now genuinely
-    # "posted", the fast idempotency check at the top already catches this in
-    # the non-concurrent case -- but the point under test is the CAS guard
-    # itself, exercised directly: a call whose _get_txn snapshot is stale
-    # (reads "matched", not yet aware of the first call's write) must still
-    # find the real row already changed and get zero rows back from the
-    # claiming UPDATE, never reaching _settle a second time.
-    calls = {"count": 0}
-    def _settle_spy(*a, **k):
-        calls["count"] += 1
-        return {"settled": True}
-    monkeypatch.setattr(svc, "_settle", _settle_spy)
-    monkeypatch.setattr(svc, "_get_txn", lambda db, firm_id, txn_id: {
-        "id": "txn-1", "firm_id": "F1", "client_id": "C1",
-        "match_status": "matched",  # stale snapshot -- real row is already "posted"
-        "category": "sales_receipt", "matched_entity_type": "sales_invoice",
-        "matched_entity_id": "inv-1", "debit_paise": 0, "credit_paise": 500000,
-    })
-    result2 = svc.settle_on_post(db, "F1", "txn-1", "je-2", actor_id="u1")
-    assert result2 is None
-    assert calls["count"] == 0  # _settle must never run for the race loser
-    assert db.rows("bank_transactions")[0]["posted_journal_id"] == "je-1"  # unchanged
+    db.seed("bank_transactions", {"id": "txn-1", "firm_id": "F1", "client_id": "C1", "match_status": "unmatched", "category": "Expense", "debit_paise": 500000, "credit_paise": 0})
+    stale = dict(db.rows("bank_transactions")[0])
+    for journal in ("je-1", "je-2"):
+        bps_mod.bank_posting_service._mark_posted(db, "F1", dict(stale), journal, actor_id="u1")
+    row, = db.rows("bank_transactions")
+    assert (row["match_status"], row["posted_journal_id"]) == ("posted", "je-1")
 
 
 # ── reconcile / unreconcile concurrency guard ────────────────────────────────

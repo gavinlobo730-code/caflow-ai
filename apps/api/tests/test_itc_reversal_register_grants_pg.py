@@ -153,6 +153,7 @@ NOT_FOR_THE_API = {
     "fixed_asset_valuation_lines",   # migration 1002
     "isd_recipient_years", "isd_transfers", "isd_service_users", "isd_documents", "isd_document_lines", "isd_returns",   # migration 1003
     "gst_tds_deductions", "gst_tds_not_due", "gst_tds_returns", "gst_tds_credits",   # migration 1004
+    "party_refunds", "party_refund_lines",   # migration 1007
     "gst_exempt_turnover_exclusions",   # migration 971
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974

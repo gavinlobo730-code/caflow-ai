@@ -9,6 +9,7 @@ import { Send, Download } from "lucide-react";
 import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
+import { CreditsHeldPanel } from "@/components/documents/CreditsHeldPanel";
 import { StatementDeliveryLog } from "@/components/sales/StatementDeliveryLog";
 import { API, apiCall, apiGet, getAuthToken, outstandingOf, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { partyCreditsApi, type PartyCreditDetail } from "@/lib/api/partyCredits";
@@ -172,11 +173,12 @@ export default function Statements({ clientId }: { clientId: string }) {
   }, [clientId]);
   useEffect(() => { loadCustomers(); }, [loadCustomers]);
 
-  async function generate() {
+  /** `keep`: what is on the screen stays while it is read again, after something under it was saved. */
+  async function generate(keep: unknown = false) {
     if (!customerId) { setError("Select a customer first."); return; }
     const problem = windowProblem();
     if (problem) { setError(problem); return; }
-    setLoading(true); setError(null); setStmt(null);
+    setLoading(true); setError(null); if (keep !== true) setStmt(null);
     try {
       const token = await getAuthToken();
       const res = await apiGet(`/api/customer-statements?client_id=${clientId}&customer_id=${customerId}&start_date=${start}&end_date=${end}`, token);
@@ -322,6 +324,8 @@ export default function Statements({ clientId }: { clientId: string }) {
           )}
         </div>
       )}
+
+      {stmt && <CreditsHeldPanel party="customer" partyId={stmt.customer.id} clientId={clientId} onChanged={() => generate(true)} />}
 
       {customerId && <StatementDeliveryLog clientId={clientId} customerId={customerId} refreshKey={deliveryRefresh} />}
 

@@ -69,7 +69,7 @@ MIGRATION = MIGRATIONS / f"{_STEM}.sql"
 ROLLBACK = MIGRATIONS / f"{_STEM}_rollback.sql"
 #: Migration 1006 (POST-A-585) gave the notes and their documents a currency and widened these triggers to its amounts: its own test holds that. This file measures what 544
 #: wrote, so 1006 is taken off the copy it works on.
-LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
+LATER_ROLLBACKS = [next(MIGRATIONS.glob(f"{n}_*_rollback.sql")) for n in (1007, 1006)]
 GUARD_TEST = API_ROOT / "tests" / "test_the_document_header_writers_use_the_privileged_client_and_name_the_firm_and_client.py"
 
 FIRM = "54400000-0000-0000-0000-000000000001"
@@ -275,8 +275,9 @@ def seeded(pg_template):
         pytest.skip("could not create the seeded database")
     d = f"{admin} dbname={name}"
     try:
-        taken_off = _psql_file(d, LATER_ROLLBACK)
-        assert taken_off.returncode == 0, taken_off.stderr
+        for later in LATER_ROLLBACKS:
+            taken_off = _psql_file(d, later)
+            assert taken_off.returncode == 0, taken_off.stderr
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r) in PEOPLE.items())
         members = ", ".join(f"('{i}', '{FIRM}', '{a}', '{n}@t.in', '{n}', '{r}', true)" for n, (i, a, r) in PEOPLE.items())
         assigned = ", ".join(f"('{FIRM}', '{PEOPLE[n][0]}', '{CLIENT_A}')" for n in CLIENT_A_MEMBERS)
@@ -796,6 +797,8 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
                                                           # executable by the privileged client alone, and asks who is calling first
         "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): what is left of an advance in a foreign currency is put against a bill or
                                                           # an invoice, paid_paise and status, in the entry's own transaction; the same three facts as the one above
+        "move_a_partys_credit", "take_back_application_atomic",   # migration 1007 (POST-A-969): a note's applied figures go up by what is paid back, and an application taken
+                                                          # back leaves the invoice or bill owed again. The server's alone; the first is called by the others only
         "issue_note_atomic",                              # migration 1006 (POST-A-585): a note's issue moves its invoice or bill and marks the note issued in the
                                                           # entry's own transaction. SECURITY DEFINER, executable by the server alone, and it asks whose client it is
         "move_documents_a_journal_settles",               # migration 983 (POST-B-180): what a manual journal settles is put against the invoice or bill its line
@@ -822,6 +825,7 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
         "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): it runs no dynamic SQL; its own comment says who holds EXECUTE. What it writes
                                                           # is in the first set above
         "issue_note_atomic",                              # migration 1006 (POST-A-585): the same, it runs no dynamic SQL and its own comment says who holds EXECUTE
+        "refund_party_credit_atomic", "reverse_party_refund_atomic", "take_back_application_atomic",   # migration 1007 (POST-A-969): the same word in the same comment
         "platform_purge_firm_step",                       # migration 822 (POST-A-700): its dynamic INSERT is into platform_purge_broken only; it DELETES a
                                                           # purged firm's rows, as platform_purge_firm does, and writes no header row; service role alone
     }

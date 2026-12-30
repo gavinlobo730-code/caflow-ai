@@ -224,7 +224,9 @@ def test_the_two_files_run_twice_and_the_way_back_refuses_once_a_note_abroad_is_
     assert kept.returncode != 0 and "foreign currency" in kept.stderr
     book._run(notes.dsn, "DELETE FROM credit_note_allocations; UPDATE client_sales_invoices SET credited_paise = 0, credited_txn = 0, status = 'issued'")
     book._run(notes.dsn, "ALTER TABLE credit_notes DISABLE TRIGGER USER; DELETE FROM credit_notes; ALTER TABLE credit_notes ENABLE TRIGGER USER")
-    for path in (ROLLBACK, ROLLBACK, MIGRATION, MIGRATION):
+    # Migration 1007 stands on this one, so it is taken off first and put back last.
+    last, off = (next(p for p in MIGRATIONS.glob("1007_*.sql") if p.name.endswith("_rollback.sql") is way) for way in (False, True))
+    for path in (off, ROLLBACK, ROLLBACK, MIGRATION, MIGRATION, last):
         done = book._file(notes.dsn, path)
         assert done.returncode == 0, done.stderr[:400]
     assert _receive(notes) and _owed(notes, "receipt", "2026-05-31") is not None

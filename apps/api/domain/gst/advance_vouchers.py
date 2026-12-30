@@ -88,8 +88,8 @@ def advance_paise(receipt: dict[str, Any], allocations: Iterable[Allocation]) ->
 
 
 def advance_left_paise(receipt: dict[str, Any], allocations: Iterable[Allocation]) -> int:
-    """What no invoice has taken yet."""
-    return max(received_paise(receipt) - sum(a.paise for a in allocations), 0)
+    """What no invoice has taken yet, and has not been paid back."""
+    return max(received_paise(receipt) - int(receipt.get("refunded_paise") or 0) - sum(a.paise for a in allocations), 0)
 
 
 @dataclass(frozen=True)

@@ -111,7 +111,7 @@ notifications	a Partner
 onboarding_checklist_steps	client
 onboarding_checklists	client
 onboarding_tasks	client
-party_credit_balances	client
+party_credit_balances	client, not a Reviewer
 party_credit_ledger	client
 pattern_anomalies	client, not a Reviewer
 portal_messages	client, and its contact

@@ -120,6 +120,12 @@ EXPECTED_READS = {"partner": 3, "manager_a": 1, "manager_none": 0, "executive_a"
                   "suspended": 0, "other_firm": 0}
 
 
+def _expected(table: str) -> dict:
+    """Migration 1007 closed the kept credit to a Reviewer: the bank screen no longer keeps an overpayment there, and that was
+    the one thing of theirs that read it."""
+    return {**EXPECTED_READS, "reviewer_a": 0} if table == "party_credit_balances" else EXPECTED_READS
+
+
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
     return subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", sql], capture_output=True, text=True)
 
@@ -242,7 +248,7 @@ def test_the_policies_are_restrictive_for_all_and_ask_the_callers_clients_once_p
 @pytest.mark.parametrize("table", TABLES)
 def test_each_person_reads_only_the_rows_of_the_clients_they_may_see(dsn, table):
     seen = {who: _count_as(dsn, who, table) for who in PEOPLE}
-    assert seen == EXPECTED_READS, f"{table}: {seen}"
+    assert seen == _expected(table), f"{table}: {seen}"
 
 
 @pytest.mark.parametrize("table", TABLES)
@@ -251,7 +257,7 @@ def test_the_internal_practice_is_a_partners_even_for_a_person_assigned_to_it(ds
         assert _psql(dsn, f"INSERT INTO user_client_assignments (firm_id, user_id, client_id) "
                           f"VALUES ('{FIRM}', '{PEOPLE[who][0]}', '{INTERNAL}');").returncode == 0
     for who in ("manager_a", "reviewer_a"):
-        assert _count_as(dsn, who, table) == EXPECTED_READS[who], (
+        assert _count_as(dsn, who, table) == _expected(table)[who], (
             f"{table}: an assignment to the internal practice opened its row to {who}")
     assert _count_as(dsn, "partner", table) == EXPECTED_READS["partner"]
 
@@ -263,7 +269,8 @@ def test_in_a_firm_that_never_set_up_its_internal_practice_an_assigned_member_st
     `<>` instead of `IS DISTINCT FROM` hid every row from every non-Partner of such a firm. The clients stay behind the scope."""
     assert _psql(dsn, f"UPDATE firms SET internal_client_id = NULL WHERE id = '{FIRM}'").returncode == 0
     assert {who: _count_as(dsn, who, table) for who in ("partner", "manager_a", "executive_a", "reviewer_a", "manager_none", "reviewer_none")} == {
-        "partner": 3, "manager_a": 1, "executive_a": 1, "reviewer_a": 1, "manager_none": 0, "reviewer_none": 0}, table
+        "partner": 3, "manager_a": 1, "executive_a": 1, "reviewer_a": _expected(table)["reviewer_a"], "manager_none": 0,
+        "reviewer_none": 0}, table
 
 
 @pytest.mark.parametrize("table", TABLES)
@@ -274,7 +281,8 @@ def test_the_scope_holds_the_line_without_the_firm_policy(dsn, table):
     NULL (no member row) must come out as a denial and not as a pass."""
     assert _psql(dsn, f'CREATE POLICY "widened" ON public.{table} FOR SELECT TO authenticated USING (true);').returncode == 0
     seen = {who: _count_as(dsn, who, table) for who in ("stranger", "suspended", "manager_none", "reviewer_none", "manager_a", "reviewer_a", "partner")}
-    assert seen == {"stranger": 0, "suspended": 0, "manager_none": 0, "reviewer_none": 0, "manager_a": 1, "reviewer_a": 1, "partner": 3}, (
+    assert seen == {"stranger": 0, "suspended": 0, "manager_none": 0, "reviewer_none": 0, "manager_a": 1,
+                    "reviewer_a": _expected(table)["reviewer_a"], "partner": 3}, (
         f"{table}: {seen}")
 
 
