@@ -151,7 +151,7 @@ def apply_to_lines(lines: Sequence[dict],
     BILL, and the bill is what is left after the line discounts — taking both
     off the gross would compound two reliefs the customer was quoted as one.
     """
-    resolved = []
+    resolved: list[dict] = []
     for ln in lines:
         gross = int(ln.get("gross_paise") or 0)
         pct = ln.get("discount_percent_bps")

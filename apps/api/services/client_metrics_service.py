@@ -40,7 +40,7 @@ WHAT IT REFUSES
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds, ist_fy_label
@@ -339,7 +339,7 @@ def compute_for_client(db, reporting, firm_id: str, client_id: str, fy: str) -> 
     _reversals(db, client_id, fy, into)
     _tds(db, client_id, fy, into)
     _payroll(db, client_id, fy, into)
-    row = {
+    row: dict[str, Any] = {
         "firm_id": firm_id,
         "client_id": client_id,
         "financial_year": fy,

@@ -177,7 +177,7 @@ def build_esic_return(
     out = ESICReturn()
 
     for slip in slips:
-        emp = employees_by_id.get(slip.get("employee_id")) or {}
+        emp = employees_by_id.get(str(slip.get("employee_id"))) or {}
         name = (emp.get("name") or "").strip()
         label = name or slip.get("employee_id") or "unknown member"
 

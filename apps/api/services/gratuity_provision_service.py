@@ -242,15 +242,16 @@ def record_provision(db: Any, engagement: dict, values: dict, actor: dict, *, wo
     basis, none = values["basis"], values["basis"] == G.NOT_PROVIDED
     if basis == G.FORMULA and working is None:
         raise HTTPException(status_code=422, detail="Payroll's own figure was not worked out, so it cannot be recorded.")
-    obligation = None if none else working.earned_paise if basis == G.FORMULA else int(values["obligation_paise"])
+    payrolls = working if basis == G.FORMULA else None
+    obligation = None if none else payrolls.earned_paise if payrolls else int(values["obligation_paise"])
     fund = 0 if none else int(values.get("fund_paise") or 0)
     ledger = None if none else in_the_ledger(db, firm_id, client_id, year)[0]
-    entry = None if none else G.entry_paise(obligation, fund, ledger)
+    entry = None if obligation is None or ledger is None else G.entry_paise(obligation, fund, ledger)
     adjustment_id = _prepare_the_entry(db, engagement, basis, entry or 0, held, actor)
     by_an_actuary = basis == G.ACTUARY
     saved = (privileged_for(db).table("gratuity_provisions").upsert({
         "firm_id": firm_id, "client_id": client_id, "financial_year": year, "basis": basis, "obligation_paise": obligation, "fund_paise": fund, "ledger_paise": ledger,
-        "entry_paise": entry, "people": len(working.people) if basis == G.FORMULA else None, "payable_now_paise": working.payable_now_paise if basis == G.FORMULA else None,
+        "entry_paise": entry, "people": len(payrolls.people) if payrolls else None, "payable_now_paise": payrolls.payable_now_paise if payrolls else None,
         "valued_by": str(values["valued_by"]).strip() if by_an_actuary else None, "valued_on": values["valued_on"].isoformat() if by_an_actuary else None,
         "reason": (values.get("reason") or "").strip() or None, "adjustment_id": adjustment_id, "recorded_by": actor.get("id"), "updated_at": _stamped(),
     }, on_conflict="client_id,financial_year").execute().data) or []

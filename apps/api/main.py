@@ -1,3 +1,4 @@
+from typing import Any, cast
 from core.brand import AI_NAME
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -343,7 +344,7 @@ async def permission_denied_handler(request: Request, exc: PermissionDeniedError
 # `TooManyRequests` is an HTTPException, so this one is looked up first by its own class and every other
 # HTTPException keeps FastAPI's default answer.
 from middleware.public_rate_limit import TooManyRequests, too_many_requests_handler
-app.add_exception_handler(TooManyRequests, too_many_requests_handler)
+app.add_exception_handler(TooManyRequests, cast(Any, too_many_requests_handler))
 
 
 @app.exception_handler(Exception)

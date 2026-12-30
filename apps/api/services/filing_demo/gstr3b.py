@@ -66,6 +66,7 @@ through. It must be ca_approved: the walk-through starts where filing does.
 Read-only end to end — this module performs no write of any kind.
 """
 from __future__ import annotations
+from typing import Any
 from core.brand import PRODUCT_NAME
 
 from domain.day_text import day_text
@@ -178,9 +179,10 @@ def _operator_stage(working: dict) -> list[dict]:
     )]
 
 
-def _paid_in_cash(net_payable: dict) -> tuple[list[list[dict]], int]:
+def _paid_in_cash(net_payable: dict) -> tuple[list[list[dict[str, Any]]], int]:
     """(the Table 6.1 rows no credit may pay, what they come to). A row whose tax is nil is not drawn."""
-    rows, total = [], 0
+    rows: list[list[dict[str, Any]]] = []
+    total = 0
     for label, key in (("Reverse charge (3.1(d))", "rcm_cash_paise"), ("As e-commerce operator (3.1.1(i))", "operator_cash_paise")):
         cash = _p(net_payable, key)
         if cash:
@@ -505,7 +507,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # use the same rupee twice. domain/gst/gstr3b_computer.py performs the
     # §49(5) set-off on itc_net_* for exactly this reason; nothing is
     # re-computed here, the saved net_payable IS that set-off's answer.
-    pay_rows = []
+    pay_rows: list[list[dict[str, Any]]] = []
     total_liability = total_credit = total_itc_paid = total_cash = 0
     for label, head in _HEADS:
         head_liability = _p(outward, f"taxable_{head}_paise")

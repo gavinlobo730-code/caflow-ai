@@ -55,10 +55,10 @@ def _read(db, firm_id: str, client_id: str, period: str, gstin: Optional[str]) -
     registration = registrations.resolve(db, firm_id, client_id, gstin)
     window = return_period.resolve(period, registration.filing_frequency)
     filed = exceptions.gstr1_as_filed(db, firm_id, client_id, window.key, registration.gstin)
-    submitted = bool(filed) and filed.get("status") == exceptions.SUBMITTED
+    submitted = filed is not None and filed.get("status") == exceptions.SUBMITTED
     month, year = int(window.key[:2]), int(window.key[2:])
     due = dates_in_force.gstr1(year, month, window.frequency, registration.state_code)
-    gstr1_on = exceptions.filed_on(db, firm_id, client_id, window.key, arn=filed.get("arn")) if submitted else None
+    gstr1_on = exceptions.filed_on(db, firm_id, client_id, window.key, arn=filed.get("arn")) if filed and submitted else None
     shut, gstr3b_on = _gstr3b_filed_on(db, firm_id, client_id, window, registration.gstin)
     return {
         "registration": registration, "window": window, "filed": filed if submitted else None, "gstr1_on": gstr1_on, "gstr3b_filed": shut, "gstr3b_on": gstr3b_on,

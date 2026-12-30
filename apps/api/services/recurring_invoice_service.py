@@ -256,7 +256,7 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> dict
             ln["template_id"] = template_id
         if new_lines:
             privileged_for(db).table("recurring_invoice_template_lines").insert(new_lines).execute()
-    return get_template(firm_id, template_id, db=db)
+    return get_template(firm_id, template_id, db=db) or {}
 
 
 def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
@@ -274,7 +274,7 @@ def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
         return dict(existing)
     db = db or _db()
     privileged_for(db).table("recurring_invoice_templates").update(fields).eq("id", template_id).eq("firm_id", firm_id).execute()
-    return get_template(firm_id, template_id, db=db)
+    return get_template(firm_id, template_id, db=db) or {}
 
 
 def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
@@ -510,7 +510,9 @@ def generate_due_recurring_invoices(firm_id: str, client_id: Optional[str] = Non
     as_of = _d(as_of) if as_of else ist_today()
     db = db or (None if _USE_MOCK else _db())
     actor = actor or _system_actor(firm_id)
-    generated, skipped, failed = [], [], []
+    generated: list = []
+    skipped: list = []
+    failed: list = []
 
     for t in list_templates(firm_id, client_id=client_id, status="active", db=db):
         end = _d(t["end_date"]) if t.get("end_date") else None
@@ -548,7 +550,9 @@ def run_for_template(firm_id: str, template_id: str, as_of=None, actor: Optional
     actor = actor or _system_actor(firm_id)
     end = _d(t["end_date"]) if t.get("end_date") else None
     nrd = _d(t["next_run_date"]) if t.get("next_run_date") else None
-    generated, skipped, failed = [], [], []
+    generated: list = []
+    skipped: list = []
+    failed: list = []
     steps = 0
     while nrd and nrd <= as_of and (end is None or nrd <= end) and steps < MAX_CATCHUP_PER_RUN:
         occ = nrd.isoformat()
@@ -577,7 +581,7 @@ def template_history(firm_id: str, template_id: str, db=None) -> list[dict]:
         runs = sorted([dict(r) for r in MOCK_RECURRING_RUNS
                        if r["firm_id"] == firm_id and r["template_id"] == template_id],
                       key=lambda r: r.get("created_at") or "", reverse=True)
-        inv_by_id = {i["id"]: i for i in MOCK_SALES_INVOICES}
+        inv_by_id: dict = {i["id"]: i for i in MOCK_SALES_INVOICES}
         for r in runs:
             inv = inv_by_id.get(r.get("invoice_id")) or {}
             r["invoice"] = {"id": inv.get("id"), "invoice_no": inv.get("invoice_no"),
@@ -588,7 +592,7 @@ def template_history(firm_id: str, template_id: str, db=None) -> list[dict]:
             .eq("firm_id", firm_id).eq("template_id", template_id)
             .order("created_at", desc=True).execute().data or [])
     inv_ids = [r["invoice_id"] for r in runs if r.get("invoice_id")]
-    inv_by_id: dict = {}
+    inv_by_id = {}
     if inv_ids:
         invs = (db.table("client_sales_invoices")
                 .select("id,invoice_no,status,total_paise").in_("id", inv_ids).execute().data or [])

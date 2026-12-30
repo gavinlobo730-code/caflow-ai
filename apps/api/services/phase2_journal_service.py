@@ -10,7 +10,7 @@ import os
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Mapping, Optional
+from typing import Callable, Mapping, Optional
 
 from fastapi import HTTPException
 
@@ -2242,7 +2242,7 @@ class Phase2JournalService:
             "rate_overridden": dc.rate_overridden, "currency_policy": resolve_currency_policy(firm, client),
         }
 
-    def _live_entry_for(self, db, *, firm_id: str, client_id: str, entry_date: str, reference_no: str, lines: list[dict],
+    def _live_entry_for(self, db, *, firm_id: str, client_id: str, entry_date: str, reference_no: str, lines: "list[dict] | Callable[[], list[dict]]",
                         must_match: Optional[str], source_type: Optional[str] = None,
                         source_id: Optional[str] = None, entry_type: Optional[str] = None) -> Optional[str]:
         """The id of the entry already live under this number and date, or None. The kernel's idempotency fast path.
@@ -2355,7 +2355,7 @@ class Phase2JournalService:
             raise journal_figures.EntryCannotBeReused(journal_figures.elsewhere(
                 what=what, number=str(held.get("reference_no") or ""), date=str(held.get("entry_date") or "")))
 
-    def _assert_entry_carries(self, db, entry_id: str, lines: list[dict], *, what: str, firm_id: str, client_id: str,
+    def _assert_entry_carries(self, db, entry_id: str, lines: "list[dict] | Callable[[], list[dict]]", *, what: str, firm_id: str, client_id: str,
                               reference_no: str, entry_date: str) -> None:
         """Raise `EntryCannotBeReused` unless the live entry `entry_id` carries exactly `lines`. A read that fails refuses too: falling
         through would reach the database's own duplicate handling, which returns the winner without comparing, so a check that cannot

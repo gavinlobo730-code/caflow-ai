@@ -30,7 +30,7 @@ import re
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
@@ -559,7 +559,7 @@ def bulk_create_services(
             try:
                 parsed = ServiceCatalogueIn(**item)
             except PydanticValidationError as e:
-                msgs = "; ".join(err.get("msg", str(err)) for err in e.errors())
+                msgs = "; ".join(err["msg"] for err in e.errors())
                 errors.append({"index": idx, "name": item.get("name"), "error": msgs})
                 continue
             except Exception as e:
@@ -579,7 +579,7 @@ def bulk_create_services(
 
         # ── Step 2: HSN/SAC library check — ONE snapshot for this firm instead
         # of one query per row (_hsn_in_library, hoisted). ──────────────────────
-        db = None
+        db: Any = None
         active_hsn_codes: set = set()
         if _USE_MOCK:
             from routers.firm_hsn_library import MOCK_LIBRARY
@@ -659,6 +659,7 @@ def bulk_create_services(
         # to_insert and reported as a per-row error — silently creating the
         # product without the opening balance the CA actually asked for
         # would report success while dropping the whole point of that row.
+        policy_by_client: dict = {}
         if not _USE_MOCK:
             seedable_client_ids = sorted({
                 p.get("client_id") for _, p in to_insert
@@ -667,7 +668,6 @@ def bulk_create_services(
             })
             # ONE read of `clients` for the whole batch, for each client's own cost formula (AS-2 par. 16, INV-02): this is the
             # function whose per-row loop is what made a 300-product import hang in the first place.
-            policy_by_client: dict = {}
             if seedable_client_ids:
                 client_rows = (
                     db.table("clients")

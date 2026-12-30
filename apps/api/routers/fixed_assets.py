@@ -797,7 +797,7 @@ def _post_one_month(db, asset: dict, period: str, firm_id: str, created_by: Opti
         _refuse_if_a_sibling_kept_the_month(db, asset, period, firm_id)
         try:
             _reverse_tolerating_already_reversed(
-                db, firm_id, journal_id, entry_date,
+                db, firm_id, str(journal_id), entry_date,
                 f"Reversal of depreciation on {asset.get('asset_code')} for {period}: the asset changed while it was being posted (a "
                 "reversal was claimed or finished, or its accumulated-depreciation ledger moved)", created_by)
         except Exception as exc:
@@ -1073,7 +1073,7 @@ def _month_of_sale(db, asset: dict, disposal_date: str) -> Optional[disposal_mon
     if (asset.get("asset_category") or "Other") in _NOT_DEPRECIABLE or not asset.get("purchase_date"):
         return None
     if asset.get("depreciation_reversal_month"):
-        raise HTTPException(status_code=409, detail=unfinished_reversal(asset)["sentence"])
+        raise HTTPException(status_code=409, detail=_unfinished_words(asset))
     fixed_asset_split_service.refuse_before_the_split(asset, disposal_date[:7], asking="the days of it up to a sale cannot be told apart")
     bought, posted_through = str(asset["purchase_date"])[:10], asset.get("depreciation_posted_through")
     problem = disposal_month.cannot_be_charged_to(disposal_date, bought, posted_through, asset.get("opening_position_date"))
@@ -1374,7 +1374,7 @@ def dispose_asset(
         # The register moves with the claim, so an asset is never sold with its last days uncharged, and the claim is conditional on the version
         # the days were worked out from: a month posted or taken back in between makes it a miss.
         **register,
-        "disposal_day_counted":   reading.day_counted if month and month.choice_needed else None,
+        "disposal_day_counted":   reading.day_counted if month and month.choice_needed and reading else None,
         # What stood before, so that a sale recorded by mistake can be taken back (POST-A-773, migration 870).
         "before_disposal":        fixed_asset_disposal_undo.as_it_stands(asset),
     }).eq("id", asset_id).eq("firm_id", current_user["firm_id"]).eq("is_disposed", False)
@@ -1398,7 +1398,7 @@ def dispose_asset(
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         if adjustment:
             sale_depreciation_id = _journal_svc.journal_for_depreciation_to_a_sale(
-                asset, adjustment, disposal_date, f"{reading.days} days", current_user["firm_id"], asset["client_id"],
+                asset, adjustment, disposal_date, f"{reading.days if reading else 0} days", current_user["firm_id"], asset["client_id"],
                 created_by=current_user.get("id"))
         journal_id = _journal_svc.journal_for_asset_disposal(
             asset, sale_proceeds, current_user["firm_id"], asset["client_id"],
@@ -2160,6 +2160,11 @@ def _ist_clock(instant: datetime) -> str:
     return instant.astimezone(IST).strftime("%H:%M IST on %d %b %Y")
 
 
+def _unfinished_words(asset: dict) -> str:
+    """`unfinished_reversal`'s sentence, for a refusal that already knows there is one."""
+    return str((unfinished_reversal(asset) or {}).get("sentence") or "")
+
+
 def unfinished_reversal(asset: dict) -> Optional[dict]:
     """What the screen is told about a reversal that has claimed this asset and not finished (POST-A-349), or None.
 
@@ -2189,7 +2194,7 @@ def _refuse_while_a_reversal_is_in_flight(asset: dict) -> None:
     would find the journal still live, be handed it by the kernel's duplicate check, write the register up and then be reversed under
     it. The reversal's marker says it is in flight, and a post of any month of the asset waits for it."""
     if _reversal_in_flight(asset):
-        raise HTTPException(status_code=409, detail="Nothing was posted. " + unfinished_reversal(asset)["sentence"])
+        raise HTTPException(status_code=409, detail="Nothing was posted. " + _unfinished_words(asset))
 
 
 def _refuse_if_a_sibling_kept_the_month(db, asset: dict, period: str, firm_id: str) -> None:
@@ -2339,7 +2344,7 @@ def _complete_a_dead_reversal(db, asset: dict, period: str, current_user: dict):
     for another month must be completed first: reversing on top of it would leave a live journal behind the register."""
     marker = asset.get("depreciation_reversal_month")
     state = unfinished_reversal(asset)
-    if not state["can_finish_now"]:
+    if state and not state["can_finish_now"]:
         raise HTTPException(status_code=409, detail="Nothing was reversed. " + state["sentence"])
     if marker != period:
         raise HTTPException(status_code=409, detail=(
@@ -2465,7 +2470,7 @@ def _posted_through_before(db, asset: dict, period: str) -> Optional[str]:
     # charges the asset's whole history again on top of the accumulated depreciation
     # it was brought over with.
     opening_position = asset.get("opening_position_date")
-    if opening_position and previous <= _month_label(opening_position):
+    if opening_position and previous <= (_month_label(opening_position) or ""):
         return str(opening_position)[:10]
     return None
 
@@ -2492,7 +2497,7 @@ def _the_year_it_rolls_back_into(db, asset: dict, posted_through: Optional[str],
     if position and get_fy_for_date(position) == fy:
         stated = asset.get("opening_year_accumulated_paise")
         return {"depreciation_fy": None if stated is None else fy, "depreciation_fy_start_accum_paise": stated}
-    charged = charged_in(db, asset, f"{fy[:4]}-04", _month_label(posted_through))
+    charged = charged_in(db, asset, f"{fy[:4]}-04", str(_month_label(posted_through)))
     return {"depreciation_fy": fy if charged else None, "depreciation_fy_start_accum_paise": accumulated - charged if charged else None}
 
 

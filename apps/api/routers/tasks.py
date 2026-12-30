@@ -426,7 +426,7 @@ def update_task(task_id: str, body: TaskUpdate, current_user: dict = Depends(rba
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="tasks.reopen_audit", firm_id=firm_id, task_id=task_id)
 
-    _notify_reassignment(task, updated, updates, firm_id, current_user)
+    _notify_reassignment(task, updated or {}, updates, firm_id, current_user)
 
     return api_response(True, {"task": updated})
 

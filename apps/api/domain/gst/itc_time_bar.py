@@ -202,8 +202,11 @@ def scan_window(as_of: date) -> ScanWindow:
     earliest = latest
     # The statutory date of the year BEFORE `earliest`, asked of the one window
     # authority through a period in that year (April of its first calendar year).
-    while date.fromisoformat(cw.window_for(
-            f"04{earliest - 2:04d}", as_of=as_of)["statutory_cutoff"]) >= floor:
+    while True:
+        before = cw.window_for(f"04{earliest - 2:04d}", as_of=as_of)
+        assert before is not None                                  # a real month always has a window
+        if date.fromisoformat(before["statutory_cutoff"]) < floor:
+            break
         earliest -= 1
 
     from_date = date(earliest - 1, 4, 1)
@@ -364,7 +367,7 @@ def join_furnished_later(rows: list[dict], records: Iterable[dict],
 
     records = list(records)
 
-    def key(gstin: str, number: str) -> Optional[tuple[str, str]]:
+    def key(gstin: Optional[str], number: Optional[str]) -> Optional[tuple[str, str]]:
         g, n = str(gstin or "").strip().upper(), normalise_document_number(number or "")
         return (g, n) if g and n else None
 

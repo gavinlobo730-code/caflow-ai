@@ -350,7 +350,7 @@ def create(db, firm_id: str, client_id: str, *, direction: str,
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations, tds_paise)
-    party_id = customer_id if direction == P.RECEIVED else vendor_id
+    party_id = str(customer_id if direction == P.RECEIVED else vendor_id)
     _check_party(db, firm_id, client_id, direction, customer_id, vendor_id)
     _check_bank_account(db, firm_id, client_id, bank_account_id)
     _check_documents(db, firm_id, client_id, direction, party_id, allocations or [])
@@ -362,7 +362,7 @@ def create(db, firm_id: str, client_id: str, *, direction: str,
             "customer_id": customer_id if direction == P.RECEIVED else None,
             "vendor_id": vendor_id if direction == P.ISSUED else None,
             "cheque_no": P.normalise_cheque_no(cheque_no),
-            "cheque_date": P.as_date(cheque_date).isoformat(),
+            "cheque_date": str(P.as_date(cheque_date)),
             "amount_paise": int(amount_paise), "tds_paise": int(tds_paise),
             "drawee_bank": (drawee_bank or "").strip() or None,
             "bank_account_id": bank_account_id or None,
@@ -410,7 +410,7 @@ def update(db, firm_id: str, client_id: str, cheque_id: str, changes: dict,
         _check_not_a_duplicate(db, client_id, direction, party_id, cheque_no, except_id=cheque_id)
     saved = (db.table("post_dated_cheques").update({
         "cheque_no": P.normalise_cheque_no(cheque_no),
-        "cheque_date": P.as_date(cheque_date).isoformat(),
+        "cheque_date": str(P.as_date(cheque_date)),
         "amount_paise": int(amount_paise), "tds_paise": int(tds_paise),
         "drawee_bank": (pick("drawee_bank") or "").strip() or None,
         "bank_account_id": bank_account_id or None,

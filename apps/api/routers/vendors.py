@@ -7,7 +7,7 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from domain.gst.gstin import problem_with as gstin_problem
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -377,8 +377,8 @@ def _bulk_item_error_message(e: ValidationError) -> str:
     """Turn a VendorIn ValidationError into one human-readable line."""
     parts = []
     for err in e.errors():
-        loc = ".".join(str(p) for p in err.get("loc", ()))
-        msg = err.get("msg", "Invalid value")
+        loc = ".".join(str(p) for p in err["loc"])
+        msg = err["msg"]
         parts.append(f"{loc}: {msg}" if loc else msg)
     return "; ".join(parts) or "Invalid vendor data."
 
@@ -856,7 +856,7 @@ def get_vendor_dependencies(
         vend = _load_vendor_or_404(current_user, vendor_id)
         opening = vend.get("opening_balance_paise") or 0
         if _USE_MOCK:
-            deps = {"counts": {"bills": 0, "payments": 0, "debit_notes": 0, "credit_notes": 0, "recurring_templates": 0,
+            deps: dict[str, Any] = {"counts": {"bills": 0, "payments": 0, "debit_notes": 0, "credit_notes": 0, "recurring_templates": 0,
                                "cheques": 0, "certificates": 0, "tds_register": 0, "earlier_in_the_year": 0, "old_books": 0, "journals": 0,
                                "opening_balance": 1 if opening else 0},
                     "total": 1 if opening else 0, "has_any": bool(opening)}

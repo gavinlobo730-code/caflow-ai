@@ -9,7 +9,7 @@ import uuid
 import logging
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
@@ -813,7 +813,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     customer: dict = {}
     if _USE_MOCK:
         # Mock mode has no clients table; the fixture firm sits in Maharashtra.
-        registration, client_state_code = document_registration.MAIN, "27"
+        registration, client_state_code, db = document_registration.MAIN, "27", cast(Any, None)
     else:
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -885,14 +885,14 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             raise HTTPException(status_code=409, detail=f"Invoice number '{invoice_no}' already exists for this client.")
         bulk_cache["existing_invoice_nos"].add(invoice_no)
     else:
-        _assert_invoice_no_available(None if _USE_MOCK else db, firm_id, client_id, invoice_no)  # type: ignore[possibly-undefined]
+        _assert_invoice_no_available(None if _USE_MOCK else db, firm_id, client_id, invoice_no)
 
     # EVERY LINE NAMES AN ITEM OF THIS CLIENT (POST-A-246). The posting paths look an item up under the firm AND the client, so
     # a line naming a sibling's item would otherwise issue, post revenue and GST, and move no stock. In a bulk import the
     # batch keeps the set it has already found, so it costs one read per distinct item and not one per invoice.
     # And a line that bills an order line bills one of this client's, with that much left unbilled (POST-A-104): asked by the same call.
     assert_items_are_the_clients(
-        None if _USE_MOCK else db, firm_id or "", client_id, lines_data,  # type: ignore[possibly-undefined]
+        None if _USE_MOCK else db, firm_id or "", client_id, lines_data,
         known=None if bulk_cache is None else bulk_cache.setdefault("owned_items", {}).setdefault(client_id, set()),
         customer_id=data.get("customer_id"))
 
@@ -913,7 +913,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     numbering_warning = None
     if bulk_cache is None:
         numbering_warning = sales_numbering_service.gap_notice(
-            None if _USE_MOCK else db, firm_id or "", client_id, invoice_no,  # type: ignore[possibly-undefined]
+            None if _USE_MOCK else db, firm_id or "", client_id, invoice_no,
             invoice_date=data.get("invoice_date"),
             existing=[inv.get("invoice_no") or "" for inv in MOCK_SALES_INVOICES
                       if inv.get("firm_id") == firm_id and inv.get("client_id") == client_id
@@ -1097,7 +1097,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
 
     # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
     income_ledger.put_on(
-        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,  # type: ignore[possibly-undefined]
+        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
         cache=None if bulk_cache is None else bulk_cache.setdefault("income_ledgers", {}).setdefault(client_id, {}))
 
     # The line totals above are in the document (txn) currency's minor units.
@@ -1392,9 +1392,9 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # the line insert fails we compensate by deleting the just-created header.
     # This guarantees we never leave an orphan invoice (header with no lines).
     try:
-        lines_resp = privileged_for(db).table("client_sales_invoice_lines").insert(line_payloads).execute()  # type: ignore[possibly-undefined]
+        lines_resp = privileged_for(db).table("client_sales_invoice_lines").insert(line_payloads).execute()
     except Exception:
-        privileged_for(db).table("client_sales_invoices").delete().eq("id", invoice_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()  # type: ignore[possibly-undefined]
+        privileged_for(db).table("client_sales_invoices").delete().eq("id", invoice_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
         raise
     invoice["lines"] = lines_resp.data or computed_lines
 
@@ -1821,7 +1821,7 @@ def _as_its_own_page_shows_it(invoice: dict, lines: list, *, db=None, firm_id: O
         "cess_notice": cess_in_force.for_document(shown.get("invoice_date"), lines),
         "classification_notice": supply_classification.classification_notice_for(shown),
         "operator_notice": ecommerce_operator.notice_for(shown),
-        "document_notice": supply_document_service.question_for(db, firm_id, shown) if db is not None else None,
+        "document_notice": supply_document_service.question_for(db, str(firm_id), shown) if db is not None else None,
         "irn_assessment": _irn_assessment(shown, treatment, db, firm_id),
         # Resolve a human "Created By" for the detail view (UX only). Prefer the
         # users table; fall back to the create event in the audit trail (covers

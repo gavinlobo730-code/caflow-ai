@@ -16,7 +16,7 @@ CGST Act Section 31B, Rule 48(4) — E-Invoice mandate.
 """
 from __future__ import annotations
 import logging
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from domain.day_text import day_text
@@ -127,7 +127,7 @@ def _already_has_a_record(record: dict) -> str:
             f"or cancel that record first if the IRN was cancelled on the portal.")
 
 
-def _refuse_a_spent_number(firm_id: str, client_id: str, word: str, **document: str) -> None:
+def _refuse_a_spent_number(firm_id: str, client_id: str, word: str, **document: Any) -> None:
     """Refuse a second record for a document whose IRN was obtained and cancelled: the portal takes the number once (`domain/gst/irn_cancellation`)."""
     from domain.gst import irn_cancellation
     from domain.income_tax.einvoice_service import list_einvoices
@@ -344,7 +344,7 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
     # THE DOCUMENT MUST BE THIS CLIENT'S, asked in the words a missing one gets, before anything else is read (POST-A-337's rule).
     named_row_ownership.rcm_document_is_the_clients(db, current_user["firm_id"], req.client_id, req.rcm_document_id)
     doc = rcm_document_service.self_invoice_for_irn(
-        db, firm_id=current_user["firm_id"], client_id=req.client_id, document_id=req.rcm_document_id)
+        db, firm_id=current_user["firm_id"], client_id=req.client_id, document_id=str(req.rcm_document_id))
     if not doc:
         # The client's, but a payment voucher or not issued as a self-invoice: no IRN is generated for it.
         raise HTTPException(422, detail="That document is a payment voucher, not a self-invoice, so no IRN is generated for it.")
@@ -358,7 +358,7 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
             f"The IRP takes a self-invoice dated 15 December 2026 or later (GSTN advisory 688), and this one is dated {day_text(day)}, "
             "so no IRN can be obtained for it. Rule 48(4) reaches a self-invoice only from 1 January 2027."))
     _refuse_a_spent_number(current_user["firm_id"], req.client_id, "self-invoice", rcm_document_id=req.rcm_document_id)
-    existing = live_einvoice_for_self_invoice(current_user["firm_id"], req.rcm_document_id)
+    existing = live_einvoice_for_self_invoice(current_user["firm_id"], str(req.rcm_document_id))
     if existing:
         raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", "This self-invoice"))
     irp_type, _gap = irn_scope.self_invoice_irp_type((doc.get("vendor") or {}).get("residential_status"))

@@ -239,8 +239,8 @@ def _reason(code: str) -> str:
     return ITC_UNAVAILABLE_REASONS.get(code, "")
 
 
-def _document(*, section: str, document_type: str, supplier_gstin: str,
-              supplier_name: str, number: str, date: Any, header: dict,
+def _document(*, section: str, document_type: str, supplier_gstin: Optional[str],
+              supplier_name: Optional[str], number: Optional[str], date: Any, header: dict,
               items: Any, sign: int, is_amendment: bool,
               amends: str = "") -> GSTR2BDocument:
     taxable, igst, cgst, sgst, cess = _sum_items(items)

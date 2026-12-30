@@ -11,6 +11,7 @@ HMAC-SHA256(key_secret, "{order_id}|{payment_id}").
 # gateway. No accounting is performed here; receipts are created only by
 # payment_service via the existing receipt engine after a verified capture.
 """
+from typing import Any
 import os
 import hmac
 import hashlib
@@ -52,14 +53,14 @@ class RazorpayProvider(PaymentProvider):
 
     def create_payment_link(self, req: PaymentLinkRequest) -> PaymentLinkResult:
         import requests  # lazy
-        body = {
+        body: dict[str, Any] = {
             "amount": req.amount_paise,            # already paise
             "currency": req.currency,
             "description": req.description[:255],
             "reference_id": req.reference_id,
             "notes": req.notes or {},
         }
-        customer = {}
+        customer: dict[str, str] = {}
         if req.customer_name:
             customer["name"] = req.customer_name
         if req.customer_email:

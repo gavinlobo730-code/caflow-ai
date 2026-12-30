@@ -188,8 +188,9 @@ async def generate_statement_analysis(
     # `ai_generated` says a MODEL WROTE this text. An empty or blank reply is not
     # text anybody wrote, whatever else it is, so it is the plain narrative and
     # the label says so (this tested only `is not None`).
-    ai_generated = bool(narrative and narrative.strip())
+    written = (narrative or "").strip()
+    ai_generated = bool(written)
     if not ai_generated:
-        narrative = _deterministic_narrative(pl, prev_pl, ratios)
+        written = _deterministic_narrative(pl, prev_pl, ratios).strip()
 
-    return {"narrative": narrative.strip(), "ai_generated": ai_generated, "ratios": ratios}
+    return {"narrative": written, "ai_generated": ai_generated, "ratios": ratios}

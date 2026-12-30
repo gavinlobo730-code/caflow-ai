@@ -1,3 +1,4 @@
+from typing import Any
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -165,8 +166,9 @@ def _check_delete_blockers(client_id: str, firm_id: str, client_pan: str | None 
     if client_pan and _supabase_enabled():
         try:
             from core.supabase_client import get_supabase
+            reader: Any = get_supabase()
             res = (
-                get_supabase()
+                reader
                 .table("dsc_records")
                 .select("id", count="exact")
                 .eq("firm_id", firm_id)

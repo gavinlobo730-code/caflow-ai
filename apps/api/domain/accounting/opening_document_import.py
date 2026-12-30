@@ -307,7 +307,7 @@ def plan(kind: str, rows: Iterable[ImportRow], parties: list[dict],
                 elif clash.get(party_col) != pid:
                     problems.append(
                         f"{number} is already recorded against "
-                        f"{names.get(clash.get(party_col), 'another party')}. An "
+                        f"{names.get(str(clash.get(party_col)), 'another party')}. An "
                         f"invoice number is one per client.")
                 elif recorded != int(r.outstanding_paise or 0):
                     problems.append(
@@ -324,7 +324,7 @@ def plan(kind: str, rows: Iterable[ImportRow], parties: list[dict],
             continue
         out.append(Verdict(
             row=r.row, document_no=number, status=status,
-            party_id=pid, party_name=names.get(pid),
+            party_id=pid, party_name=names.get(pid) if pid else None,
             document_date=on.isoformat() if on else None,
             due_date=due.isoformat() if due else None,
             outstanding_paise=int(r.outstanding_paise or 0),

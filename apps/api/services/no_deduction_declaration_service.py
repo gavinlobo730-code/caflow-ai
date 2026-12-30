@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
-from typing import Optional
+from typing import NoReturn, Optional
 
 from fastapi import HTTPException
 
@@ -28,7 +28,7 @@ def _db():
     return db_provider.privileged_for(db) if db is not None else None
 
 
-def _refuse(sentence: str, status: int = 422):
+def _refuse(sentence: str, status: int = 422) -> NoReturn:
     raise HTTPException(status_code=status, detail=sentence)
 
 

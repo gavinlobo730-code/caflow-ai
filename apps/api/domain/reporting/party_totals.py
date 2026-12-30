@@ -48,7 +48,7 @@ def _lines(rows: Iterable[dict], party_key: str, names: dict[str, str]) -> tuple
         slot = totals.setdefault(key, [0, 0])
         slot[0] += int(r.get("taxable_amount_paise") or 0)
         slot[1] += 1
-    out = [
+    out: list[dict[str, Any]] = [
         {
             "party_id": key,
             # None when the document names no party, or names one this firm has no row for: a screen says so in

@@ -130,7 +130,7 @@ _EXT_OF_SIGNATURE = {"pdf": "pdf", "png": "png", "jpeg": "jpg", "gif": "gif",
 def looks_like(extension: str, content: bytes) -> bool:
     """Whether `content`'s bytes are plausibly a file of this extension."""
     entry = _TYPES.get(extension.lower().lstrip("."))
-    return bool(entry) and _SIGNATURES[entry[1]](content)
+    return entry is not None and _SIGNATURES[entry[1]](content)
 
 
 # ── reading ──────────────────────────────────────────────────────────────────

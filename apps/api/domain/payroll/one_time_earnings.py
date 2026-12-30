@@ -278,7 +278,7 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
         pf_why = ("EPF Act s.2(b) excludes bonus, commission, overtime and similar "
                   "allowances from basic wages, so this is not PF wages.")
 
-    if esi:
+    if esi and interval_months is not None:
         esi_why = (f"Paid every {int(interval_months)} month(s), which is within "
                    "the two-month interval in ESI Act s.2(22), so it is ESI wages.")
     elif interval_months is None:

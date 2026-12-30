@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from models.common import api_response
 from core.permissions import rbac
@@ -29,9 +30,9 @@ def _assert_insight_scope(current_user: dict, insight_id: str) -> dict | None:
 
 @router.get("")
 def list_insights(
-    client_id: str = None,
-    status: str = None,
-    category: str = None,
+    client_id: Optional[str] = None,
+    status: Optional[str] = None,
+    category: Optional[str] = None,
     current_user: dict = Depends(rbac("report", "read")),
 ):
     firm_id = current_user.get("firm_id")

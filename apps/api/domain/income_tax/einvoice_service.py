@@ -102,7 +102,7 @@ def create_einvoice_record(
     They are metadata on this record only — never fed into tax/journal math.
     """
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,

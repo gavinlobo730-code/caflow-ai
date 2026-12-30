@@ -260,9 +260,15 @@ class _Credit:
                     "services yourself.")
         else:
             self.suggested["services"] = dict.fromkeys(rule.HEADS, 0)
-        for piece, applies in (("capital_goods", True), ("services", self.services_apply), ("capital_share", self.capital_goods_count)):
-            given = said[piece] if self.said[piece] and applies else self.suggested[piece]
-            setattr(self, piece, {h: int(given.get(h) or 0) for h in rule.HEADS})
+
+        def counted(piece: str, applies: bool) -> dict[str, int]:
+            own = said[piece] if applies else None
+            given = self.suggested[piece] if own is None else own
+            return {h: int(given.get(h) or 0) for h in rule.HEADS}
+
+        self.capital_goods = counted("capital_goods", True)
+        self.services = counted("services", self.services_apply)
+        self.capital_share = counted("capital_share", self.capital_goods_count)
         self.on_inputs = rule.net_itc(returned, self.capital_goods, self.services)
         self.on_inputs_and_services = rule.net_itc(returned, self.capital_goods)
         self.net, self.held_to_the_returns = rule.with_capital_goods(self.on_inputs, self.capital_share, None if claim == INVERTED else returned)

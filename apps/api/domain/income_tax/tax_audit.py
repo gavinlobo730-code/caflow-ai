@@ -506,7 +506,7 @@ def answer(
                 missing.append("cash payments")
             if total_payments_paise is None:
                 missing.append("total payments")
-            if missing:
+            if cash_receipts_paise is None or cash_payments_paise is None or total_payments_paise is None:
                 caveats.append(
                     f"The proviso to §44AB(a) reads the clause as "
                     f"{_rupees(t.business_enhanced_limit_paise)} where cash "

@@ -156,7 +156,7 @@ def paper(db, firm_id: str, client_id: str, count: dict) -> dict:
             "asset_category": a.get("asset_category"),
             # What the register held on the day counted (an open count, read now) and what was stored with the finding.
             "location": place, "custodian": keeper,
-            "held_on_the_day": bool(asset) and held_on(asset, day),
+            "held_on_the_day": asset is not None and bool(asset) and held_on(asset, day),
             "finding": (finding or {}).get("finding"), "found_in": (finding or {}).get("found_in"),
             "register_location": (finding or {}).get("register_location"),
             "register_custodian": (finding or {}).get("register_custodian"), "note": (finding or {}).get("note"),

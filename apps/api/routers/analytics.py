@@ -436,8 +436,8 @@ def revenue_vs_effort(
     financial_year: Annotated[OptionalFYLabel, Query()] = None,
     date_from: Annotated[Optional[str], Query()] = None,
     date_to: Annotated[Optional[str], Query()] = None,
-    client_id: str = None,
-    engagement_id: str = None,
+    client_id: Optional[str] = None,
+    engagement_id: Optional[str] = None,
     current_user: dict = Depends(rbac("analytics", "read")),
     _fees: dict = Depends(rbac("billing", "read")),  # revenue is the practice's fee economics (POST-B-024)
 ):

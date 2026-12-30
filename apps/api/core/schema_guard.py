@@ -240,18 +240,18 @@ def expected_columns_from_migrations(migrations_dir: Path = MIGRATIONS_DIR) -> d
     for path in in_order(migrations_dir):
         text = path.read_text(errors="ignore")
         # One file's statements in the order they are written, so a table dropped and added to again ends up expected.
-        events: list[tuple[int, str, object]] = [
+        events: list[tuple[int, str, tuple]] = [
             (m.start(), "alter", m.groups()) for m in _ALTER_TABLE_BLOCK.finditer(text)
         ]
         events += [
-            (m.start(), "drop", m.group(1)) for m in _DROP_TABLE.finditer(_SQL_COMMENT.sub(lambda c: " " * len(c.group(0)), text))
+            (m.start(), "drop", (m.group(1),)) for m in _DROP_TABLE.finditer(_SQL_COMMENT.sub(lambda c: " " * len(c.group(0)), text))
         ]
         for _, kind, payload in sorted(events, key=lambda e: e[0]):
             if kind == "drop":
-                for gone in _tables_dropped_by(str(payload)):
+                for gone in _tables_dropped_by(str(payload[0])):
                     expected.pop(gone, None)
                 continue
-            schema, table, body = payload  # type: ignore[misc]
+            schema, table, body = payload
             if schema and schema.lower() != "public":
                 continue
             cols = _ADD_COLUMN.findall(body)

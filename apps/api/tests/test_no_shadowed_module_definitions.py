@@ -53,6 +53,8 @@ def _shadowed(path: Path) -> list[tuple[str, list[int]]]:
     seen: dict[str, list[int]] = collections.defaultdict(list)
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if any(isinstance(d, ast.Name) and d.id == "overload" for d in node.decorator_list):
+                continue                                           # a signature for the type checker: the definition it describes is the one after it
             seen[node.name].append(node.lineno)
     return [(name, lines) for name, lines in seen.items() if len(lines) > 1]
 

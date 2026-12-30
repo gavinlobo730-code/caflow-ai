@@ -538,13 +538,11 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
         problems.extend(extras.problems)
 
         # ── method, life and rate: the same basis create_asset resolves ───
-        if category in schedule_ii.NOT_DEPRECIABLE and not _text(r.depreciation_method):
-            # Land is never depreciated whichever method the row carries, so a blank
-            # here decides nothing and is not an invented answer — the column's own
-            # default, exactly as the single form stores it.
-            method, why = "WDV", None
-        else:
-            method, why = _read_method(r.depreciation_method)
+        # Land is never depreciated whichever method the row carries, so a blank
+        # here decides nothing and is not an invented answer: the column's own
+        # default, exactly as the single form stores it.
+        land_said_nothing = category in schedule_ii.NOT_DEPRECIABLE and not _text(r.depreciation_method)
+        method, why = ("WDV", None) if land_said_nothing else _read_method(r.depreciation_method)
         if why:
             problems.append(why)
         life, why = _read_life(r.useful_life_years)
@@ -573,7 +571,8 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
 
         # ── the finished row, through the register-integrity rules ────────
         planned: Optional[PlannedAsset] = None
-        if not problems:
+        if (not problems and category is not None and bought is not None and cost is not None and salvage is not None
+                and accum is not None and method is not None):          # no problem was found, so all of them were read
             planned = PlannedAsset(
                 asset_code=code, asset_name=name, asset_category=category,
                 purchase_date=bought.isoformat(), purchase_cost_paise=cost,

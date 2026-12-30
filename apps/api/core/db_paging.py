@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import logging
 import time
+from functools import partial
 from typing import Any, Callable, Iterator, Optional, Sequence, Union
 
 _logger = logging.getLogger("caflow.db.paging")
@@ -100,7 +101,7 @@ def _read_page(build: Callable[[], Any], *, retries: int, label: str, where: Any
 
 
 def iter_pages(
-    make_query: Callable[[], Any],
+    make_query: Callable[..., Any],
     key: str = "id",
     *,
     label: str = "",
@@ -189,7 +190,7 @@ def iter_pages(
 
 
 def fetch_all(
-    make_query: Callable[[], Any],
+    make_query: Callable[..., Any],
     key: str = "id",
     *,
     label: str = "",
@@ -232,7 +233,7 @@ OrderTerm = Union[str, tuple[str, bool]]
 
 
 def fetch_all_ordered(
-    make_query: Callable[[], Any],
+    make_query: Callable[..., Any],
     order: Sequence[OrderTerm],
     *,
     label: str = "",
@@ -261,6 +262,7 @@ def fetch_all_ordered(
     terms = [(o, False) if isinstance(o, str) else (str(o[0]), bool(o[1])) for o in order]
     if not any(column == "id" for column, _ in terms):
         terms.append(("id", False))
+    out: list[dict] = []
     probe = make_query()
     if not (hasattr(probe, "order") and hasattr(probe, "range")):
         if hasattr(probe, "order"):                                    # a double that sorts and cannot page: still in order
@@ -270,7 +272,6 @@ def fetch_all_ordered(
         if stats is not None:
             stats.update(pages=1, rows=len(out))
         return out
-    out: list[dict] = []
     position, pages, size = 0, 0, page_size or PAGE
     unused = [probe]                  # page one is the builder already made, so a reader counted per builder is read once
     while True:
@@ -293,7 +294,7 @@ def fetch_all_ordered(
 
 
 def fetch_window(
-    make_query: Callable[[], Any],
+    make_query: Callable[..., Any],
     order_field: str,
     *,
     count: int,
@@ -334,8 +335,12 @@ def fetch_window(
 IN_CHUNK = 150
 
 
+def _only(make_query: Callable[..., Any], column: str, part: list[str]) -> Any:
+    return make_query().in_(column, part)
+
+
 def fetch_all_in(
-    make_query: Callable[[], Any],
+    make_query: Callable[..., Any],
     column: str,
     values,
     key: str = "id",
@@ -364,9 +369,7 @@ def fetch_all_in(
     wanted = sorted({str(v) for v in (values or []) if v is not None})
     out: list[dict] = []
     for i in range(0, len(wanted), chunk):
-        part = wanted[i:i + chunk]
-        out.extend(fetch_all(lambda part=part: make_query().in_(column, part),
-                             key, label=label))
+        out.extend(fetch_all(partial(_only, make_query, column, wanted[i:i + chunk]), key, label=label))
     return out
 
 

@@ -563,9 +563,9 @@ def gst_dashboard(
                           else None),
                 # Optional (Rule 59(2)), offered so the recipient's ITC does not
                 # wait a quarter. Reported as a date, never as an obligation.
-                "iff_optional": (iff_due_date(int(current_period[2:]), int(current_period[:2])).isoformat()
+                "iff_optional": (_iff.isoformat()
                                  if regime["frequency"] == QUARTERLY
-                                 and iff_due_date(int(current_period[2:]), int(current_period[:2]))
+                                 and (_iff := iff_due_date(int(current_period[2:]), int(current_period[:2])))
                                  else None),
                 "month_in_quarter": (gst_period_month_in_quarter(int(current_period[:2]))
                                      if regime["frequency"] == QUARTERLY else None),
@@ -1300,18 +1300,17 @@ def update_gstr3b_status(
                     "filings row not written for %s %s/%s — the period lock will "
                     "not cover this return", FILING_TYPE_GSTR3B, rec.get("client_id"), rec.get("period"))
 
-        submitted_stale = bool(body.status == "submitted" and stale_state
-                               and stale_state["stale"])
-        if submitted_stale:
+        filed_stale = stale_state if body.status == "submitted" and stale_state and stale_state["stale"] else None
+        if filed_stale:
             _logger.warning(
                 "gstr3b %s submitted while its figures differ from the books: %s",
-                return_id, stale_state["differences"])
+                return_id, filed_stale["differences"])
 
         log_event(firm_id, "gstr3b_return", return_id, "status_change",
                   actor_id=current_user.get("auth_user_id"),
                   new_data={"status": body.status},
-                  metadata=({"stale_at_submission": stale_state["differences"]}
-                            if submitted_stale else None))
+                  metadata=({"stale_at_submission": filed_stale["differences"]}
+                            if filed_stale else None))
         if body.status == "submitted":
             timeline_service.log_timeline_event(
                 client_id=rec.get("client_id", ""), firm_id=firm_id,
@@ -1320,7 +1319,7 @@ def update_gstr3b_status(
             )
         # Reported, not hidden: what was filed differs from what the books now
         # say, and the CA should see that on the screen they filed from.
-        out = {**rec, "stale_at_submission": stale_state["differences"] if submitted_stale else None}
+        out = {**rec, "stale_at_submission": filed_stale["differences"] if filed_stale else None}
         return api_response(True, _answered_with_the_obligation(
             current_user, "GSTR3B", out, body.status, filed_date, body.arn, _reg))
     except HTTPException:
@@ -2755,7 +2754,7 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
         raise HTTPException(status_code=422, detail="Send both exempt_turnover_paise and total_turnover_paise, or neither. One alone is "
                                                     "not a turnover fraction.")
     turnover_caveats: list[str] = []
-    if sent:
+    if body.exempt_turnover_paise is not None and body.total_turnover_paise is not None:
         e_paise, f_paise, source = int(body.exempt_turnover_paise), int(body.total_turnover_paise), "supplied"
     elif _USE_MOCK:
         raise HTTPException(status_code=503, detail="No database is configured, so the period's turnover cannot be read. Send E and F.")

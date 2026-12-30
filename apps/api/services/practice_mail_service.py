@@ -617,7 +617,6 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
     # still names somebody the firm's assignments have since kept from the client is theirs on the list, not in their inbox.
     # One answer per (person, client) for the sweep; a read that fails answers "no" (nothing is mailed that nobody checked).
     reach: dict[tuple[str, str], bool] = {}
-    people: dict[str, Optional[dict]] = {}
     left_out: list[tuple[str, str]] = []
 
     def can_open(person: dict, user_id: str, client_id) -> bool:
@@ -633,10 +632,12 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
         return reach[key]
 
     kept: dict[str, list[dict]] = {}
+    members: dict[str, dict] = {}
     for user_id, mine in overdue.items():
-        person = people[user_id] = _staff_member(firm_id, user_id)
+        person = _staff_member(firm_id, user_id)
         if not person:
             continue
+        members[user_id] = person
         ok = [t for t in mine if can_open(person, user_id, t.get("client_id"))]
         left_out += [(user_id, str(t["id"])) for t in mine if t not in ok]
         if ok:
@@ -646,7 +647,7 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
     names = client_names(firm_id, [t.get("client_id") for ts in kept.values() for t in ts])
     tally: dict[str, int] = {}
     for user_id, mine in kept.items():
-        person = people[user_id]
+        person = members[user_id]
         email = str(person.get("email") or "").strip().lower()
         due_now = [t for t in mine if rules.overdue_reminder_is_due(
             mailed.get((email, str(t["id"]))), today)]

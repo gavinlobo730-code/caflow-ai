@@ -267,6 +267,7 @@ def _filed_date_for(record: dict, data: dict) -> Optional[str]:
     `_assert_return_period_has_ended` applies to the clock, applied to the date
     somebody typed."""
     given = data.get("filed_date")
+    filed: Optional[str]
     if given:
         try:
             filed = clean_filed_date(given)
@@ -811,6 +812,7 @@ class ComplianceRecordService:
             _filed_date_for(record, {"filed_date": filed_date})
             start = self._FAST_FORWARD_PATH.index(record["status"]) \
                 if record["status"] in self._FAST_FORWARD_PATH else -1
+            updated = record
             for step in self._FAST_FORWARD_PATH[start + 1:]:
                 step_data: dict = {"status": step}
                 if step == "Filed":

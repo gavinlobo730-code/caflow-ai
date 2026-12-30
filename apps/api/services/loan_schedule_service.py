@@ -197,7 +197,7 @@ def view(db, firm_id: str, loan: Mapping) -> dict:
                      "principal_account_id": held["principal_account_id"], "principal_account_name": names.get(str(held["principal_account_id"])),
                      "interest_account_id": held["interest_account_id"], "interest_account_name": names.get(str(held["interest_account_id"])),
                      "lender_is_a_bank": held["lender_is_a_bank"], "annual_rate_bps": held["annual_rate_bps"], "file_name": held["file_name"],
-                     "made_on": ist_date_of(held["made_at"]).isoformat() if held.get("made_at") else None},
+                     "made_on": made.isoformat() if (made := ist_date_of(held.get("made_at"))) else None},
         "instalments": [{"id": r["id"], "instalment_no": r["instalment_no"], "due_on": str(r["due_on"])[:10], "instalment_paise": r["instalment_paise"],
                          "principal_paise": r["principal_paise"], "interest_paise": r["interest_paise"], "balance_paise": r["balance_paise"],
                          "paid_on": paid.get(str(r.get("bank_transaction_id") or ""))} for r in rows],
@@ -317,7 +317,9 @@ def at_the_year_end(db, firm_id: str, client_id: str, financial_year: str) -> di
     by_loan: dict[str, list[S.Instalment]] = {}
     for r in _instalments(db, firm_id, client_id, sorted(held)) if held else []:
         by_loan.setdefault(str(r["loan_id"]), []).append(_as_instalment(r))
-    rows, without, owed_by_ledger = [], [], {}
+    rows: list[dict] = []
+    without: list = []
+    owed_by_ledger: dict = {}
     for loan in sorted(loans, key=lambda x: (x["lender_name"], str(x["id"]))):
         loan_id = str(loan["id"])
         if str(loan.get("disbursement_date") or "")[:10] > end.isoformat():

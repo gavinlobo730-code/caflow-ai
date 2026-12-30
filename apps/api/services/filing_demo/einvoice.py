@@ -90,20 +90,20 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     record_id = str(ref.get("record_id") or "")
     if not record_id:
         raise ValueError("einvoice demo needs ref.record_id")
-    rec = next(iter(db.table("einvoice_records").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+    rec: dict = next(iter(db.table("einvoice_records").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                     .eq("id", record_id).limit(1).execute().data or []), {})
     if not rec:
         raise ValueError("E-invoice record not found")
     if rec.get("irn") or (rec.get("status") or "draft") != "draft":
         raise ValueError("This invoice's IRN record is no longer a draft, so there is nothing to walk through: an IRN is "
                          "recorded on it, or it was cancelled.")
-    inv = next(iter(db.table("client_sales_invoices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+    inv: dict = next(iter(db.table("client_sales_invoices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                     .eq("id", rec.get("sales_invoice_id")).limit(1).execute().data or []), {})
     if not inv:
         raise ValueError("The invoice this IRN record was prepared for was not found")
     lines = (db.table("client_sales_invoice_lines").select("*")
              .eq("sales_invoice_id", inv["id"]).order("sort_order").execute().data) or []
-    customer = (next(iter(db.table("customers").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+    customer: dict = (next(iter(db.table("customers").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                           .eq("id", inv["customer_id"]).limit(1).execute().data or []), {})
                 if inv.get("customer_id") else {})
     buyer_gstin = str(customer.get("gstin") or "").strip().upper()

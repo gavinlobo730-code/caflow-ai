@@ -180,7 +180,7 @@ def _one(line: CountLine) -> LinePlan:
                               "count writes the whole of this item's stock "
                               "off, which is an answer somebody has to give."])
 
-    variance = line.variance_qty_units
+    variance = line.counted_qty_units - line.current_qty_units
     if variance == 0:
         return LinePlan(line=line, will_post=False, quantity=None, direction=None,
                         reason=None, caveats=caveats)

@@ -22,7 +22,7 @@ THE FIGURES COME IN AS THE GSTR-1 BUILD'S OWN SECTIONS, so that what a non-resid
 from __future__ import annotations
 
 import copy
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from domain.gst.eway_upload_file import STATES
 from domain.gst.exception_report import doc_key, rupees_to_paise
@@ -180,7 +180,7 @@ def _import_row(row: Mapping[str, Any]) -> dict[str, Any]:
             "itc_cess_paise": _credit(row, "cess")}
 
 
-def imports(bills: Iterable[Mapping[str, Any]], items: Mapping[str, list[Mapping[str, Any]]]) -> list[dict[str, Any]]:
+def imports(bills: Iterable[Mapping[str, Any]], items: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[dict[str, Any]]:
     """Table 3. `items` is each bill's own items where they are recorded, which is how one bill has two rates."""
     out = []
     for b in bills:

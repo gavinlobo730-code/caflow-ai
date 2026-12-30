@@ -195,15 +195,14 @@ def resolve_account(cell: str, by_code: dict, by_name: dict) -> tuple[Optional[d
     return acct, None
 
 
-def _normalise_type(raw: str) -> tuple[Optional[str], Optional[str]]:
+def _normalise_type(raw: str) -> tuple[str, Optional[str]]:
+    """(the type, None), or ("", the sentence refusing it). `raw` is never blank: a line may leave the type out, and the caller skips it."""
     key = fold_name(raw)
     if key in ALLOWED_TYPES:
         return ALLOWED_TYPES[key], None
     if key in REFUSED_TYPES:
-        return None, REFUSED_TYPES[key]
-    if not key:
-        return None, None
-    return None, (f"\"{raw.strip()}\" is not a voucher type this import takes — "
+        return "", REFUSED_TYPES[key]
+    return "", (f"\"{raw.strip()}\" is not a voucher type this import takes — "
                   f"Journal, Payment, Receipt or Contra.")
 
 
@@ -286,29 +285,29 @@ def plan(legs: Iterable[Leg], accounts: Iterable[dict],
             acct, why = resolve_account(l.account, by_code, by_name)
             if why:
                 problems.append(f"Row {l.row}: {why}")
-            d, c = l.debit_paise, l.credit_paise
-            if d is None:
+            dr, cr = l.debit_paise, l.credit_paise
+            if dr is None:
                 problems.append(f"Row {l.row}: the debit is not an amount.")
-            if c is None:
+            if cr is None:
                 problems.append(f"Row {l.row}: the credit is not an amount.")
-            if d is None or c is None:
+            if dr is None or cr is None:
                 continue
-            if d < 0 or c < 0:
+            if dr < 0 or cr < 0:
                 problems.append(f"Row {l.row}: an amount cannot be negative — put "
                                 f"it on the other side instead.")
                 continue
-            if d > 0 and c > 0:
+            if dr > 0 and cr > 0:
                 problems.append(f"Row {l.row}: a line is a debit or a credit, not both.")
                 continue
-            if d == 0 and c == 0:
+            if dr == 0 and cr == 0:
                 problems.append(f"Row {l.row}: the line has no amount.")
                 continue
-            debit += d
-            credit += c
+            debit += dr
+            credit += cr
             if acct is not None:
                 lines.append({
                     "account_id": acct["id"],
-                    "debit_paise": d, "credit_paise": c,
+                    "debit_paise": dr, "credit_paise": cr,
                     "narration": (l.line_narration or "").strip(),
                 })
 

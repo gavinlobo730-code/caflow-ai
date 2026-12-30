@@ -123,7 +123,7 @@ class _Settlements:
         if against.drafts:
             raise _Left(f"It settles {', '.join(against.drafts)}, which {'is' if len(against.drafts) == 1 else 'are'} not in the books yet.")
         text = " ".join(p for p in (f"{voucher['name']} in Tally.", voucher.get("narration") or "") if p)
-        said = {"payment_mode": money.how, "bank_account_id": self._bank(money), "reference_no": money.number or None, "notes": text}
+        said: dict[str, Any] = {"payment_mode": money.how, "bank_account_id": self._bank(money), "reference_no": money.number or None, "notes": text}
         mine = money_id(self.client_id, voucher["tally_id"])
         if received:
             row = self.db.table("customers").select("id, client_id").eq("id", money.party_id).eq("firm_id", firm_id).eq("client_id", self.client_id).limit(1).execute().data[0]

@@ -31,7 +31,7 @@ from calendar import monthrange
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Iterable, Mapping, Optional
+from typing import Iterable, Literal, Mapping, Optional
 
 from domain.compliance_engine import lwf_due_date
 from domain.day_text import day_text
@@ -114,6 +114,8 @@ ACTS: dict[str, Act] = {
 MODELLED_STATES: frozenset[str] = frozenset(ACTS)
 #: What an employee can be recorded as, in any State.
 LEFT_OUT_AS: tuple[str, ...] = (MANAGER, SUPERVISOR, APPRENTICE, OTHER_WORK)
+#: The same four, as the type of the box that asks (a test holds the two together).
+LeftOutAs = Literal["manager", "supervisor", "apprentice", "other_work"]
 
 
 # ── which states ─────────────────────────────────────────────────────────────

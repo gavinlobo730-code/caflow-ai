@@ -483,14 +483,14 @@ def _below_minimum(label: str, amount: int, minimum: int) -> str:
 
 
 def _box(form: str, path: str, label: str, amount: Optional[int], assessment_year: str = itr_schema.LATEST_ASSESSMENT_YEAR) -> dict:
-    out = {"label": label, "json_path": root_path(form, path), "amount_paise": amount,
-           "amount_rupees": None if amount is None else _to_rupees(amount)}
+    rupees = None if amount is None else _to_rupees(amount)
+    out: dict[str, Any] = {"label": label, "json_path": root_path(form, path), "amount_paise": amount, "amount_rupees": rupees}
     # A box the schema bounds from below does not take a figure under the bound, and a figure the engine nets by Schedule III line can
     # come out under it (an overdrawn account in cash and bank, customers' advances inside receivables). Said on the box, because the
     # tie-out cannot: the books tie, and the form would still refuse the figure.
     # Which year's schema matters for one box alone of the years held: ITR-6's any other income takes a minus figure before AY 2026-27.
     minimum = _form_minimum(form, path, assessment_year)
-    if amount is not None and minimum is not None and out["amount_rupees"] < minimum:
+    if amount is not None and rupees is not None and minimum is not None and rupees < minimum:
         out["below_form_minimum"] = {"minimum_rupees": minimum, "sentence": _below_minimum(label, amount, minimum)}
     return out
 
@@ -699,8 +699,10 @@ _DEP_TOTALS = (("PlantMachinerySummary.TotPlntMach", "Total, plant and machinery
                ("TotalDepreciation", "Total depreciation", ()))
 
 
-def _dep_summary_path(row: rows.Row) -> Optional[str]:
+def _dep_summary_path(row: Optional[rows.Row]) -> Optional[str]:
     """Schedule DEP's box for a row, named by the Department's own nature key and rate. None for Land, which has none."""
+    if row is None:
+        return None
     if row.nature in _SINGLE_SUMMARY:
         return f"{_DEP}.{_SINGLE_SUMMARY[row.nature]}"
     if row.nature in _NATURE_SUMMARY and row.rate_percent is not None:
@@ -812,12 +814,13 @@ def _dep_summary(form: str, placed_rows: list[dict]) -> tuple[list[dict], list[d
             continue
         summary.append({**_box(form, path, r["caption"], r["allowance_paise"]), "kind": "box"})
     checks = []
+    nature_of = {r.key: r.nature for r in rows.rows_for(form)}
     for tail, label, natures in _DEP_TOTALS:
         path = f"{_DEP}.{tail}"
         if itr_schema.resolve(form, root_path(form, path)) is None:
             continue
         figure = sum(r["allowance_paise"] for r in placed_rows
-                     if not natures or rows.row_by_key(form, r["row_key"]).nature in natures)
+                     if not natures or nature_of[r["row_key"]] in natures)
         checks.append({**_box(form, path, label, figure), "kind": "form_computes"})
     return summary, checks, gaps
 
@@ -830,7 +833,7 @@ def depreciation(form: str, section_32: dict) -> dict:
     for block in section_32.get("blocks") or []:
         row, why = _why_not_placeable(form, block, by_row)
         if row is None:
-            unplaced.append(_put_aside(block, why))
+            unplaced.append(_put_aside(block, why or ""))
             continue
         by_row[row.key] = block
         placed_rows.append(_row_entry(form, row, block))

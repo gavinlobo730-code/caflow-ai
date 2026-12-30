@@ -205,7 +205,7 @@ def insert_with_number(db, table, base_payload, number_field, format_number, nex
       format_number: seq:int -> str (e.g. lambda s: f"SINV-{fy}-{s:04d}").
       next_seq:      callable returning the next sequence int (recomputed each attempt).
     """
-    last: Exception | None = None
+    last: Exception = RuntimeError("no attempt was made")
     for attempt in range(attempts):
         payload = {**base_payload, number_field: format_number(next_seq())}
         try:
@@ -235,7 +235,7 @@ def insert_numbered_document_with_lines(
                          function attaches it from the header attempt's id).
       lines_fk_column:  e.g. "debit_note_id".
     """
-    last: Exception | None = None
+    last: Exception = RuntimeError("no attempt was made")
     for attempt in range(attempts):
         payload = {**base_payload, number_field: format_number(next_seq())}
         try:

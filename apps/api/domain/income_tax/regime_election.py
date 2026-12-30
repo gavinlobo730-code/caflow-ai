@@ -441,7 +441,7 @@ def _evaluate_election(
             history_unknown=history_unknown, reasons=tuple(reasons),
         )
 
-    if form_10iea_filed_on > due:
+    if due is not None and form_10iea_filed_on > due:
         reasons.append(
             f"Form 10-IEA was filed on {day_text(form_10iea_filed_on)}, "
             f"after the §139(1) due date of {day_text(due)}. The option is "

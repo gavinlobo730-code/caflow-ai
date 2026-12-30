@@ -16,7 +16,7 @@ import logging
 import time
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
-from typing import Iterator, Optional
+from typing import Iterator, Optional, cast
 
 from core.db_paging import fetch_all
 from core.env import env_or_default
@@ -192,15 +192,15 @@ class ReportingService:
         caller needing two different windows (cash flow: opening and closing cash)
         pays for the bucket read once — and, more importantly, so both windows go
         through exactly the same arithmetic."""
-        edge = self.source.fetch_edge_month_entries(firm_id, client_id, start, end)
+        edge = self._ledger().fetch_edge_month_entries(firm_id, client_id, start, end)
         return balance_cache.project_lines(buckets, start, end, edge)
 
     def _passbook_accrual_lines(self, firm_id, client_id, start, end):
         """Accrual accounts + ProjectedLines for [start, end] read from the
         passbook (small buckets + at most two edge months) instead of the full
         posted history."""
-        accounts = self.source._accounts(firm_id, client_id)
-        buckets = self.source.fetch_buckets(firm_id, client_id)
+        accounts = self._ledger()._accounts(firm_id, client_id)
+        buckets = self._ledger().fetch_buckets(firm_id, client_id)
         return accounts, self._passbook_lines(firm_id, client_id, start, end, buckets)
 
     # ── Passbook, "All Clients" (sweep-accounting-hub-2-06) ─────────────────────
@@ -225,6 +225,10 @@ class ReportingService:
         return (basis == "accrual" and _passbook_mode() != "off"
                 and isinstance(self.source, SupabaseLedgerSource))
 
+    def _ledger(self) -> SupabaseLedgerSource:
+        """The source, where one of the two gates above has said it is the real ledger (or the caller has just asked)."""
+        return cast(SupabaseLedgerSource, self.source)
+
     def _firm_wide_buckets(self, firm_id: str) -> dict[tuple[str, str], tuple[int, int]]:
         """Every account_period_balances row for this firm, restricted to the
         caller's own assignment scope where the source carries one
@@ -242,8 +246,8 @@ class ReportingService:
         there) that several of the firm's clients post to, so two clients can
         each hold their own bucket for the same account and the same month —
         two real amounts of activity, not a collision to resolve one way."""
-        db = self.source.db
-        allowed = self.source.allowed_client_ids
+        source = self._ledger()
+        db, allowed = source.db, source.allowed_client_ids
 
         def make_query():
             q = (db.table("account_period_balances")
@@ -269,7 +273,7 @@ class ReportingService:
         cached = self._firm_wide_cache.get(firm_id)
         if cached is not None:
             return cached
-        result = (self.source._accounts(firm_id, None), self._firm_wide_buckets(firm_id))
+        result = (self._ledger()._accounts(firm_id, None), self._firm_wide_buckets(firm_id))
         self._firm_wide_cache[firm_id] = result
         return result
 
@@ -376,8 +380,8 @@ class ReportingService:
             return legacy()
 
         def fast():
-            accounts = self.source._accounts(firm_id, client_id)
-            buckets = self.source.fetch_buckets(firm_id, client_id)
+            accounts = self._ledger()._accounts(firm_id, client_id)
+            buckets = self._ledger().fetch_buckets(firm_id, client_id)
             lines = self._passbook_lines(firm_id, client_id, start, as_of, buckets)
             opening_lines = (self._passbook_lines(firm_id, client_id, None, opening_end, buckets)
                              if start else None)
@@ -447,8 +451,8 @@ class ReportingService:
             return legacy()
 
         def fast():
-            accounts = self.source._accounts(firm_id, client_id)
-            buckets = self.source.fetch_buckets(firm_id, client_id)
+            accounts = self._ledger()._accounts(firm_id, client_id)
+            buckets = self._ledger().fetch_buckets(firm_id, client_id)
             nets = {
                 label: net_from(
                     self._passbook_lines(firm_id, client_id, start, end, buckets))
@@ -681,8 +685,7 @@ class ReportingService:
         prior_pl = self.profit_loss(firm_id, client_id, p_start, p_end, basis="accrual")
         prior_bs = self.balance_sheet(firm_id, client_id, p_end, basis="accrual")
         if not _has_any_amount(prior_pl, prior_bs):
-            prior_pl = prior_bs = None
-            p_start = p_end = None
+            return schedule_iii_builder.build_schedule_iii(pl, bs, start, end, None, None, None, None)
 
         return schedule_iii_builder.build_schedule_iii(
             pl, bs, start, end, prior_pl, prior_bs, p_start, p_end)
@@ -724,8 +727,8 @@ class ReportingService:
             return trend_builder.build([], [])
 
         def passbook_projector():
-            accounts = self.source._accounts(firm_id, client_id)
-            buckets = self.source.fetch_buckets(firm_id, client_id)
+            accounts = self._ledger()._accounts(firm_id, client_id)
+            buckets = self._ledger().fetch_buckets(firm_id, client_id)
 
             def one_year(start: str, end: str) -> tuple[dict, dict]:
                 pl_lines = self._passbook_lines(firm_id, client_id, start, end, buckets)
@@ -888,10 +891,10 @@ class ReportingService:
             overall = time.monotonic()
 
             with _timed(t, "accounts"):
-                accounts = self.source._accounts(firm_id, client_id)
+                accounts = self._ledger()._accounts(firm_id, client_id)
             bank_ids = AccountResolver(accounts).bank_ids
             with _timed(t, "buckets"):
-                buckets = self.source.fetch_buckets(firm_id, client_id, stats=bucket_stats)
+                buckets = self._ledger().fetch_buckets(firm_id, client_id, stats=bucket_stats)
 
             def cash_as_of(as_of: str) -> int:
                 return _bank_total(
@@ -901,7 +904,7 @@ class ReportingService:
             # legacy snapshot does — same list, same order, from a bounded read.
             with _timed(t, "entries"):
                 entries = sorted(
-                    self.source._entries(firm_id, client_id, date_from=start, date_to=end,
+                    self._ledger()._entries(firm_id, client_id, date_from=start, date_to=end,
                                          stats=entry_stats).values(),
                     key=lambda e: e.entry_date,
                 )

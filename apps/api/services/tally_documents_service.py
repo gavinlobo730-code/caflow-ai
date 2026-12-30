@@ -78,7 +78,7 @@ class _Documents:
     """One run over some of the sales and purchases of one job, as the person who pressed the button."""
 
     def __init__(self, db: Any, firm_id: str, client_id: str, actor: dict, doors: Optional[Doors] = None):
-        self.doors = doors            # none where a file is only looked at
+        self.doors: Any = doors       # none where a file is only looked at
         self.db, self.firm_id, self.client_id, self.actor = db, firm_id, client_id, actor
         self.days = Days(db, firm_id, client_id)
         self.client = ((db.table("clients").select("id, gstin, state_code").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data) or [{}])[0]
@@ -146,7 +146,7 @@ class _Documents:
         """The account of the sales or purchase ledger the line is on in Tally. None leaves it to the product's own; a line that is only a ledger must be
         on one of the right kind, or it is something else (a machine sold through a sales voucher)."""
         account = self.accounts.get(fold_name(line["ledger"])) if line["ledger"] else None
-        right = bool(account) and account.get("account_type") in kinds and account.get("is_active") is not False
+        right = account is not None and account.get("account_type") in kinds and account.get("is_active") is not False
         if right:
             return account["id"] if account else None
         if account and not line["item"]:

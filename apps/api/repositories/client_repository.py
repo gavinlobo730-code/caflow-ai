@@ -1,7 +1,6 @@
 import os
 from typing import Optional
 from repositories.base import BaseRepository
-from core.exceptions import NotFoundError
 from core import db_provider
 from core.db_paging import fetch_all
 
@@ -121,12 +120,6 @@ class ClientRepository(BaseRepository[dict]):
                              .neq("status", "archived"),
                              key="id", label="clients: live names")
         return {r["id"]: r.get("client_name", "Unknown") for r in rows}
-
-    def get_or_raise(self, id: str) -> dict:
-        client = self.find_by_id(id)
-        if not client:
-            raise NotFoundError("Client", id)
-        return client
 
     def create(self, data: dict) -> dict:
         if _USE_MOCK:

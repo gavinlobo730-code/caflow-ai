@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from typing import Annotated, Optional
+from typing import Annotated, Any, Optional
 from datetime import date, datetime, timezone
 from models.common import api_response
 from core.list_window import DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT
@@ -250,7 +250,7 @@ def stop_timer(entry_id: str, current_user: dict = Depends(rbac("time_entry", "w
     # the entry already carries is never replaced here — it is the price the work
     # was started at, and re-pricing logged work behind somebody's back is the
     # thing storing the rate on the row exists to prevent.
-    answer = {"source": None, "notes": []}
+    answer: dict[str, Any] = {"source": None, "notes": []}
     if entry.get("is_billable") and time_rate.entry_rate(entry) is None:
         resolved = time_rates_service.resolve_for_entry(
             firm_id, entry.get("user_id") or current_user.get("id"),

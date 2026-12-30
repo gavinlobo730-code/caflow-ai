@@ -611,13 +611,10 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     # ── Table 12 ─────────────────────────────────────────────────────────
     # 12D = 12A + 12B - 12C, and ALL THREE are required together: a formula
     # with one leg missing is not a smaller formula, it is an unanswered one.
-    if None in (r.itc_per_audited_fs_paise, r.itc_booked_earlier_fy_claimed_this_fy_paise,
-               r.itc_booked_this_fy_claimed_later_fy_paise):
-        audited_adjusted = None
-    else:
-        audited_adjusted = (r.itc_per_audited_fs_paise
-                            + r.itc_booked_earlier_fy_claimed_this_fy_paise
-                            - r.itc_booked_this_fy_claimed_later_fy_paise)
+    twelve_a, twelve_b, twelve_c = (r.itc_per_audited_fs_paise, r.itc_booked_earlier_fy_claimed_this_fy_paise,
+                                    r.itc_booked_this_fy_claimed_later_fy_paise)
+    audited_adjusted = (None if twelve_a is None or twelve_b is None or twelve_c is None
+                        else twelve_a + twelve_b - twelve_c)
     heads = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
     itc_claim = sum(int(_row(gstr9_tables, "7", ITC_CLAIM_BINDING_ROW).get(k) or 0)
                     for k in heads)

@@ -414,13 +414,13 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
         amt = int(p.outstanding_paise or 0)
         if amt <= 0:
             continue
-        key = payable_row_key(bool(p.disputed), p.msme_status)
-        if key is None:
+        payable = payable_row_key(bool(p.disputed), p.msme_status)
+        if payable is None:
             slot = (p.vendor_id, p.vendor_name or "(vendor not found)")
             unclassified[slot] = unclassified.get(slot, 0) + amt
             continue
-        ap_tallies.setdefault(key, _empty(PAYABLE_BUCKETS))
-        ap_tallies[key][payable_bucket(p.ref_date, as_of)] += amt
+        ap_tallies.setdefault(payable, _empty(PAYABLE_BUCKETS))
+        ap_tallies[payable][payable_bucket(p.ref_date, as_of)] += amt
 
     composition = unbilled_composition(unbilled_accounts, unbilled_lines, as_of)
     reviewed = unbilled_reviewed_on is not None
@@ -459,7 +459,7 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
         "division": "I",
         "statute": STATUTE,
         "ageing_from": AGEING_FROM,
-        "unbilled_reviewed_on": unbilled_reviewed_on.isoformat() if reviewed else None,
+        "unbilled_reviewed_on": unbilled_reviewed_on.isoformat() if unbilled_reviewed_on and reviewed else None,
         "receivables": receivables_table,
         "payables": payables_table,
         "gaps": [{"code": c, "message": m} for c, m in gaps],

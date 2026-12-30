@@ -7,7 +7,7 @@ auto-issue, auto-post, or auto-email (locked decisions 1 & 6). RBAC mirrors the
 sales-invoice engine (accounting read/write); responses follow the standard
 {success, data, error} envelope. Kept separate from /api/billing (practice fees).
 """
-from typing import Optional
+from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, field_validator
 
@@ -150,7 +150,7 @@ def _assert_template_scope(current_user: dict, template_id: str) -> Optional[str
     return t.get("client_id")
 
 
-def _dump_lines(lines) -> list[dict]:
+def _dump_lines(lines) -> Optional[list[dict]]:
     return [ln.model_dump() for ln in lines] if lines is not None else None
 
 
@@ -282,7 +282,7 @@ def run_due_recurring(client_id: Optional[str] = Query(None), as_of: Optional[st
     # Access is judged first (see `run_one_recurring`); then the day the run is for.
     on_day = _as_of(as_of)
 
-    merged = {"generated": [], "skipped": [], "failed": []}
+    merged: dict[str, Any] = {"generated": [], "skipped": [], "failed": []}
     for target in targets:
         res = recurring.generate_due_recurring_invoices(
             current_user["firm_id"], client_id=target, as_of=on_day, actor=current_user)

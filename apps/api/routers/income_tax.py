@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import Annotated, Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, cast
 from uuid import UUID
 from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
@@ -993,7 +993,7 @@ def regime_election(
             fy = normalise_fy_label(fy)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=f"'{raw}': {e}") from e
-        prior_elections.append(re_mod.PriorElection(fy=fy, action=action))
+        prior_elections.append(re_mod.PriorElection(fy=fy, action=cast(Any, action)))
 
     facts = {
         "wants_old_regime": wants_old_regime, "has_business_income": has_business_income,
@@ -2271,7 +2271,7 @@ def itr_field_placements_endpoint(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
     """
     payload = build_itr_payload(
-        form=req.form,
+        form=cast(Any, req.form),
         assessment_year=req.assessment_year,
         gross_total_income_paise=req.gross_total_income_paise,
         total_deductions_paise=req.total_deductions_paise,

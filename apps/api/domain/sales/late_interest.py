@@ -86,7 +86,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
@@ -292,7 +292,7 @@ def document_interest(
     if charged_through is not None and charged_through > period_from:
         period_from = charged_through
     days = max((as_of - period_from).days, 0)
-    base = dict(
+    base: dict[str, Any] = dict(
         counted_from=start.isoformat(), start_note=note, days_late=days_late,
         period_from=period_from.isoformat(), period_to=as_of.isoformat(),
         already_charged_through=charged_through.isoformat() if charged_through else None)
@@ -454,9 +454,9 @@ def party_preview(party: PartyInput, as_of: date) -> dict:
             # much is overdue for the rate to apply to. Lateness needs a rate's
             # grace, so it is judged on the due date alone here.
             due = as_date(doc.due_date) or as_date(doc.invoice_date)
-            late = due is not None and as_of > due
-            if not late:
+            if due is None or as_of <= due:
                 continue
+            late = True
             overdue_base += int(doc.outstanding_paise)
             rows.append({
                 "invoice_id": doc.invoice_id, "invoice_no": doc.invoice_no,
@@ -639,7 +639,7 @@ def plan_drafts(chargeable: Iterable[ChargeableDoc]) -> tuple[list[DraftGroup], 
                             "interest_paise": doc.interest_paise,
                             "reason_code": why[0], "reason": why[1]})
             continue
-        key = (int(doc.gst_rate_bps), bool(doc.is_interstate), doc.supply_state_code or "")
+        key = (int(doc.gst_rate_bps or 0), bool(doc.is_interstate), doc.supply_state_code or "")
         groups.setdefault(key, []).append(doc)
     out = [
         DraftGroup(gst_rate_bps=k[0], is_interstate=k[1], supply_state_code=(k[2] or None),

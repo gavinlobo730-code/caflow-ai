@@ -216,8 +216,9 @@ def _run_exception_reports(db, firm_id: str, client_id: str, periods: list[str],
             f.cancel()
         wait([f for f in futures if not f.cancelled()])
         for f in futures:
-            if not f.cancelled() and f.exception() is not None:
-                raise f.exception()
+            failed = None if f.cancelled() else f.exception()
+            if failed is not None:
+                raise failed
     return [f.result() for f in futures]
 
 

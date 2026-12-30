@@ -5,7 +5,7 @@ import os
 import threading
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import List, Optional
 from core import db_provider
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -58,7 +58,7 @@ class ApprovalRepository:
         res = q.order("created_at", desc=True).limit(limit).execute()
         return res.data or []
 
-    def pending_with_payload(self, firm_id: str, request_type: str, key: str, value, limit: int = 50) -> "list[dict]":
+    def pending_with_payload(self, firm_id: str, request_type: str, key: str, value, limit: int = 50) -> "List[dict]":
         """The PENDING requests of one type whose payload names `value` under `key`, asked of the database directly
         (a JSON field filter) and not read out of the firm's latest hundred, where an old one is missed once the inbox
         is long. `key` is a name this code chose, never a caller's word."""
@@ -73,7 +73,7 @@ class ApprovalRepository:
                .order("created_at", desc=True).limit(limit).execute())
         return res.data or []
 
-    def by_requester(self, firm_id: str, request_type: str, requested_by, limit: int = 50) -> "list[dict]":
+    def by_requester(self, firm_id: str, request_type: str, requested_by, limit: int = 50) -> "List[dict]":
         """One person's own requests of one type, newest first, asked of the database by the person (not read out of
         the firm's latest hundred). An id that names nobody is never put to the database."""
         if not isinstance(requested_by, str) or not requested_by.strip():

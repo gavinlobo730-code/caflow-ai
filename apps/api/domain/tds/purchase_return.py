@@ -306,14 +306,14 @@ def credit_moved_after_deduction(
             f"section's threshold, and the deduction then falls away rather than "
             f"shrinking. Nothing here adjusts the register."
         )
-    elif state == DEPOSIT_MADE:
+    elif position is not None and state == DEPOSIT_MADE:
         outcome = (
             f"The tax was paid over on {day_text(position.last_paid_on)}, which discharged the duty to "
             f"deposit it ({both('duty_to_deposit')}), and {both('credit_to_payee')} gives the deductee credit for it. The "
             f"deduction STANDS and is not reduced. The tax on {_rupees(credited - net)} is an excess "
             f"deposit, and {REFUND_ONLY_WHERE}. Nothing here adjusts the register."
         )
-    elif state == DEPOSIT_PARTLY:
+    elif position is not None and state == DEPOSIT_PARTLY:
         gone = position.deposited_paise
         outcome = (
             f"The tax is only partly paid over: {_rupees(gone)} of the {_rupees(withheld)} withheld went "

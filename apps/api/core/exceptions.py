@@ -441,7 +441,7 @@ def _sayable_message(exc: Exception) -> str:
     try:
         if message == exc.__class__.__name__:
             return ""
-        args = getattr(exc, "args", ())
+        args: tuple = getattr(exc, "args", ())
         if len(args) == 1 and isinstance(args[0], dict) and message == str(exc):
             return ""                      # the repr of a structured payload
     except Exception:                                           # noqa: BLE001

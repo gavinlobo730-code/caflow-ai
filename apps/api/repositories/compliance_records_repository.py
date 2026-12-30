@@ -1,6 +1,6 @@
 import os
 import uuid
-from typing import Optional
+from typing import Optional, Sequence
 from core.db_paging import fetch_all
 from repositories.base import BaseRepository
 from core import db_provider
@@ -97,7 +97,7 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         client_id: Optional[str] = None,
         status: Optional[str] = None,
         compliance_type: Optional[str] = None,
-        exclude_statuses: Optional[list[str]] = None,
+        exclude_statuses: Optional[Sequence[str]] = None,
         due_from: Optional[str] = None,
         due_to: Optional[str] = None,
         include_practice: bool = False,

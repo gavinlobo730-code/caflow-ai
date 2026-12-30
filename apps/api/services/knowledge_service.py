@@ -155,6 +155,7 @@ def edit_article(current_user: dict, article_id: str, content: str) -> dict:
         return {"id": article_id, "current_version": 2}
     db = _db()
     art = _load_article_or_404(db, current_user, article_id, write=True)
+    v = 0
     for attempt in range(_VERSION_ATTEMPTS):
         written = (db.table("knowledge_article_versions").select("version")
                    .eq("article_id", article_id).order("version", desc=True).limit(1).execute().data) or []

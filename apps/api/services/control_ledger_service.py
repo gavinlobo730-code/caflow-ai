@@ -10,7 +10,7 @@ account and said nothing at all.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Union
+from typing import Any, Literal, Mapping, Optional, Union, overload
 
 from core.db_paging import fetch_all
 from domain.accounting import control_accounts as C
@@ -54,6 +54,10 @@ def missing_sentence(ledger: ControlLedger) -> str:
             f'one marked as "{ledger.name}"{named}. Add or reactivate it, or say which ledger it is under Accounting, Account Groups, then try again.')
 
 
+@overload
+def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: Literal[True]) -> Resolved: ...
+@overload
+def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: bool = False) -> Optional[Resolved]: ...
 def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: bool = False) -> Optional[Resolved]:
     """The account for `ledger` in this client's view of the chart, or for the one that takes its postings where the chart keeps none for it.
     None when there is none and not `required`; `ledger_choice.LedgerAmbiguous` either way when two could be it."""
@@ -68,6 +72,10 @@ def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger
     return None
 
 
+@overload
+def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: Literal[True]) -> str: ...
+@overload
+def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: bool = False) -> Optional[str]: ...
 def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLedger, required: bool = False) -> Optional[str]:
     found = resolve(db, firm_id=firm_id, client_id=client_id, ledger=ledger, required=required)
     return found.id if found else None
@@ -77,7 +85,7 @@ def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: ControlLed
 
 AnyLedger = Union[ControlLedger, payroll.PayrollLedger]
 #: Every ledger the product posts to by itself: what the screen lists, in the order of the chart.
-EVERY_USE: Mapping[str, AnyLedger] = {ledger.key: ledger for ledger in (*C.BY_KEY.values(), *payroll.ALL)}
+EVERY_USE: Mapping[str, AnyLedger] = {**C.BY_KEY, **payroll.BY_KEY}
 
 
 class CannotBeThatLedger(ValueError):

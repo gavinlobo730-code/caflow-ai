@@ -87,7 +87,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import Optional
+from typing import Any, Optional
 
 from domain.day_text import day_text
 from domain.gst import late_relief
@@ -483,7 +483,7 @@ def interest_on_wrongly_availed_credit(
         missing.append("the date it was utilised")
     if reversed_on is None:
         missing.append("the date it was reversed or paid back")
-    if missing:
+    if utilised_on is None or reversed_on is None or missing:
         return {
             "refused": True,
             "section": "50(3)",
@@ -618,7 +618,7 @@ _CRORE = 1_00_00_000_00  # one crore rupees, in paise
 #: separate entry rather than as "the 2021 rate with a different cap" because
 #: they are two notifications, and a later reader changing one must not move
 #: the other.
-_NOTIFIED_2018 = dict(
+_NOTIFIED_2018: dict[str, Any] = dict(
     per_day_paise=50_00,             # ₹25 CGST + ₹25 SGST
     nil_return_per_day_paise=20_00,  # ₹10 + ₹10
     nil_cap_paise=10_000_00,         # no nil cap was notified; §47(1)'s own
@@ -630,7 +630,7 @@ _NOTIFIED_2018 = dict(
 #: Notification 19/2021-CT (GSTR-3B) and 20/2021-CT (GSTR-1), from the June 2021
 #: tax period. Identical ladders; both are held so neither is inferred from the
 #: other.
-_NOTIFIED_2021 = dict(
+_NOTIFIED_2021: dict[str, Any] = dict(
     per_day_paise=50_00,             # ₹25 CGST + ₹25 SGST
     nil_return_per_day_paise=20_00,  # ₹10 + ₹10
     nil_cap_paise=500_00,

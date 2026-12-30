@@ -83,7 +83,7 @@ def _row(client: dict, *, key: str, form: str, form_label: str, identifiers: Ite
          prepares: bool, approves: bool, left_out: Optional[str] = None, **more: Any) -> dict:
     """One line of a page. `figures` are paise, in the order the page names them; None is not known, and is never shown as nil."""
     standing = desk.standing_of((saved or {}).get("status"), (obligation or {}).get("status"), to_look_at=len(notes) + bool(left_out))
-    if standing.only_on_the_calendar:
+    if standing.only_on_the_calendar and obligation:
         reference, filed_on = obligation.get("acknowledgement_no"), obligation.get("filed_date")
     due = (obligation or {}).get("due_date") or due_date
     open_still = standing.state not in (desk.FILED, desk.NOT_OWED)
@@ -125,7 +125,7 @@ def _rupees_to_paise(value: Any) -> Optional[int]:
 def _gstr1_figures(saved: Optional[dict]) -> list[Optional[int]]:
     totals = ((saved or {}).get("summary_json") or {}).get("totals_rupees") or {}
     taxes = [_rupees_to_paise(totals.get(h)) for h in ("igst", "cgst", "sgst")]
-    return [_rupees_to_paise(totals.get("taxable")), None if None in taxes else sum(taxes)]
+    return [_rupees_to_paise(totals.get("taxable")), None if None in taxes else sum(t or 0 for t in taxes)]
 
 
 def _gstr3b_figures(saved: Optional[dict]) -> list[Optional[int]]:

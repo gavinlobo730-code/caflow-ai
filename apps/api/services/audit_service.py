@@ -34,7 +34,7 @@ TODO(compliance): docs/compliance/06-data-protection-dpdp.md
 import functools
 import inspect
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 _logger = logging.getLogger("caflow.audit")
 
@@ -232,8 +232,9 @@ def audited(entity_type: str, action: str, *, id_in: tuple = (), wrote=None):
                 result = fn(*args, **kwargs)
                 _record_route_write(entity_type, action, kwargs, result, id_in, wrote)
                 return result
-        wrapper.__audited__ = (entity_type, action)
-        return wrapper
+        marked: Any = wrapper
+        marked.__audited__ = (entity_type, action)
+        return marked
     return decorate
 
 

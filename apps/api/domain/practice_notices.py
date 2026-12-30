@@ -136,7 +136,7 @@ def effective_preferences(chosen: Optional[Mapping[str, bool]]) -> list[dict]:
     look identical (migration 403's own argument for three maps)."""
     out = []
     for event_type, meta in EVENTS.items():
-        explicit = bool(chosen) and event_type in chosen and isinstance(chosen[event_type], bool)
+        explicit = isinstance((chosen or {}).get(event_type), bool)
         out.append({
             "event_type": event_type,
             "label": meta["label"],

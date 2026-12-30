@@ -29,6 +29,7 @@ from domain.tds.section_rates import (
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
 from domain.tds import vocabulary
+from domain.tds.nothing_deducted import Reason
 
 
 # ── Value Objects ──────────────────────────────────────────────────────────────
@@ -54,7 +55,7 @@ class TDSDeducteeRecord:
     # deduction or on the supplier, None where nobody has.
     payment_kind: Optional[str] = None
     # Why nothing was deducted (`domain/tds/nothing_deducted.Reason`), on a nil row alone (POST-A-940).
-    nothing_deducted: Optional[object] = None
+    nothing_deducted: Optional[Reason] = None
 
 
 @dataclass

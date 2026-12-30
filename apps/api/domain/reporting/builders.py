@@ -8,13 +8,13 @@ frontend and existing consumers need no change. Integer paise throughout.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from core.ist_clock import ist_today
 from .cash_flow import (  # noqa: F401 — the statement has its own module; its name here is the one the service and the tests call
     FINANCING_LIABILITY_WORDS, INVESTING_ASSET_WORDS, _classify_activity, cash_flow,
 )
-from .model import Account, JournalEntry, ProjectedLine
+from .model import Account, JournalEntry, JournalLine, ProjectedLine
 from .resolver import AccountResolver
 from .schedule_iii import classify, presentation_readings
 
@@ -57,7 +57,7 @@ def ledger(entries_by_id: dict[str, JournalEntry], accounts: dict[str, Account],
     hits.sort(key=lambda el: (el[0].entry_date, el[0].created_at or "", el[0].id))
 
     opening = 0
-    in_range: list[tuple[JournalEntry, object]] = []
+    in_range: list[tuple[JournalEntry, JournalLine]] = []
     for e, ln in hits:
         if start and e.entry_date < start:
             opening += ln.debit_paise - ln.credit_paise
@@ -326,7 +326,7 @@ def trial_balance(lines: list[ProjectedLine], accounts: dict[str, Account],
         bf = sum(net for aid, net in opening_net.items()
                  if (_acc(accounts, aid).is_income or _acc(accounts, aid).is_expense))
         if bf != 0:
-            row = {
+            brought: dict[str, Any] = {
                 "account_id": SURPLUS_BROUGHT_FORWARD_ID,
                 "account_code": "",
                 "account_name": SURPLUS_BROUGHT_FORWARD_NAME,
@@ -339,9 +339,9 @@ def trial_balance(lines: list[ProjectedLine], accounts: dict[str, Account],
                 "total_debit_paise": bf if bf > 0 else 0,
                 "total_credit_paise": -bf if bf < 0 else 0,
             }
-            tb_lines.append(row)
-            grand_dr += row["total_debit_paise"]
-            grand_cr += row["total_credit_paise"]
+            tb_lines.append(brought)
+            grand_dr += brought["total_debit_paise"]
+            grand_cr += brought["total_credit_paise"]
 
     tb_lines.sort(key=lambda x: x["account_code"])
     diff = grand_dr - grand_cr
@@ -376,7 +376,7 @@ def profit_loss(lines: list[ProjectedLine], accounts: dict[str, Account],
             expense[ln.account_id] = expense.get(ln.account_id, 0) + ln.debit_paise - ln.credit_paise
 
     def section(label: str, totals: dict[str, int]) -> dict:
-        rows = []
+        rows: list[dict] = []
         for aid, amt in totals.items():
             if amt == 0:
                 continue
@@ -436,7 +436,7 @@ def balance_sheet(lines: list[ProjectedLine], accounts: dict[str, Account],
         balances[ln.account_id] = balances.get(ln.account_id, 0) + ln.debit_paise - ln.credit_paise
 
     def lines_for(atype_pred) -> list[dict]:
-        result = []
+        result: list[dict] = []
         for aid, net in balances.items():
             a = _acc(accounts, aid)
             if not atype_pred(a):

@@ -212,7 +212,7 @@ def get_schedules(
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of", required=True)
     try:
-        when = date.fromisoformat(as_of[:10])
+        when = date.fromisoformat(str(as_of)[:10])
     except Exception as _cause:
         raise HTTPException(status_code=422,
                             detail="The reporting date must be YYYY-MM-DD.") from _cause

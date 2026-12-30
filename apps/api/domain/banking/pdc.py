@@ -214,8 +214,8 @@ def normalise_cheque_no(cheque_no) -> str:
 
 # ── Conversion ───────────────────────────────────────────────────────────────
 
-def presented_on_for(presented_on, today: date) -> date:
-    """The receipt's date: the day it was presented, defaulting to today."""
+def presented_on_for(presented_on, today: date) -> Optional[date]:
+    """The receipt's date: the day it was presented, defaulting to today. None is a day that cannot be read, which the caller refuses in words."""
     return as_date(presented_on) if presented_on else today
 
 
@@ -293,10 +293,10 @@ def register_row(row: dict, today: date) -> dict:
     state = state_of(row.get("status") or HELD, row.get("cheque_date"), today)
     held = row.get("status") == HELD
     stale = held and is_stale(row.get("cheque_date"), today)
+    last_good = stale_after(row.get("cheque_date"))
     return {**row, "state": state, "is_due": state == DUE,
             "is_stale": stale, "stale_note": STALE_SENTENCE if stale else None,
-            "stale_after": (stale_after(row.get("cheque_date")).isoformat()
-                            if stale_after(row.get("cheque_date")) else None)}
+            "stale_after": last_good.isoformat() if last_good else None}
 
 
 def sort_key(r: dict):
@@ -311,7 +311,7 @@ def summarise(rows: list[dict]) -> dict:
     out = {d: {s: {"count": 0, "amount_paise": 0} for s in (DUE, NOT_DUE, CONVERTED, CANCELLED)}
            for d in DIRECTIONS}
     for r in rows:
-        bucket = out.get(r.get("direction"), {}).get(r["state"])
+        bucket = out.get(str(r.get("direction")), {}).get(r["state"])
         if bucket is not None:
             bucket["count"] += 1
             bucket["amount_paise"] += int(r.get("amount_paise") or 0)

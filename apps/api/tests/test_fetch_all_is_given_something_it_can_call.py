@@ -87,6 +87,12 @@ def test_the_guard_actually_found_the_call_sites():
     )
 
 
+def _is_partial(node: ast.expr) -> bool:
+    """`partial(f, x)` is a call that gives a function back, so it is one the pager can call; `partial(db.table(...))` is not let through."""
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "partial" \
+        and bool(node.args) and isinstance(node.args[0], ast.Name)
+
+
 def test_every_fetch_all_is_handed_something_callable():
     offenders = []
     for rel, call in ALL_CALLS:
@@ -94,6 +100,8 @@ def test_every_fetch_all_is_handed_something_callable():
             offenders.append(f"{rel}:{call.lineno} — no positional argument")
             continue
         first = call.args[0]
+        if _is_partial(first):
+            continue
         if isinstance(first, ast.Call):
             offenders.append(
                 f"{rel}:{call.lineno} — the first argument is a BUILDER "

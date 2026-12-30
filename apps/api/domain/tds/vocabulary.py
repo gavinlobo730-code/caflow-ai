@@ -627,4 +627,7 @@ def _act_from(fy_label: str | None, event_date: date | None) -> str:
             "Give exactly one of fy_label or event_date. Defaulting to today "
             "would file a belated FY 2025-26 statement on a 2025-Act form, "
             "which is the failure this module exists to prevent.")
-    return act_for_fy(fy_label) if fy_label is not None else act_for_date(event_date)
+    if event_date is not None:
+        return act_for_date(event_date)
+    assert fy_label is not None                                    # exactly one of the two was given
+    return act_for_fy(fy_label)

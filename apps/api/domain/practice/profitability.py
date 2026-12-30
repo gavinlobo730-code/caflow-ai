@@ -47,7 +47,7 @@ fetch, `routers/analytics` assembles, this module decides. All arithmetic is who
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 from domain.billing import time_rate
 
@@ -84,7 +84,7 @@ NOT_MEASURED: tuple[str, ...] = (
 )
 
 
-def _whole(value: object) -> int:
+def _whole(value: Any) -> int:
     """Whole paise or minutes out of what PostgREST sent. A NULL is 0 here only because a sum needs a number: the
     callers that must not read an absence as 0 (a rate) do not come through this function."""
     if value is None or isinstance(value, bool):

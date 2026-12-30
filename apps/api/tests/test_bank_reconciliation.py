@@ -213,6 +213,20 @@ def test_perfect_reconciliation_ties_out_and_completes(db):
     assert done["status"] == "completed" and done["completed_at"] is not None
 
 
+def test_a_completion_whose_audit_row_fails_is_still_a_completion(db, monkeypatch):
+    """The reconciliation is saved before its audit row is written. A failure of that row is reported and not raised: the reporter's name used to be
+    bound on another path only, so the person was shown an error for a reconciliation that had completed (POST-A-035)."""
+    from services import audit_service, bank_reconciliation_service
+    told = []
+    monkeypatch.setattr(audit_service, "log_event", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no connection")))
+    monkeypatch.setattr(bank_reconciliation_service, "capture_soft_failure", lambda exc, **k: told.append((str(exc), k["operation"])))
+    rid = _open(db, 100000, 160000)
+    svc.reconcile(db, FIRM, rid, ["t1", "t2", "t3"])
+    _set_aside(db, "t4")
+    assert svc.complete(db, FIRM, rid)["status"] == "completed"
+    assert ("no connection", "bank_reconciliation.completed_audit") in told
+
+
 def test_unreconciled_deposit_blocks_completion(db):
     rid = _open(db, 100000, 160000)
     svc.reconcile(db, FIRM, rid, ["t2", "t3"])      # leave deposit t1 (50000) unreconciled

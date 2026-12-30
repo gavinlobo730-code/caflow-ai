@@ -430,12 +430,12 @@ def issue(db, *, firm_id: str, client_id: str, kind: str, bill_id: Optional[str]
     if kind not in rd.KINDS:
         raise HTTPException(status_code=422, detail=f"Unknown document kind {kind!r}.")
 
-    preview = (preview_self_invoice(db, firm_id=firm_id, client_id=client_id, bill_id=bill_id,
+    preview = (preview_self_invoice(db, firm_id=firm_id, client_id=client_id, bill_id=str(bill_id),
                                     document_no=document_no,
                                     document_date=document_date)
                if kind == rd.KIND_SELF_INVOICE
                else preview_payment_voucher(db, firm_id=firm_id, client_id=client_id,
-                                            payment_id=payment_id,
+                                            payment_id=str(payment_id),
                                             document_no=document_no,
                                             document_date=document_date))
 
@@ -460,8 +460,8 @@ def issue(db, *, firm_id: str, client_id: str, kind: str, bill_id: Optional[str]
         # IRP reject such a number anyway.
         raise HTTPException(status_code=422, detail=violation)
 
-    parent = _bill(db, firm_id, client_id, bill_id) if kind == rd.KIND_SELF_INVOICE \
-        else _payment(db, firm_id, client_id, payment_id)
+    parent = _bill(db, firm_id, client_id, str(bill_id)) if kind == rd.KIND_SELF_INVOICE \
+        else _payment(db, firm_id, client_id, str(payment_id))
     date = particulars.get("document_date") or ist_today().isoformat()
 
     from services.period_validation_service import period_validation_service

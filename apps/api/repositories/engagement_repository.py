@@ -1,7 +1,6 @@
 import os
 from typing import Optional
 from repositories.base import BaseRepository
-from core.exceptions import NotFoundError
 from core import db_provider
 from core.db_paging import fetch_all
 
@@ -117,12 +116,6 @@ class EngagementRepository(BaseRepository[dict]):
 
     def list_by_status(self, firm_id: str, status: str) -> list[dict]:
         return self.find_all(firm_id=firm_id, status=status)
-
-    def get_or_raise(self, id: str) -> dict:
-        engagement = self.find_by_id(id)
-        if not engagement:
-            raise NotFoundError("Engagement", id)
-        return engagement
 
     def create(self, data: dict) -> dict:
         if _USE_MOCK:

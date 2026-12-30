@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import sentry_sdk
 from sentry_sdk.integrations.logging import ignore_logger
@@ -190,7 +190,7 @@ def init_error_reporting(
     """
     if not dsn:
         return False
-    options = dict(
+    options: dict[str, Any] = dict(
         dsn=dsn,
         environment=environment,
         traces_sample_rate=traces_sample_rate,

@@ -283,7 +283,8 @@ def build(current_user: dict, request: dict, chosen: Sequence[dict], *, route: s
     read = _read(current_user, chosen)
     names = _client_names(db, firm_id, [str(r["client_id"]) for k, r in read if k.of_client and r.get("client_id")])
     _log_employees(current_user, [r for k, r in read if k.key == "employee"], route)
-    records, shared = [], {}
+    records: list = []
+    shared: dict = {}
     for kind, row in read:
         counts = {r.table: _count(_COUNTS[(r.table, r.column)](db, firm_id, str(row["id"]))) for r in kind.related}
         client = names.get(str(row.get("client_id"))) if kind.of_client else None

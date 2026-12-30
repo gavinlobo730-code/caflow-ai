@@ -613,7 +613,7 @@ def generate_financial_statements_pdf(engagement_data: dict, statements_data: di
     )
     st = _styles()
     is_draft = engagement_data.get("status") not in ("approved", "locked")
-    elements = []
+    elements: list = []
 
     _cover_page(elements, st, engagement_data, "Financial Statements", is_draft)
     elements.append(PageBreak())
@@ -729,7 +729,7 @@ def generate_notes_pdf(engagement_data: dict, notes_data: list) -> bytes:
     )
     st = _styles()
     is_draft = engagement_data.get("status") not in ("approved", "locked")
-    elements = []
+    elements: list = []
 
     _cover_page(elements, st, engagement_data, "Notes to Accounts", is_draft)
     elements.append(PageBreak())
@@ -799,7 +799,7 @@ def generate_complete_pack_pdf(
     st = _styles()
     status   = engagement_data.get("status", "draft")
     is_draft = status not in ("approved", "locked")
-    elements = []
+    elements: list = []
 
     # ── Cover ────────────────────────────────────────────────────────────────
     _cover_page(elements, st, engagement_data, "Year-End Pack", is_draft)

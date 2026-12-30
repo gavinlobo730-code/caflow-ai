@@ -14,7 +14,7 @@ import secrets
 import uuid
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Optional, cast
 
 from fastapi import HTTPException
 from core import db_provider
@@ -161,7 +161,7 @@ def accept_portal_invite(token: str, auth_user_id: str, email: str, db=None) -> 
     return _ctx(invite)
 
 
-def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], db=None) -> list[dict]:
+def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], db: Any = None) -> list[dict]:
     """ALL ALREADY-ACTIVE client memberships for a Supabase identity (a person may
     be a portal contact for several clients — a multi-company owner / shared CFO
     sees all of them here).
@@ -171,7 +171,7 @@ def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], d
     token-gated replacement. A NEW invite must be accepted once (via its token)
     before it appears here; already-active memberships are unaffected."""
     db = db or (None if _USE_MOCK else _db())
-    return [_ctx(c) for c in _find_all_active_by_auth(auth_user_id, db)]
+    return [_ctx(c) for c in _find_all_active_by_auth(str(auth_user_id), db)] if auth_user_id else []
 
 
 def membership_labels(memberships: list[dict], db=None) -> list[dict]:
@@ -181,7 +181,7 @@ def membership_labels(memberships: list[dict], db=None) -> list[dict]:
     name blank. The company is the client's legal name, or its name in the practice where no legal name is recorded; the firm
     is the firm's own name. Read only for the clients and firms the login's own memberships name, each client by its firm and
     id together. A name that cannot be read is None, and the screen says "a company" rather than show a code."""
-    db = db or (None if _USE_MOCK else _db())
+    db = db or cast(Any, None if _USE_MOCK else _db())
     ids = sorted({str(m["client_id"]) for m in memberships if m.get("client_id")})
     firm_ids = sorted({str(m["firm_id"]) for m in memberships if m.get("firm_id")})
     companies: dict[tuple[str, str], Optional[str]] = {}
@@ -318,7 +318,7 @@ def invite_contact(firm_id: str, client_id: str, email: str, name: Optional[str]
     re-inviting a deactivated/existing contact reactivates the invitation)."""
     if not email or "@" not in email:
         raise HTTPException(status_code=422, detail="A valid email is required.")
-    db = db or (None if _USE_MOCK else _db())
+    db = db or cast(Any, None if _USE_MOCK else _db())
     _enable_portal(firm_id, client_id, db)
     e = email.strip().lower()
 

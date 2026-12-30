@@ -161,11 +161,13 @@ def judge(deductions: Iterable[dict], challans: Iterable[dict], *,
             # challans of non-negative capacity, so a surplus stays on the challan and is not a deposit of this row.
             covered = got.deposited_paise
             serials = tuple(s for s in (str((c or {}).get("challan_no") or "").strip() for c, _paise in got.parts) if s and covered > 0)
-            counted, refused = challan_mapping.dated_parts(got, challan_mapping.as_date(row.get("transaction_date")))
+            deducted_on = challan_mapping.as_date(row.get("transaction_date"))
+            assert deducted_on is not None                         # a row with no date was set aside above
+            counted, refused = challan_mapping.dated_parts(got, deducted_on)
             state = DEPOSITED if covered >= tax else PART if covered > 0 else NOT_DEPOSITED
             due_on = overdue = late_on = None
             if due_date_of is not None and today is not None:
-                row_due = due_date_of(challan_mapping.as_date(row.get("transaction_date")))
+                row_due = due_date_of(deducted_on)
                 if state != DEPOSITED:
                     due_on, overdue = row_due, today > row_due
                 late_on = max((paid_on for _paise, paid_on in counted if paid_on > row_due), default=None)

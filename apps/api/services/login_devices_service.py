@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timezone
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from core import db_provider
 from domain.identity import devices
@@ -163,7 +163,7 @@ def devices_of(firm_id: str, user_id: str, *, current_session_id: Optional[str] 
     return devices.summarise(rows, moment, current_session_id=current_session_id)
 
 
-def devices_of_firm(firm_id: str, members: list[Mapping[str, Any]], *, now: Optional[datetime] = None) -> list[dict]:
+def devices_of_firm(firm_id: str, members: Sequence[Mapping[str, Any]], *, now: Optional[datetime] = None) -> list[dict]:
     """For each member who is signed in anywhere right now, their live devices. Members with none are left out. Raises on a failed read."""
     moment = now or _now()
     rows = login_sessions_repo.open_for_firm(firm_id, _since(moment))

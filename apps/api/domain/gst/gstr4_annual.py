@@ -292,18 +292,18 @@ def compute_gstr4_annual(*, financial_year: str,
         if finding:
             findings.append(finding)
 
-    for row in urp_supplies:
-        if row.reverse_charge:
-            liability_taxable += row.taxable_value_paise
-            liability_tax += row.tax_paise
-        finding = _urp_finding(row, filer_state_code)
+    for urp in urp_supplies:
+        if urp.reverse_charge:
+            liability_taxable += urp.taxable_value_paise
+            liability_tax += urp.tax_paise
+        finding = _urp_finding(urp, filer_state_code)
         if finding:
             findings.append(finding)
 
-    for row in import_of_services:
-        liability_taxable += row.taxable_value_paise
-        liability_tax += row.tax_paise
-        finding = _imps_finding(row, filer_state_code)
+    for imported in import_of_services:
+        liability_taxable += imported.taxable_value_paise
+        liability_tax += imported.tax_paise
+        finding = _imps_finding(imported, filer_state_code)
         if finding:
             findings.append(finding)
 

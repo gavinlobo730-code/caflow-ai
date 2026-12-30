@@ -1743,7 +1743,7 @@ def health_dashboard(
     all_scores_res = db.table("health_scores").select("client_id, overall_score, grade, health_grade").eq("firm_id", firm_id).execute()
     all_scores = filter_by_client(current_user, all_scores_res.data or [])
 
-    dist: dict[str, int] = {"Healthy": 0, "Good": 0, "Needs Attention": 0, "At Risk": 0, "Critical": 0}
+    dist = {"Healthy": 0, "Good": 0, "Needs Attention": 0, "At Risk": 0, "Critical": 0}
     total = 0
     for s in all_scores:
         g = s.get("grade") or s.get("health_grade", "Critical")

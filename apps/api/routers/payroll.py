@@ -1059,7 +1059,7 @@ def _apply_loan_recoveries(db, firm_id: str, client_id: str, run_id: str,
     no row behind it is exactly what neither the reversal nor a rerun can see.
     """
     try:
-        recovered = {}
+        recovered: dict = {}
         for sl in ((db.table("payroll_slips").select("employee_id, loan_recovery_paise")
                     .eq("run_id", run_id).execute().data) or []):
             amount = int(sl.get("loan_recovery_paise") or 0)
@@ -1184,7 +1184,7 @@ def _perquisites_for_run(db, firm_id: str, client_id: str, fy: str) -> dict:
 
 
 def _declarations_for_run(db, firm_id: str, client_id: str,
-                          fy: str) -> dict:
+                          fy: Optional[str]) -> dict:
     """Every employee's §192 declaration for this financial year, by employee id.
 
     One query for the run rather than one per employee: the answer is bounded by
@@ -1264,7 +1264,7 @@ def _declaration_from_rows(head: dict, item_rows: list) -> "decl_domain.Declarat
 
 
 def _tds_already_deducted_this_fy(db, firm_id: str, client_id: str,
-                                  month: str, fy: str) -> dict:
+                                  month: str, fy: Optional[str]) -> dict:
     """TDS withheld so far this financial year, per employee.
 
     Returns {employee_id: (tds_paise, months_paid, gross_paise)}. §192(3) adjusts "any excess
@@ -1371,13 +1371,13 @@ def _opening_positions(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
             .execute().data) or []
 
 
-def _with_opening_positions(db, firm_id: str, client_id: str, month: str, fy: str, ytd: dict) -> dict:
+def _with_opening_positions(db, firm_id: str, client_id: str, month: str, fy: Optional[str], ytd: dict) -> dict:
     """`ytd` with each employee's opening position added on, for a run month on or after the position's first month (POST-A-082).
 
     A failed read leaves `ytd` as it was, which is the over-deducting direction (the whole year's tax is spread over the months
     left of twelve) and is logged: it must not fail a run, and it must not be mistaken for "there is no position"."""
     try:
-        rows = [r for r in _opening_positions(db, firm_id, client_id, fy) if opening_domain.applies(r, month)]
+        rows = [r for r in _opening_positions(db, firm_id, client_id, str(fy)) if opening_domain.applies(r, month)]
     except Exception:
         _logger.exception("could not read the opening positions for %s %s", client_id, fy)
         return _UnreadYtd(ytd)
@@ -2429,9 +2429,9 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         # below is NULL unless a record counted: the month's tax with the
         # particulars, and on this employer's salary alone.
         "other_employer_salary_in_tds_estimate_paise": (
-            other_employer.salary_paise if other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
+            other_employer.salary_paise if other_employer and other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
         "other_employer_tds_credited_paise": (
-            other_employer.tds_paise if other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
+            other_employer.tds_paise if other_employer and other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
         "tds_with_other_employer_paise": other_employer_tax.with_particulars_paise if other_employer_tax else None,
         "tds_on_own_salary_alone_paise": other_employer_tax.stand_alone_paise if other_employer_tax else None,
         "loan_recovery_paise": loan_recovery,
@@ -3043,7 +3043,7 @@ def _payroll_retention_refusal(db, firm_id: str, slips: list[dict]) -> str:
     # volume — a career is a few hundred rows — and it runs only on the refusal
     # path of a Partner-initiated delete.
     run_ids = [s["run_id"] for s in slips if s.get("run_id")]
-    runs = []
+    runs: list = []
     if run_ids:
         runs = (db.table("payroll_runs").select("month")
                 .in_("id", run_ids).eq("firm_id", firm_id).execute().data or [])
@@ -4391,7 +4391,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(lwf_domain.stored_gaps(slips, by_id, year=on.year, month=on.month, registrations=fund))
     gaps.extend(_wage_ceiling_gap(slips, by_id, month))
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, client_pf.employer_pf_counted))
-    gaps.extend(contribution_rate.gaps(slips, month, _fy_for_month(month), client_pf.reduced))
+    gaps.extend(contribution_rate.gaps(slips, month, _fy_for_month(month) or "", client_pf.reduced))
     # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
     # back raises, because the release door does not let a run through on a read it could not make.
     run_fy = current_fy(on)
@@ -6868,7 +6868,7 @@ def put_payroll_settings(
     """
     assert_client_access(current_user, body.client_id)
     sent = body.model_dump(exclude_unset=True)
-    update = {k: sent[k] for k in ("inputs_due_day", "note", "employer_pf_in_half_test") if k in sent}
+    update: dict[str, Any] = {k: sent[k] for k in ("inputs_due_day", "note", "employer_pf_in_half_test") if k in sent}
     if not update:
         raise HTTPException(status_code=422, detail="Nothing was sent to record.")
     if isinstance(update.get("note"), str):
@@ -7489,7 +7489,7 @@ def _finalised_run_inputs(db, current_user: dict, run_id: str, *, what: str):
     slips = (db.table("payroll_slips").select("*")
              .eq("run_id", run_id).execute().data) or []
     emp_ids = [s.get("employee_id") for s in slips if s.get("employee_id")]
-    employees = []
+    employees: list = []
     if emp_ids:
         employees = (db.table("payroll_employees")
                      .select("id, name, uan, pf_applicable, eps_eligible, "
@@ -8260,7 +8260,7 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
         if st.get("employee_id"):
             emp_ids.add(st.get("employee_id"))
 
-    employees = []
+    employees: list = []
     if emp_ids:
         employees = (db.table("payroll_employees").select("id, name, pan")
                      .eq("firm_id", current_user["firm_id"])
@@ -8744,7 +8744,7 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
     settlements = _settlements_of_the_year(db, current_user["firm_id"], client_id, financial_year)
     emp_ids |= set(openings) | set(settlements)
 
-    employees = []
+    employees: list = []
     if emp_ids:
         employees = (db.table("payroll_employees").select("id, name, pan, joining_date")
                      .eq("firm_id", current_user["firm_id"])
@@ -9545,7 +9545,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
             f"has decided yet is not salary — {provision('salary_catch_up', fy_label=fy, short=True)} picks it up in the month "
             "it is actually paid.")
 
-    rows = []
+    rows: list[dict[str, Any]] = []
     for mo in months:
         a = actual.get(mo)
         before_opening = opening_first is not None and mo < opening_first and a is None

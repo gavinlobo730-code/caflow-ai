@@ -210,7 +210,7 @@ def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str], entries: Opt
     them, so what each did is taken off to say where it stood when the year opened, and one made after the year's end is taken off its closing figures too.
     """
     fy_start, fy_last = fy_window(fy_end)
-    fy_label = f"{fy_start[:4]}-{fy_last[2:4]}" if fy_start else None
+    fy_label = f"{fy_start[:4]}-{fy_last[2:4]}" if fy_start and fy_last else None
     rows = list(rows)
 
     by_class: dict[str, dict] = {}
@@ -226,7 +226,7 @@ def movement_from_rows(rows: Iterable[dict], fy_end: Optional[str], entries: Opt
 
         own = (entries or {}).get(str(a.get("id")), ())
         behind = accum + int(a.get("impairment_paise") or 0)          # what stands against its cost: depreciation, and any impairment
-        if not fy_start:
+        if not fy_start or not fy_last:
             m["closing_gross_paise"] += value.gross_paise(a)
             m["closing_accum_paise"] += behind
             m["closing_impairment_paise"] += int(a.get("impairment_paise") or 0)
@@ -287,7 +287,7 @@ def _depreciation_balances(db, firm_id: str, client_id: str, account_id: str, fy
 
 
 def posted_depreciation_paise(db, firm_id: str, client_id: str,
-                              fy_start: str, fy_end: str) -> Optional[int]:
+                              fy_start: Optional[str], fy_end: Optional[str]) -> Optional[int]:
     """What was actually POSTED as depreciation in the year, or None.
 
     THE POINT OF THE CHANGE (FA-05). This figure used to be
@@ -311,7 +311,7 @@ def posted_depreciation_paise(db, firm_id: str, client_id: str,
             db, firm_id, client_id, "%Depreciation Expense%")
     except Exception:                                             # noqa: BLE001
         return None
-    if not account_id:
+    if not account_id or not fy_start or not fy_end:
         return None
     rows = _depreciation_balances(db, firm_id, client_id, account_id, fy_start, fy_end)
     if not rows:

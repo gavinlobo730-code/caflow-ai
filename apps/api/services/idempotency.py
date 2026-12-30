@@ -110,7 +110,7 @@ def claim(db, *, firm_id: str, user_id: str, key: str, operation: str, body: Any
         existing = _MOCK.get((firm_id, user_id, key))
         if existing:
             return _answer_for(existing, fp, operation)
-        row = {"id": str(uuid4()), "operation": operation, "fingerprint": fp, "state": "in_progress", "status_code": None,
+        row: dict[str, Any] = {"id": str(uuid4()), "operation": operation, "fingerprint": fp, "state": "in_progress", "status_code": None,
                "response": None, "created_at": moment}
         _MOCK[(firm_id, user_id, key)] = row
         return Claim(row_id=row["id"])

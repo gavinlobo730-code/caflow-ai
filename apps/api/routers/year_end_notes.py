@@ -10,7 +10,7 @@ All monetary values: integer paise (BIGINT). Never float.
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_fy_label
@@ -915,9 +915,8 @@ def generate_notes(
     if eng.get("status") == "locked":
         raise HTTPException(status_code=403, detail="Engagement is locked")
 
-    if _USE_MOCK:
-        db = None
-    else:
+    db: Any = None
+    if not _USE_MOCK:
         from core.supabase_client import get_supabase
         db = get_supabase()
 

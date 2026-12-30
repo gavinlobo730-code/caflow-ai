@@ -115,4 +115,4 @@ def window_for(
 
 def is_actionable(window: Optional[dict]) -> bool:
     """Can a correction for this period still be declared at all?"""
-    return bool(window) and window.get("status") != CLOSED
+    return window is not None and bool(window) and window.get("status") != CLOSED

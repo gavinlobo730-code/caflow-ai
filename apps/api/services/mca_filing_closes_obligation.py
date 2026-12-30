@@ -270,7 +270,7 @@ def close_for_filed_filing(
         return answer(NOT_CLOSED, f"The filing has no filing date, so the {what} was left open: the date it was filed "
                                   f"on MCA21 is asked for, not assumed. {FROM_COMPLIANCE}")
 
-    wanted = OBLIGATION_FOR_FORM[form_type]
+    wanted = OBLIGATION_FOR_FORM[str(form_type)]
     matches = [r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id,
                                                            compliance_type=COMPLIANCE_TYPE)
                if r.get("obligation_type") == wanted

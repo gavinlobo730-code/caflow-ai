@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 from uuid import uuid4
 
 from domain.income_tax import foreign_assets as fa
@@ -95,7 +95,7 @@ def work_out(kind: str, payload: dict, *, fy: str, use_new_regime: bool) -> dict
     computed on whatever it holds.
     """
     _check_kind(kind)
-    model = PAYLOADS[kind].model_validate(payload or {})
+    model: Any = PAYLOADS[kind].model_validate(payload or {})         # each kind's own model, and the branch below knows which
     if kind == "house_property":
         return hp.compute(model.to_domain(), fy=fy,
                           use_new_regime=use_new_regime).to_dict()

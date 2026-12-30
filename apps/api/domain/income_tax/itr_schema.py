@@ -135,4 +135,4 @@ def is_integer_field(form: str, dotted_path: str, assessment_year: str = LATEST_
     mistake that puts a value in the wrong place.
     """
     leaf = resolve(form, dotted_path, assessment_year)
-    return bool(leaf) and leaf.get("type") == "integer"
+    return leaf is not None and leaf.get("type") == "integer"

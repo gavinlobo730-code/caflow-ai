@@ -157,7 +157,7 @@ def create_itr_filing(
         firm_id, kind, original_filing_id,
         original_acknowledgement_number, original_filing_date)
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,

@@ -81,7 +81,7 @@ MAX_PAGES = 20
 
 class ModelCall(Protocol):
     """`(image_bytes, mime_type, prompt) -> the model's raw text reply`."""
-    def __call__(self, image: bytes, mime: str, prompt: str) -> str: ...
+    def __call__(self, *, image: bytes, mime: str, prompt: str) -> str: ...
 
 
 PROMPT = """

@@ -30,12 +30,15 @@ import os
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from fastapi import HTTPException
 from core.exceptions import refusal_sentence
 from domain.day_text import day_text
 from domain.purchases import supplier_date
+
+if TYPE_CHECKING:
+    from core.uploads import AcceptedUpload
 
 _logger = logging.getLogger("caflow.bill_upload")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -66,7 +69,7 @@ def _db():
 def _insert(firm_id: str, client_id: str, batch_id: str, file_name: str, storage_path: Optional[str], content_type: str,
             status: str, error: Optional[str], uploaded_by: Optional[str]) -> dict:
     if _USE_MOCK:
-        row = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "batch_id": batch_id, "file_name": file_name,
+        row: dict = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "batch_id": batch_id, "file_name": file_name,
                "storage_path": storage_path, "content_type": content_type, "status": status, "reading": None, "warnings": [],
                "error": error, "bill_id": None, "uploaded_by": uploaded_by, "created_at": _now(), "updated_at": _now()}
         _MOCK_ITEMS.append(row)
@@ -215,7 +218,7 @@ def waiting_counts(firm_id: str, client_id: str) -> dict[str, int]:
 
 # ── Queueing a batch ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def queue(current_user: dict, client_id: str, accepted: list[tuple[str, object]]) -> tuple[str, list[dict]]:
+def queue(current_user: dict, client_id: str, accepted: list[tuple[str, AcceptedUpload | str]]) -> tuple[str, list[dict]]:
     """Store each accepted file in the client's folder and queue it. `accepted` is (shown name, AcceptedUpload or the sentence
     that refused it). Returns (batch id, the rows). A file that could not be stored is queued as failed, said so."""
     from routers.document_intelligence_v1 import _upload_bill_document
@@ -367,7 +370,7 @@ def read_one(current_user: dict, item: dict, content: Optional[bytes] = None) ->
 
     extracted, error, _status = _run_extraction(content, item.get("content_type") or "", item.get("file_name") or "",
                                                 firm_id=firm_id, user_id=current_user.get("id"))
-    if error:
+    if error or extracted is None:
         _set_status(firm_id, item["id"], "failed", str(error)[:2000])
         return get_item(firm_id, item["id"]) or item
     totals = check_totals(extracted)

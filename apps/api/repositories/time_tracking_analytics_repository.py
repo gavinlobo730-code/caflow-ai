@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
 from core.db_paging import fetch_all
@@ -13,13 +14,13 @@ if _USE_MOCK:
 _get_db = db_provider.request_db
 
 
-def _starts(date_from: str) -> str:
+def _starts(date_from: str) -> Optional[str]:
     """Midnight IST at the start of `date_from`: a report range is a range of INDIAN days (POST-A-251), so an entry started
     at 01:40 IST on 1 April, which is stored as 31 March 20:10 UTC, is April's."""
     return ist_day_window(date_from, None)[0]
 
 
-def _ends(date_to: str) -> str:
+def _ends(date_to: str) -> Optional[str]:
     """Midnight IST at the END of `date_to`, to be used as an EXCLUSIVE bound (`.lt`)."""
     return ist_day_window(None, date_to)[1]
 

@@ -407,7 +407,7 @@ PERMISSIONS: dict[str, dict[str, set[Role]]] = {
 
 # ── Core helpers ─────────────────────────────────────────────────────────────
 
-def _to_role(role: str) -> Role:
+def _to_role(role: str | None) -> Role:
     """Normalize a role string to the canonical Role enum.
 
     Accepts any case ('partner' → Role.PARTNER) and maps legacy/foreign role

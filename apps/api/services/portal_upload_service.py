@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -123,7 +123,7 @@ def open_request(portal: dict, request_id: str) -> dict:
 
 
 #: How the route reads the file (`core/uploads.accept_upload`): the cap, the allowed kinds and the sentence for a file too large.
-ACCEPT = {"max_bytes": PORTAL_MAX_BYTES, "allowed": PORTAL_UPLOAD_TYPES,
+ACCEPT: dict[str, Any] = {"max_bytes": PORTAL_MAX_BYTES, "allowed": PORTAL_UPLOAD_TYPES,
           "message": f"That file is larger than {PORTAL_MAX_BYTES // MB} MB. Send a smaller copy, or split it into parts."}
 
 

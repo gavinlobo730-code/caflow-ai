@@ -119,9 +119,11 @@ def _notify_contacts(firm_id: str, client_id: str, event_type: str, ref: Ref | l
     firm_name = practice_name or "Your Chartered Accountant"
     emailed = 0
     for contact in contacts:
+        def tell(_refs: list, contact: dict = contact) -> bool:
+            return sender(contact, firm_name, practice_name, practice_email)
+
         status = mail.deliver(
-            firm_id, event_type, contact, ref if isinstance(ref, list) else [ref],
-            lambda _r, c=contact: sender(c, firm_name, practice_name, practice_email),
+            firm_id, event_type, contact, ref if isinstance(ref, list) else [ref], tell,
             day=ist_today(), kind="client_contact")
         if status in ("sent", "queued"):
             emailed += 1
@@ -260,11 +262,11 @@ def client_wrote(firm_id: str, client_id: str, message: dict,
             except Exception:                                   # noqa: BLE001
                 _logger.warning("caflow.portal_notice: notification for user %s failed",
                                 person.get("id"), exc_info=True)
+            def tell(_refs: list, person: dict = person) -> bool:
+                return email_service.send_client_wrote_to_staff(str(person.get("email")), person.get("full_name") or "", client_name, mail.app_link(link))
+
             status = mail.deliver(
-                firm_id, "portal_message", person, [Ref("client", str(client_id))],
-                lambda _r, p=person: email_service.send_client_wrote_to_staff(
-                    str(p.get("email")), p.get("full_name") or "", client_name,
-                    mail.app_link(link)),
+                firm_id, "portal_message", person, [Ref("client", str(client_id))], tell,
                 day=ist_today())
             if status in ("sent", "queued"):
                 result["emailed"] += 1

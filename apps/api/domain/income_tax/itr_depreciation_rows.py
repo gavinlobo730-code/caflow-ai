@@ -75,7 +75,7 @@ class Row:
 
 def _node(defs: dict, value: dict) -> dict:
     ref = value.get("$ref")
-    return defs.get(ref.split("/")[-1]) if ref else value
+    return defs[ref.split("/")[-1]] if ref else value
 
 
 def form_root(form: str) -> str:
@@ -112,7 +112,7 @@ def rows_for(form: str) -> tuple[Row, ...]:
                 if len(parts) > 1:
                     m = _RATE.match(parts[1])
                     rate = int(m.group(1)) if m else None
-                caption = NATURE_CAPTIONS.get(nature, nature)
+                caption: str = NATURE_CAPTIONS.get(nature) or nature
                 if rate is not None:
                     caption = f"{caption}, {rate} per cent"
                 out.append(Row(

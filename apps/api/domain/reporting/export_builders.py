@@ -292,6 +292,7 @@ def trial_balance_document(tb: dict, *, basis: str = "accrual") -> ReportDocumen
     grand_dr = int(tb.get("total_debit_paise") or 0)
     grand_cr = int(tb.get("total_credit_paise") or 0)
 
+    columns: tuple[Column, ...]
     if periodic:
         def col(key: str) -> int:
             return sum(int(ln.get(key) or 0) for ln in lines)
@@ -351,12 +352,13 @@ def trial_balance_document(tb: dict, *, basis: str = "accrual") -> ReportDocumen
             "where there is one.")
     if tb.get("period_gap"):
         notes.append(str(tb["period_gap"]))
+    from_day = f"{tb['start_date']}-to-" if periodic else ""
     return ReportDocument(
         report_id=TRIAL_BALANCE, title="Trial Balance", subject="",
         period=period, tables=(Table(columns, tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),), notes=tuple(notes),
         landscape=periodic,
-        file_stem=f"trial-balance-{(tb.get('start_date') + '-to-') if periodic else ''}{as_of}",
+        file_stem=f"trial-balance-{from_day}{as_of}",
         sheet_name="Trial Balance",
     )
 
@@ -597,7 +599,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
     detail_rows = [Row((
         d.get(party_key) or "", d.get(num_key) or "",
         str(d.get(date_key) or "")[:10], int(d.get("days_overdue") or 0),
-        dict(_BUCKETS).get(d.get("aging_bucket"), str(d.get("aging_bucket") or "")),
+        dict(_BUCKETS).get(str(d.get("aging_bucket")), str(d.get("aging_bucket") or "")),
         int(d.get("outstanding_paise") or 0),
     )) for d in docs]
     detail_rows.append(Row(("Total outstanding", "", "", None, "", total), EMPHASIS))

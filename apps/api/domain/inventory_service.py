@@ -744,7 +744,7 @@ def seed_opening_balances_batch(
             stamped = ist_date_of(row.get("created_at"))
             movement_date = stamped.isoformat() if stamped else fallback_date
         calc = _compute_stock_in(Decimal("0"), 0, qty, int(opening_cost_paise))
-        client_id = row.get("client_id")
+        client_id = row["client_id"]
         if client_id not in policies:
             policies[client_id] = resolve_costing_policy(db, client_id)
         ledger_rows.append({
@@ -1474,7 +1474,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
             effect.goods_lines += 1
             movement, journalled = _resume_or_record(prior, effect, item["id"], qty, functools.partial(
                 record_stock_out, db, firm_id=firm_id, client_id=client_id, service_catalogue_id=item["id"],
-                movement_date=invoice.get("invoice_date"), quantity=qty, movement_type="sale",
+                movement_date=invoice["invoice_date"], quantity=qty, movement_type="sale",
                 source_type="sales_invoice", source_id=invoice["id"], reference_no=invoice.get("invoice_no"),
                 created_by=created_by,
                 policy=policy,
@@ -1496,7 +1496,7 @@ def apply_sale_to_inventory(db, *, firm_id: str, client_id: str, invoice: dict, 
         # then skips posting entirely until a real average cost exists.
         if total_value > 0:
             journal_id = post_cogs_journal_entry(
-                db, firm_id=firm_id, client_id=client_id, movement_date=invoice.get("invoice_date"),
+                db, firm_id=firm_id, client_id=client_id, movement_date=invoice["invoice_date"],
                 item_name=f"invoice {invoice_no}", value_paise=total_value,
                 reference_no=invoice_no,
                 source_type="sales_invoice", source_id=invoice["id"], created_by=created_by,
@@ -1789,7 +1789,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
             movement, journalled = _resume_or_record(
                 prior, effect, item["id"], qty, functools.partial(
                 record_stock_in, db, firm_id=firm_id, client_id=client_id, service_catalogue_id=item["id"],
-                    movement_date=bill.get("bill_date"), quantity=qty, total_cost_paise=cost_paise,
+                    movement_date=bill["bill_date"], quantity=qty, total_cost_paise=cost_paise,
                     movement_type="purchase", source_type="purchase_bill", source_id=bill["id"],
                     reference_no=reference_no, created_by=created_by,
                     policy=policy,
@@ -1846,7 +1846,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
         # General Ledger while the stock ledger still records them correctly.
         if receipt_items:
             journal_id = post_inventory_receipt_journal_entry(
-                db, firm_id=firm_id, client_id=client_id, movement_date=bill.get("bill_date"),
+                db, firm_id=firm_id, client_id=client_id, movement_date=bill["bill_date"],
                 item_name=f"purchase bill {reference_no}", reference_no=journal_ref,
                 items=receipt_items,
                 source_type="purchase_bill", source_id=bill["id"], created_by=created_by,
@@ -1865,7 +1865,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
         # deficit has trueup_items but no receipt_items at all.
         if trueup_items:
             trueup_id = post_inventory_trueup_journal_entry(
-                db, firm_id=firm_id, client_id=client_id, movement_date=bill.get("bill_date"),
+                db, firm_id=firm_id, client_id=client_id, movement_date=bill["bill_date"],
                 item_name=f"purchase bill {reference_no}", reference_no=journal_ref,
                 items=trueup_items,
                 source_type="purchase_bill", source_id=bill["id"], created_by=created_by,
@@ -2087,8 +2087,8 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
         # (CLAUDE.md, "Reporting performance"). The policy carries its own
         # client so a line cannot be priced on another client's formula.
         policy = resolve_costing_policy(db, client_id)
-        cn_id = credit_note.get("id")
-        cn_no = credit_note.get("credit_note_no") or cn_id
+        cn_id = credit_note["id"]
+        cn_no: str = credit_note.get("credit_note_no") or cn_id
         invoice_id = credit_note.get("sales_invoice_id")
         lines = (
             db.table("credit_note_lines")
@@ -2138,7 +2138,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
                 value = _round_paise(Decimal(str(qty)) * unit_cost)
                 movement = record_stock_in(
                     db, firm_id=firm_id, client_id=client_id, service_catalogue_id=item["id"],
-                    movement_date=credit_note.get("credit_note_date"), quantity=qty, total_cost_paise=value,
+                    movement_date=credit_note["credit_note_date"], quantity=qty, total_cost_paise=value,
                     movement_type="sale_return", source_type="credit_note", source_id=cn_id,
                     reference_no=cn_no, created_by=created_by,
                     policy=policy,
@@ -2151,7 +2151,7 @@ def apply_credit_note_to_inventory(db, *, firm_id: str, client_id: str, credit_n
         effect.lines_done = True
         if total_value > 0:
             journal_id = post_sale_return_journal_entry(
-                db, firm_id=firm_id, client_id=client_id, movement_date=credit_note.get("credit_note_date"),
+                db, firm_id=firm_id, client_id=client_id, movement_date=credit_note["credit_note_date"],
                 item_name=f"credit note {cn_no}", value_paise=total_value, reference_no=cn_no,
                 source_type="credit_note", source_id=cn_id, created_by=created_by,
                 must_match=(f"credit note {cn_no}" if resume else None), by_centre=by_centre,
@@ -2187,8 +2187,8 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
         # (CLAUDE.md, "Reporting performance"). The policy carries its own
         # client so a line cannot be priced on another client's formula.
         policy = resolve_costing_policy(db, client_id)
-        dn_id = debit_note.get("id")
-        dn_no = debit_note.get("debit_note_no") or dn_id
+        dn_id = debit_note["id"]
+        dn_no: str = debit_note.get("debit_note_no") or dn_id
         lines = (
             db.table("debit_note_lines")
             .select("id, description, quantity, service_catalogue_id, cost_centre_id")
@@ -2223,7 +2223,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
             effect.goods_lines += 1
             movement, journalled = _resume_or_record(prior, effect, item["id"], qty, functools.partial(
                 record_stock_out, db, firm_id=firm_id, client_id=client_id, service_catalogue_id=item["id"],
-                movement_date=debit_note.get("debit_note_date"), quantity=qty, movement_type="purchase_return",
+                movement_date=debit_note["debit_note_date"], quantity=qty, movement_type="purchase_return",
                 source_type="debit_note", source_id=dn_id, reference_no=dn_no, created_by=created_by,
                 policy=policy,
             ))
@@ -2236,7 +2236,7 @@ def apply_debit_note_to_inventory(db, *, firm_id: str, client_id: str, debit_not
         effect.lines_done = True
         if total_value > 0:
             journal_id = post_purchase_return_journal_entry(
-                db, firm_id=firm_id, client_id=client_id, movement_date=debit_note.get("debit_note_date"),
+                db, firm_id=firm_id, client_id=client_id, movement_date=debit_note["debit_note_date"],
                 item_name=f"debit note {dn_no}", value_paise=total_value, reference_no=dn_no,
                 source_type="debit_note", source_id=dn_id, created_by=created_by,
                 must_match=_must_match(resume, f"debit note {dn_no}"), by_centre=by_centre,

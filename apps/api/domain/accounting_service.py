@@ -524,7 +524,7 @@ class AccountingService:
 
     def get_cash_flow_statement(
         self,
-        firm_id: Optional[str] = None,
+        firm_id: str,
         client_id: Optional[str] = None,
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,

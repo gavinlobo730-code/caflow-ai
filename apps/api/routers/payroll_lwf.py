@@ -6,7 +6,7 @@ here (POST-B-159).
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, Literal, Mapping, Optional
+from typing import Annotated, Mapping, Optional
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -85,7 +85,7 @@ class LwfAmountsIn(BaseModel):
     pay_by_day: int = Field(ge=1, le=31)
     establishment: str = Field(max_length=600)
     from_people: int = Field(default=1, ge=1, le=1000)
-    leaves_out: list[Literal[lwf.LEFT_OUT_AS]] = Field(default_factory=list)
+    leaves_out: list[lwf.LeftOutAs] = Field(default_factory=list)
     notification_reference: str = Field(max_length=200)
     notification_date: IsoDate
     note: Optional[str] = Field(default=None, max_length=500)

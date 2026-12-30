@@ -182,7 +182,7 @@ def _install_maybe_single_fix() -> None:
         return
     # Kept so the test can show the library's own behaviour is what this fixes.
     _library_maybe_single_execute = SyncMaybeSingleRequestBuilder.execute
-    SyncMaybeSingleRequestBuilder.execute = _maybe_single_execute
+    SyncMaybeSingleRequestBuilder.execute = _maybe_single_execute    # type: ignore[method-assign]    # the replacement IS the point: see the module's note
 
 
 _install_maybe_single_fix()

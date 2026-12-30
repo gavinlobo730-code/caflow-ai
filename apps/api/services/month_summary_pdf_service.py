@@ -106,7 +106,7 @@ def _owed(page: Mapping[str, Any], look: dict) -> list:
 
 def _to_fix(page: Mapping[str, Any], look: dict, accent: Any) -> list:
     points = page.get("points") or []
-    rows = [[_cell(f"{n}.", look["bold"]), _cell(text, look["body"])] for n, text in enumerate(points, 1)] or [["", _cell("Nothing needs doing this month.", look["body"])]]
+    rows: list[list[Any]] = [[_cell(f"{n}.", look["bold"]), _cell(text, look["body"])] for n, text in enumerate(points, 1)] or [["", _cell("Nothing needs doing this month.", look["body"])]]
     box = Table([[_cell("What needs doing", look["section"]), ""], *rows], colWidths=[8 * mm, _WIDTH - 8 * mm])
     box.setStyle(TableStyle([("SPAN", (0, 0), (-1, 0)), ("BACKGROUND", (0, 0), (-1, -1), pdf_style.C_PAGE_BG), ("LINEBEFORE", (0, 0), (0, -1), 2.5, accent or pdf_style.C_INK),
                              ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("VALIGN", (0, 0), (-1, -1), "TOP")]))

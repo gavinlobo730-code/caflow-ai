@@ -5,7 +5,7 @@ Status flow: draft → in_review → approved → locked
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Annotated, Optional
+from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -71,7 +71,7 @@ def _assert_engagement_scope(current_user: dict, engagement_id: str) -> dict:
         return eng
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     try:
         row = (
             db.table("year_end_engagements")
@@ -183,7 +183,7 @@ def create_engagement(
         return api_response(True, engagement)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     row = db.table("year_end_engagements").insert({
         "id": str(uuid.uuid4()),
         "firm_id": firm_id,
@@ -224,7 +224,7 @@ def list_engagements(
         return api_response(True, results)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     q = db.table("year_end_engagements").select("*").eq("firm_id", firm_id)
     if client_id:
         q = q.eq("client_id", client_id)
@@ -253,7 +253,7 @@ def get_engagement(
         return api_response(True, detail)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
 
     # Checklist completion %
     checklist_rows = (
@@ -338,7 +338,7 @@ def record_engagement_udin(
         return api_response(True, eng)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     # The column names are written out rather than spread from `patch`, so
     # tests/test_backend_columns_exist_pg can read them and check them against
     # the real schema — the same reason the accounting-policies reads are
@@ -409,7 +409,7 @@ def update_engagement_status(
     _check_engagement_locked(row, new_status=new_status)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
 
     _assert_transition_allowed(row["status"], new_status, role, data.comment)
 

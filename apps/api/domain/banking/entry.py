@@ -33,7 +33,7 @@ WHAT A GRADE MEANS
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from datetime import date
 
@@ -238,7 +238,7 @@ def from_documents(suggestions: Iterable[dict]) -> Optional[Draft]:
     conf = int(best.get("confidence") or 0)
     diff = int(best.get("difference_paise") or 0)
     label = str(best.get("label") or "")
-    base = dict(source=SOURCE_DOCUMENT, label=label,
+    base: dict[str, Any] = dict(source=SOURCE_DOCUMENT, label=label,
                 entity_type=best.get("matched_entity_type"),
                 entity_id=best.get("matched_entity_id"))
 

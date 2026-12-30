@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from core.authz import assert_client_access
 from core.exceptions import refusal_sentence
 from core.permissions import rbac
-from core.uploads import UploadRejected, accept_upload, display_name, split_extension
+from core.uploads import AcceptedUpload, UploadRejected, accept_upload, display_name, split_extension
 from middleware.rate_limit import ai_limit
 from models.common import api_response
 from services.audit_service import audited
@@ -47,7 +47,7 @@ def upload_bills(
         raise HTTPException(status_code=422, detail="Choose at least one bill to upload.")
     if len(files) > svc.MAX_FILES:
         raise HTTPException(status_code=422, detail=f"Upload at most {svc.MAX_FILES} bills at a time.")
-    accepted = []
+    accepted: list[tuple[str, AcceptedUpload | str]] = []
     for f in files:
         raw = f.filename or "upload"
         try:

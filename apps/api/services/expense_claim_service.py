@@ -150,7 +150,7 @@ def _released_lines(db: Any, firm_id: str, client_id: str, months: Iterable[str]
 
 
 def _state(row_id: str, month: Optional[str], carried: Mapping[str, set[str]]) -> str:
-    if month not in carried:
+    if month is None or month not in carried:
         return "to_pay"
     return "paid" if row_id in carried[month] else "left_out"
 
