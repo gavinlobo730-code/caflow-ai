@@ -20,7 +20,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
-import { INPUT, fmt } from "@/components/fixed-assets/fixedAssetsShared";
+import { INPUT, fmt, grossOf, standsAt } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 
@@ -196,9 +196,9 @@ export function DisposalTab({ clientId }: { clientId: string }) {
 
   const list = useList(assets, {
     asset: (a) => a.asset_name,
-    cost: (a) => a.purchase_cost_paise,
-    accumulated: (a) => a.accumulated_depreciation_paise,
-    wdv: (a) => a.purchase_cost_paise - a.accumulated_depreciation_paise,
+    cost: grossOf,
+    accumulated: (a) => grossOf(a) - standsAt(a),
+    wdv: standsAt,
   });
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
@@ -253,10 +253,10 @@ export function DisposalTab({ clientId }: { clientId: string }) {
               {list.rows.map((a) => (
                 <tr key={a.id} className={`hover:bg-ps-bg ${selected?.id === a.id ? "bg-state-problem-surface" : ""}`}>
                   <td className="px-4 py-2.5 font-medium text-ps-ink">{a.asset_name}</td>
-                  <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(a.purchase_cost_paise)}</td>
-                  <td className="px-3 py-2.5 text-right font-mono text-state-attention">{fmt(a.accumulated_depreciation_paise)}</td>
+                  <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(grossOf(a))}</td>
+                  <td className="px-3 py-2.5 text-right font-mono text-state-attention">{fmt(grossOf(a) - standsAt(a))}</td>
                   <td className="px-3 py-2.5 text-right font-mono font-semibold text-ps-ink">
-                    {fmt(a.purchase_cost_paise - a.accumulated_depreciation_paise)}
+                    {fmt(standsAt(a))}
                   </td>
                   <td className="px-3 py-2.5">
                     {mayWriteBooks && (

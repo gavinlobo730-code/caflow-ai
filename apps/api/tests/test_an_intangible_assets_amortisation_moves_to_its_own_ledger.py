@@ -31,7 +31,9 @@ import routers.accounting as acct
 import routers.fixed_assets as fa
 from domain.accounting.journal_source import AMORTISATION_RECLASS
 from models.accounting import DepreciationIn, DisposalIn, FixedAssetIn, FixedAssetUpdateIn, JournalReversalIn
+from models.fixed_asset_valuation import ImpairmentIn
 from services import amortisation_reclass_service as arcs
+from services import fixed_asset_valuation_service as valuations
 from services.coa_seed_service import STANDARD_COA
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -249,6 +251,41 @@ def test_the_preview_tells_a_moved_asset_from_one_created_in_its_own_ledger_so_o
     out = _preview(db)
     flags = {r["asset_id"]: r["moved_by_reclassification"] for r in out["reclassified"]}
     assert flags == {moved["id"]: True, born["id"]: False}
+
+
+def _written_down(db, asset, to_paise, on="2025-06-30"):
+    """An impairment of one asset, through the real service (POST-B-222)."""
+    entry = ImpairmentIn(kind="impairment", client_id=CLIENT, valued_on=on, reason="The licence was withdrawn", selling_price_basis="An offer", together=False,
+                         assets=[{"asset_id": asset["id"], "selling_price_paise": to_paise, "goodwill": False}])
+    return valuations.record_value_change(db, FIRM, entry, None)
+
+
+def test_an_asset_an_impairment_stands_on_is_left_out_with_the_reason_and_moves_once_it_is_taken_back(monkeypatch):
+    """The impairment sits in the same ledger as the amortisation, on an entry that may name a whole class, so the asset's own entries no longer add up to what it carries."""
+    db = _firm(monkeypatch)
+    row = _legacy(db)
+    done = _written_down(db, row, 50_000_00)
+    out = _preview(db)
+    assert out["assets"] == [] and "its impairment FAV-0001 of 30 Jun 2025 stands" in out["excluded"][0]["reason"] and "Take it back under Value changes" in out["excluded"][0]["reason"]
+    valuations.take_back_value_change(db, valuations.value_change_of_firm(db, FIRM, done["id"]), None)
+    assert [a["asset_id"] for a in _preview(db)["assets"]] == [row["id"]]
+
+
+def test_one_already_moved_is_written_down_in_its_own_ledger_and_its_move_is_not_undone_while_that_stands(monkeypatch):
+    db = _firm(monkeypatch)
+    row = _legacy(db)
+    _post(db, [row["id"]], row["accumulated_depreciation_paise"])
+    done = _written_down(db, row, 50_000_00)
+    stood = row["purchase_cost_paise"] - row["accumulated_depreciation_paise"]
+    assert (row["impairment_paise"], _credit(db, OWN)) == (stood - 50_000_00, row["purchase_cost_paise"] - 50_000_00)
+    assert _preview(db)["reclassified"] == [{**_preview(db)["reclassified"][0], "asset_id": row["id"], "unfinished": False}], "the move is finished, whatever the impairment added"
+    assert arcs.unfinished_move_reason(db, FIRM, CLIENT, row) is None
+    with pytest.raises(HTTPException) as e:
+        arcs.undo(db, FIRM, row["id"], CALLER)
+    assert "FAV-0001" in str(e.value.detail) and "The move is not undone" in str(e.value.detail)
+    valuations.take_back_value_change(db, valuations.value_change_of_firm(db, FIRM, done["id"]), None)
+    arcs.undo(db, FIRM, row["id"], CALLER)
+    assert _credit(db, OWN) == 0 and row["accumulated_account_id"] is None
 
 
 def test_a_tangible_asset_is_neither_moved_nor_listed(monkeypatch):

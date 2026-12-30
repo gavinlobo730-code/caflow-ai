@@ -28,6 +28,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
 
+from domain.accounting.journal_source import ASSET_VALUATION
+
 from .model import Account, JournalEntry
 
 # Control-account keys that are always operating working-capital items.
@@ -322,7 +324,8 @@ class _Statement:
         # balances brought forward, the year-end close moving the profit into reserves, a reserve transfer, drawings in kind. Before that,
         # a live client's first quarter was out by ₹40,54,000 one way and its second by the same the other, and the year netted to nothing
         # and showed a green tick; only splitting the year into quarters made it visible.
-        if t.cash == 0 and t.has_equity:
+        # A value change (POST-B-222) touches equity and is of the period: what it charged to profit or credited to it is in the profit this starts from.
+        if t.cash == 0 and t.has_equity and e.source_type != ASSET_VALUATION:
             return
         self.net_profit += t.profit
         self.depreciation += t.depreciation

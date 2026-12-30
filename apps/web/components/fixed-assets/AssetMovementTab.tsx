@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/dates/format";
 import { fyRangeFor } from "@/lib/dates/periods";
 import { RegisterLedgerTieOut } from "@/components/fixed-assets/RegisterLedgerTieOut";
 import { withComponentsUnderTheirAsset } from "@/components/fixed-assets/AssetComponents";
+import { ValueMovement, type ValueMoved } from "@/components/fixed-assets/ValueMovement";
 import { GapList } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
 import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
@@ -49,14 +50,15 @@ type MovementRow = {
   closing_gross_paise: number; opening_accum_paise: number; charge_paise: number;
   accum_on_deductions_paise: number; closing_accum_paise: number;
   opening_net_paise: number; closing_net_paise: number;
-};
+} & ValueMoved;
 
 type MovementResponse = {
   financial_year: string | null;
   classes: MovementRow[];
   totals: Omit<MovementRow, "asset_class">;
   posted_depreciation_paise: number | null;
-  assets_considered?: number;
+  /** What the notes say of a revaluation or an impairment (POST-B-222); empty for nearly every client. */
+  disclosures?: string[];
   statutory_gaps: string[];
 };
 
@@ -213,6 +215,8 @@ export function AssetMovementTab({ clientId, financialYear }: { clientId: string
           </div>
         )}
       </div>
+
+      {totals && <ValueMovement classes={movement?.classes ?? []} totals={totals} disclosures={movement?.disclosures} />}
 
       {/* Disposed in the year + fully depreciated */}
       <div className="grid grid-cols-2 gap-4">

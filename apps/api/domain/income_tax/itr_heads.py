@@ -234,6 +234,7 @@ def problem(key: str, account_type: Optional[str], line: Optional[str] = None) -
 #: funds an employer pays into are three) is offered none.
 _BY_KEY = {"cogs": "cost_of_goods_sold", "purchases": "purchases", "bad_debts": "bad_debts", "fx_realized": "exchange_fluctuation", "fx_unrealized": "exchange_fluctuation",
            "asset_disposal_profit": "profit_on_sale_of_fixed_assets", "asset_disposal_loss": "other_expense_by_nature", "stock_written_off": "other_expense_by_nature",
+           "asset_value_loss": "other_expense_by_nature", "asset_value_loss_reversed": "other_income_by_nature",
            "discount_allowed": "other_expense_by_nature", "discount_received": "other_income_by_nature", "other_income": "other_income_by_nature",
            "general_expenses": "other_expense_by_nature", "payroll_salaries_expense": "salaries_and_wages", "depreciation_expense": "depreciation"}
 _BY_NAME = {"audit fees": "audit_fee", "audit fee": "audit_fee", "interest income": "interest_income", "office rent": "rents", "rent": "rents", "rent expense": "rents",

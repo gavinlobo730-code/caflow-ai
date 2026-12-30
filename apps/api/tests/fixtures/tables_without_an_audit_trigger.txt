@@ -105,6 +105,8 @@ firm_pt_slabs
 fixed_asset_gst_uses
 fixed_asset_movements
 fixed_asset_shift_days
+fixed_asset_valuation_lines
+fixed_asset_valuations
 fixed_asset_verification_findings
 fixed_asset_verifications
 fx_adjustments

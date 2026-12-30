@@ -83,6 +83,8 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
   depreciation:          { module: "fixed-assets", tab: "register" },
   asset_disposal:        { module: "fixed-assets", tab: "register" },
   amortisation_reclass:  { module: "fixed-assets", tab: "register" },
+  // A revaluation or an impairment (POST-B-222) names its own entry, which may cover a whole class: the tab opens it.
+  asset_valuation:       { module: "fixed-assets", tab: "values" },
   cwip_addition:         { module: "fixed-assets", tab: "cwip" },
   cwip_capitalisation:   { module: "fixed-assets", tab: "cwip" },
   // Manufacturing (POST-B-217): a run's conversion journal and its reversal open the run on the inventory page.

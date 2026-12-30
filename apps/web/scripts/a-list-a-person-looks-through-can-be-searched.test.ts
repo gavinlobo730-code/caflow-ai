@@ -25,6 +25,7 @@ const LEFT: Record<string, { why: string; files: string[] }> = {
       "components/accounting/FxRevaluationPanel.tsx", "components/accounting/StatementByGroup.tsx", "components/accounting/books/BalanceSheet.tsx",
       "components/accounting/books/CashFlow.tsx", "components/accounting/books/ProfitAndLoss.tsx", "components/banking/BankBook.tsx", "components/banking/CashBook.tsx",
       "components/currency/FxRatesPanel.tsx", "components/fixed-assets/AssetMovementTab.tsx", "components/fixed-assets/RegisterLedgerTieOut.tsx",
+      "components/fixed-assets/ValueMovement.tsx",
       "components/gst/AmendmentsTab.tsx", "components/gst/Cmp08Panel.tsx", "components/gst/CompositionOutwardRows.tsx", "components/gst/GSTR9AnnualFigures.tsx",
       "components/gst/GSTR9Working.tsx", "components/gst/Gstr1aPanel.tsx", "components/gst/Gstr3bCreditLedger.tsx", "components/gst/Gstr3bFindings.tsx",
       "components/gst/Gstr3bPortalStatements.tsx", "components/gst/Gstr4AnnualPanel.tsx", "components/gst/Gstr8Panel.tsx", "components/gst/Gstr9cWorking.tsx",
@@ -42,7 +43,8 @@ const LEFT: Record<string, { why: string; files: string[] }> = {
     files: [
       "app/accounting/suppliers-compared/page.tsx", "app/client-portal/page.tsx", "app/clients/[id]/tax/filing/page.tsx", "components/FilingDemoWizard.tsx",
       "components/accounting/LoanSchedule.tsx", "components/ai/ReplyText.tsx", "components/allocation/ApplyForeignAdvanceModal.tsx",
-      "components/fixed-assets/AmortisationReclassification.tsx", "components/fixed-assets/AssetSplit.tsx", "components/gst/Gstr3bDetailDrawer.tsx",
+      "components/fixed-assets/AmortisationReclassification.tsx", "components/fixed-assets/AssetSplit.tsx", "components/fixed-assets/ValueChangePreview.tsx",
+      "components/gst/Gstr3bDetailDrawer.tsx",
       "components/gst/ItcReversalDialog.tsx", "components/inventory/ReorderPanel.tsx", "components/inventory/WriteOffCredit.tsx", "components/invoices/InvoiceEditor.tsx",
       "components/invoices/InvoiceViewDrawer.tsx", "components/journal/JournalEditor.tsx", "components/payroll/EmployeeDrawer.tsx", "components/payroll/RecordedSettlement.tsx",
       "components/payroll/StatutoryHandoff.tsx", "components/purchases/AllocatePaymentModal.tsx", "components/purchases/BillOfEntryRecord.tsx",

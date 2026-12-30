@@ -106,6 +106,12 @@ KINDS: dict[str, Kind] = {
         lambda db, f, c, i, p, at: (privileged_for(db).table("fixed_assets").update({"attachments": p, "updated_at": at})
                                     .eq("id", i).eq("firm_id", f).eq("client_id", c)),
         "fixed_asset"),
+    "asset-valuation": Kind(
+        "entry", ("accounting", "read"), ("accounting", "write"),
+        lambda db, f, i: privileged_for(db).table("fixed_asset_valuations").select("id, client_id, attachments, updated_at").eq("id", i).eq("firm_id", f),
+        lambda db, f, c, i, p, at: (privileged_for(db).table("fixed_asset_valuations").update({"attachments": p, "updated_at": at})
+                                    .eq("id", i).eq("firm_id", f).eq("client_id", c)),
+        "fixed_asset_valuation"),
     "tds-challan": Kind(
         "challan", ("tds", "read"), ("tds", "compute"),
         lambda db, f, i: db.table("tds_challans").select("id, client_id, attachments, updated_at").eq("id", i).eq("firm_id", f),

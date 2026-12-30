@@ -79,7 +79,7 @@ from typing import Optional
 from domain.day_text import day_text
 from domain.income_tax import form_3cd_clause_40 as _c40
 from domain.reporting import fixed_asset_movement as _mv
-from services import gratuity_provision_service
+from services import fixed_asset_note_service, gratuity_provision_service
 
 _logger = logging.getLogger("caflow.book_to_tax")
 
@@ -209,6 +209,27 @@ def gratuity_provided(db, firm_id: str, client_id: str, fy_start: str, fy_end: s
     return DerivedInput(moved, f"The year's movement on the ledger {ledger}." if moved else "The provision for gratuity did not move in the year.", True)
 
 
+ASSETS_NOT_ADJUSTED = (
+    "The profit per the accounts was entered, so what fixed assets written down or sold put through it is not taken out here: none of it counts for income tax, so enter the profit without it."
+)
+_ON_ASSETS = {
+    "asset_value_loss": "written down", "asset_value_loss_reversed": "earlier written down and now restored", "asset_disposal_loss": "sold at a loss",
+    "asset_disposal_profit": "sold at a profit",
+}
+
+
+def fixed_assets_in_the_profit(db, firm_id: str, client_id: str, fy_start: str, fy_end: str) -> dict[str, DerivedInput]:
+    """What fixed assets put through the year's profit besides depreciation (POST-B-222), off the ledgers that hold it."""
+    try:
+        moved = fixed_asset_note_service.through_the_profit(db, firm_id, client_id, fy_start, fy_end)
+    except Exception as e:                                        # noqa: BLE001
+        _logger.warning("fixed assets in the profit of %s %s: %s", client_id, fy_end, e)
+        return {k: DerivedInput(None, f"What the accounts put through the profit for fixed assets {said} could not be read, so nothing is taken out for it.", True)
+                for k, said in _ON_ASSETS.items()}
+    return {k: DerivedInput(moved[k], f"The year's movement on the ledger for fixed assets {said}." if moved[k] else f"The accounts of the year show no fixed asset {said}.", True)
+            for k, said in _ON_ASSETS.items()}
+
+
 def section_43bh_disallowance(db, firm_id: str, client_id: str,
                               financial_year: str) -> DerivedInput:
     """§43B(h)'s own add-back, from the module that decides it.
@@ -252,7 +273,7 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
             f"'{financial_year}' could not be read as a financial year, so "
             f"nothing was derived from the books."), True)
         return {"book_profit": unusable, "tax_on_income": unusable, "gratuity_provided": unusable, "disallowances": unusable,
-                "depreciation_per_books": unusable}
+                "depreciation_per_books": unusable, **dict.fromkeys(_ON_ASSETS, unusable)}
 
     def _or_caller(supplied, derive):
         if supplied is not None:
@@ -262,16 +283,19 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
     if book_profit_paise is None:
         profit, tax = book_profit_and_tax(db, firm_id, client_id, fy_start, fy_last, current_user)
         gratuity = gratuity_provided(db, firm_id, client_id, fy_start, fy_last)
+        assets = fixed_assets_in_the_profit(db, firm_id, client_id, fy_start, fy_last)
     else:
         # A figure somebody typed says nothing about what it was struck after, so these books' tax is not laid on it.
         profit = DerivedInput(int(book_profit_paise), CALLER_SUPPLIED, False)
         tax = DerivedInput(0, TAX_NOT_ADDED_BACK, False)
         gratuity = DerivedInput(0, GRATUITY_NOT_ADDED_BACK, False)
+        assets = dict.fromkeys(_ON_ASSETS, DerivedInput(0, ASSETS_NOT_ADJUSTED, False))
 
     return {
         "book_profit": profit,
         "tax_on_income": tax,
         "gratuity_provided": gratuity,
+        **assets,
         "disallowances": _or_caller(
             disallowances_paise,
             lambda: section_43bh_disallowance(db, firm_id, client_id,

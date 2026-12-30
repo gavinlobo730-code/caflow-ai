@@ -47,9 +47,11 @@ from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import fy_bounds, ist_fy_label, ist_today
 from domain.accounting.journal_source import AMORTISATION_RECLASS, ASSET_DISPOSAL, DEPRECIATION
 from domain.fixed_assets import amortisation_reclass as arc
+from domain.fixed_assets import value
 from domain.fixed_assets.asset_ledger import accumulated_account_pointer
 from domain.money_sentence import rupee_text
 from services import fixed_asset_accumulated_ledger as fal
+from services import fixed_asset_valuation_service as valuations
 from services import period_lock_service
 
 _logger = logging.getLogger("caflow.amortisation_reclass")
@@ -188,6 +190,16 @@ def own_ledger_credit_by_asset(db, firm_id: str, client_id: str, own_id: str, as
     return credit
 
 
+def _behind(asset: dict) -> int:
+    """What stands against the asset's cost: its depreciation, and any impairment, which is kept in the same ledger (POST-B-222)."""
+    return value.gross_paise(asset) - value.stands_at(asset)
+
+
+def _by_entries_of_its_own(asset: dict, valued: dict[str, list[dict]]) -> int:
+    """The part of it the entries that name the asset account for: a revaluation or an impairment is posted by one that may name a whole class."""
+    return _behind(asset) - sum(int(e["accumulated_paise"]) + int(e["impairment_paise"]) for e in valued.get(str(asset["id"]), ()))
+
+
 def _has_a_live_entry(db, firm_id: str, client_id: str, asset_id: str) -> bool:
     """Whether ONE asset has any live reclassification entry: an existence question, so one row at most is asked for."""
     rows = (db.table("journal_entries").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
@@ -206,7 +218,7 @@ def unfinished_move_reason(db, firm_id: str, client_id: str, asset: dict) -> Opt
     if pointer is None and not _has_a_live_entry(db, firm_id, client_id, asset["id"]):
         return None
     if pointer is not None:
-        register = int(asset.get("accumulated_depreciation_paise") or 0)
+        register = _by_entries_of_its_own(asset, valuations.value_changes_on(db, firm_id, client_id, [asset["id"]]))
         if own_ledger_credit_by_asset(db, firm_id, client_id, pointer, [asset["id"]]).get(asset["id"], 0) == register:
             return None
     return ("This asset's move into the Accumulated Amortisation ledger did not finish: part of its accumulated amortisation is in "
@@ -231,6 +243,7 @@ def _classify_assets(db, firm_id: str, client_id: str, own_row: dict) -> tuple[l
                  .eq("is_disposed", False).is_("deleted_at", "null")),
         label="amortisation_reclass.assets")
     live = {e["source_id"] for e in live_entries(db, firm_id, client_id, [a["id"] for a in assets])}
+    valued = valuations.value_changes_on(db, firm_id, client_id, [a["id"] for a in assets])
     pointed = [a["id"] for a in assets if a.get("accumulated_account_id") == own_row["id"]]
     credit = own_ledger_credit_by_asset(db, firm_id, client_id, own_row["id"], pointed)
     cost_cache: dict = {}
@@ -243,8 +256,8 @@ def _classify_assets(db, firm_id: str, client_id: str, own_row: dict) -> tuple[l
                "moved_by_reclassification": a["id"] in live, "unfinished": False}
         if a.get("accumulated_account_id"):
             if a["accumulated_account_id"] == own_row["id"]:
-                register = int(a.get("accumulated_depreciation_paise") or 0)
-                in_own += register
+                register = _by_entries_of_its_own(a, valued)
+                in_own += _behind(a)
                 reclassified.append({**row, "unfinished": register != credit.get(a["id"], 0)})
             continue
         if a["id"] in live:
@@ -254,7 +267,11 @@ def _classify_assets(db, firm_id: str, client_id: str, own_row: dict) -> tuple[l
         if cat not in cost_cache:
             cost_cache[cat] = fal.cost_ledger(db, firm_id, client_id, cat)
         ok, why = fal.belongs_in_own_ledger(own_row, cost_cache[cat])
-        if ok:
+        if ok and valued.get(str(a["id"])):
+            excluded.append({"asset_id": a["id"], "asset_code": a.get("asset_code"), "reason": (
+                f"Not moved: its {valuations.named(valued[str(a['id'])][-1])} stands, and part of what is in the ledger is that entry's. Take it back under Value changes, move the "
+                "amortisation, then record it again.")})
+        elif ok:
             candidates.append(a)
         elif cost_cache[cat] is None or fal.line_of(cost_cache[cat]) == fal.line_of(own_row):
             excluded.append({"asset_id": a["id"], "asset_code": a.get("asset_code"), "reason": f"Not moved: {why}."})
@@ -660,6 +677,7 @@ def undo(db, firm_id: str, asset_id: str, user: dict) -> dict:
     if asset.get("is_disposed") or asset.get("deleted_at"):
         raise HTTPException(status_code=409, detail="A disposed or deleted asset's reclassification cannot be undone: its disposal "
                                                     "cleared the ledger the asset points at.")
+    valuations.refuse_while_one_stands(db, asset, "The move is not undone")
     live = live_entries(db, firm_id, client_id, [asset_id])
     register = int(asset.get("accumulated_depreciation_paise") or 0)
     if not live:

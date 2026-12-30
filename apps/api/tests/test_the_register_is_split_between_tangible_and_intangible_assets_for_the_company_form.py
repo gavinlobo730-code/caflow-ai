@@ -248,10 +248,16 @@ def test_a_split_that_is_withheld_does_not_say_the_figures_were_placed():
     assert not any("What ties them to the ledger" in g for g in out["gaps"])
 
 
-def test_the_company_form_always_says_impairment_is_left_for_the_ca():
-    for reg in (None, _register([PLANT, COMPUTERS, SOFTWARE], BOOKED)):
-        gaps = [g for g in _assemble(reg)["gaps"] if "impairment losses" in g]
-        assert len(gaps) == 1 and "does not record them" in gaps[0] and "left for the CA to key" in gaps[0], gaps
+def test_the_company_forms_impairment_boxes_take_what_the_register_was_written_down_by():
+    """The accounts keep an impairment with the depreciation and the form takes it apart, so gross less depreciation less impairment is still the net block."""
+    impaired = {**PLANT, "closing_impairment_paise": 40_000_00}
+    out = _assemble(_register([impaired, COMPUTERS, SOFTWARE], BOOKED))
+    tangible = {p["label"]: p["amount_paise"] for p in _slot(out, "tangible_assets")["parts"]}
+    before = {p["label"]: p["amount_paise"] for p in _slot(_assemble(_register([PLANT, COMPUTERS, SOFTWARE], BOOKED)), "tangible_assets")["parts"]}
+    assert (tangible["Impairment losses"], before["Impairment losses"]) == (40_000_00, 0)
+    assert before["Depreciation"] - tangible["Depreciation"] == 40_000_00 and tangible["Gross block"] == before["Gross block"]
+    assert {p["label"]: p["state"] for p in _slot(_assemble(None), "tangible_assets")["parts"]}["Impairment losses"] == "not_recorded"
+    assert not [g for o in (out, _assemble(None)) for g in o["gaps"] if "impairment" in g]
 
 
 # ── the firm forms are untouched ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -389,7 +395,7 @@ def _filing(form: str = "ITR-6") -> dict:
 @pytest.fixture
 def books(monkeypatch):
     holder = {"assets": [], "statements": balanced_statements()}
-    monkeypatch.setattr(svc, "fetch_all", lambda make_query, **kw: (make_query(), list(holder["assets"]))[1])
+    monkeypatch.setattr(svc.fixed_asset_note_service, "fetch_all", lambda make_query, **kw: (make_query(), list(holder["assets"]))[1])
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements",
                         lambda *a, **k: holder["statements"])
     monkeypatch.setattr(svc.section_32_service, "assemble",

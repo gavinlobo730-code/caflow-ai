@@ -788,6 +788,86 @@ class _Rpc:
         asset["location"], asset["custodian"], asset["updated_at"] = place, keeper, now
         return dict(row)
 
+    #: The columns migration 1002's two functions write on an asset, and compare when one of its entries is taken back.
+    _MOVED_BY_A_VALUATION = ("revaluation_paise", "impairment_paise", "revaluation_surplus_paise", "revaluation_loss_paise", "revalued_on", "accumulated_depreciation_paise",
+                             "current_wdv_paise", "estimate_from", "estimate_accumulated_paise", "depreciation_fy_start_accum_paise", "useful_life_years", "salvage_value_paise",
+                             "wdv_rate_percent")
+
+    def _as_a_valuation_reads_it(self, asset: dict, change: Optional[dict] = None) -> dict:
+        """The asset's columns with `change` laid over them, in one spelling: a column the row does not hold is what the database's own default makes it."""
+        nil = ("revaluation_paise", "impairment_paise", "revaluation_surplus_paise", "revaluation_loss_paise")
+        out = {}
+        for k in self._MOVED_BY_A_VALUATION:
+            v = change[k] if change is not None and k in change else asset.get(k)
+            v = 0 if v is None and k in nil else v
+            out[k] = (str(v)[:10] if v else None) if k in ("revalued_on", "estimate_from") else (Decimal(str(v)) if v is not None else None)
+        return out
+
+    def _fn_fixed_asset_charges_by_year(self):
+        """Migration 1002: what each asset was charged in each financial year, off its depreciation entries. `tests/test_1002_..._pg.py` holds the function itself."""
+        p, out = self.params, {}
+        expense = {a["id"] for a in self.db.rows("chart_of_accounts") if a.get("account_type") == "Expense"}
+        entries = {e["id"]: e for e in self.db.rows("journal_entries") if e.get("firm_id") == p["p_firm_id"] and e.get("client_id") == p["p_client_id"] and e.get("source_id")
+                   and e.get("source_type") == "depreciation" and e.get("is_posted", True) and not e.get("deleted_at") and str(e["entry_date"])[:10] >= p["p_from"]}
+        for line in self.db.rows("journal_lines"):
+            entry = entries.get(line["journal_entry_id"])
+            if entry and line["account_id"] in expense:
+                day = str(entry["entry_date"])
+                years = out.setdefault(entry["source_id"], {})
+                year = str(int(day[:4]) - (1 if day[5:7] < "04" else 0))
+                years[year] = years.get(year, 0) + int(line.get("debit_paise") or 0) - int(line.get("credit_paise") or 0)
+        return out
+
+    def _fn_record_fixed_asset_valuation(self):
+        """Migration 1002 (POST-B-222): the entry, its rows and the register together, or none where an asset moved since it was read. `tests/test_1002_..._pg.py` holds
+        the function itself."""
+        p, entry = self.params, self.params["p_entry"]
+        if not p["p_lines"]:
+            raise _DatabaseRefusal("23514", "No asset was given.")
+        found = []
+        for line in p["p_lines"]:
+            asset = next((r for r in self.db.rows("fixed_assets") if r["id"] == line["asset_id"] and r["firm_id"] == p["p_firm_id"] and r["client_id"] == p["p_client_id"]
+                          and not r.get("deleted_at")), None)
+            if asset is None:
+                raise _DatabaseRefusal("P0002", "Asset not found")
+            if int(asset.get("register_version") or 0) != int(line["version"] or 0) or asset.get("depreciation_reversal_month") \
+                    or (asset.get("is_disposed") and entry["kind"] != "surplus_transfer"):
+                raise _DatabaseRefusal("55000", f"{asset.get('asset_code') or asset['asset_name']} changed while this was being recorded (a month was posted or taken back, or it "
+                                                "was sold). Nothing was recorded; work it out again.")
+            found.append((asset, line))
+        if any(r["client_id"] == p["p_client_id"] and r["valuation_no"] == entry["valuation_no"] for r in self.db.rows("fixed_asset_valuations")):
+            raise _DatabaseRefusal("23505", "duplicate key value violates unique constraint")
+        count = len(self.db.rows("fixed_asset_valuations"))
+        header = self.db.seed("fixed_asset_valuations", {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], **entry, "journal_entry_id": None, "attachments": [],
+                                                         "created_at": f"2026-10-01T06:{count // 60:02d}:{count % 60:02d}+00:00", "taken_back_at": None, "taken_back_by": None})
+        for asset, line in found:
+            asset.update({k: v for k, v in line["after"].items() if k in self._MOVED_BY_A_VALUATION})
+            asset["register_version"] = int(asset.get("register_version") or 0) + 1
+            self.db.seed("fixed_asset_valuation_lines", {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "valuation_id": header["id"],
+                                                         **{k: v for k, v in line.items() if k != "version"}})
+        return header["id"]
+
+    def _fn_turn_fixed_asset_valuation(self):
+        """Migration 1002: an entry taken back while each asset stands as it left it, or put on again."""
+        p, back = self.params, self.params["p_back"]
+        header = next((r for r in self.db.rows("fixed_asset_valuations") if r["id"] == p["p_valuation_id"] and r["firm_id"] == p["p_firm_id"]
+                       and r["client_id"] == p["p_client_id"]), None)
+        if header is None:
+            raise _DatabaseRefusal("P0002", "Not found")
+        if bool(header.get("taken_back_at")) == back:
+            raise _DatabaseRefusal("55000", "This entry was already taken back.")
+        moved = []
+        for line in [r for r in self.db.rows("fixed_asset_valuation_lines") if r["valuation_id"] == header["id"]]:
+            asset = next(r for r in self.db.rows("fixed_assets") if r["id"] == line["asset_id"])
+            if self._as_a_valuation_reads_it(asset) != self._as_a_valuation_reads_it(asset, line["after"] if back else line["before"]) or asset.get("depreciation_reversal_month"):
+                raise _DatabaseRefusal("55000", f"{asset.get('asset_code') or asset['asset_name']} has changed since: depreciation was charged on it, its life or its value was changed "
+                                                "again, or it was sold. Undo what came after this first.")
+            moved.append((asset, line["before"] if back else line["after"]))
+        for asset, to in moved:
+            asset.update({k: v for k, v in to.items() if k in self._MOVED_BY_A_VALUATION})
+            asset["register_version"] = int(asset.get("register_version") or 0) + 1
+        header.update(taken_back_at="2026-10-02T06:00:00+00:00" if back else None, taken_back_by=p["p_by"] if back else None)
+
     def _fn_record_fixed_asset_finding(self):
         """Mirror migration 592 (POST-A-112): the same refusals in the same words, SQLSTATEs and order, then the finding stored (or the
         asset's earlier finding in the count replaced) beside the register's place and keeper on the day counted, tidied. The real function is held by

@@ -217,7 +217,10 @@ def test_a_charge_from_another_year_is_not_attributed_to_this_one(monkeypatch):
         lambda *a, **k: "coa-dep")
     got = _note(db)
     assert got["classes"][0]["charge_paise"] == 0
-    assert any("different financial year" in g for g in got["statutory_gaps"])
+    assert not got.get("statutory_gaps"), "every posting moves the row's year on, so nothing was charged in this one, and the ledger agrees"
+    # Charged in a LATER year, with no entry of this one on record: said, and not shown as nil.
+    db.rows("fixed_assets")[0].update({"depreciation_fy": "2027-28", "opening_position_date": "2026-09-30", "purchase_date": "2023-04-01"})
+    assert any("is not on record here" in g for g in _note(db)["statutory_gaps"])
 
 
 # ══════════════════════════════════════════════════════════════════════════════

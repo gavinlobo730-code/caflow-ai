@@ -192,8 +192,8 @@ def test_the_service_reads_the_filings_form_and_year_and_nothing_else_of_the_req
 def test_the_service_makes_no_second_read_of_the_ledger():
     import ast
     import inspect
-    tree = ast.parse(inspect.getsource(svc))
-    tables = {n.args[0].value for n in ast.walk(tree)
+    trees = [ast.parse(inspect.getsource(m)) for m in (svc, svc.fixed_asset_note_service)]
+    tables = {n.args[0].value for tree in trees for n in ast.walk(tree)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "table" and n.args
               and isinstance(n.args[0], ast.Constant)}
     # The register's rows, and (POST-A-344) the chart account each asset category is booked to, read only for the line it is on. A table
@@ -234,7 +234,7 @@ def test_the_register_is_read_under_the_firm_and_the_client_and_fills_the_gross_
     asset = {"asset_category": "Plant", "purchase_cost_paise": 15_00_000_00, "accumulated_depreciation_paise": 5_50_000_00,
              "purchase_date": "2024-06-01", "is_disposed": False, "depreciation_fy": "2025-26",
              "depreciation_fy_start_accum_paise": 0, "firm_id": FIRM, "client_id": CLIENT}
-    monkeypatch.setattr(svc, "fetch_all", lambda make_query, **kw: (make_query(), [asset])[1])
+    monkeypatch.setattr(svc.fixed_asset_note_service, "fetch_all", lambda make_query, **kw: (make_query(), [asset])[1])
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements",
                         lambda *a, **k: balanced_statements())
     monkeypatch.setattr(svc.section_32_service, "assemble",

@@ -25,13 +25,11 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from core.db_paging import fetch_all
 from domain.fixed_assets.asset_ledger import ledger_pattern
 from domain.income_tax import books_profit_loss, books_schedules, books_schedules_ind_as
 from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR
-from domain.reporting import fixed_asset_movement as fa_movement
 from domain.reporting.year_end_lines import schedule_line_for_account
-from services import ind_as_service, return_heads_service
+from services import fixed_asset_note_service, ind_as_service, return_heads_service
 from services.section_32_service import fy_window, section_32_service
 
 
@@ -73,12 +71,7 @@ def _register(db: Any, firm_id: str, client_id: str, fy_end: str, form: str):
     """
     if db is None:
         return None
-    rows = fetch_all(
-        lambda: (db.table("fixed_assets").select("*")
-                 .eq("firm_id", firm_id).eq("client_id", client_id)
-                 .is_("deleted_at", "null")),
-        label="itr_books_schedules.fixed_assets")
-    movement = fa_movement.movement_from_rows(rows, fy_end)
+    movement, _said = fixed_asset_note_service.movement_of(db, firm_id, client_id, fy_end, label="itr_books_schedules.fixed_assets")
     totals = movement.totals
     out = {"gross": totals["closing_gross_paise"], "accumulated": totals["closing_accum_paise"],
            "net": totals["closing_net_paise"], "split_known": movement.split_known}

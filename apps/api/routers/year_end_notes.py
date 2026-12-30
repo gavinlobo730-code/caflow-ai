@@ -14,6 +14,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_fy_label
+from domain.fixed_assets import value_disclosure
 from domain.inventory import costing
 from domain.reporting import fixed_asset_movement as fa_movement
 from core.observability import capture_soft_failure
@@ -33,6 +34,7 @@ from services.audit_service import log_event
 # fifth copy of the same check.
 from routers.year_end import _assert_engagement_scope
 from domain.money_sentence import rupee_text
+from services import fixed_asset_note_service
 from services.ind_as_service import follows_ind_as
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -139,13 +141,7 @@ def _compute_fixed_assets_note_data(db, firm_id: str, client_id: str, fy_end: Op
     fy_start, fy_last = _fy_window(fy_end)
     # EVERY asset, disposed included — see (2) above. A soft-deleted one is a
     # row created by mistake (migration 351) and was never in the register.
-    rows = fetch_all(                                               # FA-12
-        lambda: (db.table("fixed_assets").select("*")
-                 .eq("firm_id", firm_id).eq("client_id", client_id)
-                 .is_("deleted_at", "null")),
-        label="year_end_notes.fixed_assets")
-
-    movement = fa_movement.movement_from_rows(rows, fy_end)
+    movement, disclosures = fixed_asset_note_service.movement_of(db, firm_id, client_id, fy_end, label="year_end_notes.fixed_assets")
     totals = movement.totals
 
     posted = (_depreciation_charge_from_the_gl(db, firm_id, client_id, fy_start, fy_last)
@@ -166,6 +162,8 @@ def _compute_fixed_assets_note_data(db, firm_id: str, client_id: str, fy_end: Op
         "posted_depreciation_paise": posted,
         "note_type": "fixed_assets",
         "is_auto_generated": True,
+        # A revaluation or an impairment and what the Standards ask to be said of it (POST-B-222).
+        **({"disclosures": disclosures} if disclosures else {}),
         **({"requires_ca_review": True, "statutory_gaps": gaps} if gaps else {}),
     }
 
@@ -439,6 +437,8 @@ def _compute_accounting_policies_data(
         "entity_type": None,
         "depreciation_methods": [],
         "has_fixed_assets": False,
+        "revalued_classes": [],
+        "has_impairment": False,
         "inventory_is_stock_tracked": False,
         "inventory_valuation_basis": None,
         "inventory_cost_formula": None,
@@ -496,7 +496,7 @@ def _compute_accounting_policies_data(
         # reads it off the last row of each page, and a select list without it
         # works perfectly until the thousandth asset and then cannot advance.
         assets = fetch_all(
-            lambda: (db.table("fixed_assets").select("id, depreciation_method")
+            lambda: (db.table("fixed_assets").select("id, depreciation_method, asset_category, revalued_on, impairment_paise")
                      .eq("firm_id", firm_id).eq("client_id", client_id)
                      .eq("is_disposed", False)),
             label="year_end_notes.depreciation_methods")
@@ -509,6 +509,8 @@ def _compute_accounting_policies_data(
         data["depreciation_methods"] = sorted(
             {a.get("depreciation_method") for a in assets if a.get("depreciation_method")}
         )
+        data["revalued_classes"] = sorted({str(a.get("asset_category") or "Other") for a in assets if a.get("revalued_on")})
+        data["has_impairment"] = any(int(a.get("impairment_paise") or 0) for a in assets)
 
     try:
         catalogue = (db.table("service_catalogue").select("kind")
@@ -567,6 +569,10 @@ _AS_CITATIONS_IN_IND_AS_NOTES = ("This company is recorded as following Ind AS. 
                                  "such citation is to be replaced by the CA with the Ind AS that applies.")
 
 
+def _measured_at(policies: dict) -> str:
+    return value_disclosure.measured_at(policies.get("revalued_classes") or [], bool(policies.get("has_impairment")))
+
+
 def _accounting_policies_text(data: dict) -> str:
     """The note as a CA would read it: what the books show, then what is
     still needed. Derived policies are stated as derived; the rest are named
@@ -578,16 +584,16 @@ def _accounting_policies_text(data: dict) -> str:
         methods = [_METHOD_NAMES.get(m, m) for m in data.get("depreciation_methods") or []]
         if len(methods) == 1:
             lines.append(
-                f"Depreciation — fixed assets are stated at cost less accumulated "
-                f"depreciation. Depreciation is provided on the {methods[0]} method, "
+                f"Depreciation — fixed assets are {_measured_at(data)}. "
+                f"Depreciation is provided on the {methods[0]} method, "
                 f"read from the fixed assets register."
             )
         elif len(methods) > 1:
             # Worth saying plainly: mixed methods within one register are
             # legitimate but a CA should be able to see it at a glance.
             lines.append(
-                f"Depreciation — fixed assets are stated at cost less accumulated "
-                f"depreciation. The register uses more than one method "
+                f"Depreciation — fixed assets are {_measured_at(data)}. "
+                f"The register uses more than one method "
                 f"({', '.join(methods)}); the basis for each class requires the "
                 f"CA's confirmation."
             )
@@ -744,7 +750,7 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             # Accounting Policies note, derived from the register, and stating
             # it twice is how the two come to disagree.
             "content": (
-                f"Fixed assets are stated at cost less accumulated depreciation. "
+                f"Fixed assets are {_measured_at(policies)}. "
                 f"The depreciation basis is disclosed in the Significant Accounting "
                 f"Policies note. Useful lives follow Companies Act 2013, Schedule II. "
                 f"Financial year: {fy}."

@@ -22,6 +22,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   pre-aggregated rows) and the per-class split from the register's own
   `accumulated_depreciation_paise − depreciation_fy_start_accum_paise`, which
   speaks only for the asset's CURRENT depreciation FY — so an earlier year
+  is read from the ledger's own depreciation entries of each asset (since
+  29-12-2026, POST-B-222: a year end is prepared after the next year's first
+  months are charged, so last year's note had no charge by class and those
+  months in its closing figure), or from the opening the row kept where it was
+  bought, brought over or split in that year. Where neither answers it
   reports `split_known = False` rather than a split that silently omits an
   asset, and **where the two disagree the difference is STATED**
   (`movement_gaps`), never absorbed. **With no financial year it reports the

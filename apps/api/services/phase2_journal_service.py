@@ -63,6 +63,7 @@ def purchase_bill_journal_ref(bill_id: str) -> str:
 
 
 from domain.accounting.payment_account import resolve_payment_account
+from domain.fixed_assets import value as fixed_asset_value
 from domain.fixed_assets.asset_ledger import (
     SHARED_ACCUMULATED_PATTERN, AccumulatedLedgerUnavailable, accumulated_account_pointer, ledger_pattern,
 )
@@ -1959,6 +1960,52 @@ class Phase2JournalService:
             source_type=JS.AMORTISATION_RECLASS, source_id=asset.get("id"),
         )
 
+    # ── Fixed assets revalued, impaired, and the surplus they realise (POST-B-222) ───────────────────
+
+    def asset_valuation_lines(self, db, moves: list[tuple[dict, fixed_asset_value.Change]], firm_id: str, client_id: str) -> list[dict]:
+        """The legs of one entry, the same ones a preview shows and `journal_for_asset_valuation` posts.
+
+        FOR EACH ASSET, its own ledger moves by what the revaluation moved it, and the ledger its depreciation is kept in by the depreciation taken off or restated
+        AND by the impairment: AS 10 paragraph 81(d) discloses the accumulated depreciation "aggregated with accumulated impairment losses", so the two are one ledger.
+        FOR THE ENTRY, one leg each: the surplus, what is charged to profit and loss, what is reversed through it, and the surplus moved to retained earnings.
+        Raises ValueError, in words, where the chart keeps no such ledger.
+        """
+        cost_ledgers: dict[str, str] = {}
+        legs: list[dict] = []
+
+        def leg(account_id: str, credit_paise: int, narration: str) -> None:
+            if credit_paise:
+                legs.append({"account_id": account_id, "debit_paise": max(0, -credit_paise), "credit_paise": max(0, credit_paise), "narration": narration})
+
+        for asset, change in moves:
+            pattern = ledger_pattern(asset.get("asset_category", "Plant & Machinery"))
+            if change.gross_paise and pattern not in cost_ledgers:
+                cost_ledgers[pattern] = self._find_account(db, firm_id, client_id, pattern)
+            if change.gross_paise:
+                leg(cost_ledgers[pattern], -change.gross_paise, f"Carried at its new amount: {asset['asset_name']}")
+            written_off = change.accumulated_paise + change.impairment_paise
+            if written_off:
+                leg(self._accumulated_account_id(db, asset, firm_id, client_id), written_off, f"Depreciation and impairment to date: {asset['asset_name']}")
+        totals = fixed_asset_value.joined(change for _, change in moves)
+        for ledger, credit, said in (
+            (control_accounts.REVALUATION_RESERVE, totals.surplus_paise, "Revaluation surplus"),
+            (control_accounts.ASSET_VALUE_LOSS, -totals.loss_paise, "Loss on fixed assets written down"),
+            (control_accounts.ASSET_VALUE_LOSS_REVERSED, totals.gain_paise, "Earlier loss on fixed assets reversed"),
+            (control_accounts.RETAINED_EARNINGS, totals.earnings_paise, "Revaluation surplus realised"),
+        ):
+            if credit:
+                leg(self._find_account(db, firm_id, client_id, ledger.pattern, ledger.key), credit, said)
+        return legs
+
+    def journal_for_asset_valuation(self, valuation: dict, lines: list[dict], narration: str, firm_id: str, client_id: str, *, created_by: Optional[str] = None) -> Optional[str]:
+        """One journal for one entry of `fixed_asset_valuations`, dated its day. It moves no cash and is in no GST return."""
+        if _USE_MOCK:
+            return None
+        from core.supabase_client import get_supabase
+        return self._create_journal(
+            db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=str(valuation["valued_on"])[:10], reference_no=valuation["valuation_no"], narration=narration,
+            entry_type="Journal", lines=lines, created_by=created_by, source_type=JS.ASSET_VALUATION, source_id=valuation["id"])
+
     # ── Capital work-in-progress (FA-11a, migration 397) ────────────────────
     #
     # TWO ENTRIES, AND NEITHER IS AN ACQUISITION. Schedule III Division I puts
@@ -2132,11 +2179,11 @@ class Phase2JournalService:
     ) -> Optional[str]:
         """
         Asset disposal journal.
-        Dr  Accumulated Depreciation  (accumulated_depreciation_paise)
+        Dr  Accumulated Depreciation  (with any impairment, which is kept in it)
         Dr  Bank                      (sale_proceeds_paise, tax-INCLUSIVE)
           Cr  GST Output CGST/SGST/IGST  (the tax inside the proceeds)
         Dr/Cr  P&L on Disposal        (balancing — loss or gain)
-          Cr  Fixed Asset Account     (purchase_cost_paise)
+          Cr  Fixed Asset Account     (the cost, and what revaluations moved it by)
 
         `output_tax` is {"cgst_paise", "sgst_paise", "igst_paise"} — the tax on
         the TRANSACTION VALUE under CGST Act s.15, backed out of the proceeds
@@ -2173,9 +2220,10 @@ class Phase2JournalService:
                 find_account=self._find_account)
             bank_id       = received_into.account_id
 
-            cost        = asset["purchase_cost_paise"]
-            accum_depn  = asset.get("accumulated_depreciation_paise", 0)
-            wdv         = cost - accum_depn
+            # What its own ledger carries, and what stands against it: the two are the cost and the depreciation, until it is revalued or impaired (POST-B-222).
+            cost        = fixed_asset_value.gross_paise(asset)
+            wdv         = fixed_asset_value.stands_at(asset)
+            accum_depn  = cost - wdv
             tax         = output_tax or {}
             tax_total   = (int(tax.get("cgst_paise") or 0)
                            + int(tax.get("sgst_paise") or 0)

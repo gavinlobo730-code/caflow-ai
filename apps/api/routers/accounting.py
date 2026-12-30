@@ -1339,6 +1339,12 @@ def reverse_journal_entry(
                         "Depreciation tab (\"Moved by a reclassification\"), which also puts the asset back on the ledger it came "
                         "from, not by reversing the journal directly."))
 
+        # POST-B-222. The register moved with this entry, so only its own taking back undoes both.
+        if orig.get("source_type") == JS.ASSET_VALUATION:
+            raise HTTPException(status_code=422, detail=(
+                "This journal records fixed assets revalued or written down. Take the entry back under Fixed Assets, Value changes, which also puts the register back, not by reversing the "
+                "journal directly."))
+
         # Single reversal path through the kernel (append-only; original untouched).
         rev_id = phase2_journal_service.reverse_entry(
             db, firm_id, entry_id, data.reversal_date,

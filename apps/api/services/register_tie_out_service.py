@@ -32,7 +32,7 @@ def _ledgers(db, firm_id: str, client_id: str) -> list[rule.LedgerBalance]:
 
 def tie_out(db, firm_id: str, client_id: str) -> dict:
     assets = fetch_all(
-        lambda: (db.table("fixed_assets").select("id, purchase_cost_paise, accumulated_depreciation_paise, is_disposed")
+        lambda: (db.table("fixed_assets").select("id, purchase_cost_paise, accumulated_depreciation_paise, revaluation_paise, impairment_paise, is_disposed")
                  .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null")),
         label="register_tie_out.assets")
     return rule.compare(assets, _ledgers(db, firm_id, client_id))

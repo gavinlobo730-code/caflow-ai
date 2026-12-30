@@ -135,6 +135,8 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("3002", "Retained Earnings",            "Equity", "Reserves & Surplus"),
     ("3003", "Drawings Account",             "Equity", "Capital"),
     ("3004", "Opening Balance Equity",       "Equity", "Capital"),  # contra for opening-balance journals
+    # A fixed asset revalued or impaired (POST-B-222, migration 1002 adds the three to existing charts).
+    ("3005", "Revaluation Reserve",          "Equity", "Reserves & Surplus"),
     # ── Revenue ──
     ("4001", "Sales Revenue",                "Revenue", "Revenue"),     # %Sales%
     ("4002", "Professional Fees",            "Revenue", "Professional Fees"),
@@ -146,6 +148,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("4102", "Other Income",                 "Revenue", "Other Income"),
     ("4111", "Discount Received",            "Revenue", "Other Income"), # %Discount Received% (POST-B-172, migration 826)
     ("4901", "Profit on Asset Disposal",     "Revenue", "Other Income"), # %Profit on Asset Disposal%
+    ("4902", "Impairment & Revaluation Loss Reversed", "Revenue", "Other Income"),  # asset_value_loss_reversed
     # ── Expenses ──
     ("5000", "Cost of Goods Sold",           "Expense", "Cost of Goods Sold"), # %Cost of Goods Sold% (domain/inventory_service.py)
     ("5001", "Purchases",                    "Expense", "Purchases"),         # %Purchase%
@@ -180,6 +183,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     # named as a loss: the loss on selling a machine.
     ("5421", "Stock Write-offs",             "Expense", "Other Expense"),      # %Write%off%
     ("5901", "Loss on Asset Disposal",       "Expense", "Other Expense"),      # %Loss on Asset Disposal%
+    ("5902", "Impairment & Revaluation Loss on Assets", "Expense", "Other Expense"),   # asset_value_loss
     # One net account each, a debit a loss and a credit a gain. Migration 149 gave them to the firms of its day only.
     ("9910", "Foreign Exchange Gain/Loss (Realized)",   "Expense", "Finance Costs"),   # fx_realized
     ("9920", "Foreign Exchange Gain/Loss (Unrealized)", "Expense", "Finance Costs"),   # fx_unrealized
