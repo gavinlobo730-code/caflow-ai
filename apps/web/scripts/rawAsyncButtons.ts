@@ -139,6 +139,8 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   paidWithoutCreditApi: "lib/api/paidWithoutCredit.ts",
   writeOffCreditApi: "lib/api/writeOffCredit.ts",
   pfTermsApi: "lib/api/pfTerms.ts",
+  payHeadFormulaApi: "lib/api/payHeadFormula.ts",
+  portalInvitesApi: "lib/api/payHeadFormula.ts",
 };
 
 /** Client methods that send a POST and WRITE NOTHING — each with why. Keyed `<client>.<path>`.

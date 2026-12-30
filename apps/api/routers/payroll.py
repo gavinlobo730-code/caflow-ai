@@ -42,9 +42,9 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, pf_terms_service, voluntary_pf_service
+from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_formula_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, pf_terms_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
-from domain.payroll import employer_nps, pay_heads
+from domain.payroll import employer_nps, pay_formula, pay_heads
 from domain.payroll import voluntary_pf as voluntary_pf_domain
 
 
@@ -2107,7 +2107,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # was never per-day.
     ot = one_time or one_time_domain.EMPTY
     # The client's own allowances (POST-A-086): recurring pay like the rest, cut by unpaid days where the head says so.
-    own = pay_heads.earned(pay_heads.held_by(emp), _prorate)
+    own = pay_heads.earned(pay_heads.held_by(emp, pay_formula.Days(present_days, working_days)), _prorate)
     recurring = basic + hra + da + lta + medical + special + other + own.total_paise
     gross     = recurring + ot.total_paise
 
@@ -3300,19 +3300,21 @@ def _months_to_march(month: str) -> int:
 
 
 def _own_head_gaps(slips: list[dict], by_id: dict, month: str, held: dict) -> list[str]:
-    """What a release says of the client's own pay heads: a deduction with no room for it, and a head changed after the payslip was worked out."""
+    """What a release says of the client's own pay heads: a deduction with no room for it, and a head changed after the payslip was worked out. `by_id` carries the pay in force."""
     out: list[str] = []
     for slip in slips:
         who = str(slip.get("employee_id"))
-        name = (by_id.get(who) or {}).get("name") or "An employee"
-        out.extend(pay_heads.changed_since(slip, held.get(who, ()), who=name, month=month))
+        emp = by_id.get(who) or {}
+        name = emp.get("name") or "An employee"
+        now = pay_heads.held_by(pay_heads.put_on(emp, held.get(who, ())), pay_formula.Days.of(slip))
+        out.extend(pay_heads.changed_since(slip, now, who=name, month=month))
         out.extend(pay_heads.said_of(slip, who=name, month=month))
     return out
 
 
 def _with_own_deductions(slip: dict, emp: dict, month: str, gaps: list[str]) -> dict:
     """The slip with the deductions under the client's own pay heads in it; what had no room goes to `gaps`."""
-    out = pay_heads.with_deductions(slip, pay_heads.held_by(emp), month=month)
+    out = pay_heads.with_deductions(slip, pay_heads.held_by(emp, pay_formula.Days.of(slip)), month=month)
     gaps.extend(pay_heads.said_of(out, who=emp.get("name") or "An employee", month=month))
     return out
 
@@ -4312,7 +4314,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, gross_paise, perquisites_in_tds_estimate_paise, "
                                               "pf_employee_paise, pf_voluntary_paise, pf_on_actual_wages, one_time_pf_wages_paise, "
-                                              "pt_paise, tds_paise, loan_recovery_paise, lop_days, net_paise, lwf_employee_paise, lwf_employer_paise, "
+                                              "pt_paise, tds_paise, loan_recovery_paise, working_days, lop_days, net_paise, lwf_employee_paise, lwf_employer_paise, "
                                               "attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
@@ -4338,7 +4340,9 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
         other_employer_domain.reported_for(_other_employer_records(db, firm_id, client_id, run_fy), month)))
     gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month),
                                    client_pf.reduced))
-    gaps.extend(_own_head_gaps(slips, by_id, month, pay_head_service.held_for(db, firm_id, client_id, month)))
+    held_now = pay_head_service.held_for(db, firm_id, client_id, month)
+    pay_now = _salary_in_force(db, firm_id, client_id, month, strict=True) if held_now else {}
+    gaps.extend(_own_head_gaps(slips, {i: _pay_in_force(e, pay_now) for i, e in by_id.items()}, month, held_now))
     gaps.extend(_claim_gaps(slips, by_id, month, _claim_rows_for(db, firm_id, client_id, month)))
     with_nps = {str(e["id"]): e for e in employer_nps_service.put_nps_on_all(db, firm_id, client_id, month, emps)}
     for slip in slips:
@@ -8928,6 +8932,30 @@ def statutory_summary(
 
 class EmployeePortalInviteIn(BaseModel):
     email: EmailStr
+
+
+class PayHeadFormulaTryIn(BaseModel):
+    client_id: str
+    formula: str = Field(max_length=400)
+    month: MonthLabel
+
+
+@router.post("/pay-heads/{head_id}/formula-preview")
+def try_a_pay_head_formula(head_id: str, body: PayHeadFormulaTryIn, current_user: dict = Depends(rbac("payroll", "write"))):
+    """What a formula would give each active employee for a full month on the pay in force then. Nothing is saved (POST-B-153)."""
+    assert_client_access(current_user, body.client_id)
+    db = _db()
+    if not db:
+        return api_response(True, {"head": "", "formula": body.formula, "people": [], "total_paise": 0})
+    firm_id = current_user["firm_id"]
+    assert_practice_payroll_is_the_partners(body.client_id, current_user)
+    emps = (db.table("payroll_employees").select("*").eq("firm_id", firm_id).eq("client_id", body.client_id).eq("status", "active").execute().data) or []
+    revisions = _salary_in_force(db, firm_id, body.client_id, body.month, strict=True)
+    answer = pay_head_formula_service.try_a_head_formula(db, firm_id=firm_id, client_id=body.client_id, head_id=head_id, formula=body.formula,
+                                                         people=[_pay_in_force(e, revisions) for e in emps])
+    personal_data_access.record(current_user, kind="payroll", what="what a pay head's formula gives each employee", route="/api/payroll/pay-heads/{head_id}/formula-preview",
+                                client_id=body.client_id)
+    return api_response(True, answer)
 
 
 @router.post("/employees/{employee_id}/portal-invite")

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useFirstRead } from "@/lib/loading/firstRead";
 import { useSearchParams } from "next/navigation";
-import { Users, CalendarDays, Receipt, Plus, Play, FileText, TrendingUp, IndianRupee, Download, Upload, CreditCard, Settings, Scale, History } from "lucide-react";
+import { Users, CalendarDays, Receipt, Plus, Play, FileText, TrendingUp, IndianRupee, Download, Upload, CreditCard, Settings, Scale, History, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
@@ -12,6 +12,7 @@ import Link from "next/link";
 import { openedForHref } from "@/lib/payroll/openedFor";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { PortalInvites } from "@/components/payroll/PortalInvites";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { EMPLOYEE_IMPORT_COLUMNS } from "@/lib/imports/mappers";
 import { employeeImportResult } from "@/lib/payroll/employeeImportResult";
@@ -244,6 +245,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
     (staffUserId && staffLinks.state === "ready" ? staffLinks.members.find((m) => m.id === staffUserId)?.full_name : null) ?? null;
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showInvites, setShowInvites] = useState(false);
   // AddEmployeeModal shows the client as a fixed label when `lockedClientId`
   // is set and reads the NAME out of this list. One entry is all it needs, and
   // building it here leaves the modal's own contract unchanged rather than
@@ -334,12 +336,18 @@ function EmployeesTab({ clientId }: { clientId: string }) {
           <button onClick={() => downloadCsv("employees.csv", toCsv(employees, EMPLOYEE_EXPORT_COLUMNS))} disabled={employees.length === 0} className="flex items-center gap-1.5 px-3 py-1.5 border border-ps-border text-ps-label text-xs font-medium rounded-lg hover:bg-ps-muted transition-colors disabled:opacity-50">
             <Download size={13} /> Export
           </button>
+          {can("payroll", "write") && (
+            <button onClick={() => setShowInvites(true)} disabled={employees.length === 0} className="flex items-center gap-1.5 px-3 py-1.5 border border-ps-border text-ps-label text-xs font-medium rounded-lg hover:bg-ps-muted transition-colors disabled:opacity-40">
+              <Mail size={13} /> Invite to portal
+            </button>
+          )}
           <button onClick={() => setShowAdd(!showAdd)} className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover transition-colors">
             <Plus size={13} /> Add Employee
           </button>
         </div>
       </div>
 
+      {showInvites && <PortalInvites clientId={clientId} onClose={() => setShowInvites(false)} />}
       {showImport && (
         <CsvImportModal
           title="Import Employees"

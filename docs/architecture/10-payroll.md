@@ -457,15 +457,15 @@ Defects 1–4 above shipped inside items 5, 6 and 1; defect 5 is item 3.
 Not on this list because it was decided against: the FVU-validated 24Q file
 (`domain/tds/keying_sheet.py` instead) and a Form 16 Part B generator.
 
-**Deferred with reasons, not forgotten.** A formula engine for pay heads (the
-classic payroll trap — configuration grows to fill the schedule and nothing
-statutory ships). The cross-client work queue and batch operations (designing a
+**Deferred with reasons, not forgotten.** The cross-client work queue and batch operations (designing a
 forty-client board with zero payroll clients means guessing every column; the
 first cohort tells us the columns). Leave management. Form 16 distribution, first
 owed June 2028. Employee-portal depth and bulk invites, because every one of them
 scales support by employee count against zero marginal revenue, which is exactly
 what competitors are pricing for. **No longer deferred:** bank advice (shipped; the
-payment is still the client's act, and the file moves no money). **Reconsidered and
+payment is still the client's act, and the file moves no money); a formula for a client's own
+pay head, kept small on purpose (`domain/payroll/pay_formula`), and inviting several employees
+to the portal at once (both POST-B-153). **Reconsidered and
 decided against:** the FVU-validated 24Q file, because a byte-exact writer against a
 format that is still moving is a guess that gets a whole statement rejected; the
 keying sheet takes its place (`domain/tds/keying_sheet.py`). **Withdrawn:** mid-year

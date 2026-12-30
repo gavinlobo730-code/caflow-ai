@@ -356,3 +356,16 @@ paragraph 4(2) of the Employees' Pension Scheme, 2026), out of the employer's ow
 EPFO's reference are recorded, never inferred, and the earlier years are settled with EPFO. EDLI stays at the ceiling. The ECR declares the EPS wage as the EPF wage for such a member,
 read from the slip's own pension share, which is more than the ceiling can give. The signed option is kept with the employee's papers ("Joint option for provident fund or pension").
 What is still not known, and said on the screen, is the form the portal asks for.
+
+**AN OWN PAY HEAD MAY BE WORKED OUT BY A FORMULA, AND A FORMULA SAYS LITTLE ON PURPOSE** (POST-B-153, migration 994, 29-12-2026; decided 30-11-2026). A client's own allowance or deduction
+(`pay_heads`) was one typed amount a person. `domain/payroll/pay_formula` is a small language: + - * /, brackets, percentages, min, max, round and if, over the fixed parts of the person's
+pay for a full month and the month's days. **It does not read another pay head**, so there is no order to guess and no circle; it divides only by a number or the working days; it never
+multiplies one amount of pay by another; and it is worked in exact fractions and rounded once. A formula starts from a salary month in `payroll_pay_head_formulas`, so changing one restates
+no earlier month, and a person whose `amount_paise` is NULL is paid by it while an amount of their own still stands. **It is worked out where the head is read** (`pay_heads.held_by`), from
+the pay on the same row, so a salary revision moves it; a computation that knows the month's days hands them over (the payslip, its deductions and the release check). One that counts
+`days_paid` may not belong to a head that unpaid days also cut, refused from both sides. The screen tries a formula on every active employee before Save is offered, because a slip in one
+reaches everybody. A result past one crore pays nothing and is named on the run. The basic, HRA and DA of a person still come from the salary structure (`salary_structure`), not from here.
+
+**SEVERAL EMPLOYEES ARE INVITED TO THE PORTAL AT ONCE, AND EACH HAS AN OUTCOME OF THEIR OWN** (POST-B-153, 29-12-2026). `services/portal_invites_service` calls the one-person invitation
+(`employee_portal_service.invite_employee`) for each, so the link is still in the employee's own mail and nowhere else. The address is the one on the employee's record and is not typed
+there. Somebody with none is said, and so is an address two active employees share: a sign-in opens one person's payslips. At most 25 go in one request and the screen sends ten at a time.

@@ -29,10 +29,11 @@ A RELEASED MONTH IS NOT RESTATED
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Iterable, Mapping, Optional
 
 from domain.money_sentence import rupee_text
+from domain.payroll import pay_formula
 from domain.payroll.contribution_rate import month_words
 from domain.payroll.one_time_earnings import governed_by_code
 
@@ -98,7 +99,7 @@ CARRY_WORDS = ("What cannot be taken in a month is added to the next. Rule 13 of
 def for_the_screen() -> dict:
     return {
         "earning_natures": [_shown(n) for n in EARNINGS.values()], "deduction_natures": [_shown(n) for n in DEDUCTIONS.values()],
-        "deduction_note": LIMIT_WORDS, "carry_note": CARRY_WORDS, "not_a_head": NOT_A_MONTHLY_HEAD,
+        "deduction_note": LIMIT_WORDS, "carry_note": CARRY_WORDS, "not_a_head": NOT_A_MONTHLY_HEAD, "formula": pay_formula.for_the_screen(),
     }
 
 
@@ -150,11 +151,25 @@ class Held:
     follows_attendance: bool = True
     carries_forward: bool = True
     brought_paise: int = 0
+    #: Where the amount is worked out from the person's pay (`pay_formula`), and what is wrong with the outcome, if anything.
+    formula: str = ""
+    problem: str = ""
 
 
-def held_by(emp: Mapping) -> tuple[Held, ...]:
-    """What was put on the employee's row by `put_on`. Every computation reads the heads from there, so none has to be told of them separately."""
-    return tuple(emp.get(ON_THE_ROW) or ())
+def held_by(emp: Mapping, days: pay_formula.Days = pay_formula.FULL_MONTH) -> tuple[Held, ...]:
+    """What was put on the employee's row by `put_on`. Every computation reads the heads from there, so none has to be told of them separately.
+
+    A head with a formula is worked out HERE, from the pay on the same row, so a revision merged over the row moves it. `days` are the month's; without them it is a full month."""
+    held = tuple(emp.get(ON_THE_ROW) or ())
+    if not any(h.formula for h in held):
+        return held
+    pay = pay_formula.pay_of(emp, days)
+    return tuple(_worked_out(h, pay) if h.formula else h for h in held)
+
+
+def _worked_out(h: Held, pay: Mapping) -> Held:
+    paise, problem = pay_formula.work_out(h.formula, pay, most_paise=MOST_A_MONTH_PAISE)
+    return replace(h, amount_paise=paise, problem=problem)
 
 
 #: Where one month's heads travel: on the employee's row, beside basic pay and the fixed allowances, which are what they are read with.
@@ -188,14 +203,15 @@ NOTHING_EARNED = Earned()
 
 def _line(h: Held, amount: int, **more) -> dict:
     return {"head_id": h.head_id, "name": h.name, "side": h.side, "nature": h.nature, "amount_paise": amount, "recorded_paise": h.amount_paise,
-            "pf_wages": h.pf_wages, "esi_wages": h.esi_wages, "taxable": h.taxable, **more}
+            "pf_wages": h.pf_wages, "esi_wages": h.esi_wages, "taxable": h.taxable, **({"formula": h.formula} if h.formula else {}),
+            **({"problem": h.problem} if h.problem else {}), **more}
 
 
 def earned(heads: Optional[Iterable[Held]], prorate: Callable[[int], int] = int) -> Earned:
     """The earnings among `heads`. `prorate` is the payslip's own attendance arithmetic, used where the head follows attendance."""
     lines, total, pf, esi, exempt = [], 0, 0, 0, 0
     for h in heads or ():
-        if h.side != EARNING or h.amount_paise <= 0:
+        if h.side != EARNING or (h.amount_paise <= 0 and not h.problem):
             continue
         amount = prorate(h.amount_paise) if h.follows_attendance else h.amount_paise
         lines.append(_line(h, amount))
@@ -239,7 +255,7 @@ def with_deductions(slip: Mapping, heads: Optional[Iterable[Held]], *, month: st
     room, total = room_paise(slip, month), 0
     for h in heads or ():
         asked = h.amount_paise + h.brought_paise if h.side == DEDUCTION else 0
-        if asked <= 0:
+        if asked <= 0 and not (h.problem and h.side == DEDUCTION):
             continue
         given = min(asked, room)
         room, total = room - given, total + given
@@ -252,6 +268,8 @@ def said_of(slip: Mapping, *, who: str, month: str) -> list[str]:
     """What a run says of a payslip's own deductions, read off the slip, so the draft and the release say the same."""
     out = []
     for x in all_lines(slip):
+        if x.get("problem"):
+            out.append(f"{who}, {month_words(month)}: {x.get('name')} is nil on the payslip. {x['problem']}")
         missed = int(x.get("not_taken_paise") or 0)
         if missed <= 0:
             continue
@@ -322,11 +340,15 @@ def in_force(rows: Iterable[Mapping], month: str) -> dict[str, Mapping]:
     return {head: r for head, r in latest.items() if not r.get("last_month") or str(r["last_month"]) >= month}
 
 
-def held_from(rows: Iterable[Mapping], heads: Mapping[str, Mapping], month: str, brought: Optional[Mapping[str, int]] = None) -> list[Held]:
-    """`rows` are one person's amounts and `heads` the client's heads by id. In the order the heads were made, which is the order deductions are taken.
+def held_from(rows: Iterable[Mapping], heads: Mapping[str, Mapping], month: str, brought: Optional[Mapping[str, int]] = None,
+              formulas: Optional[Mapping[str, str]] = None) -> list[Held]:
+    """`rows` are one person's amounts and `heads` the client's heads by id. In the order the heads were made, which is the order deductions are taken. A row with no amount is worked out
+    by the head's own formula for the month, from `formulas`.
 
     A deduction that has ended is still here while an earlier month's shortfall of it is owed: rule 13 carries that forward whether or not the head goes on."""
-    amounts = {head: int(r["amount_paise"]) for head, r in in_force(rows, month).items()}
+    running = in_force(rows, month)
+    amounts = {head: int(r["amount_paise"]) for head, r in running.items() if r.get("amount_paise") is not None}
+    by_formula = {head: str((formulas or {}).get(head) or "") for head, r in running.items() if r.get("amount_paise") is None}
     owed = brought or {}
     out = []
     for i in sorted(heads, key=lambda k: (str(heads[k].get("created_at") or ""), k)):
@@ -334,8 +356,9 @@ def held_from(rows: Iterable[Mapping], heads: Mapping[str, Mapping], month: str,
         carries = bool(h.get("carries_forward", True)) and h.get("side") == DEDUCTION
         held = Held(head_id=str(h["id"]), name=str(h["name"]), side=str(h["side"]), nature=str(h["nature"]), amount_paise=amounts.get(str(i), 0),
                     pf_wages=bool(h.get("pf_wages")), esi_wages=bool(h.get("esi_wages")), taxable=bool(h.get("taxable", True)),
-                    follows_attendance=bool(h.get("follows_attendance", True)), carries_forward=carries, brought_paise=int(owed.get(str(i), 0)) if carries else 0)
-        if held.amount_paise > 0 or held.brought_paise > 0:
+                    follows_attendance=bool(h.get("follows_attendance", True)), carries_forward=carries, brought_paise=int(owed.get(str(i), 0)) if carries else 0,
+                    formula=by_formula.get(str(i), ""))
+        if held.amount_paise > 0 or held.brought_paise > 0 or held.formula:
             out.append(held)
     return out
 
@@ -346,9 +369,17 @@ def held_from(rows: Iterable[Mapping], heads: Mapping[str, Mapping], month: str,
 MOST_A_MONTH_PAISE = 1_00_00_000_00
 
 
-def amount_problems(*, amount_paise: int, from_month: str, last_month: Optional[str]) -> list[str]:
+def formula_in_force(rows: Iterable[Mapping], month: str) -> dict[str, str]:
+    """{head: the formula that works out `month`}: the latest to have begun."""
+    return {str(r["head_id"]): str(r["formula"]) for r in sorted((r for r in rows if str(r.get("from_month") or "") <= month), key=lambda r: str(r["from_month"]))}
+
+
+def amount_problems(*, amount_paise: Optional[int], from_month: str, last_month: Optional[str]) -> list[str]:
+    """`amount_paise` of None is the head's own formula, which the caller has checked is there."""
     out = []
-    if amount_paise <= 0:
+    if amount_paise is None:
+        pass
+    elif amount_paise <= 0:
         out.append("Give an amount a month of more than nil. To stop a pay head, end it.")
     elif amount_paise > MOST_A_MONTH_PAISE:
         out.append(f"{rupee_text(amount_paise)} a month is more than one crore. Check the amount.")

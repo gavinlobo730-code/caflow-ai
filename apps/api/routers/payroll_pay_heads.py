@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -15,7 +15,7 @@ from core.permissions import rbac
 from domain.payroll import pay_heads
 from models.calendar_month import MonthLabel, OptionalMonthLabel
 from models.common import api_response
-from services import pay_head_service, personal_data_access
+from services import pay_head_formula_service, pay_head_service, personal_data_access
 from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
@@ -41,9 +41,16 @@ class PayHeadIn(BaseModel):
 class GivePayHeadIn(BaseModel):
     client_id: str
     employee_ids: list[str] = Field(min_length=1, max_length=500)
-    amount_paise: int
+    #: None is "by the pay head's own formula".
+    amount_paise: Optional[int] = None
     from_month: MonthLabel
     last_month: OptionalMonthLabel = None
+
+
+class PayHeadFormulaIn(BaseModel):
+    client_id: str
+    formula: str = Field(max_length=400)
+    from_month: MonthLabel
 
 
 class EndPayHeadIn(BaseModel):
@@ -102,6 +109,27 @@ def remove_pay_head(head_id: str, client_id: Annotated[str, Query()], current_us
     return api_response(True, {"removed": 1})
 
 
+@router.post("/{head_id}/formula")
+@audited("payroll_pay_head_formulas", "create")
+def keep_a_formula(head_id: str, body: PayHeadFormulaIn, current_user: dict = Depends(rbac("payroll", "write"))):
+    """The formula that works the head out from a salary month, for everybody who has it with no amount of their own (POST-B-153)."""
+    db = _writable(current_user, body.client_id)
+    if not db:
+        return api_response(True, {"saved": 1})
+    return api_response(True, pay_head_formula_service.keep_a_head_formula(db, firm_id=current_user["firm_id"], client_id=body.client_id, head_id=head_id, formula=body.formula,
+                                                            from_month=body.from_month, user_id=current_user.get("id")))
+
+
+@router.delete("/formulas/{formula_id}")
+@audited("payroll_pay_head_formulas", "delete")
+def take_a_formula_away(formula_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
+    db = _writable(current_user, client_id)
+    if not db:
+        return api_response(True, {"removed": 0})
+    pay_head_formula_service.take_a_head_formula_away(db, firm_id=current_user["firm_id"], client_id=client_id, formula_id=formula_id)
+    return api_response(True, {"removed": 1})
+
+
 # ── what a person has ────────────────────────────────────────────────────────
 
 @router.get("/employee/{employee_id}")
@@ -114,7 +142,7 @@ def list_an_employees_pay_heads(employee_id: str, client_id: str, current_user: 
     assert_practice_payroll_is_the_partners(client_id, current_user)
     _employee_of_client(db, current_user, employee_id, client_id)
     firm_id = current_user["firm_id"]
-    answer = {"amounts": pay_head_service.amounts(db, firm_id, client_id, employee_id), "heads": pay_head_service.heads(db, firm_id, client_id)}
+    answer = {"amounts": pay_head_service.amounts(db, firm_id, client_id, employee_id), "heads": pay_head_service.heads_with_their_formulas(db, firm_id, client_id)}
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="payroll", what="an employee's own allowances and deductions",
                                 route="/api/payroll/pay-heads/employee/{employee_id}", client_id=client_id)

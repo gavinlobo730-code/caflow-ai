@@ -165,6 +165,7 @@ NOT_FOR_THE_API = {
     "item_freight_measures",   # migration 991
     "stock_write_off_credits",   # migration 992
     "payroll_pf_terms",   # migration 993
+    "payroll_pay_head_formulas",   # migration 994
     "payroll_leave_settings",   # migration 981
     "payroll_leave_kinds",   # migration 981
     "payroll_leave_holidays",   # migration 981
