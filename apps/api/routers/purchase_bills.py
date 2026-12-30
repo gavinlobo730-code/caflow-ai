@@ -9,7 +9,7 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ConfigDict, Field, ValidationError as PydanticValidationError, field_validator
@@ -1130,6 +1130,61 @@ def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_reg
     return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=str(supplier_date.document_day(data)), receiving=True)
 
 
+def _the_bills_own_currency(*, computed: dict, dc: Any) -> dict:
+    """The columns that keep the bill's own currency beside its rupees."""
+    return {
+        "txn_currency":     dc.currency,
+        "exchange_rate":    str(dc.rate),
+        "txn_taxable":      computed["txn_taxable"],
+        "txn_total_gst":    computed["txn_total_gst"],
+        "txn_total":        computed["txn_total"],
+        "txn_net_payable":  computed["txn_net_payable"],
+        "rate_source":      dc.rate_source,
+        "rate_type":        dc.rate_type,
+        "rate_date":        dc.rate_date,
+        "rate_selected_by": dc.rate_selected_by,
+        "rate_overridden":  dc.rate_overridden,
+    }
+
+
+def _bill_lines_to_write(*, bill_id: Any, computed_lines: Any) -> list[dict]:
+    """The lines as `purchase_bill_lines` holds them."""
+    return [
+        {
+            "bill_id":               bill_id,
+            "description":           ln["description"],
+            "hsn_sac":               ln["hsn_sac"],
+            "expense_account_id":    ln.get("expense_account_id"),
+            "quantity":              ln["quantity"],
+            "unit":                  unit_recorded(ln.get("unit")),
+            "rate_paise":            ln["rate_paise"],
+            "gst_rate_bps":          ln["gst_rate_bps"],
+            "taxable_amount_paise":  ln["taxable_amount_paise"],
+            "cgst_paise":            ln["cgst_paise"],
+            "sgst_paise":            ln["sgst_paise"],
+            "igst_paise":            ln["igst_paise"],
+            "cess_rate_bps":         ln["cess_rate_bps"],
+            "cess_specific_paise_per_unit": ln["cess_specific_paise_per_unit"],
+            "cess_paise":            ln["cess_paise"],
+            "line_total_paise":      ln["line_total_paise"],
+            # BUG FIX (audit): this key was missing entirely, so a product
+            # picked via ServiceCataloguePicker on a Purchase Bill line never
+            # actually persisted — apply_purchase_to_inventory's later SELECT
+            # of this column always saw NULL, silently skipping stock-in for
+            # every bill ever created through this path.
+            "service_catalogue_id":  ln.get("service_catalogue_id"),
+            # CGST Act §17(5) — see migration 240.
+            "itc_eligible":          ln.get("itc_eligible", True),
+            "blocked_credit_reason": ln.get("blocked_credit_reason"),
+            # GSTR-3B Table 5 (POST-A-059, migration 859).
+            "untaxed_kind":          ln.get("untaxed_kind"),
+            "purchase_order_line_id": ln.get("purchase_order_line_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
+        }
+        for ln in computed_lines
+    ]
+
+
 def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
     """Shared purchase-bill-creation logic used by both create_purchase_bill
     and the bulk import endpoint below — extracted verbatim (no behavior
@@ -1219,19 +1274,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
 
     # Currency columns (INR identity leaves them inert). Foreign net payable is
     # the foreign total less TDS expressed in the txn currency at the frozen rate.
-    _ccy_cols = {
-        "txn_currency":     dc.currency,
-        "exchange_rate":    str(dc.rate),
-        "txn_taxable":      computed["txn_taxable"],
-        "txn_total_gst":    computed["txn_total_gst"],
-        "txn_total":        computed["txn_total"],
-        "txn_net_payable":  computed["txn_net_payable"],
-        "rate_source":      dc.rate_source,
-        "rate_type":        dc.rate_type,
-        "rate_date":        dc.rate_date,
-        "rate_selected_by": dc.rate_selected_by,
-        "rate_overridden":  dc.rate_overridden,
-    }
+    _ccy_cols = _the_bills_own_currency(computed=computed, dc=dc)
 
     # Validate posting date is not in a locked financial year (migration 020).
     # Memoized per FY within a bulk batch (bulk_cache carries the cache dict)
@@ -1404,40 +1447,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     bill      = bill_resp.data[0] if bill_resp.data else bill_payload
     bill_id   = bill.get("id", str(uuid.uuid4()))
 
-    line_payloads = [
-        {
-            "bill_id":               bill_id,
-            "description":           ln["description"],
-            "hsn_sac":               ln["hsn_sac"],
-            "expense_account_id":    ln.get("expense_account_id"),
-            "quantity":              ln["quantity"],
-            "unit":                  unit_recorded(ln.get("unit")),
-            "rate_paise":            ln["rate_paise"],
-            "gst_rate_bps":          ln["gst_rate_bps"],
-            "taxable_amount_paise":  ln["taxable_amount_paise"],
-            "cgst_paise":            ln["cgst_paise"],
-            "sgst_paise":            ln["sgst_paise"],
-            "igst_paise":            ln["igst_paise"],
-            "cess_rate_bps":         ln["cess_rate_bps"],
-            "cess_specific_paise_per_unit": ln["cess_specific_paise_per_unit"],
-            "cess_paise":            ln["cess_paise"],
-            "line_total_paise":      ln["line_total_paise"],
-            # BUG FIX (audit): this key was missing entirely, so a product
-            # picked via ServiceCataloguePicker on a Purchase Bill line never
-            # actually persisted — apply_purchase_to_inventory's later SELECT
-            # of this column always saw NULL, silently skipping stock-in for
-            # every bill ever created through this path.
-            "service_catalogue_id":  ln.get("service_catalogue_id"),
-            # CGST Act §17(5) — see migration 240.
-            "itc_eligible":          ln.get("itc_eligible", True),
-            "blocked_credit_reason": ln.get("blocked_credit_reason"),
-            # GSTR-3B Table 5 (POST-A-059, migration 859).
-            "untaxed_kind":          ln.get("untaxed_kind"),
-            "purchase_order_line_id": ln.get("purchase_order_line_id"),
-            "cost_centre_id": ln.get("cost_centre_id"),
-        }
-        for ln in computed_lines
-    ]
+    line_payloads = _bill_lines_to_write(bill_id=bill_id, computed_lines=computed_lines)
     lines_resp = privileged_for(db).table("purchase_bill_lines").insert(line_payloads).execute()
     bill["lines"] = lines_resp.data or computed_lines
 

@@ -193,7 +193,7 @@ BUILT_ELSEWHERE: dict[tuple[str, str], list[tuple[str, ...]]] = {
                                           ("services/approval_service.py", "cancel"), ("services/mfa_reset_service.py", "_close_the_others")],
     ("bank_transaction_splits", "created_by"): [("services/bank_split_service.py", "replace", "p_actor_id")],          # migration 256
     ("bank_transactions", "transfer_paired_by"): [("services/bank_transfer_service.py", "pair", "p_actor_id")],      # migration 258
-    ("client_sales_invoices", "rate_selected_by"): [("routers/sales_invoices.py", "_create_invoice_core")],
+    ("client_sales_invoices", "rate_selected_by"): [("routers/sales_invoices.py", "_invoices_totals_in_rupees")],
     ("client_timeline_events", "actor_id"): [("services/timeline_service.py", "_row")],
     ("clients", "archived_by"): [("repositories/client_repository.py", "archive")],
     ("compliance_records", "preparer_id"): [("services/compliance_obligation_service.py", "generate_for_engagement"),
@@ -206,7 +206,7 @@ BUILT_ELSEWHERE: dict[tuple[str, str], list[tuple[str, ...]]] = {
     ("delivery_challan_returns", "retracted_by"): [("services/delivery_challan_writes.py", "retract_lot", "p_by")],   # migration 651
     ("health_overrides", "override_by"): [("routers/health.py", "create_override")],
     ("payroll_employees", "portal_invited_by"): [("services/employee_portal_service.py", "invite_employee")],
-    ("purchase_bills", "rate_selected_by"): [("routers/purchase_bills.py", "_create_purchase_bill_core")],
+    ("purchase_bills", "rate_selected_by"): [("routers/purchase_bills.py", "_the_bills_own_currency")],
     ("receipts", "rate_selected_by"): [("services/receipt_service.py", "create_foreign_receipt")],                  # migration 781: the row is the function's
     ("purchase_payments", "rate_selected_by"): [("services/purchase_payment_service.py", "_record_foreign_payment")],   # migration 784: the row is the function's
     ("user_capacity", "updated_by"): [("routers/workload.py", "set_capacity")],
@@ -657,7 +657,7 @@ def _from_a_call(call: ast.Call, attr: str, fn, rel: str) -> list:
     return out or [(None, helper)]
 
 
-def _built_with(name: str, fn, attr: str, rel: str = ""):
+def _built_with(name: str, fn, attr: str, rel: str = "", _depth: int = 0):
     """(value, the function it sits in) for each value `name.<attr>` (or `name["<attr>"]`) can have in `fn`: `name` assigned a dict literal
     carrying the key, a call that passes the keyword (`dc = resolve(..., rate_selected_by=x)`; `dc.rate_selected_by` is then `x`), or a call to
     a helper in the same file whose every return is such a call (`dc = _bill_currency(...)`, which returns `resolve(..., rate_selected_by=x)`);
@@ -677,6 +677,17 @@ def _built_with(name: str, fn, attr: str, rel: str = ""):
             out.extend((n.value, fn) for t in n.targets
                        if isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name) and t.value.id == name
                        and isinstance(t.slice, ast.Constant) and t.slice.value == attr)
+    if out or not rel or _depth > MAX_HOPS or name not in [a.arg for a in (*fn.args.args, *fn.args.kwonlyargs)]:
+        return out
+    # `name` is a parameter of a step of a longer function (POST-A-031): what each caller in the file built and handed over
+    position = [a.arg for a in fn.args.args].index(name) if name in [a.arg for a in fn.args.args] else None
+    for caller in _module_functions(rel).values():
+        for call in [c for c in ast.walk(caller) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == fn.name]:
+            handed = next((k.value for k in call.keywords if k.arg == name), None)
+            if handed is None and position is not None and position < len(call.args):
+                handed = call.args[position]
+            got = _built_with(handed.id, caller, attr, rel, _depth + 1) if isinstance(handed, ast.Name) else []
+            out.extend(got or [(None, caller)])
     return out
 
 
@@ -695,7 +706,8 @@ def _origin_of(value, rel, line, chain, sites, defined, seen, depth) -> list[tup
                 isinstance(value, ast.Subscript) and isinstance(value.value, ast.Name)
                 and isinstance(value.slice, ast.Constant) and isinstance(value.slice.value, str)):
             attr = value.attr if isinstance(value, ast.Attribute) else value.slice.value
-            built = [b for fn in chain for b in _built_with(value.value.id, fn, attr, rel)]
+            said = kind_of(value) != "unread"                    # `current_user["id"]` says what it is: only what does not is followed out of the function
+            built = [b for fn in chain for b in _built_with(value.value.id, fn, attr, rel, MAX_HOPS + 1 if said else 0)]
             if built and depth <= MAX_HOPS:
                 return [o for v, where in built
                         for o in ([(rel, line, "unread")] if v is None else
@@ -1180,6 +1192,29 @@ def through_a_helper(db, current_user):
     got = _trace_synthetic(src)
     assert got[("direct", "journal_entries", "rate_selected_by")] == ["users"]
     assert got[("through_a_helper", "journal_entries", "rate_selected_by")] == ["auth"]
+
+
+def test_an_object_handed_to_a_step_of_the_function_is_followed_to_where_it_was_built():
+    src = '''
+def right(db, current_user):
+    dc = make(rate_selected_by=current_user.get("id"))
+    _keep(db, dc=dc)
+def _keep(db, *, dc):
+    db.table("journal_entries").insert({"rate_selected_by": dc.rate_selected_by}).execute()
+def wrong(db, current_user):
+    dc = make(rate_selected_by=current_user.get("auth_user_id"))
+    _keep_too(db, dc)
+def _keep_too(db, dc):
+    db.table("journal_entries").insert({"rate_selected_by": dc.rate_selected_by}).execute()
+def unread(db, body):
+    _keep_what_was_typed(db, body.currency)
+def _keep_what_was_typed(db, dc):
+    db.table("journal_entries").insert({"rate_selected_by": dc.rate_selected_by}).execute()
+'''
+    got = _trace_synthetic(src)
+    assert got[("_keep", "journal_entries", "rate_selected_by")] == ["users"]
+    assert got[("_keep_too", "journal_entries", "rate_selected_by")] == ["auth"]
+    assert got[("_keep_what_was_typed", "journal_entries", "rate_selected_by")] == ["unread"]
 
 
 def test_a_typed_member_id_is_proven_only_where_the_check_is_declared():

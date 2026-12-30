@@ -107,9 +107,9 @@ routers/purchase_payments.py | list_purchase_payments | call:_allocations_for_bi
 routers/rcm_documents.py | issue_document | call:issue | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=9f31dae681
 routers/receipts.py | _create_receipt | call:create_receipt_core | read | 1 | gated-in-function | gate=assert_client_access chain=fb38ed5334
 routers/receipts.py | create_receipt | call:_create_receipt | read | 1 | gated-in-function | gate=assert_client_access chain=531547ac41
-routers/sales_invoices.py | _create_invoice_core | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::_create_invoice_core chain=1540c5e975
-routers/sales_invoices.py | _create_invoice_core | client_sales_invoice_lines | insert | 1 | child-by-parent | source=routers/sales_invoices.py::_create_invoice_core chain=a8bf875e29
-routers/sales_invoices.py | update_invoice | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::update_invoice chain=533ad5c20d
+routers/sales_invoices.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::_create_invoice_core chain=1540c5e975
+routers/sales_invoices.py | _reprice_the_edited_lines | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::update_invoice chain=533ad5c20d
+routers/sales_invoices.py | _write_the_invoices_lines | client_sales_invoice_lines | insert | 1 | child-by-parent | source=routers/sales_invoices.py::_create_invoice_core chain=a8bf875e29
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=6bfb04569a
 routers/tally_migration.py | rollback_import | call:imported_parties_with_records | read | 1 | from-scoped-row | source=services/party_dependencies.py::recorded_against chain=3848166d35
 services/bill_of_entry_service.py | lines_name_the_bills_own_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/named_row_ownership.py::purchase_bill_is_the_clients chain=54f121cfd9
@@ -239,7 +239,8 @@ services/purchase_payment_service.py | create_payment_core | call:journal_for_pu
 services/rcm_document_service.py | _bill_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/rcm_document_service.py::_bill_or_none chain=402389b4b6
 services/rcm_document_service.py | issue | call:preview_self_invoice | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=66249d9d13
 services/rcm_document_service.py | preview_self_invoice | call:_bill_lines | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=cd11655fc9
-services/receipt_service.py | create_receipt_core | call:journal_for_receipt | read | 1 | helper-of-allowlisted-call | chain=06c10cbd29
+services/receipt_service.py | _receipt_in_mock_mode | call:journal_for_receipt | read | 1 | helper-of-allowlisted-call | chain=06c10cbd29
+services/receipt_service.py | create_receipt_core | call:_receipt_in_mock_mode | read | 1 | helper-of-allowlisted-call | chain=614d58a9f9
 services/receipt_service.py | create_receipt_core | receipt_allocations | insert | 1 | child-by-parent | source=services/receipt_service.py::create_receipt_core chain=d6c13df44c
 services/recurring_invoice_service.py | create_template | recurring_invoice_template_lines | insert | 1 | child-by-parent | source=services/named_row_ownership.py::customer_is_the_clients chain=afb3a32989
 services/recurring_invoice_service.py | update_template | recurring_invoice_template_lines | insert | 1 | child-by-parent | source=services/recurring_invoice_service.py::update_template chain=4a5ea0df32

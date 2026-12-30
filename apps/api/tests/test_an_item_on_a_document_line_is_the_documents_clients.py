@@ -221,8 +221,11 @@ def _function(source: str, name: str) -> ast.FunctionDef:
 
 @pytest.mark.parametrize("fn", ["_create_invoice_core", "update_invoice"])
 def test_the_two_inline_sales_invoice_paths_ask_by_name(fn):
-    node = _function(_router("sales_invoices"), fn)
-    asked = [c for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+    """The path, or a step of the same file that the path hands its lines to (POST-A-031)."""
+    source = _router("sales_invoices")
+    steps = {n.name: n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
+    called = {c.func.id for c in ast.walk(steps[fn]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+    asked = [c for node in [steps[fn], *(steps[n] for n in called & set(steps))] for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
              and c.func.id == "assert_items_are_the_clients"]
     assert asked, f"{fn} copies a line's service_catalogue_id onto a stored row without asking whose item it is"
 

@@ -43,7 +43,7 @@ import domain.gst.credit_ledger as credit_ledger
 from domain.gst.gstr3b_computer import (
     SalesTransaction, PurchaseTransaction, ITCReversal, GSTR2ARecord,
     ImportOfGoods,
-    AdvanceTaxOnReceipts, compute_gstr3b,
+    AdvanceTaxOnReceipts, compute_gstr3b, GSTR3BResult,
 )
 from core.observability import capture_soft_failure
 import domain.gst.bank_charge_gst as bank_charge_gst
@@ -2225,62 +2225,10 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     return result
 
 
-def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
-                       filed_on: "date | None" = None,
-                       frequency: Optional[str] = None,
-                       state_code: Optional[str] = None,
-                       cash_in_ledger: "dict[str, int] | None" = None) -> dict:
-    """Compute GSTR-3B from posted books and reconcile to the General Ledger.
-
-    `filed_on` is the date the return is (or will be) filed, and it is
-    OPTIONAL for a reason: a return being prepared has no filing date, and
-    substituting today would give Table 5.1 a figure that changes every day
-    the return is not filed. Give it and §50(1) interest is computed per
-    head; omit it and 5.1 is zeros, as before.
-
-    `frequency` and `state_code` are the REGISTRATION'S OWN (GST-11). Rule 61A
-    with the proviso to CGST §39(1) lets a person whose preceding-year
-    aggregate turnover was up to ₹5 crore furnish this return QUARTERLY, and
-    both facts follow from that: the books are read over the whole quarter,
-    and the §50(1) clock runs from the 22nd or 24th of the month after the
-    quarter rather than the 20th of the month after one of its months.
-    Omitting them means monthly, which is what every caller predating QRMP
-    meant and still means.
-
-    EVERY PERIOD-KEYED READ IS ASKED FOR EVERY MONTH THE WINDOW COVERS, which
-    is the rule worth keeping: a GSTR-2B is generated MONTHLY for a quarterly
-    filer too, so capping three months of book ITC against one month's 2B
-    would withhold credit Rule 36(4) does not withhold.
-    """
-    window = return_period.resolve(period, frequency)
-    period, start, end = window.key, window.start, window.end
-
-    # BANK-24 — resolved once and used three times: the outward side below, the
-    # inward side after the bills, and the caveats on the way out. Both the
-    # return and the reconciliation have to see the same set, and re-fetching
-    # it per use is three cross-region round trips for one small answer.
-    bank_gst = bank_charge_gst.declared_gst(
-        _bank_lines_declaring_gst(db, firm_id, client_id, start, end))
-    # FA-08b — the same shape, one fetch, used for the outward side and for the
-    # caveats. `disposal_caveats` carries the two things the figures cannot
-    # say: GSTR-1 has no invoice to carry these supplies, and s.18(6) may
-    # demand more than the tax charged.
-    disposals, disposal_caveats = section_18_6.outward_supplies(
-        _disposals_declaring_gst(db, firm_id, client_id, start, end))
-
-    sales = _outward_transactions(db, firm_id, client_id, start, end,
-                                  bank_gst=bank_gst, disposals=disposals)
-    # Credit handed to an Input Service Distributor (Rule 54(1A), POST-B-102) is in 3.1(a) because the portal fills it from the GSTR-1. Added
-    # HERE and not in `_outward_transactions`, whose other reader is the turnover, and the circular says this is none.
-    passed_on = isd_credit_service.credit_passed_on(db, firm_id, client_id, start, end)
-    sales += isd_credit_service.as_3b_sales(passed_on)
-
-    # Table 4(A)(2). Resolved once for the whole return — see
-    # _import_of_services_vendors — and applied to bills AND to the notes that
-    # adjust them, so a debit note against an imported service reduces the row
-    # it was declared on rather than the domestic one beside it.
-    imps_vendors = _import_of_services_vendors(db, firm_id, client_id)
-
+def _3b_purchases(
+        *, db: Any, firm_id: str, client_id: str, bank_gst: bank_charge_gst.BankGSTOnTheReturn, end: str, imps_vendors: set[Any], start: str
+) -> tuple[dict, list[dict], list[dict], list[dict], list[PurchaseTransaction]]:
+    """The purchase side of the return: every bill, and what a return, a price increase and a bank line's own GST do to it."""
     purchases: list[PurchaseTransaction] = []
     # ONE fetch for the bills, because the per-document §16(2)(aa) pass needs
     # to NAME each one it withholds (GST-19) and a list of ids a CA cannot read
@@ -2402,7 +2350,13 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=chg.split.sgst_paise if blocked else 0,
             ineligible_igst_paise=chg.split.igst_paise if blocked else 0,
         ))
+    return bill_vendor_names, bills, price_increases, purchase_returns, purchases
 
+
+def _3b_reversals(
+        *, db: Any, firm_id: str, client_id: str, end: str, start: str, window: return_period.ReturnPeriod
+) -> tuple[list[ITCReversal], list[ITCReversal]]:
+    """Table 4(B)'s reversals and 4(D)(1)'s reclaims: the bills cancelled in the window, and what the reversal register holds for its months."""
     # ── Table 4(B): credit given back in this period ────────────────────────
     # From the DOCUMENTS, never from the GL. The books-vs-ledger reconciliation
     # below is only worth reading while the two sides are derived
@@ -2483,7 +2437,13 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         )
         for r in register["reclaims"]
     ]
+    return reclaims, reversals
 
+
+def _3b_against_the_statement(
+        *, db: Any, firm_id: str, client_id: str, bills: list[dict], window: return_period.ReturnPeriod
+) -> tuple[list[GSTR2ARecord], bool, list[str], list[dict], list[dict], dict]:
+    """What the suppliers filed for these months, read once and split two ways: the rows the cap counts, and each document's own answer."""
     # Rule 36(4): ITC is capped at the credit suppliers have actually filed.
     # This used to pass [], so the cap could never fire on the return a CA
     # files.
@@ -2524,7 +2484,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         db, firm_id=firm_id, client_id=client_id))
     months_without_2b = [m for m in window.months if m not in reconciled]
     have_2b = not months_without_2b
+    return gstr2a, have_2b, months_without_2b, two_a_here, two_a_rows, two_b_by_document
 
+
+def _3b_advances(*, db: Any, firm_id: str, client_id: str, period: str, end: str, start: str) -> AdvanceTaxOnReceipts | None:
+    """The tax on advances received (GSTR-1's Table 11), or None where it could not be read, which is reported."""
     # GSTR-1 Table 11 — the advances 3.1(a) has to pay (GST-15). Read through
     # the SAME function that builds the GSTR-1 rows, so the two returns cannot
     # declare different tax on one receipt; that they could is the whole
@@ -2546,50 +2510,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     except Exception as exc:                                    # noqa: BLE001
         capture_soft_failure(exc, operation="gstr3b.table_11_advances",
                              firm_id=firm_id, client_id=client_id)
+    return advances
 
-    # Table 4(A)(1) — the Bill of Entry (PUR-18). POSTED documents only: a
-    # draft has no journal behind it, and claiming credit on the return that
-    # the ledger does not carry is exactly the books-vs-ledger difference the
-    # reconciliation below exists to catch.
-    #
-    # NOT appended to `purchases`. A Bill of Entry is not a purchase bill: it
-    # carries no reverse-charge liability, no CGST or SGST, and no accounts
-    # payable, and `PurchaseTransaction` has a field for each of those that
-    # would then have to be set to a lie.
-    imports_of_goods = [
-        ImportOfGoods(
-            igst_paise=int(b.get("igst_paise") or 0),
-            cess_paise=int(b.get("cess_paise") or 0),
-            ineligible_igst_paise=int(b.get("ineligible_igst_paise") or 0),
-            ineligible_cess_paise=int(b.get("ineligible_cess_paise") or 0),
-        )
-        for b in (bill_of_entry_service.for_period(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else [])
-    ]
 
-    # THE ELECTRONIC CREDIT LEDGER IS A RUNNING BALANCE (gst-06). What it held
-    # when this window opened is spent with this return's own credit — CGST Act
-    # s.49(4) — so the set-off runs against it, and the credit it leaves is the
-    # next return's opening. Read per REGISTRATION (the ledger is per GSTIN) and
-    # never raises: a balance that could not be read is reported as such and the
-    # arithmetic assumes nil, the one direction that cannot leave tax unpaid.
-    opening_credit = gst_credit_ledger_service.opening_for(
-        db, firm_id, client_id, gstin, start)
-
-    # Table 4(A)(4): what a distributor sent this registration, in the month its GSTR-2B shows it (POST-B-102).
-    from_distributors = isd_credit_service.credit_from_distributors(db, firm_id, client_id, window.months, end)
-
-    result = compute_gstr3b(sales, purchases, gstr2a, reversals, reclaims,
-                            have_2b=have_2b, advances=advances,
-                            imports_of_goods=imports_of_goods,
-                            two_b_by_document=two_b_by_document,
-                            opening_credit=opening_credit.balance,
-                            itc_barred=_credit_2b_bars(two_a_here),
-                            from_distributors=from_distributors.credit,
-                            inward_untaxed=inward_untaxed_service.table_5(
-                                db, bills=bills, purchase_returns=purchase_returns, price_increases=price_increases, abroad=imps_vendors))
-
-    # ── Reconcile the return to the posted General Ledger ─────────────────────
-    gl = _gl_gst_movements(db, firm_id, client_id, start, end)
+def _3b_against_the_ledger(*, gl: dict, passed_on: isd_credit_service.PassedOn, result: GSTR3BResult) -> tuple[int, int, int, Any, int, Any]:
+    """The figures the ledger can be asked for, and whether it says the same: output tax and credit, each less what no entry carries."""
     # Output side = Table 3.1(a) outward + Table 3.1(d) reverse-charge inward:
     # journal_for_purchase_bill posts the RCM self-assessed tax as a credit to
     # the GST output accounts (CGST Act §9(3)/(4)), so the ledger's output
@@ -2650,6 +2575,349 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     ledger_comparable_output = books_output - advance_output - passed_on.tax_paise
     output_matched = ledger_comparable_output == gl["output_paise"]
     itc_matched = books_itc == gl["itc_paise"]
+    return advance_output, books_itc, books_output, itc_matched, ledger_comparable_output, output_matched
+
+
+def _3b_working(*, result: GSTR3BResult, reversals: list[ITCReversal], two_a_rows: list[dict]) -> dict:
+    """The return table by table, as the screen shows it."""
+    return {
+        "outward": {
+            "taxable_value_paise": result.outward_taxable_value,
+            "taxable_cgst_paise": result.outward_taxable_cgst,
+            "taxable_sgst_paise": result.outward_taxable_sgst,
+            "taxable_igst_paise": result.outward_taxable_igst,
+            "zero_rated_paise": result.outward_zero_rated,
+            # The tax on it, which is nil under an LUT/bond (IGST §16(3)) and
+            # real on a §16(4) export made on payment of tax. Table 6.1
+            # of the portal's form includes it, so the screen needs it too.
+            "zero_rated_igst_paise": result.outward_zero_rated_igst,
+            "nil_exempt_paise": result.outward_nil_exempt,
+            # 3.1(e). A DIFFERENT line from 3.1(c): nil-rated and exempt
+            # are supplies GST reaches and then charges at nil or relieves
+            # (§11); non-GST is a supply the levy does not reach at all —
+            # petroleum, alcoholic liquor for human consumption, Schedule
+            # III. The computer accumulated neither until GST-06; it
+            # accumulated nil/exempt and dropped non-GST on the floor,
+            # while GSTR-1 declared the same invoice as `ngsup_amt`.
+            "non_gst_paise": result.outward_non_gst,
+        },
+        # Table 3.1.1, in neither row of which is anything of 3.1 above: what this client supplied as the e-commerce operator, with its
+        # tax, and what it supplied through one who pays the tax (CGST s.9(5)).
+        "operator_3_1_1": {
+            "as_operator": {
+                "taxable_value_paise": result.operator_value, "igst_paise": result.operator_igst, "cgst_paise": result.operator_cgst,
+                "sgst_paise": result.operator_sgst, "cess_paise": result.operator_cess},
+            "through_operator_paise": result.through_operator_value,
+        },
+        # OF the 3.1(a) figures above, the part that is GSTR-1 Table 11
+        # rather than an invoice: 11A received less 11B adjusted, per head
+        # (GST-15). A breakdown, never an addition — it is already inside
+        # `outward.taxable_*`. Served because a CA cross-checking 3.1(a)
+        # against the GSTR-1 they filed needs to see the piece that has no
+        # invoice behind it, and because the GL comparison below leaves it
+        # out: the receipt posts no output-tax leg, so the ledger has
+        # nothing to compare it to.
+        "advances_11": {
+            "taxable_value_paise": result.advance_taxable_value,
+            "cgst_paise": result.advance_cgst,
+            "sgst_paise": result.advance_sgst,
+            "igst_paise": result.advance_igst,
+            "rule": "CGST Act s.13(2); Notification 66/2017-Central Tax",
+        },
+        # Table 3.2 — OF the supplies already in 3.1(a), the inter-state
+        # ones to unregistered persons, composition dealers and UIN
+        # holders, per place of supply. A breakdown, never an addition:
+        # the portal cross-checks it against 3.1(a) and against GSTR-1's
+        # B2CL and B2CS tables. Computed since the set-off work and served
+        # to nobody until now.
+        "inter_state_3_2": {
+            "unregistered": result.inter_sup_unreg,
+            "composition": result.inter_sup_comp,
+            "uin": result.inter_sup_uin,
+        },
+        "rcm_inward": {
+            "taxable_value_paise": result.rcm_taxable_value,
+            "cgst_paise": result.rcm_cgst,
+            "sgst_paise": result.rcm_sgst,
+            "igst_paise": result.rcm_igst,
+        },
+        "itc": {
+            "cgst_paise": result.itc_book_cgst,
+            "sgst_paise": result.itc_book_sgst,
+            "igst_paise": result.itc_book_igst,
+            # Table 4(A) and 4(C), in paise. 4(A) is GROSS — it includes
+            # blocked credit and credit reversed below — because the portal
+            # populates it from GSTR-2B. 4(C) is what is actually claimed.
+            "avail_cgst_paise": result.itc_avail_cgst,
+            "avail_sgst_paise": result.itc_avail_sgst,
+            "avail_igst_paise": result.itc_avail_igst,
+            "net_cgst_paise": result.net_on_the_form("cgst"),
+            "net_sgst_paise": result.net_on_the_form("sgst"),
+            "net_igst_paise": result.net_on_the_form("igst"),
+        },
+        # Table 4 as the portal lays it out since Notification 14/2022 read
+        # with Circular 170/02/2022-GST. The payload above carries the same
+        # figures in whole rupees; these are the paise a CA reconciles with,
+        # and the reasons are what lets them answer "why is 4(B) this much".
+        "itc_reversal": {
+            "permanent_paise": {          # 4(B)(1) — Rules 38/42/43, §17(5)
+                "cgst_paise": result.itc_ineligible_cgst + result.itc_rev_perm_cgst,
+                "sgst_paise": result.itc_ineligible_sgst + result.itc_rev_perm_sgst,
+                "igst_paise": result.itc_ineligible_igst + result.itc_rev_perm_igst,
+                "cess_paise": result.itc_ineligible_cess + result.itc_rev_perm_cess,
+            },
+            "reclaimable_paise": {        # 4(B)(2) — Rule 37/37A, §16(2)(b)/(c)
+                "cgst_paise": result.itc_rev_temp_cgst,
+                "sgst_paise": result.itc_rev_temp_sgst,
+                "igst_paise": result.itc_rev_temp_igst,
+                "cess_paise": result.itc_rev_temp_cess,
+            },
+            "reasons": [
+                {"reason": rv.reason,
+                 "reclaimable": rv.reclaimable,
+                 "cgst_paise": rv.cgst_paise,
+                 "sgst_paise": rv.sgst_paise,
+                 "igst_paise": rv.igst_paise,
+                 "cess_paise": rv.cess_paise}
+                for rv in reversals
+            ],
+        },
+        # Rule 36(4). A CA reading a capped return needs to know the cap
+        # fired and what it was measured against; a CA reading an uncapped
+        # one needs to know whether that is because the books agree with 2A
+        # or because no 2A has been uploaded at all. Those are very
+        # different, and the figures alone cannot tell them apart.
+        "rule_36_4": {
+            "gstr2a_record_count": len(two_a_rows),
+            "gstr2a_cgst_paise": result.itc_2a_cgst,
+            "gstr2a_sgst_paise": result.itc_2a_sgst,
+            "gstr2a_igst_paise": result.itc_2a_igst,
+            "cap_applied": result.itc_capped_by_2a,
+            "compared": bool(two_a_rows),
+            # WHY THE BOOK FIGURE CAN EXCEED THE 2A WITHOUT A CAP (GST-19).
+            # Rule 36(4) reaches only invoices "the details of which are
+            # required to be furnished by the supplier under sub-section (1)
+            # of section 37"; reverse-charge tax is self-assessed on the
+            # recipient's own §31(3)(f) invoice, so no supplier furnishes it
+            # and GSTR-2B structurally cannot carry it. Without this figure
+            # the screen shows a book total above the 2A with no cap applied
+            # and no way to tell whether that is right.
+            "self_assessed_cgst_paise": result.itc_self_assessed_cgst,
+            "self_assessed_sgst_paise": result.itc_self_assessed_sgst,
+            "self_assessed_igst_paise": result.itc_self_assessed_igst,
+            # WHICH DOCUMENTS (GST-19). The four figures above say how much
+            # was trimmed; §16(2)(aa) is a condition on each invoice, so
+            # the answer a CA can act on is the list. Only the WITHHELD
+            # documents travel — see `Rule364Assessment.to_dict`.
+            "per_document": result.rule_36_4.to_dict(),
+        },
+        # Table 6. Computed HERE, not in the browser: the Section 49(5)
+        # cross-utilisation order is a statutory rule, and CLAUDE.md keeps
+        # those in apps/api. The screen renders these; it derives nothing.
+        # The payment table by head, KEPT with the return (this whole block is the saved return's `summary_json`), so the annual
+        # return's Table 9 can add up what was paid through which credit (POST-A-630). It is what was PREPARED: a CA who splits the
+        # integrated-tax credit differently on the portal, as Rule 88A allows, pays another way.
+        "payment_by_head": {
+            "payable": {"igst": result.liability_igst + result.rcm_igst + result.operator_cash_igst,
+                        "cgst": result.liability_cgst + result.rcm_cgst + result.operator_cash_cgst,
+                        "sgst": result.liability_sgst + result.rcm_sgst + result.operator_cash_sgst,
+                        "cess": result.liability_cess + result.rcm_cess + result.operator_cash_cess},
+            "through_credit": result.credit_applied,
+            "cash": {"igst": result.cash_payable_igst, "cgst": result.cash_payable_cgst,
+                     "sgst": result.cash_payable_sgst, "cess": result.cash_payable_cess},
+        },
+        # Table 4(A)(3)'s credit by whether the supplier is registered, KEPT with the return as the block above is, because GSTR-9
+        # asks for the two in rows 6C and 6D and the filed return holds one figure (POST-B-103). Paise, before the form's rounding.
+        "reverse_charge_by_supplier": result.rcm_by_supplier,
+        "net_payable": {
+            "igst_paise": result.net_igst,
+            "cgst_paise": result.net_cgst,
+            "sgst_paise": result.net_sgst,
+            "total_paise": result.net_igst + result.net_cgst + result.net_sgst,
+            # The reverse-charge tax, which the set-off above cannot touch
+            # (§49(4) with §2(82)) and which is therefore payable in cash on
+            # top. `challan_total_paise` is the figure a CA carries to the
+            # payment screen; `total_paise` is only the credit-settled part.
+            "rcm_cash_paise": result.rcm_cash_paise,
+            "operator_cash_paise": result.operator_cash_paise,
+            "challan_total_paise": result.cash_payable_paise,
+        },
+        # The other side of Table 6, which the form itself never states:
+        # credit available, credit spent, credit left. Derived from the
+        # net_payable figures directly above rather than by a second
+        # set-off pass, so the two cannot drift apart.
+        "itc_utilisation": {
+            "available_paise": result.itc_available_paise,
+            "consumed_paise": result.itc_consumed_paise,
+            "carried_forward_paise": result.itc_carried_forward_paise,
+        },
+    }
+
+
+def _3b_reconciliation(
+        *, advance_output: int, bank_gst: bank_charge_gst.BankGSTOnTheReturn, books_itc: int, disposals: tuple[section_18_6.DisposalSupply, ...], gl:
+        dict, itc_matched: Any, ledger_comparable_output: int, output_matched: Any) -> dict:
+    """The return beside the general ledger, with what the comparison leaves out named."""
+    return {
+        "output_gst": {
+            "books_paise": ledger_comparable_output,
+            "ledger_paise": gl["output_paise"],
+            "difference_paise": ledger_comparable_output - gl["output_paise"],
+            "matched": output_matched,
+            # The §13(2) advance tax 3.1(a) declares and the ledger has no
+            # entry for, held out of the comparison above and stated here
+            # so a CA reading "matched" knows what it was measured on. It
+            # IS in tax_liability_paise, which is the return's liability
+            # rather than the ledger's movement.
+            "advance_tax_excluded_paise": advance_output,
+        },
+        "itc": {
+            "books_paise": books_itc,
+            "ledger_paise": gl["itc_paise"],
+            "difference_paise": books_itc - gl["itc_paise"],
+            "matched": itc_matched,
+        },
+        # BANK-24 — what the bank lines put on BOTH sides of the two
+        # comparisons above. Unlike the advance tax, this is NOT held out:
+        # a bank charge posts a real GST Input debit, so the ledger carries
+        # it and the return now does too, and the two agree. It is named
+        # because a CA looking at a Table 4(A) figure larger than the
+        # purchase register needs to see where the difference came from,
+        # and because the §16(2)(aa) caveat beside it is about exactly
+        # these rupees.
+        "bank_lines": {
+            "itc_paise": bank_gst.itc_paise,
+            "blocked_paise": bank_gst.blocked_paise,
+            "output_tax_paise": bank_gst.output_tax_paise,
+            "inward_line_count": len(bank_gst.inward),
+            "outward_line_count": len(bank_gst.outward),
+        },
+        # FA-08b — the disposals' own contribution to 3.1(a), on both sides
+        # of the output-tax comparison. Named for the same reason: a CA
+        # looking at 3.1(a) above the sales register needs to see where the
+        # difference came from, and the s.18(6) caveat is about these
+        # rupees.
+        "asset_disposals": {
+            "output_tax_paise": sum(d.tax.total_paise for d in disposals),
+            "taxable_value_paise": sum(d.taxable_paise for d in disposals),
+            "count": len(disposals),
+        },
+        "reconciled": output_matched and itc_matched,
+        "ledger_by_head": gl["by_head"],
+    }
+
+
+def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
+                       filed_on: "date | None" = None,
+                       frequency: Optional[str] = None,
+                       state_code: Optional[str] = None,
+                       cash_in_ledger: "dict[str, int] | None" = None) -> dict:
+    """Compute GSTR-3B from posted books and reconcile to the General Ledger.
+
+    `filed_on` is the date the return is (or will be) filed, and it is
+    OPTIONAL for a reason: a return being prepared has no filing date, and
+    substituting today would give Table 5.1 a figure that changes every day
+    the return is not filed. Give it and §50(1) interest is computed per
+    head; omit it and 5.1 is zeros, as before.
+
+    `frequency` and `state_code` are the REGISTRATION'S OWN (GST-11). Rule 61A
+    with the proviso to CGST §39(1) lets a person whose preceding-year
+    aggregate turnover was up to ₹5 crore furnish this return QUARTERLY, and
+    both facts follow from that: the books are read over the whole quarter,
+    and the §50(1) clock runs from the 22nd or 24th of the month after the
+    quarter rather than the 20th of the month after one of its months.
+    Omitting them means monthly, which is what every caller predating QRMP
+    meant and still means.
+
+    EVERY PERIOD-KEYED READ IS ASKED FOR EVERY MONTH THE WINDOW COVERS, which
+    is the rule worth keeping: a GSTR-2B is generated MONTHLY for a quarterly
+    filer too, so capping three months of book ITC against one month's 2B
+    would withhold credit Rule 36(4) does not withhold.
+    """
+    window = return_period.resolve(period, frequency)
+    period, start, end = window.key, window.start, window.end
+
+    # BANK-24 — resolved once and used three times: the outward side below, the
+    # inward side after the bills, and the caveats on the way out. Both the
+    # return and the reconciliation have to see the same set, and re-fetching
+    # it per use is three cross-region round trips for one small answer.
+    bank_gst = bank_charge_gst.declared_gst(
+        _bank_lines_declaring_gst(db, firm_id, client_id, start, end))
+    # FA-08b — the same shape, one fetch, used for the outward side and for the
+    # caveats. `disposal_caveats` carries the two things the figures cannot
+    # say: GSTR-1 has no invoice to carry these supplies, and s.18(6) may
+    # demand more than the tax charged.
+    disposals, disposal_caveats = section_18_6.outward_supplies(
+        _disposals_declaring_gst(db, firm_id, client_id, start, end))
+
+    sales = _outward_transactions(db, firm_id, client_id, start, end,
+                                  bank_gst=bank_gst, disposals=disposals)
+    # Credit handed to an Input Service Distributor (Rule 54(1A), POST-B-102) is in 3.1(a) because the portal fills it from the GSTR-1. Added
+    # HERE and not in `_outward_transactions`, whose other reader is the turnover, and the circular says this is none.
+    passed_on = isd_credit_service.credit_passed_on(db, firm_id, client_id, start, end)
+    sales += isd_credit_service.as_3b_sales(passed_on)
+
+    # Table 4(A)(2). Resolved once for the whole return — see
+    # _import_of_services_vendors — and applied to bills AND to the notes that
+    # adjust them, so a debit note against an imported service reduces the row
+    # it was declared on rather than the domestic one beside it.
+    imps_vendors = _import_of_services_vendors(db, firm_id, client_id)
+
+    bill_vendor_names, bills, price_increases, purchase_returns, purchases = _3b_purchases(
+        db=db, firm_id=firm_id, client_id=client_id, bank_gst=bank_gst, end=end, imps_vendors=imps_vendors, start=start)
+
+    reclaims, reversals = _3b_reversals(db=db, firm_id=firm_id, client_id=client_id, end=end, start=start, window=window)
+
+    gstr2a, have_2b, months_without_2b, two_a_here, two_a_rows, two_b_by_document = _3b_against_the_statement(
+        db=db, firm_id=firm_id, client_id=client_id, bills=bills, window=window)
+
+    advances = _3b_advances(db=db, firm_id=firm_id, client_id=client_id, period=period, end=end, start=start)
+
+    # Table 4(A)(1) — the Bill of Entry (PUR-18). POSTED documents only: a
+    # draft has no journal behind it, and claiming credit on the return that
+    # the ledger does not carry is exactly the books-vs-ledger difference the
+    # reconciliation below exists to catch.
+    #
+    # NOT appended to `purchases`. A Bill of Entry is not a purchase bill: it
+    # carries no reverse-charge liability, no CGST or SGST, and no accounts
+    # payable, and `PurchaseTransaction` has a field for each of those that
+    # would then have to be set to a lie.
+    imports_of_goods = [
+        ImportOfGoods(
+            igst_paise=int(b.get("igst_paise") or 0),
+            cess_paise=int(b.get("cess_paise") or 0),
+            ineligible_igst_paise=int(b.get("ineligible_igst_paise") or 0),
+            ineligible_cess_paise=int(b.get("ineligible_cess_paise") or 0),
+        )
+        for b in (bill_of_entry_service.for_period(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else [])
+    ]
+
+    # THE ELECTRONIC CREDIT LEDGER IS A RUNNING BALANCE (gst-06). What it held
+    # when this window opened is spent with this return's own credit — CGST Act
+    # s.49(4) — so the set-off runs against it, and the credit it leaves is the
+    # next return's opening. Read per REGISTRATION (the ledger is per GSTIN) and
+    # never raises: a balance that could not be read is reported as such and the
+    # arithmetic assumes nil, the one direction that cannot leave tax unpaid.
+    opening_credit = gst_credit_ledger_service.opening_for(
+        db, firm_id, client_id, gstin, start)
+
+    # Table 4(A)(4): what a distributor sent this registration, in the month its GSTR-2B shows it (POST-B-102).
+    from_distributors = isd_credit_service.credit_from_distributors(db, firm_id, client_id, window.months, end)
+
+    result = compute_gstr3b(sales, purchases, gstr2a, reversals, reclaims,
+                            have_2b=have_2b, advances=advances,
+                            imports_of_goods=imports_of_goods,
+                            two_b_by_document=two_b_by_document,
+                            opening_credit=opening_credit.balance,
+                            itc_barred=_credit_2b_bars(two_a_here),
+                            from_distributors=from_distributors.credit,
+                            inward_untaxed=inward_untaxed_service.table_5(
+                                db, bills=bills, purchase_returns=purchase_returns, price_increases=price_increases, abroad=imps_vendors))
+
+    # ── Reconcile the return to the posted General Ledger ─────────────────────
+    gl = _gl_gst_movements(db, firm_id, client_id, start, end)
+    advance_output, books_itc, books_output, itc_matched, ledger_comparable_output, output_matched = _3b_against_the_ledger(
+        gl=gl, passed_on=passed_on, result=result)
 
     # THE SAME GAP GSTR-1 HAD, and the same fix. validate_gstr3b ran only from
     # POST /gst/gstr3b/compute — the endpoint that takes invoices FROM the
@@ -2828,225 +3096,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # charges the HIGHER of this tax and the credit taken on the asset
         # reduced for the time it was held, which the return does not carry.
         "disposal_caveats": list(disposal_caveats),
-        "working": {
-            "outward": {
-                "taxable_value_paise": result.outward_taxable_value,
-                "taxable_cgst_paise": result.outward_taxable_cgst,
-                "taxable_sgst_paise": result.outward_taxable_sgst,
-                "taxable_igst_paise": result.outward_taxable_igst,
-                "zero_rated_paise": result.outward_zero_rated,
-                # The tax on it, which is nil under an LUT/bond (IGST §16(3)) and
-                # real on a §16(4) export made on payment of tax. Table 6.1
-                # of the portal's form includes it, so the screen needs it too.
-                "zero_rated_igst_paise": result.outward_zero_rated_igst,
-                "nil_exempt_paise": result.outward_nil_exempt,
-                # 3.1(e). A DIFFERENT line from 3.1(c): nil-rated and exempt
-                # are supplies GST reaches and then charges at nil or relieves
-                # (§11); non-GST is a supply the levy does not reach at all —
-                # petroleum, alcoholic liquor for human consumption, Schedule
-                # III. The computer accumulated neither until GST-06; it
-                # accumulated nil/exempt and dropped non-GST on the floor,
-                # while GSTR-1 declared the same invoice as `ngsup_amt`.
-                "non_gst_paise": result.outward_non_gst,
-            },
-            # Table 3.1.1, in neither row of which is anything of 3.1 above: what this client supplied as the e-commerce operator, with its
-            # tax, and what it supplied through one who pays the tax (CGST s.9(5)).
-            "operator_3_1_1": {
-                "as_operator": {
-                    "taxable_value_paise": result.operator_value, "igst_paise": result.operator_igst, "cgst_paise": result.operator_cgst,
-                    "sgst_paise": result.operator_sgst, "cess_paise": result.operator_cess},
-                "through_operator_paise": result.through_operator_value,
-            },
-            # OF the 3.1(a) figures above, the part that is GSTR-1 Table 11
-            # rather than an invoice: 11A received less 11B adjusted, per head
-            # (GST-15). A breakdown, never an addition — it is already inside
-            # `outward.taxable_*`. Served because a CA cross-checking 3.1(a)
-            # against the GSTR-1 they filed needs to see the piece that has no
-            # invoice behind it, and because the GL comparison below leaves it
-            # out: the receipt posts no output-tax leg, so the ledger has
-            # nothing to compare it to.
-            "advances_11": {
-                "taxable_value_paise": result.advance_taxable_value,
-                "cgst_paise": result.advance_cgst,
-                "sgst_paise": result.advance_sgst,
-                "igst_paise": result.advance_igst,
-                "rule": "CGST Act s.13(2); Notification 66/2017-Central Tax",
-            },
-            # Table 3.2 — OF the supplies already in 3.1(a), the inter-state
-            # ones to unregistered persons, composition dealers and UIN
-            # holders, per place of supply. A breakdown, never an addition:
-            # the portal cross-checks it against 3.1(a) and against GSTR-1's
-            # B2CL and B2CS tables. Computed since the set-off work and served
-            # to nobody until now.
-            "inter_state_3_2": {
-                "unregistered": result.inter_sup_unreg,
-                "composition": result.inter_sup_comp,
-                "uin": result.inter_sup_uin,
-            },
-            "rcm_inward": {
-                "taxable_value_paise": result.rcm_taxable_value,
-                "cgst_paise": result.rcm_cgst,
-                "sgst_paise": result.rcm_sgst,
-                "igst_paise": result.rcm_igst,
-            },
-            "itc": {
-                "cgst_paise": result.itc_book_cgst,
-                "sgst_paise": result.itc_book_sgst,
-                "igst_paise": result.itc_book_igst,
-                # Table 4(A) and 4(C), in paise. 4(A) is GROSS — it includes
-                # blocked credit and credit reversed below — because the portal
-                # populates it from GSTR-2B. 4(C) is what is actually claimed.
-                "avail_cgst_paise": result.itc_avail_cgst,
-                "avail_sgst_paise": result.itc_avail_sgst,
-                "avail_igst_paise": result.itc_avail_igst,
-                "net_cgst_paise": result.net_on_the_form("cgst"),
-                "net_sgst_paise": result.net_on_the_form("sgst"),
-                "net_igst_paise": result.net_on_the_form("igst"),
-            },
-            # Table 4 as the portal lays it out since Notification 14/2022 read
-            # with Circular 170/02/2022-GST. The payload above carries the same
-            # figures in whole rupees; these are the paise a CA reconciles with,
-            # and the reasons are what lets them answer "why is 4(B) this much".
-            "itc_reversal": {
-                "permanent_paise": {          # 4(B)(1) — Rules 38/42/43, §17(5)
-                    "cgst_paise": result.itc_ineligible_cgst + result.itc_rev_perm_cgst,
-                    "sgst_paise": result.itc_ineligible_sgst + result.itc_rev_perm_sgst,
-                    "igst_paise": result.itc_ineligible_igst + result.itc_rev_perm_igst,
-                    "cess_paise": result.itc_ineligible_cess + result.itc_rev_perm_cess,
-                },
-                "reclaimable_paise": {        # 4(B)(2) — Rule 37/37A, §16(2)(b)/(c)
-                    "cgst_paise": result.itc_rev_temp_cgst,
-                    "sgst_paise": result.itc_rev_temp_sgst,
-                    "igst_paise": result.itc_rev_temp_igst,
-                    "cess_paise": result.itc_rev_temp_cess,
-                },
-                "reasons": [
-                    {"reason": rv.reason,
-                     "reclaimable": rv.reclaimable,
-                     "cgst_paise": rv.cgst_paise,
-                     "sgst_paise": rv.sgst_paise,
-                     "igst_paise": rv.igst_paise,
-                     "cess_paise": rv.cess_paise}
-                    for rv in reversals
-                ],
-            },
-            # Rule 36(4). A CA reading a capped return needs to know the cap
-            # fired and what it was measured against; a CA reading an uncapped
-            # one needs to know whether that is because the books agree with 2A
-            # or because no 2A has been uploaded at all. Those are very
-            # different, and the figures alone cannot tell them apart.
-            "rule_36_4": {
-                "gstr2a_record_count": len(two_a_rows),
-                "gstr2a_cgst_paise": result.itc_2a_cgst,
-                "gstr2a_sgst_paise": result.itc_2a_sgst,
-                "gstr2a_igst_paise": result.itc_2a_igst,
-                "cap_applied": result.itc_capped_by_2a,
-                "compared": bool(two_a_rows),
-                # WHY THE BOOK FIGURE CAN EXCEED THE 2A WITHOUT A CAP (GST-19).
-                # Rule 36(4) reaches only invoices "the details of which are
-                # required to be furnished by the supplier under sub-section (1)
-                # of section 37"; reverse-charge tax is self-assessed on the
-                # recipient's own §31(3)(f) invoice, so no supplier furnishes it
-                # and GSTR-2B structurally cannot carry it. Without this figure
-                # the screen shows a book total above the 2A with no cap applied
-                # and no way to tell whether that is right.
-                "self_assessed_cgst_paise": result.itc_self_assessed_cgst,
-                "self_assessed_sgst_paise": result.itc_self_assessed_sgst,
-                "self_assessed_igst_paise": result.itc_self_assessed_igst,
-                # WHICH DOCUMENTS (GST-19). The four figures above say how much
-                # was trimmed; §16(2)(aa) is a condition on each invoice, so
-                # the answer a CA can act on is the list. Only the WITHHELD
-                # documents travel — see `Rule364Assessment.to_dict`.
-                "per_document": result.rule_36_4.to_dict(),
-            },
-            # Table 6. Computed HERE, not in the browser: the Section 49(5)
-            # cross-utilisation order is a statutory rule, and CLAUDE.md keeps
-            # those in apps/api. The screen renders these; it derives nothing.
-            # The payment table by head, KEPT with the return (this whole block is the saved return's `summary_json`), so the annual
-            # return's Table 9 can add up what was paid through which credit (POST-A-630). It is what was PREPARED: a CA who splits the
-            # integrated-tax credit differently on the portal, as Rule 88A allows, pays another way.
-            "payment_by_head": {
-                "payable": {"igst": result.liability_igst + result.rcm_igst + result.operator_cash_igst,
-                            "cgst": result.liability_cgst + result.rcm_cgst + result.operator_cash_cgst,
-                            "sgst": result.liability_sgst + result.rcm_sgst + result.operator_cash_sgst,
-                            "cess": result.liability_cess + result.rcm_cess + result.operator_cash_cess},
-                "through_credit": result.credit_applied,
-                "cash": {"igst": result.cash_payable_igst, "cgst": result.cash_payable_cgst,
-                         "sgst": result.cash_payable_sgst, "cess": result.cash_payable_cess},
-            },
-            # Table 4(A)(3)'s credit by whether the supplier is registered, KEPT with the return as the block above is, because GSTR-9
-            # asks for the two in rows 6C and 6D and the filed return holds one figure (POST-B-103). Paise, before the form's rounding.
-            "reverse_charge_by_supplier": result.rcm_by_supplier,
-            "net_payable": {
-                "igst_paise": result.net_igst,
-                "cgst_paise": result.net_cgst,
-                "sgst_paise": result.net_sgst,
-                "total_paise": result.net_igst + result.net_cgst + result.net_sgst,
-                # The reverse-charge tax, which the set-off above cannot touch
-                # (§49(4) with §2(82)) and which is therefore payable in cash on
-                # top. `challan_total_paise` is the figure a CA carries to the
-                # payment screen; `total_paise` is only the credit-settled part.
-                "rcm_cash_paise": result.rcm_cash_paise,
-                "operator_cash_paise": result.operator_cash_paise,
-                "challan_total_paise": result.cash_payable_paise,
-            },
-            # The other side of Table 6, which the form itself never states:
-            # credit available, credit spent, credit left. Derived from the
-            # net_payable figures directly above rather than by a second
-            # set-off pass, so the two cannot drift apart.
-            "itc_utilisation": {
-                "available_paise": result.itc_available_paise,
-                "consumed_paise": result.itc_consumed_paise,
-                "carried_forward_paise": result.itc_carried_forward_paise,
-            },
-        },
-        "reconciliation": {
-            "output_gst": {
-                "books_paise": ledger_comparable_output,
-                "ledger_paise": gl["output_paise"],
-                "difference_paise": ledger_comparable_output - gl["output_paise"],
-                "matched": output_matched,
-                # The §13(2) advance tax 3.1(a) declares and the ledger has no
-                # entry for, held out of the comparison above and stated here
-                # so a CA reading "matched" knows what it was measured on. It
-                # IS in tax_liability_paise, which is the return's liability
-                # rather than the ledger's movement.
-                "advance_tax_excluded_paise": advance_output,
-            },
-            "itc": {
-                "books_paise": books_itc,
-                "ledger_paise": gl["itc_paise"],
-                "difference_paise": books_itc - gl["itc_paise"],
-                "matched": itc_matched,
-            },
-            # BANK-24 — what the bank lines put on BOTH sides of the two
-            # comparisons above. Unlike the advance tax, this is NOT held out:
-            # a bank charge posts a real GST Input debit, so the ledger carries
-            # it and the return now does too, and the two agree. It is named
-            # because a CA looking at a Table 4(A) figure larger than the
-            # purchase register needs to see where the difference came from,
-            # and because the §16(2)(aa) caveat beside it is about exactly
-            # these rupees.
-            "bank_lines": {
-                "itc_paise": bank_gst.itc_paise,
-                "blocked_paise": bank_gst.blocked_paise,
-                "output_tax_paise": bank_gst.output_tax_paise,
-                "inward_line_count": len(bank_gst.inward),
-                "outward_line_count": len(bank_gst.outward),
-            },
-            # FA-08b — the disposals' own contribution to 3.1(a), on both sides
-            # of the output-tax comparison. Named for the same reason: a CA
-            # looking at 3.1(a) above the sales register needs to see where the
-            # difference came from, and the s.18(6) caveat is about these
-            # rupees.
-            "asset_disposals": {
-                "output_tax_paise": sum(d.tax.total_paise for d in disposals),
-                "taxable_value_paise": sum(d.taxable_paise for d in disposals),
-                "count": len(disposals),
-            },
-            "reconciled": output_matched and itc_matched,
-            "ledger_by_head": gl["by_head"],
-        },
+        "working": _3b_working(result=result, reversals=reversals, two_a_rows=two_a_rows),
+        "reconciliation": _3b_reconciliation(
+            advance_output=advance_output, bank_gst=bank_gst, books_itc=books_itc, disposals=disposals, gl=gl, itc_matched=itc_matched,
+            ledger_comparable_output=ledger_comparable_output, output_matched=output_matched),
         "ca_review_required": True,   # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     }
 

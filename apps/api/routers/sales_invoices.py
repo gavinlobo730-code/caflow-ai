@@ -24,6 +24,7 @@ from domain.sales.line_tax import compute_line_gst
 from domain.sales import inclusive_price
 from domain.sales import credit_limit
 from domain.accounting import journal_figures, journal_source as JS, opening_documents
+from domain.currency.document_currency import DocumentCurrency
 from domain.inventory import stock_effect as stock_effects
 from domain.gst import cess_in_force, compensation_cess, printed_figures
 from core.authz import assert_client_access, filter_by_client
@@ -774,6 +775,416 @@ def _is_the_total_it_was_issued_for(data: dict, total_paise: int) -> None:
             f"not the same."))
 
 
+def _invoices_customer(*, data: dict, bulk_cache: dict | None, client_id: Any, db: Any, firm_id: Any) -> tuple[Any | dict, dict]:
+    """The customer the invoice names and the client's own row, refused where either is not there or the customer is switched off."""
+    if bulk_cache is not None:
+        customer = bulk_cache["customer"]
+        client_rec = bulk_cache["client_rec"]
+    else:
+        # Fetch customer state code (firm- AND client-scoped -- never read
+        # another firm's master, and never silently pull in a customer
+        # belonging to a DIFFERENT client of the same firm, which would
+        # invoice this client using another client's customer's
+        # state_code/gstin/credit_days).
+        cust_resp = (
+            db.table("customers")
+            .select("state_code, gstin, credit_days, is_active, credit_limit_paise")
+            .eq("id", data["customer_id"])
+            .eq("firm_id", firm_id)
+            .eq("client_id", client_id)
+            .limit(1)
+            .execute()
+        )
+        customer = cust_resp.data[0] if cust_resp.data else {}
+        # Fetch client state code from GSTIN (firm-scoped)
+        client_resp = (
+            db.table("clients")
+            # BOTH columns, because `supplier_state_code` reads both and a
+            # narrow projection would make its second link a silent no-op —
+            # the trap `domain/accounting/opening_documents` records for
+            # `is_opening` and `domain/firm/identity` for `gst_number`.
+            .select("gstin, state_code")
+            .eq("id", client_id)
+            .eq("firm_id", firm_id)
+            .limit(1)
+            .execute()
+        )
+        client_rec = client_resp.data[0] if client_resp.data else {}
+    if not customer:
+        raise HTTPException(status_code=422, detail="Customer not found for this client.")
+    # Business guard: never raise an invoice against a deactivated customer.
+    if customer.get("is_active") is False:
+        raise HTTPException(status_code=422, detail="This customer is inactive. Reactivate the customer before invoicing.")
+    return client_rec, customer
+
+
+def _invoices_priced_lines(*, data: dict, is_interstate: bool, lines_data: Any) -> tuple[list[dict], bool]:
+    """Every line with its discount, its taxable value and its tax, and whether the tax is the one printed on a document issued elsewhere."""
+    # Compute lines — use Decimal for quantity × rate_paise, cast to int immediately
+    computed_lines: list[dict] = []
+
+    # ── §15(3)(a): THE DISCOUNT COMES OFF BEFORE THE TAX ────────────────────
+    # "The value of the supply shall not include any discount which is given
+    # before or at the time of the supply if such discount has been duly
+    # recorded in the invoice." So the gross is qty x rate, the discount is
+    # subtracted, and the TAX is charged on what is left.
+    #
+    # Resolved for the whole document at once, and not per line in the loop
+    # below, because a document-level discount is allocated pro-rata across the
+    # lines and a line cannot know its own share until every line's own discount
+    # is settled. domain/gst/discount.py holds the rule; this is the only place
+    # the sales-invoice path calls it.
+    _gross = [int(Decimal(str(l.get("quantity", 1))) * int(l.get("rate_paise", 0)))
+              for l in lines_data]
+    try:
+        _discounts = gst_discount.apply_to_lines(
+            [{"gross_paise": g,
+              "discount_percent_bps": l.get("discount_percent_bps"),
+              "discount_paise": l.get("discount_paise")}
+             for g, l in zip(_gross, lines_data, strict=False)],
+            document_percent_bps=data.get("discount_percent_bps"),
+            document_amount_paise=data.get("discount_paise"),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    for ln, _d in zip(lines_data, _discounts, strict=False):
+        qty        = ln.get("quantity", 1)
+        rate_paise = int(ln.get("rate_paise", 0))
+        # Model uses gst_rate_percent (e.g. 18.0), convert to bps (10000 bps = 100%)
+        gst_rate_percent = float(ln.get("gst_rate_percent", 0) or ln.get("gst_rate_bps", 0) / 100)
+        gst_rate_bps = int(round(gst_rate_percent * 100))
+
+        # Integer multiplication: use Decimal for quantity precision, cast
+        # immediately. This is the GROSS; taxable_paise is what is left after
+        # the §15(3)(a) discount, and it is the value of supply — what the
+        # journal, GSTR-1, the ledgers and the ageing all already mean by it.
+        discount_paise = int(_d["discount_paise"])
+        taxable_paise = int(_d["taxable_paise"])
+
+        cgst_paise, sgst_paise, igst_paise = _compute_line_gst(
+            taxable_paise, gst_rate_bps, is_interstate
+        )
+        # Compensation cess, on the SAME base the GST heads use — the value of
+        # supply after the s.15(3)(a) discount. Compensation Act s.11(1) applies
+        # CGST s.15 to this levy, so charging it on the gross would take cess on
+        # money the customer was never asked for.
+        _cess = compensation_cess.line_cess(
+            taxable_paise=taxable_paise,
+            quantity=qty,
+            cess_rate_bps=int(ln.get("cess_rate_bps") or 0),
+            cess_specific_paise_per_unit=int(ln.get("cess_specific_paise_per_unit") or 0),
+        )
+        cess_paise = _cess.cess_paise
+
+        computed_lines.append({
+            "description":    ln.get("description", ""),
+            "hsn_sac":        ln.get("hsn_sac", ""),
+            # WHETHER THIS IS A SUPPLY OF SERVICES (migration 411). Declared on
+            # `InvoiceLineIn` since it was written and, until 411, dropped here:
+            # the column did not exist, so a caller set it and the create path
+            # discarded it silently.
+            #
+            # `.get(k)` WITHOUT a default and NO `bool()` — the three states are
+            # True, False and "nobody said", and coercing the third to False
+            # would assert every line is goods, which is the whole reason 411's
+            # column is nullable. The e-invoice portal makes quantity and UQC
+            # mandatory for GOODS and optional for services, so guessing waives
+            # a particular CGST Rule 46(i) asks for or demands one it does not.
+            "is_service":     ln.get("is_service"),
+            "quantity":       qty,
+            # A line given no unit stores none (POST-B-208): it used to be
+            # stored as NOS, counted in NUMBERS, which nobody had said; the
+            # GSTR-1 build now reports an absent unit on a goods line.
+            "unit":           unit_recorded(ln.get("unit")),
+            "rate_paise":     rate_paise,
+            "gst_rate_bps":   gst_rate_bps,
+            # The line's GROSS is taxable_amount_paise + discount_paise, by
+            # construction — see migration 364 for why it is not a third column.
+            "discount_paise": discount_paise,
+            "discount_percent_bps": _d.get("discount_percent_bps"),
+            "taxable_amount_paise": taxable_paise,
+            "cgst_paise":     cgst_paise,
+            "sgst_paise":     sgst_paise,
+            "igst_paise":     igst_paise,
+            # The two limbs are stored, not just the amount: a CA checking a
+            # cigarette line against the Schedule needs to see the percentage
+            # and the per-thousand separately, and an amount no rate produces
+            # cannot be re-derived on an edit.
+            "cess_rate_bps":  int(ln.get("cess_rate_bps") or 0),
+            "cess_specific_paise_per_unit": int(ln.get("cess_specific_paise_per_unit") or 0),
+            "cess_paise":     cess_paise,
+            "line_total_paise": taxable_paise + cgst_paise + sgst_paise + igst_paise + cess_paise,
+            # Pure traceability (migration 184) — see InvoiceLineIn.service_catalogue_id.
+            "service_catalogue_id": ln.get("service_catalogue_id"),
+            # The order line this line bills (POST-A-104, migration 589); checked above.
+            "sales_order_line_id": ln.get("sales_order_line_id"),
+            "charge_kind": ln.get("charge_kind"),     # freight, packing or insurance with the supply (POST-B-199)
+            "cost_centre_id": ln.get("cost_centre_id"),
+        })
+
+    # The tax of an invoice already issued elsewhere is the tax it was issued with (POST-B-175), put on the lines before they are added up.
+    tax_as_printed = _the_tax_it_was_issued_with(computed_lines, data)
+    return computed_lines, tax_as_printed
+
+
+def _invoices_totals_in_rupees(
+        *, data: dict, bulk_cache: dict | None, client_id: Any, computed_lines: list[dict], db: Any, dc: DocumentCurrency, firm_id: Any,
+        lines_data: Any) -> tuple[dict[str, object], bool, int, int, int, Any, int, int, int, int]:
+    """The header's figures in rupees, whatever currency the lines are in, with the round-off and the columns that keep the currency itself."""
+    # The cess (GST (Compensation to States) Act 2017 s.8) is its own head, kept apart from the three all the way through, because s.11(2)'s proviso
+    # ring-fences its credit ("shall be utilised only towards payment of cess") and gstr3b_computer's s.49(5) set-off ladder must never see it.
+    total_taxable_paise, total_cgst_paise, total_sgst_paise, total_igst_paise, total_cess_paise = printed_figures.added_up(computed_lines)
+    total_discount_paise = sum(ln["discount_paise"] for ln in computed_lines)
+
+    # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
+    income_ledger.put_on(
+        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
+        cache=None if bulk_cache is None else bulk_cache.setdefault("income_ledgers", {}).setdefault(client_id, {}))
+
+    # The line totals above are in the document (txn) currency's minor units.
+    # Convert each component to base (INR) paise at the frozen rate and define the
+    # base TOTAL as their SUM, so the GL balances exactly with no FX-rounding
+    # account. For INR, dc is the identity ⇒ base == txn and nothing changes.
+    txn_taxable, txn_total_gst = total_taxable_paise, total_cgst_paise + total_sgst_paise + total_igst_paise
+    # Cess is part of what the customer OWES, so it is in the invoice total and
+    # therefore in outstanding_paise (migration 278) — but it is NOT part of
+    # `total_gst_paise`, which is the three s.9 heads and is what Table 6 sets
+    # off. Folding cess into that figure would offer it to the s.49(5) ladder.
+    txn_total     = txn_taxable + txn_total_gst + total_cess_paise
+    base_taxable  = dc.to_base(total_taxable_paise)
+    base_cgst     = dc.to_base(total_cgst_paise)
+    base_sgst     = dc.to_base(total_sgst_paise)
+    base_igst     = dc.to_base(total_igst_paise)
+    base_cess     = dc.to_base(total_cess_paise)
+    base_total_gst = base_cgst + base_sgst + base_igst
+    base_total     = base_taxable + base_total_gst + base_cess
+    # Invoice-level round-off (nearest ₹1) — OPT-IN per invoice (migration 247)
+    # and INR only. When enabled it absorbs the sub-rupee GST remainder so the
+    # payable total is a clean rupee, and the delta is posted to the 'Round Off'
+    # ledger by journal_for_sales_invoice so the journal stays balanced. Default
+    # is OFF: the invoice shows its exact calculated amount. Foreign-currency
+    # invoices are never rupee-rounded regardless of the flag.
+    round_off_enabled = bool(data.get("round_off_enabled", False))
+    round_off_paise = (
+        _round_off_paise(base_total)
+        if (round_off_enabled and dc.currency == "INR")
+        else 0
+    )
+    # Base is authoritative for the header/GL/reports; the *_paise names below now
+    # carry base INR. (For INR these equal the txn values — byte-for-byte.)
+    total_taxable_paise = base_taxable
+    total_cgst_paise    = base_cgst
+    total_sgst_paise    = base_sgst
+    total_igst_paise    = base_igst
+    total_cess_paise    = base_cess
+    total_paise         = base_total + round_off_paise
+    _is_the_total_it_was_issued_for(data, total_paise)
+    if total_paise <= 0:
+        raise HTTPException(status_code=422, detail="Invoice total must be positive.")
+
+    # Currency columns written to the invoice (INR identity leaves them inert).
+    _ccy_cols = {
+        "txn_currency":     dc.currency,
+        "exchange_rate":    str(dc.rate),
+        "txn_taxable":      txn_taxable,
+        "txn_total_gst":    txn_total_gst,
+        # For INR, dc is identity so txn == base; keep txn_total consistent with
+        # the rounded base total. round_off_paise is 0 for foreign currency.
+        "txn_total":        txn_total + round_off_paise,
+        "rate_source":      dc.rate_source,
+        "rate_type":        dc.rate_type,
+        "rate_date":        dc.rate_date,
+        "rate_selected_by": dc.rate_selected_by,
+        "rate_overridden":  dc.rate_overridden,
+    }
+    return _ccy_cols, round_off_enabled, round_off_paise, total_cess_paise, total_cgst_paise, total_discount_paise, total_igst_paise, total_paise, total_sgst_paise, total_taxable_paise
+
+
+def _invoice_in_mock_mode(
+        *, data: dict, current_user: dict, _ccy_cols: dict[str, object], client_id: Any, computed_lines: list[dict], eff_credit_days: int | None,
+        eff_due_date: str | None, effective_supply_state: str, firm_id: Any, invoice_no: Any, is_interstate: bool, numbering_warning: str | None,
+        round_off_enabled: bool, round_off_paise: int, tax_as_printed: bool, total_cess_paise: int, total_cgst_paise: int, total_discount_paise: Any,
+        total_igst_paise: int, total_paise: int, total_sgst_paise: int, total_taxable_paise: int) -> dict:
+    """The invoice as mock mode keeps it: a dict in a list."""
+    invoice_id = str(uuid.uuid4())
+    invoice = {
+        "id":                    invoice_id,
+        "firm_id":               firm_id,
+        "client_id":             client_id,
+        "customer_id":           data["customer_id"],
+        "invoice_no":            invoice_no,
+        "invoice_date":          data["invoice_date"],
+        "due_date":              eff_due_date,
+        "credit_days":           eff_credit_days,
+        "supply_state_code":     effective_supply_state,
+        "is_interstate":         is_interstate,
+        # GSTR-1 classification (migration 268). Omitted means an
+        # ordinary domestic taxable sale — the column defaults say so,
+        # and that is what every invoice was treated as before.
+        "supply_type":           data.get("supply_type") or "taxable",
+        "invoice_type":          data.get("invoice_type") or "Regular",
+        "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
+        "ecommerce_supply":      data.get("ecommerce_supply"),
+        "ecommerce_gstin":       data.get("ecommerce_gstin"),
+        "delivery_address":      data.get("delivery_address"),
+        "destination_country":   data.get("destination_country"),
+    # Table 6A's shipping bill (migration 349). Written for every invoice,
+    # not only an export: reclassifying a domestic sale to an export later
+    # must not have to remember to bring these with it, and NULL is the
+    # accurate value on a sale that has none.
+    "shipping_bill_no":      data.get("shipping_bill_no") or None,
+    "shipping_bill_date":    data.get("shipping_bill_date") or None,
+    "port_code":             data.get("port_code") or None,
+        "reference_no":          data.get("reference_no"),
+        # The footer line the customer was shown (§15(3)(a)). Summed from
+        # the lines rather than taken from the request, so the header can
+        # never disagree with the figures the tax was charged on.
+        "discount_paise":        total_discount_paise,
+        "discount_percent_bps":  data.get("discount_percent_bps"),
+        "taxable_amount_paise":  total_taxable_paise,
+        "cgst_paise":            total_cgst_paise,
+        "sgst_paise":            total_sgst_paise,
+        "igst_paise":            total_igst_paise,
+        "cess_paise":            total_cess_paise,
+        "total_paise":           total_paise,
+        "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
+        "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
+        "round_off_enabled":     round_off_enabled,
+        "paid_paise":            0,
+        "status":                "draft",
+        "notes":                 data.get("notes", ""),
+        "attachments":           data.get("attachments") or [],
+        "created_by":            current_user.get("auth_user_id"),
+        "created_at":            datetime.now(timezone.utc).isoformat(),
+        **_ccy_cols,
+        "lines":                 computed_lines,
+    }
+    MOCK_SALES_INVOICES.append(invoice)
+    for ln in computed_lines:
+        ln["id"] = str(uuid.uuid4())
+        ln["sales_invoice_id"] = invoice_id
+        MOCK_SALES_INVOICE_LINES.append(ln)
+    # Advisory only, and never stored: there is no column for it and there
+    # should not be. It describes the moment the number was chosen.
+    invoice["numbering_warning"] = numbering_warning
+    # Mock mode has no customers table, so there is no limit to read and
+    # the answer is `not_set` — the SAME SHAPE the real branch returns, so
+    # a screen written against one works against the other.
+    invoice["credit_limit"] = credit_limit.assess(
+        limit_paise=None, outstanding_paise=0,
+        invoice_paise=total_paise).as_dict()
+    return invoice
+
+
+def _invoice_row(
+        *, data: dict, current_user: dict, _ccy_cols: dict[str, object], client_id: Any, dc: DocumentCurrency, eff_credit_days: int | None,
+        eff_due_date: str | None, effective_supply_state: str, firm_id: Any, invoice_no: Any, is_interstate: bool,
+        registration: document_registration.DocumentRegistration | Any, round_off_enabled: bool, round_off_paise: int, tax_as_printed: bool,
+        total_cess_paise: int, total_cgst_paise: int, total_discount_paise: Any, total_igst_paise: int, total_paise: int, total_sgst_paise: int,
+        total_taxable_paise: int) -> dict:
+    """The header as `client_sales_invoices` holds it."""
+    return {
+        "firm_id":               firm_id,
+        "client_id":             client_id,
+        "customer_id":           data["customer_id"],
+        "registration_gstin":    registration.stored,
+        "invoice_no":            invoice_no,
+        "invoice_date":          data["invoice_date"],
+        "due_date":              eff_due_date,
+        "credit_days":           eff_credit_days,
+        "supply_state_code":     effective_supply_state,
+        "is_interstate":         is_interstate,
+        # GSTR-1 classification (migration 268). Omitted means an
+        # ordinary domestic taxable sale — the column defaults say so,
+        # and that is what every invoice was treated as before.
+        "supply_type":           data.get("supply_type") or "taxable",
+        "invoice_type":          data.get("invoice_type") or "Regular",
+        "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
+        # Whether an e-commerce operator stands between the client and the customer, and who pays the tax (migration 920).
+        "ecommerce_supply":      data.get("ecommerce_supply"),
+        "ecommerce_gstin":       data.get("ecommerce_gstin"),
+        # Where the goods go (migration 930).
+        "delivery_address":      data.get("delivery_address"),
+        "destination_country":   data.get("destination_country"),
+        # Table 6A's shipping bill (migration 349). Written for every invoice,
+        # not only an export: reclassifying a domestic sale to an export later
+        # must not have to remember to bring these with it, and NULL is the
+        # accurate value on a sale that has none.
+        "shipping_bill_no":      data.get("shipping_bill_no") or None,
+        "shipping_bill_date":    data.get("shipping_bill_date") or None,
+        "port_code":             data.get("port_code") or None,
+        "reference_no":          data.get("reference_no"),
+        # See above — summed from the lines, never taken from the request, and in rupees like every other column of the header.
+        "discount_paise":        dc.to_base(total_discount_paise),
+        "discount_percent_bps":  data.get("discount_percent_bps"),
+        "taxable_amount_paise":  total_taxable_paise,
+        "cgst_paise":            total_cgst_paise,
+        "sgst_paise":            total_sgst_paise,
+        "igst_paise":            total_igst_paise,
+        "cess_paise":            total_cess_paise,
+        "total_paise":           total_paise,
+        "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
+        "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
+        # The id it had in the books it is imported from (POST-B-175). No request carries one, nor `printed`.
+        "source_key":            data.get("source_key"),
+        "source_bills":          data.get("source_bills"),
+        "round_off_enabled":     round_off_enabled,
+        "paid_paise":            0,
+        "status":                "draft",
+        "notes":                 data.get("notes", ""),
+        "attachments":           data.get("attachments") or [],
+        "created_by":            current_user.get("auth_user_id"),
+        "created_at":            datetime.now(timezone.utc).isoformat(),
+        **_ccy_cols,
+    }
+
+
+def _write_the_invoices_lines(*, client_id: Any, computed_lines: list[dict], db: Any, firm_id: Any, invoice: Any) -> Any:
+    """The lines under a header just written; if they are refused, the header is taken away again."""
+    invoice_id = invoice.get("id", str(uuid.uuid4()))
+
+    # Insert lines
+    line_payloads = []
+    for ln in computed_lines:
+        line_payloads.append({
+            # FK column per migration 050 is sales_invoice_id (not invoice_id)
+            "sales_invoice_id":      invoice_id,
+            "description":           ln["description"],
+            "hsn_sac":               ln["hsn_sac"],
+            "quantity":              ln["quantity"],
+            "unit":                  ln["unit"],
+            "rate_paise":            ln["rate_paise"],
+            "gst_rate_bps":          ln["gst_rate_bps"],
+            "discount_paise":        ln["discount_paise"],
+            "discount_percent_bps":  ln["discount_percent_bps"],
+            "taxable_amount_paise":  ln["taxable_amount_paise"],
+            "cgst_paise":            ln["cgst_paise"],
+            "sgst_paise":            ln["sgst_paise"],
+            "igst_paise":            ln["igst_paise"],
+            "cess_rate_bps":         ln["cess_rate_bps"],
+            "cess_specific_paise_per_unit": ln["cess_specific_paise_per_unit"],
+            "cess_paise":            ln["cess_paise"],
+            "line_total_paise":      ln["line_total_paise"],
+            "service_catalogue_id":  ln["service_catalogue_id"],
+            "income_account_id":     ln["income_account_id"],
+            "is_service":            ln["is_service"],
+            "sales_order_line_id":   ln["sales_order_line_id"],
+            "charge_kind":           ln["charge_kind"],
+            "cost_centre_id":        ln["cost_centre_id"],
+        })
+    # Atomicity: PostgREST exposes no multi-statement transaction here, so if
+    # the line insert fails we compensate by deleting the just-created header.
+    # This guarantees we never leave an orphan invoice (header with no lines).
+    try:
+        lines_resp = privileged_for(db).table("client_sales_invoice_lines").insert(line_payloads).execute()
+    except Exception:
+        privileged_for(db).table("client_sales_invoices").delete().eq("id", invoice_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
+        raise
+    invoice["lines"] = lines_resp.data or computed_lines
+    return invoice_id
+
+
 def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
     """Shared invoice-creation logic used by both create_invoice and the bulk
     import endpoint below — extracted verbatim (no behavior change for a
@@ -818,44 +1229,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         from core.supabase_client import get_supabase
         db = get_supabase()
 
-        if bulk_cache is not None:
-            customer = bulk_cache["customer"]
-            client_rec = bulk_cache["client_rec"]
-        else:
-            # Fetch customer state code (firm- AND client-scoped -- never read
-            # another firm's master, and never silently pull in a customer
-            # belonging to a DIFFERENT client of the same firm, which would
-            # invoice this client using another client's customer's
-            # state_code/gstin/credit_days).
-            cust_resp = (
-                db.table("customers")
-                .select("state_code, gstin, credit_days, is_active, credit_limit_paise")
-                .eq("id", data["customer_id"])
-                .eq("firm_id", firm_id)
-                .eq("client_id", client_id)
-                .limit(1)
-                .execute()
-            )
-            customer = cust_resp.data[0] if cust_resp.data else {}
-            # Fetch client state code from GSTIN (firm-scoped)
-            client_resp = (
-                db.table("clients")
-                # BOTH columns, because `supplier_state_code` reads both and a
-                # narrow projection would make its second link a silent no-op —
-                # the trap `domain/accounting/opening_documents` records for
-                # `is_opening` and `domain/firm/identity` for `gst_number`.
-                .select("gstin, state_code")
-                .eq("id", client_id)
-                .eq("firm_id", firm_id)
-                .limit(1)
-                .execute()
-            )
-            client_rec = client_resp.data[0] if client_resp.data else {}
-        if not customer:
-            raise HTTPException(status_code=422, detail="Customer not found for this client.")
-        # Business guard: never raise an invoice against a deactivated customer.
-        if customer.get("is_active") is False:
-            raise HTTPException(status_code=422, detail="This customer is inactive. Reactivate the customer before invoicing.")
+        client_rec, customer = _invoices_customer(data=data, bulk_cache=bulk_cache, client_id=client_id, db=db, firm_id=firm_id)
         # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE.
         # `_get_state_code_from_gstin` alone answers "" for an UNREGISTERED
         # client — who has no GSTIN by definition and may well have
@@ -985,177 +1359,9 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             exchange_rate=data.get("exchange_rate"), rate_date=data["invoice_date"],
             rate_selected_by=current_user.get("id"))
 
-    # Compute lines — use Decimal for quantity × rate_paise, cast to int immediately
-    computed_lines: list[dict] = []
-
-    # ── §15(3)(a): THE DISCOUNT COMES OFF BEFORE THE TAX ────────────────────
-    # "The value of the supply shall not include any discount which is given
-    # before or at the time of the supply if such discount has been duly
-    # recorded in the invoice." So the gross is qty x rate, the discount is
-    # subtracted, and the TAX is charged on what is left.
-    #
-    # Resolved for the whole document at once, and not per line in the loop
-    # below, because a document-level discount is allocated pro-rata across the
-    # lines and a line cannot know its own share until every line's own discount
-    # is settled. domain/gst/discount.py holds the rule; this is the only place
-    # the sales-invoice path calls it.
-    _gross = [int(Decimal(str(l.get("quantity", 1))) * int(l.get("rate_paise", 0)))
-              for l in lines_data]
-    try:
-        _discounts = gst_discount.apply_to_lines(
-            [{"gross_paise": g,
-              "discount_percent_bps": l.get("discount_percent_bps"),
-              "discount_paise": l.get("discount_paise")}
-             for g, l in zip(_gross, lines_data, strict=False)],
-            document_percent_bps=data.get("discount_percent_bps"),
-            document_amount_paise=data.get("discount_paise"),
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
-
-    for ln, _d in zip(lines_data, _discounts, strict=False):
-        qty        = ln.get("quantity", 1)
-        rate_paise = int(ln.get("rate_paise", 0))
-        # Model uses gst_rate_percent (e.g. 18.0), convert to bps (10000 bps = 100%)
-        gst_rate_percent = float(ln.get("gst_rate_percent", 0) or ln.get("gst_rate_bps", 0) / 100)
-        gst_rate_bps = int(round(gst_rate_percent * 100))
-
-        # Integer multiplication: use Decimal for quantity precision, cast
-        # immediately. This is the GROSS; taxable_paise is what is left after
-        # the §15(3)(a) discount, and it is the value of supply — what the
-        # journal, GSTR-1, the ledgers and the ageing all already mean by it.
-        discount_paise = int(_d["discount_paise"])
-        taxable_paise = int(_d["taxable_paise"])
-
-        cgst_paise, sgst_paise, igst_paise = _compute_line_gst(
-            taxable_paise, gst_rate_bps, is_interstate
-        )
-        # Compensation cess, on the SAME base the GST heads use — the value of
-        # supply after the s.15(3)(a) discount. Compensation Act s.11(1) applies
-        # CGST s.15 to this levy, so charging it on the gross would take cess on
-        # money the customer was never asked for.
-        _cess = compensation_cess.line_cess(
-            taxable_paise=taxable_paise,
-            quantity=qty,
-            cess_rate_bps=int(ln.get("cess_rate_bps") or 0),
-            cess_specific_paise_per_unit=int(ln.get("cess_specific_paise_per_unit") or 0),
-        )
-        cess_paise = _cess.cess_paise
-
-        computed_lines.append({
-            "description":    ln.get("description", ""),
-            "hsn_sac":        ln.get("hsn_sac", ""),
-            # WHETHER THIS IS A SUPPLY OF SERVICES (migration 411). Declared on
-            # `InvoiceLineIn` since it was written and, until 411, dropped here:
-            # the column did not exist, so a caller set it and the create path
-            # discarded it silently.
-            #
-            # `.get(k)` WITHOUT a default and NO `bool()` — the three states are
-            # True, False and "nobody said", and coercing the third to False
-            # would assert every line is goods, which is the whole reason 411's
-            # column is nullable. The e-invoice portal makes quantity and UQC
-            # mandatory for GOODS and optional for services, so guessing waives
-            # a particular CGST Rule 46(i) asks for or demands one it does not.
-            "is_service":     ln.get("is_service"),
-            "quantity":       qty,
-            # A line given no unit stores none (POST-B-208): it used to be
-            # stored as NOS, counted in NUMBERS, which nobody had said; the
-            # GSTR-1 build now reports an absent unit on a goods line.
-            "unit":           unit_recorded(ln.get("unit")),
-            "rate_paise":     rate_paise,
-            "gst_rate_bps":   gst_rate_bps,
-            # The line's GROSS is taxable_amount_paise + discount_paise, by
-            # construction — see migration 364 for why it is not a third column.
-            "discount_paise": discount_paise,
-            "discount_percent_bps": _d.get("discount_percent_bps"),
-            "taxable_amount_paise": taxable_paise,
-            "cgst_paise":     cgst_paise,
-            "sgst_paise":     sgst_paise,
-            "igst_paise":     igst_paise,
-            # The two limbs are stored, not just the amount: a CA checking a
-            # cigarette line against the Schedule needs to see the percentage
-            # and the per-thousand separately, and an amount no rate produces
-            # cannot be re-derived on an edit.
-            "cess_rate_bps":  int(ln.get("cess_rate_bps") or 0),
-            "cess_specific_paise_per_unit": int(ln.get("cess_specific_paise_per_unit") or 0),
-            "cess_paise":     cess_paise,
-            "line_total_paise": taxable_paise + cgst_paise + sgst_paise + igst_paise + cess_paise,
-            # Pure traceability (migration 184) — see InvoiceLineIn.service_catalogue_id.
-            "service_catalogue_id": ln.get("service_catalogue_id"),
-            # The order line this line bills (POST-A-104, migration 589); checked above.
-            "sales_order_line_id": ln.get("sales_order_line_id"),
-            "charge_kind": ln.get("charge_kind"),     # freight, packing or insurance with the supply (POST-B-199)
-            "cost_centre_id": ln.get("cost_centre_id"),
-        })
-
-    # The tax of an invoice already issued elsewhere is the tax it was issued with (POST-B-175), put on the lines before they are added up.
-    tax_as_printed = _the_tax_it_was_issued_with(computed_lines, data)
-    # The cess (GST (Compensation to States) Act 2017 s.8) is its own head, kept apart from the three all the way through, because s.11(2)'s proviso
-    # ring-fences its credit ("shall be utilised only towards payment of cess") and gstr3b_computer's s.49(5) set-off ladder must never see it.
-    total_taxable_paise, total_cgst_paise, total_sgst_paise, total_igst_paise, total_cess_paise = printed_figures.added_up(computed_lines)
-    total_discount_paise = sum(ln["discount_paise"] for ln in computed_lines)
-
-    # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
-    income_ledger.put_on(
-        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
-        cache=None if bulk_cache is None else bulk_cache.setdefault("income_ledgers", {}).setdefault(client_id, {}))
-
-    # The line totals above are in the document (txn) currency's minor units.
-    # Convert each component to base (INR) paise at the frozen rate and define the
-    # base TOTAL as their SUM, so the GL balances exactly with no FX-rounding
-    # account. For INR, dc is the identity ⇒ base == txn and nothing changes.
-    txn_taxable, txn_total_gst = total_taxable_paise, total_cgst_paise + total_sgst_paise + total_igst_paise
-    # Cess is part of what the customer OWES, so it is in the invoice total and
-    # therefore in outstanding_paise (migration 278) — but it is NOT part of
-    # `total_gst_paise`, which is the three s.9 heads and is what Table 6 sets
-    # off. Folding cess into that figure would offer it to the s.49(5) ladder.
-    txn_total     = txn_taxable + txn_total_gst + total_cess_paise
-    base_taxable  = dc.to_base(total_taxable_paise)
-    base_cgst     = dc.to_base(total_cgst_paise)
-    base_sgst     = dc.to_base(total_sgst_paise)
-    base_igst     = dc.to_base(total_igst_paise)
-    base_cess     = dc.to_base(total_cess_paise)
-    base_total_gst = base_cgst + base_sgst + base_igst
-    base_total     = base_taxable + base_total_gst + base_cess
-    # Invoice-level round-off (nearest ₹1) — OPT-IN per invoice (migration 247)
-    # and INR only. When enabled it absorbs the sub-rupee GST remainder so the
-    # payable total is a clean rupee, and the delta is posted to the 'Round Off'
-    # ledger by journal_for_sales_invoice so the journal stays balanced. Default
-    # is OFF: the invoice shows its exact calculated amount. Foreign-currency
-    # invoices are never rupee-rounded regardless of the flag.
-    round_off_enabled = bool(data.get("round_off_enabled", False))
-    round_off_paise = (
-        _round_off_paise(base_total)
-        if (round_off_enabled and dc.currency == "INR")
-        else 0
-    )
-    # Base is authoritative for the header/GL/reports; the *_paise names below now
-    # carry base INR. (For INR these equal the txn values — byte-for-byte.)
-    total_taxable_paise = base_taxable
-    total_cgst_paise    = base_cgst
-    total_sgst_paise    = base_sgst
-    total_igst_paise    = base_igst
-    total_cess_paise    = base_cess
-    total_paise         = base_total + round_off_paise
-    _is_the_total_it_was_issued_for(data, total_paise)
-    if total_paise <= 0:
-        raise HTTPException(status_code=422, detail="Invoice total must be positive.")
-
-    # Currency columns written to the invoice (INR identity leaves them inert).
-    _ccy_cols = {
-        "txn_currency":     dc.currency,
-        "exchange_rate":    str(dc.rate),
-        "txn_taxable":      txn_taxable,
-        "txn_total_gst":    txn_total_gst,
-        # For INR, dc is identity so txn == base; keep txn_total consistent with
-        # the rounded base total. round_off_paise is 0 for foreign currency.
-        "txn_total":        txn_total + round_off_paise,
-        "rate_source":      dc.rate_source,
-        "rate_type":        dc.rate_type,
-        "rate_date":        dc.rate_date,
-        "rate_selected_by": dc.rate_selected_by,
-        "rate_overridden":  dc.rate_overridden,
-    }
+    computed_lines, tax_as_printed = _invoices_priced_lines(data=data, is_interstate=is_interstate, lines_data=lines_data)
+    _ccy_cols, round_off_enabled, round_off_paise, total_cess_paise, total_cgst_paise, total_discount_paise, total_igst_paise, total_paise, total_sgst_paise, total_taxable_paise = _invoices_totals_in_rupees(
+        data=data, bulk_cache=bulk_cache, client_id=client_id, computed_lines=computed_lines, db=db, dc=dc, firm_id=firm_id, lines_data=lines_data)
 
     # Snapshot credit terms onto the invoice. The customer's credit_days is the
     # DEFAULT; an explicit due_date or credit_days on the request overrides it.
@@ -1196,74 +1402,13 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     _refuse_a_contradiction({**data, "cgst_paise": total_cgst_paise, "sgst_paise": total_sgst_paise, "igst_paise": total_igst_paise})
 
     if _USE_MOCK:
-        invoice_id = str(uuid.uuid4())
-        invoice = {
-            "id":                    invoice_id,
-            "firm_id":               firm_id,
-            "client_id":             client_id,
-            "customer_id":           data["customer_id"],
-            "invoice_no":            invoice_no,
-            "invoice_date":          data["invoice_date"],
-            "due_date":              eff_due_date,
-            "credit_days":           eff_credit_days,
-            "supply_state_code":     effective_supply_state,
-            "is_interstate":         is_interstate,
-            # GSTR-1 classification (migration 268). Omitted means an
-            # ordinary domestic taxable sale — the column defaults say so,
-            # and that is what every invoice was treated as before.
-            "supply_type":           data.get("supply_type") or "taxable",
-            "invoice_type":          data.get("invoice_type") or "Regular",
-            "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
-            "ecommerce_supply":      data.get("ecommerce_supply"),
-            "ecommerce_gstin":       data.get("ecommerce_gstin"),
-            "delivery_address":      data.get("delivery_address"),
-            "destination_country":   data.get("destination_country"),
-        # Table 6A's shipping bill (migration 349). Written for every invoice,
-        # not only an export: reclassifying a domestic sale to an export later
-        # must not have to remember to bring these with it, and NULL is the
-        # accurate value on a sale that has none.
-        "shipping_bill_no":      data.get("shipping_bill_no") or None,
-        "shipping_bill_date":    data.get("shipping_bill_date") or None,
-        "port_code":             data.get("port_code") or None,
-            "reference_no":          data.get("reference_no"),
-            # The footer line the customer was shown (§15(3)(a)). Summed from
-            # the lines rather than taken from the request, so the header can
-            # never disagree with the figures the tax was charged on.
-            "discount_paise":        total_discount_paise,
-            "discount_percent_bps":  data.get("discount_percent_bps"),
-            "taxable_amount_paise":  total_taxable_paise,
-            "cgst_paise":            total_cgst_paise,
-            "sgst_paise":            total_sgst_paise,
-            "igst_paise":            total_igst_paise,
-            "cess_paise":            total_cess_paise,
-            "total_paise":           total_paise,
-            "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
-            "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
-            "round_off_enabled":     round_off_enabled,
-            "paid_paise":            0,
-            "status":                "draft",
-            "notes":                 data.get("notes", ""),
-            "attachments":           data.get("attachments") or [],
-            "created_by":            current_user.get("auth_user_id"),
-            "created_at":            datetime.now(timezone.utc).isoformat(),
-            **_ccy_cols,
-            "lines":                 computed_lines,
-        }
-        MOCK_SALES_INVOICES.append(invoice)
-        for ln in computed_lines:
-            ln["id"] = str(uuid.uuid4())
-            ln["sales_invoice_id"] = invoice_id
-            MOCK_SALES_INVOICE_LINES.append(ln)
-        # Advisory only, and never stored: there is no column for it and there
-        # should not be. It describes the moment the number was chosen.
-        invoice["numbering_warning"] = numbering_warning
-        # Mock mode has no customers table, so there is no limit to read and
-        # the answer is `not_set` — the SAME SHAPE the real branch returns, so
-        # a screen written against one works against the other.
-        invoice["credit_limit"] = credit_limit.assess(
-            limit_paise=None, outstanding_paise=0,
-            invoice_paise=total_paise).as_dict()
-        return invoice
+        return _invoice_in_mock_mode(
+            data=data, current_user=current_user, _ccy_cols=_ccy_cols, client_id=client_id, computed_lines=computed_lines,
+            eff_credit_days=eff_credit_days, eff_due_date=eff_due_date, effective_supply_state=effective_supply_state, firm_id=firm_id,
+            invoice_no=invoice_no, is_interstate=is_interstate, numbering_warning=numbering_warning, round_off_enabled=round_off_enabled,
+            round_off_paise=round_off_paise, tax_as_printed=tax_as_printed, total_cess_paise=total_cess_paise, total_cgst_paise=total_cgst_paise,
+            total_discount_paise=total_discount_paise, total_igst_paise=total_igst_paise, total_paise=total_paise, total_sgst_paise=total_sgst_paise,
+            total_taxable_paise=total_taxable_paise)
 
     # ── The customer's credit position (SALES-25 b, migration 414) ──────────
     #
@@ -1284,60 +1429,12 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     if credit_assessment.blocks:
         raise HTTPException(status_code=422, detail=credit_assessment.message)
 
-    invoice_payload = {
-        "firm_id":               firm_id,
-        "client_id":             client_id,
-        "customer_id":           data["customer_id"],
-        "registration_gstin":    registration.stored,
-        "invoice_no":            invoice_no,
-        "invoice_date":          data["invoice_date"],
-        "due_date":              eff_due_date,
-        "credit_days":           eff_credit_days,
-        "supply_state_code":     effective_supply_state,
-        "is_interstate":         is_interstate,
-        # GSTR-1 classification (migration 268). Omitted means an
-        # ordinary domestic taxable sale — the column defaults say so,
-        # and that is what every invoice was treated as before.
-        "supply_type":           data.get("supply_type") or "taxable",
-        "invoice_type":          data.get("invoice_type") or "Regular",
-        "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
-        # Whether an e-commerce operator stands between the client and the customer, and who pays the tax (migration 920).
-        "ecommerce_supply":      data.get("ecommerce_supply"),
-        "ecommerce_gstin":       data.get("ecommerce_gstin"),
-        # Where the goods go (migration 930).
-        "delivery_address":      data.get("delivery_address"),
-        "destination_country":   data.get("destination_country"),
-        # Table 6A's shipping bill (migration 349). Written for every invoice,
-        # not only an export: reclassifying a domestic sale to an export later
-        # must not have to remember to bring these with it, and NULL is the
-        # accurate value on a sale that has none.
-        "shipping_bill_no":      data.get("shipping_bill_no") or None,
-        "shipping_bill_date":    data.get("shipping_bill_date") or None,
-        "port_code":             data.get("port_code") or None,
-        "reference_no":          data.get("reference_no"),
-        # See above — summed from the lines, never taken from the request, and in rupees like every other column of the header.
-        "discount_paise":        dc.to_base(total_discount_paise),
-        "discount_percent_bps":  data.get("discount_percent_bps"),
-        "taxable_amount_paise":  total_taxable_paise,
-        "cgst_paise":            total_cgst_paise,
-        "sgst_paise":            total_sgst_paise,
-        "igst_paise":            total_igst_paise,
-        "cess_paise":            total_cess_paise,
-        "total_paise":           total_paise,
-        "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
-        "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
-        # The id it had in the books it is imported from (POST-B-175). No request carries one, nor `printed`.
-        "source_key":            data.get("source_key"),
-        "source_bills":          data.get("source_bills"),
-        "round_off_enabled":     round_off_enabled,
-        "paid_paise":            0,
-        "status":                "draft",
-        "notes":                 data.get("notes", ""),
-        "attachments":           data.get("attachments") or [],
-        "created_by":            current_user.get("auth_user_id"),
-        "created_at":            datetime.now(timezone.utc).isoformat(),
-        **_ccy_cols,
-    }
+    invoice_payload = _invoice_row(
+        data=data, current_user=current_user, _ccy_cols=_ccy_cols, client_id=client_id, dc=dc, eff_credit_days=eff_credit_days,
+        eff_due_date=eff_due_date, effective_supply_state=effective_supply_state, firm_id=firm_id, invoice_no=invoice_no, is_interstate=is_interstate,
+        registration=registration, round_off_enabled=round_off_enabled, round_off_paise=round_off_paise, tax_as_printed=tax_as_printed,
+        total_cess_paise=total_cess_paise, total_cgst_paise=total_cgst_paise, total_discount_paise=total_discount_paise,
+        total_igst_paise=total_igst_paise, total_paise=total_paise, total_sgst_paise=total_sgst_paise, total_taxable_paise=total_taxable_paise)
 
     # invoice_no is manual (CA-typed) and already duplicate-checked above;
     # the UNIQUE(firm_id, client_id, invoice_no) constraint (migration 151)
@@ -1357,46 +1454,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         if is_unique_violation(e):
             raise HTTPException(status_code=409, detail=f"Invoice number '{invoice_no}' already exists for this client.") from e
         raise
-    invoice_id = invoice.get("id", str(uuid.uuid4()))
-
-    # Insert lines
-    line_payloads = []
-    for ln in computed_lines:
-        line_payloads.append({
-            # FK column per migration 050 is sales_invoice_id (not invoice_id)
-            "sales_invoice_id":      invoice_id,
-            "description":           ln["description"],
-            "hsn_sac":               ln["hsn_sac"],
-            "quantity":              ln["quantity"],
-            "unit":                  ln["unit"],
-            "rate_paise":            ln["rate_paise"],
-            "gst_rate_bps":          ln["gst_rate_bps"],
-            "discount_paise":        ln["discount_paise"],
-            "discount_percent_bps":  ln["discount_percent_bps"],
-            "taxable_amount_paise":  ln["taxable_amount_paise"],
-            "cgst_paise":            ln["cgst_paise"],
-            "sgst_paise":            ln["sgst_paise"],
-            "igst_paise":            ln["igst_paise"],
-            "cess_rate_bps":         ln["cess_rate_bps"],
-            "cess_specific_paise_per_unit": ln["cess_specific_paise_per_unit"],
-            "cess_paise":            ln["cess_paise"],
-            "line_total_paise":      ln["line_total_paise"],
-            "service_catalogue_id":  ln["service_catalogue_id"],
-            "income_account_id":     ln["income_account_id"],
-            "is_service":            ln["is_service"],
-            "sales_order_line_id":   ln["sales_order_line_id"],
-            "charge_kind":           ln["charge_kind"],
-            "cost_centre_id":        ln["cost_centre_id"],
-        })
-    # Atomicity: PostgREST exposes no multi-statement transaction here, so if
-    # the line insert fails we compensate by deleting the just-created header.
-    # This guarantees we never leave an orphan invoice (header with no lines).
-    try:
-        lines_resp = privileged_for(db).table("client_sales_invoice_lines").insert(line_payloads).execute()
-    except Exception:
-        privileged_for(db).table("client_sales_invoices").delete().eq("id", invoice_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
-        raise
-    invoice["lines"] = lines_resp.data or computed_lines
+    invoice_id = _write_the_invoices_lines(client_id=client_id, computed_lines=computed_lines, db=db, firm_id=firm_id, invoice=invoice)
 
     # Per-invoice HSN-preference/audit/timeline writes — skipped in bulk mode
     # (see the bulk_cache docstring above): bulk_create_invoices writes one
@@ -1988,6 +2046,173 @@ def _registration_on_a_draft_edit(db, firm_id: str, inv: dict, data: dict) -> No
         place_of_supply=merged.get("supply_state_code") or "", stated=data.get("is_interstate"))
 
 
+def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict, db: Any) -> None:
+    """The lines as edited, each priced and taxed again, and the header's figures that follow from them written onto the edit."""
+    # Fetch current invoice for the is_interstate flag. An edit may change
+    # it (the IGST checkbox) — honour the new value, else keep the stored
+    # one. The GST math (_compute_line_gst) itself is unchanged.
+    inv_resp = db.table("client_sales_invoices").select("*").eq("id", invoice_id).eq("firm_id", current_user.get("firm_id")).limit(1).execute()
+    inv = inv_resp.data[0]
+    # The order lines the edited lines bill are checked against what every OTHER invoice bills (POST-A-104): this draft's own
+    # lines are the ones being replaced.
+    assert_items_are_the_clients(db, current_user.get("firm_id") or "", inv.get("client_id") or "", data["lines"],
+                                 customer_id=data.get("customer_id") or inv.get("customer_id"), exclude_invoice_id=invoice_id)
+    is_interstate = data.get("is_interstate", inv.get("is_interstate", False))
+    # task #103: currency/exchange_rate can never change on edit (no such
+    # fields on SalesInvoiceUpdateIn) — reconstruct the FROZEN DocumentCurrency
+    # from the already-stored row (never re-resolve/re-validate a new rate).
+    from domain.currency.document_currency import document_currency_from_row
+    dc = document_currency_from_row(db, inv)
+
+    computed_lines = []
+
+    # §15(3)(a), identically to the create path and through the same
+    # module — two implementations of a value-of-supply rule is how an
+    # edited invoice comes to disagree with the one that was issued.
+    # A document discount ABSENT from the patch keeps the stored one:
+    # a PATCH that only re-sends the lines is not a request to drop the
+    # footer discount the customer was shown.
+    _doc_pct = (data.get("discount_percent_bps")
+                if "discount_percent_bps" in data else None)
+    _doc_amt = (data.get("discount_paise") if "discount_paise" in data
+                else (None if _doc_pct is not None
+                      else int(inv.get("discount_paise") or 0) or None))
+    _gross = [int(Decimal(str(l.get("quantity", 1))) * int(l.get("rate_paise", 0)))
+              for l in data["lines"]]
+    try:
+        _discounts = gst_discount.apply_to_lines(
+            [{"gross_paise": g,
+              "discount_percent_bps": l.get("discount_percent_bps"),
+              "discount_paise": l.get("discount_paise")}
+             for g, l in zip(_gross, data["lines"], strict=False)],
+            document_percent_bps=_doc_pct,
+            document_amount_paise=_doc_amt,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    for ln, _d in zip(data["lines"], _discounts, strict=False):
+        qty          = ln.get("quantity", 1)
+        rate_paise   = int(ln.get("rate_paise", 0))
+        gst_rate_percent = float(ln.get("gst_rate_percent", 0) or ln.get("gst_rate_bps", 0) / 100)
+        gst_rate_bps = int(round(gst_rate_percent * 100))
+        line_discount = int(_d["discount_paise"])
+        taxable      = int(_d["taxable_paise"])
+        cgst, sgst, igst = _compute_line_gst(taxable, gst_rate_bps, is_interstate)
+        # Compensation cess, through the same module the create path
+        # uses. Two implementations of a levy is how an edited invoice
+        # comes to disagree with the one that was issued.
+        _cess = compensation_cess.line_cess(
+            taxable_paise=taxable,
+            quantity=qty,
+            cess_rate_bps=int(ln.get("cess_rate_bps") or 0),
+            cess_specific_paise_per_unit=int(ln.get("cess_specific_paise_per_unit") or 0),
+        )
+        cess = _cess.cess_paise
+
+        computed_lines.append({
+            # FK column per migration 050 is sales_invoice_id (not invoice_id)
+            "sales_invoice_id":     invoice_id,
+            "description":          ln.get("description", ""),
+            "hsn_sac":              ln.get("hsn_sac", ""),
+            "quantity":             qty,
+            # A line given no unit stores none (POST-B-208), as in create_invoice.
+            "unit":                 unit_recorded(ln.get("unit")),
+            "rate_paise":           rate_paise,
+            "gst_rate_bps":         gst_rate_bps,
+            "discount_paise":       line_discount,
+            "discount_percent_bps": _d.get("discount_percent_bps"),
+            "taxable_amount_paise": taxable,
+            "cgst_paise":           cgst,
+            "sgst_paise":           sgst,
+            "igst_paise":           igst,
+            "cess_rate_bps":        int(ln.get("cess_rate_bps") or 0),
+            "cess_specific_paise_per_unit": int(ln.get("cess_specific_paise_per_unit") or 0),
+            "cess_paise":           cess,
+            "line_total_paise":     taxable + cgst + sgst + igst + cess,
+            # Pure traceability (migration 184) — see InvoiceLineIn.service_catalogue_id.
+            # Must be carried through here too: this is a delete-then-
+            # reinsert, so any line the frontend re-sends without it
+            # would silently drop the link on save, wrongly making an
+            # in-use preset look deletable again.
+            "service_catalogue_id": ln.get("service_catalogue_id"),
+            # Carried through the delete-then-reinsert for the service_catalogue_id reason above: a line re-sent without it
+            # would silently stop billing its order line (POST-A-104).
+            "sales_order_line_id": ln.get("sales_order_line_id"),
+            "charge_kind": ln.get("charge_kind"),
+            "cost_centre_id": ln.get("cost_centre_id"),
+        })
+
+    # An invoice issued elsewhere keeps the tax it was issued with while its lines still come to it (POST-B-175).
+    data["tax_as_printed"] = printed_figures.on_an_invoice(computed_lines, inv if inv.get("tax_as_printed") else None, may_differ=True)
+    total_taxable, total_cgst, total_sgst, total_igst, total_cess = printed_figures.added_up(computed_lines)
+    total_discount = sum(ln["discount_paise"] for ln in computed_lines)
+    # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile
+    # (POST-A-332): a delete and then an insert, two requests, left an issued invoice with no lines.
+    income_ledger.put_on(db, current_user.get("firm_id") or "", inv.get("client_id") or "", computed_lines, data["lines"])
+    draft_document_lines.replace_draft_lines(
+        db, "sales_invoice", invoice_id, current_user.get("firm_id") or "", computed_lines, edited_by=current_user)
+
+    # Learn HSN/SAC choices (incl. overrides) for smart suggestions.
+    _record_hsn_preferences(
+        db, current_user.get("firm_id", ""), inv.get("client_id", ""), computed_lines
+    )
+
+    # Update aggregate totals in invoice
+    data.pop("lines")
+    # task #103: the per-line totals above are in the document's TXN currency
+    # minor units (same as _create_invoice_core's pre-conversion sums) — they
+    # must be converted to base (INR) paise via dc.to_base before being written
+    # to the base *_paise columns, exactly like create does (and like
+    # update_purchase_bill already does via _compute_bill_lines_and_totals).
+    # Previously this wrote the raw txn-currency sums straight into the base
+    # columns (a $1,000 line at rate 83.5 wrote ₹1,000, not ₹83,500 — a ~83x
+    # understatement) and never refreshed txn_taxable/txn_total_gst/txn_total,
+    # leaving them stale from creation.
+    txn_taxable, txn_total_gst = total_taxable, total_cgst + total_sgst + total_igst
+    txn_total      = txn_taxable + txn_total_gst + total_cess
+    base_taxable   = dc.to_base(total_taxable)
+    base_cgst      = dc.to_base(total_cgst)
+    base_sgst      = dc.to_base(total_sgst)
+    base_igst      = dc.to_base(total_igst)
+    base_cess      = dc.to_base(total_cess)
+    base_total_gst = base_cgst + base_sgst + base_igst
+    # Cess is in the payable total and NOT in total_gst_paise — the
+    # three s.9 heads are what Table 6 sets off, and s.11(2)'s proviso
+    # ring-fences cess credit out of that ladder.
+    base_total     = base_taxable + base_total_gst + base_cess
+    # Invoice-level round-off (nearest ₹1), mirroring the create path:
+    # opt-in per invoice (migration 247) and INR only. Honour a toggle in
+    # this request, else keep whatever the invoice already had — without
+    # this, re-saving an un-rounded invoice would silently re-round it.
+    round_off_on_edit = bool(
+        data.get("round_off_enabled", inv.get("round_off_enabled", False))
+    )
+    round_off_edit = (
+        _round_off_paise(base_total)
+        if (round_off_on_edit and dc.currency == "INR")
+        else 0
+    )
+    # The footer line the customer was shown. Summed from the lines, so
+    # the header can never disagree with the figures the tax was charged
+    # on — and converted to base like every other money column, because
+    # a discount on a USD invoice is USD.
+    data["discount_paise"] = dc.to_base(total_discount)
+    if _doc_pct is not None:
+        data["discount_percent_bps"] = _doc_pct
+    data["taxable_amount_paise"] = base_taxable
+    data["cgst_paise"]           = base_cgst
+    data["sgst_paise"]           = base_sgst
+    data["igst_paise"]           = base_igst
+    data["cess_paise"]           = base_cess
+    data["total_gst_paise"]      = base_total_gst
+    data["round_off_paise"]      = round_off_edit
+    data["total_paise"]          = base_total + round_off_edit
+    data["txn_taxable"]          = txn_taxable
+    data["txn_total_gst"]        = txn_total_gst
+    data["txn_total"]            = txn_total + round_off_edit
+
+
 @router.patch("/{invoice_id}")
 def update_invoice(
     invoice_id: str,
@@ -2076,169 +2301,7 @@ def update_invoice(
 
         # If lines are provided, recompute GST
         if "lines" in data:
-            # Fetch current invoice for the is_interstate flag. An edit may change
-            # it (the IGST checkbox) — honour the new value, else keep the stored
-            # one. The GST math (_compute_line_gst) itself is unchanged.
-            inv_resp = db.table("client_sales_invoices").select("*").eq("id", invoice_id).eq("firm_id", current_user.get("firm_id")).limit(1).execute()
-            inv = inv_resp.data[0]
-            # The order lines the edited lines bill are checked against what every OTHER invoice bills (POST-A-104): this draft's own
-            # lines are the ones being replaced.
-            assert_items_are_the_clients(db, current_user.get("firm_id") or "", inv.get("client_id") or "", data["lines"],
-                                         customer_id=data.get("customer_id") or inv.get("customer_id"), exclude_invoice_id=invoice_id)
-            is_interstate = data.get("is_interstate", inv.get("is_interstate", False))
-            # task #103: currency/exchange_rate can never change on edit (no such
-            # fields on SalesInvoiceUpdateIn) — reconstruct the FROZEN DocumentCurrency
-            # from the already-stored row (never re-resolve/re-validate a new rate).
-            from domain.currency.document_currency import document_currency_from_row
-            dc = document_currency_from_row(db, inv)
-
-            computed_lines = []
-
-            # §15(3)(a), identically to the create path and through the same
-            # module — two implementations of a value-of-supply rule is how an
-            # edited invoice comes to disagree with the one that was issued.
-            # A document discount ABSENT from the patch keeps the stored one:
-            # a PATCH that only re-sends the lines is not a request to drop the
-            # footer discount the customer was shown.
-            _doc_pct = (data.get("discount_percent_bps")
-                        if "discount_percent_bps" in data else None)
-            _doc_amt = (data.get("discount_paise") if "discount_paise" in data
-                        else (None if _doc_pct is not None
-                              else int(inv.get("discount_paise") or 0) or None))
-            _gross = [int(Decimal(str(l.get("quantity", 1))) * int(l.get("rate_paise", 0)))
-                      for l in data["lines"]]
-            try:
-                _discounts = gst_discount.apply_to_lines(
-                    [{"gross_paise": g,
-                      "discount_percent_bps": l.get("discount_percent_bps"),
-                      "discount_paise": l.get("discount_paise")}
-                     for g, l in zip(_gross, data["lines"], strict=False)],
-                    document_percent_bps=_doc_pct,
-                    document_amount_paise=_doc_amt,
-                )
-            except ValueError as e:
-                raise HTTPException(status_code=422, detail=str(e)) from e
-
-            for ln, _d in zip(data["lines"], _discounts, strict=False):
-                qty          = ln.get("quantity", 1)
-                rate_paise   = int(ln.get("rate_paise", 0))
-                gst_rate_percent = float(ln.get("gst_rate_percent", 0) or ln.get("gst_rate_bps", 0) / 100)
-                gst_rate_bps = int(round(gst_rate_percent * 100))
-                line_discount = int(_d["discount_paise"])
-                taxable      = int(_d["taxable_paise"])
-                cgst, sgst, igst = _compute_line_gst(taxable, gst_rate_bps, is_interstate)
-                # Compensation cess, through the same module the create path
-                # uses. Two implementations of a levy is how an edited invoice
-                # comes to disagree with the one that was issued.
-                _cess = compensation_cess.line_cess(
-                    taxable_paise=taxable,
-                    quantity=qty,
-                    cess_rate_bps=int(ln.get("cess_rate_bps") or 0),
-                    cess_specific_paise_per_unit=int(ln.get("cess_specific_paise_per_unit") or 0),
-                )
-                cess = _cess.cess_paise
-
-                computed_lines.append({
-                    # FK column per migration 050 is sales_invoice_id (not invoice_id)
-                    "sales_invoice_id":     invoice_id,
-                    "description":          ln.get("description", ""),
-                    "hsn_sac":              ln.get("hsn_sac", ""),
-                    "quantity":             qty,
-                    # A line given no unit stores none (POST-B-208), as in create_invoice.
-                    "unit":                 unit_recorded(ln.get("unit")),
-                    "rate_paise":           rate_paise,
-                    "gst_rate_bps":         gst_rate_bps,
-                    "discount_paise":       line_discount,
-                    "discount_percent_bps": _d.get("discount_percent_bps"),
-                    "taxable_amount_paise": taxable,
-                    "cgst_paise":           cgst,
-                    "sgst_paise":           sgst,
-                    "igst_paise":           igst,
-                    "cess_rate_bps":        int(ln.get("cess_rate_bps") or 0),
-                    "cess_specific_paise_per_unit": int(ln.get("cess_specific_paise_per_unit") or 0),
-                    "cess_paise":           cess,
-                    "line_total_paise":     taxable + cgst + sgst + igst + cess,
-                    # Pure traceability (migration 184) — see InvoiceLineIn.service_catalogue_id.
-                    # Must be carried through here too: this is a delete-then-
-                    # reinsert, so any line the frontend re-sends without it
-                    # would silently drop the link on save, wrongly making an
-                    # in-use preset look deletable again.
-                    "service_catalogue_id": ln.get("service_catalogue_id"),
-                    # Carried through the delete-then-reinsert for the service_catalogue_id reason above: a line re-sent without it
-                    # would silently stop billing its order line (POST-A-104).
-                    "sales_order_line_id": ln.get("sales_order_line_id"),
-                    "charge_kind": ln.get("charge_kind"),
-                    "cost_centre_id": ln.get("cost_centre_id"),
-                })
-
-            # An invoice issued elsewhere keeps the tax it was issued with while its lines still come to it (POST-B-175).
-            data["tax_as_printed"] = printed_figures.on_an_invoice(computed_lines, inv if inv.get("tax_as_printed") else None, may_differ=True)
-            total_taxable, total_cgst, total_sgst, total_igst, total_cess = printed_figures.added_up(computed_lines)
-            total_discount = sum(ln["discount_paise"] for ln in computed_lines)
-            # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile
-            # (POST-A-332): a delete and then an insert, two requests, left an issued invoice with no lines.
-            income_ledger.put_on(db, current_user.get("firm_id") or "", inv.get("client_id") or "", computed_lines, data["lines"])
-            draft_document_lines.replace_draft_lines(
-                db, "sales_invoice", invoice_id, current_user.get("firm_id") or "", computed_lines, edited_by=current_user)
-
-            # Learn HSN/SAC choices (incl. overrides) for smart suggestions.
-            _record_hsn_preferences(
-                db, current_user.get("firm_id", ""), inv.get("client_id", ""), computed_lines
-            )
-
-            # Update aggregate totals in invoice
-            data.pop("lines")
-            # task #103: the per-line totals above are in the document's TXN currency
-            # minor units (same as _create_invoice_core's pre-conversion sums) — they
-            # must be converted to base (INR) paise via dc.to_base before being written
-            # to the base *_paise columns, exactly like create does (and like
-            # update_purchase_bill already does via _compute_bill_lines_and_totals).
-            # Previously this wrote the raw txn-currency sums straight into the base
-            # columns (a $1,000 line at rate 83.5 wrote ₹1,000, not ₹83,500 — a ~83x
-            # understatement) and never refreshed txn_taxable/txn_total_gst/txn_total,
-            # leaving them stale from creation.
-            txn_taxable, txn_total_gst = total_taxable, total_cgst + total_sgst + total_igst
-            txn_total      = txn_taxable + txn_total_gst + total_cess
-            base_taxable   = dc.to_base(total_taxable)
-            base_cgst      = dc.to_base(total_cgst)
-            base_sgst      = dc.to_base(total_sgst)
-            base_igst      = dc.to_base(total_igst)
-            base_cess      = dc.to_base(total_cess)
-            base_total_gst = base_cgst + base_sgst + base_igst
-            # Cess is in the payable total and NOT in total_gst_paise — the
-            # three s.9 heads are what Table 6 sets off, and s.11(2)'s proviso
-            # ring-fences cess credit out of that ladder.
-            base_total     = base_taxable + base_total_gst + base_cess
-            # Invoice-level round-off (nearest ₹1), mirroring the create path:
-            # opt-in per invoice (migration 247) and INR only. Honour a toggle in
-            # this request, else keep whatever the invoice already had — without
-            # this, re-saving an un-rounded invoice would silently re-round it.
-            round_off_on_edit = bool(
-                data.get("round_off_enabled", inv.get("round_off_enabled", False))
-            )
-            round_off_edit = (
-                _round_off_paise(base_total)
-                if (round_off_on_edit and dc.currency == "INR")
-                else 0
-            )
-            # The footer line the customer was shown. Summed from the lines, so
-            # the header can never disagree with the figures the tax was charged
-            # on — and converted to base like every other money column, because
-            # a discount on a USD invoice is USD.
-            data["discount_paise"] = dc.to_base(total_discount)
-            if _doc_pct is not None:
-                data["discount_percent_bps"] = _doc_pct
-            data["taxable_amount_paise"] = base_taxable
-            data["cgst_paise"]           = base_cgst
-            data["sgst_paise"]           = base_sgst
-            data["igst_paise"]           = base_igst
-            data["cess_paise"]           = base_cess
-            data["total_gst_paise"]      = base_total_gst
-            data["round_off_paise"]      = round_off_edit
-            data["total_paise"]          = base_total + round_off_edit
-            data["txn_taxable"]          = txn_taxable
-            data["txn_total_gst"]        = txn_total_gst
-            data["txn_total"]            = txn_total + round_off_edit
+            _reprice_the_edited_lines(invoice_id=invoice_id, data=data, current_user=current_user, db=db)
 
         elif "round_off_enabled" in data:
             # Rounding toggled on a draft without touching the lines. The tax

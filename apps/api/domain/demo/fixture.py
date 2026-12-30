@@ -45,7 +45,7 @@ import random
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Iterable, NamedTuple, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from domain.gst.gstin import checksum_char
 
@@ -1892,6 +1892,110 @@ def _recorded_where_reverse_charge_needs_it(client: "DemoClient", financial_year
     return replace(client, vendors=vendors) if vendors != client.vendors else client
 
 
+def _a_textile_maker(*, _FACTORY_OUTFLOWS: tuple, asset: Callable[..., Any], client: Callable[..., Any], earlier_ay: str) -> DemoClient:
+    """The trading company with stock, plant and a loan, and the longest set of books."""
+    return client("Anand Textiles", "Anand Textiles Private Limited",
+           "Private Limited", pan("AABCA", "7412", "M"),
+           size=Proportions(turnover_paise=3_00_00_000_00, cost_share_bps=7_500),
+           demonstrates="the ordinary monthly GST client — the volume "
+                        "every return screen, ageing schedule and "
+                        "reconciliation is judged on",
+           # A business loss from the year before these books begin, as the previous accountant's return left it. No
+           # return is prepared: the client owns assets, so its section 32 allowance, and with it the book-to-tax
+           # bridge, waits on the block rates a human enters (POST-A-634).
+           income_tax=DemoIncomeTax(losses=(
+               DemoLoss("business", earlier_ay, 12_00_000_00,
+                        "Brought forward from the previous accountant's return"),)),
+           customers=6, vendors=5, sales_per_month=(4, 8),
+           banks=(
+               DemoBankAccount("HDFC Bank", "50200041178822", "HDFC0001234",
+                               opening_balance_paise=45_00_000_00),
+               # THE CARD, AND NO STATEMENT FOR IT — see DemoBankLine.
+               # Its ledger is a LIABILITY, which is the whole of BANK-21
+               # and what the register's sign convention and the Schedule
+               # III caption are being shown.
+               DemoBankAccount("HDFC Bank Business Regalia", "4854980011223344",
+                               "HDFC0001234", account_type="Credit Card",
+                               opening_balance_paise=1_42_600_00,
+                               import_statement=False),
+           ),
+           operating_lines=_FACTORY_OUTFLOWS,
+           assets=(
+               # Held since the year before, so the movement note opens
+               # with a gross block rather than starting from nil.
+               asset("Factory building - Bhiwandi", "Building", -18, 1,
+                     1_25_00_000_00, "SL"),
+               asset("Sulzer rapier looms (6)", "Plant & Machinery", -6, 12,
+                     75_00_000_00),
+               asset("Warping and sizing line", "Plant & Machinery", 1, 8,
+                     16_00_000_00),
+               asset("Office computers and printers", "Computer & IT Equipment",
+                     3, 21, 2_40_000_00),
+               # §17(5)(a) blocks the credit on a motor car for personal
+               # carriage, so the ₹4,32,000 of tax is CAPITALISED and
+               # depreciates. The one asset in the register whose cost is
+               # not the figure on the invoice line.
+               asset("Toyota Innova - director", "Vehicles", 5, 14,
+                     24_00_000_00,
+                     igst_paise=0, cgst_paise=2_16_000_00,
+                     sgst_paise=2_16_000_00, itc_eligible=False,
+                     itc_blocked_reason="CGST §17(5)(a) — motor vehicle for "
+                                        "the transport of persons, seating "
+                                        "capacity not more than thirteen"),
+           ))
+
+
+def _an_infrastructure_company(
+        *, _OFFICE_OUTFLOWS: tuple, asset: Callable[..., Any], client: Callable[..., Any], cwip_project: Callable[..., Any], earlier_ay: str
+) -> DemoClient:
+    """The company that is still building what it will use: work in progress, and an asset that comes out of it."""
+    return client("Vaibhav Infra", "Vaibhav Infra Private Limited",
+           "Private Limited", pan("AAGCV", "8890", "T"),
+           size=Proportions(turnover_paise=3_20_00_000_00, cost_share_bps=7_500, projects_paise=1_10_00_000_00),
+           demonstrates="construction — capital work in progress, its "
+                        "Schedule III line and its ageing schedule, which "
+                        "nothing else here produces",
+           income_tax=DemoIncomeTax(losses=(
+               DemoLoss("business", earlier_ay, 8_50_000_00,
+                        "Brought forward from the previous accountant's return"),)),
+           sales_catalogue=_SERVICES, purchase_catalogue=_SERVICES,
+           customers=3, vendors=5, employees=4,
+           banks=(DemoBankAccount("Yes Bank", "004163900001122", "YESB0000041",
+                                  opening_balance_paise=18_00_000_00),),
+           operating_lines=_OFFICE_OUTFLOWS,
+           assets=(
+               # LAND, which `_NOT_DEPRECIABLE` excludes — the one row in
+               # the whole register that is never charged, and a register
+               # in which everything depreciates cannot show that the
+               # engine asked.
+               asset("Land - Chakan plot", "Land", -30, 1, 90_00_000_00,
+                     "SL"),
+               asset("Hitachi ZX210 excavator", "Plant & Machinery", -12, 9,
+                     95_00_000_00),
+               asset("Site cabins and scaffolding", "Furniture & Fixtures",
+                     3, 15, 3_80_000_00, "SL"),
+               asset("Total station and survey kit", "Office Equipment",
+                     6, 2, 4_90_000_00, "SL"),
+           ),
+           # Two plants under construction, each built out of bills the
+           # client has already booked. The first is past its approved
+           # completion date at the year end and inside its budget; the
+           # second has spent more than it was approved to and is
+           # suspended -- the completion schedule's two reasons and the
+           # ageing schedule's two rows.
+           cwip_projects=(
+               cwip_project("Concrete batching plant, Chakan", "CWIP-001",
+                            started=(3, 1), approved_completion=(11, 15),
+                            expected_completion=(15, 31),
+                            approved_cost_bps=12_500, bills=(6, 9, 13)),
+               cwip_project("Mobile crusher unit", "CWIP-002",
+                            started=(6, 20), approved_completion=(14, 30),
+                            expected_completion=(17, 30),
+                            approved_cost_bps=8_500, bills=(11, 17),
+                            suspended=(10, 1)),
+           ))
+
+
 def build(financial_year: str = "2025-26") -> DemoFirm:
     """The practice, for one financial year.
 
@@ -2009,55 +2113,7 @@ def build(financial_year: str = "2025-26") -> DemoFirm:
     )
 
     clients: tuple[DemoClient, ...] = (
-        client("Anand Textiles", "Anand Textiles Private Limited",
-               "Private Limited", pan("AABCA", "7412", "M"),
-               size=Proportions(turnover_paise=3_00_00_000_00, cost_share_bps=7_500),
-               demonstrates="the ordinary monthly GST client — the volume "
-                            "every return screen, ageing schedule and "
-                            "reconciliation is judged on",
-               # A business loss from the year before these books begin, as the previous accountant's return left it. No
-               # return is prepared: the client owns assets, so its section 32 allowance, and with it the book-to-tax
-               # bridge, waits on the block rates a human enters (POST-A-634).
-               income_tax=DemoIncomeTax(losses=(
-                   DemoLoss("business", earlier_ay, 12_00_000_00,
-                            "Brought forward from the previous accountant's return"),)),
-               customers=6, vendors=5, sales_per_month=(4, 8),
-               banks=(
-                   DemoBankAccount("HDFC Bank", "50200041178822", "HDFC0001234",
-                                   opening_balance_paise=45_00_000_00),
-                   # THE CARD, AND NO STATEMENT FOR IT — see DemoBankLine.
-                   # Its ledger is a LIABILITY, which is the whole of BANK-21
-                   # and what the register's sign convention and the Schedule
-                   # III caption are being shown.
-                   DemoBankAccount("HDFC Bank Business Regalia", "4854980011223344",
-                                   "HDFC0001234", account_type="Credit Card",
-                                   opening_balance_paise=1_42_600_00,
-                                   import_statement=False),
-               ),
-               operating_lines=_FACTORY_OUTFLOWS,
-               assets=(
-                   # Held since the year before, so the movement note opens
-                   # with a gross block rather than starting from nil.
-                   asset("Factory building - Bhiwandi", "Building", -18, 1,
-                         1_25_00_000_00, "SL"),
-                   asset("Sulzer rapier looms (6)", "Plant & Machinery", -6, 12,
-                         75_00_000_00),
-                   asset("Warping and sizing line", "Plant & Machinery", 1, 8,
-                         16_00_000_00),
-                   asset("Office computers and printers", "Computer & IT Equipment",
-                         3, 21, 2_40_000_00),
-                   # §17(5)(a) blocks the credit on a motor car for personal
-                   # carriage, so the ₹4,32,000 of tax is CAPITALISED and
-                   # depreciates. The one asset in the register whose cost is
-                   # not the figure on the invoice line.
-                   asset("Toyota Innova - director", "Vehicles", 5, 14,
-                         24_00_000_00,
-                         igst_paise=0, cgst_paise=2_16_000_00,
-                         sgst_paise=2_16_000_00, itc_eligible=False,
-                         itc_blocked_reason="CGST §17(5)(a) — motor vehicle for "
-                                            "the transport of persons, seating "
-                                            "capacity not more than thirteen"),
-               )),
+        _a_textile_maker(_FACTORY_OUTFLOWS=_FACTORY_OUTFLOWS, asset=asset, client=client, earlier_ay=earlier_ay),
         client("Kavya Consulting", "Kavya Consulting LLP", "LLP",
                pan("AAGFK", "3159", "R"),
                # Kept well under Rs 40 lakh for the whole year: `compliance_obligation_service` notes an LLP audit above
@@ -2200,51 +2256,7 @@ def build(financial_year: str = "2025-26") -> DemoFirm:
                banks=(DemoBankAccount("Kotak Mahindra Bank", "1712345678",
                                       "KKBK0006630", account_type="Savings",
                                       opening_balance_paise=4_60_000_00),)),
-        client("Vaibhav Infra", "Vaibhav Infra Private Limited",
-               "Private Limited", pan("AAGCV", "8890", "T"),
-               size=Proportions(turnover_paise=3_20_00_000_00, cost_share_bps=7_500, projects_paise=1_10_00_000_00),
-               demonstrates="construction — capital work in progress, its "
-                            "Schedule III line and its ageing schedule, which "
-                            "nothing else here produces",
-               income_tax=DemoIncomeTax(losses=(
-                   DemoLoss("business", earlier_ay, 8_50_000_00,
-                            "Brought forward from the previous accountant's return"),)),
-               sales_catalogue=_SERVICES, purchase_catalogue=_SERVICES,
-               customers=3, vendors=5, employees=4,
-               banks=(DemoBankAccount("Yes Bank", "004163900001122", "YESB0000041",
-                                      opening_balance_paise=18_00_000_00),),
-               operating_lines=_OFFICE_OUTFLOWS,
-               assets=(
-                   # LAND, which `_NOT_DEPRECIABLE` excludes — the one row in
-                   # the whole register that is never charged, and a register
-                   # in which everything depreciates cannot show that the
-                   # engine asked.
-                   asset("Land - Chakan plot", "Land", -30, 1, 90_00_000_00,
-                         "SL"),
-                   asset("Hitachi ZX210 excavator", "Plant & Machinery", -12, 9,
-                         95_00_000_00),
-                   asset("Site cabins and scaffolding", "Furniture & Fixtures",
-                         3, 15, 3_80_000_00, "SL"),
-                   asset("Total station and survey kit", "Office Equipment",
-                         6, 2, 4_90_000_00, "SL"),
-               ),
-               # Two plants under construction, each built out of bills the
-               # client has already booked. The first is past its approved
-               # completion date at the year end and inside its budget; the
-               # second has spent more than it was approved to and is
-               # suspended -- the completion schedule's two reasons and the
-               # ageing schedule's two rows.
-               cwip_projects=(
-                   cwip_project("Concrete batching plant, Chakan", "CWIP-001",
-                                started=(3, 1), approved_completion=(11, 15),
-                                expected_completion=(15, 31),
-                                approved_cost_bps=12_500, bills=(6, 9, 13)),
-                   cwip_project("Mobile crusher unit", "CWIP-002",
-                                started=(6, 20), approved_completion=(14, 30),
-                                expected_completion=(17, 30),
-                                approved_cost_bps=8_500, bills=(11, 17),
-                                suspended=(10, 1)),
-               )),
+        _an_infrastructure_company(_OFFICE_OUTFLOWS=_OFFICE_OUTFLOWS, asset=asset, client=client, cwip_project=cwip_project, earlier_ay=earlier_ay),
     )
 
     clients = tuple(_recorded_where_reverse_charge_needs_it(c, financial_year) for c in clients)

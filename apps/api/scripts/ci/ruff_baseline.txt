@@ -16,8 +16,7 @@ domain/fixed_assets/opening_register.py :: PLR0915 :: plan :: 101
 domain/gst/gstr1_builder.py :: C901 :: build_gstr1 :: 16
 domain/gst/gstr2b.py :: C901 :: parse_gstr2b :: 22
 domain/income_tax/advance_tax_interest_engine.py :: C901 :: _apply_proviso :: 17
-domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 18
-domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 133
+domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 84
 domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 34
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/payroll/declarations.py :: C901 :: validate :: 16
@@ -50,12 +49,9 @@ routers/purchase_bills.py :: PLR0915 :: update_purchase_bill :: 77
 routers/purchase_credit_notes.py :: C901 :: update_purchase_credit_note :: 16
 routers/relationships.py :: C901 :: detect_cross_client_matches :: 24
 routers/sales_debit_notes.py :: C901 :: update_sales_debit_note :: 16
-routers/sales_invoices.py :: C901 :: _create_invoice_core :: 23
 routers/sales_invoices.py :: C901 :: bulk_create_invoices :: 18
 routers/sales_invoices.py :: C901 :: list_invoices :: 16
-routers/sales_invoices.py :: C901 :: update_invoice :: 25
-routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 136
-routers/sales_invoices.py :: PLR0915 :: update_invoice :: 127
+routers/sales_invoices.py :: C901 :: update_invoice :: 22
 routers/search.py :: C901 :: global_search :: 26
 routers/service_catalogue.py :: C901 :: bulk_create_services :: 25
 routers/service_catalogue.py :: C901 :: update_service :: 18
@@ -79,11 +75,8 @@ services/payslip_pdf_service.py :: C901 :: build_payslip_pdf :: 19
 services/payslip_pdf_service.py :: PLR0915 :: build_payslip_pdf :: 88
 services/phase2_journal_service.py :: C901 :: Phase2JournalService._create_journal :: 18
 services/phase2_journal_service.py :: C901 :: Phase2JournalService.journal_for_purchase_bill :: 17
-services/receipt_service.py :: C901 :: create_receipt_core :: 21
-services/receipt_service.py :: PLR0915 :: create_receipt_core :: 88
+services/receipt_service.py :: C901 :: create_receipt_core :: 16
 services/recurring_invoice_service.py :: C901 :: update_template :: 16
 services/recurring_purchase_bill_service.py :: C901 :: update_template :: 16
 services/report_xlsx_service.py :: C901 :: build_report_xlsx :: 19
 services/tds_register_service.py :: C901 :: sync_for_bill :: 16
-services/year_end_financial_service.py :: C901 :: generate_financial_statements :: 23
-services/year_end_financial_service.py :: PLR0915 :: generate_financial_statements :: 101

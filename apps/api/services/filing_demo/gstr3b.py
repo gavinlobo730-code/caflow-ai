@@ -191,6 +191,305 @@ def _paid_in_cash(net_payable: dict) -> tuple[list[list[dict[str, Any]]], int]:
     return rows, total
 
 
+def _table_3_1_stage(*, dash: dict[str, str], outward: Any | dict, rcm: Any | dict, zero_rated_igst: dict[str, int] | dict[str, str]) -> dict:
+    """Table 3.1: what the client supplied, and what it owes tax on as the recipient."""
+    return common.table_stage(
+        "Table 3.1 — Outward supplies and inward supplies liable to reverse charge",
+        "Declared under CGST Act §39. 3.1(d) is tax the RECIPIENT self-assesses "
+        "under §9(3)/(4) and pays in cash — §49(4) does not let the credit "
+        "ledger discharge it — and the credit for it comes back in Table "
+        "4(A)(3). "
+        # GSTN advisory 606 of 07-06-2025, live from the JULY 2025 tax period,
+        # and Table 3.2 from the NOVEMBER 2025 period (GSTN advisory 640 of
+        # 05-12-2025); both stored in docs/compliance/sources/gstn-advisories/.
+        # Worth stating on the screen rather than in a comment: a CA who last
+        # filed before it still expects to be able to type over these boxes,
+        # and the answer to "the figure is wrong" is now GSTR-1A, not this
+        # table. The advisory locks the liability "auto-populated based on the
+        # outward supplies declared in GSTR-1/ GSTR-1A/ IFF", which the manual
+        # (7.3) says is rows (a), (b), (c) and (e); row (d) is auto-drafted
+        # from GSTR-2B and no advisory read locks it, so the note no longer
+        # says "these rows" of all five (POST-A-733 (5)).
+        "ON THE PORTAL ROWS (a), (b), (c) AND (e) ARE NOT EDITABLE: they are "
+        "auto-populated from the period's GSTR-1 / GSTR-1A / IFF and locked "
+        "from the July 2025 tax period (GSTN advisory 606 of 07-06-2025), and "
+        "Table 3.2 from the November 2025 period (GSTN advisory 640 of "
+        "05-12-2025). A wrong outward figure is corrected by filing GSTR-1A "
+        "for the same period BEFORE this return — not by editing it here. "
+        "Row (d) is auto-populated from GSTR-2B (GSTN's GSTR-3B manual), and "
+        "no advisory read locks it.",
+        ["", "Taxable value", "IGST", "CGST", "SGST"],
+        [
+            [{"text": "(a) Outward taxable supplies (other than zero rated, "
+                      "nil rated and exempted)"},
+             {"paise": _p(outward, "taxable_value_paise")},
+             {"paise": _p(outward, "taxable_igst_paise")},
+             {"paise": _p(outward, "taxable_cgst_paise")},
+             {"paise": _p(outward, "taxable_sgst_paise")}],
+            [{"text": "(b) Outward taxable supplies (zero rated)"},
+             {"paise": _p(outward, "zero_rated_paise")}, zero_rated_igst, dash, dash],
+            [{"text": "(c) Other outward supplies (nil rated, exempted)"},
+             {"paise": _p(outward, "nil_exempt_paise")}, dash, dash, dash],
+            [{"text": "(d) Inward supplies (liable to reverse charge)"},
+             {"paise": _p(rcm, "taxable_value_paise")},
+             {"paise": _p(rcm, "igst_paise")},
+             {"paise": _p(rcm, "cgst_paise")},
+             {"paise": _p(rcm, "sgst_paise")}],
+            # (e) is not (c). A nil-rated or exempt supply is one GST reaches
+            # and then charges at nil or relieves under §11; a non-GST supply
+            # is outside the levy altogether — §9(1) and §9(2) exclude
+            # petroleum products and alcoholic liquor for human consumption,
+            # and Schedule III puts a further list outside "supply".
+            [{"text": "(e) Non-GST outward supplies"},
+             {"paise": _p(outward, "non_gst_paise")}, dash, dash, dash],
+        ],
+    )
+
+
+def _ims_stage() -> dict:
+    """What the portal asks before Table 4 can be believed: the Invoice Management System."""
+    return common.table_stage(
+        "Before Table 4 — IMS and GSTR-2B",
+        "Where the credit below comes from. A document a supplier saves in "
+        "GSTR-1, GSTR-1A or IFF appears on the recipient's Invoice Management "
+        "System (IMS) dashboard at once (GSTN's IMS FAQs, Q6), and what the CA "
+        "does there, or does not do, shapes GSTR-2B, which auto-populates "
+        "Table 4(A). So open IMS before Table 4. THE TIMING IS THE THING TO "
+        "CHECK: the draft GSTR-2B is generated on the 14th of the following "
+        "month from the actions standing then (Q23). An action can still be "
+        "taken until this return is filed, but it reaches Table 4 only if "
+        "GSTR-2B is recomputed, which is then mandatory and can be done any "
+        "number of times before filing (Q24, Q26, Q29). A quarterly taxpayer "
+        "gets one GSTR-2B for the quarter, generated on the 14th of the month "
+        "after it (Q27). Reverse-charge records do not pass through IMS and "
+        "go straight to GSTR-2B (Q8). For imports the same page gives two "
+        "answers: Q8 lists ICEGATE documents with them, and its Import of "
+        "Goods part says bills of entry are shown in IMS and reach GSTR-2B "
+        "when accepted or left with no action. "
+        f"{PRODUCT_NAME} does not act on IMS: this happens on the portal, and "
+        "this step is here so it is not skipped by accident. The FAQs are "
+        "GSTN's, from its tutorial site, read on 8 December 2026.",
+        ["Action on the record", "What it does to this return"],
+        [
+            [{"text": "Accept"},
+             {"text": "The document goes to the ITC Available part of GSTR-2B "
+                      "and its credit auto-populates Table 4(A) below "
+                      "(GSTN's IMS FAQs, Q14)."}],
+            [{"text": "Reject"},
+             {"text": "It goes to the ITC Rejected part of GSTR-2B and does "
+                      "not reach Table 4(A) (Q14). Rejecting a supplier's "
+                      "credit note, once this return is filed, adds the "
+                      "liability back to the supplier's GSTR-3B of the next "
+                      "tax period (Q34)."}],
+            [{"text": "Pending"},
+             {"text": "Neither accepted nor rejected: it reaches neither "
+                      "GSTR-2B nor this return, and stays on the dashboard "
+                      "until it is accepted or rejected or the time limit in "
+                      "section 16(4) of the CGST Act passes (Q14, Q21). From "
+                      "the October 2025 tax period four kinds of record may "
+                      "be kept Pending for ONE tax period only (a month, or "
+                      "a quarter for a quarterly taxpayer): a credit note or "
+                      "its upward amendment; a downward amendment of a "
+                      "credit note whose original was rejected; a downward "
+                      "amendment of an invoice or debit note whose original "
+                      "was accepted and whose GSTR-3B is filed; and an "
+                      "e-commerce document's downward amendment on the same "
+                      "terms. The period counts from the one in which the "
+                      "supplier communicated the record, for records filed "
+                      "after the change was rolled out (GSTN advisory 624 of "
+                      "23-09-2025)."}],
+            [{"text": "No action"},
+             {"text": "Silence is not neutral: a record with no action is "
+                      "deemed accepted when GSTR-2B is generated (Q10, Q14), "
+                      "so it takes in whatever every supplier filed, "
+                      "including what should have been rejected. That is the "
+                      "reason to open IMS at all."}],
+        ],
+    )
+
+
+def _table_4_stage(*, itc: Any | dict, permanent: Any | dict, reclaimable: Any | dict) -> dict:
+    """Table 4: the credit available, what is given back, and what is left to spend."""
+    return common.table_stage(
+        "Table 4 — Eligible ITC",
+        "Notification 14/2022-Central Tax with Circular 170/02/2022-GST, on "
+        "the portal from the August 2022 tax period. 4(A) is GROSS — the portal "
+        "auto-populates it from GSTR-2B, so blocked credit stays in it and "
+        "netting §17(5) out would break the tie-up. §17(5) is declared in "
+        "4(B)(1) and is NOT repeated in 4(D). "
+        # Read 19-12-2026 (IST), POST-A-729: GSTN advisory 535 of 17-10-2024 locked the liability auto-populated from GSTR-1/1A/IFF and said
+        # the auto-populated ITC would be locked "from a later date" by an advisory of its own; none of advisories 536 to 694 (to
+        # 01-12-2026) does so. Advisory 643 of 29-12-2025 announced two checks "shortly" instead, quoted below. Both stored in
+        # docs/compliance/sources/gstn-advisories/.
+        "ON THE PORTAL TABLE 4 STAYS EDITABLE: GSTN locked the auto-populated "
+        "liability, and said the auto-populated credit would be locked later by an "
+        "advisory of its own (advisory 535 of 17-10-2024); none had done so by "
+        "advisory 694 of 01-12-2026. Two checks were announced instead (advisory 643 "
+        "of 29-12-2025, to apply shortly): credit reclaimed in 4(D)(1) may not exceed "
+        "the closing balance of the Electronic Credit Reversal and Re-claimed "
+        "Statement plus this return's 4(B)(2), and reverse-charge credit in 4(A)(2) "
+        "and 4(A)(3) may not exceed the tax paid in 3.1(d) plus the closing balance "
+        "of the RCM Liability/ITC Statement.",
+        ["", "IGST", "CGST", "SGST"],
+        [
+            [{"text": "4(A) ITC available (gross, as auto-populated from GSTR-2B)"},
+             {"paise": _p(itc, "avail_igst_paise")},
+             {"paise": _p(itc, "avail_cgst_paise")},
+             {"paise": _p(itc, "avail_sgst_paise")}],
+            [{"text": "4(B)(1) ITC reversed — absolute, not reclaimable "
+                      "(Rules 38/42/43, §17(5))"},
+             {"paise": _p(permanent, "igst_paise")},
+             {"paise": _p(permanent, "cgst_paise")},
+             {"paise": _p(permanent, "sgst_paise")}],
+            [{"text": "4(B)(2) ITC reversed — reclaimable "
+                      "(Rule 37/37A, §16(2)(b)/(c))"},
+             {"paise": _p(reclaimable, "igst_paise")},
+             {"paise": _p(reclaimable, "cgst_paise")},
+             {"paise": _p(reclaimable, "sgst_paise")}],
+        ],
+        footer=[{"text": "4(C) Net ITC available (4A − 4B)"},
+                {"paise": _p(itc, "net_igst_paise")},
+                {"paise": _p(itc, "net_cgst_paise")},
+                {"paise": _p(itc, "net_sgst_paise")}],
+    )
+
+
+def _payment_rows(*, itc: Any | dict, net_payable: Any | dict, outward: Any | dict, rec: Any) -> tuple[list[list[dict[str, Any]]], int, int, int, int]:
+    """Table 6.1 head by head: what is owed, what the credit pays and what is left in cash, with the four totals."""
+    # ── Stage 6: Table 6.1 — THE PAYMENT STAGE ───────────────────────────────
+    # The reason GSTR-3B has a step GSTR-1 does not, and the one screen this
+    # whole walk-through exists to put in front of a CA.
+    #
+    # THE CREDIT COLUMN IS 4(C) AND ONLY 4(C). CGST Act §49(4) permits payment
+    # out of credit "available in the electronic credit ledger", and credit
+    # reversed in this same return is not available — spending it here would
+    # use the same rupee twice. domain/gst/gstr3b_computer.py performs the
+    # §49(5) set-off on itc_net_* for exactly this reason; nothing is
+    # re-computed here, the saved net_payable IS that set-off's answer.
+    pay_rows: list[list[dict[str, Any]]] = []
+    total_liability = total_credit = total_itc_paid = total_cash = 0
+    for label, head in _HEADS:
+        head_liability = _p(outward, f"taxable_{head}_paise")
+        if head == "igst":
+            # A zero-rated supply made ON PAYMENT OF TAX (IGST §16(4)) carries
+            # real IGST — refunded later under §54, but a liability in THIS
+            # return, and Table 6.1 on the portal includes it. Nil under an
+            # LUT or bond (§16(3)), so this adds nothing for most clients
+            # and everything for an exporter who does not use one. Without it
+            # the liability column understates and `paid_by_itc` below floors
+            # to a figure the portal would not show.
+            head_liability += _p(outward, "zero_rated_igst_paise")
+        # 4(C) — never 4(A) — PLUS what the electronic credit ledger opened the
+        # period with (gst-06). The saved return records the opening it was set
+        # off against, so a head the ledger paid from its brought-forward balance
+        # does not render as "paid through ITC" more than the credit shown.
+        # Nil where the return was saved before that was recorded, or where
+        # nobody had stated an opening (the set-off then assumed nil, which is
+        # exactly what the column holds).
+        credit_available = (_p(itc, f"net_{head}_paise")
+                            + _p(rec, f"credit_opening_{head}_paise"))
+        cash = _p(net_payable, f"{head}_paise")
+        # What the credit actually discharged, as the difference between the
+        # liability and what Table 6 leaves payable. Floored at zero so a
+        # liability smaller than the residual — which would be a bug upstream
+        # — can never render as a negative contribution from the ledger.
+        paid_by_itc = max(head_liability - cash, 0)
+        pay_rows.append([
+            {"text": label},
+            {"paise": head_liability},
+            {"paise": credit_available},
+            {"paise": paid_by_itc},
+            {"paise": cash},
+        ])
+        total_liability += head_liability
+        total_credit += credit_available
+        total_itc_paid += paid_by_itc
+        total_cash += cash
+
+    # Reverse charge, as its own row rather than folded into the heads above.
+    # §49(4) permits the electronic credit ledger to pay only "output tax", and
+    # §2(82) defines output tax as EXCLUDING "tax payable by him on reverse
+    # charge basis" — so this line has a liability and a cash figure and a
+    # PERMANENT DASH in the credit columns. The note under this table already
+    # said the 3.1(d) tax is paid in cash separately; the row is what makes
+    # that visible in the total a CA carries to the challan.
+    # Table 3.1.1(i)'s tax follows, in cash for the same reason a reader needs to see: no credit pays it (Circular 167/23/2021-GST, Q.7).
+    cash_rows, cash_only = _paid_in_cash(net_payable)
+    pay_rows.extend(cash_rows)
+    total_liability += cash_only
+    total_cash += cash_only
+    return pay_rows, total_cash, total_credit, total_itc_paid, total_liability
+
+
+def _the_last_stages(*, freeze: str, gstin: str, period: str, return_id: str) -> list[dict]:
+    """What follows the payment: the warning, the declaration, the two ways to sign, and what the portal answers."""
+    return [
+        common.warning_stage(freeze),
+        common.declaration_stage(
+            # FORM GSTR-3B's verification, verbatim — the wording the portal
+            # puts beside the checkbox. Shown because it is the moment that
+            # matters: the person ticking it is making a statement to the
+            # department, and paraphrasing it would misrepresent what they
+            # are affirming.
+            "I/We hereby solemnly affirm and declare that the information "
+            "given herein above is true and correct to the best of my/our "
+            "knowledge and belief and nothing has been concealed therefrom.",
+            "Authorised signatory",
+            ["Authorised signatory on the GST registration"],
+            f"This is the taxpayer's signatory, not the firm's. {PRODUCT_NAME} "
+            "prepares the return; the taxpayer signs it — and it is the "
+            "taxpayer's own cash and credit ledgers that discharge the "
+            "liability, which is why filing can never be a single button on "
+            "this side.",
+        ),
+        common.signature_stage([
+            {"key": "evc", "label": "File with EVC", "otp": True,
+             "note": "OTP to the authorised signatory's registered mobile and email. The notified modes also include an Aadhaar-based code and one "
+                     "generated through a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
+            # GSTN's GSTR-3B manual, step 25.1: PROCEED, select the certificate, SIGN (POST-A-733 (13), POST-A-728 (4)).
+            {"key": "dsc", "label": "File with DSC", "otp": False,
+             "note": "Select the signatory's registered digital signature "
+                     "certificate and sign; the portal asks for nothing more "
+                     "(GSTN's GSTR-3B manual)"},
+        ]),
+        common.otp_stage(
+            "An OTP would now be sent to the authorised signatory's mobile "
+            "and email as registered on the GST portal.",
+            f"The code is entered on gst.gov.in, never here. {PRODUCT_NAME}"
+            " has no field that takes an OTP and will not have one when"
+            " filing is real — a box in your practice software that"
+            " accepts a portal credential is a credential-capture"
+            " surface whatever it is labelled.",
+        ),
+        common.transmit_stage([
+            {"key": "validate", "label": "Validating return against the GSTN schema"},
+            {"key": "authenticate", "label": "Authenticating with the GST portal"},
+            {"key": "upload", "label": "Uploading return payload"},
+            {"key": "process", "label": "Awaiting GSTN processing"},
+            {"key": "acknowledge", "label": "Receiving acknowledgement"},
+        ]),
+        common.result_stage(
+            "GSTN",
+            "Application Reference Number (ARN)",
+            common.specimen_gstn_arn(gstin, period, return_id),
+            # The manual: "The success message is displayed" and "The status of Form GSTR-3B is changed to Filed"; the ledgers are
+            # debited at MAKE PAYMENT/POST CREDIT TO LEDGER, before filing. "This ARN would arrive by SMS and email" was in no source
+            # read (POST-A-733 (11)).
+            f"GSTR-3B for {period} — on the real portal a success message is "
+            "displayed and the return's status changes to Filed; the "
+            "electronic cash and credit ledgers were debited at the payment "
+            "step before it (GSTN's GSTR-3B manual).",
+            [
+                "Nothing was filed. No tax was paid and no ledger moved.",
+                "To file for real: pay any cash balance by challan (PMT-06), "
+                "then file and sign GSTR-3B on gst.gov.in, and record the real "
+                "ARN against this return here — that is what writes the filing "
+                "record the period lock reads.",
+            ],
+        ),
+    ]
+
+
 def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     """ref: {"return_id": <gstr3b_returns.id>} — see the module docstring.
 
@@ -284,57 +583,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # bear no output tax, and a zero-rated one bears IGST or none.
     dash = {"text": "—"}
     zero_rated_igst = {"paise": _p(outward, "zero_rated_igst_paise")} if _p(outward, "zero_rated_igst_paise") else dash
-    stages.append(common.table_stage(
-        "Table 3.1 — Outward supplies and inward supplies liable to reverse charge",
-        "Declared under CGST Act §39. 3.1(d) is tax the RECIPIENT self-assesses "
-        "under §9(3)/(4) and pays in cash — §49(4) does not let the credit "
-        "ledger discharge it — and the credit for it comes back in Table "
-        "4(A)(3). "
-        # GSTN advisory 606 of 07-06-2025, live from the JULY 2025 tax period,
-        # and Table 3.2 from the NOVEMBER 2025 period (GSTN advisory 640 of
-        # 05-12-2025); both stored in docs/compliance/sources/gstn-advisories/.
-        # Worth stating on the screen rather than in a comment: a CA who last
-        # filed before it still expects to be able to type over these boxes,
-        # and the answer to "the figure is wrong" is now GSTR-1A, not this
-        # table. The advisory locks the liability "auto-populated based on the
-        # outward supplies declared in GSTR-1/ GSTR-1A/ IFF", which the manual
-        # (7.3) says is rows (a), (b), (c) and (e); row (d) is auto-drafted
-        # from GSTR-2B and no advisory read locks it, so the note no longer
-        # says "these rows" of all five (POST-A-733 (5)).
-        "ON THE PORTAL ROWS (a), (b), (c) AND (e) ARE NOT EDITABLE: they are "
-        "auto-populated from the period's GSTR-1 / GSTR-1A / IFF and locked "
-        "from the July 2025 tax period (GSTN advisory 606 of 07-06-2025), and "
-        "Table 3.2 from the November 2025 period (GSTN advisory 640 of "
-        "05-12-2025). A wrong outward figure is corrected by filing GSTR-1A "
-        "for the same period BEFORE this return — not by editing it here. "
-        "Row (d) is auto-populated from GSTR-2B (GSTN's GSTR-3B manual), and "
-        "no advisory read locks it.",
-        ["", "Taxable value", "IGST", "CGST", "SGST"],
-        [
-            [{"text": "(a) Outward taxable supplies (other than zero rated, "
-                      "nil rated and exempted)"},
-             {"paise": _p(outward, "taxable_value_paise")},
-             {"paise": _p(outward, "taxable_igst_paise")},
-             {"paise": _p(outward, "taxable_cgst_paise")},
-             {"paise": _p(outward, "taxable_sgst_paise")}],
-            [{"text": "(b) Outward taxable supplies (zero rated)"},
-             {"paise": _p(outward, "zero_rated_paise")}, zero_rated_igst, dash, dash],
-            [{"text": "(c) Other outward supplies (nil rated, exempted)"},
-             {"paise": _p(outward, "nil_exempt_paise")}, dash, dash, dash],
-            [{"text": "(d) Inward supplies (liable to reverse charge)"},
-             {"paise": _p(rcm, "taxable_value_paise")},
-             {"paise": _p(rcm, "igst_paise")},
-             {"paise": _p(rcm, "cgst_paise")},
-             {"paise": _p(rcm, "sgst_paise")}],
-            # (e) is not (c). A nil-rated or exempt supply is one GST reaches
-            # and then charges at nil or relieves under §11; a non-GST supply
-            # is outside the levy altogether — §9(1) and §9(2) exclude
-            # petroleum products and alcoholic liquor for human consumption,
-            # and Schedule III puts a further list outside "supply".
-            [{"text": "(e) Non-GST outward supplies"},
-             {"paise": _p(outward, "non_gst_paise")}, dash, dash, dash],
-        ],
-    ))
+    stages.append(_table_3_1_stage(dash=dash, outward=outward, rcm=rcm, zero_rated_igst=zero_rated_igst))
 
     stages.extend(_operator_stage(working))
 
@@ -358,112 +607,14 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # 01-04-2026 silence is deemed REJECTION". The FAQs say no action is deemed
     # ACCEPTED (Q10, Q14) and nothing makes IMS compulsory, so neither claim is
     # repeated, and the stage teaches what a CA must DO.
-    stages.append(common.table_stage(
-        "Before Table 4 — IMS and GSTR-2B",
-        "Where the credit below comes from. A document a supplier saves in "
-        "GSTR-1, GSTR-1A or IFF appears on the recipient's Invoice Management "
-        "System (IMS) dashboard at once (GSTN's IMS FAQs, Q6), and what the CA "
-        "does there, or does not do, shapes GSTR-2B, which auto-populates "
-        "Table 4(A). So open IMS before Table 4. THE TIMING IS THE THING TO "
-        "CHECK: the draft GSTR-2B is generated on the 14th of the following "
-        "month from the actions standing then (Q23). An action can still be "
-        "taken until this return is filed, but it reaches Table 4 only if "
-        "GSTR-2B is recomputed, which is then mandatory and can be done any "
-        "number of times before filing (Q24, Q26, Q29). A quarterly taxpayer "
-        "gets one GSTR-2B for the quarter, generated on the 14th of the month "
-        "after it (Q27). Reverse-charge records do not pass through IMS and "
-        "go straight to GSTR-2B (Q8). For imports the same page gives two "
-        "answers: Q8 lists ICEGATE documents with them, and its Import of "
-        "Goods part says bills of entry are shown in IMS and reach GSTR-2B "
-        "when accepted or left with no action. "
-        f"{PRODUCT_NAME} does not act on IMS: this happens on the portal, and "
-        "this step is here so it is not skipped by accident. The FAQs are "
-        "GSTN's, from its tutorial site, read on 8 December 2026.",
-        ["Action on the record", "What it does to this return"],
-        [
-            [{"text": "Accept"},
-             {"text": "The document goes to the ITC Available part of GSTR-2B "
-                      "and its credit auto-populates Table 4(A) below "
-                      "(GSTN's IMS FAQs, Q14)."}],
-            [{"text": "Reject"},
-             {"text": "It goes to the ITC Rejected part of GSTR-2B and does "
-                      "not reach Table 4(A) (Q14). Rejecting a supplier's "
-                      "credit note, once this return is filed, adds the "
-                      "liability back to the supplier's GSTR-3B of the next "
-                      "tax period (Q34)."}],
-            [{"text": "Pending"},
-             {"text": "Neither accepted nor rejected: it reaches neither "
-                      "GSTR-2B nor this return, and stays on the dashboard "
-                      "until it is accepted or rejected or the time limit in "
-                      "section 16(4) of the CGST Act passes (Q14, Q21). From "
-                      "the October 2025 tax period four kinds of record may "
-                      "be kept Pending for ONE tax period only (a month, or "
-                      "a quarter for a quarterly taxpayer): a credit note or "
-                      "its upward amendment; a downward amendment of a "
-                      "credit note whose original was rejected; a downward "
-                      "amendment of an invoice or debit note whose original "
-                      "was accepted and whose GSTR-3B is filed; and an "
-                      "e-commerce document's downward amendment on the same "
-                      "terms. The period counts from the one in which the "
-                      "supplier communicated the record, for records filed "
-                      "after the change was rolled out (GSTN advisory 624 of "
-                      "23-09-2025)."}],
-            [{"text": "No action"},
-             {"text": "Silence is not neutral: a record with no action is "
-                      "deemed accepted when GSTR-2B is generated (Q10, Q14), "
-                      "so it takes in whatever every supplier filed, "
-                      "including what should have been rejected. That is the "
-                      "reason to open IMS at all."}],
-        ],
-    ))
+    stages.append(_ims_stage())
 
     # ── Stage 4: Table 4 ─────────────────────────────────────────────────────
     # The layout Notification 14/2022 with Circular 170/02/2022-GST put on the
     # portal from 01-09-2022. 4(C) is the FOOTER because it is the total line
     # the rows above add up to, and because it is the only figure Table 6.1 is
     # allowed to spend.
-    stages.append(common.table_stage(
-        "Table 4 — Eligible ITC",
-        "Notification 14/2022-Central Tax with Circular 170/02/2022-GST, on "
-        "the portal from the August 2022 tax period. 4(A) is GROSS — the portal "
-        "auto-populates it from GSTR-2B, so blocked credit stays in it and "
-        "netting §17(5) out would break the tie-up. §17(5) is declared in "
-        "4(B)(1) and is NOT repeated in 4(D). "
-        # Read 19-12-2026 (IST), POST-A-729: GSTN advisory 535 of 17-10-2024 locked the liability auto-populated from GSTR-1/1A/IFF and said
-        # the auto-populated ITC would be locked "from a later date" by an advisory of its own; none of advisories 536 to 694 (to
-        # 01-12-2026) does so. Advisory 643 of 29-12-2025 announced two checks "shortly" instead, quoted below. Both stored in
-        # docs/compliance/sources/gstn-advisories/.
-        "ON THE PORTAL TABLE 4 STAYS EDITABLE: GSTN locked the auto-populated "
-        "liability, and said the auto-populated credit would be locked later by an "
-        "advisory of its own (advisory 535 of 17-10-2024); none had done so by "
-        "advisory 694 of 01-12-2026. Two checks were announced instead (advisory 643 "
-        "of 29-12-2025, to apply shortly): credit reclaimed in 4(D)(1) may not exceed "
-        "the closing balance of the Electronic Credit Reversal and Re-claimed "
-        "Statement plus this return's 4(B)(2), and reverse-charge credit in 4(A)(2) "
-        "and 4(A)(3) may not exceed the tax paid in 3.1(d) plus the closing balance "
-        "of the RCM Liability/ITC Statement.",
-        ["", "IGST", "CGST", "SGST"],
-        [
-            [{"text": "4(A) ITC available (gross, as auto-populated from GSTR-2B)"},
-             {"paise": _p(itc, "avail_igst_paise")},
-             {"paise": _p(itc, "avail_cgst_paise")},
-             {"paise": _p(itc, "avail_sgst_paise")}],
-            [{"text": "4(B)(1) ITC reversed — absolute, not reclaimable "
-                      "(Rules 38/42/43, §17(5))"},
-             {"paise": _p(permanent, "igst_paise")},
-             {"paise": _p(permanent, "cgst_paise")},
-             {"paise": _p(permanent, "sgst_paise")}],
-            [{"text": "4(B)(2) ITC reversed — reclaimable "
-                      "(Rule 37/37A, §16(2)(b)/(c))"},
-             {"paise": _p(reclaimable, "igst_paise")},
-             {"paise": _p(reclaimable, "cgst_paise")},
-             {"paise": _p(reclaimable, "sgst_paise")}],
-        ],
-        footer=[{"text": "4(C) Net ITC available (4A − 4B)"},
-                {"paise": _p(itc, "net_igst_paise")},
-                {"paise": _p(itc, "net_cgst_paise")},
-                {"paise": _p(itc, "net_sgst_paise")}],
-    ))
+    stages.append(_table_4_stage(itc=itc, permanent=permanent, reclaimable=reclaimable))
 
     # ── Stage 5: Table 5.1 ───────────────────────────────────────────────────
     # Nil in this walk-through, and said so plainly. Both turn on the day the return is filed, which a walk-through does not have;
@@ -497,68 +648,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ],
     ))
 
-    # ── Stage 6: Table 6.1 — THE PAYMENT STAGE ───────────────────────────────
-    # The reason GSTR-3B has a step GSTR-1 does not, and the one screen this
-    # whole walk-through exists to put in front of a CA.
-    #
-    # THE CREDIT COLUMN IS 4(C) AND ONLY 4(C). CGST Act §49(4) permits payment
-    # out of credit "available in the electronic credit ledger", and credit
-    # reversed in this same return is not available — spending it here would
-    # use the same rupee twice. domain/gst/gstr3b_computer.py performs the
-    # §49(5) set-off on itc_net_* for exactly this reason; nothing is
-    # re-computed here, the saved net_payable IS that set-off's answer.
-    pay_rows: list[list[dict[str, Any]]] = []
-    total_liability = total_credit = total_itc_paid = total_cash = 0
-    for label, head in _HEADS:
-        head_liability = _p(outward, f"taxable_{head}_paise")
-        if head == "igst":
-            # A zero-rated supply made ON PAYMENT OF TAX (IGST §16(4)) carries
-            # real IGST — refunded later under §54, but a liability in THIS
-            # return, and Table 6.1 on the portal includes it. Nil under an
-            # LUT or bond (§16(3)), so this adds nothing for most clients
-            # and everything for an exporter who does not use one. Without it
-            # the liability column understates and `paid_by_itc` below floors
-            # to a figure the portal would not show.
-            head_liability += _p(outward, "zero_rated_igst_paise")
-        # 4(C) — never 4(A) — PLUS what the electronic credit ledger opened the
-        # period with (gst-06). The saved return records the opening it was set
-        # off against, so a head the ledger paid from its brought-forward balance
-        # does not render as "paid through ITC" more than the credit shown.
-        # Nil where the return was saved before that was recorded, or where
-        # nobody had stated an opening (the set-off then assumed nil, which is
-        # exactly what the column holds).
-        credit_available = (_p(itc, f"net_{head}_paise")
-                            + _p(rec, f"credit_opening_{head}_paise"))
-        cash = _p(net_payable, f"{head}_paise")
-        # What the credit actually discharged, as the difference between the
-        # liability and what Table 6 leaves payable. Floored at zero so a
-        # liability smaller than the residual — which would be a bug upstream
-        # — can never render as a negative contribution from the ledger.
-        paid_by_itc = max(head_liability - cash, 0)
-        pay_rows.append([
-            {"text": label},
-            {"paise": head_liability},
-            {"paise": credit_available},
-            {"paise": paid_by_itc},
-            {"paise": cash},
-        ])
-        total_liability += head_liability
-        total_credit += credit_available
-        total_itc_paid += paid_by_itc
-        total_cash += cash
-
-    # Reverse charge, as its own row rather than folded into the heads above.
-    # §49(4) permits the electronic credit ledger to pay only "output tax", and
-    # §2(82) defines output tax as EXCLUDING "tax payable by him on reverse
-    # charge basis" — so this line has a liability and a cash figure and a
-    # PERMANENT DASH in the credit columns. The note under this table already
-    # said the 3.1(d) tax is paid in cash separately; the row is what makes
-    # that visible in the total a CA carries to the challan.
-    # Table 3.1.1(i)'s tax follows, in cash for the same reason a reader needs to see: no credit pays it (Circular 167/23/2021-GST, Q.7).
-    cash_rows, cash_only = _paid_in_cash(net_payable)
-    pay_rows.extend(cash_rows)
-    total_liability += cash_only
-    total_cash += cash_only
+    pay_rows, total_cash, total_credit, total_itc_paid, total_liability = _payment_rows(itc=itc, net_payable=net_payable, outward=outward, rec=rec)
 
     payment_note = (
         "The portal's PROCEED TO PAYMENT screen. The credit set off here is "
@@ -635,71 +725,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ],
     ))
 
-    stages += [
-        common.warning_stage(freeze),
-        common.declaration_stage(
-            # FORM GSTR-3B's verification, verbatim — the wording the portal
-            # puts beside the checkbox. Shown because it is the moment that
-            # matters: the person ticking it is making a statement to the
-            # department, and paraphrasing it would misrepresent what they
-            # are affirming.
-            "I/We hereby solemnly affirm and declare that the information "
-            "given herein above is true and correct to the best of my/our "
-            "knowledge and belief and nothing has been concealed therefrom.",
-            "Authorised signatory",
-            ["Authorised signatory on the GST registration"],
-            f"This is the taxpayer's signatory, not the firm's. {PRODUCT_NAME} "
-            "prepares the return; the taxpayer signs it — and it is the "
-            "taxpayer's own cash and credit ledgers that discharge the "
-            "liability, which is why filing can never be a single button on "
-            "this side.",
-        ),
-        common.signature_stage([
-            {"key": "evc", "label": "File with EVC", "otp": True,
-             "note": "OTP to the authorised signatory's registered mobile and email. The notified modes also include an Aadhaar-based code and one "
-                     "generated through a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
-            # GSTN's GSTR-3B manual, step 25.1: PROCEED, select the certificate, SIGN (POST-A-733 (13), POST-A-728 (4)).
-            {"key": "dsc", "label": "File with DSC", "otp": False,
-             "note": "Select the signatory's registered digital signature "
-                     "certificate and sign; the portal asks for nothing more "
-                     "(GSTN's GSTR-3B manual)"},
-        ]),
-        common.otp_stage(
-            "An OTP would now be sent to the authorised signatory's mobile "
-            "and email as registered on the GST portal.",
-            f"The code is entered on gst.gov.in, never here. {PRODUCT_NAME}"
-            " has no field that takes an OTP and will not have one when"
-            " filing is real — a box in your practice software that"
-            " accepts a portal credential is a credential-capture"
-            " surface whatever it is labelled.",
-        ),
-        common.transmit_stage([
-            {"key": "validate", "label": "Validating return against the GSTN schema"},
-            {"key": "authenticate", "label": "Authenticating with the GST portal"},
-            {"key": "upload", "label": "Uploading return payload"},
-            {"key": "process", "label": "Awaiting GSTN processing"},
-            {"key": "acknowledge", "label": "Receiving acknowledgement"},
-        ]),
-        common.result_stage(
-            "GSTN",
-            "Application Reference Number (ARN)",
-            common.specimen_gstn_arn(gstin, period, return_id),
-            # The manual: "The success message is displayed" and "The status of Form GSTR-3B is changed to Filed"; the ledgers are
-            # debited at MAKE PAYMENT/POST CREDIT TO LEDGER, before filing. "This ARN would arrive by SMS and email" was in no source
-            # read (POST-A-733 (11)).
-            f"GSTR-3B for {period} — on the real portal a success message is "
-            "displayed and the return's status changes to Filed; the "
-            "electronic cash and credit ledgers were debited at the payment "
-            "step before it (GSTN's GSTR-3B manual).",
-            [
-                "Nothing was filed. No tax was paid and no ledger moved.",
-                "To file for real: pay any cash balance by challan (PMT-06), "
-                "then file and sign GSTR-3B on gst.gov.in, and record the real "
-                "ARN against this return here — that is what writes the filing "
-                "record the period lock reads.",
-            ],
-        ),
-    ]
+    stages += _the_last_stages(freeze=freeze, gstin=gstin, period=period, return_id=return_id)
 
     return common.envelope(
         "gstr3b",

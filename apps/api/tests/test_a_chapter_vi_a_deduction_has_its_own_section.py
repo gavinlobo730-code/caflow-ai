@@ -366,7 +366,7 @@ def test_section_80gg_is_computed_before_section_80g():
     import inspect
     from domain.income_tax import itr_engine as eng
 
-    src = inspect.getsource(eng.ITREngine.compute)
+    src = inspect.getsource(eng.ITREngine._old_regime_deductions)
     assert src.index("add_section_80gg") < src.index("compute_80g_deduction")
 
 
